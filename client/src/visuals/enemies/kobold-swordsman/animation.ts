@@ -10,6 +10,7 @@ import {
   type HeldShield,
 } from "../../battle/blade.js";
 import { fighter } from "../../battle/battle.js";
+import { swingClipPose } from "../../battle/clips/clip.js";
 import { heldSwing, swingHeld, type Swung } from "../../battle/impact.js";
 import { GUARD_SHIFT, guardShiftTime, holdHilt } from "../../battle/person/animation.js";
 import { easeGrip } from "../../battle/person/pose.js";
@@ -21,6 +22,7 @@ import {
 import {
   buildKobold, disposeKobold, OFF_GRIP_M, SWORDSMAN_BUILD, type KoboldBuild, type KoboldModel,
 } from "./model.js";
+import { koboldFromClip } from "./clip.js";
 import { koboldPose } from "./pose.js";
 import { breathOf, easePace, flashMaterials } from "../shape.js";
 
@@ -30,6 +32,7 @@ const IDLE = { breathTime: 2.4, breathScale: 0.03, tailTime: 3.1, tailRad: 0.12 
 const bladeDir = new Vector3(), handTarget = new Vector3(), offTarget = new Vector3(), gripAt = new Vector3();
 const mainFree = new Vector3(), offFree = new Vector3(), offAt = new Vector3(), offTurn = new Quaternion();
 const UNTURNED = Quaternion.Identity();
+const SWINGING: readonly string[] = ["weapon", "weaponRecover", "weaponWindup"];
 
 type KoboldNodes = KoboldModel & {
   ctx: ArenaScene; clock: number; blade: Quaternion; handAt: Vector3 | null; motion: WeaponMotion;
@@ -85,6 +88,8 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
     const pose = koboldPose(state, t, k, cut, nodes.motion,
       drawn ? strokeOf(drawn) : null, nodes.motion.held(wayCut("tb", true)), drawn?.attack === "heavy",
       guard && { kind: guard.kind, raised: guardShare });
+    const clip = drawn && SWINGING.includes(state) ? swingClipPose(drawn, 1, 1) : null;
+    if (clip && drawn) koboldFromClip(pose, clip, nodes, drawn.way);
     nodes.hips.rotation.y = damp(nodes.hips.rotation.y, pose.hipTwist, 14, poseDt);
     nodes.chest.rotation.y = damp(nodes.chest.rotation.y, pose.twist, 14, poseDt);
     nodes.chest.rotation.x = damp(nodes.chest.rotation.x, pose.bend, 12, poseDt);

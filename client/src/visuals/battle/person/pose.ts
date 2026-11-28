@@ -7,6 +7,8 @@ import { playerBlade, STAGGERED } from "../pose.js";
 import {
   DRAWBACK, edgeToward, REST_BLADE, wayCut, type BladePose, type BowLook, type WeaponMotion,
 } from "../weapons.js";
+import { swingClipPose } from "../clips/clip.js";
+import { poseFromClip } from "../clips/person.js";
 import type { PersonBuild } from "./model.js";
 import { BREATH, breathOf, plantLegs, strideOf, WALK, walkKey } from "./motion.js";
 import { restAt, type JointName } from "./skeleton.js";
@@ -266,10 +268,9 @@ export function personPose(
   if (!alive) {
     play(joints, CLIPS.defeat, o.deadTime);
   } else if (swing && swung) {
-    joints.root.x -= PULL_LEAN_RAD * Math.max(0, -swung.arcRad) / SWING_ARC.backRad;
-    const keys = [0, swing.driveAt, swing.liveAt, swing.liveUntil].map((step) => step * FIXED_DT);
-    play(joints, { at: keys, end: swing.endAt * FIXED_DT, joints: CLIPS.swing.joints },
-      drawnStep(swing, alpha) * FIXED_DT, { side });
+    const clip = swingClipPose(swing, alpha, side);
+    if (clip) poseFromClip(p, clip, b, side, swing.way);
+    else swingBody(joints, swing, swung.arcRad, alpha, side);
   } else {
     switch (player.action) {
       case "dodge": {
@@ -343,6 +344,13 @@ export function personPose(
     : -Math.min(legDrop(joints["thigh.R"], joints["shin.R"]), legDrop(joints["thigh.L"], joints["shin.L"]))
       + (alive ? 0 : Math.abs(Math.sin(joints.root.z)) * b.shoulderM);
   return p;
+}
+
+function swingBody(joints: PersonPose["joints"], swing: SwingData, arcRad: number, alpha: number, side: 1 | -1): void {
+  joints.root.x -= PULL_LEAN_RAD * Math.max(0, -arcRad) / SWING_ARC.backRad;
+  const keys = [0, swing.driveAt, swing.liveAt, swing.liveUntil].map((step) => step * FIXED_DT);
+  play(joints, { at: keys, end: swing.endAt * FIXED_DT, joints: CLIPS.swing.joints },
+    drawnStep(swing, alpha) * FIXED_DT, { side });
 }
 
 export const OFF_GRIP_M = 0.1;

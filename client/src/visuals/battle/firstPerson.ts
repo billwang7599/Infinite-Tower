@@ -3,6 +3,7 @@ import { mirrorWay, PLAYER, smoothstep, type SwingData, type SwingDir, type Vec3
 import { CAMERA_VIEWS, type ArenaView } from "../../modes/battle/camera.js";
 import { orbitBack } from "../../modes/orbit.js";
 import { holdingOf } from "./blade.js";
+import { clipInView } from "./clips/firstPerson.js";
 import { ARROW_REST } from "./bow.js";
 import type { BowMotion } from "./bowMotion.js";
 import {
@@ -177,7 +178,7 @@ const UNTURNED = Quaternion.Identity();
 
 function swordInView(p: PersonDrawing): HeldArms & { swung: { swing: SwingData; set: number } | null } {
   const pose = p.pose!, side = p.bladeSide, rest = firstPersonArms(pose, side);
-  const swung = pose.swing && swungInView(pose.swing.at, pose.swing.alpha, side);
+  const swung = pose.swing && (clipInView(p) ?? swungInView(pose.swing.at, pose.swing.alpha, side));
   const block = pose.held?.block ?? null, way = pose.held?.way ?? null, crossed = block === "one" || block === "dual";
   const held = crossed ? pose : way ? guardInView(way, side)
     : { ...rest, edge: edgeToward(rest.blade, POSED_FOR.forward) };
