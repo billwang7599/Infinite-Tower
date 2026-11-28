@@ -88,3 +88,11 @@ nothing is kept in the browser, so save drawings as files.
 - **Your own pictures**: open PNGs pixel for pixel, or import a photo snapped to the game's ramps to trace over.
 - **Saving** writes `name.json` and `name.png` into `art-lab/files/` (committed to git; `ART_LAB_FILES_DIR` points
   elsewhere). There's no autosave.
+
+## Motion clips (Blender)
+
+Swings can be authored in Blender as motion only, never meshes: `art-lab/blender/swing_clips.py` (run headless; how
+is in its header) keys them on a rig of the game's own skeleton and bakes them to a data file the client plays on the
+bodies it already builds. A clip only shapes a swing's motion: the client stretches each of its phases to the swing's
+own timings, so tells stay true at every heft and strength. Which swings have clips, and the `?motion=clip` A/B
+switch while they're on trial, are in `client/src/visuals/battle/clips/`.

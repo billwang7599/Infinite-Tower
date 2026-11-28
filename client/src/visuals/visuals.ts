@@ -32,6 +32,7 @@ import { setDayClock } from "./sky/daylight.js";
 import { redrawSprite } from "./sprites.js";
 
 export { NPC_LOOKS };
+export { setMotionClips } from "./battle/clips/clip.js";
 
 /** `S` is the drawing's own state (meshes, smoothing), never game state. */
 export interface Visual<S, Scene = ArenaScene> {

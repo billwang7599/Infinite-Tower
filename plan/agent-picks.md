@@ -181,3 +181,6 @@ Decided by the user since (the agent's picks within them):
   the player's facing; foes keep 1 m between bodies; each foe already on a player counts as 3 m farther when picking
   a target (`shared/src/battle/fight/behaviors/group.ts`, `brain.ts`).
 - The HUD's custom pointer and the "Inscribed" look's details (the user picked the style).
+- Swing clips (a first A/B, for review): the light forehand diagonal and horizontal are Blender-made clips behind
+  `?motion=clip` (default off), for the player and the Kobold swordsman alike; the horizontal is cocked up past the
+  shoulder, not laid flat and back, so the wrist stays within a natural bend (`art-lab/blender/swing_clips.py`).

@@ -9,6 +9,7 @@ import * as overworldComponents from "../modes/overworld/components.js";
 import type { Overworld } from "../modes/overworld/overworld.js";
 import type { Settings } from "../settings/settings.js";
 import type { UiState } from "../ui/state.js";
+import { setMotionClips } from "../visuals/visuals.js";
 import type { Mode } from "./transition.js";
 
 interface DebugHandles {
@@ -36,6 +37,8 @@ export function exposeDebugHandles(h: DebugHandles): void {
     battle: h.battle.ctx, overworld: h.overworld.state, mode: h.mode, ui: h.ui, settings: h.settings,
     audio: h.audio.debug, encounter: h.encounter,
     cast: (skill: shared.Skill) => h.battle.ctx.casts.push(skill),
+    // `motion("clip")` plays the Blender-made swing clips (as `?motion=clip`), `motion("code")` the ones made in code.
+    motion: (kind: "clip" | "code") => setMotionClips(kind === "clip"),
     components: { ...shared, ...overworldComponents },
   });
 }
