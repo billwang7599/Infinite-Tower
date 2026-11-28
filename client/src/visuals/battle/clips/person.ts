@@ -11,8 +11,10 @@ export function poseFromClip(p: PersonPose, clip: ClipSample & { set: number }, 
   p.hand = { x: side * b.shoulderM + hand.x * b.reachM, y: b.shoulderY + hand.y * b.reachM, z: hand.z * b.reachM };
   p.blade = blade;
   p.edge = edgeLeading(blade, cutStart(wayCut(way, true)));
+  // The body eases in from where it was as the arms do, over the swing's first moment.
   for (const [name, r] of Object.entries(clip.joints) as [PosedJoint, PersonPose["joints"][PosedJoint]][]) {
-    p.joints[name] = { ...r };
+    const was = p.joints[name], k = clip.set;
+    p.joints[name] = { x: was.x + (r.x - was.x) * k, y: was.y + (r.y - was.y) * k, z: was.z + (r.z - was.z) * k };
   }
   if (p.swing) p.swing.set = clip.set;
 }

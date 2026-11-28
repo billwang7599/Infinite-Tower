@@ -128,10 +128,14 @@ function swingBlade(
     return { blade: ahead.blade, edge: ahead.edge ?? null, handBlade: ahead.blade, handZ, arcRad, set };
   }
   const along = motion.stroke(cut, arcRad / Math.PI);
-  const handBlade = motion.stroke(cut, clamp(arcRad, 0, Math.PI) / Math.PI).blade;
+  // Drawn back past the start or swung on past the end, the hand goes a share of the way round with the blade.
+  const handRad = clamp(arcRad, -HAND_FOLLOW * backRad, Math.PI + HAND_FOLLOW * overRad);
+  const handBlade = motion.stroke(cut, handRad / Math.PI).blade;
   return { blade: along.blade, edge: along.edge ?? null, handBlade, handZ: along.handZ, arcRad, set };
 }
 
+/** Of the blade's turn past either end of its arc, the share the hand follows, so the wrist needn't bend too far. */
+const HAND_FOLLOW = 0.65;
 /** The motions are sized for this arm (the kobold's). */
 const MOTION_ARM_M = PLAYER.armReachM;
 const PIVOT_OUT = 0.55;

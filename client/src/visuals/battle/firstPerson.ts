@@ -18,10 +18,12 @@ export interface Arms { hand: Vec3; blade: Vec3; offHand: Vec3 }
 
 // Screen spots (shares of the half-height from the middle, for the right hand; mirrored for the left) the hands are
 // pulled toward, `depthM` ahead of the eye; the blade leans toward `blade` (x right, y up, z ahead). With the eye
-// `fade.fullM` from your own eyes the arms are all first person's, by `goneM` all the body's.
+// `fade.fullM` from your own eyes the arms are all first person's, by `goneM` all the body's. A free off hand gives
+// way to keep `offHandClearM` from the sword hand.
 export const FP_ARMS = {
   hand: { x: 0.12, y: -0.6, depthM: 0.7 }, offHand: { x: -0.32, y: -0.62, depthM: 0.7 },
   blade: { x: -0.15, y: 0.6, z: 1 }, handPull: 0.6, offHandPull: 0.8, bladePull: 0.6, pole: { x: 0.5, y: -0.8, z: -0.2 },
+  offHandClearM: 0.21,
   fade: { fullM: 0.5, goneM: 1.1 },
 } as const;
 
@@ -82,6 +84,13 @@ export function firstPersonArms(arms: Arms, side: 1 | -1): Arms {
   const blade = unit(lerp(arms.blade, home, FP_ARMS.bladePull));
   const hand = lerp(arms.hand, spot(FP_ARMS.hand, side), FP_ARMS.handPull);
   return { hand, blade, offHand: lerp(arms.offHand, spot(FP_ARMS.offHand, side), FP_ARMS.offHandPull) };
+}
+
+/** `at` moved straight away from `from` until it's `clearM` off, if it's nearer. */
+export function clearOf(at: Vec3, from: Vec3, clearM: number): Vec3 {
+  const d = { x: at.x - from.x, y: at.y - from.y, z: at.z - from.z }, m = Math.hypot(d.x, d.y, d.z);
+  if (m >= clearM || m < 1e-9) return at;
+  return { x: from.x + (d.x * clearM) / m, y: from.y + (d.y * clearM) / m, z: from.z + (d.z * clearM) / m };
 }
 
 const axes = [new Vector3(), new Vector3(), new Vector3()] as const, basis = new Matrix();
@@ -183,7 +192,7 @@ function swordInView(p: PersonDrawing): HeldArms & { swung: { swing: SwingData; 
   const held = crossed ? pose : way ? guardInView(way, side)
     : { ...rest, edge: edgeToward(rest.blade, POSED_FOR.forward) };
   const hand = swung?.hand ?? held.hand, holding = swung?.holding ?? holdingOf(held.blade, held.edge, new Quaternion());
-  const offHand = block ? pose.offHand : rest.offHand;
+  const offHand = block ? pose.offHand : clearOf(rest.offHand, hand, FP_ARMS.offHandClearM);
   return {
     hand: new Vector3(hand.x, hand.y, hand.z), holding, offHand: new Vector3(offHand.x, offHand.y, offHand.z),
     offHolding: pose.off ? holdingOf(pose.off.blade, pose.off.edge, new Quaternion()) : UNTURNED,

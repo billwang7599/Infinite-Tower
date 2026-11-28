@@ -37,7 +37,8 @@ export function exposeDebugHandles(h: DebugHandles): void {
     battle: h.battle.ctx, overworld: h.overworld.state, mode: h.mode, ui: h.ui, settings: h.settings,
     audio: h.audio.debug, encounter: h.encounter,
     cast: (skill: shared.Skill) => h.battle.ctx.casts.push(skill),
-    // `motion("clip")` plays the Blender-made swing clips (as `?motion=clip`), `motion("code")` the ones made in code.
+    // `motion("clip")` plays the Blender-made swing clips (the default), `motion("code")` the ones made in code (as
+    // `?motion=code`).
     motion: (kind: "clip" | "code") => setMotionClips(kind === "clip"),
     components: { ...shared, ...overworldComponents },
   });

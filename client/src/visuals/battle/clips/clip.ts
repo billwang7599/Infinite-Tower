@@ -21,7 +21,7 @@ export type SwingClips = { light: Partial<Record<SwingDir, SwingClip>> };
 
 export interface ClipSample { hand: Vec3; blade: Vec3; joints: Partial<Record<PosedJoint, Vec3>> }
 
-let clipsOn = typeof location === "undefined" ? false : motionClipsIn(location.search);
+let clipsOn = typeof location === "undefined" ? true : motionClipsIn(location.search);
 export const motionClips = (): boolean => clipsOn;
 export const setMotionClips = (on: boolean): void => {
   clipsOn = on;

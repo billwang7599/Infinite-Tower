@@ -16,10 +16,11 @@ const pose = (swing: SwingData): PersonPose => personPose(playerDoing("attack", 
 const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} vs ${b}`);
 
 describe("a person's swing played from its clip", () => {
-  afterEach(() => setMotionClips(false));
+  afterEach(() => setMotionClips(true));
   const swing = swingAt("light", "trbl", 0), mid = { ...swing, step: Math.round((swing.liveAt + swing.liveUntil) / 2) };
 
   test("off, the swing made in code is untouched", () => {
+    setMotionClips(false);
     const code = pose(mid);
     setMotionClips(true);
     setMotionClips(false);

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { inCodeMotion } from "../../fixtures/motion.js";
 import { NullEngine, Quaternion, Scene, TransformNode, Vector3, type AbstractMesh } from "@babylonjs/core";
 import {
   DEFAULT_LOOK, FIXED_DT, SCREEN_DIR, SWING_DIRS, WAYS, WEAPONS, type Entity, type GuardKind,
@@ -320,7 +321,8 @@ describe("first person: a sword swing", () => {
 
   const SLASHES = ["lr", "rl", "tlbr", "trbl", "bltr", "brtl"] as const;
 
-  test("a slash sweeps the blade across the screen, from the side it starts on to the other", () => {
+  test("a slash sweeps the blade across the screen, from the side it starts on to the other (code motion)",
+    () => inCodeMotion(() => {
     for (const attack of ["light", "heavy"] as const) {
       for (const way of SLASHES) {
         const { driveAt, endAt } = swingAt(attack, way, 0), cut = SCREEN_DIR[way];
@@ -336,7 +338,7 @@ describe("first person: a sword swing", () => {
         assert.ok(along(stroke.at(-1)!) > 0.5, `${attack} ${way}: the tip ends at ${along(stroke.at(-1)!)}`);
       }
     }
-  });
+  }));
 
   test("the overhead chop comes down through the view, top to bottom", () => {
     const HALF_PIXEL = 1 / 1080; // the wind-up's creep carries a hair into the drive
@@ -352,7 +354,7 @@ describe("first person: a sword swing", () => {
     }
   });
 
-  test("on the step its hit lands, the blade crosses the middle of the screen", () => {
+  test("on the step its hit lands, the blade crosses the middle of the screen (code motion)", () => inCodeMotion(() => {
     for (const attack of ["light", "heavy"] as const) {
       for (const way of [...SLASHES, "tb", "stab"] as const) {
         const { liveAt } = swingAt(attack, way, 0), stance = way === "stab" ? null : way;
@@ -364,7 +366,7 @@ describe("first person: a sword swing", () => {
         assert.ok(off < 0.06, `${attack} ${way}: ${off} from the middle`);
       }
     }
-  });
+  }));
 
   // A pop is as big at any frame rate; motion shrinks with the frame.
   test("frame to frame nothing jumps: into a swing, through it, out of a feint and back to the guard", () => {

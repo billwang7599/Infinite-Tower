@@ -100,6 +100,8 @@ Combat (every decision in detail: [plan/combat-v2.md](plan/combat-v2.md)):
 - Combat is gear (weapons) plus skills. Fights are in first person only and always locked on; their looks are tuned
   for first person (third person need only not look broken), and work on 3D people goes into the skeleton, motion and
   physics, not sculpting.
+- Fight motion is authored in Blender as clips played on the code-built skeleton (the user kept them over the motion
+  made in code, which stays behind `?motion=code` for comparing); a clip never changes a swing's timings.
 - One sword system: light, heavy, stab, a held block with a perfect block, a swing parry, a dodge. No kick. A swing's
   way comes from a mouse flick (seven ways, no upward swing); locked on, attacks go where you face.
 - Each weapon is a table of its own stats (the user: "every weapon just now has a table of stats to read from");
