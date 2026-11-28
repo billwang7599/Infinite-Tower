@@ -181,6 +181,12 @@ Decided by the user since (the agent's picks within them):
   the player's facing; foes keep 1 m between bodies; each foe already on a player counts as 3 m farther when picking
   a target (`shared/src/battle/fight/behaviors/group.ts`, `brain.ts`).
 - The HUD's custom pointer and the "Inscribed" look's details (the user picked the style).
-- Swing clips (a first A/B, for review): the light forehand diagonal and horizontal are Blender-made clips behind
-  `?motion=clip` (default off), for the player and the Kobold swordsman alike; the horizontal is cocked up past the
+- Swing clips: the light forehand diagonal and horizontal are Blender-made clips (the default since the user kept
+  them; `?motion=code` for the old motion), for the player and the Kobold swordsman alike; the horizontal is cocked up past the
   shoulder, not laid flat and back, so the wrist stays within a natural bend (`art-lab/blender/swing_clips.py`).
+- Joint limits for held weapons (the user: "everything should be connected, no floating sword, no akward angles"):
+  an elbow folds at most 145°, and a blade leans back toward the elbow at most 125° from the forearm; the elbow turns
+  round to keep the wrist in (the hand and blade never move for it), and a hand goes about two-thirds of the way round
+  with a blade drawn back or swung on past its arc (one-handed Kobolds and the player's swing made in code). In first
+  person a clip's blade is kept ahead of your eye and a free off hand gives way to the sword hand
+  (`client/src/visuals/battle/armBend.ts`, `clips/firstPerson.ts`, `firstPerson.ts`).

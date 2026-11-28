@@ -50,7 +50,7 @@ function deepest(
     what: string, state: EnemyState, t: number, k: number, swing: SwingData | null, gaitM = 0, guarded = 0,
   ) => {
     const p = koboldPose(state, t, k, wayCut(swing?.way ?? "tb", true), motion, swing && strokeOf(swing), held,
-      swing?.attack === "heavy", { kind: "one", raised: guarded });
+      swing?.attack === "heavy", { kind: "one", raised: guarded }, onGrip * (1 - guarded));
     m.hips.rotation.y = p.hipTwist;
     m.chest.rotation.set(p.bend, p.twist, 0);
     m.model.rotation.set(p.lean, 0, p.roll);

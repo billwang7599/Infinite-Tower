@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { inCodeMotion } from "../../../fixtures/motion.js";
 import { Matrix, Vector3 } from "@babylonjs/core";
 import {
   DEFAULT_LOOK, FIXED_DT, PLAYER, SCREEN_DIR, SWING_DIRS, type SwingData, type SwingDir, type Vec3,
@@ -115,7 +116,8 @@ describe("the 3D player's swing", () => {
     }
   });
 
-  test("winding up it sits back on its back leg; striking, the front foot steps in and the body leans through", () => {
+  test("winding up it sits back on its back leg; striking, the front foot steps in and the body leans through (code motion)",
+    () => inCodeMotion(() => {
     const steps = swingSteps("light", "lr"), { driveAt, liveAt, liveUntil, endAt } = steps[0]!;
     const windup = pose(ATTACKING, steps[driveAt - 1]!), strike = pose(ATTACKING, steps[liveAt + EASE_STEPS]!);
     const follow = pose(ATTACKING, steps[Math.min(endAt - 1, liveUntil + EASE_STEPS)]!);
@@ -129,7 +131,7 @@ describe("the 3D player's swing", () => {
     }
     const lefty = pose(ATTACKING, steps[liveAt + EASE_STEPS]!, { side: -1 });
     close(lefty.joints["thigh.R"].x, strike.joints["thigh.L"].x, "left-handed, the right foot steps in");
-  });
+  }));
 
   test("a heavy draws back further than a light, and the body coils with the blade", () => {
     const light = swingSteps("light", "lr")[EASE_STEPS]!, heavy = swingSteps("heavy", "lr")[EASE_STEPS]!;
@@ -170,7 +172,8 @@ describe("the 3D player's guard and block", () => {
     }
   });
 
-  test("swinging, the blade's flat lies in the cut's plane, its edge leading from the drive into the hit and past", () => {
+  test("swinging, the blade's flat lies in the cut's plane, its edge leading from the drive into the hit and past (code motion)",
+    () => inCodeMotion(() => {
     for (const attack of ["light", "heavy"] as const) {
       for (const way of SWING_DIRS) {
         const steps = swingSteps(attack, way), { liveAt, endAt } = steps[0]!;
@@ -185,7 +188,7 @@ describe("the 3D player's guard and block", () => {
         }
       }
     }
-  });
+  }));
 
   const blocking = (guard: "one" | "dual" | "shield", side: 1 | -1 = 1, twoHanded = false) =>
     pose(playerDoing("block", 1, "rl"), null, { side, guard, twoHanded });

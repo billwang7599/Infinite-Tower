@@ -96,10 +96,11 @@ describe("the baked swings", () => {
 });
 
 describe("clipFor and swingClipPose", () => {
-  afterEach(() => setMotionClips(false));
+  afterEach(() => setMotionClips(true));
   const light = (way: SwingData["way"], step = 0) => swingAt("light", way, step);
 
-  test("only with clips on, for a light swing that has one", () => {
+  test("only with clips on (the default), for a light swing that has one", () => {
+    setMotionClips(false);
     assert.equal(clipFor(light("trbl"), 1), null);
     setMotionClips(true);
     assert.equal(clipFor(light("trbl"), 1), SWING_CLIPS.light.trbl);
@@ -139,10 +140,11 @@ function scaled(s: SwingData, k: number): Pick<SwingData, "driveAt" | "liveAt" |
 }
 
 describe("motionClipsIn", () => {
-  test("?motion=clip turns them on; anything else leaves the swings as they are", () => {
+  test("on by default; ?motion=code turns them off for the swings made in code", () => {
+    assert.equal(motionClipsIn(""), true);
+    assert.equal(motionClipsIn("?debug"), true);
     assert.equal(motionClipsIn("?motion=clip"), true);
-    assert.equal(motionClipsIn("?debug&motion=clip"), true);
-    assert.equal(motionClipsIn(""), false);
     assert.equal(motionClipsIn("?motion=code"), false);
+    assert.equal(motionClipsIn("?debug&motion=code"), false);
   });
 });

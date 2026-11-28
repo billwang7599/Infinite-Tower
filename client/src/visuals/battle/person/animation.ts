@@ -5,7 +5,7 @@ import {
   type ItemId, type Look, type PlayerData, type SwingData, type Vec2, type Vec3, type WeaponId, type World,
 } from "@infinite-tower/shared";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
-import { reachArm, reachRound, type BladeReach, type Clearance } from "../arm.js";
+import { reachArm, reachRound, wristPole, type BladeReach, type Clearance } from "../arm.js";
 import {
   BLADE_FROM_M, dropBlade, dropShield, holdBlade, holdingOf, holdShield, showCue, type HeldBlade, type HeldShield,
 } from "../blade.js";
@@ -173,9 +173,12 @@ function turnInParent(bone: TransformNode, world: Quaternion): void {
   bone.computeWorldMatrix(true);
 }
 
+const UNIT_TURN_EPSILON = 1e-12;
+
 function aimBone(bone: TransformNode, from: Vector3, to: Vector3): void {
   to.subtractToRef(from, dir).normalize();
-  Quaternion.FromUnitVectorsToRef(down, dir, want);
+  // Babylon's default tolerance snaps a bone within about 2.6° of straight up to exactly up, missing its target.
+  Quaternion.FromUnitVectorsToRef(down, dir, want, UNIT_TURN_EPSILON);
   turnInParent(bone, want);
 }
 
@@ -224,6 +227,10 @@ export function reachWith(
   joints.root.absoluteRotationQuaternion.multiplyToRef(holding, want);
   Vector3.Up().applyRotationQuaternionToRef(want, bladeWay);
   const bones = { upperM: UPPER_ARM_M, foreM: FOREARM_M };
+  if (blade) {
+    const { x, y, z } = wristPole(shoulderAt, targetAt, bones, poleAt, bladeWay, upper);
+    poleAt.set(x, y, z);
+  }
   const reach = clear ? reachRound(shoulderAt, targetAt, bones, poleAt, clearanceOf(joints, body), ahead,
     blade && { ...blade, way: bladeWay }) : reachArm(shoulderAt, targetAt, bones, poleAt);
   elbowAt.set(reach.elbow.x, reach.elbow.y, reach.elbow.z);
