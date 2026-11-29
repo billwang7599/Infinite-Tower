@@ -553,8 +553,11 @@ describe("first person: the block reads", () => {
     for (const [side, twoHanded] of [[1, false], [-1, false], [1, true], [-1, true]] as const) {
       const p = blocking("one", side, twoHanded), foot = onScreen(along(p.hand, p.blade, BLADE_FROM_M));
       const mid = onScreen(along(p.hand, p.blade, BLADE_FROM_M + lengthM / 2));
-      assert.ok(Math.abs(mid.y - foot.y) < 0.4 * Math.abs(mid.x - foot.x) && (mid.x - foot.x) * side < -0.5,
-        `${side}: from ${foot.x}, ${foot.y} to ${mid.x}, ${mid.y}`);
+      // Held in both hands it lies toward the sword side instead.
+      const across = (mid.x - foot.x) * side * (twoHanded ? -1 : 1);
+      assert.ok(Math.abs(mid.y - foot.y) < 0.4 * Math.abs(mid.x - foot.x) && across < -(twoHanded ? 0.3 : 0.5),
+        `${side}${twoHanded ? " two-handed" : ""}: from ${foot.x}, ${foot.y} to ${mid.x}, ${mid.y}`);
+      assertInView(along(p.hand, p.blade, BLADE_FROM_M + lengthM / 2), `${side}: the middle of the blade`);
       for (let m = BLADE_FROM_M; m <= BLADE_FROM_M + lengthM / 2; m += 0.05) {
         assert.ok(onScreen(along(p.hand, p.blade, m)).y < -0.15, `${side}: below the crosshair at ${m} m`);
       }

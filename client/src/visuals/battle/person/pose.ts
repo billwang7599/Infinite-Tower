@@ -237,7 +237,10 @@ export function personPose(
   const { build: b, side, alive, alpha = 1, guard: kind = null } = o, t = player.actionTime;
   const swing = alive && wielder.swing && drawnStep(wielder.swing, alpha) < wielder.swing.endAt ? wielder.swing : null;
   const blocking = alive && player.action === "block" && kind !== null && !o.bow ? kind : null;
-  const guard = playerBlade(blocking ? { ...player, action: "none" } : player, { swing: null }, alive, motion);
+  const reelsTwo = alive && !!o.twoHanded && STAGGERED.includes(player.action);
+  const reeled = reelsTwo ? unit({ ...REELING_TWO, x: side * REELING_TWO.x }) : null;
+  const held = playerBlade(blocking ? { ...player, action: "none" } : player, { swing: null }, alive, motion);
+  const guard = reeled ? { ...held, blade: reeled, handBlade: reeled, edge: edgeToward(reeled) } : held;
   const swung = swing && swingBlade(motion, swing, alpha, { blade: guard.blade, handZ: guard.handZ });
   const { blade, handBlade, handZ } = swung ?? guard;
   const reach = b.reachM, scale = reach / MOTION_ARM_M;
@@ -311,7 +314,7 @@ export function personPose(
         break;
       }
       case "block": {
-        if (blocking) Object.assign(p, guardPose(blocking, side, { y: b.shoulderY, z: 0 }));
+        if (blocking) Object.assign(p, guardPose(blocking, side, { y: b.shoulderY, z: 0 }, p.grip));
         const made = heldAt("block", { t, ...(o.guardShiftTime !== undefined && { inTime: o.guardShiftTime }) });
         if (made) heldOnPerson(p, made, side);
         else play(joints, CLIPS.block, t);
@@ -387,6 +390,8 @@ function swingBody(joints: PersonPose["joints"], swing: SwingData, arcRad: numbe
 }
 
 export const OFF_GRIP_M = 0.1;
+/** Reeling with both hands on the hilt, the blade is knocked up and back toward the sword side (the right hand's). */
+export const REELING_TWO = { x: 0.5, y: 0.6, z: 0.35 } as const;
 /**
  * With both hands on the hilt and no two-handed clip for the swing, the one-handed clip's body turns this share as
  * far: both arms stay before the chest.

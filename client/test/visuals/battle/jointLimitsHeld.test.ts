@@ -19,7 +19,7 @@ import {
   easeArms, guardShiftTime, heldKey, newPerson, reachArms, type PersonDrawing, type ShownArms,
 } from "../../../src/visuals/battle/person/animation.js";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
-import { personPose, POSED_JOINTS, type PersonPose } from "../../../src/visuals/battle/person/pose.js";
+import { easeGrip, personPose, POSED_JOINTS, type PersonPose } from "../../../src/visuals/battle/person/pose.js";
 import type { Joints } from "../../../src/visuals/battle/person/skeleton.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { MOTIONS, WEAPON_LOOKS } from "../../../src/visuals/battle/weapons.js";
@@ -145,11 +145,11 @@ function staggered(of: number): Frame[] {
     swing: null, stagger: { left: of - t, of } }));
 }
 
-const poseOf = (f: Frame, side: 1 | -1, guard: GuardKind, twoHanded: boolean): PersonPose =>
+const poseOf = (f: Frame, side: 1 | -1, guard: GuardKind, twoHanded: boolean, grip?: number): PersonPose =>
   personPose(f.player, { swing: f.swing }, MOTIONS.melee, {
     build: BUILD, side, alive: true, dodge: f.dodge ?? { x: 0, z: 1 }, stagger: f.stagger ?? { left: 0, of: 0 },
     deadTime: 0, time: 0, walk: { phase: 0, speed: 0, way: { x: 0, z: 1 } }, alpha: f.alpha, guard, twoHanded,
-    guardShiftTime: SHIFT_TIME, reaction: f.reaction ?? null,
+    guardShiftTime: SHIFT_TIME, reaction: f.reaction ?? null, ...(grip !== undefined && { grip }),
   });
 
 const GUARDS: readonly GuardKind[] = ["one", "dual", "shield"];
@@ -168,9 +168,11 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
       for (const side of [1, -1] as const) {
         const s = side === 1 ? "R" : "L";
         for (const run of sequences(swings)) {
-          let held: ShownArms | null = null;
+          let held: ShownArms | null = null, grip: number | null = null;
           for (const f of run) {
-            const p = poseOf(f, side, guard, twoHanded);
+            // The other hand eases on and off the hilt as the game eases it (framePerson).
+            const p = poseOf(f, side, guard, twoHanded, grip ?? undefined);
+            grip = easeGrip(grip ?? +p.gripped, p.gripped, DT, SHIFT_TIME);
             for (const name of POSED_JOINTS) joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
             joints.root.position.y = p.rootY;
             wanted.hand.set(p.hand.x, p.hand.y, p.hand.z);
@@ -182,10 +184,10 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
               set: p.swing.set }, shiftTime: SHIFT_TIME, returnTime: SHIFT_TIME, dt: DT,
               ...(p.gripped && { ahead: { x: 0, y: 0, z: 1 } }) });
             reachArms(joints, BUILD.look.body, side, held.hand, held.holding, { hand: held.offHand,
-              holding: held.offHolding, held: offLook(guard) }, WEAPON_LOOKS.sword, p.gripped ? 1 : 0);
+              holding: held.offHolding, held: offLook(guard) }, WEAPON_LOOKS.sword, p.grip);
             const what = `${guard} ${side} ${f.what}`;
             noteArm(worst, joints, s, what);
-            if (p.gripped) noteArm(worst, joints, s === "R" ? "L" : "R", `${what}, the other hand`);
+            if (p.grip > 0) noteArm(worst, joints, s === "R" ? "L" : "R", `${what}, the other hand`);
           }
         }
       }
@@ -197,11 +199,9 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
   test("its body: block, hits on the block, stagger and dodge, each guard, either hand", () => body(GUARDS, false));
   test("its body: into and out of every swing (to a block, from a feint, staggered, parried, dodging)", () =>
     body(["one"], true));
-  // The other hand on the hilt of a block across the body bends back about 177° in either motion: the guard's own
-  // two-handed shape (guard.ts, gripBoth), not a clip's; two-handed motion is being redone (the clips-two-hand PR).
-  test("its body with both hands on the hilt: block, hits on the block, stagger and dodge", {
-    todo: "the two-handed block's other wrist bends about 177°, in the old motion too",
-  }, () => body(["one"], false, true));
+  // Both hands on the hilt, the block's blade lies toward the sword side; a stagger knocks the other hand off it.
+  test("its body with both hands on the hilt: block, hits on the block, stagger and dodge", () =>
+    body(["one"], false, true));
 
   const fp = CAMERA_VIEWS.fp, feet = { x: 2, y: 0.7, z: -1 }, back = orbitBack(0, fp.lockPitchRad);
   const o = { ...feet, y: feet.y + fp.orbitHeightM };

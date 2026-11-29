@@ -195,8 +195,11 @@ Decided by the user since (the agent's picks within them):
   the body turns further than one-handed; the hilt is kept within reach of both shoulders. The gripped arms swing
   their elbows clear of the body (the hands never slip off the hilt), which also keeps the wrists in range; in first
   person they don't go round the unseen body. The two-handed Kobold plays the same cuts. The old motion still holds
-  the hilt before the chest, and the two-handed block is unchanged (open: its pommel hand's wrist bends past the
-  limit) (`person/pose.ts`, `clips/person.ts`, `arm.ts`, `kobold-swordsman/clip.ts`).
+  the hilt before the chest (`person/pose.ts`, `clips/person.ts`, `arm.ts`, `kobold-swordsman/clip.ts`).
+- The two-handed block (the user: "do whatever you think looks the best"): held in both hands, the one-blade block
+  lies toward the sword side, a little forward and up, instead of across to the other side, so the pommel hand sits
+  on the other side within the wrist limit; staggered with both hands on the hilt, the blade is knocked up and back
+  toward the sword side. The Kobolds let go of the grip to block, so theirs is unchanged (`guard.ts`, `person/pose.ts`).
 - Joint limits for held weapons (the user: "everything should be connected, no floating sword, no akward angles"):
   an elbow folds at most 145°, and a blade leans back toward the elbow at most 125° from the forearm; the elbow turns
   round to keep the wrist in (the hand and blade never move for it), and a hand goes about two-thirds of the way round
