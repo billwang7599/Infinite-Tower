@@ -60,10 +60,10 @@ def turned(start, rad):
 WAYS = {
     "tb": {
         "wound": {"hand": (0.24, 1.06, 0.0), "blade": (0.06, 0.66, -0.75), "turn": 0.3, "lean": -0.12},
-        # Ends steepest, so the tip never lifts again on its way down; in the drive the hand drops sooner and the
-        # blade lags behind it, so it never rises into view after the wind-up.
+        # Ends steepest, so the tip never lifts again on its way down; the drive drops the hand sooner. Its heavy
+        # winds up with the body alone: a blade drawn further behind the head rises back into view as it comes over.
         "done": {"hand": (0.07, 0.6, 0.32), "blade": (0.03, -0.9, 0.43), "turn": -0.12, "lean": 0.24},
-        "driveAlong": 0.2, "driveBack": 0.9,
+        "driveAlong": 0.2, "heavyBackRad": 0.0,
     },
     "tlbr": {
         "wound": {"hand": (-0.03, 1.0, 0.17), "blade": (-0.62, 0.64, -0.3), "turn": -0.55, "lean": -0.08},
@@ -110,7 +110,7 @@ def slash(way, attack):
     p, s, w, d = PHASES[attack], START[way], dict(WAYS[way]["wound"]), dict(WAYS[way]["done"])
     if attack == "heavy":
         w["hand"] = (w["hand"][0], w["hand"][1], w["hand"][2] - HEAVY["backM"])
-        w["blade"] = back(w["blade"], s, HEAVY["backRad"])
+        w["blade"] = back(w["blade"], s, WAYS[way].get("heavyBackRad", HEAVY["backRad"]))
         w["turn"] *= HEAVY["turn"]
         w["lean"] *= HEAVY["lean"]
         d["turn"] *= HEAVY["over"]
@@ -125,7 +125,7 @@ def slash(way, attack):
                                                                                   0.85), "body": coil(0.85 * T, 0.8 * L)}),
         (p[1], {"hand": w["hand"], "blade": w["blade"], "body": coil(T, L)}),
         (drive_mid, {"hand": (*at(WAYS[way].get("driveAlong", HAND_ALONG[1]))[:2], w["hand"][2] + 0.17),
-                     "blade": lerp(turned(s, BLADE_RAD[0]), unit(w["blade"]), WAYS[way].get("driveBack", 0.35)), "body": coil(0.38 * T, 0.2 * L)}),
+                     "blade": lerp(turned(s, BLADE_RAD[0]), unit(w["blade"]), 0.35), "body": coil(0.38 * T, 0.2 * L)}),
         (p[2], {"hand": (*at(HAND_ALONG[2])[:2], HAND_Z[0]), "blade": turned(s, BLADE_RAD[1]),
                 "body": coil(0.17 * Te, 0.4 * Le, 0.06, 0.3)}),
         (live_mid, {"hand": (*at(HAND_ALONG[3])[:2], HAND_Z[1]), "blade": turned(s, BLADE_RAD[2]),
