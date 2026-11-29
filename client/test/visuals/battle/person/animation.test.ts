@@ -449,7 +449,7 @@ describe("a lone blade is held in both hands", () => {
   });
 
   test("taking up or putting down the other hand's thing eases the hand onto or off the grip, at rest or mid-swing", () => {
-    const CHANGE_TIME = 0.4, END_TIME = 0.9, MID_SWING_MARGIN = 1.05;
+    const CHANGE_TIME = 0.4, END_TIME = 0.9, MID_SWING_MARGIN = 1.1;
     type Hold = "taking up" | "putting down" | "one" | "two";
     const run = (firstPerson: boolean, midSwing: boolean, perSec: number, hold: Hold) => {
       const f = fighter({ rightHand: "sword", leftHand: null, active: "rightHand" }, firstPerson);
@@ -475,8 +475,9 @@ describe("a lone blade is held in both hands", () => {
     };
     for (const firstPerson of [false, true]) {
       for (const midSwing of [false, true]) {
-        // Mid-swing the arms move fast anyway: no faster than the same swing held either way, but for a hair (a clip's
-        // hand goes between its own path and the hilt before the chest as the grip changes).
+        // Mid-swing the arms move fast anyway: no faster than the same swing held either way, but for a hair (the clip's
+        // hand goes between its one- and two-handed paths as the grip changes, and the other hand leaves or takes the
+        // hilt as it sweeps).
         const swingM = midSwing
           ? MID_SWING_MARGIN * Math.max(run(firstPerson, true, 240, "one").most, run(firstPerson, true, 240, "two").most)
           : 0;
