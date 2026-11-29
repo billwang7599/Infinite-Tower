@@ -250,7 +250,8 @@ export function holdInView(p: PersonDrawing, view: ArenaView, share: number, dt:
   const lookOf = (held: { weapon: keyof typeof WEAPON_LOOKS } | null) => held && WEAPON_LOOKS[held.weapon];
   const main = target(swordSide, shown.hand, shown.holding, side, lookOf(p.blade), mainTo);
   const off = target(offSide, shown.offHand, shown.offHolding, -side as 1 | -1, lookOf(p.offBlade), offTo);
-  reachBoth(joints, p.look.body, side, main, off, p.pose?.grip ?? 0, share < 1);
+  // Your own body isn't drawn in first person: a hilt in both hands is reached without going round it.
+  reachBoth(joints, p.look.body, side, main, off, p.pose?.grip ?? 0, share < 1, false);
 
   const { right, up, forward } = POSED_FOR;
   Matrix.FromXYZAxesToRef(axes[0].set(right.x, right.y, right.z), axes[1].set(up.x, up.y, up.z),

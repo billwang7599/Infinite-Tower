@@ -7,7 +7,7 @@ import { playerBlade, STAGGERED } from "../pose.js";
 import {
   DRAWBACK, edgeToward, REST_BLADE, wayCut, type BladePose, type BowLook, type WeaponMotion,
 } from "../weapons.js";
-import { swingClipPose } from "../clips/clip.js";
+import { grippedClipPose } from "../clips/clip.js";
 import { poseFromClip } from "../clips/person.js";
 import { dodgeAt, heldAt, mirrorBody, type HeldSample } from "../clips/heldClip.js";
 import { heldOnPerson } from "../clips/heldPerson.js";
@@ -275,14 +275,18 @@ export function personPose(
   };
 
   const walking = alive && player.grounded && o.walk.speed > 0 && player.action === "none";
-  let clipped = false;
+  let clipped = false, ownGrip = false;
   if (!alive) {
     play(joints, CLIPS.defeat, o.deadTime);
   } else if (swing && swung) {
-    const clip = swingClipPose(swing, alpha, side);
+    // With the other hand on the grip, the two-handed cut: its hilt already rides where both arms reach.
+    const clip = grippedClipPose(swing, alpha, side, p.grip);
     clipped = !!clip;
-    if (clip) poseFromClip(p, clip, b, side, swing.way, GRIPPED_TURN_SHARE + (1 - GRIPPED_TURN_SHARE) * (1 - p.grip));
-    else swingBody(joints, swing, swung.arcRad, alpha, side);
+    ownGrip = !!clip?.ownGrip;
+    if (clip) {
+      poseFromClip(p, clip, b, side, swing.way,
+        ownGrip ? 1 : GRIPPED_TURN_SHARE + (1 - GRIPPED_TURN_SHARE) * (1 - p.grip), ownGrip ? p.grip : 0);
+    } else swingBody(joints, swing, swung.arcRad, alpha, side);
   } else {
     switch (player.action) {
       case "dodge": {
@@ -353,7 +357,9 @@ export function personPose(
   if (alive && o.reaction) heldOnPerson(p, o.reaction, side);
   // A clip turns the body its own way: the hilt held in both hands stays before the chest as it's turned.
   const turned = clipped ? joints.hips.y + joints.spine.y + joints.chest.y : twist;
-  if (p.grip > 0) gripBoth(p, b, side, turned, (handZ - REST_BLADE.handZ) * scale);
+  // A two-handed clip places the hilt itself, once the body has eased into it.
+  const pinned = ownGrip ? p.grip * Math.sqrt(1 - (p.swing?.set ?? 1)) : p.grip;
+  if (pinned > 0) gripBoth(p, b, side, turned, (handZ - REST_BLADE.handZ) * scale, pinned);
   if (alive && !player.grounded) play(joints, CLIPS.airborne, 0);
   const landing = alive && player.grounded ? LANDING.crouchRad * Math.sin(Math.PI * (o.landing ?? 0)) : 0;
   if (landing && !walking) play(joints, { at: [], joints: crouch([landing]) }, 0);
@@ -381,7 +387,10 @@ function swingBody(joints: PersonPose["joints"], swing: SwingData, arcRad: numbe
 }
 
 export const OFF_GRIP_M = 0.1;
-/** With both hands on the hilt, a clip's body turns this share as far: both arms stay before the chest. */
+/**
+ * With both hands on the hilt and no two-handed clip for the swing, the one-handed clip's body turns this share as
+ * far: both arms stay before the chest.
+ */
 export const GRIPPED_TURN_SHARE = 0.8;
 // The arms can't follow a swing round together, so the hilt's middle (shares of reach) stays before the chest.
 export const TWO_HANDED = { mid: { x: 0.05, y: 0.15, z: 0.55 }, pullShare: 0.05, liftFromZ: 0.2, lift: 1.5 } as const;
@@ -389,8 +398,8 @@ export const TWO_HANDED = { mid: { x: 0.05, y: 0.15, z: 0.55 }, pullShare: 0.05,
 export const easeGrip = (grip: number, gripped: boolean, dt: number, shiftTime: number): number =>
   clamp(grip + (gripped ? dt : -dt) / shiftTime, 0, 1);
 
-function gripBoth(p: PersonPose, b: PersonBuild, side: 1 | -1, twist: number, pullM: number): void {
-  const { mid, pullShare, liftFromZ, lift } = TWO_HANDED, reach = b.reachM, k = p.grip;
+function gripBoth(p: PersonPose, b: PersonBuild, side: 1 | -1, twist: number, pullM: number, k: number): void {
+  const { mid, pullShare, liftFromZ, lift } = TWO_HANDED, reach = b.reachM;
   if (p.blade.z < liftFromZ) {
     p.blade = unit({ ...p.blade, y: p.blade.y + (liftFromZ - p.blade.z) * lift * k });
     p.edge &&= edgeToward(p.blade, p.edge);
