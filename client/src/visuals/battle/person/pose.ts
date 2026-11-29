@@ -9,6 +9,8 @@ import {
 } from "../weapons.js";
 import { swingClipPose } from "../clips/clip.js";
 import { poseFromClip } from "../clips/person.js";
+import { dodgeAt, heldAt, mirrorBody, type HeldSample } from "../clips/heldClip.js";
+import { heldOnPerson } from "../clips/heldPerson.js";
 import type { PersonBuild } from "./model.js";
 import { BREATH, breathOf, plantLegs, strideOf, WALK, walkKey } from "./motion.js";
 import { restAt, type JointName } from "./skeleton.js";
@@ -203,6 +205,10 @@ export interface PersonMoment {
   guard?: GuardKind | null;
   twoHanded?: boolean;
   grip?: number;
+  /** How long the guard takes to raise (s): a held block's clip settles in this. */
+  guardShiftTime?: number;
+  /** A reaction's moment (clips/reactions.ts), drawn on top of whatever it's doing. */
+  reaction?: HeldSample | null;
 }
 
 type Doing = Pick<PlayerData, "action" | "actionTime" | "way" | "grounded">;
@@ -280,21 +286,33 @@ export function personPose(
   } else {
     switch (player.action) {
       case "dodge": {
-        const clip = CLIPS.dodge;
+        const clip = CLIPS.dodge, made = dodgeAt(t / PLAYER.dodge.duration, o.dodge);
+        // A dodge goes its own way whichever hand holds the sword: only what's held is mirrored for the left.
+        if (made) {
+          heldOnPerson(p, side === 1 ? made : mirrorBody(made), side);
+          break;
+        }
         play(joints, clip, t, { scale: { root: { x: o.dodge.z, y: 1, z: 1 } } });
         joints.root.z -= keyed(t, clip.at, clip.joints.root.x) * o.dodge.x;
         break;
       }
       case "stagger": {
         const { at, end, joints: keys } = CLIPS.stagger, { left, of } = o.stagger;
-        play(joints, { at: at.map((share) => share * of), end: end * of, joints: keys }, of - left,
-          { scale: { root: { x: 1, y: 1, z: side } } });
+        const made = heldAt("stagger", { share: of > 0 ? 1 - left / of : 1 });
+        if (made) heldOnPerson(p, made, side);
+        else {
+          play(joints, { at: at.map((share) => share * of), end: end * of, joints: keys }, of - left,
+            { scale: { root: { x: 1, y: 1, z: side } } });
+        }
         break;
       }
-      case "block":
-        play(joints, CLIPS.block, t);
+      case "block": {
         if (blocking) Object.assign(p, guardPose(blocking, side, { y: b.shoulderY, z: 0 }));
+        const made = heldAt("block", { t, ...(o.guardShiftTime !== undefined && { inTime: o.guardShiftTime }) });
+        if (made) heldOnPerson(p, made, side);
+        else play(joints, CLIPS.block, t);
         break;
+      }
       case "chant":
         towardOff({ x: -side * 0.08, y: b.shoulderY - 0.05, z: reach * 0.85 });
         break;
@@ -332,6 +350,7 @@ export function personPose(
         break;
     }
   }
+  if (alive && o.reaction) heldOnPerson(p, o.reaction, side);
   // A clip turns the body its own way: the hilt held in both hands stays before the chest as it's turned.
   const turned = clipped ? joints.hips.y + joints.spine.y + joints.chest.y : twist;
   if (p.grip > 0) gripBoth(p, b, side, turned, (handZ - REST_BLADE.handZ) * scale);

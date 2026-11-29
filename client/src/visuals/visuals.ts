@@ -15,6 +15,7 @@ import {
 import { arenaStage } from "./battle/battle.js";
 import { arrowVisual } from "./battle/bow.js";
 import { arrowStopped, clash, guardBroken, parried, strike } from "./battle/impact.js";
+import { PARRY_TIME, PERFECT_TIME, pushTime, react } from "./battle/clips/reactions.js";
 import { damageNumbers } from "./battle/numbers.js";
 import { playerFrames } from "./battle/materials.js";
 import { arenaOverlay } from "./battle/overlay.js";
@@ -78,6 +79,8 @@ export const EFFECTS: Effects = {
     if (at && !world.has(ev.target, LocalPlayer)) scene.numbers.push(...damageNumbers(ev, { ...at }));
   },
   block(scene, ev, world) {
+    if (ev.perfect) react(scene, ev.target, "perfect", PERFECT_TIME);
+    else if (!ev.broken) react(scene, ev.target, "pushed", pushTime(world, ev.target));
     if (ev.at) {
       shake(scene, ev.perfect || ev.broken ? 0.14 : 0.08);
       return arrowStopped(scene, world, ev.target, ev.at, ev);
@@ -93,6 +96,7 @@ export const EFFECTS: Effects = {
   },
   parry(scene, ev, world) {
     shake(scene, 0.14);
+    if (!ev.clash) react(scene, ev.by, "parry", PARRY_TIME);
     if (!ev.clash) return parried(scene, world, ev.by, ev.target);
     clash(scene, world, ev.by, ev.target);
     clash(scene, world, ev.target, ev.by);

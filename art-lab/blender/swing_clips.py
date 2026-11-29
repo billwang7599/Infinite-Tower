@@ -279,16 +279,22 @@ def render_strips(scene, rig, hand_ctrl, tip_ctrl, out_dir):
     print("RENDERED", len(paths))
 
 
-if FROM:
-    bpy.ops.wm.open_mainfile(filepath=FROM)
-    scene = bpy.context.scene
-    rig, hand_ctrl, tip_ctrl = (bpy.data.objects[n] for n in ("Rig", "hand_ctrl", "tip_ctrl"))
-else:
-    scene, rig, hand_ctrl, tip_ctrl = build_scene()
-    for clip, (phases, keys) in CLIPS.items():
-        key_swing(scene, rig, hand_ctrl, tip_ctrl, clip, phases, keys)
-write_ts(OUT_TS, {clip: bake(scene, rig, hand_ctrl, tip_ctrl, clip) for clip in clip_ids()})
-if OUT_BLEND:
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(OUT_BLEND))
-if RENDER_DIR:
-    render_strips(scene, rig, hand_ctrl, tip_ctrl, RENDER_DIR)
+def main():
+    if FROM:
+        bpy.ops.wm.open_mainfile(filepath=FROM)
+        scene = bpy.context.scene
+        rig, hand_ctrl, tip_ctrl = (bpy.data.objects[n] for n in ("Rig", "hand_ctrl", "tip_ctrl"))
+    else:
+        scene, rig, hand_ctrl, tip_ctrl = build_scene()
+        for clip, (phases, keys) in CLIPS.items():
+            key_swing(scene, rig, hand_ctrl, tip_ctrl, clip, phases, keys)
+    write_ts(OUT_TS, {clip: bake(scene, rig, hand_ctrl, tip_ctrl, clip) for clip in clip_ids()})
+    if OUT_BLEND:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(OUT_BLEND))
+    if RENDER_DIR:
+        render_strips(scene, rig, hand_ctrl, tip_ctrl, RENDER_DIR)
+
+
+# held_clips.py imports the rig from here.
+if __name__ == "__main__":
+    main()

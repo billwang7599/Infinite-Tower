@@ -20,6 +20,7 @@ import {
   buildPerson, disposePerson, FILL_EMISSIVE, personBuild, toMetres, type PersonBuild, type PersonModel,
 } from "./model.js";
 import { flashOver } from "../../enemies/shape.js";
+import { reactionAt } from "../clips/reactions.js";
 import { STILL_HAIR, strideOf, swayHair, type Sway } from "./motion.js";
 import { drawnStep, easeGrip, LANDING, OFF_GRIP_M, personPose, POSED_JOINTS, type PersonPose } from "./pose.js";
 import { M_PER_PX, restAt, type JointName, type Joints } from "./skeleton.js";
@@ -70,8 +71,9 @@ export const GUARD_SHIFT = { time: 0.1, swordRaiseTime: 0.1, perRaiseTime: 0.45 
 export const guardShiftTime = (guard: Guard): number =>
   GUARD_SHIFT.time + Math.max(0, guard.raiseTime - GUARD_SHIFT.swordRaiseTime) * GUARD_SHIFT.perRaiseTime;
 
-export function shiftTimeOf(p: PersonDrawing): number {
-  const shield = p.pose?.held?.block === "shield" && p.shield && itemDef(p.shield.item).shield;
+/** `block`: the guard it's shifting into (the pose's own by default). */
+export function shiftTimeOf(p: PersonDrawing, block = p.pose?.held?.block ?? null): number {
+  const shield = block === "shield" && p.shield && itemDef(p.shield.item).shield;
   const guard = shield || (p.blade && WEAPONS[p.blade.weapon]);
   return guard ? guardShiftTime(guard) : GUARD_SHIFT.time;
 }
@@ -308,6 +310,7 @@ export function framePerson(
     ...(held?.bow && drawing && { bow: { ...held.bow, drawn: p.bow.hand, flick: p.bow.flick } }),
     // The alpha that draws the swing at the drawn step.
     alpha: drawn ? drawn.step - drawn.swing.step + 1 : alpha, guard: kind, twoHanded, grip: p.offOnGrip ?? undefined,
+    guardShiftTime: shiftTimeOf(p, kind), reaction: reactionAt(ctx, e, shownDt),
   });
   p.pose = pose;
   const shiftTime = shiftTimeOf(p);

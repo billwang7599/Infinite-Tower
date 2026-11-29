@@ -40,6 +40,13 @@ const crouch = (p: PersonPose) => -p.joints["thigh.R"].x;
 const twist = (p: PersonPose) => p.joints.hips.y + p.joints.spine.y + p.joints.chest.y;
 /** About two of the arena's low-res pixels at the shoulder camera's distance. */
 const BOW_CLEAR_M = 0.04;
+function inCodeMotion2<T>(make: () => T): T {
+  let out: T | undefined;
+  inCodeMotion(() => {
+    out = make();
+  });
+  return out!;
+}
 
 describe("keyed poses", () => {
   test("each key is eased into over the whole gap to the next: most of the way at once, then creeping, never held", () => {
@@ -297,7 +304,7 @@ describe("the 3D player's guard and block", () => {
 });
 
 describe("the 3D player's other actions", () => {
-  test("a dodge plays its clip: crouched and leaning the way it goes at once, still going, then recovering", () => {
+  test("a dodge made in code: crouched and leaning the way it goes at once, still going, then recovering", () => inCodeMotion(() => {
     const at = (t: number, dodge = { x: 0, z: 1 }) => pose(playerDoing("dodge", t), null, { dodge });
     const keyAt = CLIPS.dodge.at[1], launched = at(keyAt), keys = CLIPS.dodge.joints;
     close(lean(launched), keys.root.x[1], "leaning ahead");
@@ -310,12 +317,67 @@ describe("the 3D player's other actions", () => {
     close(roll(right), -keys.root.x[1], "to the right, leaning right as far as ahead");
     close(lean(right), 0, "and not ahead");
     assert.ok(right.rootY < 0, "dropped so the feet stay down");
-  });
+  }));
 
-  test("staggered, knocked back, then stumbling", () => {
+  test("staggered in code, knocked back, then stumbling", () => inCodeMotion(() => {
     const at = (left: number) => pose(playerDoing("stagger", 0.1), null, { stagger: { left, of: 0.8 } });
     const back = at(0.8 - KEY_EASE_TIME), stumble = at(0.4 - KEY_EASE_TIME);
     assert.ok(lean(back) < 0 && lean(back) < lean(stumble));
+  }));
+
+  test("a dodge's clip: over the dodge's own time, low and leaning the way it goes midway, still at its ends", () => {
+    const D = PLAYER.dodge.duration, at = (t: number, dodge = AHEAD, side: 1 | -1 = 1) =>
+      pose(playerDoing("dodge", t), null, { dodge, side });
+    const start = at(0), mid = at(0.6 * D), end = at(D);
+    assert.ok(Math.abs(lean(start)) < 1e-3 && Math.abs(crouch(start)) < 1e-3, "starts from standing: no jump");
+    assert.ok(lean(mid) > 0.5 && crouch(mid) > 0.5, `ahead: low and leaning ahead (${lean(mid)}, ${crouch(mid)})`);
+    assert.ok(lean(end) < lean(mid) / 2 && crouch(end) < crouch(mid) / 2, "coming up by its end");
+    assert.ok(lean(at(0.6 * D, { x: 0, z: -1 })) < -0.2, "back: leaning back");
+    for (const side of [1, -1] as const) {
+      assert.ok(roll(at(0.6 * D, { x: 1, z: 0 }, side)) < -0.2, `${side}: right, leaning right whichever hand`);
+      assert.ok(roll(at(0.6 * D, { x: -1, z: 0 }, side)) > 0.2, `${side}: left, leaning left`);
+    }
+    const diagonal = at(0.6 * D, { x: Math.SQRT1_2, z: Math.SQRT1_2 });
+    assert.ok(lean(diagonal) > 0.1 && roll(diagonal) < -0.1, "a diagonal leans both ways");
+    assert.ok(mid.rootY < 0, "dropped so the feet stay down");
+  });
+
+  test("a stagger's clip: snapped back over its own duration, then righting itself", () => {
+    const of = 0.8, at = (left: number, side: 1 | -1 = 1) =>
+      pose(playerDoing("stagger", 0.1), null, { side, stagger: { left, of } });
+    const snapped = at(of * 0.85), late = at(of * 0.05);
+    assert.ok(lean(snapped) < -0.2, `snapped back: ${lean(snapped)}`);
+    assert.ok(lean(late) > lean(snapped), "righting itself by its end");
+    assert.ok(Math.abs(lean(at(of))) < 1e-3, "starts with no jump");
+    close(roll(at(of * 0.85, -1)), -roll(snapped), "rolling the other way for the other hand");
+    const quick = pose(playerDoing("stagger", 0.1), null, { stagger: { left: 0.2 * 0.85, of: 0.2 } });
+    close(lean(quick), lean(snapped), "a shorter stagger plays the same clip faster");
+  });
+
+  test("a held block's clip settles in the guard's own shift time, then breathes, never leaving its guard far", () => {
+    const at = (t: number, guardShiftTime = 0.2) =>
+      pose(playerDoing("block", t), null, { guard: "one", guardShiftTime });
+    assert.ok(crouch(at(0)) < 1e-3, "no jump into it");
+    close(crouch(at(0.2)), crouch(at(0.4, 0.4)), "a slower guard settles slower, to the same pose");
+    const loop = [0.3, 0.8, 1.4, 2.0, 2.6].map((t) => at(t));
+    assert.ok(loop.some((p) => Math.abs(crouch(p) - crouch(loop[0]!)) > 1e-3), "it moves while held");
+    for (const p of loop) {
+      assert.ok(Math.abs(crouch(p) - crouch(at(0.2))) < 0.05, "subtly");
+      assert.ok(Math.hypot(p.hand.x - at(0.2).hand.x, p.hand.y - at(0.2).hand.y, p.hand.z - at(0.2).hand.z) < 0.02,
+        "the guard barely moves");
+    }
+  });
+
+  test("a held block's carry keeps the other hand under the blade, and a raised shield alone moves", () => {
+    for (const guard of ["one", "dual", "shield"] as const) {
+      for (const t of [0.05, 0.12, 0.9]) {
+        const clip = pose(playerDoing("block", t), null, { guard, guardShiftTime: 0.12 });
+        const code = inCodeMotion2(() => pose(playerDoing("block", t), null, { guard }));
+        const gap = (p: PersonPose) => Math.hypot(p.hand.x - p.offHand.x, p.hand.y - p.offHand.y, p.hand.z - p.offHand.z);
+        if (guard !== "shield") close(Math.round(gap(clip) * 1e6), Math.round(gap(code) * 1e6), `${guard} ${t}: hands apart as before`);
+        else assert.deepEqual(clip.blade, code.blade, `${t}: the sword keeps its guard behind a shield`);
+      }
+    }
   });
 
   test("defeated, to the knees, then over on its side", () => {
