@@ -16,8 +16,15 @@ export interface SwingClip {
   blade: readonly number[];
   joints: Partial<Record<PosedJoint, readonly number[]>>;
 }
-/** By attack, then by the way as its swinger sees it; a way with none keeps the swing made in code. */
-export type SwingClips = { light: Partial<Record<SwingDir, SwingClip>> };
+/**
+ * Slashes by attack, then by the way as its swinger sees it, and the stab (whatever its attack); a swing with none
+ * keeps the one made in code.
+ */
+export interface SwingClips {
+  light: Partial<Record<SwingDir, SwingClip>>;
+  heavy: Partial<Record<SwingDir, SwingClip>>;
+  stab?: SwingClip;
+}
 
 export interface ClipSample { hand: Vec3; blade: Vec3; joints: Partial<Record<PosedJoint, Vec3>> }
 
@@ -81,9 +88,10 @@ export function sampleClip(clip: SwingClip, time: number): ClipSample {
 
 /** The clip for this swing in this hand, if clips are on and it has one; a left hand plays its way's mirror. */
 export function clipFor(swing: Pick<SwingData, "attack" | "way">, side: 1 | -1): SwingClip | null {
-  if (!clipsOn || swing.attack !== "light" || swing.way === "stab") return null;
+  if (!clipsOn) return null;
+  if (swing.way === "stab") return SWING_CLIPS.stab ?? null;
   const way = (side === 1 ? swing.way : mirrorWay(swing.way)) as SwingDir;
-  return SWING_CLIPS.light[way] ?? null;
+  return SWING_CLIPS[swing.attack][way] ?? null;
 }
 
 const flipX = (v: Vec3): Vec3 => ({ x: -v.x, y: v.y, z: v.z });

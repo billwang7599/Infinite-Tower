@@ -7,7 +7,8 @@ import type { PersonDrawing } from "../person/animation.js";
 import { WEAPON_LOOKS } from "../weapons.js";
 import { clipFor } from "./clip.js";
 
-const rootToHolder = new Matrix(), holderInverse = new Matrix(), v = new Vector3(), blade = new Vector3();
+const rootToHolder = new Matrix(), rootTurn = new Quaternion(), rootAt = new Vector3(), ONE = Vector3.One();
+const v = new Vector3(), blade = new Vector3();
 const edge = new Vector3();
 
 const fp = CAMERA_VIEWS.fp, back = orbitBack(0, fp.lockPitchRad);
@@ -48,8 +49,11 @@ export function keptAhead(hand: Vec3, way: Vec3, lengthM: number): Vec3 {
 export function clipInView(p: PersonDrawing): { hand: Vec3; holding: Quaternion; set: number } | null {
   const pose = p.pose, model = p.model;
   if (!pose?.swing || !model || !pose.edge || !clipFor(pose.swing.at, p.bladeSide)) return null;
-  model.holder.computeWorldMatrix(true).invertToRef(holderInverse);
-  model.joints.root.computeWorldMatrix(true).multiplyToRef(holderInverse, rootToHolder);
+  // The root's frame as posed, not as its joints have eased so far: your body isn't drawn in first person, and the
+  // view's arms then keep in step with the fight (after a hit-stop too).
+  const r = pose.joints.root;
+  Matrix.ComposeToRef(ONE, Quaternion.RotationYawPitchRollToRef(r.y, r.x, r.z, rootTurn), rootAt.set(0, pose.rootY, 0),
+    rootToHolder);
   const hand = Vector3.TransformCoordinatesToRef(v.set(pose.hand.x, pose.hand.y, pose.hand.z), rootToHolder, v);
   Vector3.TransformNormalToRef(blade.set(pose.blade.x, pose.blade.y, pose.blade.z), rootToHolder, blade).normalize();
   Vector3.TransformNormalToRef(edge.set(pose.edge.x, pose.edge.y, pose.edge.z), rootToHolder, edge).normalize();
