@@ -1,0 +1,20 @@
+import { Vector3, type TargetCamera } from "@babylonjs/core";
+import type { Vec3 } from "@infinite-tower/shared";
+
+/** Turned on top of the view's own look (radians): the stun's kick and wobble, a hit-stop's kick, the shake. */
+export interface EyeTurn { pitchRad: number; yawRad: number; rollRad: number }
+
+const lookAt = new Vector3();
+
+/** The fight's camera at `eye`, looking at `at`, then turned by `turn`; level (no roll) unless `turn` rolls it. */
+export function placeEye(camera: TargetCamera, eye: Vec3, at: Vec3, turn: EyeTurn): void {
+  // Babylon only re-aims the camera's up when rotation.z changes, then keeps it: after a stun's roll ends at 0 the up
+  // stays tipped forward by that frame's pitch, and once the view turns, that tip is sideways and slants the picture.
+  // Taking the up from the rotation every frame keeps it level whenever the roll is 0.
+  camera.updateUpVectorFromRotation = true;
+  camera.position.set(eye.x, eye.y, eye.z);
+  camera.setTarget(lookAt.set(at.x, at.y, at.z));
+  camera.rotation.x += turn.pitchRad;
+  camera.rotation.y += turn.yawRad;
+  camera.rotation.z = turn.rollRad;
+}

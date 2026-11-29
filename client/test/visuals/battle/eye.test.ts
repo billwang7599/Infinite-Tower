@@ -1,0 +1,75 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { NullEngine, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
+import { followStun, noStun } from "../../../src/modes/battle/stun.js";
+import { placeEye, type EyeTurn } from "../../../src/visuals/battle/eye.js";
+
+const DEG = Math.PI / 180;
+const LEVEL: EyeTurn = { pitchRad: 0, yawRad: 0, rollRad: 0 };
+
+/** How far the drawn picture is turned off level about the way it looks (radians), the right side raised. */
+function rollOf(camera: UniversalCamera): number {
+  const world = camera.getViewMatrix().clone().invert();
+  const right = Vector3.TransformNormal(Vector3.Right(), world), up = Vector3.TransformNormal(Vector3.Up(), world);
+  return Math.atan2(right.y, up.y);
+}
+
+/** Circling a target 3 m away, the eye 0.6 m above it (looking down, as first person does), at `yaw`. */
+function circle(camera: UniversalCamera, yaw: number, turn: EyeTurn = LEVEL): void {
+  const at = { x: 0, y: 1, z: 0 };
+  placeEye(camera, { x: -3 * Math.sin(yaw), y: 1.6, z: -3 * Math.cos(yaw) }, at, turn);
+  camera.getViewMatrix(true); // drawn, as every frame is
+}
+
+describe("the fight's camera stays level: the only roll is a deliberate one, and it ends at exactly level", () => {
+  const camera = () => new UniversalCamera("camera", new Vector3(0, 4, -16), new Scene(new NullEngine()));
+
+  test("walking round the target, looking down at it, never rolls the picture", () => {
+    const cam = camera();
+    for (let yaw = 0; yaw < 2 * Math.PI; yaw += 10 * DEG) {
+      circle(cam, yaw);
+      assert.ok(Math.abs(rollOf(cam)) < 1e-6, `level at yaw ${(yaw / DEG).toFixed(0)}°, rolled ${rollOf(cam) / DEG}°`);
+    }
+  });
+
+  test("a stun's wobble rolls the picture by just its roll while it lasts", () => {
+    const cam = camera();
+    circle(cam, 0.4, { pitchRad: 1.5 * DEG, yawRad: 0, rollRad: 3 * DEG });
+    assert.ok(Math.abs(rollOf(cam) - 3 * DEG) < 1e-3, `rolled ${rollOf(cam) / DEG}°`);
+  });
+
+  test("after a stun's wobble ends, turning round the target never rolls the picture (it was left slanted)", () => {
+    const cam = camera();
+    circle(cam, 0);
+    for (let i = 1; i <= 10; i++) circle(cam, 0, { pitchRad: 0.5 * DEG, yawRad: 0.2 * DEG, rollRad: 0.3 * DEG * i });
+    circle(cam, 0);
+    for (let yaw = 0; yaw <= Math.PI; yaw += 15 * DEG) {
+      circle(cam, yaw);
+      assert.ok(Math.abs(rollOf(cam)) < 1e-6, `level at yaw ${(yaw / DEG).toFixed(0)}°, rolled ${rollOf(cam) / DEG}°`);
+    }
+  });
+
+  test("a shake's yaw and pitch never roll the picture either", () => {
+    const cam = camera();
+    for (let i = 0; i < 40; i++) {
+      circle(cam, i * 9 * DEG, { pitchRad: Math.sin(i) * DEG, yawRad: Math.cos(i * 1.7) * DEG, rollRad: 0 });
+      assert.ok(Math.abs(rollOf(cam)) < 1e-6, `frame ${i} rolled ${rollOf(cam) / DEG}°`);
+    }
+  });
+
+  test("a real stun, felt while circling, rolls only while it lasts and leaves the picture level after", () => {
+    const cam = camera(), stun = noStun(), dt = 1 / 60;
+    let hitstun = 0.6, yaw = 0;
+    for (let frame = 0; frame < 120; frame++, yaw += 2 * DEG) {
+      followStun(stun, hitstun, dt);
+      hitstun = Math.max(0, hitstun - dt);
+      circle(cam, yaw, { pitchRad: stun.pitchRad, yawRad: 0, rollRad: stun.rollRad });
+      assert.ok(Math.abs(rollOf(cam) - stun.rollRad) < 1e-3, `frame ${frame}: rolled ${rollOf(cam) / DEG}°`);
+    }
+    assert.equal(Math.abs(stun.rollRad), 0, "the stun is over");
+    for (let i = 0; i < 36; i++, yaw += 10 * DEG) {
+      circle(cam, yaw);
+      assert.ok(Math.abs(rollOf(cam)) < 1e-6, `after the stun, rolled ${rollOf(cam) / DEG}°`);
+    }
+  });
+});
