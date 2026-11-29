@@ -95,7 +95,8 @@ Swings can be authored in Blender as motion only, never meshes: `art-lab/blender
 is in its header) keys them on a rig of the game's own skeleton, from the keys in `swing_keys.py` (plain Python, or a
 scene edited in Blender), and bakes them to a data file the client plays on the bodies it already builds. A clip only shapes a swing's motion: the client stretches each of its phases to the swing's
 own timings, so tells stay true at every heft and strength. Clips are the default; `?motion=code` plays the swings made
-in code instead, for comparing. Which swings have clips is in `client/src/visuals/battle/clips/`.
+in code instead, for comparing. One blade held in both hands plays two-handed cuts of its own, made from the same keys
+(the hilt where both arms reach it). Which swings have clips is in `client/src/visuals/battle/clips/`.
 
 Held and interrupted motions (the block, the dodge, a stagger, a daze, a guard's reactions) are made the same way by
 `art-lab/blender/held_clips.py` from `held_keys.py`: a clip moves the body and carries what's held as one, and is
