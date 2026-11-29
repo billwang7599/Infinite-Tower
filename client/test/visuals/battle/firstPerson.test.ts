@@ -371,7 +371,8 @@ describe("first person: a sword swing", () => {
   // A pop is as big at any frame rate; motion shrinks with the frame.
   test("frame to frame nothing jumps: into a swing, through it, out of a feint and back to the guard", () => {
     const runs = [["light", "lr", Infinity], ["heavy", "tb", Infinity], ["light", "stab", Infinity],
-      ["heavy", "rl", Infinity], ["light", "rl", swingAt("light", "rl", 0).liveAt - 4]] as const;
+      ["heavy", "rl", Infinity], ["light", "rl", swingAt("light", "rl", 0).liveAt - 4],
+      ...(["tb", "bltr", "lr"] as const).map((way) => ["heavy", way, swingAt("heavy", way, 0).liveAt - 4] as const)] as const;
     for (const [attack, way, cutAt] of runs) {
       const most = (perSec: number) => {
         const frames = swingRun(attack, way, perSec, cutAt);

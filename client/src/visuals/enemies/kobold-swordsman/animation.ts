@@ -1,7 +1,7 @@
 import { Quaternion, Vector3 } from "@babylonjs/core";
 import {
   Body, clamp, damp, dampFactor, Enemy, gripOf, guardOf, Health, itemDef, smoothstep, weaponItemIn,
-  Wielder, wrapAngle, type Vec3,
+  Wielder, wrapAngle, type SwingData, type Vec3,
 } from "@infinite-tower/shared";
 import { blocking } from "@infinite-tower/shared/fight";
 import { poseArm } from "../../battle/arm.js";
@@ -40,6 +40,8 @@ type KoboldNodes = KoboldModel & {
   offOnGrip: number | null;
   slash: Slash;
   drawnSwing: Swung | null;
+  /** Where the hand and blade were as a clip's swing began. */
+  clipFrom: { swing: SwingData; hand: Vector3; blade: Quaternion } | null;
   guardRaised: number;
   shield: HeldShield | null;
 };
@@ -55,7 +57,7 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
       ...model, ctx, clock: 0, blade: new Quaternion(), handAt: null,
       motion: motionOf(held), look,
       cue: look ? cueBlade(ctx.scene, model.swordArm.hand, look) : null, offOnGrip: null,
-      slash: buildSlash(ctx.scene, `${e}`, ctx.materials.slashFx), drawnSwing: null, guardRaised: 0,
+      slash: buildSlash(ctx.scene, `${e}`, ctx.materials.slashFx), drawnSwing: null, clipFrom: null, guardRaised: 0,
       shield: shield ? holdShield(ctx, model.offArm.hand, shield) : null,
     };
   },
@@ -89,7 +91,7 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
       drawn ? strokeOf(drawn) : null, nodes.motion.held(wayCut("tb", true)), drawn?.attack === "heavy",
       guard && { kind: guard.kind, raised: guardShare }, smoothstep(0, 1, nodes.offOnGrip ?? 0));
     const clip = drawn && SWINGING.includes(state) ? swingClipPose(drawn, 1, 1) : null;
-    if (clip && drawn) koboldFromClip(pose, clip, nodes, drawn.way);
+    if (clip && drawn) koboldFromClip(pose, clip, nodes, drawn.way, smoothstep(0, 1, nodes.offOnGrip ?? 0));
     nodes.hips.rotation.y = damp(nodes.hips.rotation.y, pose.hipTwist, 14, poseDt);
     nodes.chest.rotation.y = damp(nodes.chest.rotation.y, pose.twist, 14, poseDt);
     nodes.chest.rotation.x = damp(nodes.chest.rotation.x, pose.bend, 12, poseDt);
@@ -103,11 +105,20 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
     const hand = nodes.swordArm.hand;
     holdingOf(pose.blade, pose.edge, nodes.blade);
     hand.rotationQuaternion ??= nodes.blade.clone();
-    Quaternion.SlerpToRef(hand.rotationQuaternion, nodes.blade, pose.bladeExact ? 1 : dampFactor(18, poseDt),
-      hand.rotationQuaternion);
     handTarget.set(pose.hand.x, pose.hand.y, pose.hand.z);
     nodes.handAt ??= handTarget.clone();
-    Vector3.LerpToRef(nodes.handAt, handTarget, pose.bladeExact ? 1 : dampFactor(20, poseDt), nodes.handAt);
+    // A clip takes over from wherever the eased hand was as its swing began, so it never snaps onto the clip.
+    const from = clip && shown ? nodes.clipFrom?.swing === shown.swing ? nodes.clipFrom : nodes.clipFrom = {
+      swing: shown.swing, hand: nodes.handAt.clone(), blade: hand.rotationQuaternion.clone(),
+    } : nodes.clipFrom = null;
+    if (from && clip) {
+      Quaternion.SlerpToRef(from.blade, nodes.blade, clip.set, hand.rotationQuaternion);
+      Vector3.LerpToRef(from.hand, handTarget, clip.set, nodes.handAt);
+    } else {
+      Quaternion.SlerpToRef(hand.rotationQuaternion, nodes.blade, pose.bladeExact ? 1 : dampFactor(18, poseDt),
+        hand.rotationQuaternion);
+      Vector3.LerpToRef(nodes.handAt, handTarget, pose.bladeExact ? 1 : dampFactor(20, poseDt), nodes.handAt);
+    }
     offTarget.set(pose.offHand.x, pose.offHand.y, pose.offHand.z - Math.sin(nodes.gait) * amp * 0.25);
     const offHolding = nodes.offArm.hand.rotationQuaternion ??= new Quaternion();
     if (pose.off) holdingOf(pose.off.blade, pose.off.edge, offHolding);

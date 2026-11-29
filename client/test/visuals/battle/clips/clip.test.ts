@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
-import { CHAIN, FIXED_DT, type SwingData } from "@infinite-tower/shared";
+import { CHAIN, FIXED_DT, SWING_DIRS, type SwingData, type SwingDir } from "@infinite-tower/shared";
 import {
   clipFor, phaseTime, sampleClip, setMotionClips, swingClipPose, swingKnots, type SwingClip,
 } from "../../../../src/visuals/battle/clips/clip.js";
 import { motionClipsIn } from "../../../../src/visuals/battle/clips/flag.js";
 import { SWING_CLIPS } from "../../../../src/visuals/battle/clips/swings.js";
+import { cutStart, wayCut } from "../../../../src/visuals/battle/weapons.js";
 import { swingAt } from "../../../fixtures/swings.js";
 
 const PHASES = [0, 0.4, 0.7, 0.8, 0.9];
@@ -78,34 +79,59 @@ describe("sampleClip", () => {
 });
 
 describe("the baked swings", () => {
-  for (const [way, clip] of Object.entries(SWING_CLIPS.light)) {
-    test(`${way}: every sample is there`, () => {
+  const all: [string, SwingClip][] = [
+    ...(["light", "heavy"] as const).flatMap((attack) =>
+      Object.entries(SWING_CLIPS[attack]).map(([way, clip]): [string, SwingClip] => [`${attack} ${way}`, clip])),
+    ...(SWING_CLIPS.stab ? [["stab", SWING_CLIPS.stab] as [string, SwingClip]] : []),
+  ];
+
+  test("every slash, light and heavy, has a clip of its own, and so does the stab", () => {
+    for (const attack of ["light", "heavy"] as const) {
+      assert.deepEqual(Object.keys(SWING_CLIPS[attack]).sort(), [...SWING_DIRS].sort(), attack);
+    }
+    assert.ok(SWING_CLIPS.stab);
+  });
+
+  for (const [name, clip] of all) {
+    test(`${name}: every sample is there`, () => {
       const n = Math.round(clip.phases[4]! * clip.fps) + 1;
       assert.equal(clip.hand.length, 3 * n);
       assert.equal(clip.blade.length, 3 * n);
       for (const values of Object.values(clip.joints)) assert.equal(values.length, 3 * n);
     });
-
-    test(`${way}: the tell is true: wound up on its start's side, the blade crosses ahead in the live window`, () => {
-      const [, drive, live, until] = clip.phases as [number, number, number, number, number];
-      const coiled = sampleClip(clip, drive).blade, hit = sampleClip(clip, (live + until) / 2).blade;
-      assert.ok(coiled.x > 0.3 && coiled.z < 0, `coiled ${JSON.stringify(coiled)}`);
-      assert.ok(hit.z > 0.8, `hit ${JSON.stringify(hit)}`);
-    });
   }
+
+  for (const attack of ["light", "heavy"] as const) {
+    for (const [way, clip] of Object.entries(SWING_CLIPS[attack])) {
+      test(`${attack} ${way}: the tell is true: wound up back on its start's side, the blade crosses ahead live`, () => {
+        const [, drive, live, until] = clip.phases as [number, number, number, number, number];
+        const coiled = sampleClip(clip, drive).blade, hit = sampleClip(clip, (live + until) / 2).blade;
+        const start = cutStart(wayCut(way as SwingDir, true)), l = Math.hypot(start.x, start.y);
+        assert.ok((coiled.x * start.x + coiled.y * start.y) / l > 0.5 && coiled.z < 0, `coiled ${JSON.stringify(coiled)}`);
+        assert.ok(hit.z > 0.8, `hit ${JSON.stringify(hit)}`);
+      });
+    }
+  }
+
+  test("the stab points ahead from its wind-up through its live window", () => {
+    const clip = SWING_CLIPS.stab!, [, drive, live, until] = clip.phases as [number, number, number, number, number];
+    for (const t of [drive, live, (live + until) / 2, until]) assert.ok(sampleClip(clip, t).blade.z > 0.8, `at ${t}`);
+  });
 });
 
 describe("clipFor and swingClipPose", () => {
   afterEach(() => setMotionClips(true));
   const light = (way: SwingData["way"], step = 0) => swingAt("light", way, step);
 
-  test("only with clips on (the default), for a light swing that has one", () => {
+  test("only with clips on (the default): each slash its attack's own, any stab the stab", () => {
     setMotionClips(false);
     assert.equal(clipFor(light("trbl"), 1), null);
+    assert.equal(clipFor(light("stab"), 1), null);
     setMotionClips(true);
     assert.equal(clipFor(light("trbl"), 1), SWING_CLIPS.light.trbl);
-    assert.equal(clipFor(swingAt("heavy", "trbl", 0), 1), null);
-    assert.equal(clipFor(light("stab"), 1), null);
+    assert.equal(clipFor(swingAt("heavy", "trbl", 0), 1), SWING_CLIPS.heavy.trbl);
+    assert.equal(clipFor(light("stab"), 1), SWING_CLIPS.stab);
+    assert.equal(clipFor(swingAt("heavy", "stab", 0), -1), SWING_CLIPS.stab);
   });
 
   test("a left hand plays the right hand's mirror image: its way mirrored, x flipped", () => {

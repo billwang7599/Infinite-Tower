@@ -269,11 +269,13 @@ export function personPose(
   };
 
   const walking = alive && player.grounded && o.walk.speed > 0 && player.action === "none";
+  let clipped = false;
   if (!alive) {
     play(joints, CLIPS.defeat, o.deadTime);
   } else if (swing && swung) {
     const clip = swingClipPose(swing, alpha, side);
-    if (clip) poseFromClip(p, clip, b, side, swing.way);
+    clipped = !!clip;
+    if (clip) poseFromClip(p, clip, b, side, swing.way, GRIPPED_TURN_SHARE + (1 - GRIPPED_TURN_SHARE) * (1 - p.grip));
     else swingBody(joints, swing, swung.arcRad, alpha, side);
   } else {
     switch (player.action) {
@@ -330,7 +332,9 @@ export function personPose(
         break;
     }
   }
-  if (p.grip > 0) gripBoth(p, b, side, twist, (handZ - REST_BLADE.handZ) * scale);
+  // A clip turns the body its own way: the hilt held in both hands stays before the chest as it's turned.
+  const turned = clipped ? joints.hips.y + joints.spine.y + joints.chest.y : twist;
+  if (p.grip > 0) gripBoth(p, b, side, turned, (handZ - REST_BLADE.handZ) * scale);
   if (alive && !player.grounded) play(joints, CLIPS.airborne, 0);
   const landing = alive && player.grounded ? LANDING.crouchRad * Math.sin(Math.PI * (o.landing ?? 0)) : 0;
   if (landing && !walking) play(joints, { at: [], joints: crouch([landing]) }, 0);
@@ -358,6 +362,8 @@ function swingBody(joints: PersonPose["joints"], swing: SwingData, arcRad: numbe
 }
 
 export const OFF_GRIP_M = 0.1;
+/** With both hands on the hilt, a clip's body turns this share as far: both arms stay before the chest. */
+export const GRIPPED_TURN_SHARE = 0.8;
 // The arms can't follow a swing round together, so the hilt's middle (shares of reach) stays before the chest.
 export const TWO_HANDED = { mid: { x: 0.05, y: 0.15, z: 0.55 }, pullShare: 0.05, liftFromZ: 0.2, lift: 1.5 } as const;
 
