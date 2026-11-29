@@ -13,10 +13,10 @@ const JOLT_MS = 140;
 // The push away from the attacker, as a share of the push along the swing.
 const JOLT_AWAY_SHARE = 0.5;
 const BOUNCE_M = 0.12;
-const BOUNCE_MS = 120;
+export const BOUNCE_MS = 120;
 const SPARK_UP_M = 0.3;
 const PARRY_BOUNCE_M = 0.3;
-const PARRY_BOUNCE_MS = 220;
+export const PARRY_BOUNCE_MS = 220;
 const BROKEN_JOLT_M = 0.35;
 const BROKEN_JOLT_MS = 200;
 

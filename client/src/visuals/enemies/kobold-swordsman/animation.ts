@@ -23,6 +23,8 @@ import {
   buildKobold, disposeKobold, OFF_GRIP_M, SWORDSMAN_BUILD, type KoboldBuild, type KoboldModel,
 } from "./model.js";
 import { koboldFromClip } from "./clip.js";
+import { koboldHeld } from "./held.js";
+import { reactionAt } from "../../battle/clips/reactions.js";
 import { koboldPose } from "./pose.js";
 import { breathOf, easePace, flashMaterials } from "../shape.js";
 
@@ -43,6 +45,8 @@ type KoboldNodes = KoboldModel & {
   /** Where the hand and blade were as a clip's swing began. */
   clipFrom: { swing: SwingData; hand: Vector3; blade: Quaternion } | null;
   guardRaised: number;
+  /** How long its guard has been up (s). */
+  guardTime: number;
   shield: HeldShield | null;
 };
 
@@ -57,7 +61,7 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
       ...model, ctx, clock: 0, blade: new Quaternion(), handAt: null,
       motion: motionOf(held), look,
       cue: look ? cueBlade(ctx.scene, model.swordArm.hand, look) : null, offOnGrip: null,
-      slash: buildSlash(ctx.scene, `${e}`, ctx.materials.slashFx), drawnSwing: null, clipFrom: null, guardRaised: 0,
+      slash: buildSlash(ctx.scene, `${e}`, ctx.materials.slashFx), drawnSwing: null, clipFrom: null, guardRaised: 0, guardTime: 0,
       shield: shield ? holdShield(ctx, model.offArm.hand, shield) : null,
     };
   },
@@ -87,11 +91,17 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
     const raiseBy = guard ? (up ? poseDt : -poseDt) / guardShiftTime(guard.guard) : 0;
     nodes.guardRaised = clamp(nodes.guardRaised + raiseBy, 0, 1);
     const guardShare = smoothstep(0, 1, nodes.guardRaised);
+    nodes.guardTime = up ? nodes.guardTime + poseDt : 0;
     const pose = koboldPose(state, t, k, cut, nodes.motion,
       drawn ? strokeOf(drawn) : null, nodes.motion.held(wayCut("tb", true)), drawn?.attack === "heavy",
       guard && { kind: guard.kind, raised: guardShare }, smoothstep(0, 1, nodes.offOnGrip ?? 0));
     const clip = drawn && SWINGING.includes(state) ? swingClipPose(drawn, 1, 1) : null;
     if (clip && drawn) koboldFromClip(pose, clip, nodes, drawn.way, smoothstep(0, 1, nodes.offOnGrip ?? 0));
+    koboldHeld(pose, {
+      state, t, k, guard: guardShare, shield: guard?.kind === "shield", guardTime: nodes.guardTime,
+      guardShiftTime: guard ? guardShiftTime(guard.guard) : GUARD_SHIFT.time,
+      onGrip: smoothstep(0, 1, nodes.offOnGrip ?? 0), reaction: reactionAt(nodes.ctx, e, poseDt),
+    });
     nodes.hips.rotation.y = damp(nodes.hips.rotation.y, pose.hipTwist, 14, poseDt);
     nodes.chest.rotation.y = damp(nodes.chest.rotation.y, pose.twist, 14, poseDt);
     nodes.chest.rotation.x = damp(nodes.chest.rotation.x, pose.bend, 12, poseDt);
