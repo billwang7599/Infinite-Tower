@@ -181,9 +181,16 @@ Decided by the user since (the agent's picks within them):
   the player's facing; foes keep 1 m between bodies; each foe already on a player counts as 3 m farther when picking
   a target (`shared/src/battle/fight/behaviors/group.ts`, `brain.ts`).
 - The HUD's custom pointer and the "Inscribed" look's details (the user picked the style).
-- Swing clips: the light forehand diagonal and horizontal are Blender-made clips (the default since the user kept
-  them; `?motion=code` for the old motion), for the player and the Kobold swordsman alike; the horizontal is cocked up past the
-  shoulder, not laid flat and back, so the wrist stays within a natural bend (`art-lab/blender/swing_clips.py`).
+- Swing clips: every sword swing is a Blender-made clip (the default since the user kept the first two; `?motion=code`
+  for the old motion), for the player and the Kobolds alike: all seven ways light and heavy, and the stab. The light
+  forehand diagonal and horizontal are the two the user played, kept as authored; the horizontal is cocked up past
+  the shoulder, not laid flat and back, so the wrist stays within a natural bend. The others are drawn from each
+  way's wound-up and finished pose; a heavy draws the blade a little further back and turns and leans the body
+  further (1.2× and 1.5×), except the overhead chop's, whose blade would rise back into view as it came over, so it
+  winds up with the body alone; the chop ends at its steepest so its tip never lifts on the way down. Bows, skills,
+  blocks, parries, stagger and dodge keep the motion made in code (`art-lab/blender/swing_keys.py`).
+- Two hands on the hilt in a clip: the body turns 0.8 as far as the clip's, and a two-handed Kobold, like the
+  player, holds the hilt before its chest so the other hand reaches it (`person/pose.ts`, `kobold-swordsman/clip.ts`).
 - Joint limits for held weapons (the user: "everything should be connected, no floating sword, no akward angles"):
   an elbow folds at most 145°, and a blade leans back toward the elbow at most 125° from the forearm; the elbow turns
   round to keep the wrist in (the hand and blade never move for it), and a hand goes about two-thirds of the way round
