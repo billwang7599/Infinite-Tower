@@ -187,8 +187,8 @@ Decided by the user since (the agent's picks within them):
   the shoulder, not laid flat and back, so the wrist stays within a natural bend. The others are drawn from each
   way's wound-up and finished pose; a heavy draws the blade a little further back and turns and leans the body
   further (1.2× and 1.5×), except the overhead chop's, whose blade would rise back into view as it came over, so it
-  winds up with the body alone; the chop ends at its steepest so its tip never lifts on the way down. Bows, skills,
-  blocks, parries, stagger and dodge keep the motion made in code (`art-lab/blender/swing_keys.py`).
+  winds up with the body alone; the chop ends at its steepest so its tip never lifts on the way down. Bows and skills
+  keep the motion made in code (`art-lab/blender/swing_keys.py`).
 - Two hands on the hilt in a clip: the body turns 0.8 as far as the clip's, and a two-handed Kobold, like the
   player, holds the hilt before its chest so the other hand reaches it (`person/pose.ts`, `kobold-swordsman/clip.ts`).
 - Joint limits for held weapons (the user: "everything should be connected, no floating sword, no akward angles"):
@@ -197,3 +197,13 @@ Decided by the user since (the agent's picks within them):
   with a blade drawn back or swung on past its arc (one-handed Kobolds and the player's swing made in code). In first
   person a clip's blade is kept ahead of your eye and a free off hand gives way to the sword hand
   (`client/src/visuals/battle/armBend.ts`, `clips/firstPerson.ts`, `firstPerson.ts`).
+- Held clips (the user said yes to Blender motion for the rest): the held block, dodge, stagger, a stunned Kobold's
+  daze and three reactions are Blender-made too, for the player and the Kobolds (`art-lab/blender/held_keys.py`). A
+  clip moves the body and carries what's held as one (a raised shield alone), so the guards keep the shapes made in
+  code (`guard.ts`) and the hands never part (`client/src/visuals/battle/clips/heldClip.ts`).
+- Held clips' times, all borrowed from the fight: the block settles in the guard's own shift time, then breathes in a
+  loop; the dodge plays over the dodge, blended from ahead, back and side clips by where it goes; the stagger over its
+  own length; the daze reels, then sways while the stun lasts.
+- Reactions where code drew none (only bounces): a blocked hit pushes the guard back over the push's slide (no
+  shorter than the block's bounce), a perfect block snaps the guard into the blow and a swing parry beats the blade
+  aside, both over the parry's bounce; none plays with `?motion=code` (`clips/reactions.ts`).

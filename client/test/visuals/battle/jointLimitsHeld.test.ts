@@ -10,7 +10,7 @@ import { CAMERA_VIEWS } from "../../../src/modes/battle/camera.js";
 import { Blend } from "../../../src/modes/battle/context.js";
 import { orbitBack } from "../../../src/modes/orbit.js";
 import { JOINT_LIMITS } from "../../../src/visuals/battle/arm.js";
-import { holdBlade, holdingOf } from "../../../src/visuals/battle/blade.js";
+import { BLADE_FROM_M, holdBlade, holdingOf } from "../../../src/visuals/battle/blade.js";
 import { setMotionClips } from "../../../src/visuals/battle/clips/clip.js";
 import { heldAt, type HeldSample } from "../../../src/visuals/battle/clips/heldClip.js";
 import { react, type ReactionKind } from "../../../src/visuals/battle/clips/reactions.js";
@@ -215,14 +215,18 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
     node.position.set(feet.x, feet.y, feet.z);
     const model = buildPerson({ scene, sky }, 1, node, BUILD);
     const ctx = { scene, sky, bows: new Map() } as unknown as ArenaScene;
-    const worst = newWorst();
+    const worst = newWorst(), eye = new Vector3(view.eye.x, view.eye.y, view.eye.z);
+    const ahead = new Vector3(view.at.x, view.at.y, view.at.z).subtract(eye).normalize();
+    let nearest = { depthM: Infinity, at: "" }, mostTurnRad = 0, turnAt = "";
     for (const guard of guards) {
       for (const side of [1, -1] as const) {
         const s = side === 1 ? "R" : "L", blade = holdBlade(ctx, 1 as Entity, model.joints[`grip.${s}`], "sword", 0);
+        const grip = model.joints[`grip.${s}`], tipM = BLADE_FROM_M + WEAPON_LOOKS.sword.blade.lengthM;
         const offBlade = guard === "dual"
           ? holdBlade(ctx, 1 as Entity, model.joints[side === 1 ? "grip.L" : "grip.R"], "kobold-blade", 0) : null;
         for (const run of sequences(swings)) {
           const p: PersonDrawing = { ...newPerson(), model, look: DEFAULT_LOOK, bladeSide: side, blade, offBlade };
+          let last: Vector3 | null = null;
           for (const f of run) {
             p.pose = poseOf(f, side, guard, false);
             for (const name of POSED_JOINTS) {
@@ -230,7 +234,17 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
             }
             restShoulders(p);
             holdInView(p, view, 1, DT);
-            noteArm(worst, model.joints, s, `${guard} ${side} ${f.what}`);
+            const what = `${guard} ${side} ${f.what}`;
+            noteArm(worst, model.joints, s, what);
+            const from = grip.getAbsolutePosition(), way = Vector3.TransformNormal(Vector3.Up(), grip.getWorldMatrix())
+              .normalize();
+            for (let m = BLADE_FROM_M; m <= tipM + 1e-9; m += 0.1) {
+              const depthM = Vector3.Dot(from.add(way.scale(m)).subtract(eye), ahead);
+              if (depthM < nearest.depthM) nearest = { depthM, at: what };
+            }
+            const turned = last ? Math.acos(Math.min(1, Vector3.Dot(way, last))) : 0;
+            if (turned > mostTurnRad) [mostTurnRad, turnAt] = [turned, what];
+            last = way;
           }
         }
         blade.root.dispose();
@@ -239,12 +253,17 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
     }
     scene.dispose();
     within(worst, "first person");
+    // The eye is the camera's distance behind the head's middle.
+    assert.ok(nearest.depthM > fp.distanceM, `the blade ${nearest.depthM.toFixed(3)} m ahead of the eye at ${nearest.at}`);
+    // No jump: a blade changing its way round mid-turn would jump by most of a half turn.
+    assert.ok(mostTurnRad < 1.2, `the blade turned ${mostTurnRad.toFixed(2)} rad in a frame at ${turnAt}`);
   }
 
-  test("first person: block, hits on the block, stagger and dodge, each guard, either hand", () =>
+  test("first person: block, hits on the block, stagger and dodge, each guard, either hand, the blade ahead of the eye",
+    () =>
     firstPerson(GUARDS, false));
-  test("first person: into and out of every swing (to a block, from a feint, staggered, parried, dodging)", () =>
-    firstPerson(["one"], true));
+  test("first person: into and out of every swing (to a block, from a feint, staggered, parried, dodging), no jumps",
+    () => firstPerson(["one"], true));
 });
 
 // --- the Kobolds, drawn frame by frame as in a fight -------------------------------------------------------------
