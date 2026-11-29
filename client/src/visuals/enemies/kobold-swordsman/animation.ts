@@ -91,7 +91,7 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
       drawn ? strokeOf(drawn) : null, nodes.motion.held(wayCut("tb", true)), drawn?.attack === "heavy",
       guard && { kind: guard.kind, raised: guardShare }, smoothstep(0, 1, nodes.offOnGrip ?? 0));
     const clip = drawn && SWINGING.includes(state) ? swingClipPose(drawn, 1, 1) : null;
-    if (clip && drawn) koboldFromClip(pose, clip, nodes, drawn.way);
+    if (clip && drawn) koboldFromClip(pose, clip, nodes, drawn.way, smoothstep(0, 1, nodes.offOnGrip ?? 0));
     nodes.hips.rotation.y = damp(nodes.hips.rotation.y, pose.hipTwist, 14, poseDt);
     nodes.chest.rotation.y = damp(nodes.chest.rotation.y, pose.twist, 14, poseDt);
     nodes.chest.rotation.x = damp(nodes.chest.rotation.x, pose.bend, 12, poseDt);

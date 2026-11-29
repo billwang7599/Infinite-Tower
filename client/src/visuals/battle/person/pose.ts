@@ -363,7 +363,7 @@ function swingBody(joints: PersonPose["joints"], swing: SwingData, arcRad: numbe
 
 export const OFF_GRIP_M = 0.1;
 /** With both hands on the hilt, a clip's body turns this share as far: both arms stay before the chest. */
-export const GRIPPED_TURN_SHARE = 0.6;
+export const GRIPPED_TURN_SHARE = 0.8;
 // The arms can't follow a swing round together, so the hilt's middle (shares of reach) stays before the chest.
 export const TWO_HANDED = { mid: { x: 0.05, y: 0.15, z: 0.55 }, pullShare: 0.05, liftFromZ: 0.2, lift: 1.5 } as const;
 

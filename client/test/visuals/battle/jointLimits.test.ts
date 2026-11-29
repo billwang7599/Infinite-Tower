@@ -21,6 +21,7 @@ import { reachKobold } from "../../../src/visuals/enemies/kobold-swordsman/anima
 import { koboldFromClip } from "../../../src/visuals/enemies/kobold-swordsman/clip.js";
 import { buildKobold, SWORDSMAN_BUILD, type KoboldModel } from "../../../src/visuals/enemies/kobold-swordsman/model.js";
 import { koboldPose } from "../../../src/visuals/enemies/kobold-swordsman/pose.js";
+import { GREATSWORD_BUILD } from "../../../src/visuals/enemies/kobold-greatsword/animation.js";
 import { playerDoing } from "../../fixtures/players.js";
 import { swingAt, swingSteps } from "../../fixtures/swings.js";
 
@@ -54,21 +55,24 @@ function noteArm(w: Worst, joints: Joints, s: "R" | "L", what: string): void {
   note(w, at(`upper_arm.${s}`), at(`forearm.${s}`), at(`hand.${s}`), blade, what);
 }
 
-interface Held { what: string; action: "none" | "block"; way: Way | null; guard: GuardKind; swing: SwingData | null }
+interface Held {
+  what: string; action: "none" | "block"; way: Way | null; guard: GuardKind; swing: SwingData | null; twoHanded?: true;
+}
 
-function moments(): Held[] {
+function moments(twoHanded = false): Held[] {
   const all: Held[] = [];
-  for (const guard of ["one", "dual", "shield"] as const) {
+  for (const guard of twoHanded ? ["one"] as const : ["one", "dual", "shield"] as const) {
     for (const way of [null, ...WAYS.filter((w) => w !== "stab")] as const) {
       for (const action of ["none", "block"] as const) {
-        all.push({ what: `${guard} ${action} ${way}`, action, way, guard, swing: null });
+        all.push({ what: `${guard} ${action} ${way}`, action, way, guard, swing: null, ...(twoHanded && { twoHanded }) });
       }
     }
   }
   for (const attack of ["light", "heavy"] as const) {
     for (const way of WAYS) {
       for (const swing of swingSteps(attack, way)) {
-        all.push({ what: `${attack} ${way} step ${swing.step}`, action: "none", way, guard: "one", swing });
+        all.push({ what: `${attack} ${way} step ${swing.step}`, action: "none", way, guard: "one", swing,
+          ...(twoHanded && { twoHanded }) });
       }
     }
   }
@@ -82,7 +86,7 @@ const motionName = (clips: boolean) => (clips ? "clips" : "code");
 describe("the 3D player's sword arm bends only as a real arm can", () => {
   afterEach(() => setMotionClips(true));
 
-  test("its body: guards, blocks and every swing, either hand, clips or code", () => {
+  function body(twoHanded: boolean): void {
     for (const clips of CLIPS) {
       setMotionClips(clips);
       const scene = new Scene(new NullEngine());
@@ -90,9 +94,10 @@ describe("the 3D player's sword arm bends only as a real arm can", () => {
       const worst = newWorst();
       for (const side of [1, -1] as const) {
         const s = side === 1 ? "R" : "L";
-        for (const m of moments()) {
+        for (const m of moments(twoHanded)) {
           const player = playerDoing(m.swing ? "attack" : m.action, 1, m.way === "stab" ? null : m.way);
-          const p = personPose(player, { swing: m.swing }, MOTIONS.melee, { ...moment, side, guard: m.guard });
+          const p = personPose(player, { swing: m.swing }, MOTIONS.melee,
+            { ...moment, side, guard: m.guard, twoHanded: !!m.twoHanded });
           for (const name of POSED_JOINTS) {
             joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
           }
@@ -100,14 +105,22 @@ describe("the 3D player's sword arm bends only as a real arm can", () => {
           const turn = holdingOf(p.blade, p.edge, new Quaternion());
           const off = p.off ? holdingOf(p.off.blade, p.off.edge, new Quaternion()) : Quaternion.Identity();
           reachArms(joints, BUILD.look.body, side, p.hand, turn, { hand: p.offHand, holding: off,
-            held: m.guard === "dual" ? WEAPON_LOOKS["kobold-blade"] : null }, WEAPON_LOOKS.sword);
+            held: m.guard === "dual" ? WEAPON_LOOKS["kobold-blade"] : null }, WEAPON_LOOKS.sword, p.gripped ? 1 : 0);
           noteArm(worst, joints, s, `${side} ${m.what}`);
+          if (p.gripped) noteArm(worst, joints, s === "R" ? "L" : "R", `${side} ${m.what}, the other hand`);
         }
       }
       scene.dispose();
-      within(worst, `its body, ${motionName(clips)}`);
+      within(worst, `its body${twoHanded ? ", both hands on the hilt" : ""}, ${motionName(clips)}`);
     }
-  });
+  }
+
+  test("its body: guards, blocks and every swing, either hand, clips or code", () => body(false));
+  // Both hands are held before the chest while the blade sweeps as one hand's would, so in wide cuts (the backhand
+  // rising and the horizontals most) the wrists bend past their limit, in either motion (up to about 178°).
+  test("its body with both hands on the hilt: every guard, block and swing, clips or code", {
+    todo: "two-handed swings need their own hand path (open: see the clips-all PR)",
+  }, () => body(true));
 
   const fp = CAMERA_VIEWS.fp, feet = { x: 2, y: 0.7, z: -1 }, back = orbitBack(0, fp.lockPitchRad);
   const o = { ...feet, y: feet.y + fp.orbitHeightM };
@@ -179,23 +192,27 @@ describe("the Kobold swordsman's sword arm bends only as a real arm can", () => 
     note(w, shoulder, elbow, hand, blade, what);
   }
 
-  test("on guard, blocking and every swing, its tell too, clips or code", () => {
-    for (const clips of CLIPS) {
+  const KOBOLDS = {
+    swordsman: [SWORDSMAN_BUILD, "kobold-blade", 0], greatsword: [GREATSWORD_BUILD, "kobold-greatsword", 1],
+  } as const;
+
+  function kobold(who: keyof typeof KOBOLDS, motions: readonly boolean[]): void {
+    const [build, weapon, onGrip] = KOBOLDS[who];
+    for (const clips of motions) {
       setMotionClips(clips);
-      const scene = new Scene(new NullEngine()), ctx = { scene, sky } as never, look = WEAPON_LOOKS["kobold-blade"];
-      const m = buildKobold(ctx, 1, new TransformNode("kobold", scene), { radius: 0.5 } as never, 0, look, 0.8,
-        SWORDSMAN_BUILD);
+      const scene = new Scene(new NullEngine()), ctx = { scene, sky } as never, look = WEAPON_LOOKS[weapon];
+      const m = buildKobold(ctx, 1, new TransformNode("kobold", scene), { radius: 0.5 } as never, 0, look, 0.8, build);
       const motion = MOTIONS.melee, held = motion.held(wayCut("tb", true)), worst = newWorst();
       const check = (what: string, state: EnemyState, t: number, k: number, swing: SwingData | null, raised = 0) => {
         const p = koboldPose(state, t, k, wayCut(swing?.way ?? "tb", true), motion, swing && strokeOf(swing), held,
-          swing?.attack === "heavy", { kind: "one", raised });
+          swing?.attack === "heavy", { kind: "one", raised }, onGrip);
         const clip = swing && SWINGING.includes(state) ? swingClipPose(swing, 1, 1) : null;
-        if (clip && swing) koboldFromClip(p, clip, m, swing.way);
+        if (clip && swing) koboldFromClip(p, clip, m, swing.way, onGrip);
         m.hips.rotation.y = p.hipTwist;
         m.chest.rotation.set(p.bend, p.twist, 0);
         m.model.rotation.set(p.lean, 0, p.roll);
         m.swordArm.hand.rotationQuaternion = holdingOf(p.blade, p.edge, new Quaternion());
-        reachKobold(m, p.hand, p.offHand, look, 0);
+        reachKobold(m, p.hand, p.offHand, look, onGrip * (1 - raised));
         noteKobold(worst, m, what);
       };
       check("on guard", "approach", 0.5, 0.5, null);
@@ -211,8 +228,15 @@ describe("the Kobold swordsman's sword arm bends only as a real arm can", () => 
         }
       }
       scene.dispose();
-      within(worst, `the Kobold, ${motionName(clips)}`);
+      within(worst, `the Kobold ${who}, ${motionName(clips)}`);
     }
-  });
+  }
+
+  test("on guard, blocking and every swing, its tell too, clips or code", () => kobold("swordsman", CLIPS));
+  test("a two-handed Kobold, on guard, blocking and every swing, its tell too", () => kobold("greatsword", [true]));
+  // Its wind-up in the old motion keeps the hand back for the other hand to reach, while the blade swings on round.
+  test("a two-handed Kobold in the old motion (?motion=code)", {
+    todo: "its heavy wind-up bends the wrist about 171° (open: see the clips-all PR)",
+  }, () => kobold("greatsword", [false]));
 });
 

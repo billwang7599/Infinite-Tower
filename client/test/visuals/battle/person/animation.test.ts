@@ -449,7 +449,7 @@ describe("a lone blade is held in both hands", () => {
   });
 
   test("taking up or putting down the other hand's thing eases the hand onto or off the grip, at rest or mid-swing", () => {
-    const CHANGE_TIME = 0.4, END_TIME = 0.9;
+    const CHANGE_TIME = 0.4, END_TIME = 0.9, MID_SWING_MARGIN = 1.05;
     type Hold = "taking up" | "putting down" | "one" | "two";
     const run = (firstPerson: boolean, midSwing: boolean, perSec: number, hold: Hold) => {
       const f = fighter({ rightHand: "sword", leftHand: null, active: "rightHand" }, firstPerson);
@@ -475,9 +475,11 @@ describe("a lone blade is held in both hands", () => {
     };
     for (const firstPerson of [false, true]) {
       for (const midSwing of [false, true]) {
-        // Mid-swing the arms move fast anyway: no faster than the same swing held either way.
+        // Mid-swing the arms move fast anyway: no faster than the same swing held either way, but for a hair (a clip's
+        // hand goes between its own path and the hilt before the chest as the grip changes).
         const swingM = midSwing
-          ? Math.max(run(firstPerson, true, 240, "one").most, run(firstPerson, true, 240, "two").most) : 0;
+          ? MID_SWING_MARGIN * Math.max(run(firstPerson, true, 240, "one").most, run(firstPerson, true, 240, "two").most)
+          : 0;
         for (const hold of ["taking up", "putting down"] as const) {
           const what = `${firstPerson ? "first" : "third"} person${midSwing ? ", mid-swing" : ""}, ${hold}`;
           const at60 = run(firstPerson, midSwing, 60, hold), at240 = run(firstPerson, midSwing, 240, hold);
