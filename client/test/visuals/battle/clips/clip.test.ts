@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
 import { CHAIN, FIXED_DT, SWING_DIRS, type SwingData, type SwingDir } from "@infinite-tower/shared";
 import {
-  clipFor, phaseTime, sampleClip, setMotionClips, swingClipPose, swingKnots, type SwingClip,
+  clipFor, grippedClipPose, phaseTime, sampleClip, setMotionClips, swingClipPose, swingKnots, type SwingClip,
 } from "../../../../src/visuals/battle/clips/clip.js";
 import { motionClipsIn } from "../../../../src/visuals/battle/clips/flag.js";
 import { SWING_CLIPS } from "../../../../src/visuals/battle/clips/swings.js";
@@ -119,6 +119,41 @@ describe("the baked swings", () => {
   });
 });
 
+describe("the baked two-handed swings", () => {
+  const two = SWING_CLIPS.two!;
+
+  test("one blade in both hands has its own cut for every slash, light and heavy, and the stab", () => {
+    for (const attack of ["light", "heavy"] as const) {
+      assert.deepEqual(Object.keys(two[attack]).sort(), [...SWING_DIRS].sort(), attack);
+    }
+    assert.ok(two.stab);
+  });
+
+  // The same phases, so a two-handed swing (a feinted heavy too) cuts off and hits at the same moments.
+  test("each keeps its one-handed cut's timing and every sample", () => {
+    for (const attack of ["light", "heavy"] as const) {
+      for (const way of SWING_DIRS) {
+        const clip = two[attack][way]!, one = SWING_CLIPS[attack][way]!;
+        assert.deepEqual(clip.phases, one.phases, `${attack} ${way}`);
+        assert.equal(clip.hand.length, one.hand.length, `${attack} ${way}`);
+      }
+    }
+    assert.deepEqual(two.stab!.phases, SWING_CLIPS.stab!.phases);
+  });
+
+  for (const attack of ["light", "heavy"] as const) {
+    for (const way of SWING_DIRS) {
+      test(`two-handed ${attack} ${way}: the tell is true, if narrower: wound up toward its start's side, ahead live`, () => {
+        const clip = two[attack][way]!, [, drive, live, until] = clip.phases as [number, number, number, number, number];
+        const coiled = sampleClip(clip, drive).blade, hit = sampleClip(clip, (live + until) / 2).blade;
+        const start = cutStart(wayCut(way, true)), l = Math.hypot(start.x, start.y);
+        assert.ok((coiled.x * start.x + coiled.y * start.y) / l > 0.3, `coiled ${JSON.stringify(coiled)}`);
+        assert.ok(hit.z > 0.8, `hit ${JSON.stringify(hit)}`);
+      });
+    }
+  }
+});
+
 describe("clipFor and swingClipPose", () => {
   afterEach(() => setMotionClips(true));
   const light = (way: SwingData["way"], step = 0) => swingAt("light", way, step);
@@ -151,6 +186,23 @@ describe("clipFor and swingClipPose", () => {
     const base = light("rl"), quick = { ...base, ...scaled(base, CHAIN.windupShare.reverse) };
     const mid = Math.round((quick.liveAt + quick.liveUntil) / 2);
     assert.ok(swingClipPose({ ...quick, step: mid }, 1, 1)!.blade.z > 0.8);
+  });
+
+  test("both hands on the hilt play the two-handed cut, mixed in as the other hand comes onto the grip", () => {
+    setMotionClips(true);
+    const swing = light("lr", 30);
+    assert.equal(clipFor(swing, 1, true), SWING_CLIPS.two!.light.lr);
+    const one = swingClipPose(swing, 1, 1)!, two = swingClipPose(swing, 1, 1, true)!;
+    const none = grippedClipPose(swing, 1, 1, 0)!, full = grippedClipPose(swing, 1, 1, 1)!;
+    const half = grippedClipPose(swing, 1, 1, 0.5)!;
+    assert.equal(none.ownGrip, false);
+    assert.equal(full.ownGrip, true);
+    close(none.hand.x, one.hand.x);
+    close(full.hand.x, two.hand.x);
+    close(half.hand.z, (one.hand.z + two.hand.z) / 2);
+    close(length(half.blade), 1);
+    setMotionClips(false);
+    assert.equal(grippedClipPose(swing, 1, 1, 1), null);
   });
 
   test("eases in from the guard over the swing's first moment", () => {

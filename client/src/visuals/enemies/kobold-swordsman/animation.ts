@@ -10,7 +10,7 @@ import {
   type HeldShield,
 } from "../../battle/blade.js";
 import { fighter } from "../../battle/battle.js";
-import { swingClipPose } from "../../battle/clips/clip.js";
+import { grippedClipPose } from "../../battle/clips/clip.js";
 import { heldSwing, swingHeld, type Swung } from "../../battle/impact.js";
 import { GUARD_SHIFT, guardShiftTime, holdHilt } from "../../battle/person/animation.js";
 import { easeGrip } from "../../battle/person/pose.js";
@@ -90,17 +90,17 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
     const guard = guardOf(hands), up = !!guard && health.hp > 0 && blocking(world, e);
     const raiseBy = guard ? (up ? poseDt : -poseDt) / guardShiftTime(guard.guard) : 0;
     nodes.guardRaised = clamp(nodes.guardRaised + raiseBy, 0, 1);
-    const guardShare = smoothstep(0, 1, nodes.guardRaised);
+    const guardShare = smoothstep(0, 1, nodes.guardRaised), onGrip = smoothstep(0, 1, nodes.offOnGrip ?? 0);
     nodes.guardTime = up ? nodes.guardTime + poseDt : 0;
     const pose = koboldPose(state, t, k, cut, nodes.motion,
       drawn ? strokeOf(drawn) : null, nodes.motion.held(wayCut("tb", true)), drawn?.attack === "heavy",
-      guard && { kind: guard.kind, raised: guardShare }, smoothstep(0, 1, nodes.offOnGrip ?? 0));
-    const clip = drawn && SWINGING.includes(state) ? swingClipPose(drawn, 1, 1) : null;
-    if (clip && drawn) koboldFromClip(pose, clip, nodes, drawn.way, smoothstep(0, 1, nodes.offOnGrip ?? 0));
+      guard && { kind: guard.kind, raised: guardShare }, onGrip);
+    const clip = drawn && SWINGING.includes(state) ? grippedClipPose(drawn, 1, 1, onGrip) : null;
+    if (clip && drawn) koboldFromClip(pose, clip, nodes, drawn.way, onGrip);
     koboldHeld(pose, {
       state, t, k, guard: guardShare, shield: guard?.kind === "shield", guardTime: nodes.guardTime,
       guardShiftTime: guard ? guardShiftTime(guard.guard) : GUARD_SHIFT.time,
-      onGrip: smoothstep(0, 1, nodes.offOnGrip ?? 0), reaction: reactionAt(nodes.ctx, e, poseDt),
+      onGrip, reaction: reactionAt(nodes.ctx, e, poseDt),
     });
     nodes.hips.rotation.y = damp(nodes.hips.rotation.y, pose.hipTwist, 14, poseDt);
     nodes.chest.rotation.y = damp(nodes.chest.rotation.y, pose.twist, 14, poseDt);

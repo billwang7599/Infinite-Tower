@@ -8,7 +8,7 @@ import { CAMERA_VIEWS } from "../../../src/modes/battle/camera.js";
 import { orbitBack } from "../../../src/modes/orbit.js";
 import { JOINT_LIMITS } from "../../../src/visuals/battle/arm.js";
 import { holdBlade, holdingOf } from "../../../src/visuals/battle/blade.js";
-import { setMotionClips, swingClipPose } from "../../../src/visuals/battle/clips/clip.js";
+import { grippedClipPose, setMotionClips } from "../../../src/visuals/battle/clips/clip.js";
 import { holdInView, restShoulders } from "../../../src/visuals/battle/firstPerson.js";
 import { newPerson, reachArms, type PersonDrawing } from "../../../src/visuals/battle/person/animation.js";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
@@ -86,15 +86,15 @@ const motionName = (clips: boolean) => (clips ? "clips" : "code");
 describe("the 3D player's sword arm bends only as a real arm can", () => {
   afterEach(() => setMotionClips(true));
 
-  function body(twoHanded: boolean): void {
-    for (const clips of CLIPS) {
+  function body(twoHanded: boolean, motions: readonly boolean[] = CLIPS, keep = (_m: Held) => true): void {
+    for (const clips of motions) {
       setMotionClips(clips);
       const scene = new Scene(new NullEngine());
       const { joints } = buildPerson({ scene, sky }, 1, new TransformNode("player", scene), BUILD);
       const worst = newWorst();
       for (const side of [1, -1] as const) {
         const s = side === 1 ? "R" : "L";
-        for (const m of moments(twoHanded)) {
+        for (const m of moments(twoHanded).filter(keep)) {
           const player = playerDoing(m.swing ? "attack" : m.action, 1, m.way === "stab" ? null : m.way);
           const p = personPose(player, { swing: m.swing }, MOTIONS.melee,
             { ...moment, side, guard: m.guard, twoHanded: !!m.twoHanded });
@@ -116,11 +116,19 @@ describe("the 3D player's sword arm bends only as a real arm can", () => {
   }
 
   test("its body: guards, blocks and every swing, either hand, clips or code", () => body(false));
-  // Both hands are held before the chest while the blade sweeps as one hand's would, so in wide cuts (the backhand
-  // rising and the horizontals most) the wrists bend past their limit, in either motion (up to about 178°).
-  test("its body with both hands on the hilt: every guard, block and swing, clips or code", {
-    todo: "two-handed swings need their own hand path (open: see the clips-all PR)",
-  }, () => body(true));
+  const blocks = (m: Held) => m.action === "block";
+  test("its body with both hands on the hilt: on guard and every two-handed swing, either hand", () =>
+    body(true, [true], (m) => !blocks(m)));
+  // The block is held across the body, the blade toward the other side, so the hand on the pommel sits on the sword
+  // side with its forearm pointing back against the blade (about 154°), in either motion.
+  test("its body with both hands on the hilt, blocking", {
+    todo: "the two-handed block's pose (open: see the clips-two-hand PR)",
+  }, () => body(true, CLIPS, blocks));
+  // The old motion has no two-handed cuts: both hands are held before the chest while the blade sweeps as one hand's
+  // would, so its wide cuts bend a wrist far past the limit (about 177°).
+  test("its body with both hands on the hilt in the old motion (?motion=code)", {
+    todo: "the old motion has no two-handed cuts (open: see the clips-two-hand PR)",
+  }, () => body(true, [false], (m) => !blocks(m)));
 
   const fp = CAMERA_VIEWS.fp, feet = { x: 2, y: 0.7, z: -1 }, back = orbitBack(0, fp.lockPitchRad);
   const o = { ...feet, y: feet.y + fp.orbitHeightM };
@@ -206,7 +214,7 @@ describe("the Kobold swordsman's sword arm bends only as a real arm can", () => 
       const check = (what: string, state: EnemyState, t: number, k: number, swing: SwingData | null, raised = 0) => {
         const p = koboldPose(state, t, k, wayCut(swing?.way ?? "tb", true), motion, swing && strokeOf(swing), held,
           swing?.attack === "heavy", { kind: "one", raised }, onGrip);
-        const clip = swing && SWINGING.includes(state) ? swingClipPose(swing, 1, 1) : null;
+        const clip = swing && SWINGING.includes(state) ? grippedClipPose(swing, 1, 1, onGrip) : null;
         if (clip && swing) koboldFromClip(p, clip, m, swing.way, onGrip);
         m.hips.rotation.y = p.hipTwist;
         m.chest.rotation.set(p.bend, p.twist, 0);

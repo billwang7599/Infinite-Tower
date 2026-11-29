@@ -219,14 +219,23 @@ def write_ts(path, clips):
                 out.append(f"{pad}  {json.dumps(name)}: {json.dumps(values, separators=(',', ':'))},")
         return out + [f"{pad}}},"]
 
-    for attack in ("light", "heavy"):
-        lines.append(f"  {attack}: {{")
-        for clip, c in clips.items():
-            if clip.startswith(attack + "."):
-                lines += [f"    {clip.split('.')[1]}: {{", *clip_lines(c, "      "), "    },"]
-        lines.append("  },")
-    if "stab" in clips:
-        lines += ["  stab: {", *clip_lines(clips["stab"], "    "), "  },"]
+    def set_lines(prefix, pad):
+        """One hand's set ("" for one hand, "two." for both): slashes by attack and way, then the stab."""
+        out = []
+        for attack in ("light", "heavy"):
+            out.append(f"{pad}{attack}: {{")
+            for clip, c in clips.items():
+                if clip.startswith(prefix + attack + "."):
+                    out += [f"{pad}  {clip.split('.')[-1]}: {{", *clip_lines(c, pad + "    "), f"{pad}  }},"]
+            out.append(f"{pad}}},")
+        if prefix + "stab" in clips:
+            out += [f"{pad}stab: {{", *clip_lines(clips[prefix + "stab"], pad + "  "), f"{pad}}},"]
+        return out
+
+    lines += set_lines("", "  ")
+    if any(clip.startswith("two.") for clip in clips):
+        lines += ["  // One blade in both hands: its own cuts, the hilt riding where both arms reach.", "  two: {",
+                  *set_lines("two.", "    "), "  },"]
     lines += ["};", ""]
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w") as f:

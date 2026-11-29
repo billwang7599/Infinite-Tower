@@ -189,12 +189,87 @@ STAB = [
 ]
 
 
+# --- two hands on the hilt ----------------------------------------------------------------------------------------
+# One blade held in both hands (a lone blade, a greatsword). Both arms must reach the hilt, so the hands can't follow
+# a one-handed cut out to the side; pinned before the chest while the blade sweeps wide, the wrists bend backward. So
+# the hilt rides before the chest and shifts toward where the blade points (in the chest's turned frame): up and over
+# the shoulder as the blade is cocked back, out to the side it sweeps to, with the blade's sideways reach narrowed.
+# The medium body's places, in m (as swing_clips.py's rig): its sword shoulder and the arm's reach.
+SHOULDER = (7 * 1.8 / 64, 28.4 * 1.8 / 64, 0.0)
+REACH = 13.2 * 1.8 / 64
+OFF_GRIP_M = 0.1  # client person/pose.ts OFF_GRIP_M: the other hand this far down the grip from the sword hand
+TWO = {
+    # The body turns this share as far as a one-handed swing's (both arms stay before the chest).
+    "turn": 1.25,
+    # The hilt's middle before the chest at rest, in shares of reach from the chest's middle at shoulder height.
+    "mid": (-0.03, -0.15, 0.6),
+    # How far (shares of reach) the hilt follows the blade's way, per axis of the chest's frame.
+    "toward": (0.15, 0.4, 0.2),
+    # The hilt goes this much further ahead (shares of reach) as the blade points out to a side, so the arm reaching
+    # across clears the chest.
+    "out": 0.4,
+    # Each hand stays within this share of its arm's reach of its shoulder, so both always hold the hilt.
+    "reach": 0.93,
+    # The blade's sideways lean (x in the chest's frame) is kept to this share: a narrower arc.
+    "across": 0.3,
+}
+TURNING = ("hips", "spine", "chest", "neck")
+
+
+def turn_of(body):
+    return sum(body.get(name, (0, 0, 0))[1] for name in ("hips", "spine", "chest"))
+
+
+def spun(v, rad):
+    """`v` turned `rad` about y, as the client turns the hilt with the body (person/pose.ts gripBoth)."""
+    c, s = math.cos(rad), math.sin(rad)
+    return (v[0] * c + v[2] * s, v[1], v[2] * c - v[0] * s)
+
+
+def two_handed_key(k):
+    """A one-handed key held in both hands: the body turned less, the blade narrowed, the hilt moved to suit it."""
+    body = {name: ((r[0], r[1] * TWO["turn"], r[2]) if name in TURNING else r) for name, r in k["body"].items()}
+    t, lean = turn_of(body), body.get("root", (0, 0, 0))[0]
+    b = spun(leant(unit(k["blade"]), -lean), -t)  # the blade in the chest's frame
+    b = unit((b[0] * TWO["across"], b[1], b[2]))
+    (mx, my, mz), (wx, wy, wz) = TWO["mid"], TWO["toward"]
+    hilt = within_reach((REACH * (mx + wx * b[0]), REACH * (my + wy * b[1]),
+                         REACH * (mz + wz * b[2] + TWO["out"] * abs(b[0]))), b)
+    hilt, blade = spun(hilt, t), spun(b, t)
+    # The clip's hand is the sword hand's, half the grip up the blade from the hilt's middle; placed in the leaning
+    # body's frame, then leant with it (a key's hand and blade are the world's: the bake takes the lean back out).
+    hand = (hilt[0] + blade[0] * OFF_GRIP_M / 2, SHOULDER[1] + hilt[1] + blade[1] * OFF_GRIP_M / 2,
+            hilt[2] + blade[2] * OFF_GRIP_M / 2)
+    return {"hand": leant(hand, lean), "blade": leant(blade, lean), "body": body}
+
+
+def within_reach(hilt, b):
+    """The hilt (chest's frame, from its middle at shoulder height) drawn in toward the chest until each hand on it is
+    within `reach` of its shoulder: the sword hand half the grip up the blade, the other half down."""
+    rest = (0.0, TWO["mid"][1] * REACH, 0.45 * REACH)
+    for _ in range(40):
+        hands = ((1, 1), (-1, -1))  # (its shoulder's side, which way along the blade from the hilt's middle)
+        if all(math.dist((SHOULDER[0] * side, 0, 0), tuple(h + c * along * OFF_GRIP_M / 2 for h, c in zip(hilt, b)))
+               <= TWO["reach"] * REACH for side, along in hands):
+            break
+        hilt = lerp(hilt, rest, 0.1)
+    return hilt
+
+
+def leant(v, rad):
+    """`v` leant `rad` forward about the feet, as the root joint's x turn leans the body."""
+    c, s = math.cos(rad), math.sin(rad)
+    return (v[0], v[1] * c - v[2] * s, v[1] * s + v[2] * c)
+
+
 def all_clips():
-    """Every clip by its id ("light.tb", "heavy.rl", "stab"): (phases, keys)."""
+    """Every clip by its id ("light.tb", "heavy.rl", "stab", and "two.light.tb" ... for both hands): (phases, keys)."""
     out = {}
     for attack in ("light", "heavy"):
         for way in START:
             keys = KEPT[way] if attack == "light" and way in KEPT else slash(way, attack)
             out[f"{attack}.{way}"] = (PHASES[attack], keys)
     out["stab"] = (PHASES["stab"], STAB)
+    for clip, (phases, keys) in list(out.items()):
+        out[f"two.{clip}"] = (phases, [(t, two_handed_key(k)) for t, k in keys])
     return out

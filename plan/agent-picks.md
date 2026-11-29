@@ -189,8 +189,14 @@ Decided by the user since (the agent's picks within them):
   further (1.2× and 1.5×), except the overhead chop's, whose blade would rise back into view as it came over, so it
   winds up with the body alone; the chop ends at its steepest so its tip never lifts on the way down. Bows and skills
   keep the motion made in code (`art-lab/blender/swing_keys.py`).
-- Two hands on the hilt in a clip: the body turns 0.8 as far as the clip's, and a two-handed Kobold, like the
-  player, holds the hilt before its chest so the other hand reaches it (`person/pose.ts`, `kobold-swordsman/clip.ts`).
+- Two hands on the hilt (the user chose separate two-handed cuts): every slash and the stab has its own two-handed
+  clip, made from its one-handed keys in `swing_keys.py` with the same timing. The hilt rides before the chest's
+  middle and shifts toward where the blade points; the blade keeps only part of its sideways reach (a narrower arc);
+  the body turns further than one-handed; the hilt is kept within reach of both shoulders. The gripped arms swing
+  their elbows clear of the body (the hands never slip off the hilt), which also keeps the wrists in range; in first
+  person they don't go round the unseen body. The two-handed Kobold plays the same cuts. The old motion still holds
+  the hilt before the chest, and the two-handed block is unchanged (open: its pommel hand's wrist bends past the
+  limit) (`person/pose.ts`, `clips/person.ts`, `arm.ts`, `kobold-swordsman/clip.ts`).
 - Joint limits for held weapons (the user: "everything should be connected, no floating sword, no akward angles"):
   an elbow folds at most 145°, and a blade leans back toward the elbow at most 125° from the forearm; the elbow turns
   round to keep the wrist in (the hand and blade never move for it), and a hand goes about two-thirds of the way round

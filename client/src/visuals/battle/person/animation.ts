@@ -5,7 +5,7 @@ import {
   type ItemId, type Look, type PlayerData, type SwingData, type Vec2, type Vec3, type WeaponId, type World,
 } from "@infinite-tower/shared";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
-import { reachArm, reachRound, wristPole, type BladeReach, type Clearance } from "../arm.js";
+import { reachArm, reachRound, reachSwivel, wristPole, type BladeReach, type Clearance } from "../arm.js";
 import {
   BLADE_FROM_M, dropBlade, dropShield, holdBlade, holdingOf, holdShield, showCue, type HeldBlade, type HeldShield,
 } from "../blade.js";
@@ -216,7 +216,7 @@ const ahead = new Vector3(), bladeWay = new Vector3();
 
 export function reachWith(
   joints: Joints, body: Look["body"], side: "R" | "L", target: Vec3, holding: Quaternion, pole: Vec3,
-  blade: BladeReach | null = null, clear = true,
+  blade: BladeReach | null = null, clear = true, gripped = false,
 ): void {
   const upper = joints[`upper_arm.${side}`], fore = joints[`forearm.${side}`], hand = joints[`hand.${side}`];
   for (const j of ["root", "hips", "spine", "chest"] as const) joints[j].computeWorldMatrix(true);
@@ -229,12 +229,14 @@ export function reachWith(
   joints.root.absoluteRotationQuaternion.multiplyToRef(holding, want);
   Vector3.Up().applyRotationQuaternionToRef(want, bladeWay);
   const bones = { upperM: UPPER_ARM_M, foreM: FOREARM_M };
-  if (blade) {
+  if (blade && !gripped) {
     const { x, y, z } = wristPole(shoulderAt, targetAt, bones, poleAt, bladeWay, upper);
     poleAt.set(x, y, z);
   }
-  const reach = clear ? reachRound(shoulderAt, targetAt, bones, poleAt, clearanceOf(joints, body), ahead,
-    blade && { ...blade, way: bladeWay }) : reachArm(shoulderAt, targetAt, bones, poleAt);
+  // On a hilt held in both hands, the hand never moves off its place on the grip: only the elbow swings clear.
+  const reach = clear && gripped ? reachSwivel(shoulderAt, targetAt, bones, poleAt, clearanceOf(joints, body), bladeWay)
+    : clear ? reachRound(shoulderAt, targetAt, bones, poleAt, clearanceOf(joints, body), ahead,
+      blade && { ...blade, way: bladeWay }) : reachArm(shoulderAt, targetAt, bones, poleAt);
   elbowAt.set(reach.elbow.x, reach.elbow.y, reach.elbow.z);
   aimBone(upper, shoulderAt, elbowAt);
   aimBone(fore, elbowAt, targetAt.set(reach.hand.x, reach.hand.y, reach.hand.z));
@@ -398,6 +400,7 @@ function placeArm(joints: Joints, s: "R" | "L", worldElbow: Vector3, worldHand: 
 
 export function reachBoth(
   joints: Joints, body: Look["body"], side: 1 | -1, main: ArmTarget, off: ArmTarget, onGrip: number, clear = true,
+  gripClear = clear,
 ): void {
   const swordSide = side === 1 ? "R" : "L", offSide = side === 1 ? "L" : "R";
   if (onGrip < 1) {
@@ -409,10 +412,10 @@ export function reachBoth(
   const pole = (s: 1 | -1) => ({ x: s * GRIP_ELBOW_POLE.x, y: GRIP_ELBOW_POLE.y, z: GRIP_ELBOW_POLE.z });
   up.applyRotationQuaternionToRef(main.turn, bladeDir).scaleInPlace(OFF_GRIP_M);
   holdHilt(main.at, (at) => {
-    reachWith(joints, body, swordSide, at, main.turn, pole(side), null, false);
+    reachWith(joints, body, swordSide, at, main.turn, pole(side), main.blade, gripClear, true);
     return inRoot(joints, `hand.${swordSide}`, mainGot);
   }, (got, out) => got.subtractToRef(bladeDir, out), (at) => {
-    reachWith(joints, body, offSide, at, main.turn, pole(-side as 1 | -1), null, false);
+    reachWith(joints, body, offSide, at, main.turn, pole(-side as 1 | -1), main.blade, gripClear, true);
     return inRoot(joints, `hand.${offSide}`, offGot);
   });
   if (onGrip >= 1) return;
