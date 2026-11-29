@@ -80,7 +80,8 @@ const angleRad = (a: Vec3, b: Vec3) => Math.acos(Math.min(1, a.x * b.x + a.y * b
 
 describe("the 3D player's swing", () => {
   for (const attack of ["light", "heavy"] as const) {
-    test(`a ${attack} never stops: the wind-up creeps back, the cut sweeps through and follows on past`, () => {
+    test(`a ${attack} never stops: the wind-up creeps back, the cut sweeps through and follows on past (code motion)`,
+      () => inCodeMotion(() => {
       const steps = swingSteps(attack, "lr"), { driveAt, liveAt, endAt } = steps[0]!;
       const at = (step: number) => pose(ATTACKING, steps[step]!, { alpha: 1 });
       const along: number[] = [];
@@ -102,8 +103,38 @@ describe("the 3D player's swing", () => {
       assert.ok(at(endAt - 1).blade.x > 0.5 && at(endAt - 1).blade.z < 0, "followed through past the right");
       assert.equal(at(driveAt).swing?.set, 1, "taken over");
       assert.ok(lean(at(1)) < 0 && lean(at(1)) > lean(at(EASE_STEPS)), "eased into");
-    });
+    }));
   }
+
+  // A clip turns round at its drive as a real arm does, slowing into the turn (over a tenth of its wind-up either
+  // side); everywhere else it keeps moving.
+  const TURN_SHARE = 0.1, LEAST_RAD = 0.004;
+  test("a clip's swing never stops: it turns round only at the drive, and keeps moving to the live window's end", () => {
+    for (const attack of ["light", "heavy"] as const) {
+      for (const way of SWING_DIRS) {
+        const steps = swingSteps(attack, way), { driveAt, liveUntil } = steps[0]!;
+        const blade = (step: number) => pose(ATTACKING, steps[step]!, { alpha: 1 }).blade;
+        for (let step = EASE_STEPS; step < liveUntil; step++) {
+          if (Math.abs(step - driveAt) <= Math.max(3, Math.ceil(TURN_SHARE * driveAt))) continue;
+          const turned = angleRad(blade(step), blade(step + 1));
+          assert.ok(turned > LEAST_RAD, `${attack} ${way}: ${turned} rad at step ${step}`);
+        }
+      }
+    }
+  });
+
+  test("a clip's heavy coils further than its light: by the drive the body is turned and leant further", () => {
+    for (const way of SWING_DIRS) {
+      const coiled = (attack: "light" | "heavy") => {
+        const steps = swingSteps(attack, way);
+        return pose(ATTACKING, steps[steps[0]!.driveAt]!, { alpha: 1 });
+      };
+      const light = coiled("light"), heavy = coiled("heavy");
+      assert.ok(Math.abs(twist(heavy)) > Math.abs(twist(light)), `${way}: turned ${twist(heavy)} vs ${twist(light)}`);
+      assert.ok(Math.abs(lean(heavy)) > Math.abs(lean(light)), `${way}: leant ${lean(heavy)} vs ${lean(light)}`);
+      assert.ok(Math.sign(heavy.joints.neck.y) === -Math.sign(twist(heavy)), `${way}: the head turned back toward the foe`);
+    }
+  });
 
   test("drawn between the fight's steps: a share of the way to the next", () => {
     const steps = swingSteps("light", "lr"), { driveAt, liveAt } = steps[0]!;
@@ -133,13 +164,13 @@ describe("the 3D player's swing", () => {
     close(lefty.joints["thigh.R"].x, strike.joints["thigh.L"].x, "left-handed, the right foot steps in");
   }));
 
-  test("a heavy draws back further than a light, and the body coils with the blade", () => {
+  test("a heavy draws back further than a light, and the body coils with the blade (code motion)", () => inCodeMotion(() => {
     const light = swingSteps("light", "lr")[EASE_STEPS]!, heavy = swingSteps("heavy", "lr")[EASE_STEPS]!;
     assert.ok(lean(pose(ATTACKING, heavy)) < lean(pose(ATTACKING, light)));
     const coiled = pose(ATTACKING, light);
     assert.ok(coiled.blade.x < 0 && twist(coiled) < 0, "turned toward the blade, on the left");
     assert.ok(coiled.joints.neck.y > 0, "the head turned back toward the foe");
-  });
+  }));
 });
 
 const FORWARD: Vec3 = { x: 0, y: 0, z: 1 };
