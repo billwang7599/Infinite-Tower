@@ -20,11 +20,13 @@ export interface SwingClip {
  * Slashes by attack, then by the way as its swinger sees it, and the stab (whatever its attack); a swing with none
  * keeps the one made in code.
  */
-export interface SwingClips {
+export interface SwingClipSet {
   light: Partial<Record<SwingDir, SwingClip>>;
   heavy: Partial<Record<SwingDir, SwingClip>>;
   stab?: SwingClip;
 }
+/** One hand's clips, and `two`: one blade in both hands, cuts of its own where both arms reach the hilt. */
+export interface SwingClips extends SwingClipSet { two?: SwingClipSet }
 
 export interface ClipSample { hand: Vec3; blade: Vec3; joints: Partial<Record<PosedJoint, Vec3>> }
 
@@ -86,12 +88,17 @@ export function sampleClip(clip: SwingClip, time: number): ClipSample {
   return { hand: at(clip.hand, i, j, k), blade: { x: b.x / l, y: b.y / l, z: b.z / l }, joints };
 }
 
-/** The clip for this swing in this hand, if clips are on and it has one; a left hand plays its way's mirror. */
-export function clipFor(swing: Pick<SwingData, "attack" | "way">, side: 1 | -1): SwingClip | null {
+/**
+ * The clip for this swing in this hand (held in both with `twoHanded`), if clips are on and it has one; a left hand
+ * plays its way's mirror.
+ */
+export function clipFor(swing: Pick<SwingData, "attack" | "way">, side: 1 | -1, twoHanded = false): SwingClip | null {
   if (!clipsOn) return null;
-  if (swing.way === "stab") return SWING_CLIPS.stab ?? null;
+  const set = twoHanded ? SWING_CLIPS.two : SWING_CLIPS;
+  if (!set) return null;
+  if (swing.way === "stab") return set.stab ?? null;
   const way = (side === 1 ? swing.way : mirrorWay(swing.way)) as SwingDir;
-  return SWING_CLIPS[swing.attack][way] ?? null;
+  return set[swing.attack][way] ?? null;
 }
 
 const flipX = (v: Vec3): Vec3 => ({ x: -v.x, y: v.y, z: v.z });
@@ -106,20 +113,48 @@ function mirrored(s: ClipSample): ClipSample {
   return { hand: flipX(s.hand), blade: flipX(s.blade), joints };
 }
 
+const mix = (a: Vec3, b: Vec3, k: number): Vec3 =>
+  ({ x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k, z: a.z + (b.z - a.z) * k });
+
+/** `k` of the way from `a` to `b` (as the other hand comes onto the grip or leaves it), the blade kept a unit. */
+export function mixSamples<S extends ClipSample>(a: S, b: S, k: number): S {
+  const blade = mix(a.blade, b.blade, k), l = Math.hypot(blade.x, blade.y, blade.z) || 1;
+  const joints: ClipSample["joints"] = {}, still = { x: 0, y: 0, z: 0 };
+  for (const name of new Set([...Object.keys(a.joints), ...Object.keys(b.joints)]) as Set<PosedJoint>) {
+    joints[name] = mix(a.joints[name] ?? still, b.joints[name] ?? still, k);
+  }
+  return { ...a, hand: mix(a.hand, b.hand, k), blade: { x: blade.x / l, y: blade.y / l, z: blade.z / l }, joints };
+}
+
 /** As the swing made in code (person/pose.ts swingArc): the share of the way from the guard it eases in over. */
 const EASE_IN_TIME = 0.1;
 
 /**
- * The clip's pose at the swing's drawn moment (`alpha` through its step), for the hand on `side`; `set` eases it in
- * from wherever the arms were. Null with no clip: draw the swing made in code.
+ * The clip's pose at the swing's drawn moment (`alpha` through its step), for the hand on `side` (both hands on the
+ * hilt with `twoHanded`); `set` eases it in from wherever the arms were. Null with no clip: draw the swing made in
+ * code.
  */
 export function swingClipPose(
-  swing: SwingData, alpha: number, side: 1 | -1,
+  swing: SwingData, alpha: number, side: 1 | -1, twoHanded = false,
 ): (ClipSample & { set: number }) | null {
-  const clip = clipFor(swing, side);
+  const clip = clipFor(swing, side, twoHanded);
   if (!clip) return null;
   const s = Math.min(Math.max(0, swing.step - 1 + alpha), swing.endAt);
   const sample = sampleClip(clip, phaseTime(swingKnots(swing), clip.phases, s * FIXED_DT));
   const set = smoothstep(0, Math.min(EASE_IN_TIME / FIXED_DT, Math.max(1, swing.driveAt)), s);
   return { ...(side === 1 ? sample : mirrored(sample)), set };
+}
+
+/**
+ * As `swingClipPose`, with the other hand `grip` of the way onto the hilt: mixed toward the two-handed cut, which
+ * says where the hilt rides (`ownGrip`); with no such cut, the one-handed one (`ownGrip` false: hold the hilt
+ * before the chest yourself).
+ */
+export function grippedClipPose(
+  swing: SwingData, alpha: number, side: 1 | -1, grip: number,
+): (ClipSample & { set: number; ownGrip: boolean }) | null {
+  const one = swingClipPose(swing, alpha, side);
+  if (!one) return null;
+  const two = grip > 0 ? swingClipPose(swing, alpha, side, true) : null;
+  return two ? { ...mixSamples(one, two, grip), ownGrip: true } : { ...one, ownGrip: false };
 }
