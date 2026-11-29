@@ -236,7 +236,9 @@ describe("the 3D player's guard and block", () => {
     for (const side of [1, -1] as const) {
       for (const twoHanded of [false, true]) {
         const p = blocking("one", side, twoHanded), what = `${side}${twoHanded ? " two-handed" : ""}`;
-        assert.ok(Math.abs(p.blade.x) > 0.85 && p.blade.x * side < 0, `${what}: across, toward the other side`);
+        // Held in both hands it lies toward the sword side, so the hand on the pommel sits on the other side.
+        assert.ok(Math.abs(p.blade.x) > (twoHanded ? 0.7 : 0.85) && p.blade.x * side * (twoHanded ? -1 : 1) < 0,
+          `${what}: across, toward the ${twoHanded ? "sword" : "other"} side`);
         assert.ok(p.edge && dot(p.edge, FORWARD) > 0.8, `${what}: the edge toward the foe`);
         assert.deepEqual(p.held, { way: "rl", block: "one" });
         assert.equal(p.gripped, twoHanded, `${what}: on the grip`);

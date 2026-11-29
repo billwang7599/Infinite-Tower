@@ -119,11 +119,8 @@ describe("the 3D player's sword arm bends only as a real arm can", () => {
   const blocks = (m: Held) => m.action === "block";
   test("its body with both hands on the hilt: on guard and every two-handed swing, either hand", () =>
     body(true, [true], (m) => !blocks(m)));
-  // The block is held across the body, the blade toward the other side, so the hand on the pommel sits on the sword
-  // side with its forearm pointing back against the blade (about 154°), in either motion.
-  test("its body with both hands on the hilt, blocking", {
-    todo: "the two-handed block's pose (open: see the clips-two-hand PR)",
-  }, () => body(true, CLIPS, blocks));
+  // Both hands on the hilt, the block's blade lies toward the sword side, so the pommel hand sits on the off side.
+  test("its body with both hands on the hilt, blocking", () => body(true, CLIPS, blocks));
   // The old motion has no two-handed cuts: both hands are held before the chest while the blade sweeps as one hand's
   // would, so its wide cuts bend a wrist far past the limit (about 177°).
   test("its body with both hands on the hilt in the old motion (?motion=code)", {
