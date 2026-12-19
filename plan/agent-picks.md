@@ -155,9 +155,18 @@ Decided by the user since (the agent's picks within them):
   flat fill is lowered, as the shade band now keeps the form (`client/src/visuals/toon/`).
 - Outlines on the fighters: an inverted hull in the darkest tone of each material's own colour (a grey's goes cool,
   never black), a fixed width on screen, thinner far off; pixelated, never under a pixel block. The pixel filter's own
-  edge line passes over them, so it isn't drawn twice. Glowing eyes and pupils have none.
-- Metals: a blade or fitting is worn steel (a dull, broad highlight) or clean (brighter, tighter), never a mirror; the
+  edge line passes over them, so it isn't drawn twice.
+- Metals: a blade or fitting is worn steel (a dull, broad highlight) or clean (brighter, tighter), never chrome; the
   sword, the Kobolds' blades and fittings are worn, the longsword and greatsword clean (`WEAPON_LOOKS`).
+- Metal mirrors only a sky over a ground split at a hard horizon, with a pale glint band just above it (clean more than
+  worn), over its whole colour, glow included: a flat blade brightens and darkens as it turns instead of going white.
+- A person's shade side takes the hue of its palette's own drop from base to shadow tone (a skin's shadow leans pink),
+  at full brightness, as the bands do the darkening; anything without a palette keeps the light's own shade.
+- Enemy materials are read by name: metal parts (`-iron`, `-brass`, `-steel`, ...) are worn metal, and glows (`-eyes`,
+  `-slit`, `-star`, `-orb`) get no toon light and no outline, so the eyes stay the brightest thing. A builder's own
+  mark wins over the name.
+- `?toon=0` draws the fighters as before the cel look (no bands or outlines, the old fill), to compare.
+- Outlines are ordinary fogged materials, so they fade into a mood's fog with the fighter they draw round.
 
 ## World and people
 
