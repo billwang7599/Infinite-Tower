@@ -212,7 +212,7 @@ client/src/
   core/            keyboard, mouse, actions
   net/             the socket and HTTP
   settings/        bindings, camera, audio, HUD settings
-  visuals/         all drawing (Babylon): battle/, overworld/, enemies/, npcs/, regions/, arenas/, sky/, water/
+  visuals/         all drawing (Babylon): battle/, overworld/, enemies/, npcs/, regions/, arenas/, sky/, mood/, water/
   audio/           all sound and music
   gfx/             pictures drawn in code with no Babylon: looks, items, the core's sphere
   ui/              React: hud/, screens/, components/, notifications/, chat/, dialogue/, skills/
@@ -230,7 +230,9 @@ check that ids are real and places reachable.
   `ws/handlers.ts`. Server to client: a case in `ServerMsg` and a `net.on` where it's used.
 - **A region.** A file in `server/src/core/world/regions/` (its tile map, origin, fill, spawns, maybe tall grass)
   and its line in `DEFS`; it must meet its neighbours. A new look: a `Theme` and its folder in
-  `client/src/visuals/regions/`.
+  `client/src/visuals/regions/`, with a mood from `visuals/mood/moods.ts` (or a new one there).
+- **A mood.** Its line in `MOODS` (`client/src/visuals/mood/moods.ts`): sky, sun, fill, fog and grade; a region or
+  arena look names it.
 - **A tile kind.** Its line in `TILES` (`shared/src/world/tiles.ts`), then its look in every region look's tiles.
 - **An arena or arena look.** An `ArenaDef` in `server/src/core/world/arenas.ts`; a look is a folder in
   `client/src/visuals/arenas/` and its line in `ARENA_LOOKS`. Looks never change how a fight plays.

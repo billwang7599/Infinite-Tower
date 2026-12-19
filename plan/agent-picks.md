@@ -134,6 +134,21 @@ Decided by the user since (the agent's picks within them):
 - Shops and prices: Bette's food, Mirela's potions, Garrick's forge, Fennick Cooper's changing stall; every price.
 - Heavier swords: the Longsword and Greatsword, sold at Garrick's forge.
 
+## Looks
+
+- The look's light (the user gave full creative control): four moods to start, two bright and two dark: **meadow**
+  (Grass Field, the forest clearing), **hearth** (Highmere), **gloam** (Mistwood, the mire) and **dust** (the quarry,
+  the stone ruins) (`client/src/visuals/mood/moods.ts`).
+- Khronos PBR Neutral tone mapping over ACES, for every place: ACES greyed the bright moods and crushed the dark ones'
+  shadows; each mood's grade does its own (de)saturation.
+- Shade keeps only the sky's cool light (the sun's shadow nearly full, the side fill weaker), so light and shadow read
+  as two shapes, warm on cool.
+- The arena renders smooth with its outline by default; the pixel-art render is `?pixel=3` (or `fixed`, `auto`).
+- Far arena cards glow flat in their haze colour (they had added their art's white on top, so far trees went white).
+- No SSAO or graphics setting yet: nothing added is expensive (the fight stays at the display's rate in a headless
+  check); one comes with the first heavy effect.
+- The sky stays procedural for now; no HDRI or texture file yet, so ART.md's image ledger is empty.
+
 ## World and people
 
 - The world's layout: the Grass Field in the middle, the Waking Hollow west, the Mistwood east, the Old Quarry north,

@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Infinite Tower is a browser game: an open-world RPG with souls-like fights, in the spirit of AdventureQuest Worlds
-and SAO but with more immersive combat. You walk an HD-2D overworld (pixel sprites on 3D ground) shared with everyone
+and SAO but with more immersive combat. You walk a stylized 3D overworld (pixel sprites for now) shared with everyone
 online; fights happen in a small 3D arena, in first person. A TypeScript monorepo: `shared/` (code both sides run),
 `server/` (Node, authoritative, hexagonal), `client/` (Vite, Babylon.js, React) and `art-lab/` (a dev tool for
 drawing art, never shipped).
@@ -32,7 +32,8 @@ hold the details.
 - [plan/](plan/README.md): one file per plan: its goal, what's decided (in detail), what's open; and
   [plan/agent-picks.md](plan/agent-picks.md), what agents decided when told to, for the user to review.
 - AGENTS.md: the goals, the working rules and the user's standing decisions, one line each.
-- [SOUNDS.md](SOUNDS.md) is a licence ledger (CC0 only): every sound or music file added or removed changes its row.
+- [SOUNDS.md](SOUNDS.md) is a licence ledger (CC0 only): every sound or music file added or removed changes its row;
+  ART.md's Image assets is the same for image files.
 
 Update a doc only when the big picture, a rule, a goal or a standing decision changes (a new system, a new way the
 pieces talk, a new major folder, a calculation whose shape changes, a decision the user makes). Never add file
@@ -176,7 +177,9 @@ Controls and presentation:
 - The game holds the mouse in fights (a setting, on by default); on the overworld the pointer is free.
 - The overworld camera turns freely with the arrows or a right drag (the pointer hidden while dragging), tilts within
   caps, and walking follows it.
-- The overworld is HD-2D in 3D; the flat 2D view is archived ([plan/overworld-2d.md](plan/overworld-2d.md)).
+- The look is stylized 3D: cel-shaded anime people in a lit stylized-PBR world; each place has its own mood, bright or
+  dark, never one tone (ART.md). The overworld's sprites become 3D people; the flat 2D view is archived
+  ([plan/overworld-2d.md](plan/overworld-2d.md)).
 - No on-screen control hints or fps counters, but the HUD's ping (a setting hides it) and the leave key after a fight.
 - The HUD and menus are "Inscribed" (carved stone), the foe's bar red, the pointer the game's own.
 - What the player is told is a small corner notice; no centre banners. Every screen sees at most 16:9.

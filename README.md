@@ -1,6 +1,6 @@
 # Infinite Tower
 
-A browser game in progress: an open-world RPG with souls-like fights. You explore an HD-2D overworld shared with
+A browser game in progress: an open-world RPG with souls-like fights. You explore a stylized 3D overworld shared with
 everyone online and fight monsters in small 3D arenas, in first person.
 
 Babylon.js in the browser, Rapier for the arena's physics, React + Tailwind for the UI, a Node server (Fastify + ws),

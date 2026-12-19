@@ -4,6 +4,26 @@ Status: **later**. The user: "add it as a plan. for now, we'll just go with the 
 drawn in code (ART.md). This is the plan for cooler gear, more animation, and hand-drawn gear and bodies once there's
 an artist, without the art becoming a pile of special cases. Nothing here is scheduled.
 
+## The stylized 3D look (agents' plan, full creative control)
+
+The user handed the look to the agents: stylized 3D, anime cel-shaded people in a stylized-PBR world, moods by place
+(ART.md). Order, cheapest change to the whole picture first:
+
+1. **Light and moods** (done): moods per place, a warm key over a cool fill with clear shadows, one tone mapper, a
+   grade per mood, bloom only on bright accents, the arena smooth rather than pixelated.
+2. **Toon shading and outlines** on the 3D people and enemies: a cel ramp (two or three bands, a soft terminator)
+   and a rim light, so the arena's people read as anime.
+3. **3D people on the overworld**, replacing the pixel chibis: the arena's lofted body and skeleton at a smaller scale
+   under the overworld camera, posed by the same clips, so one character is one model everywhere. The portrait and
+   HUD card stay pixel art until hand-drawn ones replace them.
+4. **Materials and props**: texture-backed ground and stone (CC0, logged in ART.md), denser foliage, an HDRI or a
+   painted sky per mood where the procedural one isn't enough; `@babylonjs/loaders` and model files need the user's
+   OK first (a new package).
+5. **Melee feel pass**: blade trails, sparks on impact, a little camera lag, blends between clips.
+
+Quality: nothing here may cost the fight its frame rate. Anything heavy (SSAO, more shadow cascades) goes behind a
+graphics setting, off where it's slow.
+
 ## Where it stands
 
 - Everything on a character is an `Art` (`client/src/gfx/look/art.ts`): per view, a draw function per layer. Gear

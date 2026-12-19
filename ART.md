@@ -1,19 +1,26 @@
 # ART.md
 
-How the game's art should look, and how to make it. All the game's art is code: the game loads no image files. The
-portrait is traced from Stable Diffusion pictures (`client/art/sd/`, dev only) into tone grids in the source;
-everything else is drawn in code. Hand-drawn art by an artist is a plan for later ([plan/art.md](plan/art.md)); the
-art lab's pixel editor can draw it, but nothing it makes is in the game yet.
+How the game's art should look, and how to make it. Characters, props and the world's shapes are drawn in code; the
+portrait is traced from Stable Diffusion pictures (`client/art/sd/`, dev only) into tone grids in the source.
+Environment pictures (skies, HDRIs, ground and material textures) may be image files, CC0 only, each logged in
+[Image assets](#image-assets). Hand-drawn art by an artist is a plan for later ([plan/art.md](plan/art.md)).
 
 ## Direction
 
-- **Pixel art, JRPG with Arknights' taste**: clean anime faces, cel shading, muted clothes with one accent. Pretty,
-  not realistic: big heads and eyes, tiny noses and mouths. Bodies are athletic, never heavy.
-- **An old, worn world.** Warm skin on cool, near-neutral, greyed everything else (soot, ash, slate, oxblood, moss,
-  old leather, tarnished brass); one bright accent per character on small trims; the eyes the brightest thing.
-- **Hard pixels.** Scaled by whole numbers, no smoothing, no anti-aliasing inside a sprite, no gradients: a few flat
-  tones with hard-edged shadows. Light comes from the top left.
-- **Outlines are the darkest tone of their own colour**, softer inner lines where parts of one material meet.
+- **Stylized 3D, anime cel-shaded people in a stylized-PBR world** (the user's pick, with Arknights' taste: think
+  Arknights: Endfield and Genshin). Clean anime faces, big eyes, tiny noses and mouths, bodies athletic, never heavy;
+  clothes muted with one accent; the eyes the brightest thing on a character. The world is lit, not painted: real
+  light and shadow, fog for depth, a colour grade on top. The overworld's pixel sprites become 3D people next
+  ([plan/art.md](plan/art.md)); the portraits and HUD cards stay pixel art for now.
+- **Never one tone.** The world mixes bright fantasy and worn dark fantasy: a sunlit meadow or a pale city in warm
+  light sits beside a drowned wood under grey cloud. Each place picks a **mood** (`client/src/visuals/mood/`): its sky,
+  sun, fill, fog and colour grade together. A new floor or place picks the mood it needs, or adds one; moods blend as
+  you walk between places, never pop.
+- **One light everywhere**: a warm key (the sun, or a fire) over a cool fill (the sky), so light and shade read as
+  two clear shapes, warm on cool. Shade is the sky's colour, never black. Far things fade into the mood's own air.
+- **Restrained post**: one tone mapper for every place, bloom only on what's brighter than lit white (the sun, fire,
+  glints, skill light), a light vignette. Pretty, not realistic: no lens dirt, chromatic aberration or film grain.
+- **Outlines** stay: the darkest tone of their own colour in pixel art, a thin depth-and-crease line in the arena.
 - **Portraits are three-quarter views**, never front-facing; that's what makes a small face look alive.
 - **Feel over looks in the arena** (AGENTS.md): the 3D people's work goes into the skeleton, motion and physics.
 - **First person first**: the fight is tuned to read from the eye; third person need only not look broken.
@@ -54,22 +61,24 @@ Characters tab, from the front too.
 ## Other art
 
 - **Title screen**: a low-poly glowing white and gold tower in a dark-fantasy night, drawn on a 2D canvas.
-- **HUD and menus**: "Inscribed" (the user's pick): inscriptions cut into stone, sharp over the pixel art. Carved bars
+- **HUD and menus**: "Inscribed" (the user's pick): inscriptions cut into stone, sharp over the world. Carved bars
   with pointed ends, cut corners, Gill Sans capitals, bone text and a cinnabar accent, the foe's bar red. The tokens
   are in `client/src/ui/styles.css`.
-- **The overworld**: HD-2D, pixel sprites and props on 3D ground; Highmere's walls and houses are 3D volumes whose
-  depth comes from geometry, never painted shading. It lives by small motion: plants lean in the wind, people standing
-  breathe a pixel, and anything that moves or turns is eased, never snapped.
-- **The arena**: outlined pixel art whose pixels shrink with depth but never to dust, so far things still read as
-  pixel art. What reads as HUD (the aim ring, crosshair, lock-on, chant words) is drawn sharp over it. Arenas keep the
-  fight's ring clear and put their depth outside it, with flat far sprites that face the camera.
+- **The overworld**: 3D ground, houses and props under the place's mood, its people still pixel sprites until they
+  become 3D (plan/art.md); Highmere's walls and houses are 3D volumes whose depth comes from geometry, never painted
+  shading. It lives by small motion: plants lean in the wind, people standing breathe, and anything that moves or
+  turns is eased, never snapped.
+- **The arena**: smooth, outlined 3D under its mood (the old pixel-art render is `?pixel=3`). What reads as HUD (the aim
+  ring, crosshair, lock-on, chant words) is drawn sharp over it. Arenas keep the fight's ring clear and put their
+  depth outside it, with far cards that face the camera and fade into the mood's sky.
 - **Items**: one bag picture each, a fixed pixel size per bag cell, in the same kit and rules as the characters.
 
 ## Don'ts
 
-- No pure black, no pure-white outlines, no colours outside a ramp, no half-pixels.
+- No pure black, no pure-white outlines; in pixel art no colours outside a ramp and no half-pixels.
 - No gear drawn per character, or that fits only one hair style or body type.
-- No bright, clean, saturated clothes or shiny new metal.
+- No bright, clean, saturated clothes or shiny new metal; brightness belongs to places and light, not to costumes.
+- No image file that isn't CC0 and logged below.
 
 ## The art lab
 
@@ -101,3 +110,13 @@ in code instead, for comparing. One blade held in both hands plays two-handed cu
 Held and interrupted motions (the block, the dodge, a stagger, a daze, a guard's reactions) are made the same way by
 `art-lab/blender/held_clips.py` from `held_keys.py`: a clip moves the body and carries what's held as one, and is
 timed by what it shows (a guard's raise, a dodge's or a stagger's length), held ones looping while they last.
+
+## Image assets
+
+A licence ledger, like [SOUNDS.md](SOUNDS.md): CC0 only. Every image file added to or removed from the game changes a
+row here (file, what it is, source and author, licence). Code-drawn art and the dev-only Stable Diffusion pictures
+aren't rows.
+
+| File | What | Source | Licence |
+| --- | --- | --- | --- |
+| (none yet) | The sky is procedural; the first HDRI or texture adds the first row. | | |

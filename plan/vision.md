@@ -6,7 +6,7 @@ Status: **direction** (the user's).
 
 An open-world RPG to roam with souls-like fights (stamina, committed attacks, dodges with i-frames, telegraphed enemy
 attacks, bosses), modelled on AdventureQuest Worlds "but with more immersive combat", in a world shared with other
-players. You explore an HD-2D overworld; touching a monster or walking through tall grass pulls you into a small
+players. You explore a stylized 3D overworld; touching a monster or walking through tall grass pulls you into a small
 arena.
 
 ## Decided
