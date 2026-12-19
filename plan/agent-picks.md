@@ -123,3 +123,12 @@ Decided by the user since (the agent's picks within them):
 - The admin panel's buttons: Complete current quest (to speedrun) and Reset my save (replay the start without wiping
   the database), and the other cheats.
 - The HUD's custom pointer and the "Inscribed" look's details (the user picked the style).
+
+## Lore
+
+- The Tower's details within the user's layers ([lore.md](lore.md), Ring 4; the user gave agents full creative
+  control over lore): a broken seal stays broken for that soul; natives never leave their floor, and avatars are the
+  only thread between floors (goods, letters, news); the myth's "both" (the Maker left through Vesk's rift) and the
+  tower's name saying there's no top; the Ascent and the Harvest lean to opening the seals, the Oath and the Turning to
+  keeping them; the soul cycle runs per floor and avatars carry soul upward; beasts stronger higher up because soul
+  pooled there longer; Seraphel's firmer hand is a hand on the bottom of the tower.

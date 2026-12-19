@@ -9,7 +9,7 @@ was decided and what's still open, or delete it.
 | Plan | Status |
 |---|---|
 | [vision.md](vision.md): the game this is growing into | direction |
-| [lore.md](lore.md): the story, from the player's soul outward; the game breaks the fourth wall | direction |
+| [lore.md](lore.md): the story, from the player's soul out to the Tower's floors; the game breaks the fourth wall | direction |
 | [combat-v2.md](combat-v2.md): the sword combat spec, its pillars and every combat decision | partly built |
 | [skills.md](skills.md): skills built from words, cast in fights | mostly built |
 | [core.md](core.md): the core, inscriptions and blessings | mostly built |

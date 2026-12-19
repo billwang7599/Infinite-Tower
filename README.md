@@ -1,6 +1,6 @@
 # Infinite Tower
 
-A browser game in progress: an open-world RPG with souls-like fights. You explore an HD-2D overworld shared with
+A browser game in progress: an RPG of Tower floors, each a semi-open sandbox, with souls-like fights. You explore an HD-2D overworld shared with
 everyone online and fight monsters in small 3D arenas, in first person.
 
 Babylon.js in the browser, Rapier for the arena's physics, React + Tailwind for the UI, a Node server (Fastify + ws),
@@ -10,9 +10,9 @@ Postgres (Drizzle).
 
 - **Accounts and servers:** username and password, a server list on the title, a second tab taking over the first.
 - **Character creation:** a name and a pixel-art anime look (build, face, hair, eyes, mouth, colours), kept for good.
-- **One open world:** Highmere, the Empire's Door City, where every new player wakes on the summoning platform, and
+- **The first floor:** Highmere, the Empire's Door City, where every new player wakes on the summoning platform, and
   test areas beyond it, walked into with no loading. Summoning pads you bind to, campfires to rest at, tall grass that
-  starts fights, a day and night cycle, flowing and still water.
+  starts fights, a day and night cycle, flowing and still water. The floors above are still to come.
 - **People and quests:** NPCs with lines that follow your story, quest chains (gather, deliver, go, talk, slay) that
   start with Bram's training yard and the butcher's chicken pen, lore revealed as you go, and a questbook.
 - **Fights:** locked on in first person against boars, chickens, wolves, bog lurkers, Kobolds and a Goblin Warlock,

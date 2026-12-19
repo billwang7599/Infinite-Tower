@@ -1,7 +1,8 @@
 # Lore
 
 Status: **direction**. Built from the player outward, one ring at a time; names come out of it. What's marked the
-user's is decided; names and details marked OptChat's are drafts for the user to change. The tower is optional here.
+user's is decided; names and details marked OptChat's or the agents' are drafts for the user to change (the agents'
+are also listed in [agent-picks.md](agent-picks.md)).
 
 ## Ring 0: the player (the user's)
 
@@ -79,6 +80,39 @@ the game's code and lines.
 - **Souls can come from any universe.** Ours is the first; later, crossover avatars shaped like other stories'
   characters or myths' figures. What crosses is an avatar in their shape, not the person.
 
+## Ring 4: the Tower (the user's; the details marked are the agents' drafts)
+
+- **The world is a tower of floors.** Each floor is a land of its own, semi-open: walked freely, its trees felled, its
+  ore smithed, its regions joined with no loading. Between floors stands only a seal. Highmere, the Door City, is the
+  first floor: the door opened at the bottom, so every avatar wakes there and climbs.
+- **A guardian is a seal**: soul pooled thick and set as a warden on a floor's way up (a boss, in the soul cycle's
+  words). Beating it breaks that seal for the soul that beat it and no other, and it stays broken for that soul, so a
+  floor once opened is never shut to it again (never locked out).
+- **Only avatars climb.** A native's soul belongs to the world, so every seal holds it; an avatar's comes from outside,
+  tethered to a player, and no seal counts it as its own. Natives are born, live and die on one floor. The agents'
+  draft: what a floor's people know of the others comes from avatars, the only thread between floors, carrying goods,
+  letters and news, which is one more reason every faction wants a hand on them.
+- **Why floors, in three layers** (like the monsters):
+  - What everyone believes: when Vesk's rift began draining soul, the twelve sealed the world into floors like
+    bulkheads in a holed ship, so the leak couldn't empty it all at once. Every temple teaches it, and the gods
+    believe it themselves.
+  - The truth, found late: the gods only closed seams that were already there. The Maker wrote the world in floors
+    from the start, the way games are written in levels; the gods found the seams, poured soul into them and took the
+    shape for their own work. It's the second thing they can't explain, beside the summoning. Avatars see it first:
+    they call floors levels and guardians bosses, which natives hear as outsiders' slang, until it isn't.
+  - The myth: the top floor is where the Maker stepped out, or where the rift is. The agents' draft: some say both,
+    that the Maker left through the hole Vesk tore; the tower's name says there's no top at all.
+- **The gods split over the seals**: keep them (the leak stays slow, each floor keeps its own soul and people) or open
+  them (let soul and people flow, and see what waits at the top). It's their quarrel over avatars made concrete, since
+  every avatar who climbs breaks seals. The agents' draft: the Ascent and the Harvest lean to opening, the Oath and the
+  Turning to keeping; each god's own stand follows when the gods are written out.
+- **How it fits the rest** (the agents'): the soul cycle runs on every floor, its beasts clumped from its own soul, and
+  the rift takes its cut from all of them; the door refills from the bottom, and avatars carry soul upward as they
+  kill, so the pump climbs with them. Beasts are stronger the higher you go, soul having pooled there longer out of
+  the door's reach (in play, by the enemies' growth per area). The Empire's claim that what comes through the door is
+  Highmere's meets avatars climbing out of its reach: Seraphel's firmer hand is a hand on the bottom of the tower.
+  This replaces the old "one open world, no floors" direction (vision.md); the rings above stand unchanged.
+
 ## Open
 
 - How long drops last before they crumble, and whether the crumbling is drawn.
@@ -91,3 +125,6 @@ the game's code and lines.
 - The Transcendents' seats: what earns one, what it gives, whether it's lost; whether a neutral player can hold one.
 - Crossover avatars; factions beyond the orders; what Seraphel's firmer hand means in play; what Temple Hill and the
   Lower Town hold; whether the realm names stay.
+- The Tower (mechanics, so asked first): how many floors and what's on the second; what a guardian fight is; how a
+  player climbs to a floor a friend hasn't opened, or together; whether a native can ever cross; how a seal looks
+  (a stair, a gate); who carved the pads above the first floor if natives can't climb.

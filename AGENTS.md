@@ -1,7 +1,7 @@
 # AGENTS.md
 
-Infinite Tower is a browser game: an open-world RPG with souls-like fights, in the spirit of AdventureQuest Worlds
-and SAO but with more immersive combat. You walk an HD-2D overworld (pixel sprites on 3D ground) shared with everyone
+Infinite Tower is a browser game: an RPG climbing a tower of floors, each a semi-open sandbox, with souls-like fights,
+in the spirit of AdventureQuest Worlds and SAO but with more immersive combat. You walk an HD-2D overworld (pixel sprites on 3D ground) shared with everyone
 online; fights happen in a small 3D arena, in first person. A TypeScript monorepo: `shared/` (code both sides run),
 `server/` (Node, authoritative, hexagonal), `client/` (Vite, Babylon.js, React) and `art-lab/` (a dev tool for
 drawing art, never shipped).
@@ -15,7 +15,7 @@ This file has only what's specific to this repo.
   effort, never for free and never for good.
 - **Readable, committed fights.** Simple to learn, deep to master (Souls, Sekiro, For Honor): a player who loses an
   exchange knows why, and fights are won by reads and stamina, never stunlocks. Feel beats numbers.
-- **One shared world**, seamless and open, for everyone online, with duels and fights others can join.
+- **One shared world**, floor by floor, for everyone online, with duels and fights others can join.
 - **Progression without levels**: the core, a soul grown with monster essence. Nothing should read like XP.
 - **A story that knows it's a game**: players are souls from our world, summoned as avatars
   ([plan/lore.md](plan/lore.md)).
@@ -59,9 +59,9 @@ World and story:
 
 - One rule set: what the overworld and the arena both have (the bag, eating, piles, Interact) works the same in both,
   through the same code; a difference needs a reason.
-- One seamless open world: regions are labels on one map, walked between with no loading, sent and drawn in chunks;
-  monsters may chase across borders; no floors or realm locks.
-- The tower of floors is on hold; Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry) stay.
+- The world is a tower of floors, each one semi-open sandbox map (regions as labels, walked with no loading, sent in
+  chunks), opened per player by beating its guardian; why it's in floors is told in layers (plan/lore.md).
+- Highmere is the first floor; the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry) stay as test content.
 - Highmere, the Empire's sacred Door City, grows ward by ward, joined by gates; it has three shops, one summoning pad
   (the Castle Ward's platform), no campfires and no enemies but the butcher's chickens.
 - New players start there with nothing (no words, empty hands, only a starter backpack), on its platform. The herald
