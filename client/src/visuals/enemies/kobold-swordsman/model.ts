@@ -4,7 +4,6 @@ import {
 import type { EnemyDef, Entity, Vec3 } from "@infinite-tower/shared";
 import { buildArm, type Arm, type BodyPart } from "../../battle/arm.js";
 import { buildBlade } from "../../battle/blade.js";
-import { markToon } from "../../toon/marks.js";
 import { loft, ROUNDNESS, type Section } from "../../battle/person/loft.js";
 import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb as limbMesh } from "../shape.js";
@@ -79,9 +78,6 @@ export function buildKobold(
   const iron = mat("kobold-iron", "#6b6f75"), brass = mat("kobold-brass", "#b8913a");
   const eyes = mat("kobold-eyes", "#f2c84a"), slit = mat("kobold-slit", "#120d08");
   eyes.emissiveColor = new Color3(0.7, 0.5, 0.1);
-  for (const small of [eyes, slit]) markToon(small, { outline: false });
-  markToon(iron, { metal: "worn" });
-  markToon(brass, { metal: "worn" });
 
   const parts: Mesh[] = [];
   const part = (m: Mesh, under: TransformNode, material: StandardMaterial): Mesh => {

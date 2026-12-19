@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  bandShare, METALS, outlineDepthScale, outlineLeastPx, outlineTone, OUTLINE, outlineWidthPx, rimShare, TOON, toHsv, type Rgb,
+  bandShare, METALS, MIRROR, mirrorShare, outlineDepthScale, shadeTint, outlineLeastPx, outlineTone, OUTLINE, outlineWidthPx, rimShare, TOON, toHsv, type Rgb,
 } from "../../../src/visuals/toon/tone.js";
 
 const near = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) < eps;
@@ -128,5 +128,62 @@ describe("metals", () => {
     assert.ok(METALS.worn.highlight < METALS.clean.highlight);
     assert.ok(METALS.worn.glossiness < METALS.clean.glossiness);
     for (const m of Object.values(METALS)) assert.ok(m.highlight <= 0.8);
+  });
+});
+
+describe("the shadow side's tint, from a palette", () => {
+  // Skin's base and shadow tones, as a palette draws them: the shadow leans to red.
+  const skin = { base: { r: 0.91, g: 0.72, b: 0.6 }, shadow: { r: 0.78, g: 0.5, b: 0.45 } };
+
+  test("takes the hue of the palette's drop from base to shadow: a skin shadow leans pink", () => {
+    const t = shadeTint(skin.base, skin.shadow);
+    assert.ok(t.r > t.g && t.r > t.b, JSON.stringify(t));
+  });
+
+  test("hue only: its brightness is left to the light's bands", () => {
+    for (const [base, shadow] of [[skin.base, skin.shadow], [{ r: 0.3, g: 0.5, b: 0.2 }, { r: 0.15, g: 0.3, b: 0.2 }]]) {
+      assert.ok(near(luma(shadeTint(base!, shadow!)), 1, 1e-3));
+    }
+  });
+
+  test("a grey palette, or none, leaves the shade as the light makes it", () => {
+    const grey = shadeTint({ r: 0.6, g: 0.6, b: 0.6 }, { r: 0.4, g: 0.4, b: 0.4 });
+    for (const c of [grey.r, grey.g, grey.b]) assert.ok(near(c, 1, 1e-6));
+    const none = shadeTint({ r: 0.6, g: 0.2, b: 0.2 });
+    assert.deepEqual(none, { r: 1, g: 1, b: 1 });
+  });
+
+  test("never a wild colour: each channel stays near white", () => {
+    const t = shadeTint({ r: 0.9, g: 0.02, b: 0.9 }, { r: 0.1, g: 0.5, b: 0.05 });
+    for (const c of [t.r, t.g, t.b]) assert.ok(c >= 0.6 && c <= 1.4, JSON.stringify(t));
+  });
+});
+
+describe("steel's mirror", () => {
+  test("a sky over a ground: brighter reflecting up than down, so a blade darkens as it turns", () => {
+    for (const metal of ["worn", "clean"] as const) {
+      assert.ok(mirrorShare(0.3, metal) > mirrorShare(-0.3, metal), metal);
+    }
+  });
+
+  test("a hard horizon: most of the change is right at it", () => {
+    const step = mirrorShare(0.05, "clean") - mirrorShare(-0.05, "clean");
+    const whole = mirrorShare(0.7, "clean") - mirrorShare(-1, "clean");
+    assert.ok(step > 0.8 * whole);
+  });
+
+  test("worn steel mirrors less than clean; nothing but metal mirrors at all", () => {
+    assert.ok(METALS.worn.mirror < METALS.clean.mirror);
+    for (const y of steps(-1, 1, 40)) assert.equal(mirrorShare(y, null), 1);
+  });
+
+  test("never chrome: the ground never goes black and the glint never blows far past full", () => {
+    for (const metal of ["worn", "clean"] as const) {
+      for (const y of steps(-1, 1, 200)) {
+        const m = mirrorShare(y, metal);
+        assert.ok(m >= 0.5 && m <= 1.25, `${metal} at ${y}: ${m}`);
+      }
+    }
+    assert.ok(MIRROR.ground >= 0.4);
   });
 });

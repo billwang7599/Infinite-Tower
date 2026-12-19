@@ -42,12 +42,58 @@ export const OUTLINE = {
   ink: { h: 0.62, s: 0.3 },
 } as const;
 
-/** Worn steel takes a dull, broad highlight; clean metal a brighter, tighter one. Neither reflects like chrome. */
+/**
+ * Worn steel takes a dull, broad highlight; clean metal a brighter, tighter one. Neither reflects like chrome: each
+ * mirrors only a sky over a ground (MIRROR), `mirror` of the way.
+ */
 export type Metal = "worn" | "clean";
-export const METALS: Record<Metal, { glossiness: number; highlight: number; tint: number }> = {
-  worn: { glossiness: 14, highlight: 0.3, tint: 0.55 },
-  clean: { glossiness: 48, highlight: 0.62, tint: 0.3 },
+export const METALS: Record<Metal, { glossiness: number; highlight: number; tint: number; mirror: number }> = {
+  worn: { glossiness: 14, highlight: 0.3, tint: 0.55, mirror: 0.4 },
+  clean: { glossiness: 48, highlight: 0.62, tint: 0.3, mirror: 0.7 },
 };
+
+/**
+ * What metal mirrors: a sky over a ground, split at a hard horizon (the reflected ray's height, ± `horizonSoftness`).
+ * The ground is `ground` of full brightness; just over the horizon a pale band `glint` brighter, from `glintFrom` to
+ * `glintTo` up, the light a flat blade catches as it turns through it.
+ */
+export const MIRROR = {
+  ground: 0.5,
+  horizonSoftness: 0.03,
+  glint: 0.3,
+  glintFrom: 0.08,
+  glintTo: 0.32,
+  glintSoftness: 0.03,
+} as const;
+
+/** × a surface's colour, for metal reflecting toward height `reflectY` (−1 straight down, 1 straight up). */
+export function mirrorShare(reflectY: number, metal: Metal | null): number {
+  if (!metal) return 1;
+  const m = MIRROR, soft = m.glintSoftness;
+  const sky = m.ground + (1 - m.ground) * smoothstep(-m.horizonSoftness, m.horizonSoftness, reflectY);
+  const glint = smoothstep(m.glintFrom - soft, m.glintFrom + soft, reflectY)
+    * (1 - smoothstep(m.glintTo - soft, m.glintTo + soft, reflectY));
+  return 1 + (sky * (1 + m.glint * glint) - 1) * METALS[metal].mirror;
+}
+
+/** How far a palette's shadow hue may pull any channel from white. */
+const SHADE_REACH = 0.4;
+
+/**
+ * The shade side's tint from a palette: the hue of its drop from `base` to `shadow` (a skin's shadow leans red),
+ * at full brightness, as the light's bands already darken it. Without a shadow tone, no tint.
+ */
+export function shadeTint(base: Rgb, shadow?: Rgb): Rgb {
+  if (!shadow) return { r: 1, g: 1, b: 1 };
+  const ratio = (s: number, b: number) => s / Math.max(b, 1e-3);
+  const raw = { r: ratio(shadow.r, base.r), g: ratio(shadow.g, base.g), b: ratio(shadow.b, base.b) };
+  const l = 0.2126 * raw.r + 0.7152 * raw.g + 0.0722 * raw.b || 1;
+  // Its hue at luma 1, pulled toward white only as far as SHADE_REACH lets the farthest channel go.
+  const hue = { r: raw.r / l, g: raw.g / l, b: raw.b / l };
+  const far = Math.max(Math.abs(hue.r - 1), Math.abs(hue.g - 1), Math.abs(hue.b - 1));
+  const k = far > SHADE_REACH ? SHADE_REACH / far : 1;
+  return { r: 1 + (hue.r - 1) * k, g: 1 + (hue.g - 1) * k, b: 1 + (hue.b - 1) * k };
+}
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x));
 export const smoothstep = (a: number, b: number, x: number): number => {

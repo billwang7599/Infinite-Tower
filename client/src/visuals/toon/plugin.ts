@@ -1,8 +1,8 @@
 import {
-  DirectionalLight, HemisphericLight, MaterialPluginBase, type AbstractEngine, type Material, type MaterialDefines,
+  Color3, DirectionalLight, HemisphericLight, MaterialPluginBase, type AbstractEngine, type Material, type MaterialDefines,
   type Scene, type UniformBuffer,
 } from "@babylonjs/core";
-import { OUTLINE, TOON } from "./tone.js";
+import { MIRROR, OUTLINE, TOON } from "./tone.js";
 
 const f = (x: number) => x.toFixed(4);
 const LUMA = "vec3(0.2126,0.7152,0.0722)";
@@ -25,7 +25,9 @@ const RELIGHT = `#ifdef TOON
   float toonT = toonL / toonFull;
   float toonRim = smoothstep(${f(TOON.rimFrom)}, ${f(TOON.rimTo)}, 1.0 - max(dot(normalW, viewDirectionW), 0.0))
     * ${f(TOON.rimStrength)} * clamp(toonT * 2.0, 0.35, 1.0);
-  diffuseBase = toonHue * toonFull * (toonBand(toonT) + toonRim);
+  // The shade side takes the palette's shadow hue (toonTone.rgb), fading out over the first band's edge.
+  float toonLit = smoothstep(${f(TOON.thresholds[0] - TOON.softness)}, ${f(TOON.thresholds[0] + TOON.softness)}, toonT);
+  diffuseBase = toonHue * toonFull * (toonBand(toonT) * mix(toonTone.rgb, vec3(1.0), toonLit) + toonRim);
 #ifdef SPECULARTERM
   float toonS = dot(specularBase, ${LUMA});
   vec3 toonSHue = toonS > 1e-4 ? specularBase / toonS : vec3(1.0);
@@ -35,6 +37,18 @@ const RELIGHT = `#ifdef TOON
 }
 #endif
 vec3 finalDiffuse=`;
+
+// Metal mirrors a sky over a ground (tone.ts' mirrorShare), toonTone.w of the way; the whole colour, glow too.
+const MIRROR_GLSL = `#ifdef TOON
+{
+  float toonY = reflect(-viewDirectionW, normalW).y;
+  float toonSky = ${f(MIRROR.ground)} + ${f(1 - MIRROR.ground)}
+    * smoothstep(${f(-MIRROR.horizonSoftness)}, ${f(MIRROR.horizonSoftness)}, toonY);
+  float toonGlint = smoothstep(${f(MIRROR.glintFrom - MIRROR.glintSoftness)}, ${f(MIRROR.glintFrom + MIRROR.glintSoftness)}, toonY)
+    * (1.0 - smoothstep(${f(MIRROR.glintTo - MIRROR.glintSoftness)}, ${f(MIRROR.glintTo + MIRROR.glintSoftness)}, toonY));
+  color.rgb *= 1.0 + (toonSky * (1.0 + ${f(MIRROR.glint)} * toonGlint) - 1.0) * toonTone.w;
+}
+#endif`;
 
 /** The scene's full light: its sky light and its strongest direct light, straight on (a point light adds to it). */
 const fullLight = new WeakMap<Scene, { frame: number; at: [number, number, number, number] }>();
@@ -58,9 +72,14 @@ function fullLightOf(scene: Scene): [number, number, number, number] {
   return at;
 }
 
-/** Cel shading on a StandardMaterial: banded light of the scene's own colour, a rim, and a flat highlight. */
+/**
+ * Cel shading on a StandardMaterial: banded light of the scene's own colour, a rim, and a flat highlight. `shade`: the
+ * shade side's tint (tone.ts' shadeTint); `mirror`: how much it mirrors a sky over a ground (metal only).
+ */
 export class ToonPlugin extends MaterialPluginBase {
   static readonly NAME = "Toon";
+  readonly shade = new Color3(1, 1, 1);
+  mirror = 0;
 
   constructor(material: Material) {
     super(material, ToonPlugin.NAME, 200, { TOON: false });
@@ -75,19 +94,24 @@ export class ToonPlugin extends MaterialPluginBase {
 
   override getUniforms() {
     return {
-      ubo: [{ name: "toonLight", size: 4, type: "vec4" }],
-      fragment: "#ifdef TOON\nuniform vec4 toonLight;\n#endif",
+      ubo: [{ name: "toonLight", size: 4, type: "vec4" }, { name: "toonTone", size: 4, type: "vec4" }],
+      fragment: "#ifdef TOON\nuniform vec4 toonLight;\nuniform vec4 toonTone;\n#endif",
     };
   }
 
   override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {
     const [full, r, g, b] = fullLightOf(scene);
     ubo.updateFloat4("toonLight", full, r, g, b);
+    ubo.updateFloat4("toonTone", this.shade.r, this.shade.g, this.shade.b, this.mirror);
   }
 
   override getCustomCode(shaderType: string) {
     if (shaderType !== "fragment") return null;
-    return { CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef TOON\n${BAND}\n#endif`, "!vec3 finalDiffuse=": RELIGHT };
+    return {
+      CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef TOON\n${BAND}\n#endif`,
+      "!vec3 finalDiffuse=": RELIGHT,
+      CUSTOM_FRAGMENT_BEFORE_FOG: MIRROR_GLSL,
+    };
   }
 }
 

@@ -6,7 +6,9 @@ import { ownOutline } from "../battle/pixel.js";
 import { hullNormals } from "./hull.js";
 import { toonMarkOf } from "./marks.js";
 import { OutlinePlugin, ToonPlugin, type OutlineWidth } from "./plugin.js";
-import { METALS, metalSpecular, outlineLeastPx, outlineTone, outlineWidthPx, type Rgb } from "./tone.js";
+import {
+  METALS, metalSpecular, outlineLeastPx, outlineTone, outlineWidthPx, shadeTint, type Rgb,
+} from "./tone.js";
 
 const ON_TOP_GROUP = 2;
 
@@ -55,8 +57,12 @@ export function toonFighters(scene: Scene, nodes: ReadonlyMap<Entity, TransformN
     const material = mesh.material;
     if (!(mesh instanceof Mesh) || !(material instanceof StandardMaterial) || !toonable(mesh, material)) return;
     const mark = toonMarkOf(material);
+    if (mark.shade === false) return;
     if (!material.pluginManager?.getPlugin(ToonPlugin.NAME)) {
-      new ToonPlugin(material);
+      const toon = new ToonPlugin(material), base = mark.base ?? material.diffuseColor;
+      const shade = shadeTint(base, mark.shadow);
+      toon.shade.set(shade.r, shade.g, shade.b);
+      toon.mirror = mark.metal ? METALS[mark.metal].mirror : 0;
       ownOutline(material);
       if (mark.metal) {
         const spec = metalSpecular(mark.base ?? material.diffuseColor, mark.metal);

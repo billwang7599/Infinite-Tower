@@ -7,8 +7,9 @@ import type { Picture } from "../../../gfx/look/art.js";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
 import { colorsOf } from "../../../gfx/look/look.js";
 import type { Ramp } from "../../../gfx/look/palette.js";
-import { BASE } from "../../../gfx/look/pixels.js";
+import { BASE, SHADOW } from "../../../gfx/look/pixels.js";
 import { colorMaterial } from "../../materials.js";
+import { TOON_ON } from "../../toon/flag.js";
 import { markToon } from "../../toon/marks.js";
 import type { ArenaScene } from "../scene.js";
 import { buildHead, faceTexels, HEAD, hairTexels } from "./head.js";
@@ -17,8 +18,8 @@ import { loft, sectionAt, type Section } from "./loft.js";
 import { buildSkeleton, M_PER_PX, restInModel, type JointName, type Joints } from "./skeleton.js";
 
 /** Light every part gets even facing away from the sun, × its colour, so dark looks don't turn to silhouettes; low, as
- * the toon light's shade band already keeps the form (toon/tone.ts). */
-export const FILL_LIGHT = 0.2;
+ * the toon light's shade band already keeps the form (toon/tone.ts), and as before it with `?toon=0`. */
+export const FILL_LIGHT = TOON_ON ? 0.2 : 0.5;
 /** Lit full on, a part is its base tone × this; less than 1 so light hair and cloth keep their shape. */
 const DIFFUSE_SHARE = 0.78;
 /** linkEmissiveWithDiffuse multiplies it by the diffuse colour, already × DIFFUSE_SHARE. */
@@ -107,10 +108,12 @@ export function buildPerson(
       const pic = key === "face" ? faceTexels(look) : hairTexels(ramps.hair! as Ramp);
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, key === "hair");
       if (key === "hair") m.backFaceCulling = false;
-      markToon(m, { base: Color3.FromHexString(ramps[key === "face" ? "skin" : "hair"]![BASE]) });
     } else {
       m = personMaterial(scene, `person-${key}`, Color3.FromHexString(ramps[key]![BASE]));
     }
+    // The palette's own tones: the outline's colour, and the shade side's hue (a skin's shadow leans pink).
+    const ramp = ramps[key === "face" ? "skin" : key]!;
+    markToon(m, { base: Color3.FromHexString(ramp[BASE]), shadow: Color3.FromHexString(ramp[SHADOW]) });
     materials.set(key, m);
     return m;
   };

@@ -11,6 +11,7 @@ import type { HeldBow } from "./bow.js";
 import type { HitStop, Impact } from "./impact.js";
 import { createMaterials, type Materials } from "./materials.js";
 import type { DamageNumber } from "./numbers.js";
+import { TOON_ON } from "../toon/flag.js";
 import { toonFighters } from "../toon/fighters.js";
 import { pixelFlags, pixelPost, pixelScale, type PixelFlags } from "./pixel.js";
 import { createSkillKit, type SkillKit } from "./skills.js";
@@ -52,7 +53,7 @@ export function createBattleScene(engine: AbstractEngine, battle: BattleContext)
   const floorY = (at: Vec3) =>
     at.y - (battle.fight?.physics.floorBelow(at.x, at.y, at.z, FLOOR_REACH_M) ?? 0);
   const nodes = new Map<Entity, TransformNode>();
-  toonFighters(scene, nodes, () => pixel.scale === null ? 1 : pixelScale(pixel, engine.getRenderHeight()));
+  if (TOON_ON) toonFighters(scene, nodes, () => pixel.scale === null ? 1 : pixelScale(pixel, engine.getRenderHeight()));
   return {
     scene, camera, sky, materials, skills: createSkillKit(scene, floorY, materials.slashFx),
     nodes, looks: new Map(), bows: new Map(), shake: 0, impacts: new Map(), hitStops: new Map(), numbers: [],
