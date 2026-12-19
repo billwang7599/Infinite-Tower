@@ -16,8 +16,9 @@ import { SHAPES, STARTER_WEAR, type BodyPart, type PersonWear, type RampName, ty
 import { loft, sectionAt, type Section } from "./loft.js";
 import { buildSkeleton, M_PER_PX, restInModel, type JointName, type Joints } from "./skeleton.js";
 
-/** Light every part gets even facing away from the sun, × its colour, so dark looks don't turn to silhouettes. */
-export const FILL_LIGHT = 0.5;
+/** Light every part gets even facing away from the sun, × its colour, so dark looks don't turn to silhouettes; low, as
+ * the toon light's shade band already keeps the form (toon/tone.ts). */
+export const FILL_LIGHT = 0.2;
 /** Lit full on, a part is its base tone × this; less than 1 so light hair and cloth keep their shape. */
 const DIFFUSE_SHARE = 0.78;
 /** linkEmissiveWithDiffuse multiplies it by the diffuse colour, already × DIFFUSE_SHARE. */

@@ -17,7 +17,6 @@ const ON_TOP_GROUP = 2;
  */
 export function toonFighters(scene: Scene, nodes: ReadonlyMap<Entity, TransformNode>, blockPx: () => number): void {
   const pending: AbstractMesh[] = [];
-  (globalThis as Record<string, unknown>)["__toonScene"] = scene; // DEBUG
   let cloning = false;
   const outlines = new WeakMap<Material, StandardMaterial>();
   const width: OutlineWidth = (engine) =>

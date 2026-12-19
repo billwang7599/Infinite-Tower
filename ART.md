@@ -20,7 +20,10 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
   two clear shapes, warm on cool. Shade is the sky's colour, never black. Far things fade into the mood's own air.
 - **Restrained post**: one tone mapper for every place, bloom only on what's brighter than lit white (the sun, fire,
   glints, skill light), a light vignette. Pretty, not realistic: no lens dirt, chromatic aberration or film grain.
-- **Outlines** stay: the darkest tone of their own colour in pixel art, a thin depth-and-crease line in the arena.
+- **3D fighters are cel shaded** (`visuals/toon/`): a few flat bands of the mood's own light, a thin rim, and an
+  outline hull in each material's darkest tone; metal is worn or clean, never chrome.
+- **Outlines** stay: the darkest tone of their own colour in pixel art and on 3D fighters, a thin depth-and-crease
+  line on the rest of the arena.
 - **Portraits are three-quarter views**, never front-facing; that's what makes a small face look alive.
 - **Feel over looks in the arena** (AGENTS.md): the 3D people's work goes into the skeleton, motion and physics.
 - **First person first**: the fight is tuned to read from the eye; third person need only not look broken.

@@ -148,6 +148,16 @@ Decided by the user since (the agent's picks within them):
 - No SSAO or graphics setting yet: nothing added is expensive (the fight stays at the display's rate in a headless
   check); one comes with the first heavy effect.
 - The sky stays procedural for now; no HDRI or texture file yet, so ART.md's image ledger is empty.
+- Toon shading on the fighters (the user gave agents the art direction: Arknights-like anime cel shading, bright and
+  dark places alike): the lights' sum on a fighter is redrawn in three flat bands with a soft edge, as a share of the
+  scene's full light (its sky light and strongest sun or moon), keeping the light's own colour, so it holds by day,
+  by night and in any area's mood; a thin rim lights the edges seen side-on; a highlight is one flat spot. A person's
+  flat fill is lowered, as the shade band now keeps the form (`client/src/visuals/toon/`).
+- Outlines on the fighters: an inverted hull in the darkest tone of each material's own colour (a grey's goes cool,
+  never black), a fixed width on screen, thinner far off; pixelated, never under a pixel block. The pixel filter's own
+  edge line passes over them, so it isn't drawn twice. Glowing eyes and pupils have none.
+- Metals: a blade or fitting is worn steel (a dull, broad highlight) or clean (brighter, tighter), never a mirror; the
+  sword, the Kobolds' blades and fittings are worn, the longsword and greatsword clean (`WEAPON_LOOKS`).
 
 ## World and people
 

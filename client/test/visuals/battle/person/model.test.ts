@@ -16,6 +16,7 @@ import {
   buildPerson, disposePerson, FILL_EMISSIVE, FILL_LIGHT, personBuild,
 } from "../../../../src/visuals/battle/person/model.js";
 import type { Sky } from "../../../../src/visuals/sky/sky.js";
+import { TOON } from "../../../../src/visuals/toon/tone.js";
 
 function built(look: Look, wear?: Readonly<Record<string, PersonWear>>) {
   const scene = new Scene(new NullEngine()), cast: AbstractMesh[] = [];
@@ -76,7 +77,8 @@ describe("the 3D person's model", () => {
   test("lit from behind, every part still gets a fill of its own colour, so dark looks aren't silhouettes", () => {
     const look = { ...DEFAULT_LOOK, skin: "dark", hairColor: "black", outfit: "soot" } as const;
     const { scene, model } = built(look);
-    assert.ok(FILL_LIGHT > 0.3);
+    // The fill and the toon light's shade band together keep at least half a lit part's colour.
+    assert.ok(FILL_LIGHT > 0 && FILL_LIGHT + TOON.levels[0] >= 0.5);
     for (const m of model.materials) {
       assert.equal(m.linkEmissiveWithDiffuse, true, m.name);
       assert.ok(m.emissiveColor.equals(FILL_EMISSIVE), m.name);
