@@ -7,6 +7,7 @@ import { moonAt, sunAt, type Vec3 } from "@infinite-tower/shared";
 import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
 import { dayFractionAt, daylightAt, directLightAt } from "./daylight.js";
 import { createDome } from "./dome.js";
+import { applyGrade, type Grade } from "../mood/grade.js";
 
 export interface SkyLook {
   sky: Color3;
@@ -16,6 +17,7 @@ export interface SkyLook {
   sun: { color: Color3; intensity: number };
   /** `nightFill`: × the sky light and ambient once the sun is down. */
   moon: { color: Color3; intensity: number; nightFill: number };
+  grade: Grade;
 }
 
 /** `flicker`: how far its brightness wavers, as a share. */
@@ -26,7 +28,7 @@ export const SHADOW_MAP_LIGHTS = 2;
 /** A map light keeps its shadows until another is this much nearer the camera, so shaders don't swap back and forth. */
 export const SHADOW_SWAP_MARGIN_M = 2;
 /** Sky light onto the side away from the sun or moon: `share` of its intensity, from `elevationRad` up. */
-export const FILL = { share: 0.5, elevationRad: 0.35 };
+export const FILL = { share: 0.22, elevationRad: 0.35 };
 const SPRITE_LIGHT = { sky: 1.3, direct: 0.7, map: 0.6 };
 const SUN_DISC = { color: new Color3(3, 2.6, 2), radiusM: 7 };
 const MOON_DISC = { color: new Color3(1.2, 1.3, 1.5), radiusM: 3.5 };
@@ -93,7 +95,8 @@ export function createSky(scene: Scene): Sky {
   bodyShadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   bodyShadows.bias = 0.002;
   bodyShadows.normalBias = 0.02;
-  bodyShadows.darkness = 0.35;
+  // Shade keeps only the cool sky's light, so light and shadow read as two clear shapes, warm on cool.
+  bodyShadows.darkness = 0.1;
 
   const disc = (name: string, { color, radiusM }: { color: Color3; radiusM: number }) => {
     const mesh = MeshBuilder.CreateDisc(name, { radius: radiusM, tessellation: 32 }, scene);
@@ -125,6 +128,7 @@ export function createSky(scene: Scene): Sky {
   return {
     look(look, lights) {
       place = look;
+      applyGrade(scene.imageProcessingConfiguration, look.grade);
       shadowed = [];
       lamps = lights.slice(0, MAX_MAP_LIGHTS).map((def, i) => {
         let lamp = pool[i];
@@ -152,6 +156,7 @@ export function createSky(scene: Scene): Sky {
 
     tint(look) {
       place = look;
+      applyGrade(scene.imageProcessingConfiguration, look.grade);
     },
 
     castShadows(mesh, only) {

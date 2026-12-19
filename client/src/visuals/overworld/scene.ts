@@ -1,5 +1,5 @@
 import {
-  Color3, Color4, ColorCurves, Constants, DefaultRenderingPipeline, Effect, ImageProcessingConfiguration, Material,
+  Color3, Constants, DefaultRenderingPipeline, Effect, Material,
   MeshBuilder, Matrix, PostProcess, Scene, StandardMaterial, UniversalCamera, Vector3, type AbstractEngine,
   type DynamicTexture, type Mesh,
 } from "@babylonjs/core";
@@ -145,29 +145,14 @@ function postProcess(camera: UniversalCamera): void {
   const scene = camera.getScene();
   const post = new DefaultRenderingPipeline("overworld-post", true, scene, [camera]);
   post.fxaaEnabled = false;
+  // Only what's brighter than lit white blooms: the sun, fire and glints, never a lit wall.
   post.bloomEnabled = true;
-  post.bloomThreshold = 0.7;
-  post.bloomWeight = 0.6;
+  post.bloomThreshold = 0.95;
+  post.bloomWeight = 0.35;
   post.bloomKernel = 64;
   post.bloomScale = 0.5;
+  // Tone mapping and the grade are the place's mood (mood/), set on the scene's image processing by the sky.
   post.imageProcessingEnabled = true;
-  post.imageProcessing.toneMappingEnabled = true;
-  post.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  post.imageProcessing.exposure = 1.2;
-  post.imageProcessing.contrast = 1.2;
-  post.imageProcessing.colorCurvesEnabled = true;
-  const grade = new ColorCurves();
-  grade.globalHue = 35;
-  grade.globalDensity = 18;
-  grade.globalSaturation = -12;
-  grade.shadowsHue = 230;
-  grade.shadowsDensity = 35;
-  grade.highlightsHue = 40;
-  grade.highlightsDensity = 25;
-  post.imageProcessing.colorCurves = grade;
-  post.imageProcessing.vignetteEnabled = true;
-  post.imageProcessing.vignetteWeight = 1.8;
-  post.imageProcessing.vignetteColor = new Color4(0.05, 0.02, 0, 0);
   tiltShift(camera);
 }
 

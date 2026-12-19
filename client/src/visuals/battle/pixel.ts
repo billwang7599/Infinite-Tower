@@ -29,9 +29,10 @@ export function pixelFlags(search: string): PixelFlags {
   const params = new URLSearchParams(search);
   const pixel = params.get("pixel"), n = Math.round(Number(pixel));
   const palette = params.get("palette"), steps = Math.round(Number(params.get("steps")));
-  const byDefault = pixel === null || pixel === "fixed";
+  // Smooth by default (ART.md: stylized 3D); the pixel-art arena is `?pixel=3`, `?pixel=fixed` or `?pixel=auto`.
   return {
-    scale: byDefault ? DEFAULT_PIXEL_SCALE : pixel === "" || pixel === "auto" ? "auto" : n >= 2 ? n : null,
+    scale: pixel === null ? null : pixel === "fixed" ? DEFAULT_PIXEL_SCALE
+      : pixel === "" || pixel === "auto" ? "auto" : n >= 2 ? n : null,
     fixed: pixel === "fixed",
     outline: params.get("outline") !== "0",
     palette: palette === null ? null : palette === "bands" ? "bands" : "ramps",

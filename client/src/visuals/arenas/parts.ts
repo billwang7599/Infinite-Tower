@@ -121,7 +121,8 @@ export function hazedRings(
     const { diffuse, emissive } = hazed(look.color, look.sky, share);
     m.diffuseColor = diffuse;
     m.emissiveColor = emissive;
-    m.diffuseTexture = m.emissiveTexture = art;
+    // Its haze glows flat: an emissive texture would add the art's own white on top of the colour, not tint it.
+    m.diffuseTexture = art;
     m.specularColor = Color3.Black();
     m.useAlphaFromDiffuseTexture = true;
     m.transparencyMode = Material.MATERIAL_ALPHATEST;

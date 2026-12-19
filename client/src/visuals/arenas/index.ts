@@ -10,7 +10,7 @@ import { STONE_RUINS } from "./stone-ruins/stone-ruins.js";
 
 /** Only dressing: the floor and the wall you bump into are the fight's physics, the same in every arena. */
 export interface ArenaLookDef {
-  env: Omit<SkyLook, "moon">;
+  env: SkyLook;
   lights?(radius: number): MapLight[];
   build(ctx: ArenaScene, radius: number): TransformNode;
 }

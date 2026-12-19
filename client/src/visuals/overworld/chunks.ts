@@ -7,6 +7,7 @@ import type { OverworldState } from "../../modes/overworld/components.js";
 import { CAMERA_DISTANCE, CAMERA_PITCH } from "../../modes/overworld/facing.js";
 import { waterMap, WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
 import { campfireLights, REGION_LOOKS } from "../regions/index.js";
+import { blendLook, copyLook } from "../mood/look.js";
 import type { SkyLook } from "../sky/sky.js";
 import { CAMERA, type OverworldScene } from "./scene.js";
 import { buildChunk, detach, type ChunkDrawing } from "./terrain.js";
@@ -232,30 +233,4 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       scene.fogStart = 0;
     },
   };
-}
-
-function copyLook(look: SkyLook): SkyLook {
-  return {
-    sky: look.sky.clone(), fogDensity: look.fogDensity, ambient: look.ambient.clone(),
-    skyLight: { color: look.skyLight.color.clone(), ground: look.skyLight.ground.clone(), intensity: look.skyLight.intensity },
-    sun: { color: look.sun.color.clone(), intensity: look.sun.intensity },
-    moon: { color: look.moon.color.clone(), intensity: look.moon.intensity, nightFill: look.moon.nightFill },
-  };
-}
-
-function blendLook(look: SkyLook, to: SkyLook, k: number): SkyLook {
-  const towards = (c: Color3, t: Color3) => Color3.LerpToRef(c, t, k, c);
-  const by = (a: number, b: number) => a + (b - a) * k;
-  towards(look.sky, to.sky);
-  towards(look.ambient, to.ambient);
-  towards(look.skyLight.color, to.skyLight.color);
-  towards(look.skyLight.ground, to.skyLight.ground);
-  towards(look.sun.color, to.sun.color);
-  towards(look.moon.color, to.moon.color);
-  look.fogDensity = by(look.fogDensity, to.fogDensity);
-  look.skyLight.intensity = by(look.skyLight.intensity, to.skyLight.intensity);
-  look.sun.intensity = by(look.sun.intensity, to.sun.intensity);
-  look.moon.intensity = by(look.moon.intensity, to.moon.intensity);
-  look.moon.nightFill = by(look.moon.nightFill, to.moon.nightFill);
-  return look;
 }

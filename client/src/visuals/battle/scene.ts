@@ -1,5 +1,5 @@
 import {
-  Color4, DefaultRenderingPipeline, ImageProcessingConfiguration, Scene, UniversalCamera, Vector3,
+  DefaultRenderingPipeline, Scene, UniversalCamera, Vector3,
   type AbstractEngine, type Camera, type StandardMaterial, type TransformNode,
 } from "@babylonjs/core";
 import type { Entity, Vec3 } from "@infinite-tower/shared";
@@ -62,17 +62,12 @@ function postProcess(scene: Scene, camera: Camera, pixel: PixelFlags, sky: Sky):
   // Pixel art takes MSAA, at its low resolution: FXAA would smear the textures' pixels too.
   pipeline.samples = pixel.aa && pixel.scale !== null ? 4 : 1;
   pipeline.fxaaEnabled = pixel.aa && pixel.scale === null;
+  // Only what's brighter than lit white blooms: the sun, fire, glints and skill light, never a lit wall.
   pipeline.bloomEnabled = true;
-  pipeline.bloomThreshold = 0.9;
-  pipeline.bloomWeight = 0.45;
+  pipeline.bloomThreshold = 0.95;
+  pipeline.bloomWeight = 0.3;
   pipeline.bloomKernel = pixel.scale !== null && pixel.fixed ? 16 : 48;
+  // Tone mapping and the grade are the place's mood (mood/), set on the scene's image processing by the sky.
   pipeline.imageProcessingEnabled = true;
-  pipeline.imageProcessing.toneMappingEnabled = true;
-  pipeline.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  pipeline.imageProcessing.exposure = 1.1;
-  pipeline.imageProcessing.contrast = 1.2;
-  pipeline.imageProcessing.vignetteEnabled = true;
-  pipeline.imageProcessing.vignetteWeight = 2;
-  pipeline.imageProcessing.vignetteColor = new Color4(0, 0, 0.05, 0);
   pixelPost(scene, camera, pixel, sky);
 }

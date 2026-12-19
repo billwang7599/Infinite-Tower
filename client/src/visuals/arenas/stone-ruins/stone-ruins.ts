@@ -6,9 +6,10 @@ import type { ArenaLookDef } from "../index.js";
 import {
   boulder, floor, hazedRings, litRound, lookRoot, patches, ringSpots, scatter, settle, speckled, tuft, type FarSprite,
 } from "../parts.js";
+import { MOODS } from "../../mood/moods.js";
 
 const WALL_PIECES = 26;
-const SKY = new Color3(0.32, 0.3, 0.36);
+const SKY = MOODS.dust.sky;
 /** Angles (radians) of the two arches standing in the wall. */
 const ARCHES_RAD = [0.9, 3.6];
 const FLAGSTONE_TILES = 8;
@@ -130,12 +131,6 @@ function build(ctx: ArenaScene, radius: number) {
 }
 
 export const STONE_RUINS: ArenaLookDef = {
-  env: {
-    sky: SKY,
-    fogDensity: 0.026,
-    ambient: new Color3(0.2, 0.19, 0.22),
-    skyLight: { color: new Color3(0.6, 0.62, 0.8), ground: new Color3(0.2, 0.18, 0.16), intensity: 0.5 },
-    sun: { color: new Color3(1, 0.76, 0.55), intensity: 1.35 },
-  },
+  env: MOODS.dust,
   build,
 };

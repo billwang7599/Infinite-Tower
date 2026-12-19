@@ -6,9 +6,10 @@ import type { ArenaLookDef } from "../index.js";
 import {
   boulder, floor, hazedRings, litRound, lookRoot, patches, ringSpots, scatter, settle, speckled, tuft, type FarSprite,
 } from "../parts.js";
+import { MOODS } from "../../mood/moods.js";
 
 const STONES = 30;
-const SKY = new Color3(0.33, 0.29, 0.31);
+const SKY = MOODS.meadow.sky;
 
 const FAR_PINE: FarSprite = {
   widthPx: 26, heightPx: 64, heightM: 9.1,
@@ -110,12 +111,6 @@ function build(ctx: ArenaScene, radius: number) {
 }
 
 export const FOREST_CLEARING: ArenaLookDef = {
-  env: {
-    sky: SKY,
-    fogDensity: 0.028,
-    ambient: new Color3(0.2, 0.18, 0.2),
-    skyLight: { color: new Color3(0.62, 0.6, 0.78), ground: new Color3(0.2, 0.16, 0.12), intensity: 0.5 },
-    sun: { color: new Color3(1, 0.72, 0.48), intensity: 1.45 },
-  },
+  env: MOODS.meadow,
   build,
 };

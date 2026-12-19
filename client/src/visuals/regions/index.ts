@@ -1,5 +1,6 @@
 import { Color3 } from "@babylonjs/core";
 import { regionAt, type Theme, type WorldMap } from "@infinite-tower/shared";
+import { MOODS } from "../mood/moods.js";
 import type { MapLight, SkyLook } from "../sky/sky.js";
 import type { SpriteDraw } from "../sprites.js";
 import type { WaterLook } from "../water/water.js";
@@ -17,14 +18,7 @@ interface RegionLook {
 
 export const REGION_LOOKS: Record<Theme, RegionLook> = {
   "grass-field": {
-    env: {
-      sky: new Color3(0.27, 0.25, 0.29),
-      fogDensity: 0.016,
-      ambient: new Color3(0.26, 0.24, 0.3),
-      skyLight: { color: new Color3(0.55, 0.58, 0.82), ground: new Color3(0.32, 0.26, 0.22), intensity: 0.5 },
-      sun: { color: new Color3(1, 0.68, 0.46), intensity: 1.5 },
-      moon: { color: new Color3(0.62, 0.72, 1), intensity: 1.2, nightFill: 1.8 },
-    },
+    env: MOODS.meadow,
     tiles: GRASS_FIELD_TILES,
     water: {
       body: new Color3(0.08, 0.22, 0.25),
@@ -38,14 +32,7 @@ export const REGION_LOOKS: Record<Theme, RegionLook> = {
     },
   },
   mistwood: {
-    env: {
-      sky: new Color3(0.2, 0.23, 0.24),
-      fogDensity: 0.034,
-      ambient: new Color3(0.17, 0.2, 0.21),
-      skyLight: { color: new Color3(0.45, 0.58, 0.62), ground: new Color3(0.15, 0.16, 0.12), intensity: 0.45 },
-      sun: { color: new Color3(0.86, 0.8, 0.7), intensity: 1.05 },
-      moon: { color: new Color3(0.6, 0.7, 1), intensity: 0.6, nightFill: 1 },
-    },
+    env: MOODS.gloam,
     tiles: MISTWOOD_TILES,
     water: {
       body: new Color3(0.05, 0.08, 0.05),
@@ -59,14 +46,7 @@ export const REGION_LOOKS: Record<Theme, RegionLook> = {
     },
   },
   kingdom: {
-    env: {
-      sky: new Color3(0.29, 0.26, 0.3),
-      fogDensity: 0.012,
-      ambient: new Color3(0.3, 0.27, 0.31),
-      skyLight: { color: new Color3(0.6, 0.6, 0.8), ground: new Color3(0.36, 0.3, 0.25), intensity: 0.55 },
-      sun: { color: new Color3(1, 0.72, 0.5), intensity: 1.5 },
-      moon: { color: new Color3(0.6, 0.7, 1), intensity: 0.9, nightFill: 1.3 },
-    },
+    env: MOODS.hearth,
     tiles: KINGDOM_TILES,
     water: {
       body: new Color3(0.07, 0.2, 0.26),
@@ -80,14 +60,7 @@ export const REGION_LOOKS: Record<Theme, RegionLook> = {
     },
   },
   quarry: {
-    env: {
-      sky: new Color3(0.4, 0.37, 0.33),
-      fogDensity: 0.024,
-      ambient: new Color3(0.33, 0.31, 0.29),
-      skyLight: { color: new Color3(0.68, 0.65, 0.66), ground: new Color3(0.46, 0.41, 0.34), intensity: 0.5 },
-      sun: { color: new Color3(1, 0.8, 0.6), intensity: 1.35 },
-      moon: { color: new Color3(0.6, 0.7, 1), intensity: 0.9, nightFill: 1.3 },
-    },
+    env: MOODS.dust,
     tiles: QUARRY_TILES,
     water: {
       body: new Color3(0.08, 0.24, 0.24),

@@ -8,17 +8,21 @@ import {
 } from "../../../src/visuals/battle/pixel.js";
 
 describe("the pixel-art render's flags", () => {
-  test("by default the arena is pixel art with outlines, anti-aliased, its people 3D, its pixels sized by depth", () => {
+  test("by default the arena is smooth stylized 3D with outlines, anti-aliased, its people 3D", () => {
     assert.deepEqual(pixelFlags(""), {
-      scale: DEFAULT_PIXEL_SCALE, fixed: false, outline: true, palette: null, player3d: true, steps: null, aa: true,
+      scale: null, fixed: false, outline: true, palette: null, player3d: true, steps: null, aa: true,
     });
-    assert.equal(pixelScale(pixelFlags(""), 768), DEFAULT_PIXEL_SCALE);
+    assert.equal(pixelScale(pixelFlags(""), 768), 1);
+  });
+
+  test("the pixel-art arena is a URL away: pixels sized by depth, or fixed", () => {
+    assert.equal(pixelFlags("?pixel=3").scale, DEFAULT_PIXEL_SCALE);
+    assert.deepEqual(pixelFlags("?pixel=fixed"), { ...pixelFlags(""), scale: DEFAULT_PIXEL_SCALE, fixed: true });
   });
 
   test("each layer changes by itself", () => {
     const byDefault = pixelFlags("");
     assert.deepEqual(pixelFlags("?pixel=4"), { ...byDefault, scale: 4 });
-    assert.deepEqual(pixelFlags("?pixel=fixed"), { ...byDefault, fixed: true });
     assert.deepEqual(pixelFlags("?outline=0"), { ...byDefault, outline: false });
     assert.deepEqual(pixelFlags("?palette"), { ...byDefault, palette: "ramps" });
     assert.deepEqual(pixelFlags("?palette=bands"), { ...byDefault, palette: "bands" });

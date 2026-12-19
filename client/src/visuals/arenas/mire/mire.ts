@@ -8,9 +8,10 @@ import type { ArenaLookDef } from "../index.js";
 import {
   boulder, floor, hazedRings, litRound, lookRoot, patches, ringSpots, scatter, settle, speckled, type FarSprite,
 } from "../parts.js";
+import { MOODS } from "../../mood/moods.js";
 
 const STUMPS = 34;
-const SKY = new Color3(0.25, 0.27, 0.26);
+const SKY = MOODS.gloam.sky;
 /** Above 1 so the bloom catches the mushrooms' glow. */
 const GLOW = new Color3(0.45, 1.5, 1.15);
 const CLUMPS_RAD = [0.5, 2.1, 3.6, 5.2];
@@ -160,13 +161,7 @@ function build(ctx: ArenaScene, radius: number) {
 }
 
 export const MIRE: ArenaLookDef = {
-  env: {
-    sky: SKY,
-    fogDensity: 0.036,
-    ambient: new Color3(0.17, 0.19, 0.18),
-    skyLight: { color: new Color3(0.55, 0.65, 0.65), ground: new Color3(0.16, 0.15, 0.1), intensity: 0.45 },
-    sun: { color: new Color3(0.98, 0.68, 0.46), intensity: 1.15 },
-  },
+  env: MOODS.gloam,
   lights,
   build,
 };

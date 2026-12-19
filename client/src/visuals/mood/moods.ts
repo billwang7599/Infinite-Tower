@@ -1,0 +1,79 @@
+/**
+ * The world's moods: each is a whole look of light, sky, fog and colour grade that a region or an arena picks by
+ * name. The world isn't one tone (ART.md): bright, warm places sit beside grim, muted ones, so a new floor or place
+ * picks the mood it needs, or adds one here. Light is always a warm key (the sun) over a cool fill (the sky).
+ */
+import { Color3 } from "@babylonjs/core";
+import type { SkyLook } from "../sky/sky.js";
+
+export const MOOD_NAMES = ["meadow", "hearth", "gloam", "dust"] as const;
+export type MoodName = (typeof MOOD_NAMES)[number];
+
+const rgb = (r: number, g: number, b: number) => new Color3(r, g, b);
+
+export const MOODS: Record<MoodName, SkyLook> = {
+  // Bright: an open summer day, clear air, sunlit greens and a high blue sky.
+  meadow: {
+    sky: rgb(0.56, 0.66, 0.8),
+    fogDensity: 0.011,
+    ambient: rgb(0.26, 0.29, 0.36),
+    skyLight: { color: rgb(0.6, 0.72, 1), ground: rgb(0.36, 0.31, 0.22), intensity: 0.6 },
+    sun: { color: rgb(1, 0.85, 0.66), intensity: 1.8 },
+    moon: { color: rgb(0.62, 0.72, 1), intensity: 1.2, nightFill: 1.8 },
+    grade: {
+      exposure: 0.98, contrast: 1.18,
+      global: { hue: 40, density: 8, saturation: -12 },
+      shadows: { hue: 220, density: 28, saturation: 8 },
+      highlights: { hue: 45, density: 18, saturation: 0 },
+      vignette: 1.1,
+    },
+  },
+  // Bright and warm: a city of pale stone in the late sun, gold in the lights, blue in the shade.
+  hearth: {
+    sky: rgb(0.7, 0.72, 0.82),
+    fogDensity: 0.008,
+    ambient: rgb(0.38, 0.36, 0.4),
+    skyLight: { color: rgb(0.66, 0.72, 0.96), ground: rgb(0.44, 0.36, 0.28), intensity: 0.6 },
+    sun: { color: rgb(1, 0.82, 0.6), intensity: 1.9 },
+    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.9, nightFill: 1.3 },
+    grade: {
+      exposure: 1, contrast: 1.14,
+      global: { hue: 38, density: 10, saturation: 8 },
+      shadows: { hue: 210, density: 20, saturation: 4 },
+      highlights: { hue: 40, density: 22, saturation: 4 },
+      vignette: 1.3,
+    },
+  },
+  // Dark: an old wet wood under grey cloud, colour drained to moss and slate, the air thick.
+  gloam: {
+    sky: rgb(0.2, 0.25, 0.26),
+    fogDensity: 0.036,
+    ambient: rgb(0.13, 0.17, 0.18),
+    skyLight: { color: rgb(0.42, 0.58, 0.62), ground: rgb(0.12, 0.13, 0.1), intensity: 0.5 },
+    sun: { color: rgb(0.86, 0.8, 0.68), intensity: 1.1 },
+    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.6, nightFill: 1 },
+    grade: {
+      exposure: 0.98, contrast: 1.2,
+      global: { hue: 170, density: 10, saturation: -24 },
+      shadows: { hue: 195, density: 42, saturation: 0 },
+      highlights: { hue: 55, density: 12, saturation: -10 },
+      vignette: 2.4,
+    },
+  },
+  // Muted and warm: dry stone, dust in the air and a hazy ochre light.
+  dust: {
+    sky: rgb(0.56, 0.52, 0.47),
+    fogDensity: 0.022,
+    ambient: rgb(0.3, 0.29, 0.29),
+    skyLight: { color: rgb(0.7, 0.7, 0.78), ground: rgb(0.46, 0.4, 0.31), intensity: 0.52 },
+    sun: { color: rgb(1, 0.82, 0.6), intensity: 1.6 },
+    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.9, nightFill: 1.3 },
+    grade: {
+      exposure: 1, contrast: 1.16,
+      global: { hue: 35, density: 14, saturation: -8 },
+      shadows: { hue: 215, density: 26, saturation: 0 },
+      highlights: { hue: 38, density: 20, saturation: -4 },
+      vignette: 1.8,
+    },
+  },
+};

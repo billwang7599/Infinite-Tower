@@ -9,6 +9,7 @@ import type { MapLight } from "../../sky/sky.js";
 import { puffTexture } from "../../textures.js";
 import type { ArenaLookDef } from "../index.js";
 import { floor, lookRoot, patches, ringSpots, scatter, settle, speckled } from "../parts.js";
+import { MOODS } from "../../mood/moods.js";
 
 const SLAB_TILES = 6;
 const EDGE_STACKS = 30;
@@ -203,13 +204,7 @@ function lights(radius: number): MapLight[] {
 }
 
 export const QUARRY: ArenaLookDef = {
-  env: {
-    sky: new Color3(0.37, 0.34, 0.3),
-    fogDensity: 0.03,
-    ambient: new Color3(0.27, 0.25, 0.23),
-    skyLight: { color: new Color3(0.66, 0.63, 0.62), ground: new Color3(0.42, 0.37, 0.3), intensity: 0.5 },
-    sun: { color: new Color3(1, 0.79, 0.58), intensity: 1.3 },
-  },
+  env: MOODS.dust,
   lights,
   build,
 };
