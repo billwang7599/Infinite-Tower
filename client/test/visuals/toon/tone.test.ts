@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  bandShare, METALS, outlineDepthScale, outlineTone, OUTLINE, outlineWidthPx, rimShare, TOON, toHsv, type Rgb,
+  bandShare, METALS, outlineDepthScale, outlineLeastPx, outlineTone, OUTLINE, outlineWidthPx, rimShare, TOON, toHsv, type Rgb,
 } from "../../../src/visuals/toon/tone.js";
 
 const near = (a: number, b: number, eps = 1e-6) => Math.abs(a - b) < eps;
@@ -100,11 +100,14 @@ describe("the outline's tone", () => {
 });
 
 describe("the outline's width", () => {
-  test("about the same on screen at any size of window, and never under a pixel block", () => {
-    assert.ok(near(outlineWidthPx(1, 720), OUTLINE.widthPxAt720));
-    assert.ok(near(outlineWidthPx(1, 1440), 2 * OUTLINE.widthPxAt720));
-    assert.ok(outlineWidthPx(3, 720) >= 3);
-    assert.ok(outlineWidthPx(1, 200) >= 1);
+  test("about the same on screen at any size of window, and never under a pixel", () => {
+    assert.ok(near(outlineWidthPx(720), OUTLINE.widthPxAt720));
+    assert.ok(near(outlineWidthPx(1440), 2 * OUTLINE.widthPxAt720));
+    assert.ok(outlineWidthPx(200) >= 1);
+  });
+  test("pixelated, never thinner than a pixel block at any depth, so the pixelating can't drop it", () => {
+    assert.equal(outlineLeastPx(1), 1);
+    for (const block of [2, 3, 4, 6]) assert.ok(outlineLeastPx(block) >= block);
   });
   test("full width up close (your own arms), thinner far off so a far foe isn't all line", () => {
     assert.equal(outlineDepthScale(0.4), 1);

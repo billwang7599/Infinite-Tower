@@ -11,6 +11,7 @@ import { OUTLINE, outline, Pen, Pixels, SHADOW } from "../../gfx/look/pixels.js"
 import { BLADE_FROM, BLADE_HALF, POINT } from "../../gfx/look/sword.js";
 import { colorMaterial } from "../materials.js";
 import { buildBow, type HeldBow } from "./bow.js";
+import { markToon } from "../toon/marks.js";
 import { drawOnTop, keepSharp } from "./pixel.js";
 import type { ArenaScene } from "./scene.js";
 import { glintOf, WEAPON_LOOKS, type WeaponLook } from "./weapons.js";
@@ -121,6 +122,8 @@ export function buildBlade(scene: Scene, hand: TransformNode, look: WeaponLook, 
   const gripM = look.gripM ?? GRIP_M, art = bladeArt(look), blade = bladeMesh(scene, look, art);
   blade.material = materials.steel;
   if (art) materials.steel.diffuseTexture = bladeTexture(scene, look, art);
+  markToon(materials.steel, { base: Color3.FromHexString(look.blade.color), metal: look.metal ?? null });
+  markToon(materials.guard, { metal: "worn" });
   // Against the arena's dark floor its shaded side would vanish.
   materials.steel.emissiveColor = materials.steel.diffuseColor.scale(STEEL_GLOW);
   const meshes = [
@@ -169,6 +172,7 @@ export function holdShield(ctx: Pick<ArenaScene, "scene" | "sky">, hand: Transfo
   boss.position.y = thickM / 2;
   board.material = wood;
   rim.material = boss.material = iron;
+  markToon(iron, { metal: "worn" });
   for (const m of [board, rim, boss]) {
     m.parent = root;
     m.isPickable = false;

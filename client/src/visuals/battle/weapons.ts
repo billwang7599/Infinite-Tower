@@ -4,6 +4,7 @@ import {
 } from "@infinite-tower/shared";
 import type { Art } from "../../gfx/look/art.js";
 import { SWORD } from "../../gfx/look/sword.js";
+import type { Metal } from "../toon/tone.js";
 
 const LIVE_FRAME_TURN = 0.25;
 const FOLLOW_FRAME_TURN = 0.75;
@@ -165,6 +166,8 @@ export const motionOf = (item: WeaponId | null): WeaponMotion => MOTIONS[item ? 
 export interface WeaponLook {
   blade: { lengthM: number; widthM: number; color: string };
   art: Art | null;
+  /** How its steel shines: worn (dull, broad) or clean (a brighter, tighter glint); none for wood. */
+  metal?: Metal;
   gripM?: number;
   bow?: BowLook;
 }
@@ -175,12 +178,17 @@ const lengthOf = (id: WeaponId): number => WEAPONS[id].length / WEAPONS.sword.le
 
 export const WEAPON_LOOKS: Record<WeaponId, WeaponLook> = {
   "wooden-sword": { blade: { lengthM: 1, widthM: 0.1, color: "#9b7a52" }, art: null },
-  sword: { blade: { lengthM: 1, widthM: 0.1, color: "#c9d1d8" }, art: SWORD },
-  "kobold-blade": { blade: { lengthM: 1, widthM: 0.1, color: "#c9d1d8" }, art: SWORD },
-  longsword: { blade: { lengthM: lengthOf("longsword"), widthM: 0.105, color: "#c9d1d8" }, art: SWORD },
-  greatsword: { blade: { lengthM: lengthOf("greatsword"), widthM: 0.15, color: "#b4bcc4" }, art: SWORD, gripM: 0.42 },
+  sword: { blade: { lengthM: 1, widthM: 0.1, color: "#c9d1d8" }, art: SWORD, metal: "worn" },
+  "kobold-blade": { blade: { lengthM: 1, widthM: 0.1, color: "#c9d1d8" }, art: SWORD, metal: "worn" },
+  longsword: {
+    blade: { lengthM: lengthOf("longsword"), widthM: 0.105, color: "#c9d1d8" }, art: SWORD, metal: "clean",
+  },
+  greatsword: {
+    blade: { lengthM: lengthOf("greatsword"), widthM: 0.15, color: "#b4bcc4" }, art: SWORD, gripM: 0.42, metal: "clean",
+  },
   "kobold-greatsword": {
     blade: { lengthM: lengthOf("kobold-greatsword"), widthM: 0.16, color: "#8f9196" }, art: SWORD, gripM: 0.42,
+    metal: "worn",
   },
   "training-bow": {
     blade: { lengthM: lengthOf("training-bow"), widthM: 0.04, color: "#9a7448" }, art: null,

@@ -9,6 +9,7 @@ import { colorsOf } from "../../../gfx/look/look.js";
 import type { Ramp } from "../../../gfx/look/palette.js";
 import { BASE } from "../../../gfx/look/pixels.js";
 import { colorMaterial } from "../../materials.js";
+import { markToon } from "../../toon/marks.js";
 import type { ArenaScene } from "../scene.js";
 import { buildHead, faceTexels, HEAD, hairTexels } from "./head.js";
 import { SHAPES, STARTER_WEAR, type BodyPart, type PersonWear, type RampName, type Shape } from "./body.js";
@@ -105,6 +106,7 @@ export function buildPerson(
       const pic = key === "face" ? faceTexels(look) : hairTexels(ramps.hair! as Ramp);
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, key === "hair");
       if (key === "hair") m.backFaceCulling = false;
+      markToon(m, { base: Color3.FromHexString(ramps[key === "face" ? "skin" : "hair"]![BASE]) });
     } else {
       m = personMaterial(scene, `person-${key}`, Color3.FromHexString(ramps[key]![BASE]));
     }

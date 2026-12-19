@@ -25,11 +25,12 @@ export const TOON = {
 
 /**
  * The outline: `widthPxAt720` screen pixels on a 720-line canvas (never under one pixel block), full width up to
- * `fullUntilM` from the eye, then thinner as 1 / depth down to `farShare`. Its value is `minValue` plus `valueShare`
+ * `fullUntilM` from the eye, then thinner as 1 / depth down to `farShare`; pixelated, at least `blockShare` of a block. Its value is `minValue` plus `valueShare`
  * of the colour's own (at most `maxValue`); a near-grey (saturation under `greyBelow`) takes the cool `ink` hue.
  */
 export const OUTLINE = {
   widthPxAt720: 1.7,
+  blockShare: 1.2,
   fullUntilM: 3,
   farShare: 0.55,
   minValue: 0.07,
@@ -97,9 +98,11 @@ export function outlineTone(base: Rgb): Rgb {
   });
 }
 
-/** The outline's width in screen pixels, `pixelScale` the arena's pixel block (1 when it isn't pixelated). */
-export const outlineWidthPx = (pixelScale: number, heightPx: number): number =>
-  Math.max(1, pixelScale, (OUTLINE.widthPxAt720 * heightPx) / 720);
+/** The outline's width in render pixels, on a canvas `heightPx` high. */
+export const outlineWidthPx = (heightPx: number): number => Math.max(1, (OUTLINE.widthPxAt720 * heightPx) / 720);
+
+/** The least the outline is wide at any depth, `blockPx` the arena's pixel block (1 when it isn't pixelated). */
+export const outlineLeastPx = (blockPx: number): number => (blockPx > 1 ? blockPx * OUTLINE.blockShare : 1);
 
 /** × the outline's width at `depthM` from the eye. */
 export const outlineDepthScale = (depthM: number): number =>

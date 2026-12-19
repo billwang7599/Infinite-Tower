@@ -1,6 +1,6 @@
 import {
   Constants, Effect, EffectRenderer, EffectWrapper, GeometryBufferRenderer, PostProcess,
-  type AbstractMesh, type Camera, type Scene,
+  type AbstractMesh, type Camera, type Material, type Scene, type StencilState,
 } from "@babylonjs/core";
 import { ACCENTS, DYES, EYES, FIXED, HAIR, SKIN, type Ramp } from "../../gfx/look/palette.js";
 import { sunRays } from "../sky/rays.js";
@@ -209,6 +209,17 @@ void main(void) {
 }`;
 
 const SHARP_GROUP = 1, ON_TOP_GROUP = 2;
+/** The stencil value of what the pixel outline leaves alone. */
+const OWN_OUTLINE_STENCIL = 1;
+
+/** Drawn with an outline of its own (a toon fighter's hull): the pixel outline passes over it. */
+export function ownOutline(material: Material): void {
+  const s = material.stencil;
+  s.enabled = true;
+  s.func = s.backFunc = Constants.ALWAYS;
+  s.funcRef = OWN_OUTLINE_STENCIL;
+  s.opStencilDepthPass = s.backOpStencilDepthPass = Constants.REPLACE;
+}
 
 /** Drawn after the outline, so a thin blade isn't all outline, but still in its depth, so nothing outlines through it. */
 export function keepSharp(mesh: AbstractMesh): void {
@@ -238,6 +249,11 @@ export function drawOverOpaque(scene: Scene, draw: () => void): void {
   scene.onBeforeParticlesRenderingObservable.add(once);
   scene.renderingManager.getRenderingGroup(0).onBeforeTransparentRendering = once;
 }
+
+const readStencil = (s: StencilState) => ({
+  stencilFunc: s.stencilFunc, stencilFuncRef: s.stencilFuncRef, stencilFuncMask: s.stencilFuncMask,
+  stencilMask: s.stencilMask,
+});
 
 export function pixelPost(scene: Scene, camera: Camera, flags: PixelFlags, sky: Sky): void {
   const engine = scene.getEngine(), byDepth = flags.scale !== null && !flags.fixed;
@@ -281,8 +297,19 @@ export function pixelPost(scene: Scene, camera: Camera, flags: PixelFlags, sky: 
       });
       const renderer = new EffectRenderer(engine);
       drawOverOpaque(scene, () => {
+        if (!outline.effect.isReady()) return;
         engine.setAlphaMode(Constants.ALPHA_MULTIPLY);
-        renderer.render(outline);
+        renderer.saveStates();
+        renderer.setViewport();
+        const stencil = engine.stencilState, kept = { ...readStencil(stencil) };
+        engine.stencilStateComposer.stencilMaterial = undefined;
+        Object.assign(stencil, {
+          stencilFunc: Constants.NOTEQUAL, stencilFuncRef: OWN_OUTLINE_STENCIL, stencilFuncMask: 0xff, stencilMask: 0,
+        });
+        renderer.applyEffectWrapper(outline, false, true);
+        renderer.draw();
+        Object.assign(stencil, kept);
+        renderer.restoreStates();
         engine.setAlphaMode(Constants.ALPHA_DISABLE);
       });
     }

@@ -1,0 +1,149 @@
+import {
+  DirectionalLight, HemisphericLight, MaterialPluginBase, type AbstractEngine, type Material, type MaterialDefines,
+  type Scene, type UniformBuffer,
+} from "@babylonjs/core";
+import { OUTLINE, TOON } from "./tone.js";
+
+const f = (x: number) => x.toFixed(4);
+const LUMA = "vec3(0.2126,0.7152,0.0722)";
+
+// The bands as GLSL, from TOON's own numbers.
+const BAND = `float toonBand(float t) {
+  float b = ${f(TOON.levels[0])};
+${TOON.thresholds.map((at, i) => `  b += ${f(TOON.levels[i + 1]! - TOON.levels[i]!)} * smoothstep(${f(at - TOON.softness)}, ${
+  f(at + TOON.softness)}, t);`).join("\n")}
+  return b;
+}`;
+
+// The lights' sum is redrawn as a flat band of its own colour, plus a rim on the edges seen side-on; a highlight is
+// one flat spot. Both are shares of the scene's full light, so they hold in a sunny place and a grim one alike.
+const RELIGHT = `#ifdef TOON
+{
+  float toonFull = max(toonLight.x, 1e-3);
+  float toonL = dot(diffuseBase, ${LUMA});
+  vec3 toonHue = toonL > 1e-4 ? diffuseBase / toonL : toonLight.yzw;
+  float toonT = toonL / toonFull;
+  float toonRim = smoothstep(${f(TOON.rimFrom)}, ${f(TOON.rimTo)}, 1.0 - max(dot(normalW, viewDirectionW), 0.0))
+    * ${f(TOON.rimStrength)} * clamp(toonT * 2.0, 0.35, 1.0);
+  diffuseBase = toonHue * toonFull * (toonBand(toonT) + toonRim);
+#ifdef SPECULARTERM
+  float toonS = dot(specularBase, ${LUMA});
+  vec3 toonSHue = toonS > 1e-4 ? specularBase / toonS : vec3(1.0);
+  specularBase = toonSHue * toonFull
+    * smoothstep(${f(TOON.specAt - TOON.specSoftness)}, ${f(TOON.specAt + TOON.specSoftness)}, toonS / toonFull);
+#endif
+}
+#endif
+vec3 finalDiffuse=`;
+
+/** The scene's full light: its sky light and its strongest direct light, straight on (a point light adds to it). */
+const fullLight = new WeakMap<Scene, { frame: number; at: [number, number, number, number] }>();
+function fullLightOf(scene: Scene): [number, number, number, number] {
+  const kept = fullLight.get(scene), frame = scene.getFrameId();
+  if (kept?.frame === frame) return kept.at;
+  let sky = 0, direct = 0, r = 0, g = 0, b = 0;
+  for (const light of scene.lights) {
+    if (!light.isEnabled() || light.intensity <= 0) continue;
+    const c = light.diffuse, l = (0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b) * light.intensity;
+    if (light instanceof HemisphericLight) sky += l;
+    else if (light instanceof DirectionalLight) direct = Math.max(direct, l);
+    else continue;
+    r += c.r * light.intensity;
+    g += c.g * light.intensity;
+    b += c.b * light.intensity;
+  }
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b || 1;
+  const at: [number, number, number, number] = [sky + direct, r / lum, g / lum, b / lum];
+  fullLight.set(scene, { frame, at });
+  return at;
+}
+
+/** Cel shading on a StandardMaterial: banded light of the scene's own colour, a rim, and a flat highlight. */
+export class ToonPlugin extends MaterialPluginBase {
+  static readonly NAME = "Toon";
+
+  constructor(material: Material) {
+    super(material, ToonPlugin.NAME, 200, { TOON: false });
+    this._enable(true);
+  }
+
+  override getClassName(): string { return "ToonPlugin"; }
+
+  override prepareDefines(defines: MaterialDefines): void {
+    defines["TOON"] = true;
+  }
+
+  override getUniforms() {
+    return {
+      ubo: [{ name: "toonLight", size: 4, type: "vec4" }],
+      fragment: "#ifdef TOON\nuniform vec4 toonLight;\n#endif",
+    };
+  }
+
+  override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {
+    const [full, r, g, b] = fullLightOf(scene);
+    ubo.updateFloat4("toonLight", full, r, g, b);
+  }
+
+  override getCustomCode(shaderType: string) {
+    if (shaderType !== "fragment") return null;
+    return { CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef TOON\n${BAND}\n#endif`, "!vec3 finalDiffuse=": RELIGHT };
+  }
+}
+
+/** How wide the outline is drawn, in render pixels: before its depth thins it, and the least. */
+export type OutlineWidth = (engine: AbstractEngine) => { widthPx: number; leastPx: number };
+
+// Each vertex is pushed out along its normal as seen on screen, a set number of pixels whatever its depth: thinner
+// from `fullUntilM` on, so a far foe isn't all line.
+const PUSH = `#ifdef TOON_OUTLINE
+#ifdef NORMAL
+{
+  vec4 outlineN = viewProjection * vec4(normalize(mat3(finalWorld) * normalUpdated), 0.0);
+  vec2 outlineDir = outlineN.xy * outlineScreen.xy;
+  float outlineLen = length(outlineDir);
+  if (outlineLen > 1e-6) {
+    float outlineDepth = clamp(${f(OUTLINE.fullUntilM)} / max(gl_Position.w, 1e-4), ${f(OUTLINE.farShare)}, 1.0);
+    float outlinePx = max(outlineScreen.z * outlineDepth, outlineScreen.w);
+    gl_Position.xy += outlineDir / outlineLen * outlinePx * 2.0 / outlineScreen.xy * gl_Position.w;
+  }
+}
+#endif
+#endif`;
+
+/** The inverted hull's material: unlit, front faces culled, its vertices pushed out a few pixels on screen. */
+export class OutlinePlugin extends MaterialPluginBase {
+  static readonly NAME = "ToonOutline";
+
+  constructor(material: Material, private readonly width: OutlineWidth) {
+    super(material, OutlinePlugin.NAME, 200, { TOON_OUTLINE: false });
+    this._enable(true);
+  }
+
+  override getClassName(): string { return "OutlinePlugin"; }
+
+  override prepareDefinesBeforeAttributes(defines: MaterialDefines): void {
+    // Unlit, the material wouldn't take normals; the push needs them.
+    defines._needNormals = true;
+  }
+
+  override prepareDefines(defines: MaterialDefines): void {
+    defines["TOON_OUTLINE"] = true;
+  }
+
+  override getUniforms() {
+    return {
+      ubo: [{ name: "outlineScreen", size: 4, type: "vec4" }],
+      vertex: "#ifdef TOON_OUTLINE\nuniform vec4 outlineScreen;\n#endif",
+    };
+  }
+
+  override bindForSubMesh(ubo: UniformBuffer, _scene: Scene, engine: AbstractEngine): void {
+    const { widthPx, leastPx } = this.width(engine);
+    ubo.updateFloat4("outlineScreen", engine.getRenderWidth(), engine.getRenderHeight(), widthPx, leastPx);
+  }
+
+  override getCustomCode(shaderType: string) {
+    return shaderType === "vertex" ? { CUSTOM_VERTEX_MAIN_END: PUSH } : null;
+  }
+}
