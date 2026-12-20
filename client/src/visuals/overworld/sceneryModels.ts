@@ -46,8 +46,11 @@ export function modelProps(
 
 /** Tiles a metre for the smithy: bigger than the trees' scale, so the forge fills its stall. */
 const SMITHY_TILES_PER_M = 0.85;
-/** Along its length the forge (bellows to hearth) runs from this far behind its origin to this far ahead, in metres. */
-const FORGE_FROM_M = -1.4, FORGE_TO_M = 0.8;
+/**
+ * Along its length the loaded forge runs from its hearth's end, this far to its origin's left, to its bellows, this far
+ * to its right, in metres (Blender builds the bellows on the left; glTF's mirror into Babylon puts them right).
+ */
+const FORGE_FROM_M = -0.8, FORGE_TO_M = 1.4;
 
 /**
  * A forge and an anvil on a run of forge tiles (Highmere's smithy), as scenery: the forge along the run's length
@@ -56,7 +59,7 @@ const FORGE_FROM_M = -1.4, FORGE_TO_M = 0.8;
 export function smithySpots(rect: Rect): { name: ModelName; spot: PropSpot }[] {
   const alongZ = rect.h >= rect.w, length = alongZ ? rect.h : rect.w, s = SMITHY_TILES_PER_M;
   const forgeLength = (FORGE_TO_M - FORGE_FROM_M) * s, mid = (FORGE_FROM_M + FORGE_TO_M) / 2;
-  // Turned to face west, the forge's length runs north (its bellows) to south (its hearth); facing south, west to east.
+  // Turned to face west, the forge runs from its bellows at the south end to its hearth; facing south, hearth west.
   const forgeAt = alongZ ? forgeLength / 2 + mid * s : forgeLength / 2 - mid * s;
   const anvilAt = forgeLength + (length - forgeLength) / 2;
   const at = (d: number, side: number) => alongZ
