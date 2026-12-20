@@ -1,0 +1,12 @@
+/**
+ * The models made in Blender (art-lab/blender/scenery.py) and served as GLB files from client/public/models/. Names
+ * here match the script's MODELS; add one there, run it, then add it here.
+ */
+export const MODELS = [
+  "pine-a", "pine-b", "pine-c", "oak-a", "oak-b", "birch-a", "rock-a", "rock-b", "rock-c", "anvil", "forge",
+] as const;
+
+export type ModelName = (typeof MODELS)[number];
+
+/** `base`: the page's base path (Vite's BASE_URL), so a build served under a path finds its models. */
+export const modelUrl = (base: string, name: ModelName): string => `${base}models/${name}.glb`;

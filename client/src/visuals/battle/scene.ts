@@ -6,13 +6,14 @@ import type { Entity, Vec3 } from "@infinite-tower/shared";
 import { cameraTuning, type CameraTuning } from "../../modes/battle/camera.js";
 import type { BattleContext } from "../../modes/battle/context.js";
 import type { PlayerLook } from "../characters.js";
+import { preloadModels } from "../models/load.js";
 import { createSky, type Sky } from "../sky/sky.js";
 import type { HeldBow } from "./bow.js";
 import type { HitStop, Impact } from "./impact.js";
 import { createMaterials, type Materials } from "./materials.js";
 import type { DamageNumber } from "./numbers.js";
 import { TOON_ON } from "../toon/flag.js";
-import { toonFighters } from "../toon/fighters.js";
+import { makeToon, toonFighters, type ToonMesh } from "../toon/fighters.js";
 import { pixelFlags, pixelPost, pixelScale, type PixelFlags } from "./pixel.js";
 import { createSkillKit, type SkillKit } from "./skills.js";
 
@@ -33,6 +34,8 @@ export interface ArenaScene {
   battle: BattleContext;
   pixel: PixelFlags;
   tuning: CameraTuning;
+  /** The cel look for what's loaded into the arena (models/), or null with `?toon=0`. */
+  toon: ToonMesh | null;
 }
 
 const FLOOR_REACH_M = 30;
@@ -53,11 +56,15 @@ export function createBattleScene(engine: AbstractEngine, battle: BattleContext)
   const floorY = (at: Vec3) =>
     at.y - (battle.fight?.physics.floorBelow(at.x, at.y, at.z, FLOOR_REACH_M) ?? 0);
   const nodes = new Map<Entity, TransformNode>();
-  if (TOON_ON) toonFighters(scene, nodes, () => pixel.scale === null ? 1 : pixelScale(pixel, engine.getRenderHeight()));
+  const toon = TOON_ON
+    ? makeToon(scene, () => pixel.scale === null ? 1 : pixelScale(pixel, engine.getRenderHeight()))
+    : null;
+  if (toon) toonFighters(scene, nodes, toon);
+  preloadModels(scene);
   return {
     scene, camera, sky, materials, skills: createSkillKit(scene, floorY, materials.slashFx),
     nodes, looks: new Map(), bows: new Map(), shake: 0, impacts: new Map(), hitStops: new Map(), numbers: [],
-    battle, pixel, tuning,
+    battle, pixel, tuning, toon,
   };
 }
 

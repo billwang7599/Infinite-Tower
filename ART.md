@@ -1,6 +1,7 @@
 # ART.md
 
-How the game's art should look, and how to make it. Characters, props and the world's shapes are drawn in code; the
+How the game's art should look, and how to make it. Characters and most of the world's shapes are drawn in code;
+scenery models (trees, rocks, props) are made by Blender scripts as GLB files ([Models](#models-blender)); the
 portrait is traced from Stable Diffusion pictures (`client/art/sd/`, dev only) into tone grids in the source.
 Environment pictures (skies, HDRIs, ground and material textures) may be image files, CC0 only, each logged in
 [Image assets](#image-assets). Hand-drawn art by an artist is a plan for later ([plan/art.md](plan/art.md)).
@@ -113,6 +114,15 @@ in code instead, for comparing. One blade held in both hands plays two-handed cu
 Held and interrupted motions (the block, the dodge, a stagger, a daze, a guard's reactions) are made the same way by
 `art-lab/blender/held_clips.py` from `held_keys.py`: a clip moves the body and carries what's held as one, and is
 timed by what it shows (a guard's raise, a dodge's or a stagger's length), held ones looping while they last.
+
+## Models (Blender)
+
+Scenery is modelled by `art-lab/blender/scenery.py` (run headless; how is in its header), which writes one GLB per
+model into `client/public/models/` and can render a turntable of each. Models are made in code, never edited by hand:
+low poly, one flat colour per part and no textures, so the game's cel look and outline (`visuals/toon/`) give them the
+fighters' finish. A part's material is named `<thing>-<part>`, and the name says what it is: `-iron` and the other
+metals are worn metal, `-glow` shines unlit. `client/src/visuals/models/` loads them and places them; they're
+decoration only. Being made here, they're no licence row; a bought or downloaded model would be one, CC0 only.
 
 ## Image assets
 

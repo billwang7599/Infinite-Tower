@@ -4,7 +4,7 @@ import {
   Color3, MeshBuilder, NullEngine, Scene, StandardMaterial, TransformNode, type Mesh,
 } from "@babylonjs/core";
 import type { Entity } from "@infinite-tower/shared";
-import { toonFighters } from "../../../src/visuals/toon/fighters.js";
+import { makeToon, toonFighters } from "../../../src/visuals/toon/fighters.js";
 import { markToon } from "../../../src/visuals/toon/marks.js";
 import { ToonPlugin } from "../../../src/visuals/toon/plugin.js";
 
@@ -14,7 +14,7 @@ function arena() {
   scene.fogDensity = 0.03;
   const nodes = new Map<Entity, TransformNode>(), root = new TransformNode("fighter", scene);
   nodes.set(1 as Entity, root);
-  toonFighters(scene, nodes, () => 1);
+  toonFighters(scene, nodes, makeToon(scene, () => 1));
   const add = (name: string, hex = "#7a6a5a") => {
     const m = new StandardMaterial(name, scene);
     m.diffuseColor = Color3.FromHexString(hex);

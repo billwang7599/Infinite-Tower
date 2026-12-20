@@ -167,6 +167,18 @@ Decided by the user since (the agent's picks within them):
   mark wins over the name.
 - `?toon=0` draws the fighters as before the cel look (no bands or outlines, the old fill), to compare.
 - Outlines are ordinary fogged materials, so they fade into a mood's fog with the fighter they draw round.
+- Scenery models come from Blender scripts as GLB files (`art-lab/blender/scenery.py`, served from
+  `client/public/models/`): low poly, one flat colour per part, no textures, drawn with the fighters' cel look and
+  outlines; parts are named `<thing>-<part>`, so metal (`anvil-iron`) and glows (`forge-glow`) are read by name.
+- The first set: three pines (stacked skirts with a cut hem), two oaks and a birch (soft clumps on a forked trunk),
+  three rocks (a mossy boulder, a standing stone, a cluster), an anvil on a stump with a hammer, and a stone forge with
+  a brick hood, embers and bellows. The palette is muted but not grim: deep pine, spring oak and birch greens, cool
+  stone, warm wood and brick.
+- The forest clearing's near trees and boulders are now these models (the far haze cards stay); a woodsman's forge
+  and anvil stand at its edge, ahead and right of where a fight starts. All of it is outside the fight's ring and only
+  decoration: it blocks nothing and nothing can be done with it (`client/src/visuals/arenas/forest-clearing/`).
+- Models load once a scene, all started when the arena's scene is made; each part is one thin-instanced mesh per
+  arena, so a forest of them costs a few draws.
 
 ## World and people
 

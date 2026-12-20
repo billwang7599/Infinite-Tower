@@ -12,27 +12,37 @@ import {
 
 const ON_TOP_GROUP = 2;
 
+/** Cel shades a mesh and outlines it; returns its outline hull (a child of the mesh), or null when it takes none. */
+export type ToonMesh = (mesh: AbstractMesh) => Mesh | null;
+
 /**
  * Every fighter is cel shaded and outlined: each mesh that turns up under a fighter's node (a body, its gear, your own
  * arms and blade) gets the toon light on its material and an inverted hull in its material's darkest tone, as it's
- * first drawn. `blockPx`: the arena's pixel block (1 when it isn't pixelated), the outline's least width.
+ * first drawn.
  */
-export function toonFighters(scene: Scene, nodes: ReadonlyMap<Entity, TransformNode>, blockPx: () => number): void {
+export function toonFighters(scene: Scene, nodes: ReadonlyMap<Entity, TransformNode>, toon: ToonMesh): void {
   const pending: AbstractMesh[] = [];
-  let cloning = false;
-  const outlines = new WeakMap<Material, StandardMaterial>();
-  const width: OutlineWidth = (engine) =>
-    ({ widthPx: outlineWidthPx(engine.getRenderHeight()), leastPx: outlineLeastPx(blockPx()) });
-  scene.onNewMeshAddedObservable.add((mesh) => {
-    if (!cloning) pending.push(mesh);
-  });
+  scene.onNewMeshAddedObservable.add((mesh) => { pending.push(mesh); });
   scene.onBeforeRenderObservable.add(() => {
     if (pending.length === 0) return;
     const roots = [...nodes.values()];
     for (const mesh of pending.splice(0)) {
-      if (!mesh.isDisposed() && roots.some((root) => mesh.isDescendantOf(root))) toonMesh(mesh);
+      if (!mesh.isDisposed() && !hulls.has(mesh) && roots.some((root) => mesh.isDescendantOf(root))) toon(mesh);
     }
   });
+}
+
+/** Outline hulls, so a hull being made isn't taken for a new part to shade. */
+const hulls = new WeakSet<AbstractMesh>();
+
+/**
+ * The cel look for one scene, for fighters and loaded models alike. `blockPx`: the arena's pixel block (1 when it
+ * isn't pixelated), the outline's least width.
+ */
+export function makeToon(scene: Scene, blockPx: () => number): ToonMesh {
+  const outlines = new WeakMap<Material, StandardMaterial>();
+  const width: OutlineWidth = (engine) =>
+    ({ widthPx: outlineWidthPx(engine.getRenderHeight()), leastPx: outlineLeastPx(blockPx()) });
 
   const outlineOf = (material: StandardMaterial, base: Rgb): StandardMaterial => {
     let outline = outlines.get(material);
@@ -53,11 +63,11 @@ export function toonFighters(scene: Scene, nodes: ReadonlyMap<Entity, TransformN
     return outline;
   };
 
-  const toonMesh = (mesh: AbstractMesh) => {
+  return (mesh) => {
     const material = mesh.material;
-    if (!(mesh instanceof Mesh) || !(material instanceof StandardMaterial) || !toonable(mesh, material)) return;
+    if (!(mesh instanceof Mesh) || !(material instanceof StandardMaterial) || !toonable(mesh, material)) return null;
     const mark = toonMarkOf(material);
-    if (mark.shade === false) return;
+    if (mark.shade === false) return null;
     if (!material.pluginManager?.getPlugin(ToonPlugin.NAME)) {
       const toon = new ToonPlugin(material), base = mark.base ?? material.diffuseColor;
       const shade = shadeTint(base, mark.shadow);
@@ -72,15 +82,15 @@ export function toonFighters(scene: Scene, nodes: ReadonlyMap<Entity, TransformN
     }
     const positions = mesh.getVerticesData("position"), normals = mesh.getVerticesData("normal");
     const indices = mesh.getIndices();
-    if (mark.outline === false || !positions || !normals || !indices) return;
-    cloning = true;
+    if (mark.outline === false || !positions || !normals || !indices) return null;
     const hull = new Mesh(`${mesh.name}-outline`, scene, mesh);
-    cloning = false;
+    hulls.add(hull);
     Object.assign(new VertexData(), { positions, indices, normals: hullNormals(positions, normals) }).applyToMesh(hull);
     hull.material = outlineOf(material, mark.base ?? material.diffuseColor);
     hull.isPickable = false;
     hull.receiveShadows = false;
     hull.renderingGroupId = mesh.renderingGroupId;
+    return hull;
   };
 }
 

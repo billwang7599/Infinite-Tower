@@ -4,9 +4,10 @@ import type { ArenaScene } from "../../battle/scene.js";
 import { colorMaterial } from "../../materials.js";
 import type { ArenaLookDef } from "../index.js";
 import {
-  boulder, floor, hazedRings, litRound, lookRoot, patches, ringSpots, scatter, settle, speckled, tuft, type FarSprite,
+  floor, hazedRings, litRound, lookRoot, patches, ringSpots, scatter, settle, speckled, tuft, type FarSprite,
 } from "../parts.js";
 import { MOODS } from "../../mood/moods.js";
+import { scenery } from "./scenery.js";
 
 const STONES = 30;
 const SKY = MOODS.meadow.sky;
@@ -54,31 +55,10 @@ function build(ctx: ArenaScene, radius: number) {
   const cone = (name: string, height: number, top: number, bottom: number, tessellation = 7) =>
     MeshBuilder.CreateCylinder(name, { height, diameterTop: top, diameterBottom: bottom, tessellation }, scene);
   const bark = own(colorMaterial(scene, "forest-bark", new Color3(0.24, 0.17, 0.12)));
-  const needles = own(colorMaterial(scene, "forest-needles", new Color3(0.12, 0.25, 0.17)));
-  const trunk = cone("forest-trunk", 3, 0.35, 0.55);
-  trunk.material = bark;
-  const crownLow = cone("forest-crown-low", 3.2, 0, 3.4);
-  crownLow.material = needles;
-  const crownHigh = cone("forest-crown-high", 2.6, 0, 2.4);
-  crownHigh.material = needles;
-  const trees = ringSpots(rand, 80, radius + 4, radius + 30, 0.8, 1.7);
-  scatter(ctx, root, [[trunk, 1.5], [crownLow, 3.8], [crownHigh, 5.6]], trees);
   hazedRings(ctx, root, own, "forest-far-pine", FAR_PINE, { color: new Color3(0.1, 0.19, 0.15), sky: SKY },
     { rand, count: 72, near: radius + 30, far: radius + 50 });
+  scenery(ctx, root, radius);
 
-  // Broadleaves between the pines, a lighter green so the treeline reads in layers.
-  const leaves = own(colorMaterial(scene, "forest-leaves", new Color3(0.2, 0.31, 0.16)));
-  const oakTrunk = cone("forest-oak-trunk", 2.4, 0.3, 0.5);
-  oakTrunk.material = bark;
-  const oakCrown = MeshBuilder.CreateSphere("forest-oak-crown", { diameter: 3, segments: 5 }, scene);
-  oakCrown.scaling.y = 0.75;
-  oakCrown.bakeCurrentTransformIntoVertices();
-  oakCrown.material = leaves;
-  scatter(ctx, root, [[oakTrunk, 1.2], [oakCrown, 3]], ringSpots(rand, 18, radius + 5, radius + 22, 0.8, 1.3));
-
-  const rock = boulder(scene, "forest-boulder");
-  rock.material = own(colorMaterial(scene, "forest-boulder", new Color3(0.4, 0.42, 0.37)));
-  scatter(ctx, root, [[rock, 0.12]], ringSpots(rand, 14, radius + 2, radius + 7, 0.6, 1.6), false);
   const grass = tuft(scene, "forest-tuft", 0.45);
   grass.material = own(colorMaterial(scene, "forest-tuft", new Color3(0.3, 0.38, 0.18)));
   scatter(ctx, root, [[grass, 0]], ringSpots(rand, 70, radius + 0.6, radius + 6, 0.7, 1.3), false);
