@@ -90,6 +90,23 @@ describe("the aim HUD: the ring at the bottom centre, the crosshair at the centr
     assert.deepEqual(aimLayout(2732, 1536, 2).ring, { x: 1366, y: 1536 - 2 * AIM_HUD.ringAboveBottomPx });
   });
 
+  test("from behind, the ring sits round your body's point on screen instead", () => {
+    const body = { x: 1250, y: 640, pxPerM: 300 };
+    assert.deepEqual(aimLayout(1920, 1080, 1, body).ring, { x: 1250, y: 640 });
+    assert.deepEqual(aimLayout(1920, 1080, 1, null).ring, aimLayout(1920, 1080, 1).ring);
+    const meter = meterSpan(aimLayout(1920, 1080, 1, body));
+    assert.equal((meter.left + meter.right) / 2, 1250);
+  });
+
+  test("following your body, the ring is kept whole on screen", () => {
+    const margin = AIM_HUD.ringRadiusPx + AIM_HUD.wedgeLengthPx / 2;
+    for (const at of [{ x: -50, y: -50 }, { x: 1919, y: 1079 }, { x: 4000, y: 300 }]) {
+      const { ring } = aimLayout(1920, 1080, 1, { ...at, pxPerM: 300 });
+      assert.ok(ring.x >= margin && ring.x <= 1920 - margin, `x ${ring.x}`);
+      assert.ok(ring.y >= margin && ring.y <= 1080 - margin, `y ${ring.y}`);
+    }
+  });
+
   test("the ring stays whole on screen, and the stab's mark fits inside its wedges", () => {
     assert.ok(AIM_HUD.ringAboveBottomPx > AIM_HUD.ringRadiusPx + AIM_HUD.wedgeLengthPx / 2);
     assert.ok(AIM_HUD.stabPx < AIM_HUD.ringRadiusPx - AIM_HUD.wedgeLengthPx / 2);

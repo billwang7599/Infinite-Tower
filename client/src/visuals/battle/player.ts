@@ -9,6 +9,7 @@ import { blocksView, insideSelf } from "../../modes/battle/camera.js";
 import { LocalPlayer } from "../../modes/components.js";
 import type { Blobs } from "../sky/blobs.js";
 import { fighter } from "./battle.js";
+import { blinkedOut } from "./blink.js";
 import { bladeEdge, dropBlade, holdBlade, placeBlade, showCue, type HeldBlade } from "./blade.js";
 import { pullString } from "./bow.js";
 import { bowDrawOf } from "./bowMotion.js";
@@ -193,17 +194,17 @@ function drawSprite(
   ctx.sky.tintAt(p, picture.emissiveColor);
   const lock = ctx.battle.lock, target = lock === null ? undefined : world.get(lock, Body);
   const feet = (b: typeof body) => ({ ...b.pos, y: b.pos.y - b.centerHeight });
-  const seeThrough = ctx.tuning.fade && !player.leaving && target !== undefined && world.has(e, LocalPlayer)
+  const seeThrough = ctx.tuning().fade && !player.leaving && target !== undefined && world.has(e, LocalPlayer)
     && blocksView(ctx.battle.view.eye, feet(body), SPRITE_SIZE, feet(target), 2 * target.centerHeight);
-  if (ctx.tuning.fade && !player.leaving) sprite.plane.visibility = seeThrough ? SEE_THROUGH_ALPHA : 1;
+  if (ctx.tuning().fade && !player.leaving) sprite.plane.visibility = seeThrough ? SEE_THROUGH_ALPHA : 1;
   const shown = player.leaving || seeThrough ? fadingCopy(sprite, picture) : picture;
   if (sprite.plane.material !== shown) sprite.plane.material = shown;
   sprite.plane.scaling.set(pose.scaleX, pose.scaleY, 1);
   sprite.plane.position.y = spriteY(sprite.stretch, bob);
   sprite.plane.position.x = pose.pose === "stagger" ? Math.sin(health.hitstun * 45) * 0.06 : 0;
 
-  const blinkedOut = alive && health.invuln > 0 && Math.floor(health.invuln * 16) % 2 === 1;
-  sprite.plane.isVisible = !blinkedOut && !(world.has(e, LocalPlayer) && insideSelf(ctx.battle.view.eye, body.pos));
+  const blinked = blinkedOut(alive, health.invuln, world.has(e, LocalPlayer));
+  sprite.plane.isVisible = !blinked && !(world.has(e, LocalPlayer) && insideSelf(ctx.battle.view.eye, body.pos));
 
   const facing = swing?.dir ?? aim, faceYaw = Math.atan2(facing.x, facing.z);
   if (weapon !== sprite.blade?.weapon) {
@@ -211,7 +212,7 @@ function drawSprite(
     sprite.blade = weapon && holdBlade(ctx, e, sprite.node, weapon, faceYaw);
   }
   const hand = look?.handAt(sprite.facing, pose.pose, pose.frame) ?? null;
-  sprite.blade?.root.setEnabled(hand !== null && !blinkedOut);
+  sprite.blade?.root.setEnabled(hand !== null && !blinked);
   if (sprite.blade && motion && hand) {
     const { position } = sprite.plane, across = hand[0] / VIEWS.battle.width - 0.5;
     const up = 0.5 - hand[1] / VIEWS.battle.height;

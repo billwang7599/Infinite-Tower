@@ -12,6 +12,8 @@ import {
 import { pullString } from "../bow.js";
 import { bowDrawOf, moveBow, restingBow, type BowMotion } from "../bowMotion.js";
 import { heldSwing, swingHeld, type Swung } from "../impact.js";
+import { LocalPlayer } from "../../../modes/components.js";
+import { blinkedOut } from "../blink.js";
 import type { ArenaScene } from "../scene.js";
 import { motionOf, WEAPON_LOOKS, type WeaponLook } from "../weapons.js";
 import { SHAPES, shownGear, wearOf, type ShownGear } from "./body.js";
@@ -278,7 +280,7 @@ export function framePerson(
   p.sinceLanding = stance.grounded ? (p.sinceLanding ?? 0) + dt : null;
   p.deadTime = alive ? 0 : p.deadTime + dt;
 
-  model.holder.setEnabled(!(alive && health.invuln > 0 && Math.floor(health.invuln * 16) % 2 === 1));
+  model.holder.setEnabled(!blinkedOut(alive, health.invuln, world.has(e, LocalPlayer)));
   for (const m of model.materials) flashOver(m.emissiveColor.copyFrom(FILL_EMISSIVE), health.flash);
   if (p.blade) showCue(p.blade.cue, alive ? wielder.swing : null);
 

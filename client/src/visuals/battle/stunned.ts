@@ -2,12 +2,14 @@ import { Body, type World } from "@infinite-tower/shared";
 import { insideSelf } from "../../modes/battle/camera.js";
 import { STUN_CUE, type Stun } from "../../modes/battle/stun.js";
 import { LocalPlayer } from "../../modes/components.js";
+import { onScreen, type ScreenPoint } from "./overlay.js";
 import type { ArenaScene } from "./scene.js";
 
-// In the HUD's CSS pixels, as AIM_HUD.
+// In the HUD's CSS pixels, as AIM_HUD; from behind, the orbit and stars are in metres round your head.
 export const STUN_HUD = {
   orbitDownShare: 0.19, orbitXPx: 150, orbitYPx: 30, starPx: 20, farScale: 0.55, innerShare: 0.45, fewestStars: 3,
   mostStars: 5, orbitRadPerSec: 3.2, spinRadPerSec: 2.5, popTime: 0.12, vignetteAlpha: 0.5, vignetteInnerShare: 0.45,
+  headOrbitXM: 0.28, headOrbitYM: 0.07, headStarM: 0.06, aboveHeadM: 0.2,
 };
 const NEAR_RGB = [255, 216, 74] as const;
 const FAR_RGB = [196, 150, 52] as const;
@@ -17,19 +19,28 @@ const VIGNETTE_RGB = "24, 16, 40";
 
 export interface StunStar { x: number; y: number; radiusPx: number; alpha: number; spinRad: number; near: number }
 
+/**
+ * `over`: "firstPerson" circles them in the top of the view; a point (your head on screen, from behind) circles them
+ * over it, sized by its pixels per metre; null (not on screen) shows none.
+ */
 export function stunStars(
-  stun: Stun, firstPerson: boolean, widthPx: number, heightPx: number, scale: number,
+  stun: Stun, over: ScreenPoint | "firstPerson" | null, widthPx: number, heightPx: number, scale: number,
 ): StunStar[] {
-  if (!firstPerson || stun.shown <= 0) return [];
-  const H = STUN_HUD, longShare = (stun.strength - STUN_CUE.minStrength) / (1 - STUN_CUE.minStrength);
+  if (over === null || stun.shown <= 0) return [];
+  const H = STUN_HUD, head = over === "firstPerson" ? null : over;
+  const centre = head ?? { x: widthPx / 2, y: heightPx * H.orbitDownShare };
+  const orbitX = head ? H.headOrbitXM * head.pxPerM : H.orbitXPx * scale;
+  const orbitY = head ? H.headOrbitYM * head.pxPerM : H.orbitYPx * scale;
+  const starPx = head ? H.headStarM * head.pxPerM : H.starPx * scale;
+  const longShare = (stun.strength - STUN_CUE.minStrength) / (1 - STUN_CUE.minStrength);
   const count = Math.round(H.fewestStars + (H.mostStars - H.fewestStars) * longShare);
   const popped = 1 - (1 - Math.min(1, stun.age / H.popTime)) ** 2;
-  const sizePx = H.starPx * scale * (0.8 + 0.2 * stun.strength) * (0.5 + 0.5 * popped) * (0.6 + 0.4 * stun.shown);
+  const sizePx = starPx * (0.8 + 0.2 * stun.strength) * (0.5 + 0.5 * popped) * (0.6 + 0.4 * stun.shown);
   const stars = Array.from({ length: count }, (_, k): StunStar => {
     const a = stun.age * H.orbitRadPerSec + (k * 2 * Math.PI) / count, near = (Math.sin(a) + 1) / 2;
     return {
-      x: widthPx / 2 + Math.cos(a) * H.orbitXPx * scale,
-      y: heightPx * H.orbitDownShare + Math.sin(a) * H.orbitYPx * scale,
+      x: centre.x + Math.cos(a) * orbitX,
+      y: centre.y + Math.sin(a) * orbitY,
       radiusPx: sizePx * (H.farScale + (1 - H.farScale) * near), alpha: stun.shown,
       spinRad: stun.age * H.spinRadPerSec + k, near,
     };
@@ -52,14 +63,16 @@ export function drawStun(
   vignette.addColorStop(1, `rgba(${VIGNETTE_RGB}, ${shade})`);
   g.fillStyle = vignette;
   g.fillRect(0, 0, widthPx, heightPx);
-  const firstPerson = insideSelf(ctx.battle.view.eye, me[2].pos), s = devicePixelRatio;
+  const s = devicePixelRatio, at = ctx.battle.blend.pos(world, me[0]);
+  const over = insideSelf(ctx.battle.view.eye, me[2].pos) ? "firstPerson"
+    : onScreen({ ...at, y: at.y + me[2].centerHeight + STUN_HUD.aboveHeadM }, ctx.camera, widthPx, heightPx);
   g.save();
   g.strokeStyle = STAR_EDGE;
   g.lineWidth = 1.5 * s;
   g.lineJoin = "round";
   g.shadowColor = STAR_GLOW;
   g.shadowBlur = 6 * s;
-  for (const star of stunStars(stun, firstPerson, widthPx, heightPx, s)) {
+  for (const star of stunStars(stun, over, widthPx, heightPx, s)) {
     const rgb = NEAR_RGB.map((c, i) => Math.round(FAR_RGB[i]! + (c - FAR_RGB[i]!) * star.near));
     g.globalAlpha = star.alpha;
     g.fillStyle = `rgb(${rgb.join(", ")})`;

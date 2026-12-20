@@ -5,6 +5,7 @@ import {
   type PlayerData, type SwingData, type SwingDir, type Vec3, type Weapon, type WielderData, type World,
 } from "@infinite-tower/shared";
 import { AIMING } from "../../modes/battle/aim.js";
+import { insideSelf } from "../../modes/battle/camera.js";
 import { LocalPlayer } from "../../modes/components.js";
 import { drawChantWords } from "./chantWords.js";
 import { drawNumbers } from "./numbers.js";
@@ -23,6 +24,8 @@ const DIM = "rgba(232, 223, 200, 0.3)";
 const LIT = "rgba(217, 88, 60, 0.95)";
 const CROSS = "rgba(232, 223, 200, 0.9)";
 const EDGE = "rgba(22, 23, 27, 0.5)";
+/** From behind, the ring sits round your chest: this far above your body's centre. */
+const RING_ABOVE_CENTER_M = 0.35;
 const MARKER_GAP_M = 0.5;
 const MARKER_SPIN_RAD_PER_SEC = 2.5;
 const MARKER_WAIST_M = 0.17;
@@ -70,11 +73,17 @@ export function aimHud(
 
 type AimLayout = ReturnType<typeof aimLayout>;
 
-export const aimLayout = (widthPx: number, heightPx: number, scale: number) => ({
-  ring: { x: widthPx / 2, y: heightPx - AIM_HUD.ringAboveBottomPx * scale },
-  crosshair: { x: widthPx / 2, y: heightPx / 2 },
-  scale,
-});
+/**
+ * In first person the ring sits low in the middle, under your blade; from behind (`body`, your chest on screen) it
+ * sits round your body, kept whole on screen.
+ */
+export function aimLayout(widthPx: number, heightPx: number, scale: number, body: ScreenPoint | null = null) {
+  const margin = (AIM_HUD.ringRadiusPx + AIM_HUD.wedgeLengthPx / 2) * scale;
+  const ring = body
+    ? { x: clamp(body.x, margin, widthPx - margin), y: clamp(body.y, margin, heightPx - margin) }
+    : { x: widthPx / 2, y: heightPx - AIM_HUD.ringAboveBottomPx * scale };
+  return { ring, crosshair: { x: widthPx / 2, y: heightPx / 2 }, scale };
+}
 
 export function meterSpan({ ring, scale }: AimLayout): { left: number; right: number; y: number } {
   const half = (AIM_HUD.meterLengthPx * scale) / 2;
@@ -124,12 +133,14 @@ export function arenaOverlay(
       }
       drawMarker(g, ctx, world, project, spinRad);
       drawNumbers(g, ctx.numbers, project, dt);
-      drawAim(g, ctx, world, widthPx, heightPx);
+      drawAim(g, ctx, world, widthPx, heightPx, project);
     },
   };
 }
 
-function drawAim(g: CanvasRenderingContext2D, ctx: ArenaScene, world: World, widthPx: number, heightPx: number): void {
+function drawAim(
+  g: CanvasRenderingContext2D, ctx: ArenaScene, world: World, widthPx: number, heightPx: number, project: Project,
+): void {
   const me = world.first(LocalPlayer, Player, Wielder, Health);
   if (!me) return;
   const fighting = ctx.battle.outcome.state === "fighting";
@@ -137,7 +148,9 @@ function drawAim(g: CanvasRenderingContext2D, ctx: ArenaScene, world: World, wid
   const { ring, crosshair, dot, meter, hand } = aimHud(
     me[2], me[4].hp, me[3].swing, ctx.battle.way, fighting, weaponIn(me[3].hands), panned, me[3].hands,
     appliedStrength(me[3].hands, world.get(me[0], FighterStats)?.strength ?? 0));
-  const layout = aimLayout(widthPx, heightPx, devicePixelRatio), H = AIM_HUD;
+  const at = ctx.battle.blend.pos(world, me[0]);
+  const body = insideSelf(ctx.battle.view.eye, at) ? null : project({ ...at, y: at.y + RING_ABOVE_CENTER_M });
+  const layout = aimLayout(widthPx, heightPx, devicePixelRatio, body), H = AIM_HUD;
   const { ring: { x, y }, crosshair: centre, scale: s } = layout;
   g.strokeStyle = EDGE;
   g.lineWidth = H.ringEdgePx * s;
