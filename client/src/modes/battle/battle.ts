@@ -10,7 +10,7 @@ import type { Settings } from "../../settings/settings.js";
 import type { ChantState } from "../../ui/skills/chant.js";
 import type { BattleHudState, PanelState, SkillsState } from "../../ui/state.js";
 import type { Store } from "../../ui/store.js";
-import { arenaCamera, cameraTuning } from "./camera.js";
+import { arenaCamera, battleViews } from "./camera.js";
 import { Blend, resultShown, type BattleContext, type Correction } from "./context.js";
 import { hudSystem } from "./hud.js";
 import { freeCamera, playerAim } from "./aim.js";
@@ -47,10 +47,11 @@ interface BattleOptions {
 
 export function createBattle(opts: BattleOptions): Battle {
   const { actions, settings } = opts;
-  const tuning = cameraTuning(import.meta.env.DEV ? location.search : "");
+  const views = battleViews(import.meta.env.DEV ? location.search : "");
+  const tuning = () => views[settings.camera.get().battleView];
   const ctx: BattleContext = {
     polled: actions.poll(), actions, settings,
-    view: { ...START_VIEW, fovRad: tuning.fovRad, eye: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 } },
+    view: { ...START_VIEW, fovRad: tuning().fovRad, eye: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 } },
     blend: new Blend(),
     lock: null,
     freeCamera: null,

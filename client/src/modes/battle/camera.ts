@@ -1,4 +1,4 @@
-import { Body, clamp, damp, dampFactor, Player, smoothstep, wrapAngle, type Vec3 } from "@infinite-tower/shared";
+import { type BattleView, Body, clamp, damp, dampFactor, Player, smoothstep, wrapAngle, type Vec3 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../components.js";
 import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
@@ -77,7 +77,7 @@ export const CAMERA_VIEWS: Record<"close" | "shoulder" | "fp", CameraTuning> = {
   close: { ...SHOULDER, ...CLOSE }, shoulder: SHOULDER, fp: { ...SHOULDER, ...FP },
 };
 
-// Dev-only (`?cam=<name>`): another view in place of the close one, to try against it. First person is only here.
+// Dev-only (`?cam=<name>`): another view in place of the player's setting, to try against it.
 export const CAMERA_PRESETS = {
   close: CLOSE,
   shoulder: SHOULDER,
@@ -92,9 +92,11 @@ const FLAGS: [string, keyof CameraTuning, number][] = [
   ["cam.side", "sideM", 1], ["cam.nearside", "nearSideM", 1], ["cam.fov", "fovRad", DEG],
 ];
 
-export function cameraTuning(search: string): CameraTuning {
+/** The player's battle view (the settings), unless a dev `?cam=` preset overrides it; number flags apply over either. */
+export function cameraTuning(search: string, battleView: BattleView = "shoulder"): CameraTuning {
   const params = new URLSearchParams(search), name = params.get("cam") ?? "";
-  const preset = Object.hasOwn(CAMERA_PRESETS, name) ? CAMERA_PRESETS[name as keyof typeof CAMERA_PRESETS] : CLOSE;
+  const preset = Object.hasOwn(CAMERA_PRESETS, name) ? CAMERA_PRESETS[name as keyof typeof CAMERA_PRESETS]
+    : battleView === "firstPerson" ? FP : CLOSE;
   const tuning: CameraTuning = { ...SHOULDER, ...preset };
   for (const [flag, key, scale] of FLAGS) {
     const raw = params.get(flag), value = Number(raw);
@@ -102,6 +104,11 @@ export function cameraTuning(search: string): CameraTuning {
   }
   if (params.has("cam.fade")) tuning.fade = true;
   return tuning;
+}
+
+/** Both battle views with the page's dev flags, worked out once: the setting picks one each frame. */
+export function battleViews(search: string): Record<BattleView, CameraTuning> {
+  return { shoulder: cameraTuning(search, "shoulder"), firstPerson: cameraTuning(search, "firstPerson") };
 }
 
 export const insideSelf = (eye: Vec3, me: Vec3): boolean =>
@@ -125,16 +132,20 @@ const EASED = [
 /** yaw, pitch: radians (orbitBack). */
 export interface ArenaView { yaw: number; pitch: number; fovRad: number; eye: Vec3; at: Vec3 }
 
-export function arenaCamera(ctx: BattleContext, fightView: CameraTuning): (fight: Fight, dt: number) => void {
+/** `fightViewOf` is read each frame, so a change of the battle view setting eases over mid-fight. */
+export function arenaCamera(
+  ctx: BattleContext, fightViewOf: CameraTuning | (() => CameraTuning),
+): (fight: Fight, dt: number) => void {
+  const viewNow = typeof fightViewOf === "function" ? fightViewOf : () => fightViewOf;
   const focus = { x: 0, y: 0, z: 0 }, follow = { x: 0, y: 0, z: 0 }, lookShift = { x: 0, z: 0 };
   /** The share of nearSideM taken, eased as the lock's look is. */
   let nearShare = 0;
-  const tuning = { ...fightView };
+  const tuning = { ...viewNow() };
   /** On a new fight, the camera jumps to the player instead of gliding over from where the last fight ended. */
   let followed: Fight | null = null;
 
   return (fight, dt) => {
-    const view = ctx.view, world = fight.world;
+    const view = ctx.view, world = fight.world, fightView = viewNow();
     const drag = ctx.actions.lookDelta();
     const row = world.first(LocalPlayer, Body);
     if (!row) return;

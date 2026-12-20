@@ -3,7 +3,7 @@ import {
   type AbstractEngine, type Camera, type StandardMaterial, type TransformNode,
 } from "@babylonjs/core";
 import type { Entity, Vec3 } from "@infinite-tower/shared";
-import { cameraTuning, type CameraTuning } from "../../modes/battle/camera.js";
+import { battleViews, type CameraTuning } from "../../modes/battle/camera.js";
 import type { BattleContext } from "../../modes/battle/context.js";
 import type { PlayerLook } from "../characters.js";
 import { preloadModels } from "../models/load.js";
@@ -33,7 +33,8 @@ export interface ArenaScene {
   numbers: DamageNumber[];
   battle: BattleContext;
   pixel: PixelFlags;
-  tuning: CameraTuning;
+  /** The battle view the settings pick now (or the dev `?cam=` flag). */
+  tuning(): CameraTuning;
   /** The cel look for what's loaded into the arena (models/), or null with `?toon=0`. */
   toon: ToonMesh | null;
 }
@@ -44,9 +45,8 @@ export function createBattleScene(engine: AbstractEngine, battle: BattleContext)
   const scene = new Scene(engine);
 
   const camera = new UniversalCamera("camera", new Vector3(0, 4, -16), scene);
-  const search = import.meta.env.DEV ? location.search : "", tuning = cameraTuning(search);
-  // Near enough for your own hands in first person (`?cam=fp`); behind you, a little further for depth precision.
-  camera.minZ = tuning.distanceM < 1 ? 0.03 : 0.1;
+  const search = import.meta.env.DEV ? location.search : "", views = battleViews(search);
+  const tuning = () => views[battle.settings.camera.get().battleView];
   camera.inputs.clear(); // it follows the battle mode's view
 
   const sky = createSky(scene);

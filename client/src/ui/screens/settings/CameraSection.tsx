@@ -36,9 +36,31 @@ export function CameraSection({ camera, mouse }: { camera: CameraSettings; mouse
           </button>
         </span>
       </div>
+      <BattleViewRow camera={camera} />
       <FlickSensitivityRow mouse={mouse} />
       <AutoLockRow mouse={mouse} />
     </section>
+  );
+}
+
+function BattleViewRow({ camera }: { camera: CameraSettings }) {
+  const battleView = useStore(camera, (s) => s.battleView);
+  return (
+    <div className={SETTING_ROW}>
+      <label htmlFor="battle-view" className="flex flex-col">
+        <span className={SETTING_LABEL}>Battle view</span>
+        <span className="text-xs text-white/45">How a fight is seen; changes at once, mid-fight too</span>
+      </label>
+      <select
+        id="battle-view"
+        value={battleView}
+        onChange={(e) => camera.setBattleView(e.currentTarget.value === "firstPerson" ? "firstPerson" : "shoulder")}
+        className={`cursor-pointer rounded-sm border border-bone/20 bg-stone px-2 py-1 text-[13px] text-bone ${FOCUS_RING}`}
+      >
+        <option value="shoulder">Over the shoulder</option>
+        <option value="firstPerson">First person</option>
+      </select>
+    </div>
   );
 }
 

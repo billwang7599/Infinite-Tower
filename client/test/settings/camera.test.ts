@@ -124,7 +124,9 @@ describe("CameraSettings", () => {
     c.setSensitivity(2);
     const copy = new CameraSettings();
     copy.restore(c.toSaved());
-    assert.deepEqual(copy.get(), { sensitivity: 2, overworldTurns: OVERWORLD_CAMERA_ANGLES - 1 });
+    assert.deepEqual(
+      copy.get(), { sensitivity: 2, overworldTurns: OVERWORLD_CAMERA_ANGLES - 1, battleView: "shoulder" },
+    );
   });
 
   test("part of a turn is restored as it was; unreadable turns face north", () => {
@@ -148,5 +150,30 @@ describe("CameraSettings", () => {
     assert.equal(c.sensitivityIsDefault(), true);
     assert.equal(c.get().overworldTurns, 1);
     assert.deepEqual(c.toSaved(), { overworldTurns: 1 });
+  });
+
+  test("the battle view starts over the shoulder, saved only when first person is picked", () => {
+    const c = new CameraSettings();
+    assert.equal(c.get().battleView, "shoulder");
+    c.setBattleView("firstPerson");
+    assert.deepEqual(c.toSaved(), { battleView: "firstPerson" });
+    const copy = new CameraSettings();
+    copy.restore(c.toSaved());
+    assert.equal(copy.get().battleView, "firstPerson");
+    c.setBattleView("shoulder");
+    assert.deepEqual(c.toSaved(), {});
+  });
+
+  test("an unreadable battle view falls back to the shoulder; reset leaves the view alone", () => {
+    for (const battleView of ["fp", 1, null, undefined]) {
+      const c = new CameraSettings();
+      c.setBattleView("firstPerson");
+      c.restore({ battleView } as unknown as Parameters<CameraSettings["restore"]>[0]);
+      assert.equal(c.get().battleView, "shoulder", `${battleView}`);
+    }
+    const c = new CameraSettings();
+    c.setBattleView("firstPerson");
+    c.reset();
+    assert.equal(c.get().battleView, "firstPerson");
   });
 });

@@ -14,7 +14,9 @@ import { INSCRIPTION_IDS, type InscriptionId } from "../soul/inscriptions.js";
 import { GODS } from "../soul/blessings.js";
 import { MODIFIERS, ELEMENTS, FORMS, SKILLBOOK_PAGES, type Skill } from "../skills/skill.js";
 import { CHARACTER_NAME_RULES, GENDERS, LOOK_OPTIONS, type Character } from "../character/character.js";
-import { CAMERA_SENSITIVITY, FLICK_SENSITIVITY, MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES } from "./settings.js";
+import {
+  BATTLE_VIEWS, CAMERA_SENSITIVITY, FLICK_SENSITIVITY, MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES,
+} from "./settings.js";
 import { MAX_ENCOUNTER_FOES, MAX_GIVE_COUNT } from "./server-messages.js";
 import { ruledText } from "./text-schema.js";
 
@@ -117,6 +119,8 @@ const SavedSettingsSchema = z.object({
   camera: z.object({
     sensitivity: z.number().min(CAMERA_SENSITIVITY.min).max(CAMERA_SENSITIVITY.max).optional(),
     overworldTurns: z.number().min(0).lt(OVERWORLD_CAMERA_ANGLES).optional(),
+    /** Left out means over the shoulder. */
+    battleView: z.enum(BATTLE_VIEWS).optional(),
   }).optional(),
   /** Left out means on: saves from before it existed have no such field. */
   mouse: z.object({

@@ -29,6 +29,8 @@ const DISSOLVE_TIME = 1;
 const DISSOLVE_SINK_M = 0.3;
 const ASH_PER_SEC = 160;
 const LEAVE_FADE_TIME = 1;
+const NEAR_CLIP_FIRST_PERSON_M = 0.03;
+const NEAR_CLIP_M = 0.1;
 
 interface Fighter<S> {
   ctx: ArenaScene;
@@ -176,6 +178,8 @@ export function arenaStage(ctx: ArenaScene): {
       const stop = me === undefined ? undefined : ctx.hitStops.get(me[0]);
       const firstPerson = me !== undefined && insideSelf(eye, me[2].pos);
       placeEye(ctx.camera, eye, at, eyeTurn(ctx.battle.stun, hitStopKickRad(stop), shake, firstPerson));
+      // Near enough for your own hands in first person; behind you, a little further for depth precision.
+      ctx.camera.minZ = firstPerson ? NEAR_CLIP_FIRST_PERSON_M : NEAR_CLIP_M;
       ctx.camera.fov = ctx.battle.view.fovRad;
       ctx.sky.frame(Date.now(), ctx.camera.position);
       drawPiles();

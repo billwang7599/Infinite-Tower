@@ -108,6 +108,40 @@ describe("the camera's dev flags", () => {
   });
 });
 
+describe("the player's battle view setting", () => {
+  test("over the shoulder is the close view, first person the first person's", () => {
+    assert.deepEqual(cameraTuning("", "shoulder"), CLOSE);
+    assert.deepEqual(cameraTuning("", "firstPerson"), FP);
+    assert.deepEqual(cameraTuning("?pixel=3", "firstPerson"), FP);
+  });
+
+  test("a dev ?cam= preset overrides the setting; a number flag still applies over the setting's view", () => {
+    assert.deepEqual(cameraTuning("?cam=fp", "shoulder"), FP);
+    assert.deepEqual(cameraTuning("?cam=close", "firstPerson"), CLOSE);
+    assert.deepEqual(cameraTuning("?cam=nonsense", "firstPerson"), FP);
+    near(cameraTuning("?cam.fov=90", "firstPerson").fovRad, 90 * DEG, "fov over first person");
+    assert.equal(cameraTuning("?cam.fov=90", "firstPerson").distanceM, FP.distanceM);
+  });
+
+  test("switched mid-fight, the camera eases from one view to the other, with no jump", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: -4 };
+    const { ctx, fight, view } = arena(me, { x: 0, y: CENTER_HEIGHT_M, z: 0 });
+    let tuning: CameraTuning = CLOSE;
+    const camera = arenaCamera(ctx, () => tuning);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    assert.ok(!insideSelf(view.eye, me), "starts behind you");
+    tuning = FP;
+    let last = { ...view.eye };
+    for (let i = 0; i < 240; i++) {
+      camera(fight, FRAME_TIME);
+      assert.ok(Math.hypot(view.eye.x - last.x, view.eye.y - last.y, view.eye.z - last.z) < 0.3, `jump at ${i}`);
+      last = { ...view.eye };
+    }
+    assert.ok(insideSelf(view.eye, me), "ends in first person");
+    near(view.fovRad, FP.fovRad, "first person's fov");
+  });
+});
+
 describe("the views apply locked or not", () => {
   test("unlocked, the camera keeps the view's distance and side offset; only its direction is free", () => {
     for (const name of ["shoulder", "close"] as const) {

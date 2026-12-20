@@ -271,6 +271,14 @@ describe("parseClientMsg", () => {
     }
   });
 
+  test("settings: the battle view may be left out (over the shoulder), or be one of the two views", () => {
+    const settings = (camera: object) => parse({ t: "settings", settings: { camera } });
+    for (const camera of [{}, { battleView: "shoulder" }, { battleView: "firstPerson" }]) {
+      assert.deepEqual(settings(camera), { t: "settings", settings: { camera } });
+    }
+    for (const battleView of ["fp", "", 1, null]) assert.equal(settings({ battleView }), null, `${battleView}`);
+  });
+
   test("settings: show ping may be left out (on), and must be true or false", () => {
     const settings = (hud: object) => parse({ t: "settings", settings: { hud } });
     for (const hud of [{ showPing: false }, {}]) assert.deepEqual(settings(hud), { t: "settings", settings: { hud } });
