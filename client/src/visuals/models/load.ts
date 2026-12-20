@@ -11,6 +11,13 @@ import type { PropSpot } from "./place.js";
 /** A loaded model: one mesh a material, each with the file's own placing baked in, kept out of the scene. */
 export type Model = Mesh[];
 
+/**
+ * A model's colours as drawn: the cel look lights a model's lit side by the scene's whole light (sun and sky together),
+ * while the ground takes the sun at its slant, so a model at its palette's own colours glares pale off the ground.
+ * Each part's colour is taken down by this share, the palette's light kept for its hue and its contrast.
+ */
+export const MODEL_TONE = 0.62;
+
 const loaded = new WeakMap<Scene, Map<ModelName, Promise<Model>>>();
 const finishes = new WeakMap<Scene, Map<string, StandardMaterial>>();
 let registered = false;
@@ -70,7 +77,7 @@ function finishFor(scene: Scene, source: { name: string }): StandardMaterial {
   const pbr = source as { albedoColor?: Color3; emissiveColor?: Color3 };
   const finish = finishOf(source.name, pbr.albedoColor ?? Color3.Gray(), pbr.emissiveColor ?? Color3.Black());
   const m = new StandardMaterial(source.name, scene);
-  m.diffuseColor = color(finish.diffuse);
+  m.diffuseColor = color(finish.diffuse).scale(MODEL_TONE);
   m.emissiveColor = color(finish.emissive);
   m.specularColor = Color3.Black();
   m.disableLighting = finish.glow;

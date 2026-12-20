@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { MeshBuilder, NullEngine, Scene, StandardMaterial, TransformNode, Vector3, type Mesh } from "@babylonjs/core";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import type { ModelName } from "../../../src/visuals/models/catalog.js";
-import { modelFrom, placeModel } from "../../../src/visuals/models/load.js";
+import { MODEL_TONE, modelFrom, placeModel } from "../../../src/visuals/models/load.js";
 import { makeToon } from "../../../src/visuals/toon/fighters.js";
 import { ToonPlugin } from "../../../src/visuals/toon/plugin.js";
 
@@ -30,7 +30,9 @@ describe("loaded models", () => {
     assert.ok(names.includes("anvil-iron") && names.includes("stump-wood"), names.join());
     for (const p of parts) assert.ok(p.material instanceof StandardMaterial);
     const wood = parts.find((p) => p.material!.name === "stump-wood")!.material as StandardMaterial;
-    assert.ok(Math.abs(wood.diffuseColor.r - 0xb4 / 255) < 0.01, `${wood.diffuseColor}`);
+    // Toned down by one share, so the cel look's lit side sits with the ground it stands on.
+    assert.ok(Math.abs(wood.diffuseColor.r - (0xb4 / 255) * MODEL_TONE) < 0.01, `${wood.diffuseColor}`);
+    assert.ok(MODEL_TONE > 0.4 && MODEL_TONE < 1);
     // Kept out of the scene: only placing a model draws it.
     for (const p of parts) assert.equal(scene.meshes.includes(p), false);
   });
