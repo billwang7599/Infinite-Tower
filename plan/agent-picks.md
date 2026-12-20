@@ -95,6 +95,8 @@ Decided by the user since (the agent's picks within them):
   the aim ring has a wedge per way; the 2D battle sprite has its own rising swing and holds an aimed rising cut low
   on the sword side; in the old motion (`?motion=code`) a rising cut draws back less than the others
   (`FP_SWING.risingBackRad`), as a low blade drawn further back bends the wrist past a real one's.
+- The rising cut copies the overhead's damage, timing and arc, so each mirrored pair (overhead and rising, left and
+  right) reads alike; playtests may give it numbers of its own later.
 - The rising cut's clip (`swing_keys.py`): wound up low past the sword hip, the blade down and a little back, the body
   dipped; on the way down from the guard the blade swings out past the sword side (the two point nearly opposite
   ways, and a straight blend would flip it); it rises before the chest to end high, the body straightening. Its heavy,
