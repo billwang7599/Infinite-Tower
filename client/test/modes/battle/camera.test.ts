@@ -433,6 +433,12 @@ describe("the close view over the shoulder", () => {
     assert.ok(share < -0.05 && share > -0.25, `unlocked: ${share} of the way to the edge (just left of the middle)`);
   });
 
+  // The user asked for it "even closer": For Honor's camera hugs the shoulder, about two metres back.
+  test("it hugs your shoulder: about two metres back, the eye within a metre of your side", () => {
+    assert.ok(CLOSE.distanceM >= 1.8 && CLOSE.distanceM <= 2.3, `${CLOSE.distanceM} m back`);
+    assert.ok(CLOSE.sideM > 0 && CLOSE.sideM + CLOSE.nearSideM <= 1, `${CLOSE.sideM} + ${CLOSE.nearSideM} m out`);
+  });
+
   test("a fairly wide view, for the others in a group fight", () => {
     assert.ok(CLOSE.fovRad >= 68 * DEG && CLOSE.fovRad <= FP.fovRad, `${CLOSE.fovRad / DEG}°`);
   });

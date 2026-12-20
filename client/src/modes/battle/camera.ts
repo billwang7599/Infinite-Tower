@@ -73,8 +73,8 @@ const FP = {
 // right shoulder but aimed at the line through you to the foe, so you stand near the middle, nudged left, and the
 // locked foe stands past your shoulder, right of you. Wide enough to see the others in a group fight.
 const CLOSE = {
-  distanceM: 3, orbitHeightM: 0.7, lookHeightM: 0.75, lockPitchRad: 10 * DEG, lockLookShare: 0.4, lockLookMaxM: 3,
-  sideM: 0.9, nearSideM: 0.4, lookSideShare: 0, fovRad: 70 * DEG,
+  distanceM: 2.1, orbitHeightM: 0.7, lookHeightM: 0.75, lockPitchRad: 10 * DEG, lockLookShare: 0.4, lockLookMaxM: 3,
+  sideM: 0.65, nearSideM: 0.3, lookSideShare: 0, fovRad: 70 * DEG,
   // Ahead of your middle, so a view the wall pulls all the way into your head still looks somewhere.
   lookAheadM: 1,
 };
