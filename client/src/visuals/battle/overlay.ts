@@ -18,14 +18,16 @@ const WEDGES = 4;
 export const AIM_HUD = {
   ringAboveBottomPx: 176, ringRadiusPx: 48, wedgeLengthPx: 18, wedgeThickPx: 5, ringEdgePx: 1.6, stabPx: 6.4,
   crossGapPx: 3, crossArmPx: 5, crossThickPx: 1.5, crossEdgePx: 1, dotRadiusPx: 2.5, meterLengthPx: 120,
-  meterThickPx: 7, markLengthPx: 15, markThickPx: 2, handGapPx: 24, handLengthPx: 22, handThickPx: 4,
+  meterThickPx: 7, bodyRingRadiusM: 0.55, markLengthPx: 15, markThickPx: 2, handGapPx: 24, handLengthPx: 22, handThickPx: 4,
 };
 const DIM = "rgba(232, 223, 200, 0.3)";
 const LIT = "rgba(217, 88, 60, 0.95)";
 const CROSS = "rgba(232, 223, 200, 0.9)";
 const EDGE = "rgba(22, 23, 27, 0.5)";
-/** From behind, the ring sits round your chest: this far above your body's centre. */
-const RING_ABOVE_CENTER_M = 0.35;
+/** From behind, the ring circles your body (AIM_HUD.bodyRingRadiusM round it): this far above its centre. */
+const RING_ABOVE_CENTER_M = 0.2;
+/** Its most, as a share of the screen's height, however near the eye comes. */
+const RING_MOST_SHARE = 1 / 3;
 const MARKER_GAP_M = 0.5;
 const MARKER_SPIN_RAD_PER_SEC = 2.5;
 const MARKER_WAIST_M = 0.17;
@@ -74,15 +76,18 @@ export function aimHud(
 type AimLayout = ReturnType<typeof aimLayout>;
 
 /**
- * In first person the ring sits low in the middle, under your blade; from behind (`body`, your chest on screen) it
- * sits round your body, kept whole on screen.
+ * In first person the ring sits low in the middle, under your blade; from behind (`body`, your body on screen) it
+ * circles your body, its wedges clear of your outline, kept whole on screen.
  */
 export function aimLayout(widthPx: number, heightPx: number, scale: number, body: ScreenPoint | null = null) {
-  const margin = (AIM_HUD.ringRadiusPx + AIM_HUD.wedgeLengthPx / 2) * scale;
+  const leastPx = AIM_HUD.ringRadiusPx * scale;
+  const ringRadiusPx = body
+    ? clamp(AIM_HUD.bodyRingRadiusM * body.pxPerM, leastPx, Math.max(leastPx, heightPx * RING_MOST_SHARE)) : leastPx;
+  const margin = ringRadiusPx + (AIM_HUD.wedgeLengthPx / 2) * scale;
   const ring = body
     ? { x: clamp(body.x, margin, widthPx - margin), y: clamp(body.y, margin, heightPx - margin) }
     : { x: widthPx / 2, y: heightPx - AIM_HUD.ringAboveBottomPx * scale };
-  return { ring, crosshair: { x: widthPx / 2, y: heightPx / 2 }, scale };
+  return { ring, ringRadiusPx, crosshair: { x: widthPx / 2, y: heightPx / 2 }, scale };
 }
 
 export function meterSpan({ ring, scale }: AimLayout): { left: number; right: number; y: number } {
@@ -151,14 +156,14 @@ function drawAim(
   const at = ctx.battle.blend.pos(world, me[0]);
   const body = insideSelf(ctx.battle.view.eye, at) ? null : project({ ...at, y: at.y + RING_ABOVE_CENTER_M });
   const layout = aimLayout(widthPx, heightPx, devicePixelRatio, body), H = AIM_HUD;
-  const { ring: { x, y }, crosshair: centre, scale: s } = layout;
+  const { ring: { x, y }, ringRadiusPx: r, crosshair: centre, scale: s } = layout;
   g.strokeStyle = EDGE;
   g.lineWidth = H.ringEdgePx * s;
   if (meter) drawMeter(g, meter, layout);
   if (ring) {
     for (let i = 0; i < WEDGES; i++) {
       const a = (i * 2 * Math.PI) / WEDGES;
-      g.setTransform(1, 0, 0, 1, x + Math.cos(a) * H.ringRadiusPx * s, y - Math.sin(a) * H.ringRadiusPx * s);
+      g.setTransform(1, 0, 0, 1, x + Math.cos(a) * r, y - Math.sin(a) * r);
       g.rotate(-a);
       g.fillStyle = i === ring.lit ? LIT : DIM;
       g.beginPath();
@@ -169,7 +174,7 @@ function drawAim(
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
   if (hand) {
-    const off = (H.ringRadiusPx + H.handGapPx) * s, w = H.handThickPx * s, h = H.handLengthPx * s;
+    const off = r + H.handGapPx * s, w = H.handThickPx * s, h = H.handLengthPx * s;
     for (const [side, dx] of [["leftHand", -off], ["rightHand", off]] as const) {
       g.fillStyle = side === hand ? LIT : DIM;
       g.beginPath();

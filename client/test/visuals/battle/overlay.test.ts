@@ -98,10 +98,18 @@ describe("the aim HUD: the ring at the bottom centre, the crosshair at the centr
     assert.equal((meter.left + meter.right) / 2, 1250);
   });
 
+  test("from behind, the ring circles your body by its metres, never smaller than first person's", () => {
+    assert.equal(aimLayout(1920, 1080, 2).ringRadiusPx, 2 * AIM_HUD.ringRadiusPx);
+    const near = aimLayout(1920, 1080, 1, { x: 900, y: 500, pxPerM: 300 }).ringRadiusPx;
+    assert.equal(near, AIM_HUD.bodyRingRadiusM * 300);
+    assert.equal(aimLayout(1920, 1080, 1, { x: 900, y: 500, pxPerM: 10 }).ringRadiusPx, AIM_HUD.ringRadiusPx);
+    assert.ok(aimLayout(1920, 1080, 1, { x: 900, y: 500, pxPerM: 1e5 }).ringRadiusPx <= 1080 / 3);
+  });
+
   test("following your body, the ring is kept whole on screen", () => {
-    const margin = AIM_HUD.ringRadiusPx + AIM_HUD.wedgeLengthPx / 2;
     for (const at of [{ x: -50, y: -50 }, { x: 1919, y: 1079 }, { x: 4000, y: 300 }]) {
-      const { ring } = aimLayout(1920, 1080, 1, { ...at, pxPerM: 300 });
+      const { ring, ringRadiusPx } = aimLayout(1920, 1080, 1, { ...at, pxPerM: 300 });
+      const margin = ringRadiusPx + AIM_HUD.wedgeLengthPx / 2;
       assert.ok(ring.x >= margin && ring.x <= 1920 - margin, `x ${ring.x}`);
       assert.ok(ring.y >= margin && ring.y <= 1080 - margin, `y ${ring.y}`);
     }
