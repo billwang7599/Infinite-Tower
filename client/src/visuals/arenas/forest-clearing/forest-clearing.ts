@@ -1,4 +1,4 @@
-import { Color3, Mesh, MeshBuilder } from "@babylonjs/core";
+import { Color3, MeshBuilder } from "@babylonjs/core";
 import { seededRandom } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
 import { colorMaterial } from "../../materials.js";
@@ -9,7 +9,6 @@ import {
 import { MOODS } from "../../mood/moods.js";
 import { scenery } from "./scenery.js";
 
-const STONES = 30;
 const SKY = MOODS.meadow.sky;
 
 const FAR_PINE: FarSprite = {
@@ -35,22 +34,6 @@ function build(ctx: ArenaScene, radius: number) {
     base: "#5e4b38", specks: ["#6b5741", "#4f3e2e", "#76624a", "#433426"], count: 900, maxRadiusPx: 4, seed: 2,
   }, 6));
   floor(ctx, root, moss, dirt, radius);
-
-  const stone = own(speckled(scene, "forest-stone", {
-    base: "#6a6966", specks: ["#7a7975", "#585754", "#4f5a48", "#83827d"], count: 500, maxRadiusPx: 6, seed: 3,
-  }, 1));
-  const stones: Mesh[] = [];
-  for (let i = 0; i < STONES; i++) {
-    const a = ((i + rand() * 0.4) / STONES) * Math.PI * 2;
-    const h = 0.8 + rand() * 1.6, w = 0.9 + rand() * 0.8;
-    const s = MeshBuilder.CreateBox(`forest-stone-${i}`, { width: w, height: h, depth: 0.7 + rand() * 0.5 }, scene);
-    const r = radius + 0.7 + rand() * 0.4;
-    s.position.set(Math.sin(a) * r, h / 2 - 0.1, Math.cos(a) * r);
-    s.rotation.set((rand() - 0.5) * 0.15, a + (rand() - 0.5) * 0.4, (rand() - 0.5) * 0.15);
-    s.material = stone;
-    s.parent = root;
-    stones.push(s);
-  }
 
   const cone = (name: string, height: number, top: number, bottom: number, tessellation = 7) =>
     MeshBuilder.CreateCylinder(name, { height, diameterTop: top, diameterBottom: bottom, tessellation }, scene);
@@ -87,7 +70,7 @@ function build(ctx: ArenaScene, radius: number) {
   log.material = bark;
   scatter(ctx, root, [[log, 0.25]], ringSpots(rand, 6, radius + 2, radius + 8, 0.8, 1.3));
 
-  return settle(ctx, root, stones);
+  return settle(ctx, root);
 }
 
 export const FOREST_CLEARING: ArenaLookDef = {

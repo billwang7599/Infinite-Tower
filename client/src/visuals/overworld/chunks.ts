@@ -10,6 +10,7 @@ import { campfireLights, REGION_LOOKS } from "../regions/index.js";
 import { blendLook, copyLook } from "../mood/look.js";
 import type { SkyLook } from "../sky/sky.js";
 import { CAMERA, type OverworldScene } from "./scene.js";
+import { loadSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { buildChunk, detach, type ChunkDrawing } from "./terrain.js";
 import type { TerrainArt } from "./terrainArt.js";
 
@@ -102,6 +103,9 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
     .map((rect) => ({ rect, job: null, drawing: null, empty: false, level: "none", idleTime: 0 }));
   let yawRad = NaN, skyLook: SkyLook | null = null, water: { revision: number; map: WaterMap } | null = null;
   let farTurn = 0, lastFocus: Vec2 | null = null;
+  // Chunks wait for the scenery models (a moment, once), so a tree never turns from a sprite into a model.
+  let models: SceneryModels | null | undefined;
+  void loadSceneryModels(scene).then((m) => { models = m; }, () => { models = null; });
   const walkDir = { x: 0, z: 0 }, ahead = { x: 0, z: 0 };
   scene.fogStart = FOG.startM;
   scene.fogEnd = FOG.endM;
@@ -118,7 +122,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
     return water.map;
   };
   // Its scenery and water look at the tiles round it, so its neighbours have to be here too.
-  const ready = ({ rect }: Chunk) => [-1, 0, 1].every((dx) => [-1, 0, 1].every((dz) => {
+  const ready = ({ rect }: Chunk) => models !== undefined && [-1, 0, 1].every((dx) => [-1, 0, 1].every((dz) => {
     const x = rect.x + dx * CHUNK_TILES, z = rect.z + dz * CHUNK_TILES;
     const { bounds: b } = map, inside = x >= b.x && x < b.x + b.w && z >= b.z && z < b.z + b.h;
     return !inside || state.held.keys.has(chunkKey(x, z));
@@ -127,7 +131,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
   const step = (c: Chunk) => {
     if (!c.job) {
       if (!anyTile(map, c.rect)) { c.empty = true; return; }
-      c.job = buildChunk(scene, map, waterNow(), c.rect, art, lights);
+      c.job = buildChunk(scene, map, waterNow(), c.rect, art, lights, models);
     }
     const next = c.job.next();
     if (!next.done) return;

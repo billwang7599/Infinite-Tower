@@ -15,6 +15,7 @@ import { pixelCanvas } from "../sprites.js";
 import { Pen } from "./props.js";
 import { standingQuad } from "./scene.js";
 import { chunkScenery, hidesWalker, type Ledge, type Prop } from "./scenery.js";
+import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
 
 /** Every ledge is a block this deep below its top: deeper than any drop, so no gap shows under a cliff. */
@@ -38,10 +39,17 @@ export interface ChunkDrawing {
 // Every mesh goes under the hidden root before a yield, or it would show half built.
 export function* buildChunk(
   scene: Scene, map: WorldMap, water: WaterMap, chunk: Rect, art: TerrainArt, lights: readonly MapLight[],
+  models: SceneryModels | null = null,
 ): Generator<void, ChunkDrawing> {
   const name = `${chunk.x},${chunk.z}`, root = new TransformNode(`chunk-${name}`, scene);
   root.setEnabled(false);
-  const looksAt = tileLooksOf(map), scenery = chunkScenery(map, chunk), casters: Caster[] = [], receivers: Mesh[] = [];
+  const looksAt = tileLooksOf(map), casters: Caster[] = [], receivers: Mesh[] = [];
+  const drawn = drawSceneryModels(models, map, chunk, chunkScenery(map, chunk), tileProps(map, chunk, looksAt), root);
+  const scenery = drawn.scenery;
+  for (const m of drawn.lit) {
+    casters.push([m]);
+    receivers.push(m);
+  }
   yield;
   const canvas = pixelCanvas(scene, `chunk-${name}`, chunk.w * PX_PER_TILE, chunk.h * PX_PER_TILE, () => {}, false);
   yield* paintGround(new Pen(canvas.getContext() as CanvasRenderingContext2D), map, chunk, looksAt);
@@ -76,7 +84,7 @@ export function* buildChunk(
     settle(lamps);
     casters.push([lamps]);
   }
-  const props = yield* placeProps(art, [...scenery.props, ...tileProps(map, chunk, looksAt)], lights, root, casters);
+  const props = yield* placeProps(art, drawn.sprites, lights, root, casters);
   const campfires = buildCampfires(scene, art.fire, map, chunk, root);
   const upright = campfires.meshes;
   const meshes = root.getChildMeshes();

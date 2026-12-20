@@ -1,0 +1,69 @@
+import { seededRandom, type Rect } from "@infinite-tower/shared";
+import type { ModelName } from "../models/catalog.js";
+import type { PropSpot } from "../models/place.js";
+import type { Prop, PropKind } from "./scenery.js";
+
+/**
+ * The overworld props drawn as Blender models (models/) once those have loaded: which models stand in for each, and
+ * how big. `tilesPerM`: a model is made in metres, the overworld in tiles; `nominal`: the sprite scale a region's
+ * tiles usually give it, so a region that draws its trees smaller gets smaller models too.
+ */
+export const MODEL_PROPS: Partial<Record<PropKind, { models: readonly ModelName[]; tilesPerM: number; nominal: number }>> = {
+  tree: { models: ["oak-a", "oak-b", "birch-a"], tilesPerM: 0.42, nominal: 0.6 },
+  pine: { models: ["pine-a", "pine-b", "pine-c"], tilesPerM: 0.3, nominal: 0.6 },
+  deadTree: { models: ["dead-a"], tilesPerM: 0.42, nominal: 0.6 },
+  rock: { models: ["rock-a", "rock-b", "rock-c"], tilesPerM: 0.5, nominal: 0.75 },
+  rubble: { models: ["rock-c", "rock-a"], tilesPerM: 0.5, nominal: 0.85 },
+};
+
+/** Props split into the sprites still drawn as pictures and the models' spots. */
+export interface ModelProps { sprites: Prop[]; models: Map<ModelName, PropSpot[]> }
+
+/**
+ * Each prop with a model that has loaded, standing on a solid tile, becomes that model; the rest stay sprites. Only on
+ * a solid tile: the shared map's solid tiles are what blocks walking, on the server and in the client's own guess, so
+ * a model that looks like it blocks the way always does. Its variant and turn come from its tile, so a chunk built
+ * again draws the same.
+ */
+export function modelProps(
+  props: readonly Prop[], loaded: (name: ModelName) => boolean, solidAt: (x: number, z: number) => boolean,
+): ModelProps {
+  const sprites: Prop[] = [], models = new Map<ModelName, PropSpot[]>();
+  for (const p of props) {
+    const spec = MODEL_PROPS[p.kind];
+    const choices = spec?.models.filter(loaded) ?? [];
+    if (!spec || choices.length === 0 || !solidAt(p.x, p.z)) {
+      sprites.push(p);
+      continue;
+    }
+    const rand = seededRandom(5 + Math.floor(p.x) * 7919 + Math.floor(p.z) * 104729);
+    const name = choices[Math.floor(rand() * choices.length)]!;
+    const spot = { x: p.x, y: p.y, z: p.z, scale: (spec.tilesPerM * p.scale) / spec.nominal, yaw: rand() * Math.PI * 2 };
+    models.set(name, [...models.get(name) ?? [], spot]);
+  }
+  return { sprites, models };
+}
+
+/** Tiles a metre for the smithy: bigger than the trees' scale, so the forge fills its stall. */
+const SMITHY_TILES_PER_M = 0.85;
+/** Along its length the forge (bellows to hearth) runs from this far behind its origin to this far ahead, in metres. */
+const FORGE_FROM_M = -1.4, FORGE_TO_M = 0.8;
+
+/**
+ * A forge and an anvil on a run of forge tiles (Highmere's smithy), as scenery: the forge along the run's length
+ * from one end, facing west (or south, on a run east to west), the anvil on the tile left at the other end.
+ */
+export function smithySpots(rect: Rect): { name: ModelName; spot: PropSpot }[] {
+  const alongZ = rect.h >= rect.w, length = alongZ ? rect.h : rect.w, s = SMITHY_TILES_PER_M;
+  const forgeLength = (FORGE_TO_M - FORGE_FROM_M) * s, mid = (FORGE_FROM_M + FORGE_TO_M) / 2;
+  // Turned to face west, the forge's length runs north (its bellows) to south (its hearth); facing south, west to east.
+  const forgeAt = alongZ ? forgeLength / 2 + mid * s : forgeLength / 2 - mid * s;
+  const anvilAt = forgeLength + (length - forgeLength) / 2;
+  const at = (d: number, side: number) => alongZ
+    ? { x: rect.x + rect.w / 2 + side, z: rect.z + d }
+    : { x: rect.x + d, z: rect.z + rect.h / 2 + side };
+  return [
+    { name: "forge", spot: { ...at(forgeAt, 0), scale: s, yaw: alongZ ? Math.PI / 2 : 0 } },
+    { name: "anvil", spot: { ...at(anvilAt, 0), scale: s, yaw: alongZ ? 2.2 : 0.6 } },
+  ];
+}

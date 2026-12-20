@@ -1,15 +1,15 @@
 import {
-  Color3, LoadAssetContainerAsync, Matrix, Mesh, Quaternion, StandardMaterial, Vector3, type Scene, type TransformNode,
+  type AbstractMesh, Color3, LoadAssetContainerAsync, Matrix, Mesh, Quaternion, StandardMaterial, Vector3, type Scene, type TransformNode,
 } from "@babylonjs/core";
 import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic";
-import type { ArenaScene } from "../battle/scene.js";
+import type { ToonMesh } from "../toon/fighters.js";
 import type { Rgb } from "../toon/tone.js";
 import { modelUrl, MODELS, type ModelName } from "./catalog.js";
 import { finishOf } from "./finish.js";
 import type { PropSpot } from "./place.js";
 
 /** A loaded model: one mesh a material, each with the file's own placing baked in, kept out of the scene. */
-type Model = Mesh[];
+export type Model = Mesh[];
 
 const loaded = new WeakMap<Scene, Map<ModelName, Promise<Model>>>();
 const finishes = new WeakMap<Scene, Map<string, StandardMaterial>>();
@@ -81,12 +81,19 @@ function finishFor(scene: Scene, source: { name: string }): StandardMaterial {
 const color = ({ r, g, b }: Rgb) => new Color3(r, g, b);
 const SCALE = new Vector3(), AT = new Vector3(), TURN = new Quaternion();
 
+/** What placing a model needs of its scene: the scene, its cel look (none with `?toon=0`) and its shadows. */
+export interface ModelScene {
+  scene: Scene;
+  toon: ToonMesh | null;
+  sky: { castShadows(mesh: AbstractMesh): void };
+}
+
 /**
  * A model standing at each spot under `root`, as decoration only (no physics, nothing to pick), cel shaded and
  * outlined like the fighters. Drawn once it has loaded; nothing if the root has gone by then, or it fails to load.
  */
 export async function placeModel(
-  ctx: ArenaScene, root: TransformNode, name: ModelName, spots: readonly PropSpot[], castShadows = true,
+  ctx: ModelScene, root: TransformNode, name: ModelName, spots: readonly PropSpot[], castShadows = true,
   load: (scene: Scene, name: ModelName) => Promise<Model> = loadModel,
 ): Promise<void> {
   if (spots.length === 0) return;
@@ -99,11 +106,24 @@ export async function placeModel(
     return;
   }
   if (root.isDisposed()) return;
+  for (const mesh of instanceModel(model, root, name, spots, ctx.toon)) {
+    if (castShadows) ctx.sky.castShadows(mesh);
+  }
+}
+
+/**
+ * A loaded model at every spot, now: one thin-instanced mesh a part under `root`, each with its outline hull. Returns
+ * the parts that are lit (and so cast shadows), not the glows.
+ */
+export function instanceModel(
+  model: Model, root: TransformNode, name: string, spots: readonly PropSpot[], toon: ToonMesh | null,
+): Mesh[] {
   const matrices = new Float32Array(16 * spots.length);
-  spots.forEach(({ x, z, scale, yaw }, i) => {
+  spots.forEach(({ x, y = 0, z, scale, yaw }, i) => {
     Quaternion.RotationYawPitchRollToRef(yaw, 0, 0, TURN);
-    Matrix.ComposeToRef(SCALE.setAll(scale), TURN, AT.set(x, 0, z), Matrix.Identity()).copyToArray(matrices, 16 * i);
+    Matrix.ComposeToRef(SCALE.setAll(scale), TURN, AT.set(x, y, z), Matrix.Identity()).copyToArray(matrices, 16 * i);
   });
+  const lit: Mesh[] = [];
   for (const part of model) {
     const mesh = part.clone(`${name}-${part.name}`, root);
     // Thin instances live on the geometry, which a clone shares with the kept model.
@@ -112,13 +132,30 @@ export async function placeModel(
     mesh.receiveShadows = true;
     mesh.thinInstanceSetBuffer("matrix", matrices.slice(), 16, true);
     mesh.thinInstanceRefreshBoundingInfo();
-    const hull = ctx.toon?.(mesh);
+    const hull = toon?.(mesh);
     if (hull) {
       hull.thinInstanceSetBuffer("matrix", matrices.slice(), 16, true);
       hull.thinInstanceRefreshBoundingInfo();
       hull.freezeWorldMatrix();
     }
-    if (castShadows && !(mesh.material as StandardMaterial | null)?.disableLighting) ctx.sky.castShadows(mesh);
+    if (!(mesh.material as StandardMaterial | null)?.disableLighting) lit.push(mesh);
     mesh.freezeWorldMatrix();
   }
+  return lit;
+}
+
+/**
+ * Every model named, loaded, for drawing at once later (the overworld's chunks are built without waiting). A model
+ * that fails, or isn't in by `timeoutMs`, is left out, and whatever stood in for it is drawn instead.
+ */
+export async function loadModels(
+  scene: Scene, names: readonly ModelName[], timeoutMs: number,
+  load: (scene: Scene, name: ModelName) => Promise<Model> = loadModel,
+): Promise<Map<ModelName, Model>> {
+  const loaded = new Map<ModelName, Model>();
+  const all = Promise.all(names.map((name) => load(scene, name).then((m) => { loaded.set(name, m); }, () => {})));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([all, new Promise((done) => { timer = setTimeout(done, timeoutMs); })]);
+  clearTimeout(timer);
+  return new Map(loaded);
 }

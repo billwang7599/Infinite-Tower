@@ -1,5 +1,5 @@
-/** Where a prop stands: on the ground at (x, z), turned `yaw` and scaled evenly. */
-export interface PropSpot { x: number; z: number; scale: number; yaw: number }
+/** Where a prop stands: at (x, z) on the ground (or at height `y`), turned `yaw` and scaled evenly. */
+export interface PropSpot { x: number; y?: number; z: number; scale: number; yaw: number }
 
 /** A round piece of ground kept clear (another prop's place, a path). */
 export interface KeepOut { x: number; z: number; radius: number }

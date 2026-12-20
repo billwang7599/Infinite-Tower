@@ -3,7 +3,8 @@
  * here match the script's MODELS; add one there, run it, then add it here.
  */
 export const MODELS = [
-  "pine-a", "pine-b", "pine-c", "oak-a", "oak-b", "birch-a", "rock-a", "rock-b", "rock-c", "anvil", "forge",
+  "pine-a", "pine-b", "pine-c", "oak-a", "oak-b", "birch-a", "dead-a", "rock-a", "rock-b", "rock-c",
+  "ring-a", "ring-b", "ring-c", "anvil", "forge",
 ] as const;
 
 export type ModelName = (typeof MODELS)[number];
