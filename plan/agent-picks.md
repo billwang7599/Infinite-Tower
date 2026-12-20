@@ -258,8 +258,8 @@ Decided by the user since (the agent's picks within them):
   cocked up past the shoulder, not laid flat and back, so the wrist stays within a natural bend. The others are drawn
   from each way's wound-up and finished pose; a heavy draws the blade a little further back and turns and leans the
   body further (1.2× and 1.5×), except the overhead chop's (its blade would rise back into view as it came over)
-  and the rising cut's, which wind up with the body alone; the chop ends at its steepest so its tip never lifts on the way down. Bows and skills
-  keep the motion made in code (`art-lab/blender/swing_keys.py`).
+  and the rising cut's, which wind up with the body alone; the chop ends at its steepest so its tip never lifts on
+  the way down. Bows and skills keep the motion made in code (`art-lab/blender/swing_keys.py`).
 - Two hands on the hilt (the user chose separate two-handed cuts): every slash and the stab has its own two-handed
   clip, made from its one-handed keys in `swing_keys.py` with the same timing. The hilt rides before the chest's
   middle and shifts toward where the blade points; the blade keeps only part of its sideways reach (a narrower arc);
