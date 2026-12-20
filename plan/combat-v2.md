@@ -6,8 +6,8 @@ numbers in `shared/src/weapons/hybrid.ts`, `weapons.ts` and `shared/src/battle/p
 
 ## Goal
 
-One modular melee system, played in first person, the sword driven by the mouse: a light, a heavy and a stab, a held
-block with a perfect block, a swing parry and a dodge. Stamina is the only resource. A weapon is a few numbers (weight,
+One modular melee system, played from close over the shoulder, the sword driven by the mouse: a light, a heavy and a
+stab, a held block with a perfect block, a swing parry and a dodge. Stamina is the only resource. A weapon is a few numbers (weight,
 reach, damage type), and a loadout is what sits in each hand; identity comes from those, not per-weapon rules.
 
 ## Pillars
@@ -139,9 +139,12 @@ Reading the other side:
 
 Camera and aim:
 
-- Fights are first person only (the user will A/B test third person: `?cam=<preset>` on a dev server). Your arms and
-  what they hold are always in view; a blade never swings back through your head. A dodge eases out over the left
-  shoulder and back.
+- Fights are seen in third person, from close over the left shoulder (the user's call after A/B testing, replacing
+  first person only): your whole body, its swings, guards and dodges are in view, and the locked foe stands past
+  your shoulder; with the foe at sword's reach the view slides a little further out so your head doesn't hide it.
+  Pinned to the arena's wall, the view comes in over the shoulder into your head (first person's arms) rather than
+  out among the stones. First person is dev-only (`?cam=fp`, which a dodge still eases out of); a player-facing
+  choice of view is open. The view never rolls: a stun's wobble is first person's; from behind, the body shows it.
 - Always locked on: a fight starts on the closest enemy, Right Shift switches to the closest, nothing lets go. A right
   or middle drag (or the arrows) pans by hand; while panned you walk by the camera and attack where it looks; let go,
   it eases to the enemy in view nearest the middle. A dead target passes the lock the same way.

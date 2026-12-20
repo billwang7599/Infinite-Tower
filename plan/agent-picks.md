@@ -96,6 +96,12 @@ Decided by the user since (the agent's picks within them):
 - Guards: shield, one blade and two blades' chip, stamina, push and coverage (`GUARDS`); two-handed grip poses; the
   sword's guard per way; enemies hold the same guard stance.
 - The camera's numbers, turn rates, the dodge's shoulder view, the stun cue's look (`CAMERA_VIEWS`, `TURN`, `STUN_CUE`).
+- The battle view's framing (`CAMERA_VIEWS.close`): over the left shoulder, so the blade on your right never hides the
+  foe and you stand in the frame's lower right; near enough that your swings and guards read, far enough that the
+  locked foe stays whole in view from sword's reach out; a narrower fov than first person's. With the foe at sword's
+  reach it slides further out (`nearSideM`); pinned to the wall it comes in along its own line, its side shrinking,
+  into first person rather than out among the ring's stones; a dodge no longer zooms it out (only first person's).
+  The stun's roll and tip only in first person. The aim ring stays where first person had it, low in the middle.
 - Hit-stop's length and camera dip; the hit's jolt and sparks (`client/src/visuals/battle/impact.ts`).
 - Animation polish (the user: "improve on everything's animation ... use your best judgement"; looks only, no timing
   touched): camera shake is a small smooth turn of the head (two slow waves, `SHAKE_RAD_PER_M`), never a move of the

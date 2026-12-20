@@ -2,9 +2,9 @@
 
 Infinite Tower is a browser game: an open-world RPG with souls-like fights, in the spirit of AdventureQuest Worlds
 and SAO but with more immersive combat. You walk a stylized 3D overworld (pixel sprites for now) shared with everyone
-online; fights happen in a small 3D arena, in first person. A TypeScript monorepo: `shared/` (code both sides run),
-`server/` (Node, authoritative, hexagonal), `client/` (Vite, Babylon.js, React) and `art-lab/` (a dev tool for
-drawing art, never shipped).
+online; fights happen in a small 3D arena, seen from close over your shoulder. A TypeScript monorepo: `shared/` (code
+both sides run), `server/` (Node, authoritative, hexagonal), `client/` (Vite, Babylon.js, React) and `art-lab/` (a dev
+tool for drawing art, never shipped).
 
 The user's rules for every project (subagents, code style, test-first, PRs and stacks) are in `~/.pi/agent/AGENTS.md`.
 This file has only what's specific to this repo.
@@ -98,9 +98,8 @@ Character and progression ([plan/core.md](plan/core.md)):
 
 Combat (every decision in detail: [plan/combat-v2.md](plan/combat-v2.md)):
 
-- Combat is gear (weapons) plus skills. Fights are in first person only and always locked on; their looks are tuned
-  for first person (third person need only not look broken), and work on 3D people goes into the skeleton, motion and
-  physics, not sculpting.
+- Combat is gear (weapons) plus skills. Fights are seen in third person from close over the shoulder (first person is
+  dev-only) and always locked on; work on 3D people goes into the skeleton, motion and physics, not sculpting.
 - Fight motion is authored in Blender as clips played on the code-built skeleton (the user kept them over the motion
   made in code, which stays behind `?motion=code` for comparing); a clip never changes a swing's timings.
 - One sword system: light, heavy, stab, a held block with a perfect block, a swing parry, a dodge. No kick. A swing's

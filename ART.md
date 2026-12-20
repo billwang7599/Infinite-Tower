@@ -27,7 +27,8 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
   line on the rest of the arena.
 - **Portraits are three-quarter views**, never front-facing; that's what makes a small face look alive.
 - **Feel over looks in the arena** (AGENTS.md): the 3D people's work goes into the skeleton, motion and physics.
-- **First person first**: the fight is tuned to read from the eye; third person need only not look broken.
+- **Over the shoulder**: the fight is tuned to read from close behind your shoulder, your whole body in view; first
+  person (`?cam=fp`, dev only) need only not look broken.
 
 ## Characters
 
@@ -55,8 +56,9 @@ changes no art, and colour options cost no drawings. Keep body types, views and 
 **The 3D people** share one rig (`SKELETON`, joints named as in Blender) and one body lofted to the sprite's
 proportions; the creator's face is painted on the head; hair and clothes are swappable parts; worn gear shows on
 them. Poses are data (`CLIPS`), written for the right hand and mirrored. Motion matters most: keys reached and then
-crept, swings along one arc, feet planted, every change of pose eased so nothing pops. In first person only the arms
-and what they hold show, always in view, and a blade never swings back through your head.
+crept, swings along one arc, feet planted, every change of pose eased so nothing pops. In first person (dev only, or
+pinned to the arena's wall) only the arms and what they hold show, always in view, and a blade never swings back
+through your head.
 
 **Adding a look option, gear, a body type or a pose**: add it to its table (`LOOK_OPTIONS`, the Art lists,
 `BODY_TYPES`, `POSES`) with a piece for every view; it won't compile until the art exists. Check it in the art lab's

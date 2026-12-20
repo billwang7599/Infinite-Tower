@@ -1,7 +1,7 @@
 # Infinite Tower
 
 A browser game in progress: an open-world RPG with souls-like fights. You explore a stylized 3D overworld shared with
-everyone online and fight monsters in small 3D arenas, in first person.
+everyone online and fight monsters in small 3D arenas, seen from close over your shoulder.
 
 Babylon.js in the browser, Rapier for the arena's physics, React + Tailwind for the UI, a Node server (Fastify + ws),
 Postgres (Drizzle).
@@ -15,7 +15,7 @@ Postgres (Drizzle).
   starts fights, a day and night cycle, flowing and still water.
 - **People and quests:** NPCs with lines that follow your story, quest chains (gather, deliver, go, talk, slay) that
   start with Bram's training yard and the butcher's chicken pen, lore revealed as you go, and a questbook.
-- **Fights:** locked on in first person against boars, chickens, wolves, bog lurkers, Kobolds and a Goblin Warlock,
+- **Fights:** locked on, over the shoulder, against boars, chickens, wolves, bog lurkers, Kobolds and a Goblin Warlock,
   each with readable tells. Light, heavy and stab swings aimed by mouse flicks, chains that build momentum, a held
   block with a perfect block, swing parries, feints, dodges, shields and dual blades, placeholder bows.
 - **Skills:** words chained into skills (Forms, elements, modifiers), chanted word by word or quick-cast from a
