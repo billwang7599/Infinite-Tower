@@ -20,6 +20,7 @@ const FRAME_TIME = 1 / 60;
 const CENTER_HEIGHT_M = 0.9;
 const SHOULDER = CAMERA_VIEWS.shoulder;
 const FP = CAMERA_VIEWS.fp;
+const CLOSE = CAMERA_VIEWS.close;
 
 function arena(me: Vec3, foe: Vec3 | null, radiusM = 20) {
   const world = new World();
@@ -67,9 +68,11 @@ const near = (actual: number, expected: number, what: string, within = 1e-6) =>
   assert.ok(Math.abs(actual - expected) < within, `${what}: ${actual} isn't ${expected}`);
 
 describe("the camera's dev flags", () => {
-  test("no flag: first person, the only view", () => {
-    assert.deepEqual(cameraTuning(""), FP);
-    assert.deepEqual(cameraTuning("?pixel=3&outline"), FP);
+  test("no flag: the close view over the shoulder, the fight's; first person only by its flag", () => {
+    assert.deepEqual(cameraTuning(""), CLOSE);
+    assert.deepEqual(cameraTuning("?pixel=3&outline"), CLOSE);
+    assert.ok(CLOSE.distanceM > 1 && CLOSE.distanceM < SHOULDER.distanceM, "behind you, nearer than the shoulder's");
+    assert.deepEqual(cameraTuning("?cam=fp"), FP);
   });
 
   test("each flag sets one number of the fight's view; pitch and fov are in degrees", () => {
@@ -77,16 +80,17 @@ describe("the camera's dev flags", () => {
     assert.equal(shoulder("cam.dist=5").distanceM, 5);
     assert.equal(shoulder("cam.height=2").orbitHeightM, 2);
     assert.equal(shoulder("cam.side=0.8").sideM, 0.8);
+    assert.equal(shoulder("cam.nearside=-0.3").nearSideM, -0.3);
     assert.equal(shoulder("cam.look=0.5").lockLookShare, 0.5);
     near(shoulder("cam.pitch=30").lockPitchRad, 30 * DEG, "pitch");
     near(shoulder("cam.fov=60").fovRad, 60 * DEG, "fov");
     assert.equal(shoulder("cam.fade").fade, true);
     assert.equal(shoulder("cam.dist=5").sideM, SHOULDER.sideM);
-    near(cameraTuning("?cam.fov=90").fovRad, 90 * DEG, "first person's fov");
-    assert.equal(cameraTuning("?cam.fov=90").distanceM, FP.distanceM);
+    near(cameraTuning("?cam.fov=90").fovRad, 90 * DEG, "the close view's fov");
+    assert.equal(cameraTuning("?cam.fov=90").distanceM, CLOSE.distanceM);
   });
 
-  test("a preset is the fight's view in place of first person, over the shoulder's; a flag after it wins", () => {
+  test("a preset is the fight's view in place of the close one, over the shoulder's; a flag after it wins", () => {
     for (const [name, preset] of Object.entries(CAMERA_PRESETS)) {
       assert.deepEqual(cameraTuning(`?cam=${name}`), { ...SHOULDER, ...preset }, name);
     }
@@ -94,7 +98,7 @@ describe("the camera's dev flags", () => {
     assert.deepEqual(cameraTuning("?cam=fp"), FP);
     const close = cameraTuning("?cam=close&cam.dist=6");
     assert.equal(close.distanceM, 6);
-    assert.equal(close.lockPitchRad, SHOULDER.lockPitchRad);
+    assert.equal(close.lockPitchRad, CLOSE.lockPitchRad);
   });
 
   test("an unknown preset or a number that isn't one leaves the default", () => {
@@ -110,13 +114,13 @@ describe("the views apply locked or not", () => {
       const { ctx, fight, view } = arena({ x: 0, y: 0, z: 0 }, null), tuning = cameraTuning(`?cam=${name}`);
       const camera = arenaCamera(ctx, tuning);
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
-      const { distanceM, sideM, orbitHeightM, lookHeightM } = tuning, pitch = view.pitch;
+      const { distanceM, sideM, orbitHeightM, lookHeightM, lookAheadM } = tuning, pitch = view.pitch;
       near(view.eye.x, sideM, `${name} eye x`);
       near(view.eye.z, -Math.cos(pitch) * distanceM, `${name} eye z`);
       near(view.eye.y, orbitHeightM + Math.sin(pitch) * distanceM, `${name} eye y`);
       near(view.at.x, sideM, `${name} at x`);
-      near(view.at.y, lookHeightM, `${name} at y`);
-      near(view.at.z, 0, `${name} at z`);
+      near(view.at.y, lookHeightM - Math.sin(pitch) * lookAheadM, `${name} at y`);
+      near(view.at.z, Math.cos(pitch) * lookAheadM, `${name} at z`);
     }
   });
 
@@ -299,21 +303,21 @@ describe("turning it by hand, up and down capped", () => {
   });
 });
 
-describe("a dodge zooms out to the shoulder's, and back", () => {
+describe("a dodge in first person zooms out to the shoulder's, and back", () => {
   const me = { x: 0, y: 0, z: 0 };
   const settledEye = (tuning: CameraTuning) => settle(tuning, me, null, 40).eye;
   const sameEye = (eye: Vec3, expected: Vec3, what: string) => {
     for (const axis of ["x", "y", "z"] as const) near(eye[axis], expected[axis], `${what}, ${axis}`, 1e-3);
   };
 
-  test("from first person or nearer than the shoulder, out to the shoulder view; then back to the fight's", () => {
-    for (const tuning of [FP, cameraTuning("?cam=close"), SHOULDER, cameraTuning("?cam=both")]) {
+  test("from first person out to the shoulder view, then back; a view behind you stays put", () => {
+    for (const tuning of [FP, CLOSE, SHOULDER, cameraTuning("?cam=both")]) {
       const { ctx, fight, view } = arena(me, null, 40), camera = arenaCamera(ctx, tuning), dodge = dodger(fight);
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
       dodge(true);
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
       const what = `${tuning.distanceM} m`;
-      sameEye(view.eye, settledEye(tuning.distanceM < SHOULDER.distanceM ? SHOULDER : tuning), `rolling from ${what}`);
+      sameEye(view.eye, settledEye(tuning === FP ? SHOULDER : tuning), `rolling from ${what}`);
       dodge(false);
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
       sameEye(view.eye, settledEye(tuning), `after, ${what}`);
@@ -332,6 +336,58 @@ describe("a dodge zooms out to the shoulder's, and back", () => {
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
       near(distanceOf(view, me), flat(SHOULDER.distanceM, SHOULDER.sideM), `there (${!!foe})`, 1e-3);
     }
+  });
+});
+
+describe("the close view over the shoulder", () => {
+  const foeHeightM = 2 * CENTER_HEIGHT_M;
+  // How far off the view's middle a point is, flat (left/right) and up/down, in radians.
+  const offMiddle = (view: ArenaView, p: Vec3) => {
+    const f = { x: view.at.x - view.eye.x, y: view.at.y - view.eye.y, z: view.at.z - view.eye.z };
+    const d = { x: p.x - view.eye.x, y: p.y - view.eye.y, z: p.z - view.eye.z };
+    const flatOff = Math.abs(wrapRad(Math.atan2(d.x, d.z) - Math.atan2(f.x, f.z)));
+    const upOff = Math.abs(Math.atan2(d.y, Math.hypot(d.x, d.z)) - Math.atan2(f.y, Math.hypot(f.x, f.z)));
+    return { flatOff, upOff };
+  };
+  const wrapRad = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+  test("locked, the foe stands whole in view, near or far, and your eye is never in your own head", () => {
+    const aspect = 16 / 9, halfUp = CLOSE.fovRad / 2, halfFlat = Math.atan(Math.tan(halfUp) * aspect);
+    for (const meZ of [-1.2, -2, -4, -8, -14]) {
+      const me = { x: 0, y: CENTER_HEIGHT_M, z: meZ }, foe = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
+      const view = settle(CLOSE, me, foe, 20);
+      assert.ok(!insideSelf(view.eye, me), `${-meZ} m: in your head`);
+      for (const y of [0, foeHeightM]) {
+        const { flatOff, upOff } = offMiddle(view, { ...foe, y });
+        assert.ok(flatOff < halfFlat * 0.8 && upOff < halfUp * 0.9, `${-meZ} m, foe at ${y} m: off screen`);
+      }
+    }
+  });
+
+  test("locked with the foe at sword's reach, the eye slides out its side so your head doesn't hide the foe", () => {
+    const foe = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
+    const far = settle(CLOSE, { x: 0, y: CENTER_HEIGHT_M, z: -8 }, foe);
+    near(far.eye.x, CLOSE.sideM, "far: the view's own side");
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: -1.3 }, view = settle(CLOSE, me, foe);
+    near(view.eye.x, CLOSE.sideM + CLOSE.nearSideM, "near: further out");
+    // Both are right of the view's middle (the eye is out to your left); your head the further.
+    const apart = offMiddle(view, { ...me, y: me.y + 0.5 }).flatOff - offMiddle(view, foe).flatOff;
+    assert.ok(apart > 0.12, `your head and the foe only ${apart} rad apart`);
+  });
+
+  // The arenas' standing stones stand just past the edge: the eye never goes out among them. Pinned there, it comes in
+  // over the shoulder into your head (first person); with a little room it's still behind you.
+  test("backed to the wall, it stays inside the arena whichever way you face, coming in, not out beside you", () => {
+    const radiusM = 6;
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * 2 * Math.PI, me = { x: Math.sin(a) * 5.5, y: CENTER_HEIGHT_M, z: Math.cos(a) * 5.5 };
+      const view = settle(CLOSE, me, { x: 0, y: CENTER_HEIGHT_M, z: 0 }, radiusM);
+      assert.ok(Math.hypot(view.eye.x, view.eye.z) <= radiusM - 0.39, `${k}: eye at ${JSON.stringify(view.eye)}`);
+      assert.ok(Math.hypot(view.eye.x - me.x, view.eye.z - me.z) < 0.5, `${k}: out beside you`);
+    }
+    const roomy = { x: 0, y: CENTER_HEIGHT_M, z: -2.5 }, view = settle(CLOSE, roomy, null, radiusM);
+    assert.ok(!insideSelf(view.eye, roomy), "2.5 m from the wall: still behind you");
+    assert.ok(Math.hypot(view.eye.x, view.eye.z) <= radiusM - 0.39, "and inside");
   });
 });
 
@@ -397,7 +453,7 @@ describe("first person", () => {
   });
 });
 
-describe("first person pressed against the arena's wall", () => {
+describe("pressed against the arena's wall, first person or the close view", () => {
   before(() => initPhysics());
   const RADIUS_M = 10;
   const STATUE: EnemyDef = {
@@ -430,18 +486,18 @@ describe("first person pressed against the arena's wall", () => {
   }
 
   test("whichever way you look, the eye stays inside, and the aim is the spot the crosshair shows", () => {
-    for (const angle of [0, 1, 2.5, 4]) {
+    for (const [tuning, angle] of [FP, CLOSE].flatMap((t) => [0, 1, 2.5, 4].map((a) => [t, a] as const))) {
       const fight = walkedToWall(angle), me = fight.world.require(fight.players[0]!, Body).pos;
       const wallAngle = Math.atan2(me.x, me.z);
       assert.ok(Math.hypot(me.x, me.z) > RADIUS_M - PLAYER.radius - 0.05, `not at the wall: ${JSON.stringify(me)}`);
       const { ctx } = arena(me, null, RADIUS_M), view = ctx.view;
       ctx.freeCamera = "aim";
-      const camera = arenaCamera(ctx, FP);
+      const camera = arenaCamera(ctx, tuning);
       for (const turned of [Math.PI, 0.75 * Math.PI, 0.5 * Math.PI, -0.5 * Math.PI, 0]) {
         for (const pitchDeg of [-80, -40, -10, 0, 20, 80]) {
           Object.assign(view, { yaw: wallAngle + turned, pitch: pitchDeg * DEG });
           for (let i = 0; i < 10; i++) camera(fight, FRAME_TIME);
-          const what = `at ${angle}, turned ${turned}, pitch ${pitchDeg}`;
+          const what = `${tuning.distanceM} m back, at ${angle}, turned ${turned}, pitch ${pitchDeg}`;
           assert.ok(Math.hypot(view.eye.x, view.eye.z) < RADIUS_M, `${what}: eye ${JSON.stringify(view.eye)}`);
           const spot = centreLineMeets(view.eye, view.at);
           if ((spot.x - me.x) * Math.sin(view.yaw) + (spot.z - me.z) * Math.cos(view.yaw) < CROSSHAIR_MIN_M) continue;

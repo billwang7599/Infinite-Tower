@@ -1,10 +1,25 @@
 import { Vector3, type TargetCamera } from "@babylonjs/core";
 import type { Vec3 } from "@infinite-tower/shared";
+import type { Stun } from "../../modes/battle/stun.js";
 
 /** Turned on top of the view's own look (radians): the stun's kick and wobble, a hit-stop's kick, the shake. */
 export interface EyeTurn { pitchRad: number; yawRad: number; rollRad: number }
 
 const lookAt = new Vector3();
+
+/**
+ * The turn this frame: a hit-stop's kick and the shake always; a stun's kick and wobble only in first person, where
+ * the view is your head. From behind you, your body shows the stun, and the view stays level.
+ */
+export function eyeTurn(
+  stun: Pick<Stun, "pitchRad" | "rollRad">, kickRad: number, shake: { pitchRad: number; yawRad: number },
+  firstPerson: boolean,
+): EyeTurn {
+  return {
+    pitchRad: (firstPerson ? stun.pitchRad : 0) + kickRad + shake.pitchRad, yawRad: shake.yawRad,
+    rollRad: firstPerson ? stun.rollRad : 0,
+  };
+}
 
 /** The fight's camera at `eye`, looking at `at`, then turned by `turn`; level (no roll) unless `turn` rolls it. */
 export function placeEye(camera: TargetCamera, eye: Vec3, at: Vec3, turn: EyeTurn): void {

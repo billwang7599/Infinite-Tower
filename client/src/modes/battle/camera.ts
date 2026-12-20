@@ -1,11 +1,12 @@
-import { Body, clamp, damp, dampFactor, Player, wrapAngle, type Vec3 } from "@infinite-tower/shared";
+import { Body, clamp, damp, dampFactor, Player, smoothstep, wrapAngle, type Vec3 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../components.js";
 import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
 import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
 
-const MIN_DISTANCE = 2.5;
+/** A view nearer than this is first person's: a dodge zooms it out to the shoulder's. */
+const FIRST_PERSON_UNDER_M = 1;
 /** Tilted under, the eye stays this far above the floor under your feet. */
 export const FLOOR_MARGIN_M = 0.25;
 /** How quickly the followed point catches up with the player (see dampFactor). */
@@ -21,9 +22,11 @@ const FADE_RADIUS_M = 0.45;
 /** Your own body is hidden while the eye is this near its eyes (first person). */
 const INSIDE_SELF_M = 1.2;
 const EYE_HEIGHT_M = 0.5;
+/** Locked, the foe this near (on the ground) takes all of nearSideM, from `noneM` none. */
+const NEAR_FOE = { fullM: 2, noneM: 5 } as const;
 
 export interface CameraTuning {
-  /** Behind the player, unless the arena's edge pulls it in (never closer than MIN_DISTANCE but in first person). */
+  /** Behind the player, unless the arena's edge pulls it in (all the way into your head, if it must). */
   distanceM: number;
   /** The share of the follow's lag kept: 1 trails the body as the smoothed point does, 0 stays on it. */
   trailShare: number;
@@ -35,6 +38,8 @@ export interface CameraTuning {
   lockLookShare: number;
   lockLookMaxM: number;
   sideM: number;
+  /** Locked with the foe near (NEAR_FOE), the eye slides this much further out its side: your head won't hide it. */
+  nearSideM: number;
   /** The look point goes this far ahead along the view (first person looks past its own eye). */
   lookAheadM: number;
   fovRad: number;
@@ -48,8 +53,8 @@ const DEG = Math.PI / 180;
 // Over the left shoulder, For Honor style, as the sprite's guard holds the blade up on its right.
 const SHOULDER: CameraTuning = {
   distanceM: 5.5, orbitHeightM: 1.5, lookHeightM: 1.3, lockPitchRad: 14 * DEG, lockLookShare: 0.35, lockLookMaxM: 3,
-  sideM: -1.1, lookAheadM: 0, fovRad: 0.9, minPitchRad: -PITCH.belowRad, maxPitchRad: PITCH.aboveRad, fade: false,
-  trailShare: 1,
+  sideM: -1.1, nearSideM: 0, lookAheadM: 0, fovRad: 0.9, minPitchRad: -PITCH.belowRad, maxPitchRad: PITCH.aboveRad,
+  fade: false, trailShare: 1,
 };
 
 // A little behind the eyes and looking a little down, so your own arms and blade are in view, not at your face.
@@ -59,12 +64,23 @@ const FP = {
   maxPitchRad: PITCH.firstPersonRad, trailShare: 0,
 };
 
-export const CAMERA_VIEWS: Record<"shoulder" | "fp", CameraTuning> = { shoulder: SHOULDER, fp: { ...SHOULDER, ...FP } };
+// The fight's view: close over the left shoulder, so the blade on your right never hides the foe, your whole body
+// reads in the frame's lower right and the locked foe stands past your shoulder, left of the middle.
+const CLOSE = {
+  distanceM: 3, orbitHeightM: 0.9, lookHeightM: 0.75, lockPitchRad: 10 * DEG, lockLookShare: 0.4, lockLookMaxM: 3,
+  sideM: -1, nearSideM: -0.9, fovRad: 62 * DEG,
+  // Ahead of your middle, so a view the wall pulls all the way into your head still looks somewhere.
+  lookAheadM: 1,
+};
 
-// Dev-only (`?cam=<name>`): the fight's view in place of first person, to try third person against it.
+export const CAMERA_VIEWS: Record<"close" | "shoulder" | "fp", CameraTuning> = {
+  close: { ...SHOULDER, ...CLOSE }, shoulder: SHOULDER, fp: { ...SHOULDER, ...FP },
+};
+
+// Dev-only (`?cam=<name>`): another view in place of the close one, to try against it. First person is only here.
 export const CAMERA_PRESETS = {
+  close: CLOSE,
   shoulder: SHOULDER,
-  close: { distanceM: 3 },
   high: { distanceM: 9, lookHeightM: 1, lockPitchRad: 40 * DEG, lockLookShare: 0.45 },
   both: { distanceM: 9, lockPitchRad: 26 * DEG, lockLookShare: 0.5, lockLookMaxM: 20, fovRad: 60 * DEG },
   fp: FP,
@@ -73,12 +89,12 @@ export const CAMERA_PRESETS = {
 const FLAGS: [string, keyof CameraTuning, number][] = [
   ["cam.dist", "distanceM", 1], ["cam.height", "orbitHeightM", 1], ["cam.lookheight", "lookHeightM", 1],
   ["cam.pitch", "lockPitchRad", DEG], ["cam.look", "lockLookShare", 1], ["cam.lookmax", "lockLookMaxM", 1],
-  ["cam.side", "sideM", 1], ["cam.fov", "fovRad", DEG],
+  ["cam.side", "sideM", 1], ["cam.nearside", "nearSideM", 1], ["cam.fov", "fovRad", DEG],
 ];
 
 export function cameraTuning(search: string): CameraTuning {
   const params = new URLSearchParams(search), name = params.get("cam") ?? "";
-  const preset = Object.hasOwn(CAMERA_PRESETS, name) ? CAMERA_PRESETS[name as keyof typeof CAMERA_PRESETS] : FP;
+  const preset = Object.hasOwn(CAMERA_PRESETS, name) ? CAMERA_PRESETS[name as keyof typeof CAMERA_PRESETS] : CLOSE;
   const tuning: CameraTuning = { ...SHOULDER, ...preset };
   for (const [flag, key, scale] of FLAGS) {
     const raw = params.get(flag), value = Number(raw);
@@ -101,7 +117,8 @@ export function blocksView(eye: Vec3, me: Vec3, meHeightM: number, target: Vec3,
 }
 
 const EASED = [
-  "distanceM", "orbitHeightM", "lookHeightM", "lockPitchRad", "lockLookShare", "lockLookMaxM", "sideM", "lookAheadM",
+  "distanceM", "orbitHeightM", "lookHeightM", "lockPitchRad", "lockLookShare", "lockLookMaxM", "sideM", "nearSideM",
+  "lookAheadM",
   "fovRad", "minPitchRad", "maxPitchRad", "trailShare",
 ] as const;
 
@@ -110,6 +127,8 @@ export interface ArenaView { yaw: number; pitch: number; fovRad: number; eye: Ve
 
 export function arenaCamera(ctx: BattleContext, fightView: CameraTuning): (fight: Fight, dt: number) => void {
   const focus = { x: 0, y: 0, z: 0 }, follow = { x: 0, y: 0, z: 0 }, lookShift = { x: 0, z: 0 };
+  /** The share of nearSideM taken, eased as the lock's look is. */
+  let nearShare = 0;
   const tuning = { ...fightView };
   /** On a new fight, the camera jumps to the player instead of gliding over from where the last fight ended. */
   let followed: Fight | null = null;
@@ -128,10 +147,12 @@ export function arenaCamera(ctx: BattleContext, fightView: CameraTuning): (fight
     if (fresh) {
       Object.assign(focus, p);
       lookShift.x = lookShift.z = 0;
+      nearShare = 0;
       followed = fight;
     }
     const dodging = world.get(row[0], Player)?.action === "dodge";
-    const goal = dodging && fightView.distanceM < SHOULDER.distanceM ? SHOULDER : fightView;
+    // A dodge in first person zooms out to the shoulder's, to see where you went; behind you it's already in view.
+    const goal = dodging && fightView.distanceM < FIRST_PERSON_UNDER_M ? SHOULDER : fightView;
     for (const key of EASED) {
       tuning[key] = fresh ? goal[key] : damp(tuning[key], goal[key], VIEW_EASE_RATE, dt);
     }
@@ -152,6 +173,8 @@ export function arenaCamera(ctx: BattleContext, fightView: CameraTuning): (fight
       const share = Math.min(tuning.lockLookShare, tuning.lockLookMaxM / Math.max(1e-3, Math.hypot(tx, tz)));
       lookShift.x += (tx * share - lookShift.x) * turn;
       lookShift.z += (tz * share - lookShift.z) * turn;
+      const near = 1 - smoothstep(NEAR_FOE.fullM, NEAR_FOE.noneM, Math.hypot(target.x - p.x, target.z - p.z));
+      nearShare += (near - nearShare) * turn;
     } else {
       const turned = turnBy(ctx.polled, drag, dt, ctx.settings.camera.get().sensitivity);
       view.yaw = wrapAngle(view.yaw + turned.yaw);
@@ -159,20 +182,28 @@ export function arenaCamera(ctx: BattleContext, fightView: CameraTuning): (fight
       const fade = 1 - dampFactor(LOCK_TURN_RATE, dt);
       lookShift.x *= fade;
       lookShift.z *= fade;
+      nearShare *= fade;
     }
 
     view.pitch = clamp(view.pitch, tuning.minPitchRad, tuning.maxPitchRad);
     const fx = Math.sin(view.yaw), fz = Math.cos(view.yaw), back = orbitBack(view.yaw, view.pitch);
-    const ox = follow.x + fz * tuning.sideM, oz = follow.z - fx * tuning.sideM;
+    const sideM = tuning.sideM + tuning.nearSideM * nearShare;
     const oy = follow.y + tuning.orbitHeightM;
-    // Pull the camera in so it never leaves the arena (the standing stones would block the view).
-    // Solve |o + g*s| = reach for the largest s along the eye's flat way g: s = b + sqrt(b² - |o|² + reach²), b = -o·g.
+    // Pull the camera in so it never leaves the arena (the standing stones round it would block the view), along its
+    // own line so it never tilts; its side offset shrinks with it, so pinned to the wall it comes over your shoulder
+    // into your head (your body hidden, first person's arms in view) rather than out beside you into the stones.
+    // Solve |o + g*s| = reach for the largest s along the eye's flat way g: s = b + sqrt(b² - |o|² + reach²),
+    // b = -o·g. Both ends of the side offset are inside, so every eye between them is (the arena is round).
     const reach = fight.arena.radius - WALL_MARGIN, flat = Math.hypot(back.x, back.z);
-    const b = flat > 0 ? -(ox * back.x + oz * back.z) / flat : 0;
-    const maxFlat = b + Math.sqrt(Math.max(0, b * b - (ox * ox + oz * oz) + reach * reach));
-    const nearestM = Math.min(MIN_DISTANCE, tuning.distanceM - FP.distanceM);
-    const wallDist = clamp(maxFlat / Math.max(0.05, flat), nearestM, tuning.distanceM);
+    const room = (x: number, z: number) => {
+      const b = flat > 0 ? -(x * back.x + z * back.z) / flat : 0;
+      return b + Math.sqrt(Math.max(0, b * b - (x * x + z * z) + reach * reach));
+    };
+    const maxFlat = Math.min(room(follow.x + fz * sideM, follow.z - fx * sideM), room(follow.x, follow.z));
+    const wallDist = clamp(maxFlat / Math.max(0.05, flat), 0, tuning.distanceM);
     const dist = floorReach(oy, back.y, follow.y - row[2].centerHeight, wallDist, FLOOR_MARGIN_M);
+    const side = tuning.distanceM > 0 ? sideM * Math.min(1, wallDist / tuning.distanceM) : sideM;
+    const ox = follow.x + fz * side, oz = follow.z - fx * side;
     Object.assign(view.eye, { x: ox + back.x * dist, y: oy + back.y * dist, z: oz + back.z * dist });
     // The tilt is the view's own, from its pitch and framing alone: the look point shifts toward the target and the eye
     // is pulled in by the wall or floor, but at the look's height for that tilt, so walking never tilts the camera.

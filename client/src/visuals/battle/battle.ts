@@ -4,10 +4,11 @@ import {
   type Reaction, type Theme, type Vec3, type World,
 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
+import { insideSelf } from "../../modes/battle/camera.js";
 import { LocalPlayer } from "../../modes/components.js";
 import { showArena } from "../arenas/index.js";
 import type { Visual } from "../visuals.js";
-import { placeEye } from "./eye.js";
+import { eyeTurn, placeEye } from "./eye.js";
 import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js";
 import type { ArenaScene } from "./scene.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
@@ -171,12 +172,10 @@ export function arenaStage(ctx: ArenaScene): {
       shakeTime += dt;
       const shake = shakeTurn(shakeTime, ctx.shake > SHAKE_CUTOFF ? ctx.shake : 0);
       const { eye, at } = ctx.battle.view;
-      const me = ctx.battle.fight?.world.first(LocalPlayer)?.[0];
-      const stop = me === undefined ? undefined : ctx.hitStops.get(me);
-      placeEye(ctx.camera, eye, at, {
-        pitchRad: ctx.battle.stun.pitchRad + hitStopKickRad(stop) + shake.pitchRad, yawRad: shake.yawRad,
-        rollRad: ctx.battle.stun.rollRad,
-      });
+      const me = ctx.battle.fight?.world.first(LocalPlayer, Body);
+      const stop = me === undefined ? undefined : ctx.hitStops.get(me[0]);
+      const firstPerson = me !== undefined && insideSelf(eye, me[2].pos);
+      placeEye(ctx.camera, eye, at, eyeTurn(ctx.battle.stun, hitStopKickRad(stop), shake, firstPerson));
       ctx.camera.fov = ctx.battle.view.fovRad;
       ctx.sky.frame(Date.now(), ctx.camera.position);
       drawPiles();

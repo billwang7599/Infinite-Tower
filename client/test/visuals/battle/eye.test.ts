@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NullEngine, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { followStun, noStun } from "../../../src/modes/battle/stun.js";
-import { placeEye, type EyeTurn } from "../../../src/visuals/battle/eye.js";
+import { eyeTurn, placeEye, type EyeTurn } from "../../../src/visuals/battle/eye.js";
 
 const DEG = Math.PI / 180;
 const LEVEL: EyeTurn = { pitchRad: 0, yawRad: 0, rollRad: 0 };
@@ -71,5 +71,28 @@ describe("the fight's camera stays level: the only roll is a deliberate one, and
       circle(cam, yaw);
       assert.ok(Math.abs(rollOf(cam)) < 1e-6, `after the stun, rolled ${rollOf(cam) / DEG}°`);
     }
+  });
+});
+
+describe("the turn on top of the view", () => {
+  const dazed = () => {
+    const stun = noStun();
+    followStun(stun, 0.8, 0);
+    followStun(stun, 0.6, 0.2);
+    return stun;
+  };
+  const shake = { pitchRad: 0.01, yawRad: -0.02 };
+
+  test("in first person a stun rolls and tips the view, on top of the hit's kick and the shake", () => {
+    const stun = dazed(), turn = eyeTurn(stun, 0.03, shake, true);
+    assert.ok(stun.rollRad !== 0, "the stun rolls");
+    assert.equal(turn.rollRad, stun.rollRad);
+    assert.equal(turn.pitchRad, stun.pitchRad + 0.03 + shake.pitchRad);
+    assert.equal(turn.yawRad, shake.yawRad);
+  });
+
+  test("from behind you, your body shows the stun: the view never rolls, only the kick and shake move it", () => {
+    const turn = eyeTurn(dazed(), 0.03, shake, false);
+    assert.deepEqual(turn, { pitchRad: 0.03 + shake.pitchRad, yawRad: shake.yawRad, rollRad: 0 });
   });
 });

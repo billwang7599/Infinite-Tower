@@ -45,8 +45,8 @@ export function createBattleScene(engine: AbstractEngine, battle: BattleContext)
 
   const camera = new UniversalCamera("camera", new Vector3(0, 4, -16), scene);
   const search = import.meta.env.DEV ? location.search : "", tuning = cameraTuning(search);
-  // Near enough for your own hands in first person.
-  camera.minZ = 0.03;
+  // Near enough for your own hands in first person (`?cam=fp`); behind you, a little further for depth precision.
+  camera.minZ = tuning.distanceM < 1 ? 0.03 : 0.1;
   camera.inputs.clear(); // it follows the battle mode's view
 
   const sky = createSky(scene);
