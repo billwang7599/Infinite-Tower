@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { WALKER_RADIUS, type EnemyId } from "@infinite-tower/shared";
+import { chaseOnSight, chaseSystem } from "../../../src/core/overworld/behaviors/chase.js";
 import { moveSystem } from "../../../src/core/overworld/behaviors/move.js";
 import { encounterOnTouch, touchSystem } from "../../../src/core/overworld/behaviors/touch.js";
 import { OverworldActor, OverworldPlayer } from "../../../src/core/overworld/components.js";
 import { spawnActor } from "../../../src/core/overworld/parts.js";
-import { TEST_HALF } from "../../fixtures/world.js";
+import { TEST_HALF, TEST_REGION, testWorld } from "../../fixtures/world.js";
 import { pos, testOverworld } from "./helpers.js";
 
 const ENEMY: EnemyId = "wild-boar";
@@ -44,6 +45,58 @@ describe("move", () => {
     Object.assign(actor, { vx: 0.01, vz: 1 });
     run(f.world, 0.1);
     assert.equal(actor.facing, -1);
+  });
+});
+
+describe("going round scenery", () => {
+  // One tree on the open field, its tile x ∈ [10, 11], z ∈ [-1, 0].
+  const tiles = TEST_REGION.tiles.map((row, r) => (r === 10 ? `${row.slice(0, 30)}T${row.slice(31)}` : row));
+  const map = testWorld({ tiles });
+
+  test("one walking straight at a tree steps round it instead of standing stuck", () => {
+    const f = testOverworld({ map });
+    const e = spawnActor(f.world, "wild-boar", { x: 8, z: -0.5 }, []);
+    const run = moveSystem(f.ctx);
+    for (let i = 0; i < 120; i++) {
+      Object.assign(f.world.require(e, OverworldActor), { vx: 3, vz: 0 });
+      run(f.world, 1 / 60);
+    }
+    assert.ok(pos(f.world, e).x > 11.3, `stuck at ${JSON.stringify(pos(f.world, e))}`);
+  });
+
+  test("a chaser with a player straight behind a tree gets round it, not swaying in front of it", () => {
+    const f = testOverworld({ map, playerAt: { x: 13, z: -0.5 } });
+    const e = spawnActor(f.world, "wild-boar", { x: 8, z: -0.5 },
+      [chaseOnSight({ range: 10, noticeTime: 0, speed: 3, giveUpDist: 20 })]);
+    const chase = chaseSystem(), move = moveSystem(f.ctx);
+    for (let i = 0; i < 180; i++) {
+      chase(f.world, 1 / 60);
+      move(f.world, 1 / 60);
+    }
+    assert.ok(pos(f.world, e).x > 11.3, `stuck at ${JSON.stringify(pos(f.world, e))}`);
+  });
+
+  test("it still never walks into the tree", () => {
+    const f = testOverworld({ map });
+    const e = spawnActor(f.world, "wild-boar", { x: 8, z: -0.5 }, []);
+    const run = moveSystem(f.ctx);
+    for (let i = 0; i < 120; i++) {
+      Object.assign(f.world.require(e, OverworldActor), { vx: 3, vz: 0 });
+      run(f.world, 1 / 60);
+      const at = pos(f.world, e);
+      const inX = at.x + WALKER_RADIUS > 10 + 1e-9 && at.x - WALKER_RADIUS < 11 - 1e-9;
+      const inZ = at.z + WALKER_RADIUS > -1 + 1e-9 && at.z - WALKER_RADIUS < 0 - 1e-9;
+      assert.ok(!(inX && inZ), `in the tree at ${JSON.stringify(at)}`);
+    }
+  });
+
+  test("sliding along a wall it walks into slantwise needs no detour", () => {
+    const f = testOverworld({ map });
+    const { halfDepth } = TEST_HALF;
+    const e = spawnActor(f.world, "wild-boar", { x: 0, z: halfDepth - WALKER_RADIUS }, []);
+    Object.assign(f.world.require(e, OverworldActor), { vx: 1, vz: 1 });
+    moveSystem(f.ctx)(f.world, 0.5);
+    assert.deepEqual(pos(f.world, e), { x: 0.5, z: halfDepth - WALKER_RADIUS });
   });
 });
 
