@@ -31,10 +31,14 @@ PREVIEW_DIR = ARGS[1] if len(ARGS) > 1 else None
 
 # The palette: muted, never grim; a warm wood, a cool stone, greens from deep pine to a spring birch.
 PALETTE = {
-    "pine-bark": "#5a4232", "pine-needles": "#2a5242",
+    # Pine needles lean yellow, not blue: a warm sun turns a blue-green teal.
+    "pine-bark": "#5a4232", "pine-needles": "#33522f",
     "oak-bark": "#4e3a2c", "oak-leaves": "#4f7934",
     "birch-bark": "#d8d2c2", "birch-leaves": "#93ab4c",
+    "dead-bark": "#6e6256",
     "rock-stone": "#7c8088", "rock-moss": "#6c8c46",
+    # The ring's stones: older and warmer than a field rock, so the ring reads as set there, with a lichen crown.
+    "ring-stone": "#8f897d", "ring-moss": "#5f7d3c", "ring-lichen": "#b3a774",
     "stump-bark": "#5b4030", "stump-wood": "#b48c5f",
     "anvil-iron": "#50535a", "hammer-wood": "#8a6440", "hammer-iron": "#5d6068",
     "forge-stone": "#7d736a", "forge-brick": "#8a4f3d", "forge-coal": "#2c2624", "forge-glow": "#ff8f3f",
@@ -191,6 +195,23 @@ def broadleaf(seed, bark, leaves, height, crown, clumps, lean):
     return join("broadleaf", parts)
 
 
+def dead_tree(seed, height):
+    """A bare, crooked tree: a leaning trunk and a few broken limbs, for the grey woods and the quarry's edge."""
+    rand = random.Random(seed)
+    trunk = cone("trunk", "dead-bark", 0.24, 0.07, height, 7, rooted=True)
+    trunk.rotation_euler = (0.06, -0.04, 0)
+    parts = [trunk, cone("foot", "dead-bark", 0.38, 0.2, 0.3, 7)]
+    lean = Matrix.Rotation(0.06, 4, "X") @ Matrix.Rotation(-0.04, 4, "Y")
+    for i in range(5):
+        up = height * (0.38 + 0.12 * i) * rand.uniform(0.95, 1.05)
+        length = height * rand.uniform(0.22, 0.34) * (1 - 0.12 * i)
+        limb = cone(f"limb{i}", "dead-bark", 0.1 * (1 - 0.1 * i), 0.025, length, 5, rooted=True)
+        limb.location = lean @ Vector((0, 0, up))
+        limb.rotation_euler = (0, rand.uniform(0.7, 1.1), i * 2.4 + rand.uniform(-0.3, 0.3))
+        parts.append(limb)
+    return join("dead_tree", parts)
+
+
 # --- Rocks -------------------------------------------------------------------------------------------------------
 
 def rock(seed, size, squash, moss):
@@ -225,6 +246,29 @@ def rock_cluster(seed):
         parts.append(blob(f"stone{i}", "rock-stone", s, (x, y, s * 0.5), rand, jitter=0.22,
                           squash=(1.2, 1, 0.75), subdiv=1, smooth=False))
     return join("rock_cluster", parts)
+
+
+def ring_stone(seed, height, width, lichen):
+    """One of the arena's ring: a dressed slab gone soft with age, tapered, its top broken, moss at its foot."""
+    rand = random.Random(seed)
+    depth = width * 0.62
+    slab = box("slab", "ring-stone", (width, depth, height), bevel=0.07)
+    for v in slab.data.vertices:
+        t = v.co.z / height
+        v.co.x *= 1 - 0.22 * t
+        v.co.y *= 1 - 0.15 * t
+        if t > 0.9:
+            # The broken top: one shoulder lower than the other.
+            v.co.z -= (0.5 + 0.5 * math.copysign(1, v.co.x)) * height * 0.09 + rand.uniform(0, 0.05)
+        v.co += Vector((rand.uniform(-1, 1), rand.uniform(-1, 1), 0)) * 0.03
+    parts = [slab]
+    parts.append(blob("moss", "ring-moss", width * 0.62, (0, 0, 0.05), rand, jitter=0.14,
+                      squash=(1.15, 0.95, 0.32), subdiv=1, smooth=False))
+    if lichen:
+        # On the broken top's high shoulder (−x), spilling a little down the face.
+        parts.append(blob("lichen", "ring-lichen", width * 0.34, (-width * 0.16, 0, height * 0.9), rand, jitter=0.1,
+                          squash=(1.0, 1.35, 0.45), subdiv=1, smooth=False))
+    return join("ring_stone", parts)
 
 
 # --- The smithy --------------------------------------------------------------------------------------------------
@@ -296,6 +340,10 @@ MODELS = {
     "oak-a": lambda: broadleaf(21, "oak-bark", "oak-leaves", 6.0, 1.7, 7, 0.04),
     "oak-b": lambda: broadleaf(22, "oak-bark", "oak-leaves", 5.0, 1.5, 6, -0.08),
     "birch-a": lambda: broadleaf(23, "birch-bark", "birch-leaves", 6.5, 1.45, 7, 0.06),
+    "dead-a": lambda: dead_tree(24, 5.5),
+    "ring-a": lambda: ring_stone(51, 1.2, 1.1, False),
+    "ring-b": lambda: ring_stone(52, 1.8, 0.95, True),
+    "ring-c": lambda: ring_stone(53, 2.4, 1.0, True),
     "rock-a": lambda: rock(31, 0.9, (1.3, 1.0, 0.7), True),
     "rock-b": lambda: standing_stone(32),
     "rock-c": lambda: rock_cluster(33),
