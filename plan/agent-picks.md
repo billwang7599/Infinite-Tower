@@ -185,6 +185,14 @@ Decided by the user since (the agent's picks within them):
   decoration: it blocks nothing and nothing can be done with it (`client/src/visuals/arenas/forest-clearing/`).
 - Models load once a scene, all started when the arena's scene is made; each part is one thin-instanced mesh per
   arena, so a forest of them costs a few draws.
+- Scenery in the world: the overworld's trees and rocks on solid tiles are drawn as these models instead of sprites
+  (the decorative ones on open ground stay sprites); Highmere's forge tiles carry a forge and an anvil laid along the
+  run. Blocking stays the server's solid tiles, so nothing new decides it.
+- The clearing's ring is new Blender standing stones (three shapes, lichen on the tall ones), opened before the
+  smithy so the forge shows from inside the ring; a bare dead tree joins the set; pine needles lean yellow so the warm
+  sun no longer turns them teal; every model's colour is toned down by one share so it doesn't glare off the ground.
+- Overworld monsters stopped head-on by a tree or rock step round it, keeping to one side until free (they stood
+  stuck before); flagged for the user, as it touches how monsters move.
 
 ## World and people
 

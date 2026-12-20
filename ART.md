@@ -123,8 +123,10 @@ Scenery is modelled by `art-lab/blender/scenery.py` (run headless; how is in its
 model into `client/public/models/` and can render a turntable of each. Models are made in code, never edited by hand:
 low poly, one flat colour per part and no textures, so the game's cel look and outline (`visuals/toon/`) give them the
 fighters' finish. A part's material is named `<thing>-<part>`, and the name says what it is: `-iron` and the other
-metals are worn metal, `-glow` shines unlit. `client/src/visuals/models/` loads them and places them; they're
-decoration only. Being made here, they're no licence row; a bought or downloaded model would be one, CC0 only.
+metals are worn metal, `-glow` shines unlit. `client/src/visuals/models/` loads them and places them. On the overworld
+a model stands only on a tile the server already counts as solid (a tree, a rock, the forge), so what looks in the way
+is what blocks; in an arena they stand outside the ring. Being made here, they're no licence row; a bought or
+downloaded model would be one, CC0 only.
 
 ## Image assets
 
