@@ -191,8 +191,8 @@ Decided by the user since (the agent's picks within them):
 - The clearing's ring is new Blender standing stones (three shapes, lichen on the tall ones), opened before the
   smithy so the forge shows from inside the ring; a bare dead tree joins the set; pine needles lean yellow so the warm
   sun no longer turns them teal; every model's colour is toned down by one share so it doesn't glare off the ground.
-- Overworld monsters stopped head-on by a tree or rock step round it, keeping to one side until free (they stood
-  stuck before); flagged for the user, as it touches how monsters move.
+- Overworld monsters step round a tree or rock by keeping to one side until free (the user's decision is in
+  AGENTS.md).
 
 ## World and people
 
