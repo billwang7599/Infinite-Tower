@@ -142,9 +142,11 @@ Reading the other side:
 
 Camera and aim:
 
-- Fights are seen in third person, from close over the left shoulder (the user's call after A/B testing, replacing
-  first person only): your whole body, its swings, guards and dodges are in view, and the locked foe stands past
-  your shoulder; with the foe at sword's reach the view slides a little further out so your head doesn't hide it.
+- Fights are seen in third person, from close behind you (the user's call after A/B testing, replacing first person
+  only), framed like For Honor (the user's call): you near the middle, nudged a little left, the eye just over your
+  right shoulder, so your whole body, its swings, guards and dodges are in view, and the locked foe stands past
+  your shoulder, centre-right; with the foe at sword's reach the view slides a little further out so your head
+  doesn't hide it.
   Pinned to the arena's wall, the view comes in over the shoulder into your head (first person's arms) rather than
   out among the stones. A setting (Battle view, saved with the account) picks first person instead (the user's
   call); it switches at once, easing, mid-fight too; a dodge in first person still eases out to the shoulder's. The

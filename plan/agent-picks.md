@@ -109,12 +109,13 @@ Decided by the user since (the agent's picks within them):
 - Guards: shield, one blade and two blades' chip, stamina, push and coverage (`GUARDS`); two-handed grip poses; the
   sword's guard per way; enemies hold the same guard stance.
 - The camera's numbers, turn rates, the dodge's shoulder view, the stun cue's look (`CAMERA_VIEWS`, `TURN`, `STUN_CUE`).
-- The battle view's framing (`CAMERA_VIEWS.close`): over the left shoulder, so the blade on your right never hides the
-  foe and you stand in the frame's lower right; near enough that your swings and guards read, far enough that the
-  locked foe stays whole in view from sword's reach out; a narrower fov than first person's. With the foe at sword's
-  reach it slides further out (`nearSideM`); pinned to the wall it comes in along its own line, its side shrinking,
-  into first person rather than out among the ring's stones; a dodge no longer zooms it out (only first person's).
-  The stun's roll and tip only in first person.
+- The battle view's framing (`CAMERA_VIEWS.close`), For Honor's feel (the user asked for it; you "should still be
+  kinda centered"): 3 m behind, at head height, tilted 10° down, the eye 0.9 m off your right shoulder but aimed at
+  the line through you to the foe (`lookSideShare` 0), so you stand just left of the middle and the locked foe past
+  your shoulder, centre-right; a 70° fov, wide enough for the others in a group fight. With the foe at sword's reach
+  the eye slides 0.4 m further out (`nearSideM`) so your head doesn't hide it; pinned to the wall it comes in along
+  its own line, its side shrinking, into first person rather than out among the ring's stones; a dodge doesn't zoom
+  it out (only first person's). The stun's roll and tip only in first person.
 - The battle view setting: a dropdown in Settings' camera rows, applied live with the views' own easing; the near clip
   follows whether the eye is in your head, not the setting. From behind, the aim ring circles your body (a radius in
   metres, never smaller than first person's ring, kept whole on screen) instead of sitting low in the middle; stun

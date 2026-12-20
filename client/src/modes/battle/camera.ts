@@ -40,6 +40,11 @@ export interface CameraTuning {
   sideM: number;
   /** Locked with the foe near (NEAR_FOE), the eye slides this much further out its side: your head won't hide it. */
   nearSideM: number;
+  /**
+   * The share of the eye's side offset the look point keeps: 1 looks parallel to your way, 0 aims at the line through
+   * you (and the target), so the eye just off your shoulder turns in and you stand near the middle, the foe past you.
+   */
+  lookSideShare: number;
   /** The look point goes this far ahead along the view (first person looks past its own eye). */
   lookAheadM: number;
   fovRad: number;
@@ -53,7 +58,7 @@ const DEG = Math.PI / 180;
 // Over the left shoulder, For Honor style, as the sprite's guard holds the blade up on its right.
 const SHOULDER: CameraTuning = {
   distanceM: 5.5, orbitHeightM: 1.5, lookHeightM: 1.3, lockPitchRad: 14 * DEG, lockLookShare: 0.35, lockLookMaxM: 3,
-  sideM: -1.1, nearSideM: 0, lookAheadM: 0, fovRad: 0.9, minPitchRad: -PITCH.belowRad, maxPitchRad: PITCH.aboveRad,
+  sideM: -1.1, nearSideM: 0, lookSideShare: 1, lookAheadM: 0, fovRad: 0.9, minPitchRad: -PITCH.belowRad, maxPitchRad: PITCH.aboveRad,
   fade: false, trailShare: 1,
 };
 
@@ -64,11 +69,12 @@ const FP = {
   maxPitchRad: PITCH.firstPersonRad, trailShare: 0,
 };
 
-// The fight's view: close over the left shoulder, so the blade on your right never hides the foe, your whole body
-// reads in the frame's lower right and the locked foe stands past your shoulder, left of the middle.
+// The fight's view, For Honor's framing: close behind you at head height, tilted a little down, the eye just off your
+// right shoulder but aimed at the line through you to the foe, so you stand near the middle, nudged left, and the
+// locked foe stands past your shoulder, right of you. Wide enough to see the others in a group fight.
 const CLOSE = {
-  distanceM: 3, orbitHeightM: 0.9, lookHeightM: 0.75, lockPitchRad: 10 * DEG, lockLookShare: 0.4, lockLookMaxM: 3,
-  sideM: -1, nearSideM: -0.9, fovRad: 62 * DEG,
+  distanceM: 3, orbitHeightM: 0.7, lookHeightM: 0.75, lockPitchRad: 10 * DEG, lockLookShare: 0.4, lockLookMaxM: 3,
+  sideM: 0.9, nearSideM: 0.4, lookSideShare: 0, fovRad: 70 * DEG,
   // Ahead of your middle, so a view the wall pulls all the way into your head still looks somewhere.
   lookAheadM: 1,
 };
@@ -89,7 +95,8 @@ export const CAMERA_PRESETS = {
 const FLAGS: [string, keyof CameraTuning, number][] = [
   ["cam.dist", "distanceM", 1], ["cam.height", "orbitHeightM", 1], ["cam.lookheight", "lookHeightM", 1],
   ["cam.pitch", "lockPitchRad", DEG], ["cam.look", "lockLookShare", 1], ["cam.lookmax", "lockLookMaxM", 1],
-  ["cam.side", "sideM", 1], ["cam.nearside", "nearSideM", 1], ["cam.fov", "fovRad", DEG],
+  ["cam.side", "sideM", 1], ["cam.nearside", "nearSideM", 1], ["cam.lookside", "lookSideShare", 1],
+  ["cam.fov", "fovRad", DEG],
 ];
 
 /** The player's battle view (the settings), unless a dev `?cam=` preset overrides it; number flags apply over either. */
@@ -125,7 +132,7 @@ export function blocksView(eye: Vec3, me: Vec3, meHeightM: number, target: Vec3,
 
 const EASED = [
   "distanceM", "orbitHeightM", "lookHeightM", "lockPitchRad", "lockLookShare", "lockLookMaxM", "sideM", "nearSideM",
-  "lookAheadM",
+  "lookSideShare", "lookAheadM",
   "fovRad", "minPitchRad", "maxPitchRad", "trailShare",
 ] as const;
 
@@ -218,9 +225,10 @@ export function arenaCamera(
     Object.assign(view.eye, { x: ox + back.x * dist, y: oy + back.y * dist, z: oz + back.z * dist });
     // The tilt is the view's own, from its pitch and framing alone: the look point shifts toward the target and the eye
     // is pulled in by the wall or floor, but at the look's height for that tilt, so walking never tilts the camera.
-    const ahead = tuning.lookAheadM;
-    const at = { x: ox - back.x * ahead, y: follow.y + tuning.lookHeightM - back.y * ahead, z: oz - back.z * ahead };
-    const tunedFlat = (tuning.distanceM + ahead) * flat;
+    const ahead = tuning.lookAheadM, lookSide = side * tuning.lookSideShare;
+    const lx = follow.x + fz * lookSide, lz = follow.z - fx * lookSide;
+    const at = { x: lx - back.x * ahead, y: follow.y + tuning.lookHeightM - back.y * ahead, z: lz - back.z * ahead };
+    const tunedFlat = Math.hypot((tuning.distanceM + ahead) * flat, tuning.sideM * (1 - tuning.lookSideShare));
     const tunedDrop = oy + back.y * tuning.distanceM - at.y;
     at.x += lookShift.x;
     at.z += lookShift.z;

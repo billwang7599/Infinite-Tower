@@ -148,11 +148,11 @@ describe("the views apply locked or not", () => {
       const { ctx, fight, view } = arena({ x: 0, y: 0, z: 0 }, null), tuning = cameraTuning(`?cam=${name}`);
       const camera = arenaCamera(ctx, tuning);
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
-      const { distanceM, sideM, orbitHeightM, lookHeightM, lookAheadM } = tuning, pitch = view.pitch;
+      const { distanceM, sideM, orbitHeightM, lookHeightM, lookAheadM, lookSideShare } = tuning, pitch = view.pitch;
       near(view.eye.x, sideM, `${name} eye x`);
       near(view.eye.z, -Math.cos(pitch) * distanceM, `${name} eye z`);
       near(view.eye.y, orbitHeightM + Math.sin(pitch) * distanceM, `${name} eye y`);
-      near(view.at.x, sideM, `${name} at x`);
+      near(view.at.x, sideM * lookSideShare, `${name} at x`);
       near(view.at.y, lookHeightM - Math.sin(pitch) * lookAheadM, `${name} at y`);
       near(view.at.z, Math.cos(pitch) * lookAheadM, `${name} at z`);
     }
@@ -404,9 +404,37 @@ describe("the close view over the shoulder", () => {
     near(far.eye.x, CLOSE.sideM, "far: the view's own side");
     const me = { x: 0, y: CENTER_HEIGHT_M, z: -1.3 }, view = settle(CLOSE, me, foe);
     near(view.eye.x, CLOSE.sideM + CLOSE.nearSideM, "near: further out");
-    // Both are right of the view's middle (the eye is out to your left); your head the further.
+    // Your head is left of the foe (the eye is out to your right).
     const apart = offMiddle(view, { ...me, y: me.y + 0.5 }).flatOff - offMiddle(view, foe).flatOff;
-    assert.ok(apart > 0.12, `your head and the foe only ${apart} rad apart`);
+    assert.ok(apart > 0.1, `your head and the foe only ${apart} rad apart`);
+  });
+
+  // For Honor's framing: just over your right shoulder, you a little left of the middle, the foe past you right of you.
+  test("you stand near the middle of the frame, nudged a little left; the foe past you, at the middle or right", () => {
+    const aspect = 16 / 9, halfFlat = Math.atan(Math.tan(CLOSE.fovRad / 2) * aspect);
+    // Signed, in radians: below zero is left of the view's middle.
+    const across = (view: ArenaView, p: Vec3) => {
+      const right = { x: Math.cos(view.yaw), z: -Math.sin(view.yaw) };
+      const d = { x: p.x - view.eye.x, z: p.z - view.eye.z }, f = { x: view.at.x - view.eye.x, z: view.at.z - view.eye.z };
+      const side = (v: { x: number; z: number }) => v.x * right.x + v.z * right.z;
+      const ahead = (v: { x: number; z: number }) => v.x * Math.sin(view.yaw) + v.z * Math.cos(view.yaw);
+      return Math.atan2(side(d), ahead(d)) - Math.atan2(side(f), ahead(f));
+    };
+    const foe = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
+    for (const meZ of [-1.3, -2, -4, -8]) {
+      const me = { x: 0, y: CENTER_HEIGHT_M, z: meZ }, view = settle(CLOSE, me, foe);
+      const share = across(view, me) / halfFlat;
+      assert.ok(share < -0.05 && share > -0.3, `${-meZ} m: you're ${share} of the way to the frame's edge`);
+      assert.ok(across(view, foe) > across(view, me), `${-meZ} m: the foe isn't right of you`);
+      assert.ok(across(view, foe) > -0.03, `${-meZ} m: the foe ${across(view, foe)} rad left of the middle`);
+    }
+    const alone = { x: 0, y: CENTER_HEIGHT_M, z: 0 }, view = settle(CLOSE, alone, null);
+    const share = across(view, alone) / halfFlat;
+    assert.ok(share < -0.05 && share > -0.25, `unlocked: ${share} of the way to the edge (just left of the middle)`);
+  });
+
+  test("a fairly wide view, for the others in a group fight", () => {
+    assert.ok(CLOSE.fovRad >= 68 * DEG && CLOSE.fovRad <= FP.fovRad, `${CLOSE.fovRad / DEG}°`);
   });
 
   // The arenas' standing stones stand just past the edge: the eye never goes out among them. Pinned there, it comes in

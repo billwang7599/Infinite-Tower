@@ -248,7 +248,7 @@ export function reachWith(
 
 const isShield = (item: ItemId | null): boolean => !!item && !!itemDef(item).shield;
 
-// A bow is always in the left hand: the locked camera looks over the left shoulder. A shield is always the other one.
+// A bow is always in the left hand, drawn with the right. A shield is always the other one.
 export const handSide = (hands: Hands, weapon: WeaponId | null): 1 | -1 =>
   weapon ? (WEAPON_LOOKS[weapon].bow || weaponHandIn(hands) === "leftHand" ? -1 : 1)
     : isShield(hands.rightHand) && !isShield(hands.leftHand) ? -1 : 1;
