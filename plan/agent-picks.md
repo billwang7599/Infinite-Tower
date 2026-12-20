@@ -114,7 +114,12 @@ Decided by the user since (the agent's picks within them):
   locked foe stays whole in view from sword's reach out; a narrower fov than first person's. With the foe at sword's
   reach it slides further out (`nearSideM`); pinned to the wall it comes in along its own line, its side shrinking,
   into first person rather than out among the ring's stones; a dodge no longer zooms it out (only first person's).
-  The stun's roll and tip only in first person. The aim ring stays where first person had it, low in the middle.
+  The stun's roll and tip only in first person.
+- The battle view setting: a dropdown in Settings' camera rows, applied live with the views' own easing; the near clip
+  follows whether the eye is in your head, not the setting. From behind, the aim ring circles your body (a radius in
+  metres, never smaller than first person's ring, kept whole on screen) instead of sitting low in the middle; stun
+  stars circle over your head, sized by distance. Your own body no longer blinks out while it can't be hurt again
+  (from behind it vanished); its hit flash shows the hit. Other fighters still blink, so you can read their window.
 - Hit-stop's length and camera dip; the hit's jolt and sparks (`client/src/visuals/battle/impact.ts`).
 - Animation polish (the user: "improve on everything's animation ... use your best judgement"; looks only, no timing
   touched): camera shake is a small smooth turn of the head (two slow waves, `SHAKE_RAD_PER_M`), never a move of the
