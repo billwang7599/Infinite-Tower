@@ -179,6 +179,7 @@ Controls and presentation:
 - The look is stylized 3D: cel-shaded anime people in a lit stylized-PBR world; each place has its own mood, bright or
   dark, never one tone (ART.md). The overworld's sprites become 3D people; the flat 2D view is archived
   ([plan/overworld-2d.md](plan/overworld-2d.md)).
+- Scenery that looks in the way blocks movement (trees, rocks, the forge and anvil); cutting trees and smithing wait.
 - No on-screen control hints or fps counters, but the HUD's ping (a setting hides it) and the leave key after a fight.
 - The HUD and menus are "Inscribed" (carved stone), the foe's bar red, the pointer the game's own.
 - What the player is told is a small corner notice; no centre banners. Every screen sees at most 16:9.
