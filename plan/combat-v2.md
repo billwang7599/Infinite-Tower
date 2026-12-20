@@ -30,8 +30,10 @@ Swinging:
 - One sword system, the Hybrid, kept from five tried, then made simpler (Souls and Sekiro: simple to learn, deep to
   master). Guard stances, the combat style setting and the Posture, One Strike and Master Cuts styles are gone.
 - Left click a light, right click (on release, if it didn't drag) a heavy, the mouse's back side button or K a stab.
-- A quick mouse flick aims one of seven ways (across both ways, down from the top, four diagonals); no upward swing,
-  no aim keys. Locked on, attacks go where you face. Every swing reaches as far (arm reach plus the blade), the stab
+- A quick mouse flick aims one of four ways, snapped to the nearest (the user: simpler combat, fewer animations):
+  the overhead chop, the rising cut from below, and across both ways; no diagonals, no aim keys. Enemies swing the
+  same four. Overhead and rising are each other's reverse, as left and right are; vertical and horizontal are
+  perpendicular. Locked on, attacks go where you face. Every swing reaches as far (arm reach plus the blade), the stab
   further.
 - Every wind-up has a hard floor, the reactability guarantee, for players and enemies alike; base times keep their
   spread above it rather than flattening to it. Lights wind up readably, a heavy longer; a heavy has no hyperarmor.
@@ -82,7 +84,8 @@ Defending:
   before a hit, a perfect block: nothing taken, the attacker loses stamina and recoils. Mashing opens no window. No
   tap parry.
 - Blocking is the safe defence and the swing parry the risky one. Your swing meeting theirs parries it (the exact
-  reverse a full parry, near it a partial one), in a window wider than the perfect block's. Parries deflect, they
+  reverse a full parry: the same way across, a rising cut against an overhead), in a window wider than the perfect
+  block's. Parries deflect, they
   don't stun; stabs neither parry nor are parried. Blades live at the same moment clash and both stagger. A heavier
   swing gets the better of a parry by weight.
 - Both scale with the blade: the perfect and parry windows grow with blade length, and each guard raises in its own

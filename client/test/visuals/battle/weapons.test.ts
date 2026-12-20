@@ -125,12 +125,7 @@ describe("the blade's edge", () => {
     const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} vs ${b}`);
     close(lean("tb"), GUARD_LEAN.highRad, "tb");
     for (const way of ["lr", "rl"] as const) close(lean(way), GUARD_LEAN.sideRad, way);
-    for (const way of ["brtl", "bltr"] as const) {
-      close(lean(way), GUARD_LEAN.sideRad + (GUARD_LEAN.lowRad - GUARD_LEAN.sideRad) * Math.SQRT1_2, way);
-    }
-    for (const way of ["trbl", "tlbr"] as const) {
-      close(lean(way), GUARD_LEAN.sideRad + (GUARD_LEAN.highRad - GUARD_LEAN.sideRad) * Math.SQRT1_2, way);
-    }
+    close(lean("bt"), GUARD_LEAN.lowRad, "bt");
   });
 
   test("through a swing the edge leads the blade round its cut's plane, drawn back, at the hit and past it", () => {

@@ -17,7 +17,7 @@ const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) 
 
 describe("a person's swing played from its clip", () => {
   afterEach(() => setMotionClips(true));
-  const swing = swingAt("light", "trbl", 0), mid = { ...swing, step: Math.round((swing.liveAt + swing.liveUntil) / 2) };
+  const swing = swingAt("light", "bt", 0), mid = { ...swing, step: Math.round((swing.liveAt + swing.liveUntil) / 2) };
 
   test("off, the swing made in code is untouched", () => {
     setMotionClips(false);
@@ -40,7 +40,7 @@ describe("a person's swing played from its clip", () => {
   });
 
   test("on, a heavy swing still plays the one made in code", () => {
-    const heavy = swingAt("heavy", "trbl", 30), code = pose(heavy);
+    const heavy = swingAt("heavy", "bt", 30), code = pose(heavy);
     setMotionClips(true);
     assert.deepEqual(pose(heavy), code);
   });

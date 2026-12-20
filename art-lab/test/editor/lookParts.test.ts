@@ -21,7 +21,7 @@ test("a look opened as its parts is a layer per part, and the layers stacked are
   const expected = {
     portrait: [drawPortrait(look)],
     chibi: (["front", "back", "side"] as const).map((f) => drawChibi(look, f)),
-    "battle swing-tlbr front": [0, 1, 2].map((frame) => drawBattle(look, "swing-tlbr", frame, "front")),
+    "battle swing-bt front": [0, 1, 2].map((frame) => drawBattle(look, "swing-bt", frame, "front")),
   };
   for (const [name, pictures] of Object.entries(expected)) {
     const project = partsProject(set(name), look, STARTER_CLOTHES);

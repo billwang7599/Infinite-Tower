@@ -73,13 +73,14 @@ const WINDOW = toSteps(parryWindowTime(WEAPONS.sword));
 const CLASH = toSteps(HYBRID.parry.clashTime);
 
 describe("which ways parry", () => {
-  test("facing each other, the same named way meets head on: a full parry; 45° off it a partial one", () => {
+  test("facing each other, the same named way meets head on: a full parry; overhead and rising meet each other", () => {
     assert.equal(parryKind("lr", "lr"), "full");
-    assert.equal(parryKind("tlbr", "bltr"), "full");
-    assert.equal(parryKind("tlbr", "lr"), "partial");
-    assert.equal(parryKind("tb", "bltr"), "partial");
+    assert.equal(parryKind("rl", "rl"), "full");
+    assert.equal(parryKind("tb", "bt"), "full");
+    assert.equal(parryKind("bt", "tb"), "full");
     assert.equal(parryKind("rl", "lr"), null);
-    assert.equal(parryKind("tlbr", "trbl"), null);
+    assert.equal(parryKind("tb", "tb"), null);
+    assert.equal(parryKind("tb", "lr"), null, "across: no parry");
   });
 
   test("stabs neither parry nor get parried", () => {
@@ -87,10 +88,11 @@ describe("which ways parry", () => {
     assert.equal(parryKind("lr", "stab"), null);
   });
 
-  test("the way to parry with is the full parry where there is one, else a partial one", () => {
-    for (const way of SWING_DIRS) assert.notEqual(parryKind(parryWay(way), way), null, way);
-    assert.equal(parryKind(parryWay("lr"), "lr"), "full");
-    assert.equal(parryKind(parryWay("tlbr"), "tlbr"), "full");
+  test("the way to parry with is the full parry, for every way", () => {
+    for (const way of SWING_DIRS) assert.equal(parryKind(parryWay(way), way), "full", way);
+    assert.equal(parryWay("tb"), "bt");
+    assert.equal(parryWay("bt"), "tb");
+    assert.equal(parryWay("lr"), "lr");
   });
 });
 
@@ -119,11 +121,11 @@ describe("a swing parried by a swing", () => {
     assert.equal(fight.world.require(fight.players[1]!, Wielder).swing?.attack, "heavy");
   });
 
-  test("45° off the reverse, a partial parry: a shorter recoil", () => {
-    const r = exchange({ way: "lr", answer: "tlbr", lead: CLASH + 2 });
+  test("an overhead is parried by a rising cut", () => {
+    const r = exchange({ way: "tb", answer: "bt", lead: CLASH + 2 });
     assert.ok(r.parry && !r.parry.clash);
     assert.equal(r.hits.length, 0);
-    close(r.hitstun[0], HYBRID.parry.partialRecoilTime, "partial recoil");
+    close(r.hitstun[0], HYBRID.parry.fullRecoilTime, "full recoil");
   });
 
   test("a swing that isn't at a parry angle trades: both land", () => {
@@ -171,7 +173,7 @@ describe("a swing parried by a swing", () => {
   });
 
   test("blades live within the clash time of each other clash: both stagger briefly, nobody is hurt", () => {
-    for (const [way, answer] of [["lr", "lr"], ["lr", "tlbr"]] as const) {
+    for (const [way, answer] of [["lr", "lr"], ["tb", "bt"]] as const) {
       for (const lead of [0, CLASH, -CLASH]) {
         const r = exchange({ way, answer, lead });
         assert.ok(r.parry?.type === "parry" && r.parry.clash, `${answer} ${lead}`);

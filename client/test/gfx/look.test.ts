@@ -56,7 +56,7 @@ describe("look pictures", () => {
 describe("the sword fight's poses", () => {
   test("a swing has a wind-up, a strike and a follow-through; a guard one frame, a stagger two", () => {
     assert.deepEqual(SWORD_POSES, {
-      "swing-lr": 3, "swing-rl": 3, "swing-tb": 3, "swing-tlbr": 3, "swing-trbl": 3,
+      "swing-lr": 3, "swing-rl": 3, "swing-tb": 3, "swing-bt": 3,
       "guard-left": 1, "guard-top": 1, "guard-right": 1, stagger: 2,
     });
   });
@@ -137,8 +137,8 @@ describe("the sword fight's poses", () => {
     }
   });
 
-  // The swings are named for the way the sword moves on screen (y grows down it): swing-tlbr goes from the top
-  // left to the bottom right.
+  // The swings are named for the way the sword moves on screen (y grows down it): swing-bt goes from the bottom
+  // to the top.
   test("each swing's sword tip moves frame by frame the way the swing is named", () => {
     const ways: Record<string, readonly [x: number, y: number]> = { l: [-1, 0], r: [1, 0], t: [0, -1], b: [0, 1] };
     const toward = (side: string, axis: 0 | 1) => [...side].reduce((sum, c) => sum + ways[c]![axis], 0);

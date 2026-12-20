@@ -100,8 +100,8 @@ describe("the arena's ears", () => {
     };
     assert.ok(heardFrom("lr") < -0.5, "from its left (it faces +z: -x)");
     assert.ok(heardFrom("rl") > 0.5, "from its right");
-    assert.ok(heardFrom("trbl") > 0.5 && heardFrom("bltr") < -0.5, "the diagonals too");
     assert.ok(Math.abs(heardFrom("tb")) < 1e-9, "from overhead: neither");
+    assert.ok(Math.abs(heardFrom("bt")) < 1e-9, "from below: neither");
   });
 
   test("an enemy facing you swings from its left: heard on your right", () => {

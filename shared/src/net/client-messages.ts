@@ -71,7 +71,8 @@ const StepInputSchema = z.object({
   attack: z.enum(STRIKES).nullable(),
   attackHeld: z.boolean(),
   dodge: z.boolean(),
-  way: z.enum(SWING_DIRS).nullable(),
+  // A way the game doesn't have (an old client's diagonal) reads as none, unaimed: never a refused input.
+  way: z.enum(SWING_DIRS).nullable().or(z.string().transform(() => null)),
   block: z.boolean(),
   switchHand: z.boolean(),
   cast: SkillSchema.nullable(),

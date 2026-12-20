@@ -11,9 +11,8 @@ import { drawNumbers } from "./numbers.js";
 import type { ArenaScene } from "./scene.js";
 import { drawStun } from "./stunned.js";
 
-const WEDGES = 8;
-// Wedge 6 would be a swing from below: there is no upward swing.
-const SHOWN_WEDGES = [0, 1, 2, 3, 4, 5, 7];
+// One for each way, on the side it comes from: right, top, left, bottom.
+const WEDGES = 4;
 // In the HUD's CSS pixels. The ring's centre sits clear above the foe's bar and its statuses (BossBar, ~110 px up).
 export const AIM_HUD = {
   ringAboveBottomPx: 176, ringRadiusPx: 48, wedgeLengthPx: 18, wedgeThickPx: 5, ringEdgePx: 1.6, stabPx: 6.4,
@@ -144,7 +143,7 @@ function drawAim(g: CanvasRenderingContext2D, ctx: ArenaScene, world: World, wid
   g.lineWidth = H.ringEdgePx * s;
   if (meter) drawMeter(g, meter, layout);
   if (ring) {
-    for (const i of SHOWN_WEDGES) {
+    for (let i = 0; i < WEDGES; i++) {
       const a = (i * 2 * Math.PI) / WEDGES;
       g.setTransform(1, 0, 0, 1, x + Math.cos(a) * H.ringRadiusPx * s, y - Math.sin(a) * H.ringRadiusPx * s);
       g.rotate(-a);

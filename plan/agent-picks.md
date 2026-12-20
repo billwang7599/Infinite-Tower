@@ -88,7 +88,18 @@ Decided by the user since (the agent's picks within them):
 
 ## Combat
 
-- A flick is a quick mouse move past a distance in a short time (`FLICK`, with a flick sensitivity setting).
+- A flick is a quick mouse move past a distance in a short time (`FLICK`, with a flick sensitivity setting), snapped
+  to the nearest of the four ways by its angle (a move down aims the rising cut).
+- The four ways' details: the rising cut is named `bt` (bottom to top), shaped and timed as the overhead (the same
+  narrow arc and reach); a way an old client sends that the game no longer has reads as unaimed, not a refused input;
+  the aim ring has a wedge per way; the 2D battle sprite has its own rising swing and holds an aimed rising cut low
+  on the sword side; in the old motion (`?motion=code`) a rising cut draws back less than the others
+  (`FP_SWING.risingBackRad`), as a low blade drawn further back bends the wrist past a real one's.
+- The rising cut's clip (`swing_keys.py`): wound up low past the sword hip, the blade down and a little back, the body
+  dipped; on the way down from the guard the blade swings out past the sword side (the two point nearly opposite
+  ways, and a straight blend would flip it); it rises before the chest to end high, the body straightening. Its heavy,
+  like the overhead's, winds up with the body alone, as a blade drawn further back sinks into the body with both
+  hands on the hilt.
 - The Hybrid's details: keys (K and the back side button stab, left Shift blocks), arcs per line, every timing,
   momentum gains, the whiff's carry and recovery, the live blade's turn cap, the guard's coverage and raise, the
   perfect block's window, the parry's checks, clash timing, the Kobold's chances and poise, feints' recovery, the aim
@@ -242,12 +253,12 @@ Decided by the user since (the agent's picks within them):
   a target (`shared/src/battle/fight/behaviors/group.ts`, `brain.ts`).
 - The HUD's custom pointer and the "Inscribed" look's details (the user picked the style).
 - Swing clips: every sword swing is a Blender-made clip (the default since the user kept the first two; `?motion=code`
-  for the old motion), for the player and the Kobolds alike: all seven ways light and heavy, and the stab. The light
-  forehand diagonal and horizontal are the two the user played, kept as authored; the horizontal is cocked up past
-  the shoulder, not laid flat and back, so the wrist stays within a natural bend. The others are drawn from each
-  way's wound-up and finished pose; a heavy draws the blade a little further back and turns and leans the body
-  further (1.2× and 1.5×), except the overhead chop's, whose blade would rise back into view as it came over, so it
-  winds up with the body alone; the chop ends at its steepest so its tip never lifts on the way down. Bows and skills
+  for the old motion), for the player and the Kobolds alike: all four ways light and heavy, and the stab. The light
+  forehand horizontal is the one the user played (with a diagonal, gone with the four ways), kept as authored; it is
+  cocked up past the shoulder, not laid flat and back, so the wrist stays within a natural bend. The others are drawn
+  from each way's wound-up and finished pose; a heavy draws the blade a little further back and turns and leans the
+  body further (1.2× and 1.5×), except the overhead chop's (its blade would rise back into view as it came over)
+  and the rising cut's, which wind up with the body alone; the chop ends at its steepest so its tip never lifts on the way down. Bows and skills
   keep the motion made in code (`art-lab/blender/swing_keys.py`).
 - Two hands on the hilt (the user chose separate two-handed cuts): every slash and the stab has its own two-handed
   clip, made from its one-handed keys in `swing_keys.py` with the same timing. The hilt rides before the chest's

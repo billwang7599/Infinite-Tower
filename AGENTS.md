@@ -103,7 +103,8 @@ Combat (every decision in detail: [plan/combat-v2.md](plan/combat-v2.md)):
 - Fight motion is authored in Blender as clips played on the code-built skeleton (the user kept them over the motion
   made in code, which stays behind `?motion=code` for comparing); a clip never changes a swing's timings.
 - One sword system: light, heavy, stab, a held block with a perfect block, a swing parry, a dodge. No kick. A swing's
-  way comes from a mouse flick (seven ways, no upward swing); locked on, attacks go where you face.
+  way comes from a mouse flick, snapped to one of four ways (overhead, rising, left, right; enemies swing the same
+  four), plus the stab; locked on, attacks go where you face.
 - Each weapon is a table of its own stats (the user: "every weapon just now has a table of stats to read from");
   strength over its minimum quickens it a little, up to a cap (the user: "maybe strength (over minimum required)
   slightly increases speed, but only up to 5-10%"), and cheapens it; otherwise strength adds damage, so weapons keep

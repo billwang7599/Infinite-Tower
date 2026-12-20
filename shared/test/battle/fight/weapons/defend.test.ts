@@ -60,7 +60,7 @@ const holdFrom = (step: number): Script => (s) => ({ block: s >= step });
 
 describe("the held block", () => {
   test("stops a weapon from in front, whatever its way, for its damage in stamina and a chip of it in HP", () => {
-    for (const way of ["lr", "tb", "brtl"] as const) {
+    for (const way of ["lr", "tb", "bt"] as const) {
       const fight = pvp();
       const hitAt = landsAt(PRESS);
       const events = play(fight, hitAt + 2, (s) => ({ way, attack: s === PRESS ? "light" : null }),

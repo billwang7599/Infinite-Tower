@@ -1109,9 +1109,10 @@ describe("Actions: a drawn bow aims with the mouse", () => {
 const FAR = FLICK.distancePx;
 
 describe("Actions: the mouse aims and attacks", () => {
-  test("a flick aims seven ways: the side it moves toward, the nearest of them; straight down aims nothing", () => {
+  test("a flick aims four ways: the side it moves toward, snapped to the nearest; down aims the rising cut", () => {
     const flicks = [
-      [-1, 0, "lr"], [1, 0, "rl"], [0, -1, "tb"], [-1, -1, "tlbr"], [1, -1, "trbl"], [-1, 1, "bltr"], [1, 1, "brtl"],
+      [-1, 0, "lr"], [1, 0, "rl"], [0, -1, "tb"], [0, 1, "bt"],
+      [-1, -0.6, "lr"], [-0.6, -1, "tb"], [1, 0.6, "rl"], [0.6, 1, "bt"], [-0.6, 1, "bt"], [1, -0.6, "rl"],
     ] as const;
     for (const [x, y, way] of flicks) {
       const { aim, move } = setup();
@@ -1119,9 +1120,6 @@ describe("Actions: the mouse aims and attacks", () => {
       move(x * FAR / 2, y * FAR / 2);
       assert.equal(aim(way === "tb" ? "lr" : "tb"), way, `${x},${y}`);
     }
-    const { aim, move } = setup();
-    move(0, FAR);
-    assert.equal(aim("lr"), "lr");
   });
 
   test("no key aims: the old grid keys are free", () => {
@@ -1222,14 +1220,14 @@ describe("Actions: the mouse aims and attacks", () => {
     }
   });
 
-  test("two flicks in one tick: the later; a downward one after another keeps the first", () => {
+  test("two flicks in one tick: the later, a downward one too", () => {
     const { aim, move } = setup();
     move(FAR, 0);
     move(-FAR, 0);
     assert.equal(aim(), "lr");
     move(FAR, 0, FLICK.restMs + 1);
     move(0, FAR);
-    assert.equal(aim(), "rl");
+    assert.equal(aim(), "bt");
   });
 
   test("a flick is in one poll only", () => {

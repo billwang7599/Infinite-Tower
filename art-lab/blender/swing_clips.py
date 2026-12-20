@@ -171,7 +171,7 @@ def phases_of(clip):
 
 
 def clip_ids():
-    """The swings in the scene, by their clip ids ("light.trbl", "stab")."""
+    """The swings in the scene, by their clip ids ("light.bt", "stab")."""
     names = [a.name for a in bpy.data.actions]
     return [n[6:] for n in names if n.startswith("swing:") and not n.endswith((".ctrl", ".tip"))]
 

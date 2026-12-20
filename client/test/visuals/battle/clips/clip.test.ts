@@ -51,7 +51,7 @@ describe("phaseTime: a swing's time on the clip's reference swing", () => {
 
 describe("swingKnots", () => {
   test("are the swing's steps in seconds, always rising", () => {
-    const swing = swingAt("light", "trbl", 0);
+    const swing = swingAt("light", "bt", 0);
     assert.deepEqual(swingKnots(swing),
       [0, swing.driveAt, swing.liveAt, swing.liveUntil, swing.endAt].map((s) => s * FIXED_DT));
     const flat = swingKnots({ ...swing, driveAt: 0, liveUntil: swing.liveAt });
@@ -160,19 +160,19 @@ describe("clipFor and swingClipPose", () => {
 
   test("only with clips on (the default): each slash its attack's own, any stab the stab", () => {
     setMotionClips(false);
-    assert.equal(clipFor(light("trbl"), 1), null);
+    assert.equal(clipFor(light("bt"), 1), null);
     assert.equal(clipFor(light("stab"), 1), null);
     setMotionClips(true);
-    assert.equal(clipFor(light("trbl"), 1), SWING_CLIPS.light.trbl);
-    assert.equal(clipFor(swingAt("heavy", "trbl", 0), 1), SWING_CLIPS.heavy.trbl);
+    assert.equal(clipFor(light("bt"), 1), SWING_CLIPS.light.bt);
+    assert.equal(clipFor(swingAt("heavy", "bt", 0), 1), SWING_CLIPS.heavy.bt);
     assert.equal(clipFor(light("stab"), 1), SWING_CLIPS.stab);
     assert.equal(clipFor(swingAt("heavy", "stab", 0), -1), SWING_CLIPS.stab);
   });
 
   test("a left hand plays the right hand's mirror image: its way mirrored, x flipped", () => {
     setMotionClips(true);
-    const right = light("trbl", 30), left = light("tlbr", 30);
-    assert.equal(clipFor(left, -1), SWING_CLIPS.light.trbl);
+    const right = light("rl", 30), left = light("lr", 30);
+    assert.equal(clipFor(left, -1), SWING_CLIPS.light.rl);
     const r = swingClipPose(right, 1, 1)!, l = swingClipPose(left, 1, -1)!;
     close(l.hand.x, -r.hand.x);
     close(l.hand.y, r.hand.y);
@@ -207,8 +207,8 @@ describe("clipFor and swingClipPose", () => {
 
   test("eases in from the guard over the swing's first moment", () => {
     setMotionClips(true);
-    assert.equal(swingClipPose(light("trbl", 0), 1, 1)!.set, 0);
-    assert.equal(swingClipPose(light("trbl", 20), 1, 1)!.set, 1);
+    assert.equal(swingClipPose(light("bt", 0), 1, 1)!.set, 0);
+    assert.equal(swingClipPose(light("bt", 20), 1, 1)!.set, 1);
   });
 });
 

@@ -64,8 +64,8 @@ poise damage; then whiff and feint recovery, raise time, parry weight, length, `
   over 1 (`strengthTimeFactor`). Every time of a weapon's goes × it; a shield has no minimum and is never quickened.
 - **Weapon tiers** keep their table and raise only `quality` (damage): a better sword hits harder, not quicker.
 - **Wind-up** = max(`CHAIN.minWindupTime`, the strike's table wind-up × `CHAIN.windupShare` × quickening), the share
-  by how the swing follows the same hand's last (opening, reverse, another line, perpendicular); a stab's is its own
-  in any chain (`windupTime`, `wayStepsAfter`). Live and recovery are the strike's × quickening; a whiff adds the
+  by how the swing follows the same hand's last (opening, reverse, the same way again, perpendicular); a stab's is its
+  own in any chain (`windupTime`, `wayStepsAfter`). Live and recovery are the strike's × quickening; a whiff adds the
   weapon's `whiffRecoverTime` × quickening (`weaponTime`).
 - **Chaining**: a swing chains if it starts within `gapTime` of either hand's last; each hand keeps its own chain.
 - **Momentum** gains by chain kind up to `MOMENTUM.max`; a swing deals × min(`maxDamage`, 1 + `damagePerPoint` ×
@@ -130,7 +130,8 @@ reach and knockback are in the enemy's file (`server/src/core/enemies/<id>.ts`).
 
 `HYBRID.parry` and `HYBRID.counter` in `hybrid.ts`; `fight/weapons/parry.ts`, `fight/behaviors/weapon.ts`.
 
-- **Angle**: the exact reverse way is a full parry, near it a partial one (`parryKind`); stabs never parry.
+- **Angle**: the exact reverse way is a full parry (`parryKind`, `parryWay`); with only four ways none is near
+  another, so the partial parry no longer comes up; stabs never parry.
 - **Window** = `windowTime` × blade length / `perfectAtLengthM` (`parryWindowTime`); blades live within `clashTime`
   of each other clash, staggering both `clashStaggerTime`.
 - **Weight** = the blade's `parryWeight` × √(grip strength / 10) × `heavyWeightFactor` for a heavy (`swingWeight`).

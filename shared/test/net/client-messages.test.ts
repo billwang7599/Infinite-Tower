@@ -40,7 +40,7 @@ describe("parseClientMsg", () => {
       { t: "settings", settings: {} },
       { t: "settings", settings: { mouse: { autoLock: false } } },
       {
-        t: "battleInput", upTo: 2, inputs: [{ ...STEP, step: 2, attack: "stab", way: "tlbr", block: true }],
+        t: "battleInput", upTo: 2, inputs: [{ ...STEP, step: 2, attack: "stab", way: "bt", block: true }],
       },
       { t: "character", character: { name: "Kirito", gender: "boy", look: DEFAULT_LOOK } },
       { t: "rest" },
@@ -130,7 +130,7 @@ describe("parseClientMsg", () => {
     assert.equal(battleInput({ ...STEP, aimZ: null }), null);
   });
 
-  test("battleInput: the attack is light, heavy, a stab or none; the aim a swing", () => {
+  test("battleInput: the attack is light, heavy, a stab or none; the aim one of the four swings", () => {
     for (const attack of [...STRIKES, null]) {
       assert.deepEqual(battleInput({ ...STEP, attack }), { t: "battleInput", upTo: 1, inputs: [{ ...STEP, attack }] });
     }
@@ -138,8 +138,11 @@ describe("parseClientMsg", () => {
       assert.deepEqual(battleInput({ ...STEP, way }), { t: "battleInput", upTo: 1, inputs: [{ ...STEP, way }] });
     }
     assert.equal(battleInput({ ...STEP, attack: "lr" }), null, "a swing is aimed, not an attack");
-    assert.equal(battleInput({ ...STEP, way: "stab" }), null, "the stab is an attack, not an aim");
-    assert.equal(battleInput({ ...STEP, way: "bt" }), null, "no straight upward swing");
+    for (const way of ["stab", "tlbr", "bltr", "nonsense"]) {
+      assert.deepEqual(battleInput({ ...STEP, way }), { t: "battleInput", upTo: 1, inputs: [{ ...STEP, way: null }] },
+        `${way}: not a way (the stab is an attack; the diagonals are gone), so unaimed, not refused`);
+    }
+    assert.equal(battleInput({ ...STEP, way: 3 }), null);
     assert.equal(battleInput({ ...STEP, block: "yes" }), null);
   });
 

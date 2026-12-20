@@ -7,7 +7,8 @@ client stretches each phase to the swing actually playing, so these never decide
 A key: `hand` where the sword hand is (m); `blade` which way the blade points from it (any length); `body` Euler
 radians in the game's convention for the posed joints. Coordinates are the game's: metres, feet at 0, +x the body's
 right, +y up, +z ahead. Written for the right hand; the client mirrors them for the left. Ways are named as their
-swinger sees them ("trbl": top right to bottom left), so a way starts on its first letters' side.
+swinger sees them ("bt": bottom to top, the rising cut), so a way starts on its first letter's side. Four ways: the
+overhead (tb), the rising cut (bt) and the two across (lr, rl).
 """
 import math
 
@@ -43,10 +44,7 @@ def lerp(a, b, k):
 
 
 # Where a way starts, as its swinger sees it: x right, y up (shared SCREEN_DIR, from the swinger's side).
-R = math.sqrt(0.5)
-START = {
-    "lr": (-1, 0), "rl": (1, 0), "tb": (0, 1), "tlbr": (-R, R), "trbl": (R, R), "brtl": (R, -R), "bltr": (-R, -R),
-}
+START = {"lr": (-1, 0), "rl": (1, 0), "tb": (0, 1), "bt": (0, -1)}
 
 
 def turned(start, rad):
@@ -56,7 +54,8 @@ def turned(start, rad):
 
 # Each way's ends, for the right hand. `wound`: at the drive, the hand and the blade drawn back past its start (the
 # body's turn toward the sword side and lean back with it); `done`: at the swing's end. A backhand (from the left)
-# winds up with the hand across before the chest, where the right arm reaches; a rising cut from low at the side.
+# winds up with the hand across before the chest, where the right arm reaches; the rising cut from low at the sword
+# side, the overhead's mirror image top to bottom.
 WAYS = {
     "tb": {
         "wound": {"hand": (0.24, 1.06, 0.0), "blade": (0.06, 0.66, -0.75), "turn": 0.3, "lean": -0.12},
@@ -65,21 +64,19 @@ WAYS = {
         "done": {"hand": (0.07, 0.6, 0.32), "blade": (0.03, -0.9, 0.43), "turn": -0.12, "lean": 0.24},
         "driveAlong": 0.2, "heavyBackRad": 0.0,
     },
-    "tlbr": {
-        "wound": {"hand": (-0.03, 1.0, 0.17), "blade": (-0.62, 0.64, -0.3), "turn": -0.55, "lean": -0.08},
-        "done": {"hand": (0.3, 0.67, 0.22), "blade": (0.76, -0.58, 0.2), "turn": 0.45, "lean": 0.15},
-    },
     "lr": {
         "wound": {"hand": (-0.05, 0.92, 0.19), "blade": (-0.76, 0.58, -0.12), "turn": -0.6, "lean": -0.06},
         "done": {"hand": (0.36, 0.8, 0.2), "blade": (0.95, -0.05, 0.25), "turn": 0.5, "lean": 0.1},
     },
-    "bltr": {
-        "wound": {"hand": (-0.02, 0.62, 0.22), "blade": (-0.7, -0.5, -0.2), "turn": -0.5, "lean": 0.1},
-        "done": {"hand": (0.3, 1.0, 0.15), "blade": (0.66, 0.7, 0.05), "turn": 0.4, "lean": -0.08},
-    },
-    "brtl": {
-        "wound": {"hand": (0.3, 0.6, 0.06), "blade": (0.55, -0.75, -0.2), "turn": 0.5, "lean": 0.1},
-        "done": {"hand": (-0.06, 1.0, 0.2), "blade": (-0.62, 0.72, 0.1), "turn": -0.45, "lean": -0.08},
+    "bt": {
+        # Drawn down and back past the sword hip, the body dipped into it; it rises before the chest to end up high,
+        # the body straightening back.
+        "wound": {"hand": (0.26, 0.6, 0.04), "blade": (0.3, -0.92, -0.25), "turn": 0.3, "lean": 0.1},
+        "done": {"hand": (0.1, 1.04, 0.28), "blade": (0.04, 0.9, 0.42), "turn": -0.12, "lean": -0.12},
+        # As the overhead's, its heavy winds up with the body alone: a blade drawn further back would sink into it.
+        "heavyBackRad": 0.0,
+        # The guard's blade points nearly the other way: on the way down it swings out past the sword side.
+        "windupVia": (0.85, -0.35, 0.4),
     },
 }
 
@@ -121,8 +118,9 @@ def slash(way, attack):
     end_blade = unit(d["blade"])
     return [
         (p[0], GUARD),
-        (windup_mid, {"hand": lerp(GUARD["hand"], w["hand"], 0.88), "blade": lerp(unit(GUARD["blade"]), unit(w["blade"]),
-                                                                                  0.85), "body": coil(0.85 * T, 0.8 * L)}),
+        (windup_mid, {"hand": lerp(GUARD["hand"], w["hand"], 0.88),
+                      "blade": WAYS[way].get("windupVia") or lerp(unit(GUARD["blade"]), unit(w["blade"]), 0.85),
+                      "body": coil(0.85 * T, 0.8 * L)}),
         (p[1], {"hand": w["hand"], "blade": w["blade"], "body": coil(T, L)}),
         (drive_mid, {"hand": (*at(WAYS[way].get("driveAlong", HAND_ALONG[1]))[:2], w["hand"][2] + 0.17),
                      "blade": lerp(turned(s, BLADE_RAD[0]), unit(w["blade"]), 0.35), "body": coil(0.38 * T, 0.2 * L)}),
@@ -137,19 +135,8 @@ def slash(way, attack):
 
 
 L = PHASES["light"]
-# The two the user played and kept, as they were authored by hand.
+# The one the user played and kept, as it was authored by hand.
 KEPT = {
-    # Forehand diagonal: top right to bottom left as the swinger sees it, the blade cocked up past the right shoulder.
-    "trbl": [
-        (L[0], GUARD),
-        (0.26, {"hand": (0.29, 1.0, 0.02), "blade": (0.55, 0.7, -0.3), "body": coil(0.55, -0.08)}),
-        (L[1], {"hand": (0.32, 1.04, -0.03), "blade": (0.58, 0.64, -0.4), "body": coil(0.65, -0.1)}),
-        (0.58, {"hand": (0.27, 1.0, 0.14), "blade": (0.62, 0.74, 0.25), "body": coil(0.25, -0.02)}),
-        (L[2], {"hand": (0.14, 0.88, 0.3), "blade": (0.42, 0.42, 0.8), "body": coil(-0.1, 0.06, 0.06, 0.3)}),
-        (0.75, {"hand": (0.03, 0.77, 0.35), "blade": (-0.2, -0.2, 1.0), "body": coil(-0.35, 0.12, 0.04, 0.38)}),
-        (L[3], {"hand": (-0.06, 0.69, 0.32), "blade": (-0.72, -0.6, 0.38), "body": coil(-0.55, 0.16, 0.02, 0.42)}),
-        (L[4], {"hand": (-0.09, 0.67, 0.27), "blade": (-0.78, -0.6, 0.15), "body": coil(-0.6, 0.15, 0.02, 0.42)}),
-    ],
     # Forehand horizontal: right to left; cocked up past the right shoulder (a wrist can't lay it flat and back there),
     # it levels out on the way in.
     "rl": [
@@ -163,11 +150,7 @@ KEPT = {
         (L[4], {"hand": (-0.14, 0.8, 0.22), "blade": (-0.96, -0.06, 0.2), "body": coil(-0.68, 0.1, 0.02, 0.4)}),
     ],
 }
-# The kept two's ends, so their heavies are drawn from the same places.
-WAYS["trbl"] = {
-    "wound": {"hand": (0.32, 1.04, -0.03), "blade": (0.58, 0.64, -0.4), "turn": 0.65, "lean": -0.1},
-    "done": {"hand": (-0.09, 0.67, 0.27), "blade": (-0.78, -0.6, 0.15), "turn": -0.6, "lean": 0.15},
-}
+# The kept one's ends, so its heavy is drawn from the same places.
 WAYS["rl"] = {
     "wound": {"hand": (0.35, 0.95, 0.03), "blade": (0.78, 0.6, -0.1), "turn": 0.7, "lean": -0.08},
     "done": {"hand": (-0.14, 0.8, 0.22), "blade": (-0.96, -0.06, 0.2), "turn": -0.68, "lean": 0.1},

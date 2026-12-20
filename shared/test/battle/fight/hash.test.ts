@@ -84,7 +84,7 @@ describe("a fight's hash", () => {
         const p = f.world.require(f.players[0]!, Player);
         p.last = { ...p.last, block: !p.last.block };
       }],
-      ["a swing's way", (f) => { f.world.require(f.players[0]!, Wielder).swing = { ...SWING, way: "brtl" }; }],
+      ["a swing's way", (f) => { f.world.require(f.players[0]!, Wielder).swing = { ...SWING, way: "bt" }; }],
       ["the chain's last swing", (f) => { f.world.require(f.players[0]!, Wielder).chains.rightHand.combo = "lr"; }],
       ["the chain's momentum", (f) => { f.world.require(f.players[0]!, Wielder).chains.leftHand.momentum += 0.5; }],
       ["a hand's recovery", (f) => { f.world.require(f.players[0]!, Wielder).chains.leftHand.recoverSteps += 1; }],

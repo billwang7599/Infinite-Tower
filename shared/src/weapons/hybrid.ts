@@ -6,39 +6,28 @@ import {
   type Guard, type HitShape, type MeleeWeapon, type Weapon,
 } from "./weapons.js";
 
-// Named by their way across the screen as their swinger sees it ("tlbr": top left to bottom right), so a swing comes
-// from its first letters' side; facing each other, one fighter's left is the other's right (`mirrorWay`).
-export const SWING_DIRS = ["lr", "rl", "tb", "tlbr", "brtl", "trbl", "bltr"] as const;
+// Named by their way across the screen as their swinger sees it ("lr": left to right, "bt": bottom to top, a rising
+// cut), so a swing comes from its first letter's side; facing each other, one fighter's left is the other's right
+// (`mirrorWay`). Four ways and the stab: an overhead, a rising cut and the two across.
+export const SWING_DIRS = ["lr", "rl", "tb", "bt"] as const;
 export type SwingDir = (typeof SWING_DIRS)[number];
 export const WAYS = [...SWING_DIRS, "stab"] as const;
 export type Way = (typeof WAYS)[number];
 export const STRIKES = ["light", "heavy", "stab"] as const;
 export type Strike = (typeof STRIKES)[number];
 
-type SwingLine = "horizontal" | "vertical" | "falling" | "rising";
+type SwingLine = "horizontal" | "vertical";
 
-const LINE: Record<SwingDir, SwingLine> = {
-  lr: "horizontal", rl: "horizontal", tb: "vertical",
-  tlbr: "falling", brtl: "falling", trbl: "rising", bltr: "rising",
-};
-const REVERSE: Partial<Record<SwingDir, SwingDir>> = {
-  lr: "rl", rl: "lr", tlbr: "brtl", brtl: "tlbr", trbl: "bltr", bltr: "trbl",
-};
-const PERPENDICULAR: Record<SwingLine, SwingLine> = {
-  horizontal: "vertical", vertical: "horizontal", falling: "rising", rising: "falling",
-};
-const MIRROR: Record<Way, Way> = {
-  lr: "rl", rl: "lr", tb: "tb", tlbr: "trbl", trbl: "tlbr", brtl: "bltr", bltr: "brtl", stab: "stab",
-};
+const LINE: Record<SwingDir, SwingLine> = { lr: "horizontal", rl: "horizontal", tb: "vertical", bt: "vertical" };
+const REVERSE: Record<SwingDir, SwingDir> = { lr: "rl", rl: "lr", tb: "bt", bt: "tb" };
+const MIRROR: Record<Way, Way> = { lr: "rl", rl: "lr", tb: "tb", bt: "bt", stab: "stab" };
 
 export const isSwing = (way: Way): way is SwingDir => way !== "stab";
 export const strikeOf = (attack: AttackKind, way: Way | null): Strike => (way === "stab" ? "stab" : attack);
 export const mirrorWay = (way: Way): Way => MIRROR[way];
 
 export const SCREEN_DIR: Record<SwingDir, { x: number; y: number }> = {
-  lr: { x: 1, y: 0 }, rl: { x: -1, y: 0 }, tb: { x: 0, y: -1 },
-  tlbr: { x: Math.SQRT1_2, y: -Math.SQRT1_2 }, brtl: { x: -Math.SQRT1_2, y: Math.SQRT1_2 },
-  trbl: { x: -Math.SQRT1_2, y: -Math.SQRT1_2 }, bltr: { x: Math.SQRT1_2, y: Math.SQRT1_2 },
+  lr: { x: 1, y: 0 }, rl: { x: -1, y: 0 }, tb: { x: 0, y: -1 }, bt: { x: 0, y: 1 },
 };
 
 export type ChainKind = "opening" | "reverse" | "perpendicular" | "other";
@@ -46,7 +35,7 @@ export type ChainKind = "opening" | "reverse" | "perpendicular" | "other";
 export function chainKind(last: Way | null, next: SwingDir): ChainKind {
   if (last === null || !isSwing(last)) return "opening";
   if (REVERSE[last] === next) return "reverse";
-  return PERPENDICULAR[LINE[last]] === LINE[next] ? "perpendicular" : "other";
+  return LINE[last] !== LINE[next] ? "perpendicular" : "other";
 }
 
 export const CHAIN = {
@@ -128,9 +117,7 @@ export const parryRecoilTime = (baseTime: number, weightRatio: number): number =
 export const lastFeintStep = (liveAt: number): number => liveAt - toSteps(HYBRID.feint.cutoffTime) - 1;
 
 const REACH_FACTOR = { swing: 1.15, stab: 1.75 } as const;
-const ARC_DEG: Record<SwingLine | "stab", number> = {
-  horizontal: 160, falling: 110, rising: 110, vertical: 60, stab: 16,
-};
+const ARC_DEG: Record<SwingLine | "stab", number> = { horizontal: 160, vertical: 60, stab: 16 };
 
 export function wayShape(way: Way, armReachM: number, weapon: Pick<Weapon, "length">): HitShape {
   const swing = isSwing(way), arcDeg = ARC_DEG[swing ? LINE[way] : "stab"];

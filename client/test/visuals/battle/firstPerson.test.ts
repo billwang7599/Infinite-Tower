@@ -89,7 +89,7 @@ describe("first person: your arms and what they hold always in view", () => {
   test("swinging, the sword hand stays in view and in reach and the blade on screen, either hand", () => {
     for (const side of [1, -1] as const) {
       for (const attack of ["light", "heavy"] as const) {
-        for (const way of ["lr", "rl", "tb", "tlbr", "trbl", "bltr", "brtl", "stab"] as const) {
+        for (const way of ["lr", "rl", "tb", "bt", "stab"] as const) {
           for (const swing of swingSteps(attack, way)) {
             const what = `${side} ${attack} ${way} step ${swing.step}`, { hand, holding } = swungInView(swing, 1, side);
             const blade = Vector3.Up().applyRotationQuaternion(holding);
@@ -319,7 +319,7 @@ describe("first person: a sword swing", () => {
     return frames;
   }
 
-  const SLASHES = ["lr", "rl", "tlbr", "trbl", "bltr", "brtl"] as const;
+  const SLASHES = ["lr", "rl", "bt"] as const;
 
   test("a slash sweeps the blade across the screen, from the side it starts on to the other (code motion)",
     () => inCodeMotion(() => {
@@ -372,7 +372,7 @@ describe("first person: a sword swing", () => {
   test("frame to frame nothing jumps: into a swing, through it, out of a feint and back to the guard", () => {
     const runs = [["light", "lr", Infinity], ["heavy", "tb", Infinity], ["light", "stab", Infinity],
       ["heavy", "rl", Infinity], ["light", "rl", swingAt("light", "rl", 0).liveAt - 4],
-      ...(["tb", "bltr", "lr"] as const).map((way) => ["heavy", way, swingAt("heavy", way, 0).liveAt - 4] as const)] as const;
+      ...(["tb", "bt", "lr"] as const).map((way) => ["heavy", way, swingAt("heavy", way, 0).liveAt - 4] as const)] as const;
     for (const [attack, way, cutAt] of runs) {
       const most = (perSec: number) => {
         const frames = swingRun(attack, way, perSec, cutAt);
@@ -493,7 +493,7 @@ describe("first person: the guard", () => {
     };
     for (const side of [1, -1] as const) {
       const spots = SWING_DIRS.map((way) => onScreen(guardInView(way, side).hand));
-      const mean = { x: spots.reduce((s, p) => s + p.x, 0) / 7, y: spots.reduce((s, p) => s + p.y, 0) / 7 };
+      const mean = { x: spots.reduce((s, p) => s + p.x, 0) / spots.length, y: spots.reduce((s, p) => s + p.y, 0) / spots.length };
       SWING_DIRS.forEach((way, i) => {
         const g = guardInView(way, side), s = spots[i]!, what = `${side} ${way}`, { x, y } = SCREEN_DIR[way];
         assert.ok(-(s.x - mean.x) * x - (s.y - mean.y) * y > 0.12, `${what}: the hand at ${s.x}, ${s.y}`);

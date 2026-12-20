@@ -13,15 +13,15 @@ const MELEE: readonly MeleeWeapon[] = [
 const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} vs ${b}`);
 
 describe("the sword's ways", () => {
-  test("no straight upward swing: rising cuts are only the diagonals", () => {
-    assert.ok(!(SWING_DIRS as readonly string[]).includes("bt"));
-    assert.ok(SWING_DIRS.includes("bltr") && SWING_DIRS.includes("trbl"));
+  test("four ways: overhead, rising, left to right and right to left; no diagonals", () => {
+    assert.deepEqual([...SWING_DIRS].sort(), ["bt", "lr", "rl", "tb"]);
+    assert.deepEqual(WAYS, [...SWING_DIRS, "stab"]);
   });
 
-  test("seen from in front, left and right swap; the top and the stab don't", () => {
+  test("seen from in front, left and right swap; the overhead, the rising cut and the stab don't", () => {
     assert.equal(mirrorWay("lr"), "rl");
-    assert.equal(mirrorWay("tlbr"), "trbl");
     assert.equal(mirrorWay("tb"), "tb");
+    assert.equal(mirrorWay("bt"), "bt");
     assert.equal(mirrorWay("stab"), "stab");
     for (const way of WAYS) assert.equal(mirrorWay(mirrorWay(way)), way);
   });
@@ -30,11 +30,13 @@ describe("the sword's ways", () => {
     assert.equal(chainKind(null, "lr"), "opening");
     assert.equal(chainKind("stab", "lr"), "opening");
     assert.equal(chainKind("lr", "rl"), "reverse");
-    assert.equal(chainKind("tlbr", "brtl"), "reverse");
-    assert.equal(chainKind("lr", "tb"), "perpendicular");
-    assert.equal(chainKind("tlbr", "bltr"), "perpendicular");
-    assert.equal(chainKind("lr", "tlbr"), "other");
+    assert.equal(chainKind("tb", "bt"), "reverse");
+    assert.equal(chainKind("bt", "tb"), "reverse");
+    for (const [a, b] of [["lr", "tb"], ["lr", "bt"], ["rl", "tb"], ["bt", "rl"], ["tb", "lr"]] as const) {
+      assert.equal(chainKind(a, b), "perpendicular", `${a} ${b}`);
+    }
     assert.equal(chainKind("tb", "tb"), "other");
+    assert.equal(chainKind("lr", "lr"), "other");
   });
 
   test("the reverse starts quickest and perpendicular slowest; momentum adds damage, capped", () => {
@@ -159,7 +161,9 @@ describe("the sword's ways", () => {
   test("every swing reaches as far, verticals narrowest and horizontals widest; the stab further", () => {
     const reach = (way: (typeof WAYS)[number]) => wayShape(way, 0.8, WEAPONS.sword);
     for (const way of SWING_DIRS) assert.equal(reach(way).range, reach("lr").range, way);
-    assert.ok(reach("tb").minDot > reach("tlbr").minDot && reach("tlbr").minDot > reach("lr").minDot);
+    assert.deepEqual(reach("bt"), reach("tb"), "the rising cut is shaped as the overhead");
+    assert.deepEqual(reach("rl"), reach("lr"));
+    assert.ok(reach("tb").minDot > reach("lr").minDot);
     assert.ok(reach("stab").range > reach("tb").range);
   });
 });

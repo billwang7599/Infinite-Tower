@@ -13,7 +13,7 @@ before(() => initPhysics());
 
 const LIGHT = strikeDamage(WEAPONS.sword, "light", 1, STATS);
 const DAMAGE = damageTotal(LIGHT);
-const WAYS: readonly SwingDir[] = ["lr", "tb", "tlbr"];
+const WAYS: readonly SwingDir[] = ["lr", "tb", "bt"];
 const shape = (way: SwingDir) => wayShape(way, PLAYER.armReachM, WEAPONS.sword);
 /** Half an attack's arc, either side of the aim. */
 const halfArcRad = (way: SwingDir) => Math.acos(shape(way).minDot);

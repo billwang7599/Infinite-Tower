@@ -43,18 +43,19 @@ describe("the player's sprite", () => {
     assert.deepEqual(spritePose(ATTACKING, holding(swingAt("light", "lr", 3)), false, 1).pose, "down");
   });
 
-  test("swings take the drawn swing nearest their way; a stab the overhead one", () => {
+  test("each swing takes its own drawn swing; a stab the overhead one", () => {
     const pose = (way: (typeof WAYS)[number]) => spritePose(ATTACKING, holding(waySwingAt(way, 2)), true, 1).pose;
     assert.equal(pose("lr"), "swing-lr");
-    assert.equal(pose("trbl"), "swing-trbl");
-    assert.equal(pose("brtl"), "swing-rl");
+    assert.equal(pose("rl"), "swing-rl");
+    assert.equal(pose("tb"), "swing-tb");
+    assert.equal(pose("bt"), "swing-bt");
     assert.equal(pose("stab"), "swing-tb");
   });
 
   test("aimed, held on the side the swing will come from; blocking, up top; unaimed, at rest", () => {
     assert.equal(spritePose(playerDoing("none", 1, "lr"), holding(null), true, 1).pose, "guard-left");
-    assert.equal(spritePose(playerDoing("none", 1, "bltr"), holding(null), true, 1).pose, "guard-left");
-    assert.equal(spritePose(playerDoing("none", 1, "brtl"), holding(null), true, 1).pose, "guard-right");
+    assert.equal(spritePose(playerDoing("none", 1, "rl"), holding(null), true, 1).pose, "guard-right");
+    assert.equal(spritePose(playerDoing("none", 1, "bt"), holding(null), true, 1).pose, "guard-right", "low, sword side");
     assert.equal(spritePose(playerDoing("none", 1, "tb"), holding(null), true, 1).pose, "guard-top");
     assert.equal(spritePose(playerDoing("block", 1, "lr"), holding(null), true, 1).pose, "guard-top");
     assert.equal(spritePose(playerDoing("none", 1), holding(null), true, 1).pose, "stand");
@@ -125,8 +126,8 @@ describe("the player's blade", () => {
   });
 
   test("a swing's blade sweeps its way; a stab points straight ahead", () => {
-    const { liveAt, liveUntil, endAt } = waySwingAt("bltr", 0);
-    const rising = blade(playerDoing("attack", 0.1), waySwingAt("bltr", endAt - 1)).blade;
+    const { liveAt, liveUntil, endAt } = waySwingAt("bt", 0);
+    const rising = blade(playerDoing("attack", 0.1), waySwingAt("bt", endAt - 1)).blade;
     assert.ok(rising.y > 0.5, "a rising cut ends up high");
     const stab = blade(playerDoing("attack", 0.1), waySwingAt("stab", (liveAt + liveUntil) >> 1)).blade;
     assert.ok(stab.z > 0.95, "ahead");

@@ -13,16 +13,13 @@ import { swingAt, waySwingAt } from "../../fixtures/swings.js";
 describe("your own aim ring", () => {
   test("lights the wedge on the side the aimed swing comes from", () => {
     assert.equal(wedgeOf("rl"), 0);
-    assert.equal(wedgeOf("trbl"), 1);
-    assert.equal(wedgeOf("tb"), 2);
-    assert.equal(wedgeOf("tlbr"), 3);
-    assert.equal(wedgeOf("lr"), 4);
-    assert.equal(wedgeOf("bltr"), 5);
-    assert.equal(wedgeOf("brtl"), 7);
+    assert.equal(wedgeOf("tb"), 1);
+    assert.equal(wedgeOf("lr"), 2);
+    assert.equal(wedgeOf("bt"), 3);
   });
 
   test("shows the aim with no swing going, not only on attack", () => {
-    assert.deepEqual(ringLights("lr", null), { lit: 4, stab: false });
+    assert.deepEqual(ringLights("lr", null), { lit: 2, stab: false });
   });
 
   test("a stab shows the centre mark only while it winds up", () => {
@@ -38,7 +35,7 @@ describe("the aim HUD: the ring at the bottom centre, the crosshair at the centr
   const NOT_AIMING: PlayerAction[] = ["none", "attack", "block", "dodge", "stagger", "bag", "use", "write"];
 
   test("the ring shows the aim with a sword out, standing, while the fight goes on", () => {
-    assert.deepEqual(aimHud(playerDoing("none", 0, "tb"), 10, null, "lr", true).ring, { lit: 4, stab: false });
+    assert.deepEqual(aimHud(playerDoing("none", 0, "tb"), 10, null, "lr", true).ring, { lit: 2, stab: false });
   });
 
   test("with a blade in each hand it shows which one swings; otherwise no hand", () => {

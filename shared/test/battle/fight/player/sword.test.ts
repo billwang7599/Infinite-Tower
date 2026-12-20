@@ -68,9 +68,9 @@ const steps = (kind: ChainKind, weapon: MeleeWeapon = SWORD) =>
 
 describe("the sword's attacks", () => {
   test("go the aimed way, a stab straight ahead", () => {
-    const p = chain(newFight(), [["light", "trbl"]], 3);
-    assert.equal(p.fight.world.require(p.fight.players[0]!, Wielder).swing?.way, "trbl");
-    const s = chain(newFight(), [["stab", "trbl"]], 3);
+    const p = chain(newFight(), [["light", "bt"]], 3);
+    assert.equal(p.fight.world.require(p.fight.players[0]!, Wielder).swing?.way, "bt");
+    const s = chain(newFight(), [["stab", "bt"]], 3);
     assert.equal(s.fight.world.require(s.fight.players[0]!, Wielder).swing?.way, "stab");
   });
 
@@ -96,7 +96,7 @@ describe("the sword's attacks", () => {
   });
 
   test("momentum adds damage, never speed: every chained swing of a kind winds up the same", () => {
-    const p = chain(newFight(), [["light", "lr"], ["light", "tlbr"], ["light", "lr"], ["light", "tlbr"]], 250);
+    const p = chain(newFight(), [["light", "lr"], ["light", "lr"], ["light", "lr"], ["light", "lr"]], 250);
     assert.equal(p.damage.length, 4);
     assert.ok(p.damage[3]! > p.damage[1]!);
     assert.deepEqual(p.lives.slice(1), [1, 2, 3].map(() => steps("other").liveAt));

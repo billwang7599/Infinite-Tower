@@ -125,7 +125,7 @@ function cases(swingEvery: number): Case[] {
   }
   for (const guard of ["one", "dual", "shield"] as const) {
     const offWeapon = guard === "dual" ? "kobold-blade" as const : undefined;
-    for (const way of ["rl", "lr", "tb", "brtl"] as const) {
+    for (const way of ["rl", "lr", "tb", "bt"] as const) {
       for (const action of ["none", "block"] as const) {
         all.push({ what: `${guard} ${action} ${way}`, player: playerDoing(action, 1, way), extra: { guard }, weapon: "sword",
           offWeapon });

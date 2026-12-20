@@ -31,14 +31,14 @@ export const FP_ARMS = {
 export const FP_GUARD = {
   depthM: 0.6,
   hand: {
-    tb: { x: 0.26, y: -0.2 }, trbl: { x: 0.52, y: -0.3 }, rl: { x: 0.6, y: -0.5 }, brtl: { x: 0.6, y: -0.32 },
-    bltr: { x: -0.15, y: -0.5 }, lr: { x: -0.12, y: -0.46 }, tlbr: { x: -0.06, y: -0.3 },
+    tb: { x: 0.26, y: -0.2 }, rl: { x: 0.6, y: -0.5 }, lr: { x: -0.12, y: -0.46 }, bt: { x: 0.3, y: -0.62 },
   } satisfies Record<SwingDir, { x: number; y: number }>,
 } as const;
 
 export const FP_SWING = {
   hand: { x: 0.08, y: -0.4, depthM: 0.62 }, sweepM: 0.08, pushM: 0.08, stabPushM: 0.12, aimDepthM: 1.6,
-  backRad: 0.6, heavyBackRad: 0.9, overRad: 0.7, outShare: 0.35, sideRad: 0.3,
+  backRad: 0.6, heavyBackRad: 0.9, risingBackRad: 0.3, risingHeavyBackRad: 0.45, overRad: 0.7, outShare: 0.35,
+  sideRad: 0.3,
   returnTime: 0.2,
 } as const;
 
@@ -113,7 +113,11 @@ export function swungInView(
   swing: SwingData, alpha: number, side: 1 | -1,
 ): { hand: Vec3; holding: Quaternion; set: number } {
   const stab = swing.way === "stab", cut = wayCut(swing.way), { hand: at, sweepM, aimDepthM } = FP_SWING;
-  const backRad = stab ? Math.PI / 2 : swing.attack === "heavy" ? FP_SWING.heavyBackRad : FP_SWING.backRad;
+  // A rising cut starts low, so it draws back less: the low blade, drawn on, would bend the wrist past a real one's.
+  const heavy = swing.attack === "heavy", rising = cut.y > 0;
+  const backRad = stab ? Math.PI / 2
+    : rising ? (heavy ? FP_SWING.risingHeavyBackRad : FP_SWING.risingBackRad)
+    : heavy ? FP_SWING.heavyBackRad : FP_SWING.backRad;
   const { set, arcRad } = swingArc(swing, alpha, backRad, stab ? Math.PI / 2 : FP_SWING.overRad);
   const turnRad = turnInView(arcRad), c = Math.cos(turnRad), s = Math.sin(turnRad);
   const pushM = stab ? FP_SWING.stabPushM : FP_SWING.pushM;
