@@ -68,6 +68,8 @@
 
 @layer base {
   html, body { @apply m-0 h-full overflow-hidden bg-stone; }
+  /* Gill Sans on macOS kerns ". " to nothing ("bag.Weighs"); the game reads better unkerned. */
+  html { font-kerning: none; }
   * { cursor: url("./cursor.svg") 2 2, auto !important; }
   :is(input:not([type]), input[type="text"], input[type="password"], textarea) { cursor: text !important; }
 

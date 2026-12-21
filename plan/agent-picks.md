@@ -279,6 +279,8 @@ Decided by the user since (the agent's picks within them):
   (`client/src/gfx/look/worn/`). The server sends it with a player and again when it changes.
 - Players on one spot (waking on a pad) are drawn a little apart in a row across the screen, the drawing only; you
   stay put and the others step aside (`client/src/visuals/overworld/spread.ts`).
+- Text is drawn unkerned (`font-kerning: none`): Gill Sans on macOS kerns the space after a full stop to almost
+  nothing.
 
 ## World and people
 
