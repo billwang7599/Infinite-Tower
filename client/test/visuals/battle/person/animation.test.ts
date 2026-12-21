@@ -6,6 +6,7 @@ import {
   SWING_DIRS, WAYS, Wielder, World, type Entity, type Look, type PlayerData, type SwingData,
   type SwingDir, type WeaponId, type WielderData,
 } from "@infinite-tower/shared";
+import { HIT_FLASH_TIME } from "@infinite-tower/shared/fight";
 import { CAMERA_VIEWS } from "../../../../src/modes/battle/camera.js";
 import { orbitBack } from "../../../../src/modes/orbit.js";
 import { BATTLE_BUILDS } from "../../../../src/gfx/look/body.js";
@@ -491,5 +492,44 @@ describe("a lone blade is held in both hands", () => {
         }
       }
     }
+  });
+});
+
+describe("a 3D person's hit flash", () => {
+  function framed(flash: number) {
+    const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
+    world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
+    world.add(e, Health, { hp: 80, max: 100, invuln: 0.3, hitstun: 0, flash, regenDelay: 0, floor: 0 });
+    world.add(e, FighterStats, BASE_STATS);
+    world.add(e, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
+    world.add(e, Player, playerDoing("none", 0, "lr"));
+    const ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: DEFAULT_LOOK }]]),
+      pixel: { steps: null }, battle: { blend: { alpha: 1 } }, hitStops: new Map() } as unknown as ArenaScene;
+    const p = newPerson();
+    framePerson(p, ctx, new TransformNode("player", scene), world, e, 1 / 60, { ...playerDoing("none", 0, "lr"),
+      aim: { x: 0, z: 1 } }, { left: 0, of: 0 });
+    const meshes = p.model!.meshes, enabled = p.model!.holder.isEnabled();
+    const fills = p.model!.materials.map((m) => m.emissiveColor.clone());
+    scene.dispose();
+    return { meshes, enabled, fills };
+  }
+
+  test("just hit, every part is washed near white, over its colour and lighting, which stay as they were", () => {
+    const hit = framed(HIT_FLASH_TIME), calm = framed(0);
+    assert.ok(hit.enabled, "the body stays shown");
+    assert.ok(hit.meshes.length > 10);
+    for (const m of hit.meshes) {
+      assert.ok(m.renderOverlay, m.name);
+      assert.ok(m.overlayColor.r > 0.95 && m.overlayColor.g > 0.95 && m.overlayColor.b > 0.95, m.name);
+      assert.ok(m.overlayAlpha >= 0.7, `${m.name} ${m.overlayAlpha}`);
+    }
+    for (const m of calm.meshes) assert.equal(m.renderOverlay, false, m.name);
+    assert.deepEqual(hit.fills.map((c) => c.asArray()), calm.fills.map((c) => c.asArray()));
+  });
+
+  test("it fades with the flash", () => {
+    const half = framed(HIT_FLASH_TIME / 2), full = framed(HIT_FLASH_TIME);
+    const alpha = half.meshes[0]!.overlayAlpha;
+    assert.ok(alpha > 0.1 && alpha < full.meshes[0]!.overlayAlpha, `${alpha}`);
   });
 });

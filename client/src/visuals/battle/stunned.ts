@@ -1,4 +1,5 @@
-import { Body, type World } from "@infinite-tower/shared";
+import type { TransformNode } from "@babylonjs/core";
+import { Body, type Vec3, type World } from "@infinite-tower/shared";
 import { insideSelf } from "../../modes/battle/camera.js";
 import { STUN_CUE, type Stun } from "../../modes/battle/stun.js";
 import { LocalPlayer } from "../../modes/components.js";
@@ -9,7 +10,7 @@ import type { ArenaScene } from "./scene.js";
 export const STUN_HUD = {
   orbitDownShare: 0.19, orbitXPx: 150, orbitYPx: 30, starPx: 20, farScale: 0.55, innerShare: 0.45, fewestStars: 3,
   mostStars: 5, orbitRadPerSec: 3.2, spinRadPerSec: 2.5, popTime: 0.12, vignetteAlpha: 0.5, vignetteInnerShare: 0.45,
-  headOrbitXM: 0.28, headOrbitYM: 0.07, headStarM: 0.06, aboveHeadM: 0.2,
+  headOrbitXM: 0.18, headOrbitYM: 0.05, headStarM: 0.06, aboveHeadM: 0.2, overCrownM: 0.08,
 };
 const NEAR_RGB = [255, 216, 74] as const;
 const FAR_RGB = [196, 150, 52] as const;
@@ -48,6 +49,20 @@ export function stunStars(
   return stars.sort((s1, s2) => s1.y - s2.y);
 }
 
+/** The 3D person's crown joint (the top of the hair), in the world; null for a sprite. */
+export function crownOf(node: TransformNode | undefined): Vec3 | null {
+  const crown = node?.getChildTransformNodes(false, (n) => n.name === "person-crown")[0];
+  if (!crown) return null;
+  const at = crown.computeWorldMatrix(true).getTranslation();
+  return { x: at.x, y: at.y, z: at.z };
+}
+
+/** Where the stars circle: just over the head as drawn, or, with no 3D person, over where the body's top would be. */
+export function starsOver(crown: Vec3 | null, body: Vec3, centerHeight: number): Vec3 {
+  return crown ? { ...crown, y: crown.y + STUN_HUD.overCrownM }
+    : { ...body, y: body.y + centerHeight + STUN_HUD.aboveHeadM };
+}
+
 export const vignetteAlpha = (stun: Stun): number => STUN_HUD.vignetteAlpha * stun.strength * stun.shown;
 
 export function drawStun(
@@ -65,7 +80,7 @@ export function drawStun(
   g.fillRect(0, 0, widthPx, heightPx);
   const s = devicePixelRatio, at = ctx.battle.blend.pos(world, me[0]);
   const over = insideSelf(ctx.battle.view.eye, me[2].pos) ? "firstPerson"
-    : onScreen({ ...at, y: at.y + me[2].centerHeight + STUN_HUD.aboveHeadM }, ctx.camera, widthPx, heightPx);
+    : onScreen(starsOver(crownOf(ctx.nodes.get(me[0])), at, me[2].centerHeight), ctx.camera, widthPx, heightPx);
   g.save();
   g.strokeStyle = STAR_EDGE;
   g.lineWidth = 1.5 * s;

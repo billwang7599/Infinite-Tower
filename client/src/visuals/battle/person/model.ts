@@ -71,6 +71,8 @@ export interface PersonModel {
   holder: TransformNode;
   joints: Joints;
   materials: StandardMaterial[];
+  /** Every part, for what's drawn over them all (the hit flash). */
+  meshes: Mesh[];
 }
 
 export function disposePerson(m: PersonModel): void {
@@ -152,5 +154,5 @@ export function buildPerson(
   buildHead({ scene, part, mat }, joints.head, joints.hair, look);
 
   for (const m of meshes) sky.castShadows(m);
-  return { holder, joints, materials: [...materials.values()] };
+  return { holder, joints, materials: [...materials.values()], meshes };
 }

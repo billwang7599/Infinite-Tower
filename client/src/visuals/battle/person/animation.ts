@@ -18,10 +18,8 @@ import type { ArenaScene } from "../scene.js";
 import { motionOf, WEAPON_LOOKS, type WeaponLook } from "../weapons.js";
 import { SHAPES, shownGear, wearOf, type ShownGear } from "./body.js";
 import { ROUNDNESS, type Section } from "./loft.js";
-import {
-  buildPerson, disposePerson, FILL_EMISSIVE, personBuild, toMetres, type PersonBuild, type PersonModel,
-} from "./model.js";
-import { flashOver } from "../../enemies/shape.js";
+import { buildPerson, disposePerson, personBuild, toMetres, type PersonBuild, type PersonModel } from "./model.js";
+import { flashPerson } from "./flash.js";
 import { reactionAt } from "../clips/reactions.js";
 import { STILL_HAIR, strideOf, swayHair, type Sway } from "./motion.js";
 import { drawnStep, easeGrip, LANDING, OFF_GRIP_M, personPose, POSED_JOINTS, type PersonPose } from "./pose.js";
@@ -281,7 +279,7 @@ export function framePerson(
   p.deadTime = alive ? 0 : p.deadTime + dt;
 
   model.holder.setEnabled(!blinkedOut(alive, health.invuln, world.has(e, LocalPlayer)));
-  for (const m of model.materials) flashOver(m.emissiveColor.copyFrom(FILL_EMISSIVE), health.flash);
+  flashPerson(model, health.flash);
   if (p.blade) showCue(p.blade.cue, alive ? wielder.swing : null);
 
   const steps = ctx.pixel.steps;
