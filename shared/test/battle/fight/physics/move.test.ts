@@ -128,13 +128,26 @@ describe("bumping into enemies", () => {
     assert.equal(room(), Infinity, "dodging: nothing to stop at");
   });
 
-  test("dodging, the player passes through the boar", () => {
-    const fight = duel(STATUE, { x: 0, y: 0.05, z: 0 }, { x: 0, y: 0.05, z: 1.4 });
-    const me = fight.players[0]!;
+  test("dodging into the boar stops at its body (agents' pick): no passing through it", () => {
+    const fight = duel(STATUE, { x: 0, y: 0.05, z: 0 }, { x: 0, y: 0.05, z: 1.4 + TOUCH_DIST });
+    const [me, statue] = [fight.players[0]!, fight.enemies[0]!];
     run(fight, 0.2);
-    run(fight, 0.6, (step) => input({ moveZ: 1, dodge: step === 0 }));
-    const z = bodyOf(fight, me).pos.z;
-    assert.ok(z > 1.4 + TOUCH_DIST - SKIN, `came out the other side (z ${z})`);
+    let closest = Infinity;
+    run(fight, 0.6, (step) => {
+      closest = Math.min(closest, flatDist(bodyOf(fight, me).pos, bodyOf(fight, statue).pos));
+      return input({ moveZ: 1, dodge: step === 0 });
+    });
+    assert.ok(closest > TOUCH_DIST - SKIN, `never inside it (closest ${closest})`);
+    assert.ok(bodyOf(fight, me).pos.z < bodyOf(fight, statue).pos.z, "stayed on its near side");
+  });
+
+  test("dodging, the player is still no body to a boar rushing them: it passes in, not shoving them", () => {
+    const fight = duel(RAM, { x: 0, y: 0.05, z: 0.5 }, { x: 0, y: 0.05, z: 3 });
+    const me = fight.players[0]!;
+    run(fight, 0.1);
+    const before = { ...bodyOf(fight, me).pos };
+    run(fight, 0.3, (step) => input({ moveX: 1, dodge: step === 0 }));
+    assert.ok(Math.abs(bodyOf(fight, me).pos.z - before.z) < 0.05, `not shoved along z (${bodyOf(fight, me).pos.z})`);
   });
 
   test("a dodge that ends inside the boar pops the player out beside it, without flinging them", () => {

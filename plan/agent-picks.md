@@ -134,6 +134,9 @@ Decided by the user since (the agent's picks within them):
   taken, and the beast recoils for the perfect block's recoil time even mid-charge or mid-leap, losing stamina only if
   it has any (the boar and wolf don't). A staggered or stunned enemy's skid stops at a foe's body, like a rush's, so a
   perfect-blocked charge stops where it met you instead of skidding you back.
+- A dodge stops at an enemy's body, sliding round its side as walking does (an audit saw a forward dodge carry the
+  player through the locked Kobold and the camera spin 180°); dodging, you still pass through allies and anything
+  coming at you (`physics/move.ts`).
 - The camera's numbers, turn rates, the dodge's shoulder view, the stun cue's look (`CAMERA_VIEWS`, `TURN`, `STUN_CUE`).
 - The battle view's framing (`CAMERA_VIEWS.close`), For Honor's feel (the user asked for it; you "should still be
   kinda centered", then "even closer"): 2.1 m behind, hugging the shoulder, at head height, tilted 10° down, the eye

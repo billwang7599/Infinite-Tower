@@ -3,8 +3,9 @@
  * the fight's rule rather than masses: an enemy shoves a player along (a rush told to stop short of them doesn't, even
  * of a reeling one), a player never pushes an enemy (though one pinned against the wall holds it back). Allies (enemy
  * and enemy, player and player) shove each other apart evenly.
- * Dodging, knocked back or dead, a player passes through everyone, and anyone through a dead enemy; one left inside
- * an enemy when that ends is eased out at a capped speed rather than popped out in one step.
+ * Knocked back or dead, a player passes through everyone, and anyone through a dead enemy; dodging, they pass through
+ * allies and anything coming at them, but their own dodge stops at an enemy's body. One left inside an enemy when that
+ * ends is eased out at a capped speed rather than popped out in one step.
  */
 import type { System } from "../../../core/ecs.js";
 import type { Vec3 } from "../../../core/math.js";
@@ -73,6 +74,27 @@ function bodyMover(physics: ArenaPhysics) {
   const pushOut = (body: BodyData, touch: Contact, most = Infinity) =>
     moveBody(body, scaled(touch, -Math.max(touch.distance, -most)));
 
+  /**
+   * A dodging player's own step stops at an enemy's body, sliding round its side as walking does (an agents' pick: no
+   * dodging through a foe). They're still no body to anyone else: an enemy coming at them passes in, and isn't
+   * shoved back out until the dodge ends.
+   */
+  const dodge = (body: BodyData, enemies: BodyData[], dt: number) => {
+    const inside = new Map<BodyData, number>();
+    for (const enemy of enemies) {
+      const touch = physics.contact(body.collider, body.pos, enemy.collider, TOUCH_MARGIN);
+      if (!touch) continue;
+      noFasterInto(body.vel, enemy.vel, touch);
+      if (touch.distance < 0) inside.set(enemy, -touch.distance);
+    }
+    travel(body, dt);
+    for (const enemy of enemies) {
+      const touch = physics.contact(body.collider, body.pos, enemy.collider);
+      const ownStep = touch ? -touch.distance - (inside.get(enemy) ?? 0) : 0;
+      if (touch && ownStep > 0) pushOut(body, touch, ownStep);
+    }
+  };
+
   return {
     travel,
     /**
@@ -85,6 +107,10 @@ function bodyMover(physics: ArenaPhysics) {
       player: PlayerData, body: BodyData, health: HealthData, enemies: BodyData[], dt: number,
       leftInside: Map<BodyData, number>,
     ): boolean {
+      if (player.action === "dodge" && health.hp > 0 && health.hitstun <= 0) {
+        dodge(body, enemies, dt);
+        return false;
+      }
       if (!solid(player, health)) {
         travel(body, dt);
         return false;
