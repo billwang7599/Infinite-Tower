@@ -131,6 +131,26 @@ describe("drawing a bow", () => {
     assert.equal(a.arrowsLeft(), 5);
   });
 
+  // As a buffered attack does: the draw button held through a dodge starts a fresh draw as the dodge ends.
+  test("held through the dodge, it starts drawing again as the dodge ends; let go during it, it doesn't", () => {
+    for (const held of [true, false]) {
+      const a = archer(5);
+      play(a.fight, 20, drawn(40));
+      play(a.fight, 1, () => ({ attackHeld: true, dodge: true }));
+      let drewAt: number | null = null, dodgeEnded: number | null = null;
+      for (let i = 0; i < 60; i++) {
+        play(a.fight, 1, () => ({ attackHeld: held }));
+        if (dodgeEnded === null && a.player.action !== "dodge") dodgeEnded = i;
+        if (drewAt === null && a.player.action === "draw") drewAt = i;
+      }
+      if (held) {
+        assert.ok(drewAt !== null, "never drew again");
+        assert.ok(drewAt <= dodgeEnded! + 1, `drew at step ${drewAt}, the dodge ended at ${dodgeEnded}`);
+      } else assert.equal(drewAt, null, "drew with the button let go");
+      assert.equal(a.flying().length, 0);
+    }
+  });
+
   test("a heavy or a stab does nothing with a bow", () => {
     const a = archer(5);
     play(a.fight, 20, (s) => ({ attack: s % 4 === 1 ? "heavy" : s % 4 === 3 ? "stab" : null }));

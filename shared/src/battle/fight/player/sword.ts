@@ -45,6 +45,10 @@ export function readSword(t: SwordTurn): void {
     player.queued = input.attack;
     player.attackBuffer = PLAYER.inputBuffer;
   } else if (!locked && canSwing(wielder)) player.attackBuffer = Math.max(0, player.attackBuffer - dt);
+  // A bow's draw held through a dodge stays buffered, so it draws again as the dodge ends, as a buffered attack does.
+  if (player.action === "dodge" && input.attackHeld && player.queued === "light" && t.weapon && !isMelee(t.weapon)) {
+    player.attackBuffer = PLAYER.inputBuffer;
+  }
   const blockPressed = input.block && !player.last.block;
   const feinted = blockPressed && !t.stunned && player.action === "attack" && swing?.attack === "heavy"
     && swing.step <= lastFeintStep(swing.liveAt) && t.stamina.value > 0;

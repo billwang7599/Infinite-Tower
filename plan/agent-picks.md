@@ -413,9 +413,18 @@ Decided by the user since (the agent's picks within them):
   view the angle cap binds; far views the eye's), with the look toward the target carried round with it
   (`CAMERA_SWING`): a dodge through the foe or the lock moving on after a kill eases round in about half a second
   instead of jumping 30° in a frame, while circling a foe a metre off at a full run (about 340°/s) still keeps up.
-- Near the arena wall the battle camera comes in at once (it never goes out among the stones) but goes back out at
-  most 4 m/s, eased (`CAMERA_SWING.wallLetOutMPerSec`), so strafing along the wall no longer pumps the eye between
-  your head and two metres back; the lift over your head follows the eased distance.
+- Near the arena wall the battle camera comes in quickly but over a few frames (eased, at most 15 m/s,
+  `CAMERA_SWING.wallPullIn*`), cutting into the wall's 0.4 m margin meanwhile but never within 0.15 m of the wall (the
+  stones stand past it), so a turn at the wall no longer snaps the eye in 1.4 m in a frame; it goes back out at most
+  4 m/s, eased (`CAMERA_SWING.wallLetOutMPerSec`), so strafing along the wall no longer pumps the eye between your
+  head and two metres back; the lift over your head follows the eased distance.
+- Circling the locked foe, the battle camera's turn leads by its damping's lag (from the smoothed rate the way to the
+  foe turns, at most 25°, dropping quickly on stopping, ignoring jumps such as a new lock), so circling right frames
+  the foe beyond your shoulder as circling left and standing do, instead of behind your head.
+- Aiming backed to the wall, the aim's turn onto the locked foe counts only the shoulder offset the wall leaves the
+  eye, so the crosshair stays on the foe (the lift's height is kept, as picked before).
+- A bow's draw button held through a dodge (which breaks the draw off) starts a fresh draw as the dodge ends, the way
+  a buffered attack does; let go during the dodge, it doesn't.
 - In first person a dodge zooms out to the shoulder view only where the wall leaves 2 m behind you; backed to the wall
   it stays first person (arms in view), instead of stopping halfway with neither your arms nor your body drawn.
 - A first person dodge zooms out to the close view's framing (not the old far shoulder view) and never lifts over your
