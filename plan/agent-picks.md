@@ -317,3 +317,5 @@ Decided by the user since (the agent's picks within them):
   up from the screen's foot (clear of the foe's bar and name), never above the lower third (so at most 21% tall,
   scrolling past that); 40 px word squares with the search and Release in the carousel's row, words in rows, reasons
   a word can't follow only on hover; the skillbook keeps the full-size builder.
+- The Wooden sword in fights: a muted wood brown `#4e4236` with a darker wooden guard `#3d3328`, both unlit by metal
+  glint (the old light tan blade and the steel swords' brass guard read neon yellow under the toon light).

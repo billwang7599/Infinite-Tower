@@ -168,6 +168,8 @@ export interface WeaponLook {
   art: Art | null;
   /** How its steel shines: worn (dull, broad) or clean (a brighter, tighter glint); none for wood. */
   metal?: Metal;
+  /** The guard's colour when it isn't the steel swords' brass (a wooden sword's is wood, never metal). */
+  guard?: string;
   gripM?: number;
   bow?: BowLook;
 }
@@ -177,7 +179,7 @@ export interface BowLook { braceM: number; drawM: number; string: string }
 const lengthOf = (id: WeaponId): number => WEAPONS[id].length / WEAPONS.sword.length;
 
 export const WEAPON_LOOKS: Record<WeaponId, WeaponLook> = {
-  "wooden-sword": { blade: { lengthM: 1, widthM: 0.1, color: "#9b7a52" }, art: null },
+  "wooden-sword": { blade: { lengthM: 1, widthM: 0.1, color: "#4e4236" }, guard: "#3d3328", art: null },
   sword: { blade: { lengthM: 1, widthM: 0.1, color: "#c9d1d8" }, art: SWORD, metal: "worn" },
   "kobold-blade": { blade: { lengthM: 1, widthM: 0.1, color: "#c9d1d8" }, art: SWORD, metal: "worn" },
   longsword: {

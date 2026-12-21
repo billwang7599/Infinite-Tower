@@ -123,7 +123,7 @@ export function buildBlade(scene: Scene, hand: TransformNode, look: WeaponLook, 
   blade.material = materials.steel;
   if (art) materials.steel.diffuseTexture = bladeTexture(scene, look, art);
   markToon(materials.steel, { base: Color3.FromHexString(look.blade.color), metal: look.metal ?? null });
-  markToon(materials.guard, { metal: "worn" });
+  markToon(materials.guard, { metal: look.guard ? null : "worn" });
   // Against the arena's dark floor its shaded side would vanish.
   materials.steel.emissiveColor = materials.steel.diffuseColor.scale(STEEL_GLOW);
   const meshes = [
@@ -262,7 +262,7 @@ export function holdBlade(ctx: ArenaScene, e: Entity, node: TransformNode, weapo
   const steel = Color3.FromHexString(look.blade.color);
   const materials = {
     grip: colorMaterial(scene, "blade-grip", Color3.FromHexString("#4a3424")),
-    guard: colorMaterial(scene, "blade-guard", Color3.FromHexString("#b8913a")),
+    guard: colorMaterial(scene, "blade-guard", Color3.FromHexString(look.guard ?? "#b8913a")),
     steel: colorMaterial(scene, "blade-steel", steel, new Color3(0.18, 0.18, 0.18)),
   };
   const bow = look.bow ? buildBow(scene, hand, { ...look, bow: look.bow }, materials.steel, materials.grip) : null;

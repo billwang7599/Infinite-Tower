@@ -189,3 +189,30 @@ describe("weapon looks", () => {
     }
   });
 });
+
+describe("the wooden sword's look", () => {
+  // Hue in degrees, saturation and lightness 0..1 (HSL).
+  const hsl = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    const h = d === 0 ? 0 : max === r ? 60 * (((g - b) / d) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    return { h, s, l };
+  };
+
+  test("is a muted mid-dark wood brown, not a light tan the toon light lifts to yellow", () => {
+    const { blade, metal } = WEAPON_LOOKS["wooden-sword"];
+    const { h, s, l } = hsl(blade.color);
+    assert.ok(h >= 20 && h <= 38, `hue ${h.toFixed(0)}° is a wood brown`);
+    assert.ok(s <= 0.25, `saturation ${s.toFixed(2)} stays muted`);
+    assert.ok(l <= 0.28, `lightness ${l.toFixed(2)} stays mid-dark`);
+    assert.equal(metal, undefined, "wood has no steel glint");
+  });
+
+  test("has a wooden guard of its own, not the steel swords' brass that the toon light lifts to neon yellow", () => {
+    const { guard } = WEAPON_LOOKS["wooden-sword"];
+    assert.ok(guard, "a guard colour of its own");
+    const { h, s, l } = hsl(guard);
+    assert.ok(h >= 20 && h <= 38 && s <= 0.25 && l <= 0.28, `guard ${guard} is a muted dark wood`);
+  });
+});
