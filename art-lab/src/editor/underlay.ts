@@ -1,4 +1,4 @@
-import { DEFAULT_LOOK, LOOK_OPTIONS, type Look } from "@infinite-tower/shared";
+import { PLAYER_LOOK, LOOK_OPTIONS, type Look } from "@infinite-tower/shared";
 import { render, VIEWS } from "@infinite-tower/client/src/gfx/look/art.js";
 import { STARTER_CLOTHES } from "@infinite-tower/client/src/gfx/look/outfit.js";
 import { checkbox, el, select } from "../dom.js";
@@ -32,7 +32,7 @@ export function underlayPicture(u: Underlay, page: number, width: number, height
   const shot = set.pages[Math.min(page, set.pages.length - 1)]!;
   const parts = ["base", ...(u.hair ? ["hair"] : []), ...(u.dressed ? [...Object.keys(STARTER_CLOTHES), "weapon"] : [])];
   const draw = (body: Look["body"]) => {
-    const sketch = shot.sketch({ ...DEFAULT_LOOK, body, face: u.face, skin: u.skin, hair: u.hair ?? DEFAULT_LOOK.hair },
+    const sketch = shot.sketch({ ...PLAYER_LOOK, body, face: u.face, skin: u.skin, hair: u.hair ?? PLAYER_LOOK.hair },
       STARTER_CLOTHES);
     return render(sketch, parts);
   };
@@ -66,7 +66,7 @@ export function underlayPanel(ed: Editor): HTMLElement {
     ed.changed();
   };
   const fits = SHOT_SETS.filter((s) => {
-    const { width, height } = VIEWS[s.pages[0]!.sketch(DEFAULT_LOOK, STARTER_CLOTHES).view];
+    const { width, height } = VIEWS[s.pages[0]!.sketch(PLAYER_LOOK, STARTER_CLOTHES).view];
     return width === ed.doc.width && height === ed.doc.height;
   });
   const pick = row();

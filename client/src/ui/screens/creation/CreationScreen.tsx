@@ -3,7 +3,7 @@
  * white clears onto it). The System greets them, then the panel; Yes sends it to the server, and once it's saved the
  * System says goodbye and the white clears off the world. Nothing is saved until Yes.
  */
-import { CHARACTER_NAME_RULES, DEFAULT_LOOK, type Character } from "@infinite-tower/shared";
+import { CHARACTER_NAME_RULES, PLAYER_LOOK, type Character } from "@infinite-tower/shared";
 import { useEffect, useReducer, useState } from "react";
 import type { MenuAction } from "../../../settings/bindings.js";
 import { LookPicture } from "../../components/LookPicture.js";
@@ -13,7 +13,7 @@ import { inWorld } from "../../state.js";
 import { useStore } from "../../useStore.js";
 import { useReducedMotion } from "../title/useSequence.js";
 import { CONFIRM, CONFIRM_NO, CONFIRM_YES, farewell, GREETING, MAKE_PROMPT } from "./lines.js";
-import { LookMaker } from "./LookMaker.js";
+import { CharacterMaker } from "./CharacterMaker.js";
 import type { Choices } from "./options.js";
 import { nextScene, START, type Scene } from "./scene.js";
 import { SystemWindow } from "./SystemWindow.js";
@@ -52,7 +52,7 @@ function Creation() {
   const [scene, dispatch] = useReducer(nextScene, START);
   // Usernames may have "_", names may not: "sir_boar" suggests "sir boar".
   const [name, setName] = useState(() => (username ?? "").replaceAll("_", " ").slice(0, CHARACTER_NAME_RULES.max));
-  const [choices, setChoices] = useState<Choices>({ gender: "boy", look: DEFAULT_LOOK });
+  const [choices, setChoices] = useState<Choices>({ gender: "boy" });
   const [nameError, setNameError] = useState<string | null>(null);
   const [answer, setAnswer] = useState(0);
 
@@ -93,7 +93,7 @@ function Creation() {
     dispatch({ type: "begin" });
   };
   const respond = (yes: boolean) => {
-    if (yes) save({ name: name.trim(), gender: choices.gender, look: choices.look });
+    if (yes) save({ name: name.trim(), gender: choices.gender });
     dispatch({ type: "answer", yes });
   };
 
@@ -144,9 +144,9 @@ function Creation() {
         >
           <div className="flex w-[min(540px,46vw)] flex-col items-center gap-10">
             <figure className="relative flex animate-rise items-end gap-[3vw] motion-reduce:animate-none">
-              <LookPicture look={choices.look} view="portrait" className={PORTRAIT_SIZE} />
+              <LookPicture look={PLAYER_LOOK} view="portrait" className={PORTRAIT_SIZE} />
               <div className="flex flex-col items-center">
-                <LookPicture look={choices.look} view="chibi" className={`relative ${CHIBI_SIZE}`} />
+                <LookPicture look={PLAYER_LOOK} view="chibi" className={`relative ${CHIBI_SIZE}`} />
                 <span className="-mt-2 h-3 w-[70%] rounded-[50%] bg-ink/15 blur-[2px]" />
               </div>
               <span className={FLOOR_LINE} />
@@ -154,7 +154,7 @@ function Creation() {
             {system}
           </div>
           {/* Stays (faded) after Yes, so the portrait doesn't jump to the middle. */}
-          <LookMaker
+          <CharacterMaker
             name={name} setName={(n) => { setName(n); setNameError(null); }} choices={choices}
             setChoices={setChoices} begin={begin} error={nameError ?? scene.error} enabled={step === "make"}
             shown={making} input={input}

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import type { Actions } from "../../../core/actions.js";
 import { NO_FOCUS } from "../../components/noFocus.js";
 import { useAction } from "../../components/useAction.js";
-import { optionName, ROWS, shuffled, stepped, valueOf, withValue, type Choices, type Row } from "./options.js";
+import { optionName, ROWS, stepped, valueOf, type Choices, type Row } from "./options.js";
 import { BUTTON, CAPS, SHEET } from "./styles.js";
 
 /** Rows: the name, then ROWS. */
@@ -28,7 +28,7 @@ interface MakerProps {
   input: Actions;
 }
 
-export function LookMaker({ name, setName, choices, setChoices, begin, error, enabled, shown, input }: MakerProps) {
+export function CharacterMaker({ name, setName, choices, setChoices, begin, error, enabled, shown, input }: MakerProps) {
   const [row, setRow] = useState(NAME_ROW);
   const nameField = useRef<HTMLInputElement>(null);
 
@@ -56,7 +56,7 @@ export function LookMaker({ name, setName, choices, setChoices, begin, error, en
 
   return (
     <form
-      id="look-maker" onSubmit={submit} aria-disabled={!enabled}
+      id="character-maker" onSubmit={submit} aria-disabled={!enabled}
       className={`flex w-[min(440px,40vw)] flex-col transition-opacity duration-500 ${SHEET} ${
         !shown ? "pointer-events-none opacity-0" : !enabled ? "pointer-events-none opacity-60" : ""
       }`}
@@ -78,16 +78,12 @@ export function LookMaker({ name, setName, choices, setChoices, begin, error, en
         {ROWS.map((r, i) => (
           <ChoiceRow
             key={r.key} row={r} value={valueOf(choices, r.key)} picked={row === i + 1}
-            select={() => setRow(i + 1)} pick={(id) => setChoices(withValue(choices, r.key, id))}
-            step={(by) => setChoices(stepped(choices, r, by))}
+            select={() => setRow(i + 1)} step={(by) => setChoices(stepped(choices, r, by))}
           />
         ))}
       </div>
       <p id="creation-error" role="alert" className="min-h-6 px-5 pt-2 text-sm text-ink-error">{error}</p>
-      <footer className="flex items-center justify-between px-5 pt-1 pb-4">
-        <button type="button" {...NO_FOCUS} onClick={() => setChoices(shuffled(choices))} className={BUTTON.plain}>
-          Shuffle
-        </button>
+      <footer className="flex items-center justify-end px-5 pt-1 pb-4">
         <button type="submit" {...NO_FOCUS} className={BUTTON.primary}>Begin</button>
       </footer>
     </form>
@@ -96,7 +92,6 @@ export function LookMaker({ name, setName, choices, setChoices, begin, error, en
 
 const NAME_INPUT =
   "border-b border-ink/20 bg-transparent py-1 text-xl tracking-wide text-ink outline-none focus:border-gilt";
-const SWATCH = "size-5 cursor-pointer rounded-full border border-ink/25 transition-transform hover:scale-115";
 /** The picked row: a gold bar down its left edge, on a faint grey. */
 const PICKED = "bg-ink/[0.045] shadow-[inset_3px_0_0_var(--color-gilt)]";
 
@@ -105,43 +100,28 @@ interface RowProps {
   value: string;
   picked: boolean;
   select: () => void;
-  pick: (id: string) => void;
   step: (by: 1 | -1) => void;
 }
 
-function ChoiceRow({ row, value, picked, select, pick, step }: RowProps) {
+function ChoiceRow({ row, value, picked, select, step }: RowProps) {
   return (
     <div
       data-row={row.key} data-value={value} role="group" aria-label={row.label} onMouseDown={select}
       className={`grid h-9 grid-cols-[8.5rem_1fr] items-center px-5 ${picked ? PICKED : ""}`}
     >
       <span className={CAPS}>{row.label}</span>
-      {row.swatch ? (
-        <div className="flex gap-1.5">
-          {row.options.map((id) => (
-            <button
-              key={id} type="button" {...NO_FOCUS} aria-label={optionName(id)} aria-pressed={id === value}
-              data-option={id} onClick={() => pick(id)} style={{ backgroundColor: row.swatch!(id) }}
-              className={`${SWATCH} ${
-                id === value ? "ring-2 ring-gilt ring-offset-2 ring-offset-white" : ""
-              }`}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="flex items-center justify-between text-ink">
-          <Arrow label="Previous" onClick={() => step(-1)}>‹</Arrow>
-          <span className="flex flex-col items-center gap-1">
-            <span className="text-[15px] tracking-wide">{optionName(value)}</span>
-            <span className="flex gap-1">
-              {row.options.map((id) => (
-                <span key={id} className={`size-1 rounded-full ${id === value ? "bg-gilt" : "bg-ink/20"}`} />
-              ))}
-            </span>
+      <div className="flex items-center justify-between text-ink">
+        <Arrow label="Previous" onClick={() => step(-1)}>‹</Arrow>
+        <span className="flex flex-col items-center gap-1">
+          <span className="text-[15px] tracking-wide">{optionName(value)}</span>
+          <span className="flex gap-1">
+            {row.options.map((id) => (
+              <span key={id} className={`size-1 rounded-full ${id === value ? "bg-gilt" : "bg-ink/20"}`} />
+            ))}
           </span>
-          <Arrow label="Next" onClick={() => step(1)}>›</Arrow>
-        </div>
-      )}
+        </span>
+        <Arrow label="Next" onClick={() => step(1)}>›</Arrow>
+      </div>
     </div>
   );
 }

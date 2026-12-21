@@ -13,7 +13,7 @@ import { SHOWN_STATS } from "../battle/stats.js";
 import { INSCRIPTION_IDS, type InscriptionId } from "../soul/inscriptions.js";
 import { GODS } from "../soul/blessings.js";
 import { MODIFIERS, ELEMENTS, FORMS, SKILLBOOK_PAGES, type Skill } from "../skills/skill.js";
-import { CHARACTER_NAME_RULES, GENDERS, LOOK_OPTIONS, type Character } from "../character/character.js";
+import { CHARACTER_NAME_RULES, GENDERS, type Character } from "../character/character.js";
 import {
   BATTLE_VIEWS, CAMERA_SENSITIVITY, FLICK_SENSITIVITY, MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES,
 } from "./settings.js";
@@ -135,18 +135,12 @@ export type SavedSettings = z.infer<typeof SavedSettingsSchema>;
 
 const SettingsMsg = z.object({ t: z.literal("settings"), settings: SavedSettingsSchema });
 
-/** Ignored if you have a character already. */
+/** Ignored if you have a character already. There's no look to send: an old client's is dropped. */
 const CharacterMsg = z.object({
   t: z.literal("character"),
   character: z.object({
     name: ruledText(CHARACTER_NAME_RULES, "Names"),
     gender: z.enum(GENDERS),
-    look: z.object({
-      body: z.enum(LOOK_OPTIONS.body), face: z.enum(LOOK_OPTIONS.face), skin: z.enum(LOOK_OPTIONS.skin),
-      hair: z.enum(LOOK_OPTIONS.hair), hairColor: z.enum(LOOK_OPTIONS.hairColor), eyes: z.enum(LOOK_OPTIONS.eyes),
-      eyeColor: z.enum(LOOK_OPTIONS.eyeColor), mouth: z.enum(LOOK_OPTIONS.mouth), outfit: z.enum(LOOK_OPTIONS.outfit),
-      accent: z.enum(LOOK_OPTIONS.accent),
-    }),
   }),
 }) satisfies z.ZodType<{ t: "character"; character: Character }>;
 

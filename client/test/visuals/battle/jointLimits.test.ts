@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
 import { NullEngine, Quaternion, Scene, TransformNode, Vector3, type AbstractMesh } from "@babylonjs/core";
 import {
-  DEFAULT_LOOK, FIXED_DT, WAYS, type EnemyState, type GuardKind, type SwingData, type Way,
+  PLAYER_LOOK, FIXED_DT, WAYS, type EnemyState, type GuardKind, type SwingData, type Way,
 } from "@infinite-tower/shared";
 import { CAMERA_VIEWS } from "../../../src/modes/battle/camera.js";
 import { orbitBack } from "../../../src/modes/orbit.js";
@@ -26,7 +26,7 @@ import { playerDoing } from "../../fixtures/players.js";
 import { swingAt, swingSteps } from "../../fixtures/swings.js";
 
 const sky = { castShadows: (_m: AbstractMesh) => {} } as unknown as Sky;
-const BUILD = personBuild(DEFAULT_LOOK);
+const BUILD = personBuild(PLAYER_LOOK);
 const moment = { build: BUILD, alive: true, dodge: { x: 0, z: 1 }, stagger: { left: 0, of: 0 }, deadTime: 0, time: 0,
   walk: { phase: 0, speed: 0, way: { x: 0, z: 1 } } };
 const EPS_RAD = 1e-3;
@@ -146,7 +146,7 @@ describe("the 3D player's sword arm bends only as a real arm can", () => {
       for (const side of [1, -1] as const) {
         const s = side === 1 ? "R" : "L", grip = model.joints[`grip.${s}`];
         const blade = holdBlade(ctx, 1 as Entity, grip, "sword", 0);
-        const p: PersonDrawing = { ...newPerson(), model, look: DEFAULT_LOOK, bladeSide: side, blade };
+        const p: PersonDrawing = { ...newPerson(), model, look: PLAYER_LOOK, bladeSide: side, blade };
         const frame = (action: "none" | "block", way: Way | null, swing: SwingData | null, alpha: number,
           what: string) => {
           p.pose = personPose(playerDoing(swing ? "attack" : action, 1, way === "stab" ? null : way), { swing },

@@ -32,7 +32,8 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
 
 ## Characters
 
-Every character is one look drawn several ways:
+Every character is one look drawn several ways. Players all wear the same one (`PLAYER_LOOK`), with worn gear drawn
+over it; only NPCs have looks of their own.
 
 - **Portrait**: a head-and-shoulders bust for dialogue, creation, the character panel and the HUD's card.
 - **Chibi**: the overworld sprite, about 1.7 heads tall, facing front, back or side (mirrored for the other side).

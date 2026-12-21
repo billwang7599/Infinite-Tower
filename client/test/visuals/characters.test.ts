@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test, type TestContext } from "node:test";
-import { DEFAULT_LOOK, LOOK_OPTIONS, type Look } from "@infinite-tower/shared";
+import { PLAYER_LOOK, LOOK_OPTIONS, type Look } from "@infinite-tower/shared";
 import { BATTLE_FRAMES, PAINT_GAP_MS, PlayerLook } from "../../src/visuals/characters.js";
 import { VIEWS, type BattleFacing } from "../../src/gfx/look/art.js";
 import type { Pose, SwordPose } from "../../src/gfx/look/battle.js";
@@ -26,18 +26,18 @@ function setUp(t: TestContext) {
   return { look, slice, painted, count };
 }
 
-const otherLook: Look = { ...DEFAULT_LOOK, hair: LOOK_OPTIONS.hair.find((h) => h !== DEFAULT_LOOK.hair)! };
+const otherLook: Look = { ...PLAYER_LOOK, hair: LOOK_OPTIONS.hair.find((h) => h !== PLAYER_LOOK.hair)! };
 
 describe("PlayerLook", () => {
   test("wearing a look paints the chibi at once and no battle frame", (t) => {
     const { look, count } = setUp(t);
-    look.wear(DEFAULT_LOOK);
+    look.wear(PLAYER_LOOK);
     assert.deepEqual(count(), { chibi: CHIBI_FACINGS.length, battle: 0, front: 0 });
   });
 
   test("battle frames are painted later, one per slice", (t) => {
     const { look, slice, count } = setUp(t);
-    look.wear(DEFAULT_LOOK);
+    look.wear(PLAYER_LOOK);
     slice();
     assert.equal(count().battle, 1);
     slice();
@@ -46,7 +46,7 @@ describe("PlayerLook", () => {
 
   test("finishing paints every battle frame not painted yet, each once, and nothing after", (t) => {
     const { look, slice, painted, count } = setUp(t);
-    look.wear(DEFAULT_LOOK);
+    look.wear(PLAYER_LOOK);
     slice();
     look.finish();
     slice();
@@ -58,15 +58,15 @@ describe("PlayerLook", () => {
 
   test("the same look again paints nothing", (t) => {
     const { look, slice, count } = setUp(t);
-    look.wear(DEFAULT_LOOK);
-    look.wear({ ...DEFAULT_LOOK });
+    look.wear(PLAYER_LOOK);
+    look.wear({ ...PLAYER_LOOK });
     slice();
     assert.deepEqual(count(), { chibi: CHIBI_FACINGS.length, battle: 1, front: 0 });
   });
 
   test("a new look throws away the old look's unpainted frames", (t) => {
     const { look, slice, count } = setUp(t);
-    look.wear(DEFAULT_LOOK);
+    look.wear(PLAYER_LOOK);
     look.wear(otherLook);
     assert.equal(count().chibi, 2 * CHIBI_FACINGS.length);
     slice();
@@ -75,7 +75,7 @@ describe("PlayerLook", () => {
 
   test("no frame from the front is painted ahead, not even on finishing", (t) => {
     const { look, count } = setUp(t);
-    look.wear(DEFAULT_LOOK);
+    look.wear(PLAYER_LOOK);
     look.finish();
     t.mock.timers.tick(PAINT_GAP_MS * 2 * BATTLE_FRAME_COUNT);
     assert.equal(count().front, 0);
@@ -83,7 +83,7 @@ describe("PlayerLook", () => {
 
   test("a frame from the front is painted the first time it's asked for, once", (t) => {
     const { look, painted } = setUp(t);
-    look.wear(DEFAULT_LOOK);
+    look.wear(PLAYER_LOOK);
     look.finish();
     assert.equal(look.battleSprite("front", "swing-lr", 1), "front swing-lr 1");
     assert.equal(look.battleSprite("front", "swing-lr", 1), "front swing-lr 1");
@@ -94,7 +94,7 @@ describe("PlayerLook", () => {
   test("a new look or weapon paints a frame from the front again when it's next asked for", (t) => {
     const { look, painted } = setUp(t);
     const fronts = () => painted.filter((s) => s.startsWith("front ")).length;
-    look.wear(DEFAULT_LOOK);
+    look.wear(PLAYER_LOOK);
     look.battleSprite("front", "stand", 0);
     look.wear(otherLook);
     assert.equal(fronts(), 1);
@@ -109,7 +109,7 @@ describe("PlayerLook", () => {
   test("the sword hand is where the frame puts it: our right from behind, our left in front, swapped left-handed", (t) => {
     const { look } = setUp(t);
     assert.equal(look.handAt("back", "stand", 0), null, "no look yet");
-    look.wear(DEFAULT_LOOK);
+    look.wear(PLAYER_LOOK);
     const middle = VIEWS.battle.width / 2, x = (facing: BattleFacing) => look.handAt(facing, "stand", 0)![0];
     assert.ok(x("back") > middle && x("front") < middle);
     look.hold("leftHand");

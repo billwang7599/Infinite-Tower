@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  DEFAULT_LOOK, World, type Character, type PileSnap, type PlacedNpc, type PlayerSnap,
+  World, type Character, type PileSnap, type PlacedNpc, type PlayerSnap,
 } from "@infinite-tower/shared";
 import { Npc, OverworldActor, OverworldPos, Peer } from "../../../src/modes/overworld/components.js";
 import { ActorMirror } from "../../../src/modes/overworld/mirror.js";
 
-const ALICE: Character = { name: "Alice", gender: "girl", look: DEFAULT_LOOK };
+const ALICE: Character = { name: "Alice", gender: "girl" };
 const snap = (o: Partial<PlayerSnap> = {}): PlayerSnap => ({ id: 7, x: 1, z: 2, vx: 0, vz: 0, fighting: false, ...o });
 
 function peers(world: World) {

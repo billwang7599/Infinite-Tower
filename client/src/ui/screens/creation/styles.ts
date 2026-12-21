@@ -13,6 +13,5 @@ const BUTTON_BASE =
   + "focus-visible:outline-gilt";
 
 export const BUTTON = {
-  plain: `${BUTTON_BASE} border-ink/20 text-ink/70 enabled:hover:border-ink/45 enabled:hover:text-ink`,
   primary: `${BUTTON_BASE} border-gilt bg-gilt text-white enabled:hover:bg-[#93711f]`,
 };

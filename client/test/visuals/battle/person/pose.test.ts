@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { inCodeMotion } from "../../../fixtures/motion.js";
 import { Matrix, Vector3 } from "@babylonjs/core";
 import {
-  DEFAULT_LOOK, FIXED_DT, PLAYER, SCREEN_DIR, SWING_DIRS, type SwingData, type SwingDir, type Vec3,
+  PLAYER_LOOK, FIXED_DT, PLAYER, SCREEN_DIR, SWING_DIRS, type SwingData, type SwingDir, type Vec3,
 } from "@infinite-tower/shared";
 import { BLADE_FROM_M } from "../../../../src/visuals/battle/blade.js";
 import { personBuild } from "../../../../src/visuals/battle/person/model.js";
@@ -19,7 +19,7 @@ import { GUARD_LEAN, MOTIONS, WEAPON_LOOKS } from "../../../../src/visuals/battl
 import { playerDoing } from "../../../fixtures/players.js";
 import { swingSteps } from "../../../fixtures/swings.js";
 
-const BUILD = personBuild(DEFAULT_LOOK);
+const BUILD = personBuild(PLAYER_LOOK);
 const AHEAD = { x: 0, z: 1 };
 /** A running leg's knee folds past square as it swings through. */
 const KNEE_MOST_RAD = 2;

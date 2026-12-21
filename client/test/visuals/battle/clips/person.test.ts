@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
-import { DEFAULT_LOOK, type SwingData } from "@infinite-tower/shared";
+import { PLAYER_LOOK, type SwingData } from "@infinite-tower/shared";
 import { setMotionClips, swingClipPose } from "../../../../src/visuals/battle/clips/clip.js";
 import { personBuild } from "../../../../src/visuals/battle/person/model.js";
 import { personPose, type PersonPose } from "../../../../src/visuals/battle/person/pose.js";
@@ -8,7 +8,7 @@ import { MOTIONS } from "../../../../src/visuals/battle/weapons.js";
 import { playerDoing } from "../../../fixtures/players.js";
 import { swingAt } from "../../../fixtures/swings.js";
 
-const BUILD = personBuild(DEFAULT_LOOK);
+const BUILD = personBuild(PLAYER_LOOK);
 const pose = (swing: SwingData): PersonPose => personPose(playerDoing("attack", 0), { swing }, MOTIONS.melee, {
   build: BUILD, side: 1, alive: true, dodge: { x: 0, z: 1 }, stagger: { left: 0, of: 0 }, deadTime: 0, time: 0,
   walk: { phase: 0, speed: 0, way: { x: 0, z: 1 } }, alpha: 1,

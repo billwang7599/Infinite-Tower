@@ -80,7 +80,8 @@ World and story:
 
 Character and progression ([plan/core.md](plan/core.md)):
 
-- A character is a name, boy or girl (words only) and a look: cosmetic, classless, fixed after creation for now.
+- A character is a name and boy or girl (words only), classless, fixed after creation for now. Every player wears the
+  same avatar, with no look to choose: players differ only by their name and the gear and armour they wear.
 - The core is the progression: five realms of three steps filled with monster essence, shown as a glowing sphere whose
   light grows, never a bar.
 - Every step raises every stat and gives free points; points can always be taken back, for some effort.

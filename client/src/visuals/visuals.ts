@@ -1,7 +1,7 @@
 import { Engine, type StandardMaterial } from "@babylonjs/core";
 import {
-  Body, Enemy, Player, Projectile, regionAt, SkillObject, weaponHandIn, Wielder, type DayChange, type EnemyId,
-  type Entity,
+  Body, Enemy, Player, PLAYER_LOOK, Projectile, regionAt, SkillObject, weaponHandIn, Wielder, type DayChange,
+  type EnemyId, type Entity,
   type Hand, type Look, type NpcId, type SkillObjectKind, type Theme, type World,
 } from "@infinite-tower/shared";
 import type { Fight, FightEvent } from "@infinite-tower/shared/fight";
@@ -192,7 +192,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
       const who = from.battle.who[fight.players.indexOf(e)];
       if (!who) return;
       const peer = peers[i] ??= newPeer(i);
-      peer.look.wear(who.character.look);
+      peer.look.wear(PLAYER_LOOK);
       peer.painted = paintHeld(peer.look, peer.painted, fight, e);
       arena.looks.set(e, peer.look);
     });

@@ -1,4 +1,4 @@
-import { DEFAULT_LOOK, type Look } from "@infinite-tower/shared";
+import { PLAYER_LOOK, type Look } from "@infinite-tower/shared";
 import { blank, copyBitmap, type Bitmap } from "./bitmap.js";
 import { stamp } from "./selection.js";
 
@@ -23,7 +23,7 @@ export interface Underlay {
 }
 
 export const NO_UNDERLAY: Underlay = {
-  shots: "", body: DEFAULT_LOOK.body, face: DEFAULT_LOOK.face, skin: DEFAULT_LOOK.skin, hair: null, dressed: false,
+  shots: "", body: PLAYER_LOOK.body, face: PLAYER_LOOK.face, skin: PLAYER_LOOK.skin, hair: null, dressed: false,
   opacity: 0.5, shown: true,
 };
 

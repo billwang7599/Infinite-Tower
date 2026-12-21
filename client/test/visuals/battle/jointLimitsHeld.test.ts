@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
 import { NullEngine, Quaternion, Scene, StandardMaterial, TransformNode, Vector3, type AbstractMesh } from "@babylonjs/core";
 import {
-  BASE_STATS, Body, DEFAULT_LOOK, Enemy, FighterStats, FIXED_DT, Health, newWielder, PLAYER, Skilled, WAYS,
+  BASE_STATS, Body, PLAYER_LOOK, Enemy, FighterStats, FIXED_DT, Health, newWielder, PLAYER, Skilled, WAYS,
   WeaponAttack, WEAPONS, Wielder, World, type EnemyData, type EnemyState, type Entity, type GuardKind, type PlayerData,
   type SkilledData, type SwingData, type Vec2, type WeaponAttackData, type WeaponId,
 } from "@infinite-tower/shared";
@@ -34,7 +34,7 @@ import { swingAt } from "../../fixtures/swings.js";
 // the arms eased as the game eases them: every elbow and wrist stays within #358's joint limits.
 
 const sky = { castShadows: (_m: AbstractMesh) => {} } as unknown as Sky;
-const BUILD = personBuild(DEFAULT_LOOK);
+const BUILD = personBuild(PLAYER_LOOK);
 const EPS_RAD = 1e-3, PER_SEC = 60, DT = 1 / PER_SEC;
 const SHIFT_TIME = guardShiftTime(WEAPONS.sword);
 
@@ -225,7 +225,7 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
         const offBlade = guard === "dual"
           ? holdBlade(ctx, 1 as Entity, model.joints[side === 1 ? "grip.L" : "grip.R"], "kobold-blade", 0) : null;
         for (const run of sequences(swings)) {
-          const p: PersonDrawing = { ...newPerson(), model, look: DEFAULT_LOOK, bladeSide: side, blade, offBlade };
+          const p: PersonDrawing = { ...newPerson(), model, look: PLAYER_LOOK, bladeSide: side, blade, offBlade };
           let last: Vector3 | null = null;
           for (const f of run) {
             p.pose = poseOf(f, side, guard, false);

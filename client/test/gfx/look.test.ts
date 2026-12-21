@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { DEFAULT_LOOK, LOOK_OPTIONS } from "@infinite-tower/shared";
+import { PLAYER_LOOK, LOOK_OPTIONS } from "@infinite-tower/shared";
 import { BATTLE_FACINGS, VIEWS, type Picture } from "../../src/gfx/look/art.js";
 import { POSES, SWORD_POSES, type SwordPose } from "../../src/gfx/look/battle.js";
 import { BODY_TYPES } from "../../src/gfx/look/body.js";
@@ -17,12 +17,12 @@ const WEARS: Record<string, Wear> = {
 
 /** Every picture of the default look in `wear`, with the view it's drawn in. */
 const pictures = (wear: Wear) => [
-  { name: "portrait", view: VIEWS.portrait, pic: drawPortrait(DEFAULT_LOOK, wear) },
+  { name: "portrait", view: VIEWS.portrait, pic: drawPortrait(PLAYER_LOOK, wear) },
   ...CHIBI_FACINGS.map((facing) => ({
-    name: `chibi ${facing}`, view: VIEWS.chibi, pic: drawChibi(DEFAULT_LOOK, facing, wear),
+    name: `chibi ${facing}`, view: VIEWS.chibi, pic: drawChibi(PLAYER_LOOK, facing, wear),
   })),
   ...BATTLE_FACINGS.flatMap((facing) => POSES.map((pose) => ({
-    name: `battle ${pose} ${facing}`, view: VIEWS.battle, pic: drawBattle(DEFAULT_LOOK, pose, 0, facing, wear),
+    name: `battle ${pose} ${facing}`, view: VIEWS.battle, pic: drawBattle(PLAYER_LOOK, pose, 0, facing, wear),
   }))),
 ];
 
@@ -69,7 +69,7 @@ describe("the sword fight's poses", () => {
             assert.equal(BODY_TYPES[body].battle[facing][pose].length, count, `${body} ${pose} ${facing}`);
             for (let frame = 0; frame < count; frame++) {
               const name = `${body} ${hair} ${pose} ${frame} ${facing}`;
-              const pic = drawBattle({ ...DEFAULT_LOOK, body, hair }, pose, frame, facing);
+              const pic = drawBattle({ ...PLAYER_LOOK, body, hair }, pose, frame, facing);
               assert.equal(pic.width, VIEWS.battle.width, name);
               assert.equal(pic.height, VIEWS.battle.height, name);
               assert.ok(opaquePixels(pic) > 0, `${name}: nothing drawn`);
@@ -93,13 +93,13 @@ describe("the sword fight's poses", () => {
     for (const facing of BATTLE_FACINGS) {
       for (const pose of POSES) {
         const name = `${pose} ${facing}`;
-        const right = steelSides(drawBattle(DEFAULT_LOOK, pose, 0, facing, STARTER_CLOTHES, "rightHand"));
-        const left = steelSides(drawBattle(DEFAULT_LOOK, pose, 0, facing, STARTER_CLOTHES, "leftHand"));
+        const right = steelSides(drawBattle(PLAYER_LOOK, pose, 0, facing, STARTER_CLOTHES, "rightHand"));
+        const left = steelSides(drawBattle(PLAYER_LOOK, pose, 0, facing, STARTER_CLOTHES, "leftHand"));
         assert.ok(right[near[facing]] > right[far[facing]], `${name} right hand: ${JSON.stringify(right)}`);
         assert.ok(left[far[facing]] > left[near[facing]], `${name} left hand: ${JSON.stringify(left)}`);
-        const none = steelSides(drawBattle(DEFAULT_LOOK, pose, 0, facing, STARTER_CLOTHES, null));
+        const none = steelSides(drawBattle(PLAYER_LOOK, pose, 0, facing, STARTER_CLOTHES, null));
         assert.deepEqual(none, { left: 0, right: 0 }, name);
-        const bare = steelSides(drawBattle(DEFAULT_LOOK, pose, 0, facing, STARTER_CLOTHES, "rightHand", null));
+        const bare = steelSides(drawBattle(PLAYER_LOOK, pose, 0, facing, STARTER_CLOTHES, "rightHand", null));
         assert.deepEqual(bare, { left: 0, right: 0 }, `${name}, its blade drawn in 3D`);
       }
     }
@@ -109,7 +109,7 @@ describe("the sword fight's poses", () => {
     for (const eyeColor of LOOK_OPTIONS.eyeColor) {
       const iris = new Set<string>(EYES[eyeColor]);
       const irisPixels = (facing: (typeof BATTLE_FACINGS)[number]) => {
-        const pic = drawBattle({ ...DEFAULT_LOOK, eyeColor }, "stand", 0, facing);
+        const pic = drawBattle({ ...PLAYER_LOOK, eyeColor }, "stand", 0, facing);
         return range(0, pic.width * pic.height - 1).filter((i) => iris.has(hexAt(pic, i))).length;
       };
       assert.equal(irisPixels("back"), 0, eyeColor);
@@ -118,8 +118,8 @@ describe("the sword fight's poses", () => {
   });
 
   test("there's no frame past a pose's last", () => {
-    assert.throws(() => drawBattle(DEFAULT_LOOK, "stagger", SWORD_POSES.stagger), RangeError);
-    assert.throws(() => drawBattle(DEFAULT_LOOK, "stand", 1), RangeError);
+    assert.throws(() => drawBattle(PLAYER_LOOK, "stagger", SWORD_POSES.stagger), RangeError);
+    assert.throws(() => drawBattle(PLAYER_LOOK, "stand", 1), RangeError);
   });
 
   test("every sword stays in the picture", () => {
@@ -173,7 +173,7 @@ const chibiLegs = () => LOOK_OPTIONS.body.flatMap((body) => (["front", "back"] a
     .filter(([x, y]) => legs(x, y));
   const [xs, ys] = [cells.map(([x]) => x), cells.map(([, y]) => y)];
   return {
-    name: `${body} ${facing}`, pic: drawChibi({ ...DEFAULT_LOOK, body }, facing), middle,
+    name: `${body} ${facing}`, pic: drawChibi({ ...PLAYER_LOOK, body }, facing), middle,
     left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys),
   };
 }));

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  CAMERA_SENSITIVITY, DEFAULT_LOOK, FLICK_SENSITIVITY, HIDDEN_STATS, MAX_ENCOUNTER_FOES, MAX_GIVE_COUNT, MAX_INPUTS_PER_MESSAGE,
+  CAMERA_SENSITIVITY, PLAYER_LOOK, FLICK_SENSITIVITY, HIDDEN_STATS, MAX_ENCOUNTER_FOES, MAX_GIVE_COUNT, MAX_INPUTS_PER_MESSAGE,
   MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES, SHOWN_STATS, SKILLBOOK_PAGES, STRIKES, SWING_DIRS, type StepInput,
 } from "@infinite-tower/shared";
 import {
@@ -9,8 +9,7 @@ import {
 } from "@infinite-tower/shared/net/client-messages";
 
 const parse = (msg: unknown) => parseClientMsg(JSON.stringify(msg));
-const character = (name: string, look: object = DEFAULT_LOOK, gender: unknown = "boy") =>
-  parse({ t: "character", character: { name, gender, look } });
+const character = (name: string, gender: unknown = "boy") => parse({ t: "character", character: { name, gender } });
 
 /** One step's input: walking forward-right, aiming ahead, nothing pressed. */
 const STEP: StepInput = {
@@ -42,7 +41,7 @@ describe("parseClientMsg", () => {
       {
         t: "battleInput", upTo: 2, inputs: [{ ...STEP, step: 2, attack: "stab", way: "bt", block: true }],
       },
-      { t: "character", character: { name: "Kirito", gender: "boy", look: DEFAULT_LOOK } },
+      { t: "character", character: { name: "Kirito", gender: "boy" } },
       { t: "rest" },
       { t: "useItem", at: { in: "bag", x: 2, y: 1 } },
       { t: "useItem", at: { in: "cloth", x: 0, y: 3 } },
@@ -215,25 +214,22 @@ describe("parseClientMsg", () => {
   });
 
   test("character: the name follows the rules and is trimmed", () => {
-    assert.deepEqual(
-      character("  Asuna  ", DEFAULT_LOOK, "girl"),
-      { t: "character", character: { name: "Asuna", gender: "girl", look: DEFAULT_LOOK } },
-    );
+    assert.deepEqual(character("  Asuna  ", "girl"), { t: "character", character: { name: "Asuna", gender: "girl" } });
     assert.equal(character("A"), null, "too short");
     assert.equal(character("A".repeat(17)), null, "too long");
     assert.equal(character("<script>"), null, "characters outside the rules");
   });
 
-  test("character: every look part must be one of the options", () => {
-    assert.equal(character("Asuna", { ...DEFAULT_LOOK, hairColor: "rainbow" }), null);
-    const { mouth: _, ...noMouth } = DEFAULT_LOOK;
-    assert.equal(character("Asuna", noMouth), null, "a part missing");
-    assert.equal(character("Asuna", { cloak: "red", skin: "light", legs: "navy" }), null, "the old look");
+  test("character: there's no look to choose; one an old client sends is dropped", () => {
+    assert.deepEqual(
+      parse({ t: "character", character: { name: "Asuna", gender: "girl", look: { ...PLAYER_LOOK, hair: "long" } } }),
+      { t: "character", character: { name: "Asuna", gender: "girl" } },
+    );
   });
 
   test("character: gender is boy or girl, and required", () => {
-    assert.equal(character("Asuna", DEFAULT_LOOK, "other"), null);
-    assert.equal(parse({ t: "character", character: { name: "Asuna", look: DEFAULT_LOOK } }), null, "no gender");
+    assert.equal(character("Asuna", "other"), null);
+    assert.equal(parse({ t: "character", character: { name: "Asuna" } }), null, "no gender");
   });
 
   test("settings: limits on bindings", () => {

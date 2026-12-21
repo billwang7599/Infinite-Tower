@@ -19,6 +19,8 @@ FORMULAS.md, "The core".
   by a fixed number of core steps per area (their realms not shown), and a higher realm's foe gives more essence;
   equal realms take as many hits at every step; buffs stop at a cap. Weapon tiers keep their weight and raise only
   damage; strength lightens a weapon only a little.
+- **One avatar**: every player wears the same look; a character is a name and boy or girl (words NPCs use), and
+  players tell each other apart by name and the gear and armour they wear (the user: it makes modelling easier).
 - **The look**: your portrait sits bottom left and a click flips it to your core, a sphere with light growing from its
   centre, its colour changing by realm; inside a step only the light breathing and sparks near a breakthrough, which
   gets a moment. The character panel shows the stats as a polygon chart with + and −, the hidden ones hidden, with an

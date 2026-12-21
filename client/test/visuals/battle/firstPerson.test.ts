@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { inCodeMotion } from "../../fixtures/motion.js";
 import { NullEngine, Quaternion, Scene, TransformNode, Vector3, type AbstractMesh } from "@babylonjs/core";
 import {
-  DEFAULT_LOOK, FIXED_DT, SCREEN_DIR, SWING_DIRS, WAYS, WEAPONS, type Entity, type GuardKind,
+  PLAYER_LOOK, FIXED_DT, SCREEN_DIR, SWING_DIRS, WAYS, WEAPONS, type Entity, type GuardKind,
   type PlayerAction, type SwingData, type SwingDir, type Vec3, type Way, type WeaponId,
 } from "@infinite-tower/shared";
 import { CAMERA_VIEWS, insideSelf } from "../../../src/modes/battle/camera.js";
@@ -27,7 +27,7 @@ import { GUARD_LEAN, MOTIONS, WEAPON_LOOKS } from "../../../src/visuals/battle/w
 import { playerDoing } from "../../fixtures/players.js";
 import { swingAt, swingSteps } from "../../fixtures/swings.js";
 
-const BUILD = personBuild(DEFAULT_LOOK);
+const BUILD = personBuild(PLAYER_LOOK);
 const TAN = Math.tan(CAMERA_VIEWS.fp.fovRad / 2);
 /** Inside this share of the screen's half-height from its middle, either way (so in view at any width over height). */
 const IN_VIEW = 0.9;
@@ -132,7 +132,7 @@ describe("first person: the arms go with the camera", () => {
     node.position.set(2, 0.7, -1);
     const model = buildPerson({ scene, sky }, 1, node, BUILD);
     model.holder.rotation.y = 0.4;
-    const pose = swordPose(), person = { ...newPerson(), model, look: DEFAULT_LOOK, bladeSide: 1 as const, pose };
+    const pose = swordPose(), person = { ...newPerson(), model, look: PLAYER_LOOK, bladeSide: 1 as const, pose };
     const want = onScreen(firstPersonArms(pose, 1).hand);
     for (const [yaw, pitch] of [[0.4, CAMERA_VIEWS.fp.lockPitchRad], [0.4, -1.2], [0.4, 1.3], [1.5, 0.2]] as const) {
       const fp = CAMERA_VIEWS.fp, back = orbitBack(yaw, pitch), o = { x: 2, y: 0.7 + fp.orbitHeightM, z: -1 };
@@ -180,7 +180,7 @@ describe("first person: the drawn bow", () => {
   model.holder.rotation.y = 0.4;
   const ctx = { scene, sky, bows: new Map() } as unknown as ArenaScene;
   const blade = holdBlade(ctx, 1 as Entity, model.joints["grip.L"], "training-bow", 0), bow = blade.bow!;
-  const person = { ...newPerson(), model, look: DEFAULT_LOOK, bladeSide: -1 as const, blade };
+  const person = { ...newPerson(), model, look: PLAYER_LOOK, bladeSide: -1 as const, blade };
 
   function drawnIn(pull: number, yaw: number, pitch: number) {
     const pose = bowPose(playerDoing("draw", pull), pull);
@@ -278,7 +278,7 @@ describe("first person: a sword swing", () => {
   const blade = holdBlade(ctx, 1 as Entity, model.joints["grip.R"], "sword", 0);
   const { view, seen } = viewFrom(0.4, CAMERA_VIEWS.fp.lockPitchRad, feet);
   const grip = model.joints["grip.R"], lengthM = WEAPON_LOOKS.sword.blade.lengthM;
-  const fresh = (): PersonDrawing => ({ ...newPerson(), model, look: DEFAULT_LOOK, bladeSide: 1, blade });
+  const fresh = (): PersonDrawing => ({ ...newPerson(), model, look: PLAYER_LOOK, bladeSide: 1, blade });
   // FOOT_M: the way the blade's foot points on screen, which the near plane never cuts.
   const NEAR_M = 0.05, FAR = 3, FOOT_M = 0.05;
 
@@ -413,7 +413,7 @@ describe("first person: the blade stays in front of your head", () => {
         const blades = [{ grip, lengthM: WEAPON_LOOKS[weapon].blade.lengthM },
           ...(offWeapon ? [{ grip: offGrip, lengthM: WEAPON_LOOKS[offWeapon].blade.lengthM }] : [])];
         for (const attack of ["light", "heavy"] as const) {
-          const p: PersonDrawing = { ...newPerson(), model, look: DEFAULT_LOOK, bladeSide: side, blade, offBlade };
+          const p: PersonDrawing = { ...newPerson(), model, look: PLAYER_LOOK, bladeSide: side, blade, offBlade };
           let nearest = { depthM: Infinity, at: () => "" }, mostTurnRad = 0, lastWay: Vector3 | null = null;
           const frame = (swing: SwingData | null, alpha: number, way: Way, at: () => string) => {
             p.pose = personPose(playerDoing(swing ? "attack" : "none", 0, way === "stab" ? null : way), { swing },
@@ -520,7 +520,7 @@ describe("first person: the guard", () => {
     for (const side of [1, -1] as const) {
       const grip = model.joints[side === 1 ? "grip.R" : "grip.L"];
       const blade = holdBlade(ctx, 1 as Entity, grip, "sword", 0);
-      const person: PersonDrawing = { ...newPerson(), model, look: DEFAULT_LOOK, bladeSide: side, blade };
+      const person: PersonDrawing = { ...newPerson(), model, look: PLAYER_LOOK, bladeSide: side, blade };
       for (const [yaw, pitch] of [[0.4, CAMERA_VIEWS.fp.lockPitchRad], [1.5, -0.6]] as const) {
         const { view, forward: ahead } = viewFrom(yaw, pitch, feet), r = { x: Math.cos(yaw), y: 0, z: -Math.sin(yaw) };
         const u = cross(ahead, r);
@@ -609,7 +609,7 @@ describe("first person: changing guard or blocking eases, the edge kept toward t
   type Moment = { action: PlayerAction; way: SwingDir; guard?: GuardKind; twoHanded?: boolean };
   function run(weapon: WeaponId, perSec: number, endTime: number, at: (t: number) => Moment) {
     const blade = holdBlade(ctx, 1 as Entity, grip, weapon, 0);
-    const p: PersonDrawing = { ...newPerson(), model, look: DEFAULT_LOOK, bladeSide: 1, blade };
+    const p: PersonDrawing = { ...newPerson(), model, look: PLAYER_LOOK, bladeSide: 1, blade };
     const frames = [];
     for (let i = 0; i <= endTime * perSec; i++) {
       const t = i / perSec, m = at(t);
@@ -700,7 +700,7 @@ describe("first person: leaving it", () => {
     node.position.set(feet.x, feet.y, feet.z);
     const model = buildPerson({ scene, sky }, 1, node, BUILD);
     model.holder.rotation.y = 0.4;
-    const pose = swordPose(), person: PersonDrawing = { ...newPerson(), model, look: DEFAULT_LOOK, bladeSide: 1, pose };
+    const pose = swordPose(), person: PersonDrawing = { ...newPerson(), model, look: PLAYER_LOOK, bladeSide: 1, pose };
     const bladeTurn = Quaternion.FromUnitVectorsToRef(Vector3.Up(), new Vector3(pose.blade.x, pose.blade.y,
       pose.blade.z), Quaternion.Identity());
     const { view } = viewFrom(0.4, CAMERA_VIEWS.fp.lockPitchRad, feet);

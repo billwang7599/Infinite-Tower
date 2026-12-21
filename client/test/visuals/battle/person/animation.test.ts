@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NullEngine, Quaternion, Scene, TransformNode, Vector3, type AbstractMesh } from "@babylonjs/core";
 import {
-  BASE_STATS, Body, DEFAULT_LOOK, FighterStats, FIXED_DT, Health, LOOK_OPTIONS, newWielder, Player, PLAYER, STRIKES,
+  BASE_STATS, Body, PLAYER_LOOK, FighterStats, FIXED_DT, Health, LOOK_OPTIONS, newWielder, Player, PLAYER, STRIKES,
   SWING_DIRS, WAYS, Wielder, World, type Entity, type Look, type PlayerData, type SwingData,
   type SwingDir, type WeaponId, type WielderData,
 } from "@infinite-tower/shared";
@@ -53,7 +53,7 @@ describe("the hand a 3D person holds its weapon in", () => {
 describe("the 3D person's arms", () => {
   test("bend so the hand lands on the pose's target and holds the blade its way, however the body is turned", () => {
     const scene = new Scene(new NullEngine());
-    const { joints, holder } = buildPerson({ scene, sky }, 1, new TransformNode("player", scene), personBuild(DEFAULT_LOOK));
+    const { joints, holder } = buildPerson({ scene, sky }, 1, new TransformNode("player", scene), personBuild(PLAYER_LOOK));
     holder.rotation.y = 0.7;
     joints.root.rotation.set(0.3, 0, -0.2);
     joints.spine.rotation.y = -0.4;
@@ -172,7 +172,7 @@ function place(joints: Joints, build: PersonBuild, side: 1 | -1, c: Case): void 
 
 function deepestIn(body: Look["body"], swingEvery: number, twoHanded: boolean): { depthM: number; where: string } {
   const scene = new Scene(new NullEngine()), b = BATTLE_BUILDS[body];
-  const build = personBuild({ ...DEFAULT_LOOK, body });
+  const build = personBuild({ ...PLAYER_LOOK, body });
   const { joints } = buildPerson({ scene, sky }, 1, new TransformNode("player", scene), build);
   const inMetres = (part: keyof typeof SHAPES) => SHAPES[part].sections(b).map(toMetres);
   const torso: Loft[] = TORSO.map((part) => ({
@@ -241,7 +241,7 @@ describe("switching hands with a blade in each", () => {
 
   function run(firstPerson: boolean, midSwing: boolean, perSec: number) {
     const world = new World(), e = world.spawn();
-    const blend = { alpha: 1 }, ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: DEFAULT_LOOK }]]),
+    const blend = { alpha: 1 }, ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: PLAYER_LOOK }]]),
       battle: { blend }, pixel: { steps: null }, hitStops: new Map() } as unknown as ArenaScene;
     world.add(e, Player, playerDoing("none", 0, "lr"));
     world.add(e, Body, { pos: { ...feet }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.8, collider: 0 });
@@ -300,7 +300,7 @@ describe("a hit-stop on a 3D person: its arms and blade hold, then go on with no
     world.add(e, FighterStats, BASE_STATS);
     const wielder = world.add(e, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
     const blend = { alpha: 1 }, hitStops = new Map<Entity, HitStop>();
-    const ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: DEFAULT_LOOK }]]),
+    const ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: PLAYER_LOOK }]]),
       pixel: { steps: null }, battle: { blend }, hitStops } as unknown as ArenaScene;
     const node = new TransformNode("player", scene), p = newPerson(), swing = swingAt("light", "lr", 0);
     const contactAt = swing.liveAt + 1, frames: { s: number; grip: Vector3; tip: Vector3; held: boolean }[] = [];
@@ -369,7 +369,7 @@ describe("a lone blade is held in both hands", () => {
 
   function fighter(hands: WielderData["hands"], firstPerson: boolean) {
     const world = new World(), e = world.spawn();
-    const blend = { alpha: 1 }, ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: DEFAULT_LOOK }]]),
+    const blend = { alpha: 1 }, ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: PLAYER_LOOK }]]),
       battle: { blend }, pixel: { steps: null }, hitStops: new Map() } as unknown as ArenaScene;
     world.add(e, Player, playerDoing("none", 0));
     world.add(e, Body, { pos: { ...feet }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.8, collider: 0 });

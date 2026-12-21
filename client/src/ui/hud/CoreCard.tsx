@@ -1,4 +1,4 @@
-import { coreName } from "@infinite-tower/shared";
+import { coreName, PLAYER_LOOK } from "@infinite-tower/shared";
 import { useEffect, useRef, useState } from "react";
 import { BREAKTHROUGH, CoreSphere, SPHERE_PX } from "../../gfx/core/sphere.js";
 import { EngravedFrame } from "../components/EngravedFrame.js";
@@ -20,7 +20,7 @@ export function CoreCard() {
   const { ui: { screen, you, battle, notifications } } = useGame();
   const said = notifications.said;
   const mode = useStore(screen, (s) => s.mode);
-  const look = useStore(you, (s) => s.character?.look);
+  const look = useStore(you, (s) => (s.character ? PLAYER_LOOK : undefined));
   const name = useStore(you, (s) => s.character?.name);
   const savedCore = useStore(you, (s) => s.core);
   const battleCore = useStore(battle, (s) => s.core);

@@ -25,6 +25,14 @@ new mechanic. Most were tried by tests and a headless browser only, not hand-pla
     × 0.5. All damage buffs at once made 2.37×.
   - Blocks of an equal foe's light per bar stay level at every step.
 
+- One avatar for every player (the user's decision); the agent's picks within it:
+  - The shared look is the creation screen's old default (`PLAYER_LOOK`: medium build, soft face, light skin, short
+    black hair, round blue eyes, slate clothes, crimson trim).
+  - Boy or girl stays on the creation screen: it's only words NPCs use, never a look.
+  - The creation screen still shows the portrait and the walking sprite, now of the shared avatar, beside the name.
+  - Saved characters keep their database column; an old save's own look is dropped when it loads
+    (`savedCharacter`) and leaves the row on the next save, so no migration. An old client's look is ignored.
+
 Decided by the user since (the agent's picks within them):
 
 - Minimum strength gates wielding (the user's). The agent's picks within it:

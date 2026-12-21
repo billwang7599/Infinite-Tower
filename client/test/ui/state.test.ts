@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { DEFAULT_LOOK } from "@infinite-tower/shared";
+import { PLAYER_LOOK } from "@infinite-tower/shared";
 import type { Mode } from "../../src/game/transition.js";
 import { CHAT_LOG_LINES, inWorld, UiState, whoHasTheKeys, type TitleState } from "../../src/ui/state.js";
 
@@ -93,9 +93,9 @@ describe("UiState dialogue", () => {
 
   test("opens on its first line, goes on a line at a time, and closes after the last", () => {
     const ui = new UiState();
-    ui.openDialogue("Hollis", DEFAULT_LOOK, LINES);
+    ui.openDialogue("Hollis", PLAYER_LOOK, LINES);
     assert.deepEqual(ui.dialogue.get(), {
-      open: true, name: "Hollis", look: DEFAULT_LOOK, lines: LINES, line: 0, offer: null,
+      open: true, name: "Hollis", look: PLAYER_LOOK, lines: LINES, line: 0, offer: null,
     });
     ui.nextLine();
     ui.nextLine();
@@ -107,22 +107,22 @@ describe("UiState dialogue", () => {
   test("an offer comes with the last line: going on past it closes the box and takes it; closing doesn't", () => {
     const offer = { kind: "quest", quest: "q", title: "Q", step: "Do it" } as const;
     const ui = new UiState();
-    ui.openDialogue("Hollis", DEFAULT_LOOK, LINES, offer);
+    ui.openDialogue("Hollis", PLAYER_LOOK, LINES, offer);
     assert.deepEqual([ui.nextLine(), ui.nextLine()], [null, null]);
     assert.equal(ui.nextLine(), offer);
     assert.equal(ui.dialogue.get().open, false);
-    ui.openDialogue("Hollis", DEFAULT_LOOK, LINES, offer);
+    ui.openDialogue("Hollis", PLAYER_LOOK, LINES, offer);
     ui.closeDialogue();
     assert.equal(ui.dialogue.get().open, false);
   });
 
   test("closes at any line, and opens again from the first", () => {
     const ui = new UiState();
-    ui.openDialogue("Hollis", DEFAULT_LOOK, LINES);
+    ui.openDialogue("Hollis", PLAYER_LOOK, LINES);
     ui.nextLine();
     ui.closeDialogue();
     assert.equal(ui.dialogue.get().open, false);
-    ui.openDialogue("Hollis", DEFAULT_LOOK, LINES);
+    ui.openDialogue("Hollis", PLAYER_LOOK, LINES);
     assert.equal(ui.dialogue.get().line, 0);
   });
 });
@@ -237,7 +237,7 @@ describe("whoHasTheKeys", () => {
   test("talking is over the world, in either mode: you stand still while it's open; Settings goes over it", () => {
     for (const mode of ["overworld", "battle"] as const) {
       const { ui } = playing(mode);
-      ui.openDialogue("Hollis", DEFAULT_LOOK, ["hello"]);
+      ui.openDialogue("Hollis", PLAYER_LOOK, ["hello"]);
       assert.deepEqual(whoHasTheKeys(ui, mode), [mode, "dialogue"]);
       ui.openSettings();
       assert.deepEqual(whoHasTheKeys(ui, mode), [mode, "dialogue", "settings"]);

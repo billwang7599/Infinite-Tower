@@ -2,7 +2,7 @@ import { useState } from "react";
 import {
   carryLimit, coreName, coreStats, knockbackTakenFactor, maxHpOf, moveSpeed, physicalDamage, physicalTakenFactor,
   placePoint, pointsLeft,
-  SHOWN_STATS, skillDamage, skillTakenFactor, staminaMaxOf, takeBackPoint, type Carried, type Character,
+  PLAYER_LOOK, SHOWN_STATS, skillDamage, skillTakenFactor, staminaMaxOf, takeBackPoint, type Carried, type Character,
   type CoreState, type Faith, type ShownStat, type Stats,
 } from "@infinite-tower/shared";
 import { EngravedFrame } from "../../components/EngravedFrame.js";
@@ -167,7 +167,7 @@ function BasicStats({ character, core, byFire, statPoint }: ChartProps & { chara
       <div className="flex w-[140px] shrink-0 flex-col gap-2">
         {character && (
           <EngravedFrame>
-            <LookPicture look={character.look} view="portrait" className="block size-[140px]" />
+            <LookPicture look={PLAYER_LOOK} view="portrait" className="block size-[140px]" />
           </EngravedFrame>
         )}
         <span className="flex items-center gap-2 text-[13px] tracking-[0.2em] uppercase">

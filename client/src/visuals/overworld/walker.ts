@@ -1,5 +1,5 @@
 import { Color3, DynamicTexture, StandardMaterial, VertexBuffer, type Mesh, type Scene } from "@babylonjs/core";
-import { distXZ, type Entity, type Look, type World } from "@infinite-tower/shared";
+import { distXZ, PLAYER_LOOK, type Entity, type Look, type World } from "@infinite-tower/shared";
 import { CHIBI_FACINGS, type ChibiFacing } from "../../gfx/look/look.js";
 import {
   Npc, OverworldActor, OverworldPos, Peer, Speech, type OverworldActorData,
@@ -84,9 +84,11 @@ function walker(spec: {
         alert.setEnabled(false);
       }
       const npc = world.get(e, Npc);
-      const shown = world.get(e, Peer)?.character ?? (npc ? NPC_LOOKS[npc.id] : null);
-      const named = shown ? namedExtras(view, shown.name) : null;
-      const facings = shown ? lookFacings(view, shown.look) : spec.facings?.(view) ?? null;
+      // Other players all wear the one player look; an NPC its own.
+      const peer = world.get(e, Peer)?.character, npcLook = npc ? NPC_LOOKS[npc.id] : null;
+      const name = peer?.name ?? npcLook?.name, look = peer ? PLAYER_LOOK : npcLook?.look;
+      const named = name ? namedExtras(view, name) : null;
+      const facings = look ? lookFacings(view, look) : spec.facings?.(view) ?? null;
       mesh.material = facings?.front ?? spec.material(view);
       return {
         view, mesh, blobs, tint, alert, named, bubble: null, mirror: 1, facings, sizeTiles: size,
