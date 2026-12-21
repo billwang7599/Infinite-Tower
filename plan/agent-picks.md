@@ -300,6 +300,8 @@ Decided by the user since (the agent's picks within them):
   banner; only a small leave hint stays at the top. Back on the overworld only a death's cost is told.
 - The corner's notices wait, hidden, while the questbook or settings is open (their hold starts over once it
   closes), rather than sliding under its edge; a pile of them, as after a hand-in, then shows in full.
+- A knocked-down training dummy falls straight away from the camera's eye (picked as it goes down), so it never
+  lies against the lens.
 
 ## World and people
 
