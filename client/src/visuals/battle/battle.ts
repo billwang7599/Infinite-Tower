@@ -122,11 +122,15 @@ export function fighter<S>(name: string, own: {
 
 const radiusOf = (world: World, e: Entity): number => world.get(e, Enemy)?.def.radius ?? PLAYER.radius;
 
-/** Whether this fighter may be faded for standing in the view's way: the close view's, never you or the locked foe. */
+/**
+ * Whether this fighter may be faded for standing in the view's way, never you or the locked foe: anyone in the close
+ * view's; in first person only an ally (another player), so one standing before you never hides the foe you're on.
+ */
 function inTheWay(ctx: ArenaScene, world: World, e: Entity): boolean {
   const me = world.first(LocalPlayer, Body);
   if (me === undefined || me[0] === e || e === ctx.battle.lock) return false;
-  return ctx.tuning().fadeOthers && !insideSelf(ctx.battle.view.eye, me[2].pos);
+  if (insideSelf(ctx.battle.view.eye, me[2].pos)) return world.has(e, Player);
+  return ctx.tuning().fadeOthers;
 }
 
 function seenOf(ctx: ArenaScene, world: World, e: Entity): number {

@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { MeshBuilder, NullEngine, Scene, TransformNode } from "@babylonjs/core";
-import { Body, newWielder, Skilled, Wielder, World, type Entity, type SkilledData } from "@infinite-tower/shared";
+import {
+  Body, newWielder, Player, Skilled, Wielder, World, type Entity, type PlayerData, type SkilledData,
+} from "@infinite-tower/shared";
 import { Blend } from "../../../src/modes/battle/context.js";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { fighter } from "../../../src/visuals/battle/battle.js";
@@ -117,7 +119,27 @@ describe("in the close view, other fighters in the way go see-through; the locke
     scene.dispose();
   });
 
-  test("first person and the other views fade nobody", () => {
+  test("in first person an ally between the eye and the locked foe fades; one behind you, and the locked foe, stay whole", () => {
+    const fp = { x: 0, y: 1.4, z: -0.4 };
+    const { scene, world, battle, me, inTheWay, clear, alphaOf, run } = setup(false, fp);
+    // You face +z at the locked foe 3 m ahead; your ally stands half a metre to the side of that line, 1.2 m ahead.
+    for (const e of [inTheWay, clear]) world.add(e, Player, { leftArena: false } as unknown as PlayerData);
+    Object.assign(world.require(inTheWay, Body).pos, { x: 0.3, z: 1.2 });
+    Object.assign(world.require(clear, Body).pos, { x: 0.2, z: -2.5 });
+    const foe = world.spawn();
+    world.add(foe, Body, { pos: { x: 0, y: 0.9, z: 3 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
+    battle.lock = foe;
+    run(60);
+    assert.ok(alphaOf(inTheWay) < SEE_THROUGH.alpha + 0.1, `the ally in the way faded to ${alphaOf(inTheWay)}`);
+    assert.equal(alphaOf(clear), 1, "an ally behind you, out of view");
+    assert.equal(alphaOf(me), 1);
+    Object.assign(world.require(inTheWay, Body).pos, { x: 3, z: 1.2 });
+    run(90);
+    assert.equal(alphaOf(inTheWay), 1, "whole again once out of the way");
+    scene.dispose();
+  });
+
+  test("first person and the other views fade no foe", () => {
     for (const [what, fadeOthers, eye] of [
       ["a view without it", false, undefined], ["the eye in your head", true, { x: 0, y: 1.4, z: 0.4 }],
     ] as const) {

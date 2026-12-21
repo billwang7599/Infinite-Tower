@@ -164,7 +164,7 @@ Decided by the user since (the agent's picks within them):
   turn off the foe stays off it). Nearer than about 1.4 m (the eye's side offset over 0.7) the crosshair can't come
   fully onto it without swinging hard, so the foe sits a little left of it and the view still turns with it.
 - In the close view, another fighter in the way goes see-through (`visuals/battle/occlusion.ts`), never you or the
-  locked foe, and never in first person or the other `?cam=` views: within 0.3 m (its edge, on the ground) of the line
+  locked foe, and never in the other `?cam=` views (in first person only an ally, see below): within 0.3 m (its edge, on the ground) of the line
   from the eye to you, or to the locked foe (stopping short of it by both radii and 0.2 m, so one beside the foe isn't
   faded), it's drawn at 40%; whole again from 0.8 m, smoothly between; within 0.5 m of the lens likewise (whole from
   1.1 m). The drawn alpha eases after that at rate 10 (about a quarter second), so it never pops. A foe beside you but
@@ -174,6 +174,8 @@ Decided by the user since (the agent's picks within them):
   part, so the rest of the body stays whole and the view never fills with a model's inside. Drawing only.
 - A head fades at the lens as one piece (`visuals/battle/lens.ts`), by its part nearest the eye: the eyes, ears, jaw,
   hair and hat go with the snout or face, never left floating solid; the rest of the body still goes part by part.
+- In first person an ally (another player, never a foe) goes see-through by the same rule as the close view's (the
+  line to the locked foe, or near the lens), so one standing before you never hides the foe; foes keep only the lens fade.
 - A faded fighter is drawn screen-door, not see-through (`visuals/toon/dither.ts`): opaque, leaving out pixels in a 4x4
   ordered (Bayer) pattern by its fade, its outline left out by the same pattern; its shadow fades by the same share. At
   25% the 1-pixel pattern all but vanished, so the in-the-way fade is 40%. Its unlit parts (eyes) drop out entirely
