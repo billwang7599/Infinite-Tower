@@ -313,3 +313,7 @@ Decided by the user since (the agent's picks within them):
 - Reactions where code drew none (only bounces): a blocked hit pushes the guard back over the push's slide (no
   shorter than the block's bounce), a perfect block snaps the guard into the blow and a swing parry beats the blade
   aside, both over the parry's bounce; none plays with `?motion=code` (`clips/reactions.ts`).
+- The fight's chant panel (`ui/skills/chantLayout.ts`): centred, 70% of the screen wide up to 760 px, its bottom 13%
+  up from the screen's foot (clear of the foe's bar and name), never above the lower third (so at most 21% tall,
+  scrolling past that); 40 px word squares with the search and Release in the carousel's row, words in rows, reasons
+  a word can't follow only on hover; the skillbook keeps the full-size builder.

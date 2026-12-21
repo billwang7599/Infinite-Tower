@@ -1,11 +1,12 @@
 import { SAVE_IN_FIGHT_TIME, skillOf, type Word } from "@infinite-tower/shared";
 import { useMemo } from "react";
 import { NO_FOCUS } from "../components/noFocus.js";
-import { BUTTON, PANEL_TITLE } from "../components/styles.js";
+import { BUTTON } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
 import { useGame } from "../context.js";
 import { useStore } from "../useStore.js";
 import { NO_CHANT, skillText } from "./chant.js";
+import { CHANT_LAYOUT } from "./chantLayout.js";
 import { SkillBuilder } from "./SkillBuilder.js";
 
 export function ChantPopup() {
@@ -38,33 +39,42 @@ export function ChantPopup() {
   });
 
   if (!open) return null;
+  const { topShare, bottomShare, widthShare, maxWidthPx } = CHANT_LAYOUT;
   return (
     <section
       id="chant" aria-label="Chant"
       className={
-        "pointer-events-auto absolute top-1/2 left-1/2 w-[min(640px,88%)] -translate-x-1/2 -translate-y-1/2 max-h-[calc(100%-2rem)] overflow-y-auto "
-        + "cut-14 engraved px-7 py-6 font-normal"
+        "pointer-events-auto absolute left-1/2 -translate-x-1/2 overflow-y-auto cut-14 engraved px-4 py-2 font-normal"
       }
+      style={{
+        bottom: `${bottomShare * 100}%`, maxHeight: `${(1 - topShare - bottomShare) * 100}%`,
+        width: `min(${maxWidthPx}px, ${widthShare * 100}%)`,
+      }}
     >
-      <h2 className={`mb-3 text-center ${PANEL_TITLE}`}>Chant</h2>
-      <SkillBuilder chant={state} known={known} input={input} busy={busy} change={(to) => chant.set(to)} />
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-        <button
-          type="button" id="chant-release" {...NO_FOCUS} disabled={!skill || busy} onClick={releaseNow}
-          className={`pointer-events-auto ${BUTTON.primary}`}
-        >
-          Release
-        </button>
-        {inHand && book.map((written, page) => (
+      <SkillBuilder
+        chant={state} known={known} input={input} busy={busy} change={(to) => chant.set(to)} compact
+        beside={
           <button
-            type="button" key={page} {...NO_FOCUS} data-page={page} disabled={!skill || busy}
-            title={written ? skillText(written) : "Blank"} onClick={() => skill && save(page, skill)}
-            className={`pointer-events-auto ${BUTTON.plain}`}
+            type="button" id="chant-release" {...NO_FOCUS} disabled={!skill || busy} onClick={releaseNow}
+            className={`pointer-events-auto shrink-0 ${BUTTON.primary}`}
           >
-            Write on page {page + 1}
+            Release
           </button>
-        ))}
-      </div>
+        }
+      />
+      {inHand && book.length > 0 && (
+        <div className="mt-1.5 flex flex-wrap justify-center gap-1.5">
+          {book.map((written, page) => (
+            <button
+              type="button" key={page} {...NO_FOCUS} data-page={page} disabled={!skill || busy}
+              title={written ? skillText(written) : "Blank"} onClick={() => skill && save(page, skill)}
+              className={`pointer-events-auto ${BUTTON.plain}`}
+            >
+              Write on page {page + 1}
+            </button>
+          ))}
+        </div>
+      )}
       {busy && (
         <div id="chant-writing" className="mt-3 text-center text-xs text-bone/70">
           Writing on page {writingPage + 1}…

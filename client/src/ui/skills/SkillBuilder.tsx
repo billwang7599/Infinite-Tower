@@ -1,7 +1,7 @@
 import {
   releaseTime, skillCost, skillOf, wordKind, type Rejection, type Word, type WordKind,
 } from "@infinite-tower/shared";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import type { Actions } from "../../core/actions.js";
 import { NO_FOCUS } from "../components/noFocus.js";
 import { TEXT_INPUT } from "../components/styles.js";
@@ -10,8 +10,9 @@ import {
   addWord, back, choices, KINDS, kindOpen, numbered, openKind, pickNumber, wordTitle, type ChantState,
 } from "./chant.js";
 
-const SQUARE_PX = 76;
-const STEP_PX = SQUARE_PX + 12;
+// The squares on the chant's carousel: full size in the skillbook, small in a fight's compact panel.
+const SQUARE = { full: 76, compact: 40 } as const;
+const GAP_PX = 12;
 const PICKS = ["pick1", "pick2", "pick3", "pick4", "pick5", "pick6", "pick7", "pick8", "pick9"] as const;
 
 const KIND_LOOK: Record<WordKind, { border: string; fill: string; text: string }> = {
@@ -31,9 +32,14 @@ interface BuilderProps {
   input: Actions;
   change: (chant: ChantState) => void;
   busy?: boolean;
+  /** A fight's panel: small squares, words in rows, the search beside the carousel, reasons only on hover. */
+  compact?: boolean;
+  /** The compact panel's own button (Release), at the end of the carousel's row. */
+  beside?: ReactNode;
 }
 
-export function SkillBuilder({ chant, known, input, change, busy = false }: BuilderProps) {
+export function SkillBuilder({ chant, known, input, change, busy = false, compact = false, beside }: BuilderProps) {
+  const squarePx = compact ? SQUARE.compact : SQUARE.full, stepPx = squarePx + GAP_PX;
   const [query, setQuery] = useState("");
   const search = useRef<HTMLInputElement>(null);
   const { words } = chant;
@@ -60,57 +66,72 @@ export function SkillBuilder({ chant, known, input, change, busy = false }: Buil
     } else apply(pickNumber(chant, PICKS.indexOf(action) + 1, known, query));
   });
 
+  // In the compact panel the search sits beside the carousel, still the form's (Enter adds the first match).
+  const searchBox = (
+    <input
+      ref={search} id="skill-search" form="skill-form" placeholder="Search words" value={query}
+      className={compact ? `${TEXT_INPUT} w-40 shrink-0 py-1! text-sm!` : TEXT_INPUT}
+      autoComplete="off" spellCheck={false} disabled={busy} onChange={(e) => setQuery(e.target.value)}
+    />
+  );
+
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="relative h-24 w-full overflow-hidden">
-        <ol
-          className="absolute top-2 left-1/2 flex gap-3 transition-transform duration-200 ease-out"
-          style={{ transform: `translateX(${-(words.length * STEP_PX + SQUARE_PX / 2)}px)` }}
-        >
-          {words.map((word, i) => {
-            const look = KIND_LOOK[wordKind(word)];
-            return (
-              <li
-                key={i} data-word={word}
-                className={`relative flex shrink-0 flex-col items-center justify-center border-2 bg-pit/50 ${
-                  look.border} ${look.fill} ${i < words.length - 3 ? "opacity-40" : ""}`}
-                style={{ width: SQUARE_PX, height: SQUARE_PX }}
-              >
-                {i > 0 && wordKind(word) === "form" && (
-                  <span aria-label="next segment" className="absolute top-1/2 -left-3 -translate-y-1/2 text-cinnabar">
-                    ⛓
-                  </span>
-                )}
-                <span className="text-sm">{wordTitle(word)}</span>
-                <span className={`text-[10px] font-normal ${look.text}`}>{KIND_NAME[wordKind(word)]}</span>
-              </li>
-            );
-          })}
-          <li
+    <div className={`flex flex-col items-center ${compact ? "gap-1.5" : "gap-4"}`}>
+      <div className={compact ? "flex w-full items-center gap-3" : "contents"}>
+        <div className={`relative w-full overflow-hidden ${compact ? "h-12" : "h-24"}`}>
+          <ol
             className={
-              "flex shrink-0 items-center justify-center border-2 border-dashed p-1 text-center text-[11px] "
-              + `font-normal ${nextLook}`
+              `absolute left-1/2 flex gap-3 transition-transform duration-200 ease-out ${compact ? "top-1" : "top-2"}`
             }
-            style={{ width: SQUARE_PX, height: SQUARE_PX }}
+            style={{ transform: `translateX(${-(words.length * stepPx + squarePx / 2)}px)` }}
           >
-            {next.map((kind) => KIND_NAME[kind]).join(" / ") || "—"}
-          </li>
-        </ol>
+            {words.map((word, i) => {
+              const look = KIND_LOOK[wordKind(word)];
+              return (
+                <li
+                  key={i} data-word={word}
+                  className={`relative flex shrink-0 flex-col items-center justify-center border-2 bg-pit/50 ${
+                    look.border} ${look.fill} ${i < words.length - 3 ? "opacity-40" : ""}`}
+                  style={{ width: squarePx, height: squarePx }}
+                >
+                  {i > 0 && wordKind(word) === "form" && (
+                    <span aria-label="next segment" className="absolute top-1/2 -left-3 -translate-y-1/2 text-cinnabar">
+                      ⛓
+                    </span>
+                  )}
+                  <span className={compact ? "text-[11px] leading-tight" : "text-sm"}>{wordTitle(word)}</span>
+                  {!compact && (
+                    <span className={`text-[10px] font-normal ${look.text}`}>{KIND_NAME[wordKind(word)]}</span>
+                  )}
+                </li>
+              );
+            })}
+            <li
+              className={
+                "flex shrink-0 items-center justify-center border-2 border-dashed p-1 text-center leading-tight "
+                + `${compact ? "text-[9px]" : "text-[11px]"} `
+                + `font-normal ${nextLook}`
+              }
+              style={{ width: squarePx, height: squarePx }}
+            >
+              {next.map((kind) => KIND_NAME[kind]).join(" / ") || "—"}
+            </li>
+          </ol>
+        </div>
+        {compact && searchBox}
+        {compact && beside}
       </div>
 
       <form
-        className="flex w-full flex-col gap-3"
+        id="skill-form" className={`flex w-full flex-col ${compact ? "gap-1.5" : "gap-3"}`}
         onSubmit={(e) => {
           e.preventDefault();
           const first = choices(words, known, query).find((c) => c.why === null);
           if (first) apply(addWord(chant, first.word, known));
         }}
       >
-        <input
-          ref={search} id="skill-search" className={TEXT_INPUT} placeholder="Search words" value={query}
-          autoComplete="off" spellCheck={false} disabled={busy} onChange={(e) => setQuery(e.target.value)}
-        />
-        <div id="skill-words" className="grid min-h-76 grid-cols-3 gap-2">
+        {!compact && searchBox}
+        <div id="skill-words" className={`grid grid-cols-3 gap-2 ${compact ? "" : "min-h-76"}`}>
           {KINDS.map((kind, k) => {
             const look = KIND_LOOK[kind];
             const chosen = chant.kind === kind;
@@ -136,23 +157,25 @@ export function SkillBuilder({ chant, known, input, change, busy = false }: Buil
                   </span>
                   <span className={`text-xs tracking-[0.22em] uppercase ${look.text}`}>{KIND_NAME[kind]}</span>
                 </button>
-                <ul className="flex flex-col gap-1">
+                <ul className={compact ? "flex flex-wrap gap-1" : "flex flex-col gap-1"}>
                   {choices(words, known, query, kind).map(({ word, why }) => {
                     const n = keyed.findIndex((c) => c.word === word) + 1;
                     return (
                       <li key={word}>
                         <button
                           type="button" {...NO_FOCUS} data-word={word} disabled={why !== null || busy}
+                          title={compact && why ? WHY[why] : undefined}
                           onClick={() => apply(addWord(chant, word, known))}
                           className={
-                            "flex w-full cursor-pointer flex-wrap items-baseline gap-x-2 bg-pit/40 px-2 py-1 text-left "
-                            + "text-sm inset-ring inset-ring-bone/16 enabled:hover:bg-bone/10 "
+                            "flex cursor-pointer flex-wrap items-baseline gap-x-2 bg-pit/40 text-left "
+                            + `${compact ? "px-1.5 py-0.5 text-xs" : "w-full px-2 py-1 text-sm"} inset-ring`
+                            + " inset-ring-bone/16 enabled:hover:bg-bone/10 "
                             + "disabled:cursor-default disabled:opacity-40"
                           }
                         >
                           <span className={`w-3 text-xs tabular-nums ${look.text}`}>{n > 0 && n <= 9 ? n : ""}</span>
                           <span>{wordTitle(word)}</span>
-                          {why && <span className="ml-auto text-[10px] font-normal">{WHY[why]}</span>}
+                          {why && !compact && <span className="ml-auto text-[10px] font-normal">{WHY[why]}</span>}
                         </button>
                       </li>
                     );
