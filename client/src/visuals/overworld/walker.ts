@@ -1,5 +1,6 @@
-import { Color3, DynamicTexture, StandardMaterial, VertexBuffer, type Mesh, type Scene } from "@babylonjs/core";
-import { distXZ, PLAYER_LOOK, type Entity, type Look, type World } from "@infinite-tower/shared";
+import { Color3, VertexBuffer, type Mesh, type StandardMaterial } from "@babylonjs/core";
+import { damp, distXZ, PLAYER_LOOK, type Entity, type Look, type World, type WornGear } from "@infinite-tower/shared";
+import { wornKey } from "../../gfx/look/worn/index.js";
 import { CHIBI_FACINGS, type ChibiFacing } from "../../gfx/look/look.js";
 import {
   Npc, OverworldActor, OverworldPos, Peer, Speech, type OverworldActorData,
@@ -12,6 +13,7 @@ import type { Blobs } from "../sky/blobs.js";
 import { spriteMaterial } from "../sprites.js";
 import type { Visual } from "../visuals.js";
 import { speechBubble, type Bubble } from "./bubble.js";
+import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./names.js";
 import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
 import { standingQuad, type OverworldScene } from "./scene.js";
 
@@ -27,10 +29,8 @@ const BLOB_WIDTH_SHARE = 0.4;
 const PLAYER_SIZE_TILES = 1.6;
 const PILE_SIZE_TILES = 1.4;
 const BEDROLL_SIZE_TILES = 1.4;
-const NAME_WIDTH_TILES = 2.4;
-const NAME_HEIGHT_TILES = 0.4;
-const NAME_TEXTURE_PX = { width: 384, height: 64 };
-const MARKER_TILES = 0.8;
+/** How quickly a spread player (spread.ts) slides to their place, per second. */
+const SPREAD_RATE = 8;
 export const QUARTER_TURN_RAD = Math.PI / 2;
 
 /** The chibi's picture for each way it walks: the front faces the camera, "down" the screen. */
@@ -38,17 +38,16 @@ const CHIBI_FACING = {
   down: "front", up: "back", left: "side", right: "side",
 } as const satisfies Record<Facing, ChibiFacing>;
 
-interface Named {
-  name: Mesh;
-  fighting: Mesh;
-}
-
 interface Walker {
   view: OverworldScene;
   mesh: Mesh;
   blobs: Blobs;
   tint: Float32Array;
   facings: Record<ChibiFacing, StandardMaterial> | null;
+  /** A player's worn gear, as their facings were drawn with. */
+  gear: WornGear | null;
+  /** Drawn this far along the screen's right of where they are (spread.ts). */
+  spreadTiles: number;
   alert: Mesh | null;
   named: Named | null;
   bubble: Bubble | null;
@@ -88,10 +87,11 @@ function walker(spec: {
       const peer = world.get(e, Peer)?.character, npcLook = npc ? NPC_LOOKS[npc.id] : null;
       const name = peer?.name ?? npcLook?.name, look = peer ? PLAYER_LOOK : npcLook?.look;
       const named = name ? namedExtras(view, name) : null;
-      const facings = look ? lookFacings(view, look) : spec.facings?.(view) ?? null;
+      const gear = world.get(e, Peer)?.gear ?? null;
+      const facings = look ? lookFacings(view, look, gear ?? {}) : spec.facings?.(view) ?? null;
       mesh.material = facings?.front ?? spec.material(view);
       return {
-        view, mesh, blobs, tint, alert, named, bubble: null, mirror: 1, facings, sizeTiles: size,
+        view, mesh, blobs, tint, alert, named, bubble: null, mirror: 1, facings, gear, spreadTiles: 0, sizeTiles: size,
         drawn: { drawn: { x: pos.x, z: pos.z }, last: { x: pos.x, z: pos.z }, sinceSnapTime: 0 }, glide: spec.glide,
         breathes: spec.breathes ?? true, hopPhase: 0, time: 0,
       };
@@ -123,51 +123,19 @@ export const WALKERS: Record<OverworldActorData["kind"], Visual<Walker, Overworl
   })),
 };
 
-function lookFacings({ scene, materials }: OverworldScene, look: Look): Record<ChibiFacing, StandardMaterial> {
-  const key = JSON.stringify(look);
+/** Drawn once for each look and gear: everyone wearing the same shares them. */
+function lookFacings(
+  { scene, materials }: OverworldScene, look: Look, gear: WornGear,
+): Record<ChibiFacing, StandardMaterial> {
+  const key = `${JSON.stringify(look)}|${wornKey(gear)}`;
   let facings = materials.looks.get(key);
   if (!facings) {
     facings = Object.fromEntries(CHIBI_FACINGS.map((facing) =>
-      [facing, spriteMaterial(scene, `overworld-look-${facing}`, chibiDraw(look, facing))])) as
+      [facing, spriteMaterial(scene, `overworld-look-${facing}`, chibiDraw(look, facing, gear))])) as
       Record<ChibiFacing, StandardMaterial>;
     materials.looks.set(key, facings);
   }
   return facings;
-}
-
-function namedExtras(view: OverworldScene, name: string): Named {
-  const { scene, materials } = view;
-  let material = materials.names.get(name);
-  if (!material) materials.names.set(name, material = nameMaterial(scene, name));
-  const nameMesh = standingQuad(scene, "overworld-name", NAME_WIDTH_TILES, NAME_HEIGHT_TILES);
-  nameMesh.material = material;
-  const fighting = standingQuad(scene, "overworld-fighting", MARKER_TILES, MARKER_TILES);
-  fighting.material = view.materials.fighting;
-  fighting.setEnabled(false);
-  return { name: nameMesh, fighting };
-}
-
-function nameMaterial(scene: Scene, name: string): StandardMaterial {
-  const texture = new DynamicTexture("overworld-name", NAME_TEXTURE_PX, scene, true);
-  const ctx = texture.getContext() as CanvasRenderingContext2D;
-  ctx.font = `600 40px system-ui, sans-serif`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.lineWidth = 8;
-  ctx.strokeStyle = "rgba(10, 8, 14, 0.85)";
-  ctx.fillStyle = "#f2ead8";
-  const { width, height } = NAME_TEXTURE_PX;
-  ctx.strokeText(name, width / 2, height / 2, width - 16);
-  ctx.fillText(name, width / 2, height / 2, width - 16);
-  texture.hasAlpha = true;
-  texture.update();
-  const material = new StandardMaterial("overworld-name", scene);
-  material.diffuseTexture = texture;
-  material.useAlphaFromDiffuseTexture = true;
-  material.disableLighting = true;
-  material.emissiveColor = Color3.White();
-  material.backFaceCulling = false;
-  return material;
 }
 
 function placeWalker(w: Walker, world: World, e: Entity, dt: number): { actor: OverworldActorData; liftTiles: number } {
@@ -186,8 +154,21 @@ function placeWalker(w: Walker, world: World, e: Entity, dt: number): { actor: O
 
 const tint = new Color3();
 
+/** A player's gear, when it's changed since their facings were drawn. */
+function rewear(w: Walker, world: World, e: Entity): void {
+  const gear = world.get(e, Peer)?.gear;
+  if (!gear || gear === w.gear) return;
+  w.gear = gear;
+  w.facings = lookFacings(w.view, PLAYER_LOOK, gear);
+}
+
 function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
-  const { actor, liftTiles } = placeWalker(w, world, e, dt), at = w.drawn.drawn, yaw = w.view.yawRad, { sky } = w.view;
+  const { actor, liftTiles } = placeWalker(w, world, e, dt), yaw = w.view.yawRad, { sky } = w.view;
+  rewear(w, world, e);
+  const spread = w.view.spread.get(e) ?? 0;
+  w.spreadTiles = spread === 0 && Math.abs(w.spreadTiles) < 1e-3 ? 0 : damp(w.spreadTiles, spread, SPREAD_RATE, dt);
+  const at = w.spreadTiles === 0 ? w.drawn.drawn
+    : { x: w.drawn.drawn.x + w.spreadTiles * Math.cos(yaw), z: w.drawn.drawn.z - w.spreadTiles * Math.sin(yaw) };
   const facing = facingOnScreen(actor.heading, Math.round(yaw / QUARTER_TURN_RAD));
   if (w.facings || facing === "left" || facing === "right") w.mirror = mirrorFor(facing);
   w.mesh.position.set(at.x, liftTiles, at.z);

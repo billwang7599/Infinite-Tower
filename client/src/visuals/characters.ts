@@ -1,9 +1,10 @@
 /** Frames for the 24x24 pixel sprites (sprites.ts): the player's from their look (gfx/look/), and the alert. */
-import type { Hand, Look } from "@infinite-tower/shared";
+import type { Hand, Look, WornGear } from "@infinite-tower/shared";
 import { VIEWS, type BattleFacing, type Picture } from "../gfx/look/art.js";
 import { SWORD_POSES, type Pose, type SwordPose } from "../gfx/look/battle.js";
 import { battleBody, CHIBI_FACINGS, drawBattle, drawChibi, type ChibiFacing } from "../gfx/look/look.js";
 import type { Point } from "../gfx/look/pixels.js";
+import { wornKey, wornWear } from "../gfx/look/worn/index.js";
 import { SPRITE_PX } from "../gfx/grid.js";
 import type { Px, SpriteDraw } from "./sprites.js";
 
@@ -22,6 +23,7 @@ export const PAINT_GAP_MS = 16;
 /** Front frames are painted only when first shown: only other players ever see them. */
 export class PlayerLook<Sprite> {
   private worn: string | null = null;
+  private chibiWorn: string | null = null;
   private look: Look | null = null;
   private hand: Hand | null = "rightHand";
   private unpainted: (() => void)[] = [];
@@ -37,13 +39,17 @@ export class PlayerLook<Sprite> {
     return this.look;
   }
 
-  wear(look: Look): void {
-    const key = JSON.stringify(look);
+  /** `gear` shows on the chibi only: the arena draws what's held from the fight. */
+  wear(look: Look, gear: WornGear = {}): void {
+    const key = JSON.stringify(look), chibiKey = `${key}|${wornKey(gear)}`;
+    const chibi = this.sprites.chibi;
+    if (chibi && chibiKey !== this.chibiWorn) {
+      this.chibiWorn = chibiKey;
+      for (const facing of CHIBI_FACINGS) this.redraw(chibi[facing], chibiDraw(look, facing, gear));
+    }
     if (key === this.worn) return;
     this.worn = key;
     this.look = look;
-    const chibi = this.sprites.chibi;
-    if (chibi) for (const facing of CHIBI_FACINGS) this.redraw(chibi[facing], chibiDraw(look, facing));
     this.paintBattle(look);
   }
 
@@ -98,8 +104,9 @@ export class PlayerLook<Sprite> {
   }
 }
 
-export function chibiDraw(look: Look, facing: ChibiFacing): SpriteDraw {
-  const pic = drawChibi(look, facing);
+/** `gear`: what they wear, drawn over the starter clothes. */
+export function chibiDraw(look: Look, facing: ChibiFacing, gear: WornGear = {}): SpriteDraw {
+  const pic = drawChibi(look, facing, wornWear(gear));
   return (px) => paint(px, pic, SPRITE_PX / VIEWS.chibi.width, facing === "side");
 }
 

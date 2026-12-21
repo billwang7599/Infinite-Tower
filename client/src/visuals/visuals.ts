@@ -2,7 +2,7 @@ import { Engine, type StandardMaterial } from "@babylonjs/core";
 import {
   Body, Enemy, Player, PLAYER_LOOK, Projectile, regionAt, SkillObject, weaponHandIn, Wielder, type DayChange,
   type EnemyId, type Entity,
-  type Hand, type Look, type NpcId, type SkillObjectKind, type Theme, type World,
+  type Hand, type Look, type NpcId, type SkillObjectKind, type Theme, type World, type WornGear,
 } from "@infinite-tower/shared";
 import type { Fight, FightEvent } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../modes/components.js";
@@ -28,6 +28,7 @@ import { byEnemy, ENEMY_LOOKS } from "./enemies/index.js";
 import { NPC_LOOKS } from "./npcs/index.js";
 import { overworldStage } from "./overworld/overworld.js";
 import { WALKERS } from "./overworld/walker.js";
+import { spreadPlayers } from "./overworld/spread.js";
 import { createOverworldScene } from "./overworld/scene.js";
 import { setDayClock } from "./sky/daylight.js";
 import { redrawSprite } from "./sprites.js";
@@ -134,6 +135,8 @@ function drawEntities<K extends string, Scene>(
 
 export interface DrawnState {
   look(): Look | null;
+  /** What the player wears, as others see it: the same object until it changes. */
+  worn(): WornGear;
   battle: BattleContext;
   overworld: OverworldState;
 }
@@ -164,7 +167,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
   let fired = new FiredEffects();
   let shown: Mode | null = null;
   let fresh = false;
-  let worn: Look | null = null;
+  let worn: Look | null = null, wornGear: WornGear | null = null;
   let painted: Painted = null;
   let drawnFight: Fight | null = null;
 
@@ -180,8 +183,8 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
 
   /** The chibi is painted at once, the arena's frames bit by bit, and all of them before a fight shows. */
   const paintPlayer = () => {
-    const look = from.look();
-    if (look && look !== worn) playerLook.wear(worn = look);
+    const look = from.look(), gear = from.worn();
+    if (look && (look !== worn || gear !== wornGear)) playerLook.wear(worn = look, wornGear = gear);
     const fight = from.battle.fight;
     const me = fight?.players.find((e) => fight.world.has(e, LocalPlayer));
     arena.looks.clear();
@@ -247,6 +250,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
     const { world } = from.overworld, kinds = new Map<Entity, OverworldActorData["kind"]>();
     for (const [e, actor] of world.query(OverworldActor)) kinds.set(e, actor.kind);
     land.frame(dt, fresh);
+    overworld.spread = spreadPlayers(from.overworld, overworld.yawRad);
     drawEntities(WALKERS, overworld, world, walkers, kinds, dt);
     fresh = false;
     overworld.scene.render();

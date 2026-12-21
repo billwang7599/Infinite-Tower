@@ -3,7 +3,7 @@ import {
   MeshBuilder, Matrix, PostProcess, Scene, StandardMaterial, UniversalCamera, Vector3, type AbstractEngine,
   type DynamicTexture, type Mesh,
 } from "@babylonjs/core";
-import type { EnemyId } from "@infinite-tower/shared";
+import type { EnemyId, Entity } from "@infinite-tower/shared";
 import type { ChibiFacing } from "../../gfx/look/look.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import { drawAlert, drawCrossedSwords } from "../characters.js";
@@ -29,6 +29,8 @@ export interface OverworldScene {
   };
   state: OverworldState;
   yawRad: number;
+  /** Players drawn aside, so ones on one spot don't draw as one (spread.ts). */
+  spread: Map<Entity, number>;
 }
 
 /** `fovRad` top to bottom; it turns round the point `pivotTiles` over the walker's feet. */
@@ -49,7 +51,7 @@ export function createOverworldScene(engine: AbstractEngine, state: OverworldSta
   postProcess(camera);
   const sprite = (name: string, draw: SpriteDraw) => spriteMaterial(scene, name, draw);
   return {
-    scene, camera, sky, state, yawRad: 0,
+    scene, camera, sky, state, yawRad: 0, spread: new Map(),
     materials: {
       player: {
         front: sprite("overworld-player-front", () => {}),
