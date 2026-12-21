@@ -278,6 +278,9 @@ export class UiState {
   };
 }
 
+/** The corner's notices wait, hidden, while a screen over the middle covers that corner; they show once it closes. */
+export const noticesHeld = (ui: UiState): boolean => ui.questbook.get().open || ui.settingsScreen.get().open;
+
 /**
  * You stand still while the bag is open (in a fight the fight holds you still, and a dodge still goes); the character
  * panel only shows things, so you walk with it open.

@@ -21,10 +21,12 @@ interface NoticesProps {
   besidePanelPx: number | null;
   /** The Rest button is up (bottom centre): the stack rises above it. */
   aboveRestButton: boolean;
+  /** A screen covers the corner: the stack hides, and none times out until it's let go. */
+  held: boolean;
 }
 
 /** Stacked in the bottom-right corner, newest at the bottom. Only their × takes clicks. */
-export function Notices({ notices, dismiss, besidePanelPx, aboveRestButton }: NoticesProps) {
+export function Notices({ notices, dismiss, besidePanelPx, aboveRestButton, held }: NoticesProps) {
   const items = useStore(notices, (s) => s.items);
   const rightPx = besidePanelPx === null ? MARGIN_PX : besidePanelPx + 2 * MARGIN_PX;
   const bottomPx = aboveRestButton ? REST_BUTTON_BOTTOM_PX + REST_BUTTON_HEIGHT_PX + MARGIN_PX : MARGIN_PX;
@@ -35,10 +37,12 @@ export function Notices({ notices, dismiss, besidePanelPx, aboveRestButton }: No
         right: rightPx, bottom: bottomPx,
         maxWidth: `calc(100% - ${rightPx + MARGIN_PX + CORE_CARD_LEFT_PX + CORE_CARD_WIDTH_PX}px)`,
       }}
-      className="pointer-events-none absolute flex w-80 flex-col items-end transition-[right,bottom] duration-300"
+      className={`pointer-events-none absolute flex w-80 flex-col items-end transition-[right,bottom] duration-300 ${
+        held ? "invisible" : ""
+      }`}
     >
       {items.map((n) => (
-        <NoticeRow key={n.id} notice={n} dismiss={dismiss} />
+        <NoticeRow key={n.id} notice={n} dismiss={dismiss} held={held} />
       ))}
     </div>
   );
@@ -48,8 +52,8 @@ export function Notices({ notices, dismiss, besidePanelPx, aboveRestButton }: No
  * Fades in, holds, then fades out while its row collapses (so the ones above settle down) and dismisses itself. The
  * ×, or being pushed out by newer ones (`leaving`), skips to the fade out.
  */
-function NoticeRow({ notice, dismiss }: { notice: Notice; dismiss: Dismiss }) {
-  const { leaving, leave } = useFadeOut(notice.id, dismiss, SHOW_MS, FADE_MS, notice.leaving);
+function NoticeRow({ notice, dismiss, held }: { notice: Notice; dismiss: Dismiss; held: boolean }) {
+  const { leaving, leave } = useFadeOut(notice.id, dismiss, SHOW_MS, FADE_MS, notice.leaving, held);
   return (
     // grid-rows 1fr -> 0fr collapses the row smoothly; starting: is the first frame, so it also fades / grows in.
     <div

@@ -298,6 +298,8 @@ Decided by the user since (the agent's picks within them):
   nothing.
 - Who won a fight is a corner notice as the result shows (a duel naming the rival), not a
   banner; only a small leave hint stays at the top. Back on the overworld only a death's cost is told.
+- The corner's notices wait, hidden, while the questbook or settings is open (their hold starts over once it
+  closes), rather than sliding under its edge; a pile of them, as after a hand-in, then shows in full.
 
 ## World and people
 

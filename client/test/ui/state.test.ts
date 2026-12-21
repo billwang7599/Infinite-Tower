@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { PLAYER_LOOK } from "@infinite-tower/shared";
 import type { Mode } from "../../src/game/transition.js";
-import { CHAT_LOG_LINES, inWorld, UiState, whoHasTheKeys, type TitleState } from "../../src/ui/state.js";
+import { CHAT_LOG_LINES, inWorld, noticesHeld, UiState, whoHasTheKeys, type TitleState } from "../../src/ui/state.js";
 
 describe("UiState screens", () => {
   test("settings open and close", () => {
@@ -18,6 +18,20 @@ describe("UiState screens", () => {
     ui.creation.set({ open: true });
     ui.closeCreation();
     assert.equal(ui.creation.get().open, false);
+  });
+});
+
+describe("noticesHeld", () => {
+  test("the corner's notices wait while a screen over the middle (the questbook, the settings) covers them", () => {
+    const ui = new UiState();
+    assert.equal(noticesHeld(ui), false);
+    ui.toggleQuestbook();
+    assert.equal(noticesHeld(ui), true);
+    ui.closeQuestbook();
+    ui.openSettings();
+    assert.equal(noticesHeld(ui), true);
+    ui.closeSettings();
+    assert.equal(noticesHeld(ui), false);
   });
 });
 

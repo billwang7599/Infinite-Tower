@@ -10,7 +10,7 @@ import { QuestbookScreen } from "./screens/questbook/QuestbookScreen.js";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.js";
 import { TitleScreen } from "./screens/title/TitleScreen.js";
 import { useGame } from "./context.js";
-import { inWorld, type ScreenState } from "./state.js";
+import { inWorld, noticesHeld, type ScreenState } from "./state.js";
 import type { Store } from "./store.js";
 import { useStore } from "./useStore.js";
 
@@ -27,6 +27,9 @@ export function App() {
   const panel = useStore(ui.panel, (s) => s.open);
   const panelWidthPx = useStore(ui.panel, (s) => s.widthPx);
   const interaction = useStore(ui.overworld, (s) => s.interaction);
+  // Re-rendered as either screen opens or closes, for noticesHeld.
+  useStore(ui.questbook, (s) => s.open);
+  useStore(ui.settingsScreen, (s) => s.open);
   const playing = inWorld(mode, phase) && !creating;
   const overworldHud = playing && mode === "overworld";
   const cheatsAllowed = import.meta.env.DEV;
@@ -45,6 +48,7 @@ export function App() {
         notices={ui.notifications.notices} dismiss={ui.notifications.dismissNotice}
         besidePanelPx={overworldHud && panel ? panelWidthPx : null}
         aboveRestButton={overworldHud && interaction !== null}
+        held={playing && noticesHeld(ui)}
       />
       <Fade screen={ui.screen} />
       {playing && <QuestbookScreen />}
