@@ -5,7 +5,7 @@ import {
   drawTime, loosedSpeed, WEAPONS, type Hand, type ItemId, type PlayerAction,
 } from "@infinite-tower/shared";
 import {
-  AIM_HUD, aimHud, aimLayout, LIT_MARK, markedFoe, MARK_DIM, MARK_EDGE, meterSpan, onScreen, ringCentreY, ringLights,
+  AIM_HUD, aimHud, aimLayout, capMarker, LIT_MARK, MARKER_MAX_SHARE, markedFoe, MARK_DIM, MARK_EDGE, meterSpan, onScreen, ringCentreY, ringLights,
   wedgeOf,
 } from "../../../src/visuals/battle/overlay.js";
 import { playerDoing } from "../../fixtures/players.js";
@@ -306,5 +306,23 @@ describe("the lock marker over the foe", () => {
   test("goes once the fight is decided, lost or won, the way the aim ring does", () => {
     assert.equal(markedFoe(7, "lost"), null);
     assert.equal(markedFoe(7, "won"), null);
+  });
+
+  test("from close up (first person at sword's reach) it's shrunk to a cap, its lower tip kept where it was", () => {
+    const heightPx = 720, maxPx = MARKER_MAX_SHARE * heightPx;
+    const top = { x: 640, y: 0, pxPerM: 280 }, bottom = { x: 640, y: 170, pxPerM: 280 };
+    const waist = [{ x: 600, y: 85, pxPerM: 280 }, { x: 680, y: 85, pxPerM: 280 }];
+    const [t, b, ...w] = capMarker([top, bottom, ...waist], heightPx);
+    assert.ok(Math.abs(b!.y - t!.y - maxPx) < 1e-9, `${b!.y - t!.y} px tall, cap ${maxPx}`);
+    assert.deepEqual([b!.x, b!.y], [640, 170], "the lower tip stays just over the head");
+    assert.ok(Math.abs(w[1]!.x - w[0]!.x - 80 * maxPx / 170) < 1e-9, "its width shrinks by as much");
+  });
+
+  test("from the shoulder view's distance it's drawn as projected, untouched", () => {
+    const heightPx = 720, points = [
+      { x: 640, y: 100, pxPerM: 110 }, { x: 640, y: 166, pxPerM: 110 }, { x: 620, y: 133, pxPerM: 110 },
+    ];
+    assert.ok(66 < MARKER_MAX_SHARE * heightPx);
+    assert.deepEqual(capMarker(points, heightPx), points);
   });
 });

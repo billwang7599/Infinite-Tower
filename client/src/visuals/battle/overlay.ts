@@ -42,6 +42,8 @@ const MARKER_SPIN_RAD_PER_SEC = 2.5;
 const MARKER_WAIST_M = 0.17;
 const MARKER_HALF_HEIGHT_M = 0.3;
 const MARKER_RGB = [221, 68, 45] as const;
+/** The marker's tallest on screen, a share of its height: about its size from the shoulder view at sword's reach. */
+export const MARKER_MAX_SHARE = 0.1;
 const MARKER_SIDE_SHADE = 0.25;
 const MARKER_UNDERSIDE_SHADE = 0.15;
 
@@ -276,6 +278,19 @@ function drawMeter(g: CanvasRenderingContext2D, meter: DrawMeter, layout: AimLay
 export const markedFoe = (lock: Entity | null, state: FightState): Entity | null =>
   state === "fighting" ? lock : null;
 
+/**
+ * `[top, bottom, ...waist]` shrunk toward the lower tip if the marker stands taller than its cap: from close up
+ * (first person) a marker sized in metres would cover the foe's head.
+ */
+export function capMarker(points: readonly ScreenPoint[], heightPx: number): ScreenPoint[] {
+  const [top, bottom] = points as [ScreenPoint, ScreenPoint];
+  const scale = Math.min(1, MARKER_MAX_SHARE * heightPx / Math.max(1e-9, bottom.y - top.y));
+  if (scale === 1) return [...points];
+  return points.map((p) => ({
+    x: bottom.x + (p.x - bottom.x) * scale, y: bottom.y + (p.y - bottom.y) * scale, pxPerM: p.pxPerM * scale,
+  }));
+}
+
 function drawMarker(
   g: CanvasRenderingContext2D, ctx: ArenaScene, world: World, project: Project, spinRad: number,
 ): void {
@@ -283,13 +298,15 @@ function drawMarker(
   const body = lock === null ? undefined : world.get(lock, Body);
   if (!body) return;
   const { x, z } = body.pos, y = body.pos.y + 2 * body.centerHeight + MARKER_GAP_M;
-  const top = project({ x, y: y + MARKER_HALF_HEIGHT_M, z }), bottom = project({ x, y: y - MARKER_HALF_HEIGHT_M, z });
+  const up = project({ x, y: y + MARKER_HALF_HEIGHT_M, z }), down = project({ x, y: y - MARKER_HALF_HEIGHT_M, z });
   const waist = [0, 1, 2, 3].map((k) => {
     const a = spinRad + (k * Math.PI) / 2;
     return project({ x: x + Math.cos(a) * MARKER_WAIST_M, y, z: z + Math.sin(a) * MARKER_WAIST_M });
   });
-  if (!top || !bottom || waist.some((p) => !p)) return;
-  const corners = waist as ScreenPoint[], midX = (top.x + bottom.x) / 2, widthPx = MARKER_WAIST_M * top.pxPerM;
+  if (!up || !down || waist.some((p) => !p)) return;
+  const [top, bottom, ...corners] = capMarker([up, down, ...(waist as ScreenPoint[])], g.canvas.height) as
+    [ScreenPoint, ScreenPoint, ...ScreenPoint[]];
+  const midX = (top.x + bottom.x) / 2, widthPx = MARKER_WAIST_M * top.pxPerM;
   const faces = corners.flatMap((a, k) => {
     const b = corners[(k + 1) % 4]!;
     return [[top, a, b], [bottom, a, b]] as const;

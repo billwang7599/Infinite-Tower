@@ -189,6 +189,8 @@ Decided by the user since (the agent's picks within them):
 - Timed buffs: one status system, the fused Self buffs; skills' numbers and smaller rules (plan/skills.md).
 - The battle HUD: bars top left, statuses as tiles under them, the foe's name, statuses and bar at the bottom. Once
   the fight is decided (won or lost) the foe's bar fades and the lock marker goes, as the aim ring does.
+- The lock marker is sized in metres over the foe's head but never stands taller than a tenth of the screen, its
+  lower tip kept in place: from close up in first person it would otherwise cover the foe's head.
 
 ## Enemies and arenas
 
