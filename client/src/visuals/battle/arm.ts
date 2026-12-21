@@ -1,6 +1,9 @@
-import {
-  Matrix, MeshBuilder, Quaternion, TransformNode, Vector3, type Mesh, type Scene, type StandardMaterial,
-} from "@babylonjs/core";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
 import { sectionAt, type Section } from "./person/loft.js";
 

@@ -1,4 +1,8 @@
-import { Mesh, VertexBuffer, VertexData, type Material, type Scene } from "@babylonjs/core";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
 import { drawOnTop } from "./pixel.js";
 

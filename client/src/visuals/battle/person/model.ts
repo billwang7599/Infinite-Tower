@@ -1,6 +1,11 @@
-import {
-  Color3, Constants, RawTexture, Texture, TransformNode, type Mesh, type Scene, type StandardMaterial,
-} from "@babylonjs/core";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { PLAYER, type Entity, type Look } from "@infinite-tower/shared";
 import { ITEM_RAMPS } from "../../../gfx/items/items.js";
 import type { Picture } from "../../../gfx/look/art.js";

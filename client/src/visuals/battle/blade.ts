@@ -1,7 +1,16 @@
-import {
-  Axis, Color3, Matrix, Mesh, MeshBuilder, Quaternion, RawTexture, StandardMaterial, Texture, TransformNode, Vector3,
-  VertexData, type Camera, type Node, type Scene,
-} from "@babylonjs/core";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Axis } from "@babylonjs/core/Maths/math.axis.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Node } from "@babylonjs/core/node.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import {
   dampFactor, wrapAngle, type Entity, type ItemId, type SwingData, type Vec3, type WeaponId,
 } from "@infinite-tower/shared";

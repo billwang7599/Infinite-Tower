@@ -1,7 +1,12 @@
-import {
-  Color3, Matrix, MeshBuilder, Quaternion, TransformNode, Vector3, Vector4, VertexBuffer, type AbstractMesh, type Mesh,
-  type Scene, type StandardMaterial,
-} from "@babylonjs/core";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import {
   dampFactor, regionAt, wrapAngle, type Rect, type Theme, type Vec3, type WorldMap,
 } from "@infinite-tower/shared";

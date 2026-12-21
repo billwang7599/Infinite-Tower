@@ -1,7 +1,12 @@
-import {
-  Color3, DirectionalLight, HemisphericLight, MaterialPluginBase, type AbstractEngine, type Material, type MaterialDefines,
-  type Scene, type UniformBuffer,
-} from "@babylonjs/core";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
+import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import { HemisphericLight } from "@babylonjs/core/Lights/hemisphericLight.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { MaterialDefines } from "@babylonjs/core/Materials/materialDefines.js";
+import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
+import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { DITHER_GLSL } from "./dither.js";
 import { MIRROR, OUTLINE, TOON } from "./tone.js";
 

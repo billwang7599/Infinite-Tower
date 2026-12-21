@@ -1,4 +1,5 @@
-import { Vector3, type Camera } from "@babylonjs/core";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import {
   appliedStrength, Body, clamp, drawnPower, drawTime, dualWielding, Fighter, FighterStats, Health, isMelee, Player,
   SCREEN_DIR,

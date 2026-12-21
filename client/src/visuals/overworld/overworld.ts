@@ -1,4 +1,4 @@
-import { Vector3 } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { damp, dampFactor, wrapAngle } from "@infinite-tower/shared";
 import { OverworldPos } from "../../modes/overworld/components.js";
 import { floorReach, orbitBack } from "../../modes/orbit.js";

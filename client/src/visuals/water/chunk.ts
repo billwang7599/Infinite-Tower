@@ -1,4 +1,9 @@
-import { Mesh, VertexBuffer, VertexData, type Material, type Scene, type TransformNode } from "@babylonjs/core";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { tileAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import { WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";

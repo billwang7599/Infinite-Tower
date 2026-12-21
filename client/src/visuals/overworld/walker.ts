@@ -1,4 +1,7 @@
-import { Color3, VertexBuffer, type Mesh, type StandardMaterial } from "@babylonjs/core";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { damp, distXZ, PLAYER_LOOK, type Entity, type Look, type World, type WornGear } from "@infinite-tower/shared";
 import { wornKey } from "../../gfx/look/worn/index.js";
 import { CHIBI_FACINGS, type ChibiFacing } from "../../gfx/look/look.js";

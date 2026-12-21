@@ -1,4 +1,4 @@
-import type { TransformNode } from "@babylonjs/core";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Body, type Vec3, type World } from "@infinite-tower/shared";
 import { insideSelf } from "../../modes/battle/camera.js";
 import { STUN_CUE, type Stun } from "../../modes/battle/stun.js";

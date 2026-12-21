@@ -1,4 +1,5 @@
-import { TransformNode, type Scene } from "@babylonjs/core";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { Look, Vec3 } from "@infinite-tower/shared";
 import { VIEWS } from "../../../gfx/look/art.js";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";

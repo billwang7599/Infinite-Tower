@@ -1,4 +1,4 @@
-import { Color3 } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { flashShare } from "../../enemies/shape.js";
 import type { PersonModel } from "./model.js";
 

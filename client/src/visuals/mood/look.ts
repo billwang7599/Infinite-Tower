@@ -1,5 +1,5 @@
 /** A copy of a place's look to blend toward the next, so walking between moods eases instead of popping. */
-import { Color3 } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { SkyLook } from "../sky/sky.js";
 import { blendGrade, copyGrade } from "./grade.js";
 

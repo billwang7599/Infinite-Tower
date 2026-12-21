@@ -1,4 +1,6 @@
-import { Engine, type StandardMaterial } from "@babylonjs/core";
+import "./babylonSideEffects.js";
+import { Engine } from "@babylonjs/core/Engines/engine.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import {
   Body, Enemy, Player, PLAYER_LOOK, Projectile, regionAt, SkillObject, weaponHandIn, Wielder, type DayChange,
   type EnemyId, type Entity,

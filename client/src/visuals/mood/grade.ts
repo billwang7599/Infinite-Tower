@@ -3,7 +3,8 @@
  * (which both scenes' post pipelines draw with). One tone mapper for every place, so walking between moods never
  * pops; only the grade's numbers blend.
  */
-import { ColorCurves, ImageProcessingConfiguration } from "@babylonjs/core";
+import { ColorCurves } from "@babylonjs/core/Materials/colorCurves.js";
+import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration.js";
 
 /** Hue in degrees; density and saturation from -100 to 100, as Babylon's ColorCurves take them. */
 export interface Tone { hue: number; density: number; saturation: number }

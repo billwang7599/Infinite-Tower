@@ -3,7 +3,7 @@
  * name. The world isn't one tone (ART.md): bright, warm places sit beside grim, muted ones, so a new floor or place
  * picks the mood it needs, or adds one here. Light is always a warm key (the sun) over a cool fill (the sky).
  */
-import { Color3 } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { SkyLook } from "../sky/sky.js";
 
 export const MOOD_NAMES = ["meadow", "hearth", "gloam", "dust"] as const;

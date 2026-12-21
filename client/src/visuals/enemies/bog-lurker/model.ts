@@ -1,4 +1,8 @@
-import { Color3, Mesh, MeshBuilder, TransformNode, type StandardMaterial } from "@babylonjs/core";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { EnemyDef, Entity, Vec3 } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb } from "../shape.js";

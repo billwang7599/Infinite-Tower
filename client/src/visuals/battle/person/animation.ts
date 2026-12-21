@@ -1,4 +1,5 @@
-import { Matrix, Quaternion, Vector3, type TransformNode } from "@babylonjs/core";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import {
   Body, damp, dampFactor, gripOf, guardOf, Health, itemDef, Player, smoothstep,
   weaponHandIn, weaponItemIn, WEAPONS, Wielder, wrapAngle, type Entity, type Equipment, type Guard, type Hands,

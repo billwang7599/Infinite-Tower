@@ -1,4 +1,4 @@
-import { Quaternion, Vector3 } from "@babylonjs/core";
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import {
   Body, clamp, damp, dampFactor, Enemy, gripOf, guardOf, Health, itemDef, smoothstep, weaponItemIn,
   Wielder, wrapAngle, type SwingData, type Vec3,

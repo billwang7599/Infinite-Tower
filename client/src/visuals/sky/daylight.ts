@@ -1,4 +1,4 @@
-import { Color3 } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import {
   clamp, dayFraction, moonAt, retimeDay, smoothstep, sunAt, WALL_CLOCK, type DayChange, type DayClock, type Vec3,
 } from "@infinite-tower/shared";

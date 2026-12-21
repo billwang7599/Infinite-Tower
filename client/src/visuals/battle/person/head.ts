@@ -1,4 +1,7 @@
-import { Mesh, MeshBuilder, VertexData, type TransformNode } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Look, Vec3 } from "@infinite-tower/shared";
 import { render, type Picture } from "../../../gfx/look/art.js";
 import { chibiSketch, colorsOf } from "../../../gfx/look/look.js";

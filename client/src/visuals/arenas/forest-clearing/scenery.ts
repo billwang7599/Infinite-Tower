@@ -1,4 +1,4 @@
-import type { TransformNode } from "@babylonjs/core";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { ArenaScene } from "../../battle/scene.js";
 import type { ModelName } from "../../models/catalog.js";
 import { placeModel } from "../../models/load.js";

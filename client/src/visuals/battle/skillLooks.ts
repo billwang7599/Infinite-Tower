@@ -1,7 +1,14 @@
-import {
-  Color3, Color4, Constants, Matrix, Mesh, MeshBuilder, ParticleSystem, ShaderMaterial, StandardMaterial, Vector3,
-  type BaseTexture, type InstancedMesh, type Scene,
-} from "@babylonjs/core";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture.js";
+import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom, type SkillElement, type Vec3 } from "@infinite-tower/shared";
 import { glowTexture, puffTexture } from "../textures.js";
 

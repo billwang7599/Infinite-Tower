@@ -1,4 +1,6 @@
-import { DynamicTexture, Texture, type Scene } from "@babylonjs/core";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom } from "@infinite-tower/shared";
 
 interface DrawnTextureOptions {

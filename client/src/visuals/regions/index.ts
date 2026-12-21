@@ -1,4 +1,4 @@
-import { Color3 } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { regionAt, type Theme, type WorldMap } from "@infinite-tower/shared";
 import { MOODS } from "../mood/moods.js";
 import type { MapLight, SkyLook } from "../sky/sky.js";

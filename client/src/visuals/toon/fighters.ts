@@ -1,6 +1,11 @@
-import {
-  Color3, Mesh, StandardMaterial, VertexData, type AbstractMesh, type Material, type Scene, type TransformNode,
-} from "@babylonjs/core";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { Entity } from "@infinite-tower/shared";
 import { ownOutline } from "../battle/pixel.js";
 import { ditherFades, ditherPlain } from "./ditherPass.js";

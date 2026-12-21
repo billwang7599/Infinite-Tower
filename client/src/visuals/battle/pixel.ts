@@ -1,7 +1,13 @@
-import {
-  Constants, Effect, EffectRenderer, EffectWrapper, GeometryBufferRenderer, PostProcess,
-  type AbstractMesh, type Camera, type Material, type Scene, type StencilState,
-} from "@babylonjs/core";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import { Effect } from "@babylonjs/core/Materials/effect.js";
+import { EffectRenderer, EffectWrapper } from "@babylonjs/core/Materials/effectRenderer.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";
+import { GeometryBufferRenderer } from "@babylonjs/core/Rendering/geometryBufferRenderer.js";
+import type { StencilState } from "@babylonjs/core/States/stencilState.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { ACCENTS, DYES, EYES, FIXED, HAIR, SKIN, type Ramp } from "../../gfx/look/palette.js";
 import { sunRays } from "../sky/rays.js";
 import type { Sky } from "../sky/sky.js";

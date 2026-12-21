@@ -1,6 +1,12 @@
-import {
-  Color3, Material, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Texture, TransformNode, Vector3, type Scene,
-} from "@babylonjs/core";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { Material } from "@babylonjs/core/Materials/material.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { ArenaScene } from "../battle/scene.js";
 import type { Pen } from "../overworld/props.js";
 import { pixelCanvas } from "../sprites.js";

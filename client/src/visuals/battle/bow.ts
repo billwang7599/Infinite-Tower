@@ -1,6 +1,11 @@
-import {
-  Color3, Mesh, MeshBuilder, Quaternion, TransformNode, Vector3, type Camera, type Scene, type StandardMaterial,
-} from "@babylonjs/core";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { flightAfter, Projectile, rangedOf, smoothstep, WEAPONS, type ProjectileData } from "@infinite-tower/shared";
 import { colorMaterial } from "../materials.js";
 import type { Visual } from "../visuals.js";

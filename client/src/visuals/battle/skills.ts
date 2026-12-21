@@ -1,6 +1,10 @@
-import {
-  Color3, Vector3, type Mesh, type ParticleSystem, type Scene, type StandardMaterial, type TransformNode,
-} from "@babylonjs/core";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import {
   releaseTime, SKILL_EFFECTS, SkillObject, type BodyData, type Reaction, type SkillElement, type SkilledData,
   type SkillObjectData, type Vec3,

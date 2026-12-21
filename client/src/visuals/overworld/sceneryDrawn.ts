@@ -1,4 +1,6 @@
-import type { Mesh, Scene, TransformNode } from "@babylonjs/core";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { isSolid, type Rect, type WorldMap } from "@infinite-tower/shared";
 import type { ModelName } from "../models/catalog.js";
 import { instanceModel, loadModels, type Model } from "../models/load.js";

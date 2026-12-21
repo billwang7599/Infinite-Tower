@@ -1,6 +1,7 @@
-import {
-  MaterialPluginBase, ShaderLanguage, type StandardMaterial, type UniformBuffer,
-} from "@babylonjs/core";
+import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
+import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import type { PropKind } from "./scenery.js";
 

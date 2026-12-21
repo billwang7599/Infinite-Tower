@@ -1,4 +1,5 @@
-import { Color3, Vector3 } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { Body, damp, dampFactor, Enemy, Health, Skilled, wrapAngle } from "@infinite-tower/shared";
 import { poseArm } from "../../battle/arm.js";
 import { fighter } from "../../battle/battle.js";

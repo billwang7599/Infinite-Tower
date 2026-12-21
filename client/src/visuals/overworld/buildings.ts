@@ -1,4 +1,8 @@
-import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from "@babylonjs/core";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import { pixelCanvas } from "../sprites.js";
 import type { Pen } from "./props.js";

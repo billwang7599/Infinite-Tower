@@ -1,6 +1,11 @@
-import {
-  type AbstractMesh, Color3, LoadAssetContainerAsync, Matrix, Mesh, Quaternion, StandardMaterial, Vector3, type Scene, type TransformNode,
-} from "@babylonjs/core";
+import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic";
 import type { ToonMesh } from "../toon/fighters.js";
 import type { Rgb } from "../toon/tone.js";

@@ -1,4 +1,4 @@
-import type { TransformNode } from "@babylonjs/core";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { ArenaDef, ArenaLook, Theme } from "@infinite-tower/shared";
 import type { ArenaScene } from "../battle/scene.js";
 import { REGION_LOOKS } from "../regions/index.js";

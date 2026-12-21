@@ -1,4 +1,4 @@
-import { Matrix, Quaternion, Vector3 } from "@babylonjs/core";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { PLAYER, type Vec3 } from "@infinite-tower/shared";
 import { CAMERA_VIEWS } from "../../../modes/battle/camera.js";
 import { orbitBack } from "../../../modes/orbit.js";

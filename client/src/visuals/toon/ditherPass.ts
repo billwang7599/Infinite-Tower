@@ -1,4 +1,8 @@
-import { MaterialPluginBase, type AbstractMesh, type Material, type MaterialDefines, type Observable } from "@babylonjs/core";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { MaterialDefines } from "@babylonjs/core/Materials/materialDefines.js";
+import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import type { Observable } from "@babylonjs/core/Misc/observable.js";
 import { DITHER_PLAIN_GLSL } from "./dither.js";
 
 /** Passes being drawn right now that take a dithered part as see-through (nested binds counted). */

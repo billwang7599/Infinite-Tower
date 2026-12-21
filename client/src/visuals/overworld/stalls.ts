@@ -1,4 +1,11 @@
-import { Color3, MeshBuilder, StandardMaterial, Texture, Vector4, type DynamicTexture, type Mesh, type Scene } from "@babylonjs/core";
+import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Vector4 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom } from "@infinite-tower/shared";
 import { pixelCanvas } from "../sprites.js";
 import type { Pen } from "./props.js";

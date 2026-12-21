@@ -1,6 +1,10 @@
-import {
-  Color3, StandardMaterial, Texture, VertexBuffer, type DynamicTexture, type Mesh, type Scene,
-} from "@babylonjs/core";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom, type Theme } from "@infinite-tower/shared";
 import { CAMPFIRE_FRAMES, drawCampfire, REGION_LOOKS } from "../regions/index.js";
 import { spriteMaterial } from "../sprites.js";

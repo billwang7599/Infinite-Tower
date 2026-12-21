@@ -1,4 +1,4 @@
-import type { Material } from "@babylonjs/core";
+import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { Metal, Rgb } from "./tone.js";
 
 /**

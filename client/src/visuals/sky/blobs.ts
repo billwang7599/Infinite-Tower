@@ -1,4 +1,7 @@
-import { MeshBuilder, type Material, type Mesh, type Scene } from "@babylonjs/core";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
 
 const BLOB = { contactAlpha: 0.45, alphaPerShare: 1.6, minAlpha: 0.05, stretchPerCot: 0.5, maxStretch: 2.6 };

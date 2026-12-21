@@ -1,4 +1,8 @@
-import { Color3, MeshBuilder, type Mesh, type Scene, type StandardMaterial } from "@babylonjs/core";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { clamp, damp, type Vec3 } from "@infinite-tower/shared";
 import { HIT_FLASH_TIME } from "@infinite-tower/shared/fight";
 import { placeBetween } from "../battle/arm.js";

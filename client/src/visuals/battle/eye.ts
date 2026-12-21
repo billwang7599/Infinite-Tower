@@ -1,4 +1,5 @@
-import { Vector3, type TargetCamera } from "@babylonjs/core";
+import type { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Vec3 } from "@infinite-tower/shared";
 import type { Stun } from "../../modes/battle/stun.js";
 

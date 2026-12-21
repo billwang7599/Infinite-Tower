@@ -1,5 +1,10 @@
 /** Pixel-art materials. Sprite frames are drawn in code on a 24x24 "pixel" grid, side views facing right. */
-import { Color3, DynamicTexture, Material, StandardMaterial, Texture, type Scene } from "@babylonjs/core";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { Material } from "@babylonjs/core/Materials/material.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { SPRITE_PX } from "../gfx/grid.js";
 import { Pen } from "./overworld/props.js";
 

@@ -1,4 +1,6 @@
-import { Color3, MeshBuilder, StandardMaterial } from "@babylonjs/core";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import {
   CHUNK_TILES, chunkKey, chunksNear, dampFactor, distToRect, tileAt, VIEW, type Rect, type Vec2, type Vec3,
   type WorldMap,

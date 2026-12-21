@@ -1,4 +1,10 @@
-import { Color3, Constants, Effect, Matrix, PostProcess, Vector3, type Camera, type Texture } from "@babylonjs/core";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import type { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { Effect } from "@babylonjs/core/Materials/effect.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";
 import { smoothstep, type Vec3 } from "@infinite-tower/shared";
 import type { Sky } from "./sky.js";
 

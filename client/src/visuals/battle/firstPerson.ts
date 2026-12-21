@@ -1,4 +1,5 @@
-import { Matrix, Quaternion, TransformNode, Vector3 } from "@babylonjs/core";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { mirrorWay, PLAYER, smoothstep, type SwingData, type SwingDir, type Vec3 } from "@infinite-tower/shared";
 import { CAMERA_VIEWS, type ArenaView } from "../../modes/battle/camera.js";
 import { orbitBack } from "../../modes/orbit.js";

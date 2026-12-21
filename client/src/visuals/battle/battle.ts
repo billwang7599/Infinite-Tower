@@ -1,4 +1,8 @@
-import { Mesh, MeshBuilder, TransformNode, Vector3, type ParticleSystem } from "@babylonjs/core";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 import {
   Body, clamp, dampFactor, Enemy, Health, Player, PLAYER, REACTIONS, Skilled, Statuses, type Entity,
   type Reaction, type Theme, type Vec3, type World,

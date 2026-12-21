@@ -1,7 +1,11 @@
-import {
-  DefaultRenderingPipeline, Scene, UniversalCamera, Vector3,
-  type AbstractEngine, type Camera, type StandardMaterial, type TransformNode,
-} from "@babylonjs/core";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera.js";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
+import { Scene } from "@babylonjs/core/scene.js";
 import type { Entity, Vec3 } from "@infinite-tower/shared";
 import { battleViews, type CameraTuning } from "../../modes/battle/camera.js";
 import type { BattleContext } from "../../modes/battle/context.js";

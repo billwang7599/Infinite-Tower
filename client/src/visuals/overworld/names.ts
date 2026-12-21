@@ -1,5 +1,9 @@
 /** The name over a player's or an NPC's head, and the crossed swords over one in a fight. */
-import { Color3, DynamicTexture, StandardMaterial, type Mesh, type Scene } from "@babylonjs/core";
+import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { standingQuad, type OverworldScene } from "./scene.js";
 
 export const NAME_HEIGHT_TILES = 0.4;

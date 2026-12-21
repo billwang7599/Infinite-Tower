@@ -1,4 +1,6 @@
-import { Mesh, VertexData, type Scene } from "@babylonjs/core";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 
 /** A cross-section: its height, half-width and half-depth, and how far its middle sits off the axis. */
 export interface Section { y: number; x: number; z: number; dz?: number; dx?: number }

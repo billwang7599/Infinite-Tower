@@ -1,5 +1,7 @@
 /** Arena materials, from procedural textures: no asset files. */
-import { Color3, StandardMaterial, type Scene } from "@babylonjs/core";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { BATTLE_FACINGS, type BattleFacing } from "../../gfx/look/art.js";
 import type { Pose, SwordPose } from "../../gfx/look/battle.js";
 import { BATTLE_FRAMES } from "../characters.js";
