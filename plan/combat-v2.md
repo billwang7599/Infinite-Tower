@@ -109,10 +109,10 @@ Hits and pushback:
 - Hit-stop is local and drawing only: the attacker's blade and a touch of camera hold on contact. Nothing ever pauses
   the fight.
 - A dodge never cancels an attack: a dodge or attack pressed during one waits and starts when it lets go.
-- Fighters are moved by code, not forces: an enemy shoves a player, a player can't push an enemy, and a staggered
-  or dead player passes through everyone; a rush or a swing's carry still stops at a staggered player's body (agents'
-  pick). A dodging player passes through allies and anything coming at them, but their own dodge stops at an enemy's
-  body (agents' pick). Allies (foe and foe, player and player) can't overlap and shove
+- Fighters are moved by code, not forces: an enemy shoves a player, a player can't push an enemy, and a dead player
+  passes through everyone; a rush or a swing's carry still stops at a staggered player's body (agents' pick). A
+  dodging or staggered player passes through allies and anything coming at them, but their own dodge or knockback
+  stops at an enemy's body (agents' picks). Allies (foe and foe, player and player) can't overlap and shove
   each other apart (the user: "they can knock each other back, block each other, etc. but they don't friendly fire").
 - A swing sweeping through an ally passes through it, harmless and without pushing it (agents' pick, delegated by the
   user: "swing through ally i think, or whatever you think will make teamplay/raids fun").

@@ -190,20 +190,16 @@ describe("bumping into enemies", () => {
     assert.ok(z > 1.6 + TOUCH_DIST, `came out the other side (z ${z})`);
   });
 
-  for (const [what, setUp] of [
-    ["staggered (in hitstun)", (h: { hitstun: number; hp: number }) => { h.hitstun = 2; }],
-    ["dead", (h: { hitstun: number; hp: number }) => { h.hp = 0; }],
-  ] as const) {
-    test(`${what}, the player slides through the boar`, () => {
-      const fight = duel(STATUE, { x: 0, y: 0.05, z: 0 }, { x: 0, y: 0.05, z: 1.6 });
-      const me = fight.players[0]!;
-      run(fight, 0.2);
-      setUp(fight.world.require(me, Health));
-      bodyOf(fight, me).vel.z = 10;
-      run(fight, 1);
-      assert.ok(bodyOf(fight, me).pos.z > 1.6, `slid past the boar's middle (z ${bodyOf(fight, me).pos.z})`);
-    });
-  }
+  // Staggered, their knockback stops at the boar's body: move-pack.test.ts.
+  test("dead, the player slides through the boar", () => {
+    const fight = duel(STATUE, { x: 0, y: 0.05, z: 0 }, { x: 0, y: 0.05, z: 1.6 });
+    const me = fight.players[0]!;
+    run(fight, 0.2);
+    fight.world.require(me, Health).hp = 0;
+    bodyOf(fight, me).vel.z = 10;
+    run(fight, 1);
+    assert.ok(bodyOf(fight, me).pos.z > 1.6, `slid past the boar's middle (z ${bodyOf(fight, me).pos.z})`);
+  });
 });
 
 describe("every fighter has a body: allies can't overlap and shove each other", () => {

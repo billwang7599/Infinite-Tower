@@ -3,9 +3,9 @@
  * the fight's rule rather than masses: an enemy shoves a player along (a rush told to stop short of them doesn't, even
  * of a reeling one), a player never pushes an enemy (though one pinned against the wall holds it back). Allies (enemy
  * and enemy, player and player) shove each other apart evenly.
- * Knocked back or dead, a player passes through everyone, and anyone through a dead enemy; dodging, they pass through
- * allies and anything coming at them, but their own dodge stops at an enemy's body. One left inside an enemy when that
- * ends is eased out at a capped speed rather than popped out in one step.
+ * Dead, a player passes through everyone, and anyone through a dead enemy; dodging or knocked back reeling, they pass
+ * through allies and anything coming at them, but their own movement stops at an enemy's body. One left inside an enemy
+ * when that ends is eased out at a capped speed rather than popped out in one step.
  */
 import type { System } from "../../../core/ecs.js";
 import type { Vec3 } from "../../../core/math.js";
@@ -37,22 +37,26 @@ export function moveSystem(physics: ArenaPhysics): System {
   return (world, dt) => {
     for (const [, body] of world.query(Body)) body.vel.y += GRAVITY * dt;
 
-    // Enemies first: they go where they want, whoever is in the way...
-    const enemies: BodyData[] = [];
+    // Enemies first: they go where they want, whoever is in the way, and shove their packmates apart...
+    const enemies: BodyData[] = [], from = new Map<BodyData, Vec3>();
     for (const [, , body, health] of world.query(Enemy, Body, Health)) {
+      const start = { ...body.pos };
       mover.travel(body, dt);
-      if (health.hp > 0) enemies.push(body);
+      if (health.hp > 0) { enemies.push(body); from.set(body, start); }
     }
+    mover.shoveApart(enemies);
+    // How far (m, on the ground) each came this step, its packmates' shove included: what it may carry a player.
+    const came = new Map(enemies.map((e) => [e, Math.hypot(e.pos.x - from.get(e)!.x, e.pos.z - from.get(e)!.z)]));
 
     // ...then players.
     const players: BodyData[] = [];
     for (const [, player, body, health] of world.query(Player, Body, Health)) {
       const leftInside = new Map<BodyData, number>();
-      if (!mover.movePlayer(player, body, health, enemies, dt, leftInside)) continue;
+      if (!mover.movePlayer(player, body, health, enemies, came, dt, leftInside)) continue;
       mover.holdBack(body, enemies, leftInside, dt);
       players.push(body);
     }
-    // Last, so what a player held back is pushed out of its neighbours too.
+    // Again last, so what a player held back is pushed out of its neighbours too.
     mover.shoveApart(enemies);
     mover.shoveApart(players);
     physics.step();
@@ -75,11 +79,11 @@ function bodyMover(physics: ArenaPhysics) {
     moveBody(body, scaled(touch, -Math.max(touch.distance, -most)));
 
   /**
-   * A dodging player's own step stops at an enemy's body, sliding round its side as walking does (an agents' pick: no
-   * dodging through a foe). They're still no body to anyone else: an enemy coming at them passes in, and isn't
-   * shoved back out until the dodge ends.
+   * A dodging or reeling player's own step stops at an enemy's body, sliding round its side as walking does (agents'
+   * picks: no dodging through a foe, no being knocked through one). They're still no body to anyone else: an enemy
+   * coming at them passes in, and isn't shoved back out until the dodge or the stagger ends.
    */
-  const dodge = (body: BodyData, enemies: BodyData[], dt: number) => {
+  const stopAtBodies = (body: BodyData, enemies: BodyData[], dt: number) => {
     const inside = new Map<BodyData, number>();
     for (const enemy of enemies) {
       const touch = physics.contact(body.collider, body.pos, enemy.collider, TOUCH_MARGIN);
@@ -99,16 +103,17 @@ function bodyMover(physics: ArenaPhysics) {
     travel,
     /**
      * Moves a player. Touching an enemy, they go no faster toward it than it comes at them (so a shove carries them
-     * along), and are then pushed out of any overlap that's left: as far as the enemy came this step, plus their half
+     * along), and are then pushed out of any overlap that's left: as far as the enemy came this step (`came`, a
+     * packmate's shove included), plus their half
      * of `SEPARATION_SPEED`, so one left deep inside it (a stagger ending there) is eased out over a moment. How deep
      * each enemy is still left in goes in `leftInside`. Returns whether they have a body to bump.
      */
     movePlayer(
-      player: PlayerData, body: BodyData, health: HealthData, enemies: BodyData[], dt: number,
-      leftInside: Map<BodyData, number>,
+      player: PlayerData, body: BodyData, health: HealthData, enemies: BodyData[], came: Map<BodyData, number>,
+      dt: number, leftInside: Map<BodyData, number>,
     ): boolean {
-      if (player.action === "dodge" && health.hp > 0 && health.hitstun <= 0) {
-        dodge(body, enemies, dt);
+      if (health.hp > 0 && (player.action === "dodge" || health.hitstun > 0)) {
+        stopAtBodies(body, enemies, dt);
         return false;
       }
       if (!solid(player, health)) {
@@ -128,7 +133,7 @@ function bodyMover(physics: ArenaPhysics) {
         if (!touch || touch.distance >= 0) continue;
         // Their own step in comes out in full; what they were already in, by the enemy's step plus their half.
         const already = inside.get(enemy) ?? 0, ownStep = Math.max(0, -touch.distance - already);
-        const most = ownStep + (Math.hypot(enemy.vel.x, enemy.vel.z) + SEPARATION_SPEED / 2) * dt;
+        const most = ownStep + (came.get(enemy) ?? 0) + (SEPARATION_SPEED / 2) * dt;
         pushOut(body, touch, most);
         if (-touch.distance > most) leftInside.set(enemy, -touch.distance - most);
       }
