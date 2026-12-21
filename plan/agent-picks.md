@@ -139,6 +139,8 @@ Decided by the user since (the agent's picks within them):
   coming at you (`physics/move.ts`).
 - A staggered player's own knockback stops at an enemy's body, as a dodge does, so a broken guard can't throw you
   inside a foe behind you; reeling, you still pass through allies and anything coming at you (`physics/move.ts`).
+- A pack may push a blocking player further than one beast does, since packmates shoving a beast carry the player
+  along instead of sinking into them; packs get no cap of their own, and only the single beast's limit is kept.
 - The camera's numbers, turn rates, the dodge's shoulder view, the stun cue's look (`CAMERA_VIEWS`, `TURN`, `STUN_CUE`).
 - The battle view's framing (`CAMERA_VIEWS.close`), For Honor's feel (the user asked for it; you "should still be
   kinda centered", then "even closer"): 2.1 m behind, hugging the shoulder, at head height, tilted 10° down, the eye
