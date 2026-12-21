@@ -139,3 +139,39 @@ describe("a walking foe stops at a staggered player's body too (agents' pick), a
     assert.ok(deepest > SKIN, `the walker stayed out of the dodging player (${deepest.toFixed(3)} m)`);
   });
 });
+
+describe("a packmate's shove never pushes a foe into a staggered player (agents' pick): their body holds like the wall", () => {
+  const rusher = { ...RAM, attacks: { lunge: { ...RAM.attacks.lunge!, triggerDist: 6 } } };
+  /** A statue touching the player, a rusher close behind it charging through it toward the player. */
+  const shoved = (playerZ: number) => {
+    const frontZ = playerZ + TOUCH_DIST + 0.05;
+    return new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: playerZ })],
+      enemies: [enemy(STATUE, { x: 0, y: 0.05, z: frontZ }), enemy(rusher, { x: 0, y: 0.05, z: frontZ + FOE_TOUCH + 0.1 })],
+    });
+  };
+  const watchReeling = (fight: Fight) => {
+    const me = fight.players[0]!;
+    let deepest = 0;
+    for (let step = 0; step < WATCH_STEPS; step++) {
+      fight.world.require(me, Health).hitstun = 0.8;
+      fight.world.require(me, Player).action = "stagger";
+      bodyOf(fight, me).vel.x = bodyOf(fight, me).vel.z = 0;
+      deepest = Math.max(deepest, deepestInside(fight, 1));
+    }
+    return deepest;
+  };
+
+  test("at the wall, the rusher's shove doesn't drive the foe in front into the reeling player", () => {
+    const deepest = watchReeling(shoved(-(ARENA.radius - PLAYER.radius - 0.05)));
+    assert.ok(deepest < SKIN, `the shoved foe went ${deepest.toFixed(3)} m into the staggered player`);
+  });
+
+  test("in the open too, and the two foes still end apart", () => {
+    const fight = shoved(0);
+    const deepest = watchReeling(fight);
+    assert.ok(deepest < SKIN, `the shoved foe went ${deepest.toFixed(3)} m into the staggered player`);
+    const [front, back] = fight.enemies.map((e) => bodyOf(fight, e).pos) as [Vec3, Vec3];
+    assert.ok(flatDist(front, back) > FOE_TOUCH - SKIN, `the foes stay apart (${flatDist(front, back)})`);
+  });
+});

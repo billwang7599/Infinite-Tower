@@ -4,7 +4,8 @@
  * nothing walks into a reeling one: `enemyMotorSystem`), a player never pushes an enemy (though one pinned against the
  * wall holds it back). Allies (enemy and enemy, player and player) shove each other apart evenly.
  * Dead, a player passes through everyone, and anyone through a dead enemy; dodging or knocked back reeling, they pass
- * through allies and anything coming at them, but their own movement stops at an enemy's body. One left inside an enemy
+ * through allies and anything coming at them, but their own movement stops at an enemy's body, and packmates shoving
+ * each other apart push none into them. One left inside an enemy
  * when that ends is eased out at a capped speed rather than popped out in one step.
  */
 import type { System } from "../../../core/ecs.js";
@@ -37,6 +38,12 @@ export function moveSystem(physics: ArenaPhysics): System {
   return (world, dt) => {
     for (const [, body] of world.query(Body)) body.vel.y += GRAVITY * dt;
 
+    // A reeling player's body holds like the wall when packmates shove each other apart: none is pushed into them.
+    const reeling: BodyData[] = [];
+    for (const [, player, body, health] of world.query(Player, Body, Health)) {
+      if (health.hp > 0 && health.hitstun > 0 && player.action !== "dodge") reeling.push(body);
+    }
+
     // Enemies first: they go where they want, whoever is in the way, and shove their packmates apart...
     const enemies: BodyData[] = [], from = new Map<BodyData, Vec3>();
     for (const [, , body, health] of world.query(Enemy, Body, Health)) {
@@ -44,7 +51,7 @@ export function moveSystem(physics: ArenaPhysics): System {
       mover.travel(body, dt);
       if (health.hp > 0) { enemies.push(body); from.set(body, start); }
     }
-    mover.shoveApart(enemies);
+    mover.shoveApart(enemies, reeling);
     // How far (m, on the ground) each came this step, its packmates' shove included: what it may carry a player.
     const came = new Map(enemies.map((e) => [e, Math.hypot(e.pos.x - from.get(e)!.x, e.pos.z - from.get(e)!.z)]));
 
@@ -57,7 +64,7 @@ export function moveSystem(physics: ArenaPhysics): System {
       players.push(body);
     }
     // Again last, so what a player held back is pushed out of its neighbours too.
-    mover.shoveApart(enemies);
+    mover.shoveApart(enemies, reeling);
     mover.shoveApart(players);
     physics.step();
   };
@@ -77,6 +84,22 @@ function bodyMover(physics: ArenaPhysics) {
   /** Moves `body` up to `most` (m) out of what it overlaps (`touch`), without speeding it up. */
   const pushOut = (body: BodyData, touch: Contact, most = Infinity) =>
     moveBody(body, scaled(touch, -Math.max(touch.distance, -most)));
+  /**
+   * Moves `body` by `delta` as `moveBody` does, but no deeper into any of `fixed` than it already was: they hold like
+   * the wall. Returns how far it went on the ground.
+   */
+  const moveHeld = (body: BodyData, delta: Vec3, fixed: BodyData[]): Vec3 => {
+    if (!fixed.length) return moveBody(body, delta);
+    const start = { ...body.pos };
+    const was = fixed.map((f) => Math.max(0, -(physics.contact(body.collider, body.pos, f.collider)?.distance ?? 0)));
+    moveBody(body, delta);
+    fixed.forEach((f, i) => {
+      const touch = physics.contact(body.collider, body.pos, f.collider);
+      const deeper = touch ? -touch.distance - was[i]! : 0;
+      if (touch && deeper > 0) pushOut(body, touch, deeper);
+    });
+    return { x: body.pos.x - start.x, y: 0, z: body.pos.z - start.z };
+  };
 
   /**
    * A dodging or reeling player's own step stops at an enemy's body, sliding round its side as walking does (agents'
@@ -141,9 +164,10 @@ function bodyMover(physics: ArenaPhysics) {
     },
     /**
      * Allies overlapping each take half the way out (one held by the wall, the other takes the rest), so one walking
-     * into another pushes it along at half its pace.
+     * into another pushes it along at half its pace. `fixed` bodies (reeling players) hold like the wall: none is
+     * pushed deeper into them.
      */
-    shoveApart(bodies: BodyData[]): void {
+    shoveApart(bodies: BodyData[], fixed: BodyData[] = []): void {
       for (let pass = 0; pass < SHOVE_PASSES; pass++) {
         for (let i = 0; i < bodies.length; i++) {
           for (let j = i + 1; j < bodies.length; j++) {
@@ -152,9 +176,9 @@ function bodyMover(physics: ArenaPhysics) {
             const across = touch && Math.hypot(touch.x, touch.z);
             if (!touch || !across || touch.distance > -OVERLAP_SLOP) continue;
             const x = (touch.x / across) * -touch.distance, z = (touch.z / across) * -touch.distance;
-            const movedA = moveBody(a, { x: x / 2, y: 0, z: z / 2 });
-            const movedB = moveBody(b, { x: movedA.x - x, y: 0, z: movedA.z - z });
-            moveBody(a, { x: x - movedA.x + movedB.x, y: 0, z: z - movedA.z + movedB.z });
+            const movedA = moveHeld(a, { x: x / 2, y: 0, z: z / 2 }, fixed);
+            const movedB = moveHeld(b, { x: movedA.x - x, y: 0, z: movedA.z - z }, fixed);
+            moveHeld(a, { x: x - movedA.x + movedB.x, y: 0, z: z - movedA.z + movedB.z }, fixed);
           }
         }
       }
