@@ -110,7 +110,8 @@ Hits and pushback:
   the fight.
 - A dodge never cancels an attack: a dodge or attack pressed during one waits and starts when it lets go.
 - Fighters are moved by code, not forces: an enemy shoves a player, a player can't push an enemy, and a dodging,
-  staggered or dead player passes through everyone. Allies (foe and foe, player and player) can't overlap and shove
+  staggered or dead player passes through everyone; a rush or a swing's carry still stops at a staggered player's body,
+  only a dodging one is gone through (agents' pick). Allies (foe and foe, player and player) can't overlap and shove
   each other apart (the user: "they can knock each other back, block each other, etc. but they don't friendly fire").
 - A swing sweeping through an ally passes through it, harmless and without pushing it (agents' pick, delegated by the
   user: "swing through ally i think, or whatever you think will make teamplay/raids fun").

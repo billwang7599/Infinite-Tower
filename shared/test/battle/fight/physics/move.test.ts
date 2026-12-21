@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import { FIXED_DT, Health, Player, PLAYER, type Vec3 } from "@infinite-tower/shared";
 import { Fight, initPhysics, SEPARATION_SPEED } from "@infinite-tower/shared/fight";
+import { roomAhead } from "../../../../src/battle/fight/physics/room.js";
 import {
   ARENA, BITER, bodyOf, duel, enemy, flatDist, flatRadius, input, player, RAM, run, STATUE,
 } from "../fixtures.js";
@@ -95,25 +96,36 @@ describe("bumping into enemies", () => {
     assert.ok(gap > TOUCH_DIST - SKIN && gap < TOUCH_DIST + 0.1, `stopped against it (${gap} apart)`);
   });
 
-  test("a lunging boar goes on past where it would have stopped at a player in hitstun", () => {
-    const ramEnd = (hitstun: number) => {
+  test("a lunging boar stops at a player in hitstun as at a standing one (agents' pick): never ends up inside them", () => {
+    const ram = (hitstun: number) => {
       const fight = duel(RAM, { x: 0, y: 0.05, z: 0.5 }, { x: 0, y: 0.05, z: 3 });
-      fight.world.require(fight.players[0]!, Health).hitstun = hitstun;
-      run(fight, 1.5);
-      return bodyOf(fight, fight.enemies[0]!).pos;
+      const me = fight.players[0]!, start = { ...bodyOf(fight, me).pos };
+      fight.world.require(me, Health).hitstun = hitstun;
+      let closest = Infinity;
+      for (let step = 0; step < 90; step++) {
+        fight.step([input({})]);
+        closest = Math.min(closest, flatDist(bodyOf(fight, me).pos, bodyOf(fight, fight.enemies[0]!).pos));
+      }
+      return { closest, moved: flatDist(bodyOf(fight, me).pos, start), end: bodyOf(fight, fight.enemies[0]!).pos };
     };
-    assert.ok(ramEnd(3).z < ramEnd(0).z - 1, `went by (${ramEnd(3).z} against ${ramEnd(0).z})`);
+    const reeling = ram(3), standing = ram(0);
+    assert.ok(reeling.closest > TOUCH_DIST - SKIN, `never inside them (closest ${reeling.closest})`);
+    assert.ok(reeling.moved < 0.01, `not shoved (moved ${reeling.moved})`);
+    assert.ok(Math.abs(reeling.end.z - standing.end.z) < 0.01, `stopped where it stops at a standing one (z ${reeling.end.z} against ${standing.end.z})`);
   });
 
-  test("in hitstun, the player is passed through: the lunging boar goes by without moving them", () => {
-    const fight = duel(RAM, { x: 0, y: 0.05, z: 0.5 }, { x: 0, y: 0.05, z: 3 });
-    const me = fight.players[0]!;
-    fight.world.require(me, Health).hitstun = 3;
-    run(fight, 0.1);
-    const before = { ...bodyOf(fight, me).pos };
-    run(fight, 1.5);
-    assert.ok(flatDist(bodyOf(fight, me).pos, before) < 0.01, "not shoved");
-    assert.ok(bodyOf(fight, fight.enemies[0]!).pos.z < before.z, "the boar went past");
+  test("a rush has room right through a dodging player, but stops short of a standing or reeling one", () => {
+    const fight = duel(STATUE, { x: 0, y: 0.05, z: 0 }, { x: 0, y: 0.05, z: 2 });
+    const me = fight.players[0]!, ram = fight.enemies[0]!, toward = { x: 0, z: -1 };
+    run(fight, 0.2);
+    const room = () => roomAhead(fight.physics, fight.world, ram, toward, 5);
+    const gap = 2 - TOUCH_DIST;
+    assert.ok(Math.abs(room() - gap) < 0.1, `standing: stops at the body (${room()} of ${gap})`);
+    fight.world.require(me, Health).hitstun = 1;
+    assert.ok(Math.abs(room() - gap) < 0.1, `reeling: stops at the body (${room()} of ${gap})`);
+    fight.world.require(me, Health).hitstun = 0;
+    fight.world.require(me, Player).action = "dodge";
+    assert.equal(room(), Infinity, "dodging: nothing to stop at");
   });
 
   test("dodging, the player passes through the boar", () => {

@@ -127,6 +127,9 @@ Decided by the user since (the agent's picks within them):
   charge or pounce, and its skid after, stops just short of a solid foe's body ahead (`move.stopShort`, `roomAhead`).
 - A player left inside an enemy when a stagger or dodge ends (a guard-breaking boar lunge passed into them) eases out
   with it, each taking half, at a capped speed under walking pace (`SEPARATION_SPEED`), not popped out in one step.
+- A rush (or a swing's carry) stops at a staggered player's body too, as at a standing one; only a dodging player is
+  passed through. A guard-breaking boar lunge used to end inside the reeling player (the camera inside the boar at the
+  wall); the ease-out above stays as a safety net.
 - The camera's numbers, turn rates, the dodge's shoulder view, the stun cue's look (`CAMERA_VIEWS`, `TURN`, `STUN_CUE`).
 - The battle view's framing (`CAMERA_VIEWS.close`), For Honor's feel (the user asked for it; you "should still be
   kinda centered", then "even closer"): 2.1 m behind, hugging the shoulder, at head height, tilted 10° down, the eye

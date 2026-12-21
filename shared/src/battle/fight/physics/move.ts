@@ -1,8 +1,8 @@
 /**
  * The physics step: gravity, then every body moves by its velocity, stopped by the floor and the wall. Bodies follow
- * the fight's rule rather than masses: an enemy shoves a player along (a rush told to stop short of them doesn't), a
- * player never pushes an enemy (though one pinned against the wall holds it back). Allies (enemy and enemy, player
- * and player) shove each other apart evenly.
+ * the fight's rule rather than masses: an enemy shoves a player along (a rush told to stop short of them doesn't, even
+ * of a reeling one), a player never pushes an enemy (though one pinned against the wall holds it back). Allies (enemy
+ * and enemy, player and player) shove each other apart evenly.
  * Dodging, knocked back or dead, a player passes through everyone, and anyone through a dead enemy; one left inside
  * an enemy when that ends is eased out at a capped speed rather than popped out in one step.
  */
