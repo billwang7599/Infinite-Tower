@@ -8,8 +8,8 @@ export const WORLD_MARGIN_TILES = 16;
 export const VOID_TILE = " ";
 const PLAYER_SPEED = 5;
 const SAFE_TIME = 2;
-/** Longer than SAFE_TIME: the client may still be loading the world in. */
-const WAKE_TIME = 6;
+/** The title's entering sequence alone takes about 6 s after the world arrives; this leaves a few seconds after it. */
+const WAKE_TIME = 10;
 
 export interface Patch { rect: Rect; char: string }
 
