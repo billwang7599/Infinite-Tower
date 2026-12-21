@@ -176,7 +176,10 @@ export function doStep(p: Played, id: string, step: QuestStep): void {
       goTo(p, regionOf(p.session.story, task.to));
       const lines = linesFor(p.session.story, task.to, { quest: id, step: step.id });
       assert.ok(lines, `${task.to} has lines for it`);
-      assert.deepEqual(talkTo(p.session, p.link, task.to).lines, lines);
+      const told = talkTo(p.session, p.link, task.to);
+      assert.deepEqual(told.lines.slice(0, lines.length), lines);
+      // Anything said after is what they offer next, in the same talk.
+      if (told.lines.length > lines.length) assert.ok(told.offer, `${task.to} goes on to an offer`);
       break;
     }
   }

@@ -99,12 +99,24 @@ export function talkTo(session: GameSession): void {
   }
   const said = faced && dialogueOf(faced.stop.talk, session.story, session.gear);
   if (!faced || !said) return;
-  session.link.send({ t: "dialogue", npc: faced.npc, trace: false, ...said });
   const talked = Object.keys(session.story.quests).filter((id) => {
     const task = stepOn(session.story, id)?.task;
     return task?.kind === "talk" && task.to === faced.npc;
   });
   progressStory(session, talked.map((id) => ({ advance: id })));
+  const next = talked.length > 0 ? offeredNext(faced.stop.talk, said, session) : null;
+  const told = next ? { lines: [...said.lines, ...next.lines], offer: next.offer } : said;
+  session.link.send({ t: "dialogue", npc: faced.npc, trace: false, ...told });
+}
+
+/**
+ * A talk that finished a step goes straight on into what the NPC says next, when that offers a quest or a handover,
+ * so it isn't missed for want of a second talk.
+ */
+function offeredNext(talk: readonly Talk[], said: { lines: readonly string[] }, session: GameSession) {
+  const next = dialogueOf(talk, session.story, session.gear);
+  const offers = next?.offer?.kind === "quest" || next?.offer?.kind === "deliver";
+  return next && offers && next.lines !== said.lines ? next : null;
 }
 
 /** Taken from the NPC its first step sends you to, that step is done there and then. */

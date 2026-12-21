@@ -447,6 +447,8 @@ Decided by the user since (the agent's picks within them):
   stays uncapped, since aiming frees the camera (it turns at most about 2° a frame anyway).
 - The crosshair counts a foe's body at any distance ahead of you (the 1 m minimum is for the floor and wall only), so
   an arrow or Bolt at a foe pressed close goes where the crosshair meets it, not to the floor behind it.
+- A talk that finishes a "talk to" step goes straight on, in the same conversation, into what that NPC says next
+  when it offers a quest or a handover (Ilse's Rook lines run into her own intro and quest), so it isn't missed.
 
 ## Build
 

@@ -97,6 +97,43 @@ describe("talking to an NPC", () => {
   });
 });
 
+describe("a talk that finishes a step, with something to offer next", () => {
+  const ILSE = stopFor(newStory(), NPCS.ilse)!;
+  const onTamsinsStep: Story = { ...newStory(), quests: { "tamsin-son": { step: "ilse", kills: 0 } } };
+  const empty = carrying(emptyBag());
+
+  function talkToIlse(story: Story) {
+    const begun = startSession({ saved: { pad: ILSE.region, story } });
+    begun.session.overworld.place(begun.session.me, { x: ILSE.at.x + 1, z: ILSE.at.z });
+    begun.session.overworld.playerData(begun.session.me).heading = "west";
+    begun.session.talk();
+    return begun;
+  }
+
+  test("goes straight on into it: Ilse's Rook lines, then her own intro and quest, in one talk", () => {
+    const rook = dialogueOf(ILSE.talk, onTamsinsStep, empty)!;
+    const { session, link } = talkToIlse(onTamsinsStep);
+    assert.equal(session.story.quests["tamsin-son"]!.step, "back", "Tamsin's step is done");
+    const intro = dialogueOf(ILSE.talk, session.story, empty)!;
+    assert.deepEqual(intro.offer, { kind: "quest", quest: "ilse-weights", title: "Weights for the Loom",
+      step: "Gather 2 boar tusks." });
+    assert.equal(link.all("dialogue").length, 1);
+    assert.deepEqual(link.last("dialogue").lines, [...rook.lines, ...intro.lines]);
+    assert.deepEqual(link.last("dialogue").offer, intro.offer);
+    session.acceptQuest("ilse-weights");
+    assert.equal(session.story.quests["ilse-weights"]!.step, "gather", "the offer can be taken there and then");
+  });
+
+  test("with nothing to offer after, only the step's own lines", () => {
+    const weaving: Story = { ...onTamsinsStep, quests: { ...onTamsinsStep.quests,
+      "ilse-weights": { step: "gather", kills: 0 } } };
+    const rook = dialogueOf(ILSE.talk, weaving, empty)!;
+    const { link } = talkToIlse(weaving);
+    assert.deepEqual(link.last("dialogue").lines, rook.lines);
+    assert.equal(link.last("dialogue").offer, null);
+  });
+});
+
 describe("where an NPC stands, and what it says", () => {
   const QUESTS: Quests = {
     q: quest([
