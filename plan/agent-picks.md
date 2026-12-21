@@ -236,6 +236,8 @@ Decided by the user since (the agent's picks within them):
 - A dark mood stays readable (gloam lifted after the night audit found Mistwood murky): its dark comes from fog, drained
   colour and a dim sun, not from crushed fill; its cool fill keeps up with meadow's by day and at night (a moonlit
   fill), with a light vignette and shadow tint, so you, foes, paths and piles read in Mistwood and the mire.
+- Mistwood's paths are pale, ashy trodden earth with a near-black edge, standing out from its dark grass by brightness
+  alone (the night grade washes hue out), yet never brighter than the Grass Field's paths, so the wood stays gloomy.
 - Khronos PBR Neutral tone mapping over ACES, for every place: ACES greyed the bright moods and crushed the dark ones'
   shadows; each mood's grade does its own (de)saturation.
 - Shade keeps only the sky's cool light (the sun's shadow nearly full, the side fill weaker), so light and shadow read

@@ -1,9 +1,9 @@
-import { groundPainters } from "../ground.js";
+import { groundPainters, type GroundPalette } from "../ground.js";
 import { TOWN_TILES } from "../kingdom/tiles.js";
 import { QUARRY_WORKINGS } from "../quarry/tiles.js";
 import type { TileLooks } from "../tiles.js";
 
-const PAINT = groundPainters({
+export const GRASS_FIELD_PALETTE: GroundPalette = {
   grass: { base: "#4a6338", light: "#56703f", dark: "#3f5631", blade: "#61793f", tip: "#7f8f52" },
   tall: { base: "#2f4a2b", dark: "#253c23", mid: "#40613a", light: "#58784a", tip: "#86935a" },
   dirt: { base: "#6f5a43", dark: "#5c4a38", light: "#82694d", pebble: "#958673", edge: "#4c3d2f" },
@@ -12,7 +12,9 @@ const PAINT = groundPainters({
   stone: { base: "#6a6762", dark: "#4b4945", light: "#807c75", moss: "#53663c" },
   pad: { base: "#8a867c", dark: "#5e5b54", light: "#a29d91", rune: "#9ad6cf" },
   petals: ["#d9d2bd", "#d6b45a", "#c57f92", "#8ea0c9"],
-});
+};
+
+const PAINT = groundPainters(GRASS_FIELD_PALETTE);
 
 export const GRASS_FIELD_TILES: TileLooks = {
   grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.3, scale: 0.6 } },
