@@ -9,7 +9,6 @@ import { ChantPopup } from "../skills/ChantPopup.js";
 import { Hotbar } from "../skills/Hotbar.js";
 import { useStore } from "../useStore.js";
 import { Hud, type HudMode } from "./Hud.js";
-import { RealmSeal } from "./RealmSeal.js";
 import { StatusRow } from "./StatusRow.js";
 
 const NO_CLOTH: Gear["cloth"] = { cols: 0, rows: 0, items: [] };
@@ -41,7 +40,7 @@ export function BattleHud() {
     <Hud id="battle-hud" mode={BATTLE}>
       <BossBar />
       <Hotbar />
-      <ResultBanner />
+      <LeaveHint />
       <ArenaTimer />
       <ChantPopup />
       <LeaveArena />
@@ -121,30 +120,20 @@ function BossBar() {
   );
 }
 
-function ResultBanner() {
-  const { ui: { battle: hud, you }, settings: { bindings } } = useGame();
-  const battleCore = useStore(hud, (s) => s.core);
-  const savedCore = useStore(you, (s) => s.core);
-  const result = useStore(hud, (s) => s.result);
+/** Once the result shows (who won is a corner notice), the leave key, unless the arena's clock names it. */
+function LeaveHint() {
+  const { ui: { battle: hud }, settings: { bindings } } = useGame();
   const show = useStore(hud, (s) => s.showResult);
-  // A won arena that stays open names the leave key once, under its clock; otherwise the banner does.
   const afterFight = useStore(hud, (s) => s.afterFight);
   const leaveKey = useStore(bindings, (s) => s.battle.leave[0]);
-  const match = useStore(hud, (s) => (s.duel ? "duel" : s.spar ? "spar" : null));
-  const won = result !== "lost";
   return (
     <div
-      className={`absolute inset-x-0 top-[10%] flex flex-col items-center transition-opacity ${
-        show ? "opacity-100" : "opacity-0"
+      id="leave-hint"
+      className={`absolute inset-x-0 top-3 text-center text-xs tracking-[0.14em] transition-opacity ${
+        show && leaveKey && !afterFight ? "opacity-70" : "opacity-0"
       } duration-1200`}
     >
-      <div className="flex items-center gap-4 text-[32px] font-normal tracking-[0.06em] text-shadow-letterpress">
-        <RealmSeal core={battleCore ?? savedCore} size="big" hollow={!won} />
-        {match ? `You ${won ? "win" : "lose"} the ${match}.` : won ? "The fight is won." : "Your shell breaks."}
-      </div>
-      {leaveKey && !afterFight && (
-        <div className="mt-2.5 text-[11px] tracking-[0.3em] uppercase">Press {keyName(leaveKey)} to leave</div>
-      )}
+      {leaveKey && `Press ${keyName(leaveKey)} to leave`}
     </div>
   );
 }

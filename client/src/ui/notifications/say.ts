@@ -4,7 +4,7 @@ import {
   type QuestNews, type ServerMsgOf, type TradeNews, type WeaponId,
 } from "@infinite-tower/shared";
 import { BLESSING_TEXT, GOD_NAMES } from "../hud/blessings.js";
-import { battleResultLines, describeItems, type BattleOutcome } from "./battleResult.js";
+import { battleResultLines, describeItems, fightDecidedLines, type BattleOutcome } from "./battleResult.js";
 import type { Notifications } from "./state.js";
 
 export type GameEvent =
@@ -24,6 +24,7 @@ export type GameEvent =
   | { kind: "healed" }
   | { kind: "noQuest" }
   | { kind: "chatRefused"; reason: ServerMsgOf<"chatRefused">["reason"] }
+  | { kind: "fightDecided"; outcome: Pick<BattleOutcome, "won" | "duel" | "spar"> }
   | { kind: "battleResult"; outcome: BattleOutcome }
   | { kind: "quest"; news: QuestNews }
   | { kind: "breakthrough"; core: CoreState }
@@ -54,6 +55,7 @@ export const EVENT_MESSAGES: { readonly [K in EventKind]: EventMessage<EventOf<K
   healed:       () => ["HP and stamina are restored."],
   noQuest:      () => ["There's no quest left to complete."],
   chatRefused:  ({ reason }) => [CHAT_REFUSED[reason]],
+  fightDecided: ({ outcome }) => fightDecidedLines(outcome),
   battleResult: ({ outcome }) => battleResultLines(outcome),
   quest:        ({ news }) => questLines(news),
   breakthrough: ({ core }) => [`Your core breaks through: ${coreName(core)}.`],

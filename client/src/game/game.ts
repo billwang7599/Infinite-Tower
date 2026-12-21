@@ -46,6 +46,8 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
   let encounter: ServerMsgOf<"encounter"> | null = null;
   /** Held while the player is still in the arena, for where they come back and what they're told. */
   let result: ServerMsgOf<"battleResult"> | null = null;
+  /** Who won is told once per fight: as the result shows, or on leaving before it does. */
+  let decidedTold = false;
   /** A resync can replay a use onto a later step; two can't end within the second's use time, so it's told once. */
   let lastUsedStep = -Infinity;
 
@@ -72,6 +74,7 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
   const enterBattle = (msg: ServerMsgOf<"encounter">) => {
     if (!net) return;
     result = null;
+    decidedTold = false;
     lastUsedStep = -Infinity;
     battle.start(msg, net);
     say(ui.notifications, { kind: "fightStarted" });
@@ -84,10 +87,17 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
     if (result) {
       overworld.backFromBattle(result.me);
       ui.skills.set({ book: result.skillbook });
+      tellDecided();
       say(ui.notifications, { kind: "battleResult", outcome: result });
       result = null;
     }
     setMode("overworld");
+  };
+
+  const tellDecided = () => {
+    if (!result || decidedTold) return;
+    decidedTold = true;
+    say(ui.notifications, { kind: "fightDecided", outcome: result });
   };
 
   let frameRequest = 0, lastFrameMs = 0;
@@ -113,6 +123,7 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
     if (mode === "overworld") overworld.update(dt, transition !== null);
     else if (mode === "battle") {
       battle.update(dt);
+      if (ui.battle.get().showResult) tellDecided();
       for (const { step, event } of battle.ctx.events) {
         if (event.type !== "used" || step - lastUsedStep < useSteps(event.item)) continue;
         const fight = battle.ctx.fight;

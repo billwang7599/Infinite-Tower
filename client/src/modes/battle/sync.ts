@@ -187,7 +187,7 @@ export class FightSync {
     this.ahead.clear();
   }
 
-  /** battleResult: the fight is over, and the banner may show. With the arena open, the fight runs on in step. */
+  /** battleResult: the fight is over, and the result may show. With the arena open, the fight runs on in step. */
   onResult(won: boolean, arenaOpen: boolean): void {
     const state = won ? "won" : "lost";
     if (!arenaOpen) {
@@ -195,7 +195,7 @@ export class FightSync {
       this.outbox = [];
       this.ahead.clear();
     }
-    // Timed from the step this copy was decided on, if it agrees: the banner shows as long after that as ever.
+    // Timed from the step this copy was decided on, if it agrees: the result shows as long after that as ever.
     const stateTime = this.fight.outcome.state === state ? this.fight.outcome.stateTime : 0;
     Object.assign(this.outcome, { state, stateTime });
   }

@@ -36,6 +36,12 @@ describe("say", () => {
     assert.equal(notices(to).length, 1);
   });
 
+  test("a fight decided is a corner notice, not a banner", () => {
+    const to = new Notifications();
+    say(to, { kind: "fightDecided", outcome: { ...WIN, spar: "Bram" } });
+    assert.deepEqual(notices(to), ["You win the spar."]);
+  });
+
   test("a chat line the server turned down is a notice saying why", () => {
     const to = new Notifications();
     say(to, { kind: "chatRefused", reason: "tooFast" });

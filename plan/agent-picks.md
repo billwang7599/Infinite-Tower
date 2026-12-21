@@ -296,6 +296,8 @@ Decided by the user since (the agent's picks within them):
   stay put and the others step aside (`client/src/visuals/overworld/spread.ts`).
 - Text is drawn unkerned (`font-kerning: none`): Gill Sans on macOS kerns the space after a full stop to almost
   nothing.
+- Who won a fight is a corner notice as the result shows (a duel naming the rival), not a
+  banner; only a small leave hint stays at the top. Back on the overworld only a death's cost is told.
 
 ## World and people
 
