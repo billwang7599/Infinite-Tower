@@ -254,3 +254,21 @@ describe("the fog", () => {
     assert.match(fog, /fogStart>0\.0\)\s*fogCoeff=min\(fogCoeff,\(fogEnd-fogDistance\)\/\(fogEnd-fogStart\)\)/);
   });
 });
+
+describe("a see-through caster's shadow fades with it", () => {
+  test("the sun's and every lamp's shadow maps draw see-through casters, as faint as they're drawn", () => {
+    const scene = new Scene(new NullEngine());
+    const sky = createSky(scene);
+    sky.look(MIRE, [{ at: { x: 0, y: 3, z: 0 }, color: new Color3(1, 0.8, 0.5), intensity: 1, rangeM: 8, flicker: 0 }]);
+    const maps = scene.lights.flatMap((l) => {
+      const g = l.getShadowGenerator();
+      return g instanceof ShadowGenerator ? [g] : [];
+    });
+    assert.ok(maps.length >= 2, "the sun's and a lamp's");
+    for (const g of maps) {
+      assert.equal(g.transparencyShadow, true, g.getLight().name);
+      assert.equal(g.enableSoftTransparentShadow, true, g.getLight().name);
+    }
+    scene.dispose();
+  });
+});

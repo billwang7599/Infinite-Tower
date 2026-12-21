@@ -41,6 +41,12 @@ export function cardYawRad(toLight: Vec3): number {
   return Math.atan2(toLight.x, toLight.z);
 }
 
+/** A see-through caster (a fighter faded out of the view's way, one dissolving) casts a shadow as faint as it's drawn. */
+function seeThroughShadows(shadows: ShadowGenerator): void {
+  shadows.transparencyShadow = true;
+  shadows.enableSoftTransparentShadow = true;
+}
+
 export function nearestLights(spots: Vec3[], camera: Vec3, count: number, current: number[]): number[] {
   const biased = spots.map((s, i) =>
     Math.hypot(s.x - camera.x, s.y - camera.y, s.z - camera.z) - (current.includes(i) ? SHADOW_SWAP_MARGIN_M : 0));
@@ -97,6 +103,7 @@ export function createSky(scene: Scene): Sky {
   bodyShadows.normalBias = 0.02;
   // Shade keeps only the cool sky's light, so light and shadow read as two clear shapes, warm on cool.
   bodyShadows.darkness = 0.1;
+  seeThroughShadows(bodyShadows);
 
   const disc = (name: string, { color, radiusM }: { color: Color3; radiusM: number }) => {
     const mesh = MeshBuilder.CreateDisc(name, { radius: radiusM, tessellation: 32 }, scene);
@@ -138,6 +145,7 @@ export function createSky(scene: Scene): Sky {
           const shadows = new ShadowGenerator(POINT_SHADOW_MAP_PX, light);
           shadows.usePoissonSampling = true;
           shadows.darkness = 0.3;
+          seeThroughShadows(shadows);
           pool.push(lamp = { light, shadows });
         }
         const { light, shadows } = lamp;
