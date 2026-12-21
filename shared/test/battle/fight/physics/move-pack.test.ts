@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import { Health, Player, PLAYER, Stamina, type Vec3 } from "@infinite-tower/shared";
 import { Fight, initPhysics } from "@infinite-tower/shared/fight";
-import { ARENA, BITER, bodyOf, enemy, flatDist, input, player, RAM, run, STATUE } from "../fixtures.js";
+import { ARENA, BITER, BOAR, bodyOf, enemy, flatDist, input, player, RAM, run, STATUE } from "../fixtures.js";
 
 before(() => initPhysics());
 
@@ -86,5 +86,56 @@ describe("a staggered player's own knockback stops at a foe's body (agents' pick
     }
     assert.ok(broke, "the guard broke");
     assert.ok(deepest < SKIN, `went ${deepest.toFixed(3)} m into the foe behind`);
+  });
+});
+
+describe("a walking foe stops at a staggered player's body too (agents' pick), as a rush does", () => {
+  /** Walks like the boar but never attacks, so only its ordinary walk moves it. */
+  const WALKER = { ...BOAR, attacks: {} };
+  /** Where a player stands with their back to the wall: a reeling player there can't be carried along. */
+  const AT_WALL_Z = -(ARENA.radius - PLAYER.radius - 0.05);
+  /**
+   * A walker just outside touch of the player, with a statue close behind it: the pack's spacing walks it toward the
+   * player, whatever its approach wants.
+   */
+  const crowded = (playerZ = AT_WALL_Z) => {
+    const walkerZ = playerZ + TOUCH_DIST + 0.3;
+    return new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: playerZ })],
+      enemies: [enemy(WALKER, { x: 0, y: 0.05, z: walkerZ }), enemy(STATUE, { x: 0, y: 0.05, z: walkerZ + FOE_TOUCH + 0.2 })],
+    });
+  };
+  const reel = (fight: Fight) => {
+    const me = fight.players[0]!;
+    fight.world.require(me, Health).hitstun = 0.8;
+    fight.world.require(me, Player).action = "stagger";
+  };
+
+  test("crowded toward a reeling player at the wall, the walker stops at their body instead of walking in", () => {
+    const fight = crowded();
+    let deepest = 0;
+    for (let step = 0; step < WATCH_STEPS; step++) {
+      reel(fight);
+      deepest = Math.max(deepest, deepestInside(fight, 1));
+    }
+    assert.ok(deepest < SKIN, `the walker went ${deepest.toFixed(3)} m into the staggered player`);
+  });
+
+  test("in the open, a standing player is still shoved along by the walker, as before", () => {
+    const fight = crowded(0);
+    run(fight, 1);
+    assert.ok(bodyOf(fight, fight.players[0]!).pos.z < -0.1, `shoved back (z ${bodyOf(fight, fight.players[0]!).pos.z})`);
+  });
+
+  test("a dodging player is still passed through", () => {
+    const fight = crowded();
+    const me = fight.players[0]!;
+    let deepest = 0;
+    for (let step = 0; step < WATCH_STEPS; step++) {
+      fight.world.require(me, Player).action = "dodge";
+      bodyOf(fight, me).vel.x = bodyOf(fight, me).vel.z = 0;
+      deepest = Math.max(deepest, deepestInside(fight, 1));
+    }
+    assert.ok(deepest > SKIN, `the walker stayed out of the dodging player (${deepest.toFixed(3)} m)`);
   });
 });

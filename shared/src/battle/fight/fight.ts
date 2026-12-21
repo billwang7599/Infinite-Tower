@@ -55,7 +55,8 @@ function playerGroundSystem(physics: ArenaPhysics): System {
 
 /**
  * Turns each enemy's wanted movement (Enemy.move) into velocity, after its behaviors and before the physics; one told
- * to stop short goes no further this step than a foe's body ahead.
+ * to stop short goes no further this step than a foe's body ahead. Any other goes no further than a reeling player's
+ * body (an agents' pick): the physics lets anything pass into one, and a walk would end inside them at the wall.
  */
 function enemyMotorSystem(physics: ArenaPhysics): System {
   return (world, dt) => {
@@ -65,8 +66,8 @@ function enemyMotorSystem(physics: ArenaPhysics): System {
       v.x = approach(v.x, m.dirX * speed, m.accel * dt);
       v.z = approach(v.z, m.dirZ * speed, m.accel * dt);
       const going = Math.hypot(v.x, v.z);
-      if (!m.stopShort || going === 0) continue;
-      const room = roomAhead(physics, world, e, { x: v.x / going, z: v.z / going }, going * dt);
+      if (going === 0) continue;
+      const room = roomAhead(physics, world, e, { x: v.x / going, z: v.z / going }, going * dt, !m.stopShort);
       if (room < going * dt) {
         v.x *= room / (going * dt);
         v.z *= room / (going * dt);
