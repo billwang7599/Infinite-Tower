@@ -54,6 +54,23 @@ export function seenGoal({ eye, me, other, otherRadiusM, foe }: SeenFrom): numbe
   return goal;
 }
 
+/**
+ * In first person, any part of another fighter (a boar's snout, a Kobold's arm beside you) that comes this near the
+ * lens fades out screen-door, so the view never fills with its inside: gone at `goneM` or nearer, whole from `clearM`,
+ * smoothly between. Measured in 3D from the eye to the nearest point of the part's box. Only drawing changes.
+ */
+export const LENS_FADE = { goneM: 0.12, clearM: 0.4 } as const;
+
+/** How far the eye is from the nearest point of the box min..max (0 inside it). */
+export function toBox(eye: Vec3, min: Vec3, max: Vec3): number {
+  const d = (v: number, lo: number, hi: number) => (v < lo ? lo - v : v > hi ? v - hi : 0);
+  return Math.hypot(d(eye.x, min.x, max.x), d(eye.y, min.y, max.y), d(eye.z, min.z, max.z));
+}
+
+/** How whole a part with this box is drawn in first person: 0 at the lens, 1 clear of it. */
+export const lensShown = (eye: Vec3, min: Vec3, max: Vec3): number =>
+  smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toBox(eye, min, max));
+
 /** The drawn alpha, eased toward the goal; the last thousandth is snapped, so a fighter clear again is whole. */
 export function easeSeen(alpha: number, goal: number, dt: number): number {
   const next = damp(alpha, goal, SEE_THROUGH.rate, dt);

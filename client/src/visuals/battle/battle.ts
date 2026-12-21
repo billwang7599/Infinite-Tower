@@ -14,7 +14,7 @@ import { showArena } from "../arenas/index.js";
 import type { Visual } from "../visuals.js";
 import { eyeTurn, placeEye } from "./eye.js";
 import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js";
-import { easeSeen, seenGoal } from "./occlusion.js";
+import { easeSeen, LENS_FADE, lensShown, seenGoal } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
 
@@ -36,6 +36,8 @@ const ASH_PER_SEC = 160;
 const LEAVE_FADE_TIME = 1;
 const NEAR_CLIP_FIRST_PERSON_M = 0.03;
 const NEAR_CLIP_M = 0.1;
+/** In first person, a fighter's parts are checked against the lens only while its body is this near it (past its edge). */
+const LENS_CHECK_REACH_M = 2.5;
 
 interface Fighter<S> {
   ctx: ArenaScene;
@@ -93,7 +95,7 @@ export function fighter<S>(name: string, own: {
       f.node.position.set(pos.x + offset.x + jolt.x, pos.y + offset.y + jolt.y - sinkM, pos.z + offset.z + jolt.z);
       own.frame(f.drawing, world, e, dt);
       f.seen = easeSeen(f.seen, inTheWay(f.ctx, world, e) ? seenOf(f.ctx, world, e) : 1, dt);
-      vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius : null);
+      vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius : null, lensEye(f.ctx, world, e));
       const skilled = world.require(e, Skilled);
       f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node);
       const statuses = world.get(e, Statuses);
@@ -134,11 +136,34 @@ function seenOf(ctx: ArenaScene, world: World, e: Entity): number {
   });
 }
 
-function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null): void {
-  // Back to whole once, if a resync brings it back (or it steps out of the view's way).
+/** In first person, the eye another fighter's parts fade near (occlusion.ts' LENS_FADE); null if none could. */
+function lensEye(ctx: ArenaScene, world: World, e: Entity): Vec3 | null {
+  const me = world.first(LocalPlayer, Body);
+  if (me === undefined || me[0] === e) return null;
+  const { eye } = ctx.battle.view;
+  if (!insideSelf(eye, me[2].pos)) return null;
+  const at = ctx.battle.blend.pos(world, e);
+  return Math.hypot(at.x - eye.x, at.z - eye.z) - radiusOf(world, e) < LENS_CHECK_REACH_M + LENS_FADE.clearM ? eye : null;
+}
+
+function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null, lens: Vec3 | null): void {
+  // Back to whole once, if a resync brings it back (or it steps out of the view's way, or away from the lens).
   const alpha = (1 - gone) * f.seen;
-  if (alpha < 1 || f.faded) for (const mesh of f.node.getChildMeshes()) mesh.visibility = alpha;
-  f.faded = alpha < 1;
+  let faded = alpha < 1;
+  if (faded || f.faded || lens) {
+    for (const mesh of f.node.getChildMeshes()) {
+      let shown = alpha;
+      if (lens && alpha > 0) {
+        // Where its part is this frame: the pose was just set, the render hasn't placed it yet.
+        mesh.computeWorldMatrix(true);
+        const { minimumWorld, maximumWorld } = mesh.getBoundingInfo().boundingBox;
+        shown *= lensShown(lens, minimumWorld, maximumWorld);
+      }
+      mesh.visibility = shown;
+      faded ||= shown < 1;
+    }
+  }
+  f.faded = faded;
   f.node.setEnabled(gone < 1);
   const ashing = ashRadiusM !== null && gone > 0 && gone < 1;
   if (ashing && !f.ash) f.ash = f.ctx.skills.particles.stream("ash", ASH_PER_SEC, ashRadiusM);

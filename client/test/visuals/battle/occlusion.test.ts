@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { easeSeen, SEE_THROUGH, seenGoal } from "../../../src/visuals/battle/occlusion.js";
+import { easeSeen, LENS_FADE, lensShown, SEE_THROUGH, seenGoal, toBox } from "../../../src/visuals/battle/occlusion.js";
 
 // The close view's framing: the eye 2.1 m behind you and 0.65 m out over your right shoulder (+x right, +z ahead).
 const me = { x: 0, y: 0.9, z: 0 };
@@ -62,5 +62,30 @@ describe("the fade eases, never pops", () => {
     assert.ok(frames >= 9 && frames <= 60, `faded in ${frames} frames`);
     for (let i = 0; i < 120; i++) a = easeSeen(a, 1, 1 / 60);
     assert.ok(a > 0.99, `back to ${a}`);
+  });
+});
+
+describe("first person: any part of a fighter right at the lens fades out", () => {
+  const eyeFp = { x: 0, y: 1.5, z: 0.4 };
+  const box = (cx: number, cy: number, cz: number, h = 0.1) => [
+    { x: cx - h, y: cy - h, z: cz - h }, { x: cx + h, y: cy + h, z: cz + h },
+  ] as const;
+
+  test("a part around the eye is gone; one at sword's length is whole", () => {
+    assert.equal(toBox(eyeFp, ...box(0, 1.5, 0.45)), 0);
+    assert.equal(lensShown(eyeFp, ...box(0, 1.5, 0.45)), 0);
+    assert.equal(lensShown(eyeFp, ...box(0, 1.5, 0.4 + LENS_FADE.goneM + 0.1 - 0.01)), 0);
+    assert.equal(lensShown(eyeFp, ...box(0, 1.4, 1.6)), 1, "the locked foe's chest, a step away");
+    assert.equal(lensShown(eyeFp, ...box(0.6, 1.3, 0.5)), 1, "an arm half a metre to your side");
+  });
+
+  test("it fades smoothly as a part comes in: no jump", () => {
+    let last = 1;
+    for (let z = 2; z >= 0.4; z -= 0.005) {
+      const now = lensShown(eyeFp, ...box(0, 1.5, z));
+      assert.ok(Math.abs(now - last) < 0.06, `a jump of ${Math.abs(now - last)} at z=${z}`);
+      last = now;
+    }
+    assert.equal(last, 0);
   });
 });

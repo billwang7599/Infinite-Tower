@@ -169,6 +169,9 @@ Decided by the user since (the agent's picks within them):
   faded), it's drawn at 40%; whole again from 0.8 m, smoothly between; within 0.5 m of the lens likewise (whole from
   1.1 m). The drawn alpha eases after that at rate 10 (about a quarter second), so it never pops. A foe beside you but
   out of both lines stays whole: its swing is a tell.
+- In first person, any part of another fighter (the locked foe too: a boar's snout, a Kobold's arm) fades out
+  screen-door by how near its box comes to the lens: gone within 0.12 m, whole from 0.4 m, smoothly between, part by
+  part, so the rest of the body stays whole and the view never fills with a model's inside. Drawing only.
 - A faded fighter is drawn screen-door, not see-through (`visuals/toon/dither.ts`): opaque, leaving out pixels in a 4x4
   ordered (Bayer) pattern by its fade, its outline left out by the same pattern; its shadow fades by the same share. At
   25% the 1-pixel pattern all but vanished, so the in-the-way fade is 40%. Its unlit parts (eyes) drop out entirely

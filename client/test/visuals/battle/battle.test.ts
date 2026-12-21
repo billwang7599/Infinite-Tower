@@ -118,12 +118,66 @@ describe("in the close view, other fighters in the way go see-through; the locke
 
   test("first person and the other views fade nobody", () => {
     for (const [what, fadeOthers, eye] of [
-      ["a view without it", false, undefined], ["the eye in your head", true, { x: 0, y: 1.4, z: -0.3 }],
+      ["a view without it", false, undefined], ["the eye in your head", true, { x: 0, y: 1.4, z: 0.4 }],
     ] as const) {
       const { scene, inTheWay, alphaOf, run } = setup(fadeOthers, eye);
       run(60);
       assert.equal(alphaOf(inTheWay), 1, what);
       scene.dispose();
     }
+  });
+});
+
+describe("in first person, any part of a fighter at the lens fades out, the locked foe's too", () => {
+  const eye = { x: 0, y: 1.4, z: 0.4 };
+  const setup = () => {
+    const scene = new Scene(new NullEngine()), world = new World();
+    const battle = { blend: new Blend(), corrections: [], view: { eye, at: { x: 0, y: 1, z: 3 } }, lock: null as Entity | null };
+    const ctx = {
+      scene, nodes: new Map<Entity, TransformNode>(), impacts: new Map(), hitStops: new Map(),
+      skills: { bursts: {} }, battle, tuning: () => ({ fadeOthers: false }),
+    } as unknown as ArenaScene;
+    // A boar-like shape: a small snout reaching 0.6 m ahead of its body's centre, the body a box behind it.
+    const visual = fighter<Entity>("test", {
+      spawn: (c, _world, e, node) => {
+        const snout = MeshBuilder.CreateBox(`snout-${e}`, { size: 0.2 }, c.scene);
+        snout.parent = node;
+        snout.position.set(0, 0.5, -0.6);
+        const body = MeshBuilder.CreateBox(`body-${e}`, { size: 0.5 }, c.scene);
+        body.parent = node;
+        body.position.set(0, 0, 0.5);
+        return e;
+      },
+      frame() {}, dispose() {},
+    });
+    const spawn = (z: number) => {
+      const e = world.spawn();
+      world.add(e, Body, { pos: { x: 0, y: 0.9, z }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
+      world.add(e, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
+      world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
+      return e;
+    };
+    const me = spawn(0);
+    world.add(me, LocalPlayer, true);
+    const boar = spawn(1);
+    battle.lock = boar;
+    const all = [me, boar], drawn = all.map((e) => visual.spawn(ctx, world, e));
+    const part = (e: Entity, name: string) => ctx.nodes.get(e)!.getChildMeshes().find((m) => m.name.startsWith(name))!;
+    const run = (frames: number) => {
+      for (let i = 0; i < frames; i++) drawn.forEach((d, j) => visual.frame(d, world, all[j]!, 1 / 60));
+    };
+    return { scene, world, me, boar, part, run };
+  };
+
+  test("the snout in the lens is gone, the body beyond it stays whole; stepped back, all is whole again", () => {
+    const { scene, world, me, boar, part, run } = setup();
+    run(1);
+    assert.equal(part(boar, "snout").visibility, 0, "the snout at the eye");
+    assert.equal(part(boar, "body").visibility, 1, "the body a step on");
+    assert.equal(part(me, "snout").visibility, 1, "you are never faded by this");
+    world.require(boar, Body).pos.z = 2;
+    run(1);
+    assert.equal(part(boar, "snout").visibility, 1, "stepped back, the locked foe is whole");
+    scene.dispose();
   });
 });
