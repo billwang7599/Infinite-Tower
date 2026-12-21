@@ -3,6 +3,7 @@ import {
 } from "@babylonjs/core";
 import type { Entity } from "@infinite-tower/shared";
 import { ownOutline } from "../battle/pixel.js";
+import { ditherFades, ditherPlain } from "./ditherPass.js";
 import { hullNormals } from "./hull.js";
 import { toonMarkOf } from "./marks.js";
 import { OutlinePlugin, ToonPlugin, type OutlineWidth } from "./plugin.js";
@@ -57,6 +58,7 @@ export function makeToon(scene: Scene, blockPx: () => number): ToonMesh {
     outline.backFaceCulling = true;
     outline.cullBackFaces = false;
     new OutlinePlugin(outline, width);
+    ditherFades(outline);
     ownOutline(outline);
     outlines.set(material, outline);
     material.onDisposeObservable.addOnce(() => outline!.dispose());
@@ -65,10 +67,15 @@ export function makeToon(scene: Scene, blockPx: () => number): ToonMesh {
 
   return (mesh) => {
     const material = mesh.material;
-    if (!(mesh instanceof Mesh) || !(material instanceof StandardMaterial) || !toonable(mesh, material)) return null;
+    if (!(mesh instanceof Mesh) || !(material instanceof StandardMaterial)) return null;
     const mark = toonMarkOf(material);
-    if (mark.shade === false) return null;
+    if (!toonable(mesh, material) || mark.shade === false) {
+      // Not cel shaded (an unlit eye), it still fades screen-door with its body.
+      if (ditherable(mesh, material) && !material.pluginManager?.getPlugin(ToonPlugin.NAME)) ditherPlain(material);
+      return null;
+    }
     if (!material.pluginManager?.getPlugin(ToonPlugin.NAME)) {
+      ditherFades(material);
       const toon = new ToonPlugin(material), base = mark.base ?? material.diffuseColor;
       const shade = shadeTint(base, mark.shadow);
       toon.shade.set(shade.r, shade.g, shade.b);
@@ -95,7 +102,12 @@ export function makeToon(scene: Scene, blockPx: () => number): ToonMesh {
 }
 
 function toonable(mesh: Mesh, material: StandardMaterial): boolean {
-  return !material.disableLighting && material.alpha >= 1 && mesh.renderingGroupId < ON_TOP_GROUP
+  return !material.disableLighting && ditherable(mesh, material);
+}
+
+/** Opaque and drawn in the scene (not on top, not a billboard, no cut-out picture): it can fade screen-door. */
+function ditherable(mesh: Mesh, material: StandardMaterial): boolean {
+  return material.alpha >= 1 && mesh.renderingGroupId < ON_TOP_GROUP
     && mesh.billboardMode === Mesh.BILLBOARDMODE_NONE
     && !(material.diffuseTexture?.hasAlpha && material.useAlphaFromDiffuseTexture);
 }

@@ -6,6 +6,7 @@ import { Blend } from "../../../src/modes/battle/context.js";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { fighter } from "../../../src/visuals/battle/battle.js";
 import { clash, parried, strike } from "../../../src/visuals/battle/impact.js";
+import { SEE_THROUGH } from "../../../src/visuals/battle/occlusion.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { swingAt } from "../../fixtures/swings.js";
 
@@ -98,7 +99,7 @@ describe("in the close view, other fighters in the way go see-through; the locke
       assert.ok(last - alphaOf(inTheWay) < 0.2, "no pop");
       last = alphaOf(inTheWay);
     });
-    assert.ok(alphaOf(inTheWay) < 0.35, `faded to ${alphaOf(inTheWay)}`);
+    assert.ok(alphaOf(inTheWay) < SEE_THROUGH.alpha + 0.1, `faded to ${alphaOf(inTheWay)}`);
     assert.equal(alphaOf(clear), 1);
     assert.equal(alphaOf(me), 1, "you aren't faded by this");
     world.require(inTheWay, Body).pos.x = 4;

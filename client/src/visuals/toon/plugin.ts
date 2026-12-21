@@ -2,6 +2,7 @@ import {
   Color3, DirectionalLight, HemisphericLight, MaterialPluginBase, type AbstractEngine, type Material, type MaterialDefines,
   type Scene, type UniformBuffer,
 } from "@babylonjs/core";
+import { DITHER_GLSL } from "./dither.js";
 import { MIRROR, OUTLINE, TOON } from "./tone.js";
 
 const f = (x: number) => x.toFixed(4);
@@ -111,6 +112,8 @@ export class ToonPlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef TOON\n${BAND}\n#endif`,
       "!vec3 finalDiffuse=": RELIGHT,
       CUSTOM_FRAGMENT_BEFORE_FOG: MIRROR_GLSL,
+      // Faded out of the view's way, it's drawn screen-door: whole pixels in a pattern, not see-through (dither.ts).
+      CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `#ifdef TOON\n${DITHER_GLSL}\n#endif`,
     };
   }
 }
@@ -167,7 +170,9 @@ export class OutlinePlugin extends MaterialPluginBase {
     ubo.updateFloat4("outlineScreen", engine.getRenderWidth(), engine.getRenderHeight(), widthPx, leastPx);
   }
 
-  override getCustomCode(shaderType: string) {
-    return shaderType === "vertex" ? { CUSTOM_VERTEX_MAIN_END: PUSH } : null;
+  override getCustomCode(shaderType: string): Record<string, string> | null {
+    // Its fighter's fade dithers the outline by the same pattern, so the two leave out the same pixels.
+    return shaderType === "vertex" ? { CUSTOM_VERTEX_MAIN_END: PUSH }
+      : { CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `#ifdef TOON_OUTLINE\n${DITHER_GLSL}\n#endif` };
   }
 }

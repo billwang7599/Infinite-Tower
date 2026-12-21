@@ -5,6 +5,7 @@ import {
 import { ACCENTS, DYES, EYES, FIXED, HAIR, SKIN, type Ramp } from "../../gfx/look/palette.js";
 import { sunRays } from "../sky/rays.js";
 import type { Sky } from "../sky/sky.js";
+import { seeThroughWhile } from "../toon/ditherPass.js";
 
 export interface PixelFlags {
   scale: number | "auto" | null;
@@ -262,6 +263,8 @@ export function pixelPost(scene: Scene, camera: Camera, flags: PixelFlags, sky: 
     gbuffer.useSpecificClearForDepthTexture = true;
     gbuffer.renderTransparentMeshes = false;
     gbuffer.getGBuffer().renderListPredicate = inDepthPass;
+    // A fighter dithered out of the view's way stays out of the depth, as a see-through one would.
+    seeThroughWhile(gbuffer.getGBuffer());
     const textures = gbuffer.getGBuffer().textures;
     const depth = textures[gbuffer.getTextureIndex(GeometryBufferRenderer.DEPTH_TEXTURE_TYPE)]!;
     const normal = textures[gbuffer.getTextureIndex(GeometryBufferRenderer.NORMAL_TEXTURE_TYPE)]!;

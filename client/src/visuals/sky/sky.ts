@@ -8,6 +8,7 @@ import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
 import { dayFractionAt, daylightAt, directLightAt } from "./daylight.js";
 import { createDome } from "./dome.js";
 import { applyGrade, type Grade } from "../mood/grade.js";
+import { seeThroughWhile } from "../toon/ditherPass.js";
 
 export interface SkyLook {
   sky: Color3;
@@ -45,6 +46,8 @@ export function cardYawRad(toLight: Vec3): number {
 function seeThroughShadows(shadows: ShadowGenerator): void {
   shadows.transparencyShadow = true;
   shadows.enableSoftTransparentShadow = true;
+  // A dithered fighter is drawn opaque but casts as see-through (toon/ditherPass.ts).
+  seeThroughWhile(shadows.getShadowMap());
 }
 
 export function nearestLights(spots: Vec3[], camera: Vec3, count: number, current: number[]): number[] {

@@ -7,7 +7,7 @@ import { damp, smoothstep, type Vec3 } from "@infinite-tower/shared";
  * between, so walking out of the way never pops. `rate` eases the drawn alpha after that goal (see damp).
  */
 export const SEE_THROUGH = {
-  alpha: 0.25,
+  alpha: 0.4,
   line: { fullM: 0.3, clearM: 0.8 },
   lens: { fullM: 0.5, clearM: 1.1 },
   /** The foe's line stops this far (plus both radii) short of the foe: one standing beside it isn't in the way. */

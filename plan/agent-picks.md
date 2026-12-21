@@ -129,9 +129,13 @@ Decided by the user since (the agent's picks within them):
 - In the close view, another fighter in the way goes see-through (`visuals/battle/occlusion.ts`), never you or the
   locked foe, and never in first person or the other `?cam=` views: within 0.3 m (its edge, on the ground) of the line
   from the eye to you, or to the locked foe (stopping short of it by both radii and 0.2 m, so one beside the foe isn't
-  faded), it's drawn at 25%; whole again from 0.8 m, smoothly between; within 0.5 m of the lens likewise (whole from
+  faded), it's drawn at 40%; whole again from 0.8 m, smoothly between; within 0.5 m of the lens likewise (whole from
   1.1 m). The drawn alpha eases after that at rate 10 (about a quarter second), so it never pops. A foe beside you but
   out of both lines stays whole: its swing is a tell.
+- A faded fighter is drawn screen-door, not see-through (`visuals/toon/dither.ts`): opaque, leaving out pixels in a 4x4
+  ordered (Bayer) pattern by its fade, its outline left out by the same pattern; its shadow fades by the same share. At
+  25% the 1-pixel pattern all but vanished, so the in-the-way fade is 40%. Its unlit parts (eyes) drop out entirely
+  while faded, as a dithered bright spot read as a floating eye.
 - The battle view setting: a dropdown in Settings' camera rows, applied live with the views' own easing; the near clip
   follows whether the eye is in your head, not the setting. From behind, the aim ring circles your body (a radius in
   metres, never smaller than first person's ring, kept whole on screen) instead of sitting low in the middle; stun
