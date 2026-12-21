@@ -118,7 +118,18 @@ describe("the aim HUD: the ring at the bottom centre, the crosshair at the centr
 
   test("the ring stays whole on screen, and the stab's mark fits inside its wedges", () => {
     assert.ok(AIM_HUD.ringAboveBottomPx > AIM_HUD.ringRadiusPx + AIM_HUD.wedgeLengthPx / 2);
-    assert.ok(AIM_HUD.stabPx < AIM_HUD.ringRadiusPx - AIM_HUD.wedgeLengthPx / 2);
+    for (const body of [null, { x: 900, y: 500, pxPerM: 120 }, { x: 900, y: 500, pxPerM: 400 }]) {
+      const { stabPx, ringRadiusPx, wedgeLengthPx } = aimLayout(1920, 1080, 1, body);
+      assert.ok(stabPx < ringRadiusPx - wedgeLengthPx / 2, `stab ${stabPx} px inside ${ringRadiusPx} px`);
+    }
+  });
+
+  test("the stab's mark reads beside the swing marks: as tall as one, growing with them", () => {
+    for (const body of [null, { x: 900, y: 500, pxPerM: 120 }, { x: 900, y: 500, pxPerM: 400 }]) {
+      const { stabPx, wedgeLengthPx, grow } = aimLayout(1920, 1080, 2, body);
+      assert.ok(2 * stabPx >= wedgeLengthPx, `stab ${2 * stabPx} px across, a mark ${wedgeLengthPx} px long`);
+      assert.ok(Math.abs(stabPx / grow - aimLayout(1920, 1080, 1).stabPx) < 1e-9, "grows as the marks do");
+    }
   });
 
   test("drawing a bow, the meter sits just under the crosshair, wherever the ring is", () => {

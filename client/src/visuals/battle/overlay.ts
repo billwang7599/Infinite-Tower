@@ -18,7 +18,7 @@ import { drawStun } from "./stunned.js";
 const WEDGES = 4;
 // In the HUD's CSS pixels. The ring's centre sits clear above the foe's bar and its statuses (BossBar, ~110 px up).
 export const AIM_HUD = {
-  ringAboveBottomPx: 176, ringRadiusPx: 48, wedgeLengthPx: 18, wedgeThickPx: 5, ringEdgePx: 1.6, stabPx: 6.4,
+  ringAboveBottomPx: 176, ringRadiusPx: 48, wedgeLengthPx: 18, wedgeThickPx: 5, ringEdgePx: 1.6, stabOfMark: 0.55,
   crossGapPx: 3, crossArmPx: 5, crossThickPx: 1.5, crossEdgePx: 1, dotRadiusPx: 2.5, meterLengthPx: 120,
   meterThickPx: 7, meterUnderCrossPx: 22, bodyRingRadiusM: 0.64, markGrowMost: 2.2, markLengthPx: 15, markThickPx: 2,
   handGapPx: 24, handLengthPx: 22, handThickPx: 4,
@@ -105,6 +105,8 @@ export function aimLayout(widthPx: number, heightPx: number, scale: number, body
   return {
     ring, ringRadiusPx, crosshair: { x: widthPx / 2, y: heightPx / 2 }, scale, grow, wedgeLengthPx, wedgeThickPx,
     edgePx: AIM_HUD.ringEdgePx * grow,
+    /** The stab's diamond, centre to tip: a little over half a swing mark's length, so it's as tall as one. */
+    stabPx: wedgeLengthPx * AIM_HUD.stabOfMark,
   };
 }
 
@@ -212,7 +214,7 @@ function drawAim(
     }
   }
   if (ring?.stab) {
-    const r = H.stabPx * grow;
+    const r = layout.stabPx;
     g.fillStyle = LIT;
     g.beginPath();
     g.moveTo(x + r, y);

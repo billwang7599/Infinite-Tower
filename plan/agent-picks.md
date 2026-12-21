@@ -136,6 +136,8 @@ Decided by the user since (the agent's picks within them):
   ones are pale (0.7 alpha) with a dark edge so they read on any ground (`AIM_HUD`, `MARK_DIM`, `MARK_EDGE`).
 - While the crosshair shows, the bow's draw meter sits 22 px (HUD pixels) under it, centred, rather than across the
   aim ring on your back (`AIM_HUD.meterUnderCrossPx`).
+- The stab's diamond is sized from the swing marks: centre to tip 0.55 of a mark's length, so it stands as tall as
+  one and grows with them (`AIM_HUD.stabOfMark`).
 - Hit-stop's length and camera dip; the hit's jolt and sparks (`client/src/visuals/battle/impact.ts`).
 - Animation polish (the user: "improve on everything's animation ... use your best judgement"; looks only, no timing
   touched): camera shake is a small smooth turn of the head (two slow waves, `SHAKE_RAD_PER_M`), never a move of the
