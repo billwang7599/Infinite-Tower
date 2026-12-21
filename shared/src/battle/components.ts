@@ -229,6 +229,11 @@ interface EnemyMove {
   accel: number;
   /** Zero the velocity this step (the charge slamming into the wall). */
   halt: boolean;
+  /**
+   * Go no further than a foe's body ahead this step (a beast's rush and its skid, an agents' pick): it meets them, it
+   * doesn't walk them back into the wall.
+   */
+  stopShort: boolean;
 }
 
 /** The states every enemy has, then each attack's own. Attacks only start from "approach". */

@@ -19,6 +19,7 @@ import { sidestepSystem } from "./behaviors/sidestep.js";
 import { outcomeSystem } from "./outcome.js";
 import { ArenaPhysics } from "./physics/arena-physics.js";
 import { moveSystem } from "./physics/move.js";
+import { roomAhead } from "./physics/room.js";
 import { playerControllerSystem } from "./player/controller.js";
 import { useSystem } from "./player/use.js";
 import { skillSystem } from "./skills/cast.js";
@@ -52,14 +53,24 @@ function playerGroundSystem(physics: ArenaPhysics): System {
   };
 }
 
-/** Turns each enemy's wanted movement (Enemy.move) into velocity, after its behaviors and before the physics. */
-function enemyMotorSystem(): System {
+/**
+ * Turns each enemy's wanted movement (Enemy.move) into velocity, after its behaviors and before the physics; one told
+ * to stop short goes no further this step than a foe's body ahead.
+ */
+function enemyMotorSystem(physics: ArenaPhysics): System {
   return (world, dt) => {
     for (const [e, enemy, body] of world.query(Enemy, Body)) {
       const v = body.vel, m = enemy.move, speed = m.speed * modsOf(world, e).moveFactor;
       if (m.halt) v.x = v.z = 0;
       v.x = approach(v.x, m.dirX * speed, m.accel * dt);
       v.z = approach(v.z, m.dirZ * speed, m.accel * dt);
+      const going = Math.hypot(v.x, v.z);
+      if (!m.stopShort || going === 0) continue;
+      const room = roomAhead(physics, world, e, { x: v.x / going, z: v.z / going }, going * dt);
+      if (room < going * dt) {
+        v.x *= room / (going * dt);
+        v.z *= room / (going * dt);
+      }
     }
   };
 }
@@ -103,7 +114,7 @@ export class Fight {
       ...Object.values(ATTACKS).map((attack) => attack.system(ctx)),
       groupSystem(),
       weaponSystem(),
-      windUpSystem(), sidestepSystem(ctx), enemyMotorSystem(),
+      windUpSystem(), sidestepSystem(ctx), enemyMotorSystem(this.physics),
       moveSystem(this.physics),
       playerGroundSystem(this.physics), combatSystem(ctx), commitSystem(), projectileSystem(ctx),
       statusSystem(),

@@ -52,14 +52,16 @@ export function pounceAttackSystem(): System {
           break;
         case "pounce":
           enemy.armored = true;
-          Object.assign(move, { dirX: pounce.dir.x, dirZ: pounce.dir.z, speed: def.speed, accel: LEAP_ACCEL });
+          Object.assign(move, {
+            dirX: pounce.dir.x, dirZ: pounce.dir.z, speed: def.speed, accel: LEAP_ACCEL, stopShort: true,
+          });
           if (enemy.stateTime >= def.active) {
             const met = (world.get(e, ActiveHit)?.alreadyHit.size ?? 0) > 0;
             enter(world, e, enemy, "pounceRecover", met ? def.recover : def.missRecover);
           }
           break;
         case "pounceRecover":
-          move.accel = RECOVER_ACCEL;
+          move.accel = RECOVER_ACCEL; move.stopShort = true;
           if (enemy.stateTime >= enemy.duration) {
             enter(world, e, enemy, "pounceHop");
             pounce.dir = { x: -Math.sin(sense.toYaw), z: -Math.cos(sense.toYaw) };

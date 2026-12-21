@@ -1,7 +1,8 @@
 /**
  * The physics step: gravity, then every body moves by its velocity, stopped by the floor and the wall. Bodies follow
- * the fight's rule rather than masses: an enemy shoves a player along, a player never pushes an enemy (though one
- * pinned against the wall holds it back). Allies (enemy and enemy, player and player) shove each other apart evenly.
+ * the fight's rule rather than masses: an enemy shoves a player along (a rush told to stop short of them doesn't), a
+ * player never pushes an enemy (though one pinned against the wall holds it back). Allies (enemy and enemy, player
+ * and player) shove each other apart evenly.
  * Dodging, knocked back or dead, a player passes through everyone, and anyone through a dead enemy.
  */
 import type { System } from "../../../core/ecs.js";
@@ -19,7 +20,8 @@ const OVERLAP_SLOP = 0.001;
 /** Rounds of shoving allies apart each step, so one pushed into a third is pushed out of it too. */
 const SHOVE_PASSES = 4;
 
-const solid = (player: PlayerData, health: HealthData): boolean =>
+/** Whether the physics gives a player a body to bump: not dead, dodging or reeling from a hit. */
+export const solid = (player: PlayerData, health: HealthData): boolean =>
   health.hp > 0 && player.action !== "dodge" && health.hitstun <= 0;
 
 export function moveSystem(physics: ArenaPhysics): System {

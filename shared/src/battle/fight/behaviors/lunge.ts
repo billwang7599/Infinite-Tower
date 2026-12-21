@@ -34,13 +34,14 @@ export function lungeAttackSystem(): System {
           }
           break;
         case "lunge":
-          move.speed = def.speed; move.accel = LUNGE_ACCEL;
+          move.speed = def.speed; move.accel = LUNGE_ACCEL; move.stopShort = true;
           if (enemy.stateTime >= def.active) {
             enter(world, e, enemy, "lungeRecover");
             lunge.cooldown = def.recover + def.cooldown;
           }
           break;
         case "lungeRecover":
+          move.stopShort = true;
           if (enemy.stateTime >= def.recover) enter(world, e, enemy, "approach");
           break;
       }

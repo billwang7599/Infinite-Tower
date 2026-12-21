@@ -70,16 +70,18 @@ describe("the arena's wall", () => {
 });
 
 describe("bumping into enemies", () => {
-  test("a lunging boar shoves the player ahead of it, and the player never ends up inside it", () => {
+  test("a lunging boar stops at the player's body (agents' pick): no shove, and it never ends up inside", () => {
     const fight = duel(RAM, { x: 0, y: 0.05, z: 0.5 }, { x: 0, y: 0.05, z: 3 });
     const [me, ram] = [fight.players[0]!, fight.enemies[0]!];
+    const start = { ...bodyOf(fight, me).pos };
     let closest = Infinity;
     for (let step = 0; step < 90; step++) {
       fight.step([input({})]);
       closest = Math.min(closest, flatDist(bodyOf(fight, me).pos, bodyOf(fight, ram).pos));
     }
-    assert.ok(bodyOf(fight, me).pos.z < -1.5, `shoved along the lunge (z ${bodyOf(fight, me).pos.z})`);
+    assert.ok(flatDist(bodyOf(fight, me).pos, start) < 0.01, `not shoved (z ${bodyOf(fight, me).pos.z})`);
     assert.ok(closest > TOUCH_DIST - SKIN, `never inside the boar (closest ${closest})`);
+    assert.ok(closest < TOUCH_DIST + 0.1, `came up to the body (closest ${closest})`);
   });
 
   test("the player can't push the boar: walking into it stops at its side and it doesn't budge", () => {
@@ -93,14 +95,14 @@ describe("bumping into enemies", () => {
     assert.ok(gap > TOUCH_DIST - SKIN && gap < TOUCH_DIST + 0.1, `stopped against it (${gap} apart)`);
   });
 
-  test("a boar slows down no more for shoving the player than for passing through one in hitstun", () => {
+  test("a lunging boar goes on past where it would have stopped at a player in hitstun", () => {
     const ramEnd = (hitstun: number) => {
       const fight = duel(RAM, { x: 0, y: 0.05, z: 0.5 }, { x: 0, y: 0.05, z: 3 });
       fight.world.require(fight.players[0]!, Health).hitstun = hitstun;
       run(fight, 1.5);
       return bodyOf(fight, fight.enemies[0]!).pos;
     };
-    assert.deepEqual(ramEnd(0), ramEnd(3));
+    assert.ok(ramEnd(3).z < ramEnd(0).z - 1, `went by (${ramEnd(3).z} against ${ramEnd(0).z})`);
   });
 
   test("in hitstun, the player is passed through: the lunging boar goes by without moving them", () => {

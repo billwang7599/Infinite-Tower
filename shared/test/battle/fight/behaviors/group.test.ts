@@ -65,7 +65,8 @@ describe("foes in a group take turns on a player", () => {
       arena: ARENA, players: [player(ORIGIN)],
       enemies: [near(HOGGER, at(1, 1.6)), near(HOGGER, at(-1, 1.6)), near(BITER, at(0.3, -4.5))],
     });
-    run(fight, 5);
+    // The hoggers' lunges stop at the player's body, so it has the whole way round to go.
+    run(fight, 6);
     const p = bodyOf(fight, fight.enemies[2]!).pos, me = bodyOf(fight, fight.players[0]!).pos;
     const x = p.x - me.x, z = p.z - me.z;
     assert.ok(z / Math.hypot(x, z) > GROUP.inViewDot - 0.05, `still out of view at (${x.toFixed(1)}, ${z.toFixed(1)})`);

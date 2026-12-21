@@ -75,7 +75,7 @@ export function enemyBrainSystem(): System {
       // Default: stand, facing forward. Behaviors below (and attack systems) override.
       const move = enemy.move;
       move.dirX = Math.sin(enemy.yaw); move.dirZ = Math.cos(enemy.yaw);
-      move.speed = 0; move.accel = ACCEL.normal; move.halt = false;
+      move.speed = 0; move.accel = ACCEL.normal; move.halt = false; move.stopShort = false;
 
       switch (enemy.state) {
         case "approach": {

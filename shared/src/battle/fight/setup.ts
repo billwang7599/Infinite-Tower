@@ -143,7 +143,7 @@ export function spawnEnemy(world: World, physics: ArenaPhysics, { def, at, yaw, 
   world.add(e, Enemy, {
     def, state: "approach", stateTime: 0, duration: 0, yaw, poise: def.poise, armored: false,
     sense: { dist: Infinity, toYaw: yaw, facingDot: 1, targetAlive: false, target: null },
-    move: { dirX: 0, dirZ: 0, speed: 0, accel: 0, halt: false }, rng: seed >>> 0, struck: [],
+    move: { dirX: 0, dirZ: 0, speed: 0, accel: 0, halt: false, stopShort: false }, rng: seed >>> 0, struck: [],
   });
   const enemy = world.require(e, Enemy);
   for (const [kind, attack] of Object.entries(def.attacks) as [AttackKind, never][]) {

@@ -4,15 +4,13 @@ import { FIXED_DT, toSteps } from "../../../core/time.js";
 import { HYBRID, weaponTime } from "../../../weapons/hybrid.js";
 import type { Hand } from "../../../items/gear.js";
 import { isMelee, isWeapon, weaponHandIn, WEAPONS } from "../../../weapons/weapons.js";
-import { ActiveHit, Body, Fighter, Health, Wielder, type SwingData, type WielderData } from "../../components.js";
+import { ActiveHit, Wielder, type SwingData, type WielderData } from "../../components.js";
 import type { FightEvent } from "../context.js";
 import type { ArenaPhysics } from "../physics/arena-physics.js";
-import { TOUCH_MARGIN } from "../physics/move.js";
+import { roomAhead } from "../physics/room.js";
 import { bladeLive, endChain, endSwing, strengthIn } from "./swing.js";
 
 const { swinging } = HYBRID;
-/** A carry stops this far (m) short of a foe's body: outside the physics' touch, so it never carries them along. */
-const STOP_SHORT_M = 2 * TOUCH_MARGIN;
 
 /** The weapon in `hand`'s whiff or feint recovery, at its wielder's grip strength. */
 function recoverTimeOf(world: World, e: Entity, hand: Hand, time: "whiffRecoverTime" | "feintRecoverTime"): number {
@@ -26,22 +24,6 @@ export function canSwing(wielder: WielderData): boolean {
   const hand = weaponHandIn(wielder.hands), swing = wielder.swing;
   if (hand === null) return true;
   return wielder.chains[hand].recoverSteps === 0 && !(swing?.hand === hand && swing.step < swing.endAt);
-}
-
-/**
- * How far (m) `e` can go along `dir` before its body comes up against a living foe's ahead of it (just short of
- * where the physics counts touching), looking no further than `within`.
- */
-function roomAhead(physics: ArenaPhysics, world: World, e: Entity, dir: Vec2, within: number): number {
-  const mine = world.require(e, Body), side = world.require(e, Fighter).side;
-  let room = Infinity;
-  for (const [o, other, body, health] of world.query(Fighter, Body, Health)) {
-    if (o === e || other.side === side || health.hp <= health.floor) continue;
-    if ((body.pos.x - mine.pos.x) * dir.x + (body.pos.z - mine.pos.z) * dir.z <= 0) continue;
-    const touch = physics.contact(mine.collider, mine.pos, body.collider, within + STOP_SHORT_M);
-    if (touch) room = Math.min(room, Math.max(0, touch.distance - STOP_SHORT_M));
-  }
-  return room;
 }
 
 /**

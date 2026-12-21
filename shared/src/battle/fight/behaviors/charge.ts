@@ -1,7 +1,7 @@
 /**
  * Charge attack: from mid range, wind up (tracking the target, then locking the direction: that's
  * the dodge cue), rush in a straight line. Slamming into the arena wall stuns the enemy: the punish
- * window. Can't be staggered mid-charge.
+ * window. Can't be staggered mid-charge. It stops at a body it meets, rather than carrying it along (an agents' pick).
  *
  *   approach ─▶ chargeWindup ─▶ charge ──hits wall──▶ stunned (brain) ─▶ approach
  *                                  └──runs out──▶ chargeRecover ─▶ approach
@@ -51,6 +51,7 @@ export function chargeAttackSystem(ctx: Pick<FightContext, "arena" | "events">):
         case "charge": {
           enemy.armored = true;
           move.dirX = charge.dir.x; move.dirZ = charge.dir.z; move.speed = def.speed; move.accel = CHARGE_ACCEL;
+          move.stopShort = true;
           const p = body.pos, r = Math.hypot(p.x, p.z);
           const outward = r > 0.01 ? (p.x * move.dirX + p.z * move.dirZ) / r : 0;
           if (r > ctx.arena.radius - enemy.def.radius - WALL_MARGIN && outward > MIN_OUTWARD_DOT) {
@@ -64,7 +65,7 @@ export function chargeAttackSystem(ctx: Pick<FightContext, "arena" | "events">):
           break;
         }
         case "chargeRecover":
-          move.accel = RECOVER_ACCEL;
+          move.accel = RECOVER_ACCEL; move.stopShort = true;
           if (enemy.stateTime >= def.recover) enter(world, e, enemy, "approach");
           break;
       }
