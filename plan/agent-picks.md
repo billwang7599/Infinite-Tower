@@ -306,8 +306,8 @@ Decided by the user since (the agent's picks within them):
   - Into battle the three white flashes each fade off like a camera's; the black eases in and out (timings unchanged).
   - The dialogue, side panels and interact prompt open with a short scale-and-fade "carved in" reveal; closing is
     instant, so nothing lags the keys.
-- Interact (E) on a conversation's last line takes a quest, hand-over or shop offer, but a fight (a spar) starts only
-  from its Begin button: the box stays open on that line.
+- Interact (E) on a conversation's last line opens a shop offer, but a quest, a hand-over or a spar is taken only by
+  its button (Accept, Hand over, Begin): the box stays open on that line.
 - Summoning pads: a carved-stone tile; binding has no confirm and a corner notice; a missing pad wakes you in Highmere.
 - Resting: campfires out in the wild, a reach with lag slack; resting doesn't move your respawn point.
 - Every NPC, their lines and quests: the Hollow's Maren and Tobin, Corwin, Ilse, Hollis (who moves on to the

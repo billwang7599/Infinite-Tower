@@ -257,15 +257,15 @@ export class UiState {
   readonly openDialogue = (
     name: string, look: Look | null, lines: readonly string[], offer: DialogueOffer | null = null,
   ): void => this.dialogue.set({ open: true, name, look, lines, line: 0, offer });
-  // Going on past the last line takes its offer, but a fight only starts from its button: tapping through a spar's
-  // lines shouldn't throw you into the arena before you've seen Begin / Not now.
+  // Going on past the last line opens a shop, but anything that binds you (a quest, a hand-over, a spar) waits for its
+  // button: tapping through the lines shouldn't take it before you've seen Accept / Not now.
   readonly nextLine = (): DialogueOffer | null => {
     const { line, lines, offer } = this.dialogue.get();
     if (line + 1 < lines.length) {
       this.dialogue.set({ line: line + 1 });
       return null;
     }
-    if (offer?.kind === "train") return null;
+    if (offer && offer.kind !== "shop") return null;
     this.closeDialogue();
     return offer;
   };

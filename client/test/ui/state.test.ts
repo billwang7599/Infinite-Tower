@@ -104,27 +104,32 @@ describe("UiState dialogue", () => {
     assert.equal(ui.dialogue.get().open, false);
   });
 
-  test("an offer comes with the last line: going on past it closes the box and takes it; closing doesn't", () => {
-    const offer = { kind: "quest", quest: "q", title: "Q", step: "Do it" } as const;
+  test("a shop offer comes with the last line: going on past it closes the box and opens it; closing doesn't", () => {
+    const offer = { kind: "shop", name: "Garrick's Arms" } as const;
     const ui = new UiState();
-    ui.openDialogue("Hollis", PLAYER_LOOK, LINES, offer);
+    ui.openDialogue("Garrick", PLAYER_LOOK, LINES, offer);
     assert.deepEqual([ui.nextLine(), ui.nextLine()], [null, null]);
     assert.equal(ui.nextLine(), offer);
     assert.equal(ui.dialogue.get().open, false);
-    ui.openDialogue("Hollis", PLAYER_LOOK, LINES, offer);
+    ui.openDialogue("Garrick", PLAYER_LOOK, LINES, offer);
     ui.closeDialogue();
     assert.equal(ui.dialogue.get().open, false);
   });
 
-  test("a fight offer isn't taken by going on: the box stays on its last line until Begin or Not now", () => {
-    const offer = { kind: "train", foe: "Training dummy" } as const;
-    const ui = new UiState();
-    ui.openDialogue("Bram", PLAYER_LOOK, LINES, offer);
-    assert.deepEqual([ui.nextLine(), ui.nextLine()], [null, null]);
-    assert.equal(ui.nextLine(), null, "going on past the last line doesn't start the fight");
-    assert.equal(ui.nextLine(), null, "nor does going on again");
-    assert.deepEqual([ui.dialogue.get().open, ui.dialogue.get().line], [true, 2]);
-  });
+  for (const offer of [
+    { kind: "quest", quest: "q", title: "Q", step: "Do it" },
+    { kind: "deliver", quest: "q", item: "boar-hide", count: 3 },
+    { kind: "train", foe: "Training dummy" },
+  ] as const) {
+    test(`a ${offer.kind} offer isn't taken by going on: the box stays on its last line until its button or Not now`, () => {
+      const ui = new UiState();
+      ui.openDialogue("Hob", PLAYER_LOOK, LINES, offer);
+      assert.deepEqual([ui.nextLine(), ui.nextLine()], [null, null]);
+      assert.equal(ui.nextLine(), null, "going on past the last line doesn't take it");
+      assert.equal(ui.nextLine(), null, "nor does going on again");
+      assert.deepEqual([ui.dialogue.get().open, ui.dialogue.get().line], [true, 2]);
+    });
+  }
 
   test("closes at any line, and opens again from the first", () => {
     const ui = new UiState();
