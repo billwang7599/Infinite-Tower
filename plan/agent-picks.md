@@ -414,3 +414,9 @@ Decided by the user since (the agent's picks within them):
   stays uncapped, since aiming frees the camera (it turns at most about 2° a frame anyway).
 - The crosshair counts a foe's body at any distance ahead of you (the 1 m minimum is for the floor and wall only), so
   an arrow or Bolt at a foe pressed close goes where the crosshair meets it, not to the floor behind it.
+
+## Build
+
+- The physics engine (Rapier, its WASM inlined) is its own chunk, cached across deploys; Babylon keeps Rolldown's
+  default split, since one Babylon chunk would also swallow the shaders and loaders it loads only on demand. Babylon
+  is imported by subpath, its side-effect-only modules gathered in `client/src/visuals/babylonSideEffects.ts`.
