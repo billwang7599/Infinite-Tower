@@ -97,6 +97,14 @@ describe("the held block", () => {
     assert.ok(Math.abs(hitstun - HYBRID.block.brokenTime) < 0.05, `${hitstun}`);
   });
 
+  test("a guard broken ends the attacker's chain: their next swing is an opening, not a quick follow-up", () => {
+    const hitAt = landsAt(PRESS), fight = pvp(5);
+    play(fight, hitAt + 1, (s) => ({ way: "lr", attack: s === PRESS ? "light" : null }), () => ({ block: true }));
+    const wielder = fight.world.require(fight.players[0]!, Wielder);
+    assert.equal(wielder.comboTime, 0);
+    assert.ok(Object.values(wielder.chains).every((c) => c.combo === null && c.momentum === 0), "the chain is over");
+  });
+
   test("held, it drains stamina slowly and stamina doesn't refill", () => {
     const fight = pvp(FULL_STAMINA / 2);
     play(fight, 2, () => ({}), () => ({ block: true }));

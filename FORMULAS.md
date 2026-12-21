@@ -116,8 +116,8 @@ reach and knockback are in the enemy's file (`server/src/core/enemies/<id>.ts`).
 
 - **Held block**, from in front: chip = damage × the guard's `chipFraction`; stamina = damage (× `heavyStaminaFactor`
   for a heavy) × the guard's `staminaFactor` × (10 / grip strength)^blockStamina (`blockStaminaShare`). A hit that
-  takes the last stamina breaks the guard for `brokenTime`. Holding drains `holdStaminaPerSec`. An enemy pays the
-  hit's poise.
+  takes the last stamina breaks the guard for `brokenTime`, and a break (a player's or an enemy's) ends the attacker's
+  chain. Holding drains `holdStaminaPerSec`. An enemy pays the hit's poise.
 - **Against a wall**, chip × (1 + (`pinnedChipFactor` − 1) × the share of the slide the wall stops).
 - **Raise time** = the guard's own `raiseTime` × quickening (`guardRaiseTime`).
 - **Perfect window** = `perfectTime` × blade length / `perfectAtLengthM` (`perfectBlockTime`), opened by a press not

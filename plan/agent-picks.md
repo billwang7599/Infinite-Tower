@@ -116,6 +116,9 @@ Decided by the user since (the agent's picks within them):
   ring's and crosshair's sizes (`shared/src/weapons/hybrid.ts`, `client/src/visuals/battle/overlay.ts`).
 - Guards: shield, one blade and two blades' chip, stamina, push and coverage (`GUARDS`); two-handed grip poses; the
   sword's guard per way; enemies hold the same guard stance.
+- A guard broken (a blocked hit taking a player's last stamina, or a foe's last poise) ends the attacker's chain,
+  a player's or a foe's: the next blow is a fresh opening, a foe's after its cooldown, so the break costs the blocker
+  time, never a free hit (an audit saw a Kobold's chained follow-up land inside the stagger; `weapons/defend.ts`).
 - The camera's numbers, turn rates, the dodge's shoulder view, the stun cue's look (`CAMERA_VIEWS`, `TURN`, `STUN_CUE`).
 - The battle view's framing (`CAMERA_VIEWS.close`), For Honor's feel (the user asked for it; you "should still be
   kinda centered", then "even closer"): 2.1 m behind, hugging the shoulder, at head height, tilted 10° down, the eye

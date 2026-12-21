@@ -352,3 +352,58 @@ describe("a swordsman's parries", () => {
     assert.equal(fight.world.require(it, Enemy).state, "staggered");
   });
 });
+
+describe("a guard break ends the attacker's chain (agents' pick: the break costs time, never a free hit)", () => {
+  test("a swordsman that breaks a player's guard drops the rest of its chain: no blow lands in the stagger", () => {
+    const def = kobold({ minChain: 3, maxChain: 3, cooldown: 1 });
+    const fight = new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: 0 }, { vitals: { hp: FULL_HP, stamina: 1 } })],
+      enemies: [enemy(def, { x: 0, y: 0.05, z: 2 })],
+    });
+    const me = fight.players[0]!, it = fight.enemies[0]!;
+    let brokeAt = -1;
+    for (let i = 0; i < 600 && brokeAt < 0; i++) {
+      fight.step([input({ locked: 0, block: true })]);
+      if (fight.events.some((e) => e.type === "block" && e.target === me && e.broken)) brokeAt = fight.steps;
+    }
+    assert.ok(brokeAt > 0, "the guard broke");
+    assert.equal(fight.world.require(it, WeaponAttack).swingsLeft, 0, "no swings left in its chain");
+    const wielder = fight.world.require(it, Wielder);
+    assert.ok(Object.values(wielder.chains).every((c) => c.combo === null && c.momentum === 0), "its chain is over");
+    const events: FightEvent[] = [];
+    while (fight.steps < brokeAt + toSteps(HYBRID.block.brokenTime)) {
+      fight.step([input({ locked: 0 })]);
+      events.push(...fight.events);
+    }
+    assert.ok(!events.some((e) => e.type === "hit" && e.target === me), "nothing lands while staggered");
+  });
+
+  test("its next blow is a fresh chain's opening, wound up after its cooldown", () => {
+    const def = kobold({ minChain: 3, maxChain: 3, cooldown: 1 });
+    const fight = new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: 0 }, { vitals: { hp: FULL_HP, stamina: 1 } })],
+      enemies: [enemy(def, { x: 0, y: 0.05, z: 2 })],
+    });
+    const me = fight.players[0]!, it = fight.enemies[0]!, wielder = fight.world.require(it, Wielder);
+    let brokeAt = -1;
+    for (let i = 0; i < 600 && brokeAt < 0; i++) {
+      fight.step([input({ locked: 0, block: true })]);
+      if (fight.events.some((e) => e.type === "block" && e.target === me && e.broken)) brokeAt = fight.steps;
+    }
+    for (let i = 0; i < 600 && wielder.swing?.step !== 1; i++) fight.step([input({ locked: 0 })]);
+    const swing = wielder.swing!, strike = strikeOf(swing.attack, swing.way);
+    const opening = wayStepsAfter(WEAPONS.sword, strike, windupTime(WEAPONS.sword, strike, "opening"),
+      SWORDSMAN_STRENGTH);
+    assert.equal(swing.liveAt, opening.liveAt, "an opening wind-up");
+    assert.ok(fight.steps - brokeAt >= toSteps(1) - 1, `swung ${fight.steps - brokeAt} steps after the break`);
+  });
+
+  test("a player who breaks a swordsman's guard loses their chain: the next swing is an opening", () => {
+    const def = { ...kobold({ firstDelay: 99 }), poise: WEAPONS.sword.strikes.heavy.poiseDamage };
+    const { fight, events, me, it } = play(def, 90, (s) => ({ attack: s === 20 ? "heavy" : null }));
+    assert.ok(events.some((e) => e.type === "block" && e.target === it && e.broken), "broken");
+    const wielder = fight.world.require(me, Wielder);
+    assert.equal(wielder.comboTime, 0);
+    assert.ok(Object.values(wielder.chains).every((c) => c.combo === null && c.momentum === 0), "the chain is over");
+  });
+});

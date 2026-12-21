@@ -65,6 +65,13 @@ export function defend(
   return true;
 }
 
+/** Ends an attacker's chain, a player's or an enemy's: its next swing is a fresh chain's opening. */
+function endCombo(world: World, attacker: Entity): void {
+  const wielder = world.get(attacker, Wielder), attack = world.get(attacker, WeaponAttack);
+  if (wielder) endChain(wielder);
+  if (attack) attack.swingsLeft = 0;
+}
+
 // A shooter far off doesn't recoil from a perfect block.
 function blockedPerfectly(
   world: World, events: FightEvent[], attacker: Entity, target: Entity, shot: Shot | null,
@@ -123,6 +130,8 @@ function blocked(
     const chip = guard.chipFraction * (1 + (block.pinnedChipFactor - 1) * pinned);
     hurtPhysical(world, target, scaleDamage(damage, chip));
     if (!shot) endSwing(world, attacker);
+    // A break costs the blocker time, never a free hit: the attacker must start afresh, its wind-up readable.
+    if (!shot && broken) endCombo(world, attacker);
   }
   if (broken && player) stagger(world, target, block.brokenTime);
   events.push({ type: "block", by: attacker, target, broken, ...(shot && { at: shot.at }) });
