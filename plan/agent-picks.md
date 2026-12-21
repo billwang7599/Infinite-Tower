@@ -128,6 +128,9 @@ Decided by the user since (the agent's picks within them):
   metres, never smaller than first person's ring, kept whole on screen) instead of sitting low in the middle; stun
   stars circle over your head, sized by distance. Your own body no longer blinks out while it can't be hurt again
   (from behind it vanished); its hit flash shows the hit. Other fighters still blink, so you can read their window.
+- The aim ring from behind is centred on the upper chest (0.63 of your height up) and wide enough (0.64 m) that its top
+  mark clears your head; its marks grow with the ring up to 2.2× first person's, keeping their shape, and the dim
+  ones are pale (0.7 alpha) with a dark edge so they read on any ground (`AIM_HUD`, `MARK_DIM`, `MARK_EDGE`).
 - Hit-stop's length and camera dip; the hit's jolt and sparks (`client/src/visuals/battle/impact.ts`).
 - Animation polish (the user: "improve on everything's animation ... use your best judgement"; looks only, no timing
   touched): camera shake is a small smooth turn of the head (two slow waves, `SHAKE_RAD_PER_M`), never a move of the

@@ -1,6 +1,7 @@
 import { Vector3, type Camera } from "@babylonjs/core";
 import {
-  appliedStrength, Body, clamp, drawnPower, drawTime, dualWielding, FighterStats, Health, isMelee, Player, SCREEN_DIR,
+  appliedStrength, Body, clamp, drawnPower, drawTime, dualWielding, Fighter, FighterStats, Health, isMelee, Player,
+  SCREEN_DIR,
   Skilled, weaponIn, Wielder, type Hand,
   type PlayerData, type SwingData, type SwingDir, type Vec3, type Weapon, type WielderData, type World,
 } from "@infinite-tower/shared";
@@ -18,14 +19,20 @@ const WEDGES = 4;
 export const AIM_HUD = {
   ringAboveBottomPx: 176, ringRadiusPx: 48, wedgeLengthPx: 18, wedgeThickPx: 5, ringEdgePx: 1.6, stabPx: 6.4,
   crossGapPx: 3, crossArmPx: 5, crossThickPx: 1.5, crossEdgePx: 1, dotRadiusPx: 2.5, meterLengthPx: 120,
-  meterThickPx: 7, bodyRingRadiusM: 0.55, markLengthPx: 15, markThickPx: 2, handGapPx: 24, handLengthPx: 22, handThickPx: 4,
+  meterThickPx: 7, bodyRingRadiusM: 0.64, markGrowMost: 2.2, markLengthPx: 15, markThickPx: 2,
+  handGapPx: 24, handLengthPx: 22, handThickPx: 4,
 };
 const DIM = "rgba(232, 223, 200, 0.3)";
-const LIT = "rgba(217, 88, 60, 0.95)";
+export const LIT_MARK = "rgba(217, 88, 60, 0.95)";
+const LIT = LIT_MARK;
+/** The ring's dim marks: pale enough to read on dark ground, edged dark enough to read on pale. */
+export const MARK_DIM = "rgba(232, 223, 200, 0.7)";
+export const MARK_EDGE = "rgba(22, 23, 27, 0.9)";
 const CROSS = "rgba(232, 223, 200, 0.9)";
 const EDGE = "rgba(22, 23, 27, 0.5)";
-/** From behind, the ring circles your body (AIM_HUD.bodyRingRadiusM round it): this far above its centre. */
-const RING_ABOVE_CENTER_M = 0.2;
+/** From behind, the ring circles your body (AIM_HUD.bodyRingRadiusM round it), centred on the chest: this share of
+ * your height above your feet, so its top mark clears your head. */
+const RING_CHEST_SHARE = 0.63;
 /** Its most, as a share of the screen's height, however near the eye comes. */
 const RING_MOST_SHARE = 1 / 3;
 const MARKER_GAP_M = 0.5;
@@ -75,6 +82,10 @@ export function aimHud(
 
 type AimLayout = ReturnType<typeof aimLayout>;
 
+/** The ring's centre from behind, from the body's centre (`Body.pos.y`), its centre height and its full height. */
+export const ringCentreY = (centreY: number, centerHeight: number, heightM: number): number =>
+  centreY - centerHeight + RING_CHEST_SHARE * heightM;
+
 /**
  * In first person the ring sits low in the middle, under your blade; from behind (`body`, your body on screen) it
  * circles your body, its wedges clear of your outline, kept whole on screen.
@@ -83,11 +94,17 @@ export function aimLayout(widthPx: number, heightPx: number, scale: number, body
   const leastPx = AIM_HUD.ringRadiusPx * scale;
   const ringRadiusPx = body
     ? clamp(AIM_HUD.bodyRingRadiusM * body.pxPerM, leastPx, Math.max(leastPx, heightPx * RING_MOST_SHARE)) : leastPx;
-  const margin = ringRadiusPx + (AIM_HUD.wedgeLengthPx / 2) * scale;
+  // The marks grow with the ring (as far as markGrowMost), so they read at any distance.
+  const grow = clamp(ringRadiusPx / leastPx, 1, AIM_HUD.markGrowMost) * scale;
+  const wedgeLengthPx = AIM_HUD.wedgeLengthPx * grow, wedgeThickPx = AIM_HUD.wedgeThickPx * grow;
+  const margin = ringRadiusPx + wedgeLengthPx / 2;
   const ring = body
     ? { x: clamp(body.x, margin, widthPx - margin), y: clamp(body.y, margin, heightPx - margin) }
     : { x: widthPx / 2, y: heightPx - AIM_HUD.ringAboveBottomPx * scale };
-  return { ring, ringRadiusPx, crosshair: { x: widthPx / 2, y: heightPx / 2 }, scale };
+  return {
+    ring, ringRadiusPx, crosshair: { x: widthPx / 2, y: heightPx / 2 }, scale, grow, wedgeLengthPx, wedgeThickPx,
+    edgePx: AIM_HUD.ringEdgePx * grow,
+  };
 }
 
 export function meterSpan({ ring, scale }: AimLayout): { left: number; right: number; y: number } {
@@ -153,30 +170,36 @@ function drawAim(
   const { ring, crosshair, dot, meter, hand } = aimHud(
     me[2], me[4].hp, me[3].swing, ctx.battle.way, fighting, weaponIn(me[3].hands), panned, me[3].hands,
     appliedStrength(me[3].hands, world.get(me[0], FighterStats)?.strength ?? 0));
-  const at = ctx.battle.blend.pos(world, me[0]);
-  const body = insideSelf(ctx.battle.view.eye, at) ? null : project({ ...at, y: at.y + RING_ABOVE_CENTER_M });
+  const at = ctx.battle.blend.pos(world, me[0]), { centerHeight } = world.require(me[0], Body);
+  const chest = { ...at, y: ringCentreY(at.y, centerHeight, world.get(me[0], Fighter)?.heightM ?? 2 * centerHeight) };
+  const body = insideSelf(ctx.battle.view.eye, at) ? null : project(chest);
   const layout = aimLayout(widthPx, heightPx, devicePixelRatio, body), H = AIM_HUD;
-  const { ring: { x, y }, ringRadiusPx: r, crosshair: centre, scale: s } = layout;
-  g.strokeStyle = EDGE;
-  g.lineWidth = H.ringEdgePx * s;
-  if (meter) drawMeter(g, meter, layout);
+  const { ring: { x, y }, ringRadiusPx: r, crosshair: centre, scale: s, grow } = layout;
+  if (meter) {
+    g.strokeStyle = EDGE;
+    g.lineWidth = H.ringEdgePx * s;
+    drawMeter(g, meter, layout);
+  }
+  g.strokeStyle = MARK_EDGE;
+  g.lineWidth = layout.edgePx;
   if (ring) {
+    const { wedgeLengthPx: long, wedgeThickPx: thick } = layout;
     for (let i = 0; i < WEDGES; i++) {
       const a = (i * 2 * Math.PI) / WEDGES;
       g.setTransform(1, 0, 0, 1, x + Math.cos(a) * r, y - Math.sin(a) * r);
       g.rotate(-a);
-      g.fillStyle = i === ring.lit ? LIT : DIM;
+      g.fillStyle = i === ring.lit ? LIT : MARK_DIM;
       g.beginPath();
-      g.rect((-H.wedgeThickPx * s) / 2, (-H.wedgeLengthPx * s) / 2, H.wedgeThickPx * s, H.wedgeLengthPx * s);
+      g.rect(-thick / 2, -long / 2, thick, long);
       g.fill();
       g.stroke();
     }
     g.setTransform(1, 0, 0, 1, 0, 0);
   }
   if (hand) {
-    const off = r + H.handGapPx * s, w = H.handThickPx * s, h = H.handLengthPx * s;
+    const off = r + H.handGapPx * grow, w = H.handThickPx * grow, h = H.handLengthPx * grow;
     for (const [side, dx] of [["leftHand", -off], ["rightHand", off]] as const) {
-      g.fillStyle = side === hand ? LIT : DIM;
+      g.fillStyle = side === hand ? LIT : MARK_DIM;
       g.beginPath();
       g.rect(x + dx - w / 2, y - h / 2, w, h);
       g.fill();
@@ -184,7 +207,7 @@ function drawAim(
     }
   }
   if (ring?.stab) {
-    const r = H.stabPx * s;
+    const r = H.stabPx * grow;
     g.fillStyle = LIT;
     g.beginPath();
     g.moveTo(x + r, y);
@@ -195,6 +218,7 @@ function drawAim(
     g.fill();
     g.stroke();
   }
+  g.strokeStyle = EDGE;
   g.lineWidth = H.crossEdgePx * s;
   g.fillStyle = CROSS;
   if (dot) {

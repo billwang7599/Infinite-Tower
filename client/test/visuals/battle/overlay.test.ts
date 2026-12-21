@@ -5,7 +5,7 @@ import {
   drawTime, loosedSpeed, WEAPONS, type Hand, type ItemId, type PlayerAction,
 } from "@infinite-tower/shared";
 import {
-  AIM_HUD, aimHud, aimLayout, meterSpan, onScreen, ringLights, wedgeOf,
+  AIM_HUD, aimHud, aimLayout, LIT_MARK, MARK_DIM, MARK_EDGE, meterSpan, onScreen, ringCentreY, ringLights, wedgeOf,
 } from "../../../src/visuals/battle/overlay.js";
 import { playerDoing } from "../../fixtures/players.js";
 import { swingAt, waySwingAt } from "../../fixtures/swings.js";
@@ -123,6 +123,73 @@ describe("the aim HUD: the ring at the bottom centre, the crosshair at the centr
   test("neighbouring wedges keep a gap between them", () => {
     const spacingPx = 2 * AIM_HUD.ringRadiusPx * Math.sin(Math.PI / 8);
     assert.ok(spacingPx > AIM_HUD.wedgeLengthPx + AIM_HUD.ringEdgePx);
+  });
+});
+
+describe("the ring's marks from behind: big enough to read, on any ground, round the chest", () => {
+  const fp = aimLayout(1920, 1080, 1);
+  const behind = (pxPerM: number, scale = 1) => aimLayout(1920, 1080, scale, { x: 900, y: 500, pxPerM });
+
+  test("in first person the marks keep their size", () => {
+    assert.equal(fp.wedgeLengthPx, AIM_HUD.wedgeLengthPx);
+    assert.equal(fp.wedgeThickPx, AIM_HUD.wedgeThickPx);
+    assert.equal(fp.edgePx, AIM_HUD.ringEdgePx);
+  });
+
+  test("from behind the marks grow with the ring, keeping their shape", () => {
+    const near = behind(140);
+    const grew = near.ringRadiusPx / fp.ringRadiusPx;
+    assert.ok(grew > 1 && grew < AIM_HUD.markGrowMost, String(grew));
+    assert.ok(Math.abs(near.wedgeLengthPx - AIM_HUD.wedgeLengthPx * grew) < 1e-9);
+    assert.ok(Math.abs(near.wedgeThickPx - AIM_HUD.wedgeThickPx * grew) < 1e-9);
+    assert.ok(Math.abs(near.edgePx - AIM_HUD.ringEdgePx * grew) < 1e-9);
+  });
+
+  test("however near the eye, the marks grow only so far; never smaller than first person's", () => {
+    assert.equal(behind(1e5).wedgeLengthPx, AIM_HUD.wedgeLengthPx * AIM_HUD.markGrowMost);
+    assert.equal(behind(1e5, 2).wedgeLengthPx, 2 * AIM_HUD.wedgeLengthPx * AIM_HUD.markGrowMost);
+    assert.equal(behind(10).wedgeLengthPx, AIM_HUD.wedgeLengthPx);
+  });
+
+  test("grown, the marks still keep a gap between them and stay whole on screen", () => {
+    for (const pxPerM of [140, 300, 1e5]) {
+      const layout = aimLayout(1920, 1080, 1, { x: -50, y: 2000, pxPerM });
+      assert.ok(2 * layout.ringRadiusPx * Math.sin(Math.PI / 4) > layout.wedgeLengthPx + layout.edgePx);
+      assert.ok(layout.ring.y + layout.ringRadiusPx + layout.wedgeThickPx / 2 <= 1080);
+      assert.ok(layout.ring.x - layout.ringRadiusPx - layout.wedgeThickPx / 2 >= 0);
+    }
+  });
+
+  // A dim mark is seen by its fill on dark ground and by its edge on pale ground.
+  const rgba = (css: string) => css.match(/[\d.]+/g)!.map(Number) as [number, number, number, number];
+  const over = (css: string, ground: readonly number[]) => {
+    const [r, g, b, a] = rgba(css);
+    return [r, g, b].map((c, i) => c * a + ground[i]! * (1 - a));
+  };
+  const luma = ([r, g, b]: readonly number[]) => (0.2126 * r! + 0.7152 * g! + 0.0722 * b!) / 255;
+  const GROUNDS = { dirt: [92, 64, 44], grass: [72, 110, 46], sand: [214, 200, 160], snow: [236, 238, 240] };
+
+  test("a dim mark stands out from every ground, by its fill or by its edge", () => {
+    for (const [name, ground] of Object.entries(GROUNDS)) {
+      const fill = Math.abs(luma(over(MARK_DIM, ground)) - luma(ground));
+      const edge = Math.abs(luma(over(MARK_EDGE, ground)) - luma(ground));
+      assert.ok(Math.max(fill, edge) > 0.3, `${name}: fill ${fill.toFixed(2)}, edge ${edge.toFixed(2)}`);
+      assert.ok(Math.abs(luma(over(MARK_DIM, ground)) - luma(over(MARK_EDGE, ground))) > 0.3, name);
+    }
+  });
+
+  test("the lit mark stays the one that stands out from the dim ones", () => {
+    const dirt = GROUNDS.dirt;
+    assert.ok(rgba(MARK_DIM)[3] < rgba(LIT_MARK)[3]);
+    assert.ok(Math.abs(luma(over(LIT_MARK, dirt)) - luma(over(MARK_DIM, dirt))) > 0.2);
+  });
+
+  test("the ring is centred on the chest, its top mark clear above the head", () => {
+    const heightM = 1.4, centerHeight = heightM / 2, feet = 3;
+    const centre = ringCentreY(feet + centerHeight, centerHeight, heightM);
+    assert.ok(centre - feet > 0.45 * heightM && centre - feet < 0.65 * heightM, String(centre - feet));
+    assert.ok(centre + AIM_HUD.bodyRingRadiusM > feet + heightM, "top mark over the head");
+    assert.ok(centre - AIM_HUD.bodyRingRadiusM >= feet, "bottom mark above the feet");
   });
 });
 
