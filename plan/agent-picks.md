@@ -129,8 +129,8 @@ Decided by the user since (the agent's picks within them):
   0.65 m off your right shoulder but aimed at the line through you to the foe (`lookSideShare` 0), so you stand just
   left of the middle and the locked foe past your shoulder, centre-right; a 70° fov, wide enough for the others in a
   group fight. With the foe at sword's reach the eye slides 0.3 m further out (`nearSideM`) so your head doesn't
-  hide it; pinned to the wall it comes in along its own line, its side shrinking, into first person rather than out
-  among the ring's stones; a dodge doesn't zoom it out (only first person's). The stun's roll and tip only in first person.
+  hide it; pinned to the wall it comes in along its own line, its side shrinking, and rises over your head (below);
+  a dodge doesn't zoom it out (only first person's). The stun's roll and tip only in first person.
 - The close view's follow keeps only a quarter of the smoothed point's lag (`trailShare` 0.25): a 12 m/s dodge swung
   you nearly a third of the way across the frame; now about a tenth, still eased (no snap).
 - The close view's aim framing (`CAMERA_VIEWS.close.aim`), shooter-style while drawing or chanting: the eye 0.95 m
@@ -351,6 +351,8 @@ Decided by the user since (the agent's picks within them):
   ring about a head wide (0.18 m by 0.05 m); a sprite still gets them over its body's top. In first person the same
   ring is seen from inside your head: the stars dip into the view's top corners and pass out of sight above its middle
   third, where the locked foe stands, so they never sit on the foe's head (shares of the view in `STUN_HUD`).
-- Backed against the arena wall the close view still comes into your head (first person, arms in view), as picked
-  above: a foe at sword's reach then fills much of the view. Left as is; the other way would be to crane the eye up
-  over your head when the wall leaves under a metre, tilting down to keep you and the foe in frame.
+- Backed against the arena wall the close view lifts over your head instead of into it (`wallLiftM` 1.2 m, dev flag
+  `cam.walllift`): the more of its distance the wall takes, the higher it rises, smoothstepped and lightly eased, the
+  look point kept so it tilts down over your head at the foe; pinned it sits about a metre over your head, your body
+  drawn (third person's ring, stars, fades). It can't go behind you there (the wall), so "slightly behind" is only
+  as much room as the wall leaves. First person and the dev presets other than the close view keep coming in.

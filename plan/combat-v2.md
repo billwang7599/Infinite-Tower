@@ -147,8 +147,8 @@ Camera and aim:
   right shoulder, so your whole body, its swings, guards and dodges are in view, and the locked foe stands past
   your shoulder, centre-right; with the foe at sword's reach the view slides a little further out so your head
   doesn't hide it.
-  Pinned to the arena's wall, the view comes in over the shoulder into your head (first person's arms) rather than
-  out among the stones. A setting (Battle view, saved with the account) picks first person instead (the user's
+  Backed to the arena's wall, the view never goes out among the stones: as the wall pulls it in, it rises over your
+  head and looks down past it at the foe, easing with your steps, instead of coming into first person. A setting (Battle view, saved with the account) picks first person instead (the user's
   call); it switches at once, easing, mid-fight too; a dodge in first person still eases out to the shoulder's. The
   dev flag `?cam=` overrides the setting. The view never rolls: a stun's wobble is first person's; from behind, the
   body shows it, with stars circling over your head.

@@ -101,6 +101,11 @@ describe("the camera's dev flags", () => {
     assert.equal(close.lockPitchRad, CLOSE.lockPitchRad);
   });
 
+  test("cam.walllift sets the close view's lift over your head at the wall, in metres", () => {
+    assert.equal(cameraTuning("?cam.walllift=2").wallLiftM, 2);
+    assert.ok(cameraTuning("").wallLiftM > 0);
+  });
+
   test("an unknown preset or a number that isn't one leaves the default", () => {
     for (const search of ["?cam=nope", "?cam=constructor", "?cam.dist=far&cam.side="]) {
       assert.deepEqual(cameraTuning(search), cameraTuning(""), search);
@@ -234,7 +239,9 @@ describe("the views apply locked or not", () => {
       open.view.pitch = tuning.lockPitchRad;
       for (let i = 0; i < 240; i++) freeCamera(open.fight, FRAME_TIME);
       const tuned = tiltOf(open.view);
-      for (const [meZ, radiusM] of [[-1.5, 40], [-3, 40], [-6, 40], [-12, 40], [-3, 4], [-6, 7]] as const) {
+      // Backed to the wall, a view that lifts over your head (wallLiftM) tilts down to look over it, on purpose.
+      const atWall = tuning.wallLiftM > 0 ? [] : [[-3, 4], [-6, 7]] as const;
+      for (const [meZ, radiusM] of [[-1.5, 40], [-3, 40], [-6, 40], [-12, 40], ...atWall] as const) {
         const view = settle(tuning, { x: 0, y: 0.7, z: meZ }, foe, radiusM);
         near(tiltOf(view), tuned, `${name}, ${-meZ} m off, arena ${radiusM} m`);
       }
@@ -443,8 +450,8 @@ describe("the close view over the shoulder", () => {
     assert.ok(CLOSE.fovRad >= 68 * DEG && CLOSE.fovRad <= FP.fovRad, `${CLOSE.fovRad / DEG}°`);
   });
 
-  // The arenas' standing stones stand just past the edge: the eye never goes out among them. Pinned there, it comes in
-  // over the shoulder into your head (first person); with a little room it's still behind you.
+  // The arenas' standing stones stand just past the edge: the eye never goes out among them. Pinned there, it lifts up
+  // over your head, looking down past it at the foe (never into your head); with a little room it's still behind you.
   test("backed to the wall, it stays inside the arena whichever way you face, coming in, not out beside you", () => {
     const radiusM = 6;
     for (let k = 0; k < 8; k++) {
@@ -456,6 +463,121 @@ describe("the close view over the shoulder", () => {
     const roomy = { x: 0, y: CENTER_HEIGHT_M, z: -2.5 }, view = settle(CLOSE, roomy, null, radiusM);
     assert.ok(!insideSelf(view.eye, roomy), "2.5 m from the wall: still behind you");
     assert.ok(Math.hypot(view.eye.x, view.eye.z) <= radiusM - 0.39, "and inside");
+  });
+});
+
+describe("backed to the arena's wall, the close view lifts over your head instead of into it", () => {
+  const RADIUS_M = 6, foe = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
+  /** Your head's top, and a ball round your head the eye never enters. */
+  const headTop = (me: Vec3) => me.y + CENTER_HEIGHT_M;
+  const inHead = (eye: Vec3, me: Vec3) => Math.hypot(eye.x - me.x, eye.y - (me.y + 0.6), eye.z - me.z) < 0.45;
+  const tiltOf = (view: ArenaView) =>
+    Math.atan2(view.eye.y - view.at.y, Math.hypot(view.at.x - view.eye.x, view.at.z - view.eye.z));
+  const inView = (view: ArenaView, p: Vec3) => {
+    const aspect = 16 / 9, halfUp = view.fovRad / 2, halfFlat = Math.atan(Math.tan(halfUp) * aspect);
+    const f = { x: view.at.x - view.eye.x, y: view.at.y - view.eye.y, z: view.at.z - view.eye.z };
+    const d = { x: p.x - view.eye.x, y: p.y - view.eye.y, z: p.z - view.eye.z };
+    const flatOff = Math.abs(Math.atan2(Math.sin(Math.atan2(d.x, d.z) - Math.atan2(f.x, f.z)),
+      Math.cos(Math.atan2(d.x, d.z) - Math.atan2(f.x, f.z))));
+    const upOff = Math.abs(Math.atan2(d.y, Math.hypot(d.x, d.z)) - Math.atan2(f.y, Math.hypot(f.x, f.z)));
+    return flatOff < halfFlat * 0.9 && upOff < halfUp * 0.95;
+  };
+
+  test("pinned, the eye is above your head, out of it (your body drawn), and looks down at the whole foe", () => {
+    const open = settle(CLOSE, { x: 0, y: CENTER_HEIGHT_M, z: -2 }, foe, 40);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * 2 * Math.PI, me = { x: Math.sin(a) * 5.6, y: CENTER_HEIGHT_M, z: Math.cos(a) * 5.6 };
+      const view = settle(CLOSE, me, { x: me.x * 0.6, y: foe.y, z: me.z * 0.6 }, RADIUS_M);
+      const what = `${k}: eye ${JSON.stringify(view.eye)}`;
+      assert.ok(view.eye.y > headTop(me) + 0.4, `${what}: not over your head`);
+      assert.ok(!insideSelf(view.eye, me), `${what}: in first person`);
+      assert.ok(Math.hypot(view.eye.x, view.eye.z) <= RADIUS_M - 0.39, `${what}: out among the stones`);
+      assert.ok(tiltOf(view) > tiltOf(open) + 10 * DEG, `${what}: not looking down over your head`);
+      const foeAt = { x: me.x * 0.6, y: foe.y, z: me.z * 0.6 };
+      for (const y of [foe.y - CENTER_HEIGHT_M, foe.y + CENTER_HEIGHT_M]) {
+        assert.ok(inView(view, { ...foeAt, y }), `${what}: the foe at ${y} m is off screen`);
+      }
+    }
+  });
+
+  test("with room behind you nothing lifts: the open framing exactly", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: -2 };
+    const small = settle(CLOSE, me, foe, 40), none = settle({ ...CLOSE, wallLiftM: 0 }, me, foe, 40);
+    for (const axis of ["x", "y", "z"] as const) {
+      near(small.eye[axis], none.eye[axis], `eye ${axis}`);
+      near(small.at[axis], none.at[axis], `at ${axis}`);
+    }
+  });
+
+  test("walking back to the wall and away, it eases up and down with no snap, never in your head or the stones", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: -1 }, target = { x: 0, y: CENTER_HEIGHT_M, z: 1.5 };
+    const { ctx, fight, view } = arena(me, target, RADIUS_M), camera = arenaCamera(ctx, CLOSE);
+    const body = fight.world.first(LocalPlayer, Body)![2].pos;
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    const stepM = PLAYER.moveSpeed * FRAME_TIME, lookOf = () => {
+      const l = Math.hypot(view.at.x - view.eye.x, view.at.y - view.eye.y, view.at.z - view.eye.z);
+      return { x: (view.at.x - view.eye.x) / l, y: (view.at.y - view.eye.y) / l, z: (view.at.z - view.eye.z) / l };
+    };
+    let highest = -Infinity;
+    const walk = (dz: number, frames: number) => {
+      for (let i = 0; i < frames; i++) {
+        const eye = { ...view.eye }, look = lookOf();
+        body.z = Math.max(-(RADIUS_M - PLAYER.radius), body.z + dz);
+        target.z = body.z + 2.5;
+        camera(fight, FRAME_TIME);
+        const moved = Math.hypot(view.eye.x - eye.x, view.eye.y - eye.y, view.eye.z - eye.z), l = lookOf();
+        const turned = Math.acos(Math.min(1, look.x * l.x + look.y * l.y + look.z * l.z));
+        assert.ok(moved < 2.5 * stepM, `frame ${i}: the eye jumped ${moved} m`);
+        // Backing in at a full run (6 m/s) it tilts about 2° a frame at most: a steady sweep, not a snap.
+        assert.ok(turned < 2.5 * DEG, `frame ${i}: the view turned ${turned / DEG}°`);
+        assert.ok(!inHead(view.eye, body), `frame ${i}: the eye in your head ${JSON.stringify(view.eye)}`);
+        assert.ok(Math.hypot(view.eye.x, view.eye.z) <= Math.max(RADIUS_M - 0.39, Math.hypot(body.x, body.z)) + 1e-9, `frame ${i}: out among the stones, past you`);
+        highest = Math.max(highest, view.eye.y);
+      }
+    };
+    const openY = view.eye.y;
+    walk(-stepM, 120);
+    for (let i = 0; i < 120; i++) camera(fight, FRAME_TIME);
+    assert.ok(view.eye.y > headTop(body) + 0.4, "pinned: over your head");
+    walk(stepM, 120);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    near(view.eye.y, openY, "away from the wall: back to the open framing", 1e-3);
+    assert.ok(highest > openY + 0.5, "it lifted");
+  });
+
+  test("pinned while the foe circles you, the view swings round smoothly, never into your head or the stones", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: -(RADIUS_M - PLAYER.radius) }, foeAt = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
+    const { ctx, fight, view } = arena(me, foeAt, RADIUS_M), camera = arenaCamera(ctx, CLOSE);
+    const target = fight.world.require(ctx.lock!, Body).pos;
+    const place = (a: number) => Object.assign(target, { x: me.x + Math.sin(a) * 2.5, z: me.z + Math.cos(a) * 2.5 });
+    place(0);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    // Walking round you at 3 m/s, from in front of you to along the wall on either side.
+    for (let i = 0; i <= 120; i++) {
+      const eye = { ...view.eye };
+      place(Math.sin((i / 120) * 2 * Math.PI) * 1.4);
+      camera(fight, FRAME_TIME);
+      const moved = Math.hypot(view.eye.x - eye.x, view.eye.y - eye.y, view.eye.z - eye.z);
+      assert.ok(moved < 0.1, `frame ${i}: the eye jumped ${moved} m`);
+      assert.ok(!inHead(view.eye, me), `frame ${i}: the eye in your head ${JSON.stringify(view.eye)}`);
+      assert.ok(Math.hypot(view.eye.x, view.eye.z) <= Math.hypot(me.x, me.z) + 1e-9, `frame ${i}: past you`);
+    }
+  });
+
+  test("first person and the dev presets without a lift still come in along their line", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: -5.6 };
+    assert.equal(FP.wallLiftM, 0);
+    assert.equal(insideSelf(settle(FP, me, foe, RADIUS_M).eye, me), true);
+    assert.equal(CAMERA_VIEWS.shoulder.wallLiftM, 0);
+  });
+
+  test("aiming backed to the wall, the lifted view still aims where its crosshair is, inside the arena", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: -5.6 };
+    const { ctx, fight, view } = arena(me, foe, RADIUS_M), camera = arenaCamera(ctx, CLOSE);
+    ctx.freeCamera = "aim";
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    assert.ok(Math.hypot(view.eye.x, view.eye.z) <= RADIUS_M - 0.39, `eye ${JSON.stringify(view.eye)}`);
+    assert.ok(!inHead(view.eye, me), "in your head");
   });
 });
 

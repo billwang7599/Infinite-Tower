@@ -26,6 +26,12 @@ const EYE_HEIGHT_M = 0.5;
 const NEAR_FOE = { fullM: 2, noneM: 5 } as const;
 /** Drawing a bow or chanting, the view eases into its aim framing over this long (and back out), smoothstepped. */
 const AIM_BLEND_TIME = 0.25;
+/**
+ * Backed to the wall (the share of the view's distance it takes away): the lift over your head starts at `from` and
+ * is whole at 1; it eases at `rate` (see dampFactor), but never lags under the share from `mustFrom`, so a quick back
+ * step can't bring the eye into your head before it has risen.
+ */
+const WALL_LIFT = { from: 0, mustFrom: 0.9, rate: 30 } as const;
 
 /** What a view's aim framing may change: shooter-style, further out over the shoulder and looking straight ahead. */
 export type AimFraming = Pick<CameraTuning, "distanceM" | "orbitHeightM" | "sideM" | "lookSideShare" | "fovRad">;
@@ -61,6 +67,11 @@ export interface CameraTuning {
   fadeOthers: boolean;
   /** Aiming (a drawn bow, a chant), the view eases into this framing, so you don't hide the crosshair; null keeps it. */
   aim: AimFraming | null;
+  /**
+   * Backed to the wall, as it pulls the eye in, the eye rises this far up over your head and looks down past it at the
+   * target instead of coming into your head (0: it comes in, to first person).
+   */
+  wallLiftM: number;
 }
 
 const DEG = Math.PI / 180;
@@ -69,7 +80,7 @@ const DEG = Math.PI / 180;
 const SHOULDER: CameraTuning = {
   distanceM: 5.5, orbitHeightM: 1.5, lookHeightM: 1.3, lockPitchRad: 14 * DEG, lockLookShare: 0.35, lockLookMaxM: 3,
   sideM: -1.1, nearSideM: 0, lookSideShare: 1, lookAheadM: 0, fovRad: 0.9, minPitchRad: -PITCH.belowRad, maxPitchRad: PITCH.aboveRad,
-  fade: false, fadeOthers: false, trailShare: 1, aim: null,
+  fade: false, fadeOthers: false, trailShare: 1, aim: null, wallLiftM: 0,
 };
 
 // A little behind the eyes and looking a little down, so your own arms and blade are in view, not at your face.
@@ -95,6 +106,8 @@ const CLOSE = {
   aim: { distanceM: 1.75, orbitHeightM: 0.6, sideM: 0.95, lookSideShare: 1, fovRad: 60 * DEG },
   // This close, a fighter beside you or between you and the lens fills a third of the frame: it goes see-through.
   fadeOthers: true,
+  // Backed to the wall, the eye cranes up over your head, looking down past it at the foe, not into first person.
+  wallLiftM: 1.2,
 };
 
 export const CAMERA_VIEWS: Record<"close" | "shoulder" | "fp", CameraTuning> = {
@@ -114,7 +127,7 @@ const FLAGS: [string, keyof CameraTuning, number][] = [
   ["cam.dist", "distanceM", 1], ["cam.height", "orbitHeightM", 1], ["cam.lookheight", "lookHeightM", 1],
   ["cam.pitch", "lockPitchRad", DEG], ["cam.look", "lockLookShare", 1], ["cam.lookmax", "lockLookMaxM", 1],
   ["cam.side", "sideM", 1], ["cam.nearside", "nearSideM", 1], ["cam.lookside", "lookSideShare", 1],
-  ["cam.fov", "fovRad", DEG],
+  ["cam.fov", "fovRad", DEG], ["cam.walllift", "wallLiftM", 1],
 ];
 
 /** The player's battle view (the settings), unless a dev `?cam=` preset overrides it; number flags apply over either. */
@@ -151,7 +164,7 @@ export function blocksView(eye: Vec3, me: Vec3, meHeightM: number, target: Vec3,
 const EASED = [
   "distanceM", "orbitHeightM", "lookHeightM", "lockPitchRad", "lockLookShare", "lockLookMaxM", "sideM", "nearSideM",
   "lookSideShare", "lookAheadM",
-  "fovRad", "minPitchRad", "maxPitchRad", "trailShare",
+  "fovRad", "minPitchRad", "maxPitchRad", "trailShare", "wallLiftM",
 ] as const;
 
 /**
@@ -199,6 +212,8 @@ export function arenaCamera(
   let aimParallax = 0, wasAiming = false;
   /** Aiming at the lock, the yaw that last put the crosshair on it: as the foe moves, the yaw follows by as much. */
   let lockAimYaw: number | null = null;
+  /** How far up over your head the wall has the eye (0 to 1, before wallLiftM). */
+  let liftShare = 0;
   const eased = { ...viewNow() }, tuning = { ...eased };
   /** On a new fight, the camera jumps to the player instead of gliding over from where the last fight ended. */
   let followed: Fight | null = null;
@@ -297,6 +312,10 @@ export function arenaCamera(
     const wallDist = clamp(maxFlat / Math.max(0.05, flat), 0, tuning.distanceM);
     const dist = floorReach(oy, back.y, follow.y - row[2].centerHeight, wallDist, FLOOR_MARGIN_M);
     const side = tuning.distanceM > 0 ? sideM * Math.min(1, wallDist / tuning.distanceM) : sideM;
+    // The share of the view's distance the wall takes; past WALL_LIFT.from the eye rises over your head instead.
+    const squeeze = tuning.distanceM > 0 ? 1 - wallDist / tuning.distanceM : 0;
+    const liftGoal = smoothstep(WALL_LIFT.from, 1, squeeze), liftMust = smoothstep(WALL_LIFT.mustFrom, 1, squeeze);
+    liftShare = fresh ? liftGoal : Math.max(liftMust, damp(liftShare, liftGoal, WALL_LIFT.rate, dt));
     const ox = follow.x + fz * side, oz = follow.z - fx * side;
     Object.assign(view.eye, { x: ox + back.x * dist, y: oy + back.y * dist, z: oz + back.z * dist });
     // The tilt is the view's own, from its pitch and framing alone: the look point shifts toward the target and the eye
@@ -309,6 +328,8 @@ export function arenaCamera(
     at.x += lookShift.x;
     at.z += lookShift.z;
     if (tunedFlat > 1e-6) at.y = view.eye.y - (tunedDrop / tunedFlat) * Math.hypot(at.x - view.eye.x, at.z - view.eye.z);
+    // Lifted by the wall, the eye rises and the look point stays: it looks down over your head at the same spot.
+    view.eye.y += tuning.wallLiftM * liftShare;
     Object.assign(view.at, at);
     view.fovRad = tuning.fovRad;
   };
