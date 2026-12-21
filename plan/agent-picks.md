@@ -365,3 +365,7 @@ Decided by the user since (the agent's picks within them):
 - Locked with the foe pressed against you, the close view turns up to 30° left of it (`nearTurnRad`, dev flag
   `cam.nearturn` in degrees), all of it from 0.8 m in and none from 2 m, so the foe stands beyond your right shoulder
   (at least about 10° from your head) instead of behind it; walking still goes straight at the foe.
+- A locked battle camera turns at most 420°/s, and never swings the eye round you faster than 18 m/s (in the close
+  view the angle cap binds; far views the eye's), with the look toward the target carried round with it
+  (`CAMERA_SWING`): a dodge through the foe or the lock moving on after a kill eases round in about half a second
+  instead of jumping 30° in a frame, while circling a foe a metre off at a full run (about 340°/s) still keeps up.

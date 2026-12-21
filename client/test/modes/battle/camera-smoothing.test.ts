@@ -1,0 +1,139 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { Body, World, type Entity, type Vec3 } from "@infinite-tower/shared";
+import type { Fight } from "@infinite-tower/shared/fight";
+import { LocalPlayer } from "../../../src/modes/components.js";
+import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
+import {
+  arenaCamera, CAMERA_VIEWS, CAMERA_SWING, type ArenaView, type CameraTuning,
+} from "../../../src/modes/battle/camera.js";
+
+// Big turns (a lock that moves, a dodge through the foe) and the arena's wall: the camera eases, never whips.
+
+const DEG = Math.PI / 180;
+const FRAME_TIME = 1 / 60;
+const CENTER_HEIGHT_M = 0.9;
+const { close: CLOSE, fp: FP } = CAMERA_VIEWS;
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+
+function arena(me: Vec3, foes: Vec3[], radiusM = 20) {
+  const world = new World();
+  const add = (pos: Vec3): Entity => {
+    const e = world.spawn();
+    world.add(e, Body, { pos, vel: { x: 0, y: 0, z: 0 }, centerHeight: CENTER_HEIGHT_M, collider: 0 });
+    return e;
+  };
+  const self = add(me);
+  world.add(self, LocalPlayer, true);
+  const foeIds = foes.map(add);
+  const view: ArenaView = {
+    yaw: 0, pitch: CLOSE.lockPitchRad, fovRad: CLOSE.fovRad, eye: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 },
+  };
+  const ctx = {
+    view, lock: foeIds[0] ?? null, freeCamera: null, blend: new Blend(),
+    actions: { lookDelta: () => ({ dx: 0, dy: 0 }) },
+    polled: {
+      held: new Set(), pressed: [], flicks: [], move: { x: 0, z: 0 }, turn: 0, look: 0, dragging: false, zoom: 0,
+    },
+    settings: { camera: { get: () => ({ sensitivity: 1 }) } },
+  } as unknown as BattleContext;
+  const fight = { world, arena: { radius: radiusM } } as unknown as Fight;
+  const body = world.require(self, Body).pos;
+  return { ctx, fight, view, body, foeIds, self };
+}
+
+/** One frame: how far the view turned (yaw), and how far the eye moved apart from the body's own move. */
+function stepper(camera: (f: Fight, dt: number) => void, fight: Fight, view: ArenaView, body: Vec3) {
+  return (move?: () => void) => {
+    const yaw = view.yaw, rel = { x: view.eye.x - body.x, y: view.eye.y - body.y, z: view.eye.z - body.z };
+    move?.();
+    camera(fight, FRAME_TIME);
+    const swing = Math.hypot(view.eye.x - body.x - rel.x, view.eye.y - body.y - rel.y, view.eye.z - body.z - rel.z);
+    return { turned: Math.abs(wrap(view.yaw - yaw)), swing };
+  };
+}
+
+const turnCap = CAMERA_SWING.maxTurnRadPerSec * FRAME_TIME;
+const swingCap = CAMERA_SWING.maxEyeSwingMPerSec * FRAME_TIME;
+
+describe("a big change of where the lock points eases round at a capped rate", () => {
+  test("the caps still leave room to keep up with a foe circled at a full run, a metre away", () => {
+    const circledRadPerSec = 6 / 1;
+    assert.ok(CAMERA_SWING.maxTurnRadPerSec > circledRadPerSec * 1.1, "the turn cap");
+    const orbit = Math.hypot(CLOSE.distanceM, CLOSE.sideM + CLOSE.nearSideM);
+    assert.ok(CAMERA_SWING.maxEyeSwingMPerSec > circledRadPerSec * orbit * 1.1, "the eye's swing cap");
+    assert.ok(CAMERA_SWING.maxTurnRadPerSec < 540 * DEG, "the turn cap is a real cap");
+  });
+
+  for (const [name, tuning] of [["close", CLOSE], ["first person", FP]] as const) {
+    test(`${name}: a forward dodge through the locked foe turns the view round, never whipping`, () => {
+      const { ctx, fight, view, body } = arena({ x: 0, y: CENTER_HEIGHT_M, z: -1.5 }, [{ x: 0, y: CENTER_HEIGHT_M, z: 0 }]);
+      const camera = arenaCamera(ctx, tuning), step = stepper(camera, fight, view, body);
+      for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+      let most = { turned: 0, swing: 0 };
+      // A dodge at 12 m/s straight through it, to 1.5 m past it.
+      for (let i = 0; i < 15; i++) {
+        const s = step(() => { body.z += 0.2; });
+        most = { turned: Math.max(most.turned, s.turned), swing: Math.max(most.swing, s.swing) };
+      }
+      for (let i = 0; i < 60; i++) {
+        const s = step();
+        most = { turned: Math.max(most.turned, s.turned), swing: Math.max(most.swing, s.swing) };
+      }
+      assert.ok(most.turned <= turnCap + 1e-9, `turned ${most.turned / DEG}° in a frame`);
+      assert.ok(most.swing <= swingCap + 0.02, `the eye swung ${most.swing} m in a frame`);
+      assert.ok(Math.abs(wrap(view.yaw - Math.PI)) < 1 * DEG, `came round: ${view.yaw / DEG}°`);
+    });
+  }
+
+  test("the lock moves to a foe behind you (the last one died): it turns round at the cap and gets there", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
+    const behind = { x: Math.sin(160 * DEG) * 2.5, y: CENTER_HEIGHT_M, z: Math.cos(160 * DEG) * 2.5 };
+    const { ctx, fight, view, body, foeIds } = arena(me, [{ x: 0, y: CENTER_HEIGHT_M, z: 2.5 }, behind]);
+    const camera = arenaCamera(ctx, CLOSE), step = stepper(camera, fight, view, body);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    ctx.lock = foeIds[1]!;
+    let most = { turned: 0, swing: 0 }, frames = 0;
+    while (Math.abs(wrap(view.yaw - 160 * DEG)) > 1 * DEG && frames < 120) {
+      const s = step();
+      most = { turned: Math.max(most.turned, s.turned), swing: Math.max(most.swing, s.swing) };
+      frames++;
+    }
+    assert.ok(most.turned <= turnCap + 1e-9, `turned ${most.turned / DEG}° in a frame`);
+    assert.ok(most.swing <= swingCap + 0.02, `the eye swung ${most.swing} m in a frame`);
+    assert.ok(frames < 60, `took ${frames} frames to come round`);
+  });
+
+  test("a big turn carries the look point round with it: the look never swings faster than the view", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
+    const { ctx, fight, view, foeIds } = arena(me, [{ x: 0, y: CENTER_HEIGHT_M, z: 3 }, { x: 0, y: CENTER_HEIGHT_M, z: -3 }]);
+    const camera = arenaCamera(ctx, CLOSE);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    ctx.lock = foeIds[1]!;
+    const lookYaw = () => Math.atan2(view.at.x - view.eye.x, view.at.z - view.eye.z);
+    for (let i = 0; i < 90; i++) {
+      const before = lookYaw();
+      camera(fight, FRAME_TIME);
+      const turned = Math.abs(wrap(lookYaw() - before));
+      assert.ok(turned <= turnCap * 1.5, `frame ${i}: the look turned ${turned / DEG}°`);
+    }
+  });
+
+  test("circling a foe a metre off at a full run, it keeps up: the view turns as fast as the foe goes round", () => {
+    for (const tuning of [CLOSE, FP] as CameraTuning[]) {
+      const foe = { x: 0, y: CENTER_HEIGHT_M, z: 0 }, radiusM = 1, speed = 6 / radiusM;
+      const { ctx, fight, view, body } = arena({ x: 0, y: CENTER_HEIGHT_M, z: -radiusM }, [foe]);
+      const camera = arenaCamera(ctx, tuning);
+      for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+      let a = 0, last = view.yaw;
+      for (let i = 0; i < 120; i++) {
+        a += speed * FRAME_TIME;
+        Object.assign(body, { x: -Math.sin(a) * radiusM, z: -Math.cos(a) * radiusM });
+        last = view.yaw;
+        camera(fight, FRAME_TIME);
+      }
+      const rate = Math.abs(wrap(view.yaw - last)) / FRAME_TIME;
+      assert.ok(Math.abs(rate - speed) < 0.02 * speed, `${tuning.distanceM} m: ${rate} rad/s against ${speed}`);
+    }
+  });
+});

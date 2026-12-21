@@ -35,6 +35,13 @@ const AIM_BLEND_TIME = 0.25;
  * tilts down over your head but keeps the far side in view, not just the floor at your feet.
  */
 const WALL_LIFT = { from: 0, mustFrom: 0.9, rate: 30, lookShare: 0.5 } as const;
+/**
+ * The most the camera may swing in a second, so a big change of where the lock points (a dodge through the foe, the
+ * lock moving on after a kill) eases round instead of whipping; both are well above circling a foe at a full run. The
+ * turn is capped both as an angle and as how far it carries the eye round you. Backed to the wall, the eye comes in at
+ * once (never out among the stones) but lets back out at most `wallLetOutMPerSec`, so it doesn't pump in and out.
+ */
+export const CAMERA_SWING = { maxTurnRadPerSec: 420 * (Math.PI / 180), maxEyeSwingMPerSec: 18, wallLetOutMPerSec: 4 } as const;
 
 /** What a view's aim framing may change: shooter-style, further out over the shoulder and looking straight ahead. */
 export type AimFraming = Pick<CameraTuning, "distanceM" | "orbitHeightM" | "sideM" | "lookSideShare" | "fovRad">;
@@ -217,6 +224,12 @@ function parallaxTo(me: Vec3, target: Vec3, yaw: number, framing: AimFraming): n
   return Math.asin(framing.sideM / reach) - Math.atan2(tx, tz);
 }
 
+/** The most a locked view may turn in a frame (radians): the angle cap, or less where the eye orbits far out. */
+function turnMost(tuning: CameraTuning, nearShare: number, dt: number): number {
+  const orbitM = Math.hypot(tuning.distanceM, tuning.sideM + tuning.nearSideM * nearShare);
+  return dt * Math.min(CAMERA_SWING.maxTurnRadPerSec, CAMERA_SWING.maxEyeSwingMPerSec / Math.max(1e-3, orbitM));
+}
+
 /** yaw, pitch: radians (orbitBack). */
 export interface ArenaView { yaw: number; pitch: number; fovRad: number; eye: Vec3; at: Vec3 }
 
@@ -300,14 +313,24 @@ export function arenaCamera(
 
     if (target) {
       const turn = dampFactor(LOCK_TURN_RATE, dt), toFoe = lockYaw(p, target), reach = Math.hypot(target.x - p.x, target.z - p.z);
-      const pressed = 1 - smoothstep(PRESSED_FOE.fullM, PRESSED_FOE.noneM, reach);
+      const pressed = 1 - smoothstep(PRESSED_FOE.fullM, PRESSED_FOE.noneM, reach), most = turnMost(tuning, nearShare, dt);
+      // The close-foe turn is part of the goal, so the turn caps below cover it too.
       const goal = toFoe === null ? null : toFoe - tuning.nearTurnRad * pressed;
-      if (goal !== null) view.yaw = wrapAngle(view.yaw + wrapAngle(goal - view.yaw) * turn);
-      view.pitch += (tuning.lockPitchRad - view.pitch) * turn;
+      if (goal !== null) {
+        const step = clamp(wrapAngle(goal - view.yaw) * turn, -most, most);
+        view.yaw = wrapAngle(view.yaw + step);
+        // The look toward the target turns round with the view, so a big turn doesn't swing it across first.
+        const c = Math.cos(step), s = Math.sin(step), { x, z } = lookShift;
+        Object.assign(lookShift, { x: x * c + z * s, z: z * c - x * s });
+      }
+      view.pitch += clamp((tuning.lockPitchRad - view.pitch) * turn, -most, most);
       const tx = target.x - follow.x, tz = target.z - follow.z;
       const share = Math.min(tuning.lockLookShare, tuning.lockLookMaxM / Math.max(1e-3, Math.hypot(tx, tz)));
-      lookShift.x += (tx * share - lookShift.x) * turn;
-      lookShift.z += (tz * share - lookShift.z) * turn;
+      const sx = (tx * share - lookShift.x) * turn, sz = (tz * share - lookShift.z) * turn;
+      const shifted = Math.hypot(sx, sz), shiftMost = CAMERA_SWING.maxEyeSwingMPerSec * dt;
+      const keep = shifted > shiftMost ? shiftMost / shifted : 1;
+      lookShift.x += sx * keep;
+      lookShift.z += sz * keep;
       const near = 1 - smoothstep(NEAR_FOE.fullM, NEAR_FOE.noneM, reach);
       nearShare += (near - nearShare) * turn;
     } else {
