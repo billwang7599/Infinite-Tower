@@ -372,3 +372,5 @@ Decided by the user since (the agent's picks within them):
 - Near the arena wall the battle camera comes in at once (it never goes out among the stones) but goes back out at
   most 4 m/s, eased (`CAMERA_SWING.wallLetOutMPerSec`), so strafing along the wall no longer pumps the eye between
   your head and two metres back; the lift over your head follows the eased distance.
+- In first person a dodge zooms out to the shoulder view only where the wall leaves 2 m behind you; backed to the wall
+  it stays first person (arms in view), instead of stopping halfway with neither your arms nor your body drawn.

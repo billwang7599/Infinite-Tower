@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { Body, World, type Entity, type Vec3 } from "@infinite-tower/shared";
+import { Body, Player, World, type Entity, type Vec3 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
 import {
-  arenaCamera, CAMERA_VIEWS, CAMERA_SWING, type ArenaView, type CameraTuning,
+  arenaCamera, CAMERA_VIEWS, CAMERA_SWING, insideSelf, type ArenaView, type CameraTuning,
 } from "../../../src/modes/battle/camera.js";
+import { playerDoing } from "../../fixtures/players.js";
 
 // Big turns (a lock that moves, a dodge through the foe) and the arena's wall: the camera eases, never whips.
 
@@ -182,5 +183,36 @@ describe("near the arena's wall the camera pulls in at once but lets out slowly"
       assert.ok(Math.abs(view.eye[axis] - open.view.eye[axis]) < 1e-3, `eye ${axis}: ${view.eye[axis]} vs ${open.view.eye[axis]}`);
     }
     assert.ok(pinnedY > view.eye.y + 0.5, "it had lifted");
+  });
+});
+
+describe("first person: a dodge with your back to the wall", () => {
+  test("with no room to zoom out behind you, it stays first person (your arms in view), not halfway", () => {
+    const RADIUS_M = 10, me = { x: 0, y: CENTER_HEIGHT_M, z: -(RADIUS_M - 0.36) };
+    const { ctx, fight, view, body, self } = arena(me, [{ x: 0, y: CENTER_HEIGHT_M, z: me.z + 2.5 }], RADIUS_M);
+    const player = playerDoing("none", 0);
+    fight.world.add(self, Player, player);
+    const camera = arenaCamera(ctx, FP);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    player.action = "dodge";
+    for (let i = 0; i < 24; i++) {
+      body.x += 0.15;
+      camera(fight, FRAME_TIME);
+      const fromEyes = Math.hypot(view.eye.x - body.x, view.eye.y - body.y - FP.orbitHeightM, view.eye.z - body.z);
+      assert.ok(fromEyes < 0.5, `frame ${i}: the eye ${fromEyes} m off your eyes, neither first person nor behind`);
+      assert.ok(insideSelf(view.eye, body), `frame ${i}`);
+    }
+  });
+
+  test("with room behind, the dodge still zooms out to see where you went", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
+    const { ctx, fight, view, body, self } = arena(me, [{ x: 0, y: CENTER_HEIGHT_M, z: 2.5 }], 40);
+    const player = playerDoing("none", 0);
+    fight.world.add(self, Player, player);
+    const camera = arenaCamera(ctx, FP);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    player.action = "dodge";
+    for (let i = 0; i < 30; i++) camera(fight, FRAME_TIME);
+    assert.ok(!insideSelf(view.eye, body), "zoomed out");
   });
 });

@@ -5,8 +5,9 @@ import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
 import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
 
-/** A view nearer than this is first person's: a dodge zooms it out to the shoulder's. */
+/** A view nearer than this is first person's: a dodge zooms it out to the shoulder's, if the wall leaves this room. */
 const FIRST_PERSON_UNDER_M = 1;
+const DODGE_ZOOM_ROOM_M = 2;
 /** Tilted under, the eye stays this far above the floor under your feet. */
 export const FLOOR_MARGIN_M = 0.25;
 /** How quickly the followed point catches up with the player (see dampFactor). */
@@ -253,6 +254,8 @@ export function arenaCamera(
   let liftShare = 0;
   /** How much of the view's distance the wall has taken: it takes more at once, but gives it back at a capped pace. */
   let wallTakenM = 0;
+  /** Last frame's room behind you before the wall (m): a first person dodge zooms out only where it fits. */
+  let roomBehindM = Infinity;
   const eased = { ...viewNow() }, tuning = { ...eased };
   /** On a new fight, the camera jumps to the player instead of gliding over from where the last fight ended. */
   let followed: Fight | null = null;
@@ -277,7 +280,10 @@ export function arenaCamera(
     }
     const dodging = world.get(row[0], Player)?.action === "dodge";
     // A dodge in first person zooms out to the shoulder's, to see where you went; behind you it's already in view.
-    const goal = dodging && fightView.distanceM < FIRST_PERSON_UNDER_M ? SHOULDER : fightView;
+    // Backed to the wall it can't, and halfway out shows neither your arms nor your body: it stays first person.
+    if (fresh) roomBehindM = Infinity;
+    const zoomOut = dodging && fightView.distanceM < FIRST_PERSON_UNDER_M && roomBehindM >= DODGE_ZOOM_ROOM_M;
+    const goal = zoomOut ? SHOULDER : fightView;
     for (const key of EASED) {
       eased[key] = fresh ? goal[key] : damp(eased[key], goal[key], VIEW_EASE_RATE, dt);
     }
@@ -360,7 +366,8 @@ export function arenaCamera(
       return b + Math.sqrt(Math.max(0, b * b - (x * x + z * z) + reach * reach));
     };
     const maxFlat = Math.min(room(follow.x + fz * sideM, follow.z - fx * sideM), room(follow.x, follow.z));
-    const roomDist = clamp(maxFlat / Math.max(0.05, flat), 0, tuning.distanceM);
+    roomBehindM = maxFlat / Math.max(0.05, flat);
+    const roomDist = clamp(roomBehindM, 0, tuning.distanceM);
     const taken = tuning.distanceM - roomDist;
     wallTakenM = fresh || taken >= wallTakenM ? taken
       : wallTakenM - Math.min(CAMERA_SWING.wallLetOutMPerSec * dt, (wallTakenM - taken) * dampFactor(VIEW_EASE_RATE, dt));
