@@ -20,6 +20,23 @@ describe("the moods", () => {
     for (const b of bright) for (const d of dark) assert.ok(brightness(b) > brightness(d), `${b} over ${d}`);
   });
 
+  test("a dark mood stays readable: its fill keeps up with a bright one's by day and at night, its edges unsmothered", () => {
+    // The fill (ambient plus sky light) lights the side away from the sun, and everything at night: too little and
+    // sprites, paths and foes sink into the ground (Mistwood at night did). Its nights stay darker than an open
+    // region's (sky.test.ts), so the night floor sits lower than the day's.
+    const sum = (c: { r: number; g: number; b: number }) => c.r + c.g + c.b;
+    const fill = (name: keyof typeof MOODS, night: boolean) => {
+      const { ambient, skyLight, moon } = MOODS[name];
+      return (sum(ambient) + skyLight.intensity * sum(skyLight.color)) * (night ? moon.nightFill : 1);
+    };
+    const dark = MOOD_NAMES.filter((n) => MOODS[n].grade.global.saturation <= -15 && MOODS[n].fogDensity > 0.03);
+    for (const d of dark) {
+      assert.ok(fill(d, false) >= 0.65 * fill("meadow", false), `${d} by day`);
+      assert.ok(fill(d, true) >= 0.4 * fill("meadow", true), `${d} at night`);
+      assert.ok(MOODS[d].grade.vignette <= 2 && MOODS[d].grade.shadows.density <= 32, `${d}'s grade`);
+    }
+  });
+
   test("every mood lights warm over cool: the sun redder than blue, the sky's fill bluer than red", () => {
     for (const name of MOOD_NAMES) {
       const { sun, skyLight } = MOODS[name];

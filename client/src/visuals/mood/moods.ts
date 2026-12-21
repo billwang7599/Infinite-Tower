@@ -44,20 +44,21 @@ export const MOODS: Record<MoodName, SkyLook> = {
       vignette: 1.3,
     },
   },
-  // Dark: an old wet wood under grey cloud, colour drained to moss and slate, the air thick.
+  // Dark: an old wet wood under grey cloud, colour drained to moss and slate, the air thick. Moody, never murky: a
+  // soft cool fill and a lifted exposure keep you, foes, paths and piles readable, by day and under its dimmer moon.
   gloam: {
-    sky: rgb(0.2, 0.25, 0.26),
-    fogDensity: 0.036,
-    ambient: rgb(0.13, 0.17, 0.18),
-    skyLight: { color: rgb(0.42, 0.58, 0.62), ground: rgb(0.12, 0.13, 0.1), intensity: 0.5 },
+    sky: rgb(0.22, 0.27, 0.28),
+    fogDensity: 0.032,
+    ambient: rgb(0.2, 0.24, 0.25),
+    skyLight: { color: rgb(0.42, 0.58, 0.62), ground: rgb(0.16, 0.17, 0.13), intensity: 0.6 },
     sun: { color: rgb(0.86, 0.8, 0.68), intensity: 1.1 },
-    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.6, nightFill: 1 },
+    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.85, nightFill: 1.1 },
     grade: {
-      exposure: 0.98, contrast: 1.2,
+      exposure: 1.12, contrast: 1.12,
       global: { hue: 170, density: 10, saturation: -24 },
-      shadows: { hue: 195, density: 42, saturation: 0 },
+      shadows: { hue: 195, density: 30, saturation: 0 },
       highlights: { hue: 55, density: 12, saturation: -10 },
-      vignette: 2.4,
+      vignette: 1.7,
     },
   },
   // Muted and warm: dry stone, dust in the air and a hazy ochre light.

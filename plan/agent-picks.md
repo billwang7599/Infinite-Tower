@@ -227,6 +227,9 @@ Decided by the user since (the agent's picks within them):
 - The look's light (the user gave full creative control): four moods to start, two bright and two dark: **meadow**
   (Grass Field, the forest clearing), **hearth** (Highmere), **gloam** (Mistwood, the mire) and **dust** (the quarry,
   the stone ruins) (`client/src/visuals/mood/moods.ts`).
+- A dark mood stays readable (gloam lifted after the night audit found Mistwood murky): its dark comes from fog, drained
+  colour and a dim sun, not from crushed fill; its cool fill keeps up with meadow's by day and at night (a moonlit
+  fill), with a light vignette and shadow tint, so you, foes, paths and piles read in Mistwood and the mire.
 - Khronos PBR Neutral tone mapping over ACES, for every place: ACES greyed the bright moods and crushed the dark ones'
   shadows; each mood's grade does its own (de)saturation.
 - Shade keeps only the sky's cool light (the sun's shadow nearly full, the side fill weaker), so light and shadow read
