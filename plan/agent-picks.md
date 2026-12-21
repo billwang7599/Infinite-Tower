@@ -376,3 +376,6 @@ Decided by the user since (the agent's picks within them):
   it stays first person (arms in view), instead of stopping halfway with neither your arms nor your body drawn.
 - A locked battle camera's turn speeds up at most 3500°/s² (it may slow at once), so a big turn, such as letting go of
   an aim turned off the lock, sets off at about 1° a frame and reaches the 420°/s cap in about 0.12 s.
+- The close view's turn off a pressed foe is part of the locked view's goal, so both turn caps cover it: a foe
+  stepping in, or letting go of a close aim (about 37° off), eases round like any other big turn. Easing into an aim
+  stays uncapped, since aiming frees the camera (it turns at most about 2° a frame anyway).

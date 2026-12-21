@@ -54,6 +54,14 @@ function stepper(camera: (f: Fight, dt: number) => void, fight: Fight, view: Are
   };
 }
 
+/** Where a camera long settled with you and the foe standing here faces (the close view turns off a near foe). */
+function settledYaw(tuning: CameraTuning, me: Vec3, foe: Vec3): number {
+  const { ctx, fight, view } = arena({ ...me }, [{ ...foe }]);
+  const camera = arenaCamera(ctx, tuning);
+  for (let i = 0; i < 480; i++) camera(fight, FRAME_TIME);
+  return view.yaw;
+}
+
 const turnCap = CAMERA_SWING.maxTurnRadPerSec * FRAME_TIME;
 const swingCap = CAMERA_SWING.maxEyeSwingMPerSec * FRAME_TIME;
 
@@ -83,7 +91,9 @@ describe("a big change of where the lock points eases round at a capped rate", (
       }
       assert.ok(most.turned <= turnCap + 1e-9, `turned ${most.turned / DEG}° in a frame`);
       assert.ok(most.swing <= swingCap + 0.02, `the eye swung ${most.swing} m in a frame`);
-      assert.ok(Math.abs(wrap(view.yaw - Math.PI)) < 1 * DEG, `came round: ${view.yaw / DEG}°`);
+      const goal = settledYaw(tuning, body, fight.world.require(ctx.lock!, Body).pos);
+      assert.ok(Math.abs(wrap(goal - Math.PI)) < 31 * DEG, `faces back toward the foe: ${goal / DEG}°`);
+      assert.ok(Math.abs(wrap(view.yaw - goal)) < 1 * DEG, `came round: ${view.yaw / DEG}° against ${goal / DEG}°`);
     });
   }
 
@@ -237,6 +247,56 @@ describe("a big turn starts gently", () => {
       last = s.turned;
     }
     for (let i = 0; i < 60; i++) step();
-    assert.ok(Math.abs(wrap(view.yaw)) < 1 * DEG, `came back onto the foe: ${view.yaw / DEG}°`);
+    const goal = settledYaw(CLOSE, body, fight.world.require(ctx.lock!, Body).pos);
+    assert.ok(Math.abs(wrap(view.yaw - goal)) < 1 * DEG, `came back to the lock: ${view.yaw / DEG}° against ${goal / DEG}°`);
+  });
+});
+
+describe("the close-foe turn and a close aim's release are under the same caps", () => {
+  const accelStep = CAMERA_SWING.maxTurnAccelRadPerSec2 * FRAME_TIME ** 2;
+
+  test("the locked foe steps from 2 m to 0.8 m in a frame: the close view's turn eases in, never jumps", () => {
+    const { ctx, fight, view, body } = arena({ x: 0, y: CENTER_HEIGHT_M, z: -2 }, [{ x: 0, y: CENTER_HEIGHT_M, z: 0 }]);
+    const camera = arenaCamera(ctx, CLOSE), step = stepper(camera, fight, view, body);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    const before = view.yaw;
+    const foe = fight.world.require(ctx.lock!, Body).pos;
+    const first = step(() => { foe.z = body.z + 0.8; });
+    assert.ok(first.turned <= accelStep + 1e-9, `the first frame turned ${first.turned / DEG}°`);
+    assert.ok(first.swing <= 0.12, `the eye moved ${first.swing} m in the first frame`);
+    let last = first.turned, most = first;
+    for (let i = 0; i < 90; i++) {
+      const s = step();
+      assert.ok(s.turned <= turnCap + 1e-9, `frame ${i}: turned ${s.turned / DEG}°`);
+      assert.ok(s.turned <= last + accelStep + 1e-9, `frame ${i}: sped up too fast`);
+      most = { turned: Math.max(most.turned, s.turned), swing: Math.max(most.swing, s.swing) };
+      last = s.turned;
+    }
+    assert.ok(most.swing <= swingCap + 0.02, `the eye swung ${most.swing} m in a frame`);
+    const turnedOff = Math.abs(wrap(view.yaw - before));
+    assert.ok(Math.abs(turnedOff - CLOSE.nearTurnRad) < 1 * DEG, `settled ${turnedOff / DEG}° off the foe`);
+  });
+
+  test("letting go of an aim at a foe 0.8 m off (the view about 37° off it): capped, gentle, and back on the lock", () => {
+    const { ctx, fight, view, body } = arena({ x: 0, y: CENTER_HEIGHT_M, z: -0.8 }, [{ x: 0, y: CENTER_HEIGHT_M, z: 0 }]);
+    const camera = arenaCamera(ctx, CLOSE), step = stepper(camera, fight, view, body);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    ctx.freeCamera = "aim";
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    const aimedOff = Math.abs(wrap(view.yaw));
+    assert.ok(aimedOff > 30 * DEG, `aimed only ${aimedOff / DEG}° off the foe`);
+    ctx.freeCamera = null;
+    const first = step();
+    assert.ok(first.turned <= accelStep + 1e-9, `the first frame turned ${first.turned / DEG}°`);
+    assert.ok(first.swing <= 0.12, `the eye moved ${first.swing} m in the first frame`);
+    let last = first.turned;
+    for (let i = 0; i < 120; i++) {
+      const s = step();
+      assert.ok(s.turned <= turnCap + 1e-9, `frame ${i}: turned ${s.turned / DEG}°`);
+      assert.ok(s.turned <= last + accelStep + 1e-9, `frame ${i}: sped up too fast`);
+      assert.ok(s.swing <= swingCap + 0.02, `frame ${i}: the eye swung ${s.swing} m`);
+      last = s.turned;
+    }
+    assert.ok(Math.abs(wrap(view.yaw + CLOSE.nearTurnRad)) < 1 * DEG, `came back to the close view: ${view.yaw / DEG}°`);
   });
 });
