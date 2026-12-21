@@ -225,6 +225,41 @@ describe("first person: a dodge with your back to the wall", () => {
     for (let i = 0; i < 30; i++) camera(fight, FRAME_TIME);
     assert.ok(!insideSelf(view.eye, body), "zoomed out");
   });
+
+  // The close view's eye at its farthest: its distance behind, out over your shoulder by its side and near-foe slide.
+  const closeReachM = Math.hypot(CLOSE.distanceM, CLOSE.sideM + CLOSE.nearSideM);
+  const flatOff = (view: ArenaView, body: Vec3) => Math.hypot(view.eye.x - body.x, view.eye.z - body.z);
+
+  for (const [name, foes] of [["free", []], ["locked", [{ x: 0, y: CENTER_HEIGHT_M, z: 2.5 }]]] as const) {
+    test(`${name}, in the open: out to the close view's framing at most, gently and capped, then back into first person`, () => {
+      const me = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
+      const { ctx, fight, view, body, self } = arena(me, [...foes], 40);
+      const player = playerDoing("none", 0);
+      fight.world.add(self, Player, player);
+      const camera = arenaCamera(ctx, FP), step = stepper(camera, fight, view, body);
+      for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+      const fpOff = flatOff(view, body);
+      player.action = "dodge";
+      // A whole dodge (0.42 s) and then some, rolling sideways at 12 m/s.
+      const first = step(() => { body.x += 0.2; });
+      assert.ok(first.swing <= 0.12, `the eye moved ${first.swing} m in the first frame`);
+      let farthest = flatOff(view, body);
+      for (let i = 0; i < 40; i++) {
+        const s = step(() => { body.x += 0.2; });
+        assert.ok(s.swing <= swingCap + 1e-9, `frame ${i}: the eye swung ${s.swing} m`);
+        farthest = Math.max(farthest, flatOff(view, body));
+      }
+      assert.ok(farthest <= closeReachM + 0.05, `the eye went ${farthest} m out, past the close view's ${closeReachM} m`);
+      assert.ok(farthest >= CLOSE.distanceM * 0.9, `the eye only went ${farthest} m out`);
+      player.action = "none";
+      for (let i = 0; i < 120; i++) {
+        const s = step();
+        assert.ok(s.swing <= swingCap + 1e-9, `back, frame ${i}: the eye swung ${s.swing} m`);
+      }
+      assert.ok(Math.abs(flatOff(view, body) - fpOff) < 1e-3, `back ${flatOff(view, body)} m off, not first person's ${fpOff}`);
+      assert.ok(insideSelf(view.eye, body), "back in first person");
+    });
+  }
 });
 
 describe("a big turn starts gently", () => {

@@ -5,9 +5,11 @@ import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
 import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
 
-/** A view nearer than this is first person's: a dodge zooms it out to the shoulder's, if the wall leaves this room. */
+/** A view nearer than this is first person's: a dodge zooms it out to the close view's, if the wall leaves this room. */
 const FIRST_PERSON_UNDER_M = 1;
 const DODGE_ZOOM_ROOM_M = 2;
+/** A first person dodge eases out to the close view's framing over this long (and back in), smoothstepped. */
+const DODGE_ZOOM_TIME = 0.3;
 /** Tilted under, the eye stays this far above the floor under your feet. */
 export const FLOOR_MARGIN_M = 0.25;
 /** How quickly the followed point catches up with the player (see dampFactor). */
@@ -135,6 +137,12 @@ const CLOSE = {
 export const CAMERA_VIEWS: Record<"close" | "shoulder" | "fp", CameraTuning> = {
   close: { ...SHOULDER, ...CLOSE }, shoulder: SHOULDER, fp: { ...SHOULDER, ...FP },
 };
+
+/**
+ * A first person dodge's view: the close view's framing, to see where you went, but never lifted over your head (it
+ * only zooms out with room behind you, and comes back in rather than craning up).
+ */
+const DODGE_OUT: CameraTuning = { ...CAMERA_VIEWS.close, wallLiftM: 0 };
 
 // Dev-only (`?cam=<name>`): another view in place of the player's setting, to try against it.
 export const CAMERA_PRESETS = {
@@ -268,6 +276,8 @@ export function arenaCamera(
   let turnSpeed = 0;
   /** Last frame's room behind you before the wall (m): a first person dodge zooms out only where it fits. */
   let roomBehindM = Infinity;
+  /** How far a first person dodge has zoomed out (0 to 1, before smoothstepping). */
+  let dodgeTime = 0;
   const eased = { ...viewNow() }, tuning = { ...eased };
   /** On a new fight, the camera jumps to the player instead of gliding over from where the last fight ended. */
   let followed: Fight | null = null;
@@ -291,13 +301,14 @@ export function arenaCamera(
       followed = fight;
     }
     const dodging = world.get(row[0], Player)?.action === "dodge";
-    // A dodge in first person zooms out to the shoulder's, to see where you went; behind you it's already in view.
-    // Backed to the wall it can't, and halfway out shows neither your arms nor your body: it stays first person.
+    // A dodge in first person zooms out to the close view's framing, to see where you went; behind you it's already
+    // in view. Backed to the wall it can't, and halfway out shows neither your arms nor your body: it stays first
+    // person. It eases out and back on its own smoothstepped clock, so it sets off and lands gently.
     if (fresh) roomBehindM = Infinity;
     const zoomOut = dodging && fightView.distanceM < FIRST_PERSON_UNDER_M && roomBehindM >= DODGE_ZOOM_ROOM_M;
-    const goal = zoomOut ? SHOULDER : fightView;
+    dodgeTime = fresh ? (zoomOut ? 1 : 0) : clamp(dodgeTime + (zoomOut ? dt : -dt) / DODGE_ZOOM_TIME, 0, 1);
     for (const key of EASED) {
-      eased[key] = fresh ? goal[key] : damp(eased[key], goal[key], VIEW_EASE_RATE, dt);
+      eased[key] = fresh ? fightView[key] : damp(eased[key], fightView[key], VIEW_EASE_RATE, dt);
     }
     // Aiming eases in on its own quicker clock, from wherever the view is, and back out the same way.
     const aiming = ctx.freeCamera === "aim" && fightView.aim !== null;
@@ -317,6 +328,10 @@ export function arenaCamera(
     const shareBefore = smoothstep(0, 1, aimTime);
     aimTime = fresh ? (aiming ? 1 : 0) : clamp(aimTime + (aiming ? dt : -dt) / AIM_BLEND_TIME, 0, 1);
     Object.assign(tuning, eased);
+    const dodgeShare = smoothstep(0, 1, dodgeTime);
+    if (dodgeShare > 0) {
+      for (const key of EASED) tuning[key] += (DODGE_OUT[key] - tuning[key]) * dodgeShare;
+    }
     const aimShare = smoothstep(0, 1, aimTime);
     if (aiming && aimShare > shareBefore) view.yaw = wrapAngle(view.yaw - aimParallax * (aimShare - shareBefore));
     if (aimNow && aimShare > 0) {

@@ -344,28 +344,28 @@ describe("turning it by hand, up and down capped", () => {
   });
 });
 
-describe("a dodge in first person zooms out to the shoulder's, and back", () => {
+describe("a dodge in first person zooms out to the close view's framing, and back", () => {
   const me = { x: 0, y: 0, z: 0 };
   const settledEye = (tuning: CameraTuning) => settle(tuning, me, null, 40).eye;
   const sameEye = (eye: Vec3, expected: Vec3, what: string) => {
     for (const axis of ["x", "y", "z"] as const) near(eye[axis], expected[axis], `${what}, ${axis}`, 1e-3);
   };
 
-  test("from first person out to the shoulder view, then back; a view behind you stays put", () => {
+  test("from first person out to the close view, then back; a view behind you stays put", () => {
     for (const tuning of [FP, CLOSE, SHOULDER, cameraTuning("?cam=both")]) {
       const { ctx, fight, view } = arena(me, null, 40), camera = arenaCamera(ctx, tuning), dodge = dodger(fight);
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
       dodge(true);
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
       const what = `${tuning.distanceM} m`;
-      sameEye(view.eye, settledEye(tuning === FP ? SHOULDER : tuning), `rolling from ${what}`);
+      sameEye(view.eye, settledEye(tuning === FP ? CLOSE : tuning), `rolling from ${what}`);
       dodge(false);
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
       sameEye(view.eye, settledEye(tuning), `after, ${what}`);
     }
   });
 
-  test("first person eases out to the shoulder's, locked or not", () => {
+  test("first person eases out to the close view's, locked or not, never the old far shoulder's", () => {
     for (const foe of [null, { x: 0, y: 0, z: 10 }]) {
       const { ctx, fight, view } = arena(me, foe, 40), camera = arenaCamera(ctx, FP), dodge = dodger(fight);
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
@@ -373,9 +373,12 @@ describe("a dodge in first person zooms out to the shoulder's, and back", () => 
       dodge(true);
       camera(fight, FRAME_TIME);
       const moved = distanceOf(view, me) - flat(FP.distanceM, FP.sideM);
-      assert.ok(moved > 0 && moved < (SHOULDER.distanceM - FP.distanceM) / 4, `eased, moved ${moved} (${!!foe})`);
+      assert.ok(moved > 0 && moved < (CLOSE.distanceM - FP.distanceM) / 4, `eased, moved ${moved} (${!!foe})`);
       for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
-      near(distanceOf(view, me), flat(SHOULDER.distanceM, SHOULDER.sideM), `there (${!!foe})`, 1e-3);
+      if (!foe) near(distanceOf(view, me), flat(CLOSE.distanceM, CLOSE.sideM), `there (${!!foe})`, 1e-3);
+      const most = Math.hypot(CLOSE.distanceM, CLOSE.sideM + CLOSE.nearSideM);
+      assert.ok(distanceOf(view, me) <= most + 1e-3, `${distanceOf(view, me)} m out (${!!foe})`);
+      assert.ok(distanceOf(view, me) < SHOULDER.distanceM / 2, `out to the far shoulder view (${!!foe})`);
     }
   });
 });

@@ -149,7 +149,7 @@ Camera and aim:
   doesn't hide it.
   Backed to the arena's wall, the view never goes out among the stones: as the wall pulls it in, it rises over your
   head and looks down past it at the foe, easing with your steps, instead of coming into first person. A setting (Battle view, saved with the account) picks first person instead (the user's
-  call); it switches at once, easing, mid-fight too; a dodge in first person still eases out to the shoulder's. The
+  call); it switches at once, easing, mid-fight too; a dodge in first person still eases out to the close view's framing. The
   dev flag `?cam=` overrides the setting. The view never rolls: a stun's wobble is first person's; from behind, the
   body shows it, with stars circling over your head.
 - Always locked on: a fight starts on the closest enemy, Right Shift switches to the closest, nothing lets go. A right

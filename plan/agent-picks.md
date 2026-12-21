@@ -374,6 +374,8 @@ Decided by the user since (the agent's picks within them):
   your head and two metres back; the lift over your head follows the eased distance.
 - In first person a dodge zooms out to the shoulder view only where the wall leaves 2 m behind you; backed to the wall
   it stays first person (arms in view), instead of stopping halfway with neither your arms nor your body drawn.
+- A first person dodge zooms out to the close view's framing (not the old far shoulder view) and never lifts over your
+  head; it eases out and back in over 0.3 s, smoothstepped, so it sets off and lands gently (`DODGE_ZOOM_TIME`).
 - A locked battle camera's turn speeds up at most 3500°/s² (it may slow at once), so a big turn, such as letting go of
   an aim turned off the lock, sets off at about 1° a frame and reaches the 420°/s cap in about 0.12 s.
 - The close view's turn off a pressed foe is part of the locked view's goal, so both turn caps cover it: a foe
