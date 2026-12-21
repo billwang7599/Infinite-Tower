@@ -4,8 +4,8 @@ import { clamp, type Vec3 } from "@infinite-tower/shared";
 export const TURN = { yawRadPerSec: 2.6, pitchRadPerSec: 1.4, mouseRadPerPx: 0.0025 } as const;
 
 const DEG = Math.PI / 180;
-// The eye's angle over the pivot (orbitBack's pitch): from `belowRad` under it to `aboveRad` over it, arena and
-// overworld alike; in first person you look up or down `firstPersonRad` at most.
+// The eye's angle over the pivot (orbitBack's pitch): from `belowRad` under it to `aboveRad` over it in the arena (the
+// overworld shares `aboveRad` but has its own floor, overworld/facing.ts); in first person you look up or down `firstPersonRad` at most.
 export const PITCH = { belowRad: 35 * DEG, aboveRad: 80 * DEG, firstPersonRad: 80 * DEG } as const;
 
 /** A notch of the scroll wheel takes the camera this many times as far out (or in). */

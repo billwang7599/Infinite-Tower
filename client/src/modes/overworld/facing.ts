@@ -38,11 +38,14 @@ export const facingOnScreen = (heading: Heading, turns: number): Facing =>
 export const mirrorFor = (facing: Facing): 1 | -1 => (facing === "left" ? -1 : 1);
 
 // The camera's angle above the ground, looking at you (straight down is π/2). The world is drawn as far as it sees at
-// `drawnForRad`; tilted lower, the far ground is in the fog.
-export const CAMERA_PITCH = { startRad: (50 * Math.PI) / 180, drawnForRad: (25 * Math.PI) / 180 } as const;
+// `drawnForRad`; tilted lower, the far ground is in the fog. It tilts no lower than `minRad`, above the horizon: its
+// orbit is far out, so the arena's cap under the pivot would take it under the ground.
+export const CAMERA_PITCH = {
+  startRad: (50 * Math.PI) / 180, drawnForRad: (25 * Math.PI) / 180, minRad: (12 * Math.PI) / 180,
+} as const;
 
 /** From the point it turns round over the walker; it starts as far out as it goes. */
 export const CAMERA_DISTANCE = { minTiles: 7, maxTiles: 21 } as const;
 
 export const tiltOverworld = (pitchRad: number, byRad: number): number =>
-  clamp(pitchRad + byRad, -PITCH.belowRad, PITCH.aboveRad);
+  clamp(pitchRad + byRad, CAMERA_PITCH.minRad, PITCH.aboveRad);

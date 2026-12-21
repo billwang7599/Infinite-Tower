@@ -305,6 +305,8 @@ Decided by the user since (the agent's picks within them):
   Mistwood), Highmere's townsfolk, the Old Quarry's and the Mistwood's folk (`server/src/core/npcs/`).
 - The Old Quarry's layout, enemies and arena; still and running water and their ripples; the Grass Field's layout.
 - The view is 16:9 at most; the overworld camera's zoom range and start tilt.
+- The overworld camera tilts no lower than 12° above the horizon (its own floor; the arena's 35° under the pivot
+  would take its far-out orbit under the ground).
 - Multiplayer: the server list, `MAX_PLAYERS`, the shared overworld (tall grass per player, crossed swords over a
   fighter), duels (T to challenge within a short range, Y / N, a time limit), joining a fight (up to 4, at the edge).
 - Chat: / opens it as its own input layer; line and rate limits; the last lines kept in memory only.

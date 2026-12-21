@@ -92,14 +92,24 @@ describe("unwrapTurns: the camera's turns for the compass", () => {
 });
 
 describe("the overworld camera's tilt and zoom", () => {
-  test("a tilt adds up, and stops PITCH.aboveRad over you and PITCH.belowRad under, as in the arena", () => {
+  test("a tilt adds up, and stops PITCH.aboveRad over you, as in the arena", () => {
     assert.equal(tiltOverworld(CAMERA_PITCH.startRad, 0.1), CAMERA_PITCH.startRad + 0.1);
     assert.equal(tiltOverworld(CAMERA_PITCH.startRad, 10), PITCH.aboveRad);
-    assert.equal(tiltOverworld(CAMERA_PITCH.startRad, -10), -PITCH.belowRad);
+  });
+
+  test("tilted low, it stops at its own floor, above the horizon, never under the ground", () => {
+    assert.equal(tiltOverworld(CAMERA_PITCH.startRad, -10), CAMERA_PITCH.minRad);
+    assert.ok(CAMERA_PITCH.minRad > 0, "the overworld camera stays above the ground");
+    assert.ok(CAMERA_PITCH.minRad >= (10 * Math.PI) / 180 && CAMERA_PITCH.minRad <= (15 * Math.PI) / 180);
+  });
+
+  test("the arena keeps its own caps: 35° under and 80° over", () => {
+    assert.equal(PITCH.belowRad, (35 * Math.PI) / 180);
+    assert.equal(PITCH.aboveRad, (80 * Math.PI) / 180);
   });
 
   test("it starts inside the caps, as far out as it zooms", () => {
-    assert.ok(CAMERA_PITCH.startRad < PITCH.aboveRad && CAMERA_PITCH.startRad > -PITCH.belowRad);
+    assert.ok(CAMERA_PITCH.startRad < PITCH.aboveRad && CAMERA_PITCH.startRad > CAMERA_PITCH.minRad);
     assert.ok(CAMERA_DISTANCE.minTiles < CAMERA_DISTANCE.maxTiles);
   });
 });
