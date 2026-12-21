@@ -16,6 +16,7 @@ import { moonAt, sunAt, type Vec3 } from "@infinite-tower/shared";
 import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
 import { dayFractionAt, daylightAt, directLightAt } from "./daylight.js";
 import { createDome } from "./dome.js";
+import { lightsAt } from "./lights.js";
 import { applyGrade, type Grade } from "../mood/grade.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
 
@@ -37,8 +38,7 @@ export const MAX_MAP_LIGHTS = 4;
 export const SHADOW_MAP_LIGHTS = 2;
 /** A map light keeps its shadows until another is this much nearer the camera, so shaders don't swap back and forth. */
 export const SHADOW_SWAP_MARGIN_M = 2;
-/** Sky light onto the side away from the sun or moon: `share` of its intensity, from `elevationRad` up. */
-export const FILL = { share: 0.22, elevationRad: 0.35 };
+export { FILL } from "./lights.js";
 const SPRITE_LIGHT = { sky: 1.3, direct: 0.7, map: 0.6 };
 const SUN_DISC = { color: new Color3(3, 2.6, 2), radiusM: 7 };
 const MOON_DISC = { color: new Color3(1.2, 1.3, 1.5), radiusM: 3.5 };
@@ -229,20 +229,18 @@ export function createSky(scene: Scene): Sky {
         scene.clearColor = new Color4(sky.r, sky.g, sky.b, 1);
         scene.fogColor = sky;
         scene.fogDensity = place.fogDensity;
-        const fill = 1 + (place.moon.nightFill - 1) * day.night;
-        scene.ambientColor = place.ambient.multiply(day.skyLight).scaleInPlace(fill);
-        skyLight.diffuse = place.skyLight.color.multiply(day.skyLight);
-        skyLight.groundColor = place.skyLight.ground.multiply(day.skyLight);
-        skyLight.intensity = place.skyLight.intensity * day.skyLightScale * fill;
-        const sunLit = direct.body === "sun";
-        body.diffuse = sunLit ? place.sun.color.multiply(day.sunTint) : place.moon.color.clone();
+        const lit = lightsAt(place, fraction);
+        scene.ambientColor = lit.ambient;
+        skyLight.diffuse = lit.skyLight.diffuse;
+        skyLight.groundColor = lit.skyLight.ground;
+        skyLight.intensity = lit.skyLight.intensity;
+        body.diffuse = lit.body.diffuse;
         body.specular = body.diffuse;
-        body.intensity = direct.strength * (sunLit ? place.sun.intensity * day.sunScale : place.moon.intensity);
-        const flat = Math.max(Math.hypot(toLight.x, toLight.z), 1e-6);
-        const level = Math.cos(FILL.elevationRad) / flat;
-        fillLight.direction.set(toLight.x * level, -Math.sin(FILL.elevationRad), toLight.z * level);
+        body.intensity = lit.body.intensity;
+        const f = lit.fill.direction;
+        fillLight.direction.set(f.x, f.y, f.z);
         fillLight.diffuse = skyLight.diffuse;
-        fillLight.intensity = FILL.share * body.intensity;
+        fillLight.intensity = lit.fill.intensity;
         place.sun.color.multiplyToRef(day.sunTint, glow.color).scaleInPlace(day.glow);
         paintDome({ horizon: sky, zenith: sky.multiply(day.zenith), toSun: glow.toSun, glow: glow.color,
           night: day.night });

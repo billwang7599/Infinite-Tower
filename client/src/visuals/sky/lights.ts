@@ -1,0 +1,63 @@
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Vec3 } from "@infinite-tower/shared";
+import { daylightAt, directLightAt } from "./daylight.js";
+import type { SkyLook } from "./sky.js";
+
+/** Sky light onto the side away from the sun or moon: `share` of its intensity, from `elevationRad` up. */
+export const FILL = { share: 0.22, elevationRad: 0.35 };
+
+export interface SkyLights {
+  ambient: Color3;
+  skyLight: { diffuse: Color3; ground: Color3; intensity: number };
+  body: { toLight: Vec3; diffuse: Color3; intensity: number };
+  /** `direction`: the way its light travels, from the side away from the sun or moon, down. */
+  fill: { direction: Vec3; intensity: number };
+}
+
+const luminance = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+
+function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
+  const direct = directLightAt(fraction), day = daylightAt(fraction), { toLight } = direct;
+  const fill = 1 + (look.moon.nightFill - 1) * day.night;
+  const sunLit = direct.body === "sun";
+  const bodyIntensity = direct.strength * (sunLit ? look.sun.intensity * day.sunScale : look.moon.intensity);
+  const flat = Math.max(Math.hypot(toLight.x, toLight.z), 1e-6);
+  const level = Math.cos(FILL.elevationRad) / flat;
+  return {
+    ambient: look.ambient.multiply(day.skyLight).scaleInPlace(fill),
+    skyLight: {
+      diffuse: look.skyLight.color.multiply(day.skyLight), ground: look.skyLight.ground.multiply(day.skyLight),
+      intensity: look.skyLight.intensity * day.skyLightScale * fill,
+    },
+    body: { toLight, diffuse: sunLit ? look.sun.color.multiply(day.sunTint) : look.moon.color.clone(),
+      intensity: bodyIntensity },
+    fill: { direction: { x: toLight.x * level, y: -Math.sin(FILL.elevationRad), z: toLight.z * level },
+      intensity: FILL.share * bodyIntensity },
+  };
+}
+
+const shadowless = (l: SkyLights) => luminance(l.ambient) + l.skyLight.intensity * luminance(l.skyLight.diffuse);
+
+/** The light on open ground: ambient and the sky everywhere, the sun or moon and its fill by how high they stand. */
+export function groundLight(l: SkyLights): number {
+  const lifted = (v: Vec3) => Math.max(0, v.y / Math.max(Math.hypot(v.x, v.y, v.z), 1e-6));
+  return shadowless(l) + l.body.intensity * luminance(l.body.diffuse) * lifted(l.body.toLight)
+    + l.fill.intensity * luminance(l.skyLight.diffuse) * lifted({ ...l.fill.direction, y: -l.fill.direction.y });
+}
+
+/**
+ * The lights for a look at a time of day. Between the sun's going and the moon's climbing the ground would dip below
+ * its midnight light (the Mistwood went darkest at dusk), so the ambient and sky light are lifted to make that up:
+ * the evening is never darker than midnight, and the night keeps its own light.
+ */
+export function lightsAt(look: SkyLook, fraction: number): SkyLights {
+  const lights = rawLightsAt(look, fraction);
+  // Worked out each time: a look being blended toward another changes in place.
+  const short = groundLight(rawLightsAt(look, 0)) - groundLight(lights), base = shadowless(lights);
+  if (short > 0 && base > 0) {
+    const lift = 1 + short / base;
+    lights.ambient.scaleInPlace(lift);
+    lights.skyLight.intensity *= lift;
+  }
+  return lights;
+}
