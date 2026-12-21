@@ -9,12 +9,12 @@ import type { MouseSettings } from "../settings/mouse.js";
 import { Store } from "../ui/store.js";
 
 type OverworldAction = Action<"general" | "overworld">;
-const BAG_ACTIONS = ["inventory", "character", "turnItem", "useItem"] as const satisfies readonly OverworldAction[];
+const BAG_ACTIONS = ["inventory", "character", "turnItem", "useItem", "openChat"] as const satisfies readonly OverworldAction[];
 const CHANT_ACTIONS = [
   "chant", "dodge", "forward", "back", "left", "right",
 ] as const satisfies readonly Action<"general" | "battle">[];
 const BATTLE_BAG_ACTIONS = [
-  "inventory", "turnItem", "useItem", "dodge", "forward", "back", "left", "right",
+  "inventory", "turnItem", "useItem", "dodge", "forward", "back", "left", "right", "openChat",
 ] as const satisfies readonly Action<Group>[];
 
 interface LayerActions {

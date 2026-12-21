@@ -616,8 +616,8 @@ describe("Actions: the questbook", () => {
 });
 
 describe("Actions: chat", () => {
-  test("/ opens the chat in the overworld and the arena, kept from the page so it isn't typed", () => {
-    for (const layer of ["overworld", "battle"] as const) {
+  test("/ opens the chat in the overworld and the arena, the bag (or a shop) open too, kept from the page", () => {
+    for (const layer of ["overworld", "battle", "bag", "battleBag"] as const) {
       const { press, listen } = setup(layer);
       const chat = listen("openChat");
       assert.equal(press("Slash").defaultPrevented, true, layer);
@@ -625,9 +625,9 @@ describe("Actions: chat", () => {
     }
   });
 
-  test("/ opens nothing from a screen, the bag or the chant", () => {
+  test("/ opens nothing from a screen or the chant", () => {
     const cases: Layer[][] = [
-      ["title"], ["overworld", "bag"], ["overworld", "settings"], ["battle", "chant"], ["battle", "battleBag"],
+      ["title"], ["overworld", "settings"], ["battle", "chant"], ["overworld", "bag", "skillbook"],
       ["overworld", "creation"], ["overworld", "chat"],
     ];
     for (const layers of cases) {

@@ -311,7 +311,8 @@ Decided by the user since (the agent's picks within them):
   would take its far-out orbit under the ground).
 - Multiplayer: the server list, `MAX_PLAYERS`, the shared overworld (tall grass per player, crossed swords over a
   fighter), duels (T to challenge within a short range, Y / N, a time limit), joining a fight (up to 4, at the edge).
-- Chat: / opens it as its own input layer; line and rate limits; the last lines kept in memory only.
+- Chat: / opens it as its own input layer, from the world or over the bag (and a shop), not over a screen or the
+  chant; line and rate limits; the last lines kept in memory only.
 - Idle players are disconnected after 15 minutes (`IDLE_KICK_MS`) with no message the player caused, anywhere, a fight
   too (its 10-minute limit ends an idle fight first); a fight's heartbeat and resyncs don't count; close 4004, told on
   the title.
