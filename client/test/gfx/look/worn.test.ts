@@ -13,6 +13,13 @@ const changed = (gear: WornGear, facing: (typeof CHIBI_FACINGS)[number]) => {
   for (let i = 0; i < a.length; i += 4) if (a[i] !== b[i] || a[i + 1] !== b[i + 1] || a[i + 3] !== b[i + 3]) n++;
   return n;
 };
+/** Pixels `gear` draws where the bare chibi has none: what stands clear of the body. */
+const clear = (gear: WornGear, facing: (typeof CHIBI_FACINGS)[number]) => {
+  const a = bare[facing]!.rgba, b = drawChibi(PLAYER_LOOK, facing, wornWear(gear)).rgba;
+  let n = 0;
+  for (let i = 0; i < a.length; i += 4) if (!a[i + 3] && b[i + 3]) n++;
+  return n;
+};
 
 describe("worn gear on the overworld's chibi", () => {
   test("every item a hand can hold has a drawing", () => {
@@ -37,6 +44,15 @@ describe("worn gear on the overworld's chibi", () => {
       const slot = itemDef(id).wearable!.on as "cap" | "back" | "hip";
       for (const facing of CHIBI_FACINGS) {
         assert.ok(changed({ [slot]: id }, facing) >= 4, `${id} doesn't show facing ${facing}`);
+      }
+    }
+  });
+
+  test("a held bow stands clear of the body, not lost against it, from every side", () => {
+    for (const hand of ["rightHand", "leftHand"] as const) {
+      for (const facing of CHIBI_FACINGS) {
+        const n = clear({ [hand]: "training-bow" }, facing), least = facing === "side" ? 20 : 45;
+        assert.ok(n >= least, `the bow in ${hand} facing ${facing}: ${n} pixels clear of the body, want ${least}`);
       }
     }
   });

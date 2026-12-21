@@ -79,16 +79,45 @@ function blade(held: Extract<Held, { kind: "blade" }>, grip: Grip, facing: Chibi
   return { [grip.layer]: whole };
 }
 
-/** Strung toward the body, its belly away from it, the fist on the grip. */
-function bow({ fist: [fx, fy], out }: Grip): Draw {
-  const top = fy - 8, bottom = fy + 5, x = (y: number) => fx + out * (2.6 * (1 - ((y - fy) / 7) ** 2));
-  const stave: Mask = (px, py) => py >= top && py <= bottom && Math.abs(px + 0.5 - x(py + 0.5)) <= 1.1;
-  const string: Mask = (px, py) => py > top && py < bottom && px === Math.round(fx - out * 0.5);
-  return (pen) => {
-    pen.fill(string, ink("linen", LIGHT));
-    pen.fill(stave, ink("crust", BASE));
-    pen.shade((px, py) => stave(px, py) && !stave(px - 1, py), LIGHT);
+/**
+ * Held out from the body and leaning away from it, strung toward the body, its belly away, the fist on the grip. Big
+ * and in pale wood, drawn over the arm (the upper limb past the head's edge), so it reads apart from the dark tunic
+ * and the leather of a pack or quiver; facing side it stands upright out ahead of the chest.
+ */
+function bow({ fist: [fx, fy], out, layer }: Grip, facing: ChibiFacing): Piece {
+  const side = facing === "side", lean = side ? 0 : 0.3, [up, down] = side ? [8, 5] : [10, 5];
+  // Along the bow from its grip (s, up negative y) with the belly bowed `out` away from the string.
+  const [ux, uy] = [out * lean, -1], norm = Math.hypot(ux, uy);
+  const gx = fx + 0.5 + out * (side ? 3.5 : 1.5), gy = fy + 0.5;
+  const along = (s: number, belly: number): Point => [gx + (ux / norm) * s + out * belly, gy + (uy / norm) * s];
+  const curve = (s: number) => 2.2 * (1 - ((s - (up - down) / 2) / ((up + down) / 2)) ** 2);
+  const stavePts: Point[] = [];
+  for (let s = -down; s <= up; s += 0.25) stavePts.push(along(s, curve(s)));
+  const [tipTop, tipBottom] = [along(up, 0), along(-down, 0)];
+  const near = (pts: Point[], r: number): Mask => (px, py) =>
+    pts.some(([x, y]) => (px + 0.5 - x) ** 2 + (py + 0.5 - y) ** 2 <= r * r);
+  const stave = near(stavePts, 1.25);
+  const stringPts: Point[] = [];
+  for (let t = 0.08; t <= 0.92; t += 0.05) {
+    stringPts.push([tipTop[0] + (tipBottom[0] - tipTop[0]) * t, tipTop[1] + (tipBottom[1] - tipTop[1]) * t]);
+  }
+  const string = near(stringPts, 0.5);
+  const wood: Draw = (pen) => {
+    pen.fill(stave, ink("crust", LIGHT));
+    pen.shade((px, py) => stave(px, py) && !stave(px - 1, py), SHINE);
+    pen.shade((px, py) => stave(px, py) && !stave(px + 1, py), BASE);
   };
+  const cord: Draw = (pen) => pen.fill(string, ink("linen", SHINE));
+  // The far hand's bow, behind the body facing side, stays whole behind it.
+  if (layer !== "weapon") {
+    const whole: Draw = (pen, frame) => {
+      cord(pen, frame);
+      wood(pen, frame);
+    };
+    return { [layer]: whole };
+  }
+  // Facing side, the head stays in front of the upper limb.
+  return { weapon: cord, [side ? "armwear" : "headwear"]: wood };
 }
 
 /** A round wooden shield on the forearm, its face to us from the front, its back (boards, no boss) from behind. */
@@ -119,7 +148,7 @@ function book({ fist: [fx, fy], out }: Grip): Draw {
 function heldPiece(held: Held, grip: Grip, facing: ChibiFacing): Piece {
   switch (held.kind) {
     case "blade": return blade(held, grip, facing);
-    case "bow": return { [grip.layer]: bow(grip) };
+    case "bow": return bow(grip, facing);
     // Over the arm it's strapped to, facing us or side on; from behind, the arm's over it.
     case "shield": return { [facing === "back" ? grip.layer : "armwear"]: shield(grip, facing) };
     case "book": return { [grip.layer]: book(grip) };

@@ -299,6 +299,9 @@ Decided by the user since (the agent's picks within them):
   and a quiver; rings, wrists and the belt are too small to show there. Hand-drawn on the 32-pixel chibi, a hat a tone
   lighter than its bag picture so it reads on dark hair; head and body armour plug in the same way once any exists
   (`client/src/gfx/look/worn/`). The server sends it with a player and again when it changes.
+- The overworld chibi's held bow is big, in pale wood and held out from the body, leaning away from it with its upper
+  limb past the head's edge, so it reads apart from the dark tunic and a pack's or quiver's leather; facing side it
+  stands upright out ahead of the chest, under the head.
 - Players on one spot (waking on a pad) are drawn a little apart in a row across the screen, the drawing only; you
   stay put and the others step aside (`client/src/visuals/overworld/spread.ts`).
 - Text is drawn unkerned (`font-kerning: none`): Gill Sans on macOS kerns the space after a full stop to almost
