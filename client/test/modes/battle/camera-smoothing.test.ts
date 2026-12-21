@@ -216,3 +216,27 @@ describe("first person: a dodge with your back to the wall", () => {
     assert.ok(!insideSelf(view.eye, body), "zoomed out");
   });
 });
+
+describe("a big turn starts gently", () => {
+  test("letting go of an aim turned well off the lock, the view sets off slowly, then speeds up to the cap", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
+    const { ctx, fight, view, body } = arena(me, [{ x: 0, y: CENTER_HEIGHT_M, z: 1.5 }]);
+    const camera = arenaCamera(ctx, CLOSE), step = stepper(camera, fight, view, body);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    ctx.freeCamera = "aim";
+    // Aimed (and turned by hand) 40° off the foe.
+    for (let i = 0; i < 30; i++) { view.yaw = 40 * DEG; camera(fight, FRAME_TIME); }
+    ctx.freeCamera = null;
+    const first = step();
+    assert.ok(first.turned <= 1.5 * DEG, `the first frame turned ${first.turned / DEG}°`);
+    assert.ok(first.swing <= 0.12, `the eye moved ${first.swing} m in the first frame`);
+    let last = first.turned;
+    for (let i = 0; i < 6; i++) {
+      const s = step();
+      assert.ok(s.turned <= last + CAMERA_SWING.maxTurnAccelRadPerSec2 * FRAME_TIME ** 2 + 1e-9, `frame ${i}: sped up too fast`);
+      last = s.turned;
+    }
+    for (let i = 0; i < 60; i++) step();
+    assert.ok(Math.abs(wrap(view.yaw)) < 1 * DEG, `came back onto the foe: ${view.yaw / DEG}°`);
+  });
+});

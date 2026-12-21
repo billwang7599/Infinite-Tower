@@ -42,7 +42,11 @@ const WALL_LIFT = { from: 0, mustFrom: 0.9, rate: 30, lookShare: 0.5 } as const;
  * turn is capped both as an angle and as how far it carries the eye round you. Backed to the wall, the eye comes in at
  * once (never out among the stones) but lets back out at most `wallLetOutMPerSec`, so it doesn't pump in and out.
  */
-export const CAMERA_SWING = { maxTurnRadPerSec: 420 * (Math.PI / 180), maxEyeSwingMPerSec: 18, wallLetOutMPerSec: 4 } as const;
+export const CAMERA_SWING = {
+  maxTurnRadPerSec: 420 * (Math.PI / 180), maxEyeSwingMPerSec: 18, wallLetOutMPerSec: 4,
+  /** A turn speeds up at most this much a second (it slows at once): a big one (letting go of an aim) sets off gently. */
+  maxTurnAccelRadPerSec2: 3500 * (Math.PI / 180),
+} as const;
 
 /** What a view's aim framing may change: shooter-style, further out over the shoulder and looking straight ahead. */
 export type AimFraming = Pick<CameraTuning, "distanceM" | "orbitHeightM" | "sideM" | "lookSideShare" | "fovRad">;
@@ -231,6 +235,12 @@ function turnMost(tuning: CameraTuning, nearShare: number, dt: number): number {
   return dt * Math.min(CAMERA_SWING.maxTurnRadPerSec, CAMERA_SWING.maxEyeSwingMPerSec / Math.max(1e-3, orbitM));
 }
 
+/** A turn of `step` this frame, slowed to speed up from last frame's `speed` no faster than the cap; slowing is free. */
+function rampedTurn(step: number, speed: number, dt: number): number {
+  const most = Math.abs(speed) * dt * (Math.sign(speed) === Math.sign(step) ? 1 : 0) + CAMERA_SWING.maxTurnAccelRadPerSec2 * dt * dt;
+  return clamp(step, -most, most);
+}
+
 /** yaw, pitch: radians (orbitBack). */
 export interface ArenaView { yaw: number; pitch: number; fovRad: number; eye: Vec3; at: Vec3 }
 
@@ -254,6 +264,8 @@ export function arenaCamera(
   let liftShare = 0;
   /** How much of the view's distance the wall has taken: it takes more at once, but gives it back at a capped pace. */
   let wallTakenM = 0;
+  /** How fast the locked view turned last frame (radians a second, left): it may only speed up so fast. */
+  let turnSpeed = 0;
   /** Last frame's room behind you before the wall (m): a first person dodge zooms out only where it fits. */
   let roomBehindM = Infinity;
   const eased = { ...viewNow() }, tuning = { ...eased };
@@ -322,10 +334,12 @@ export function arenaCamera(
     if (target) {
       const turn = dampFactor(LOCK_TURN_RATE, dt), toFoe = lockYaw(p, target), reach = Math.hypot(target.x - p.x, target.z - p.z);
       const pressed = 1 - smoothstep(PRESSED_FOE.fullM, PRESSED_FOE.noneM, reach), most = turnMost(tuning, nearShare, dt);
+      if (fresh) turnSpeed = 0;
       // The close-foe turn is part of the goal, so the turn caps below cover it too.
       const goal = toFoe === null ? null : toFoe - tuning.nearTurnRad * pressed;
       if (goal !== null) {
-        const step = clamp(wrapAngle(goal - view.yaw) * turn, -most, most);
+        const step = rampedTurn(clamp(wrapAngle(goal - view.yaw) * turn, -most, most), turnSpeed, dt);
+        turnSpeed = step / dt;
         view.yaw = wrapAngle(view.yaw + step);
         // The look toward the target turns round with the view, so a big turn doesn't swing it across first.
         const c = Math.cos(step), s = Math.sin(step), { x, z } = lookShift;
@@ -342,6 +356,7 @@ export function arenaCamera(
       const near = 1 - smoothstep(NEAR_FOE.fullM, NEAR_FOE.noneM, reach);
       nearShare += (near - nearShare) * turn;
     } else {
+      turnSpeed = 0;
       const turned = turnBy(ctx.polled, drag, dt, ctx.settings.camera.get().sensitivity);
       view.yaw = wrapAngle(view.yaw + turned.yaw);
       view.pitch += turned.pitch;
