@@ -242,8 +242,9 @@ Decided by the user since (the agent's picks within them):
 - Mistwood's paths are pale, ashy trodden earth with a near-black edge, standing out from its dark grass by brightness
   alone (the night grade washes hue out), yet never brighter than the Grass Field's paths, so the wood stays gloomy.
 - No mood's evening is darker than its midnight (the Mistwood's dusk was, with the sun gone and the moon still low):
-  between them the ambient and sky light are lifted just enough to make up the ground's midnight light, for every mood,
-  the overworld and the arena alike; the night keeps its own light, and a mood's darkest time is still the night.
+  between them the ambient and sky light are lifted just enough to make up the ground's midnight light, counting the
+  extra shade a moon lower than midnight's throws, for every mood, overworld and arena alike; the night keeps its own
+  light, and a mood's darkest time is still the night.
 - Khronos PBR Neutral tone mapping over ACES, for every place: ACES greyed the bright moods and crushed the dark ones'
   shadows; each mood's grade does its own (de)saturation.
 - Shade keeps only the sky's cool light (the sun's shadow nearly full, the side fill weaker), so light and shadow read

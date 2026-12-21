@@ -1,13 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NullEngine, Scene, type DirectionalLight, type HemisphericLight } from "@babylonjs/core";
+import { moonAt } from "@infinite-tower/shared";
 import { setDayClock } from "../../../src/visuals/sky/daylight.js";
 import { createSky, type SkyLook } from "../../../src/visuals/sky/sky.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
 
 const lum = (c: { r: number; g: number; b: number }) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
-/** The light on open, sunlit or moonlit ground: ambient, the sky, the sun or moon and its fill, by how high each is. */
+/**
+ * The light on the ground, shade and all: ambient and the sky everywhere, the sun or moon and its fill by how high
+ * each is; a light lower than the midnight moon counts less again, as its long shadows cover more of a wood.
+ */
 function groundLightAt(look: SkyLook, fraction: number): number {
   const scene = new Scene(new NullEngine());
   const sky = createSky(scene);
@@ -17,8 +21,9 @@ function groundLightAt(look: SkyLook, fraction: number): number {
   const skyLight = scene.getLightByName("sky-light") as HemisphericLight;
   const [body, fill] = ["sky-body", "sky-fill"].map((n) => scene.getLightByName(n) as DirectionalLight);
   const down = (l: DirectionalLight) => Math.max(0, -l.direction.y / l.direction.length());
+  const lit = (l: DirectionalLight) => down(l) * Math.min(1, down(l) / moonAt(0).y);
   const light = lum(scene.ambientColor) + skyLight.intensity * lum(skyLight.diffuse)
-    + body!.intensity * lum(body!.diffuse) * down(body!) + fill!.intensity * lum(fill!.diffuse) * down(fill!);
+    + body!.intensity * lum(body!.diffuse) * lit(body!) + fill!.intensity * lum(fill!.diffuse) * down(fill!);
   setDayClock({ speed: 1 });
   scene.dispose();
   return light;

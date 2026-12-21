@@ -38,22 +38,30 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
 
 const shadowless = (l: SkyLights) => luminance(l.ambient) + l.skyLight.intensity * luminance(l.skyLight.diffuse);
 
-/** The light on open ground: ambient and the sky everywhere, the sun or moon and its fill by how high they stand. */
-export function groundLight(l: SkyLights): number {
-  const lifted = (v: Vec3) => Math.max(0, v.y / Math.max(Math.hypot(v.x, v.y, v.z), 1e-6));
-  return shadowless(l) + l.body.intensity * luminance(l.body.diffuse) * lifted(l.body.toLight)
-    + l.fill.intensity * luminance(l.skyLight.diffuse) * lifted({ ...l.fill.direction, y: -l.fill.direction.y });
+const height = (v: Vec3) => Math.max(0, v.y / Math.max(Math.hypot(v.x, v.y, v.z), 1e-6));
+
+/**
+ * The light on the ground, shade and all: ambient and the sky everywhere, the sun or moon and its fill by how high
+ * they stand. A light lower than `fullHeight` (a sine) also leaves more of a wood in its long shadows, so it counts
+ * less again, by how much lower.
+ */
+export function groundLight(l: SkyLights, fullHeight: number): number {
+  const lit = (v: Vec3) => height(v) * Math.min(1, height(v) / Math.max(fullHeight, 1e-6));
+  return shadowless(l) + l.body.intensity * luminance(l.body.diffuse) * lit(l.body.toLight)
+    + l.fill.intensity * luminance(l.skyLight.diffuse) * height({ ...l.fill.direction, y: -l.fill.direction.y });
 }
 
 /**
  * The lights for a look at a time of day. Between the sun's going and the moon's climbing the ground would dip below
  * its midnight light (the Mistwood went darkest at dusk), so the ambient and sky light are lifted to make that up:
- * the evening is never darker than midnight, and the night keeps its own light.
+ * the evening is never darker than midnight, its low moon's long shadows counted, and the night keeps its own
+ * light.
  */
 export function lightsAt(look: SkyLook, fraction: number): SkyLights {
   const lights = rawLightsAt(look, fraction);
   // Worked out each time: a look being blended toward another changes in place.
-  const short = groundLight(rawLightsAt(look, 0)) - groundLight(lights), base = shadowless(lights);
+  const midnight = rawLightsAt(look, 0), moonHeight = height(midnight.body.toLight);
+  const short = groundLight(midnight, moonHeight) - groundLight(lights, moonHeight), base = shadowless(lights);
   if (short > 0 && base > 0) {
     const lift = 1 + short / base;
     lights.ambient.scaleInPlace(lift);
