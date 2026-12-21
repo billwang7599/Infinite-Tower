@@ -249,7 +249,8 @@ Decided by the user since (the agent's picks within them):
   extra shade a moon lower than midnight's throws, for every mood, overworld and arena alike; the night keeps its own
   light, and a mood's darkest time is still the night.
 - That evening lift counts only the light that reaches the ground (the sky's, not the scene's ambient, which the
-  terrain and arena floors don't take), so an arena's floor at dusk and dawn is never darker than at midnight either.
+  terrain and arena floors don't take), and a moon lower than midnight's counts steeply less (an arena's ring shades
+  its whole floor from a low moon), so an arena's floor at dusk and dawn is never darker than at midnight either.
 - Khronos PBR Neutral tone mapping over ACES, for every place: ACES greyed the bright moods and crushed the dark ones'
   shadows; each mood's grade does its own (de)saturation.
 - Shade keeps only the sky's cool light (the sun's shadow nearly full, the side fill weaker), so light and shadow read

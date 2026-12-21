@@ -40,15 +40,19 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
  * its own (the town's walls), and the ground's (the terrain, an arena's floor) is Babylon's black. */
 const skyLit = (l: SkyLights) => l.skyLight.intensity * luminance(l.skyLight.diffuse);
 
+/** How steeply a light lower than the midnight moon counts less on the ground (groundLight), as a power. */
+const LOW_LIGHT_FALLOFF = 4;
+
 const height = (v: Vec3) => Math.max(0, v.y / Math.max(Math.hypot(v.x, v.y, v.z), 1e-6));
 
 /**
  * The light on the ground, shade and all: the sky everywhere, the sun or moon and its fill by how high
- * they stand. A light lower than `fullHeight` (a sine) also leaves more of a wood in its long shadows, so it counts
- * less again, by how much lower.
+ * they stand. A light lower than `fullHeight` (a sine) also leaves more of a wood, or of an arena's floor inside its
+ * ring of stumps and trees, in its long shadows, so it counts less again, steeply (LOW_LIGHT_FALLOFF), by how much
+ * lower: a moon at half the height lands under what its shade lets through.
  */
 export function groundLight(l: SkyLights, fullHeight: number): number {
-  const lit = (v: Vec3) => height(v) * Math.min(1, height(v) / Math.max(fullHeight, 1e-6));
+  const lit = (v: Vec3) => height(v) * Math.min(1, height(v) / Math.max(fullHeight, 1e-6)) ** LOW_LIGHT_FALLOFF;
   return skyLit(l) + l.body.intensity * luminance(l.body.diffuse) * lit(l.body.toLight)
     + l.fill.intensity * luminance(l.skyLight.diffuse) * height({ ...l.fill.direction, y: -l.fill.direction.y });
 }
