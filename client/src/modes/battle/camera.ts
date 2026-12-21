@@ -24,6 +24,12 @@ const INSIDE_SELF_M = 1.2;
 const EYE_HEIGHT_M = 0.5;
 /** Locked, the foe this near (on the ground) takes all of nearSideM, from `noneM` none. */
 const NEAR_FOE = { fullM: 2, noneM: 5 } as const;
+/** Drawing a bow or chanting, the view eases into its aim framing over this long (and back out), smoothstepped. */
+const AIM_BLEND_TIME = 0.25;
+
+/** What a view's aim framing may change: shooter-style, further out over the shoulder and looking straight ahead. */
+export type AimFraming = Pick<CameraTuning, "distanceM" | "orbitHeightM" | "sideM" | "lookSideShare" | "fovRad">;
+const AIM_KEYS = ["distanceM", "orbitHeightM", "sideM", "lookSideShare", "fovRad"] as const;
 
 export interface CameraTuning {
   /** Behind the player, unless the arena's edge pulls it in (all the way into your head, if it must). */
@@ -51,6 +57,8 @@ export interface CameraTuning {
   minPitchRad: number;
   maxPitchRad: number;
   fade: boolean;
+  /** Aiming (a drawn bow, a chant), the view eases into this framing, so you don't hide the crosshair; null keeps it. */
+  aim: AimFraming | null;
 }
 
 const DEG = Math.PI / 180;
@@ -59,7 +67,7 @@ const DEG = Math.PI / 180;
 const SHOULDER: CameraTuning = {
   distanceM: 5.5, orbitHeightM: 1.5, lookHeightM: 1.3, lockPitchRad: 14 * DEG, lockLookShare: 0.35, lockLookMaxM: 3,
   sideM: -1.1, nearSideM: 0, lookSideShare: 1, lookAheadM: 0, fovRad: 0.9, minPitchRad: -PITCH.belowRad, maxPitchRad: PITCH.aboveRad,
-  fade: false, trailShare: 1,
+  fade: false, trailShare: 1, aim: null,
 };
 
 // A little behind the eyes and looking a little down, so your own arms and blade are in view, not at your face.
@@ -77,6 +85,12 @@ const CLOSE = {
   sideM: 0.65, nearSideM: 0.3, lookSideShare: 0, fovRad: 70 * DEG,
   // Ahead of your middle, so a view the wall pulls all the way into your head still looks somewhere.
   lookAheadM: 1,
+  // Up close the follow's lag swings you across the frame in a dodge (12 m/s): keep only a little of it.
+  trailShare: 0.25,
+  // Aiming, a shooter's framing: the eye further out over your right shoulder and a little nearer, looking straight
+  // ahead past you, so the crosshair (the frame's middle) and the target are clear of your head and back, and the
+  // bow in your left hand stays in view beside you; a little narrower, to aim by.
+  aim: { distanceM: 1.75, orbitHeightM: 0.6, sideM: 0.95, lookSideShare: 1, fovRad: 60 * DEG },
 };
 
 export const CAMERA_VIEWS: Record<"close" | "shoulder" | "fp", CameraTuning> = {
@@ -136,6 +150,19 @@ const EASED = [
   "fovRad", "minPitchRad", "maxPitchRad", "trailShare",
 ] as const;
 
+/**
+ * The turn (radians, left) that puts the crosshair, straight ahead of an eye `framing.sideM` out over your right
+ * shoulder, on a target: what the aim framing's sideways shift would otherwise take off it. Turned left by θ, the
+ * target's offset to your right is tx·cosθ + tz·sinθ; it must equal the eye's.
+ */
+function parallaxTo(me: Vec3, target: Vec3, yaw: number, framing: AimFraming): number {
+  const dx = target.x - me.x, dz = target.z - me.z;
+  const tx = dx * Math.cos(yaw) - dz * Math.sin(yaw), tz = dx * Math.sin(yaw) + dz * Math.cos(yaw);
+  const reach = Math.hypot(tx, tz);
+  if (tz <= 0 || reach <= framing.sideM) return 0;
+  return Math.asin(framing.sideM / reach) - Math.atan2(tx, tz);
+}
+
 /** yaw, pitch: radians (orbitBack). */
 export interface ArenaView { yaw: number; pitch: number; fovRad: number; eye: Vec3; at: Vec3 }
 
@@ -147,7 +174,11 @@ export function arenaCamera(
   const focus = { x: 0, y: 0, z: 0 }, follow = { x: 0, y: 0, z: 0 }, lookShift = { x: 0, z: 0 };
   /** The share of nearSideM taken, eased as the lock's look is. */
   let nearShare = 0;
-  const tuning = { ...viewNow() };
+  /** How far into the aim framing (0 to 1, before smoothstepping), and the framing being eased out of. */
+  let aimTime = 0, aimFraming: AimFraming | null = null;
+  /** Drawn on the locked foe, the yaw turns this much (left) as the framing eases in, so the crosshair stays on it. */
+  let aimParallax = 0, wasAiming = false;
+  const eased = { ...viewNow() }, tuning = { ...eased };
   /** On a new fight, the camera jumps to the player instead of gliding over from where the last fight ended. */
   let followed: Fight | null = null;
 
@@ -172,7 +203,23 @@ export function arenaCamera(
     // A dodge in first person zooms out to the shoulder's, to see where you went; behind you it's already in view.
     const goal = dodging && fightView.distanceM < FIRST_PERSON_UNDER_M ? SHOULDER : fightView;
     for (const key of EASED) {
-      tuning[key] = fresh ? goal[key] : damp(tuning[key], goal[key], VIEW_EASE_RATE, dt);
+      eased[key] = fresh ? goal[key] : damp(eased[key], goal[key], VIEW_EASE_RATE, dt);
+    }
+    // Aiming eases in on its own quicker clock, from wherever the view is, and back out the same way.
+    const aiming = ctx.freeCamera === "aim" && fightView.aim !== null;
+    if (aiming) aimFraming = fightView.aim;
+    if (aiming && !wasAiming) {
+      const aimedAt = lock !== null && world.has(lock, Body) ? ctx.blend.pos(world, lock) : null;
+      aimParallax = aimFraming && aimedAt ? parallaxTo(p, aimedAt, view.yaw, aimFraming) : 0;
+    }
+    wasAiming = aiming;
+    const shareBefore = smoothstep(0, 1, aimTime);
+    aimTime = fresh ? (aiming ? 1 : 0) : clamp(aimTime + (aiming ? dt : -dt) / AIM_BLEND_TIME, 0, 1);
+    Object.assign(tuning, eased);
+    const aimShare = smoothstep(0, 1, aimTime);
+    if (aiming && aimShare > shareBefore) view.yaw = wrapAngle(view.yaw - aimParallax * (aimShare - shareBefore));
+    if (aimFraming && aimShare > 0) {
+      for (const key of AIM_KEYS) tuning[key] += (aimFraming[key] - tuning[key]) * aimShare;
     }
     const k = dampFactor(FOLLOW_RATE, dt);
     focus.x += (p.x - focus.x) * k;

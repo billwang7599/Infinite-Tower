@@ -157,7 +157,8 @@ Camera and aim:
   it eases to the enemy in view nearest the middle. A dead target passes the lock the same way.
 - Up and down are capped, the floor pulling the camera in rather than through.
 - Bows and skills share one aim: drawing a bow or chanting frees the camera, a crosshair shows, and the shot goes for
-  the spot under it (locked on, at the target). A panned camera shows a centre dot.
+  the spot under it (locked on, at the target). A panned camera shows a centre dot. From behind, aiming eases the
+  view further out over your right shoulder, looking straight ahead, so you never hide the crosshair.
 - The game holds the mouse in a fight (Auto mouse lock, a setting, on by default); menus and dialogs free it.
 
 Bows (placeholders, every number the agent's): hold the light attack to draw, let go to loose; a draw meter replaces

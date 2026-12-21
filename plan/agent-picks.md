@@ -116,6 +116,13 @@ Decided by the user since (the agent's picks within them):
   group fight. With the foe at sword's reach the eye slides 0.3 m further out (`nearSideM`) so your head doesn't
   hide it; pinned to the wall it comes in along its own line, its side shrinking, into first person rather than out
   among the ring's stones; a dodge doesn't zoom it out (only first person's). The stun's roll and tip only in first person.
+- The close view's follow keeps only a quarter of the smoothed point's lag (`trailShare` 0.25): a 12 m/s dodge swung
+  you nearly a third of the way across the frame; now about a tenth, still eased (no snap).
+- The close view's aim framing (`CAMERA_VIEWS.close.aim`), shooter-style while drawing or chanting: the eye 0.95 m
+  out over your right shoulder, 1.75 m back, a little lower (0.6 m over your middle), looking straight ahead past you
+  (`lookSideShare` 1) with a 60° fov, so the crosshair and target are clear of your head and back and the bow in your
+  left hand stays beside you. It eases in and out over a quarter second (smoothstepped, the bow's shortest draw);
+  drawn on the locked foe, the camera turns the few degrees that keep the crosshair on it, as before.
 - The battle view setting: a dropdown in Settings' camera rows, applied live with the views' own easing; the near clip
   follows whether the eye is in your head, not the setting. From behind, the aim ring circles your body (a radius in
   metres, never smaller than first person's ring, kept whole on screen) instead of sitting low in the middle; stun
