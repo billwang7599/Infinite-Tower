@@ -23,22 +23,29 @@ describe("seeing stars", () => {
     assert.ok(stunStars(stunned(0.8, 0.2), "firstPerson", WIDTH_PX, HEIGHT_PX, 1).length > 0);
   });
 
-  test("fewer on a short stun than a long one", () => {
-    assert.equal(stunStars(stunned(0.25, 0.1), "firstPerson", WIDTH_PX, HEIGHT_PX, 1).length, STUN_HUD.fewestStars);
-    assert.equal(
-      stunStars(stunned(STUN_CUE.fullStrengthTime, 0.2), "firstPerson", WIDTH_PX, HEIGHT_PX, 1).length, STUN_HUD.mostStars,
-    );
+  test("fewer on a short stun than a long one (counted from behind; in first person some are out of sight)", () => {
+    const head = { x: 800, y: 300, pxPerM: 300 };
+    assert.equal(stunStars(stunned(0.25, 0.1), head, WIDTH_PX, HEIGHT_PX, 1).length, STUN_HUD.fewestStars);
+    assert.equal(stunStars(stunned(STUN_CUE.fullStrengthTime, 0.2), head, WIDTH_PX, HEIGHT_PX, 1).length, STUN_HUD.mostStars);
   });
 
-  test("circle in the top of the view, the near side's bigger and drawn over the far side's", () => {
-    const stars = stunStars(stunned(0.8, 0.3), "firstPerson", WIDTH_PX, HEIGHT_PX, 1);
-    for (const star of stars) assert.ok(star.y < HEIGHT_PX / 3, `${star.y}`);
-    for (let i = 1; i < stars.length; i++) {
-      assert.ok(stars[i]!.y >= stars[i - 1]!.y);
-      assert.ok(stars[i]!.radiusPx >= stars[i - 1]!.radiusPx);
+  test("in first person they circle your own head: dipping in at the sides, never over the foe in the middle", () => {
+    const middleThird = (x: number): boolean => Math.abs(x - WIDTH_PX / 2) < WIDTH_PX / 6;
+    let leftmost = WIDTH_PX, rightmost = 0, seen = 0;
+    for (let elapsed = 0.12; elapsed < 0.78; elapsed += 0.02) {
+      const stars = stunStars(stunned(0.8, elapsed), "firstPerson", WIDTH_PX, HEIGHT_PX, 1);
+      for (const star of stars) {
+        seen++;
+        assert.ok(star.y + star.radiusPx > 0, `drawn only when on screen: ${star.y}`);
+        assert.ok(!middleThird(star.x - star.radiusPx) && !middleThird(star.x + star.radiusPx), `over the foe: ${star.x}`);
+        assert.ok(star.y - star.radiusPx < HEIGHT_PX / 3, `in the top of the view: ${star.y}`);
+        leftmost = Math.min(leftmost, star.x);
+        rightmost = Math.max(rightmost, star.x);
+      }
+      for (let i = 1; i < stars.length; i++) assert.ok(stars[i]!.y >= stars[i - 1]!.y, "lower (nearer) drawn last");
     }
-    const later = stunStars(stunned(0.8, 0.4), "firstPerson", WIDTH_PX, HEIGHT_PX, 1);
-    assert.notDeepEqual(later.map((s) => s.x), stars.map((s) => s.x));
+    assert.ok(seen > 0);
+    assert.ok(leftmost < WIDTH_PX / 4 && rightmost > (WIDTH_PX * 3) / 4, `both sides: ${leftmost} ${rightmost}`);
   });
 
   test("fade out as the stun runs out", () => {

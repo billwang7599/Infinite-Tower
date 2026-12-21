@@ -11,6 +11,9 @@ export const STUN_HUD = {
   orbitDownShare: 0.19, orbitXPx: 150, orbitYPx: 30, starPx: 20, farScale: 0.55, innerShare: 0.45, fewestStars: 3,
   mostStars: 5, orbitRadPerSec: 3.2, spinRadPerSec: 2.5, popTime: 0.12, vignetteAlpha: 0.5, vignetteInnerShare: 0.45,
   headOrbitXM: 0.18, headOrbitYM: 0.05, headStarM: 0.06, aboveHeadM: 0.2, overCrownM: 0.08,
+  // In first person, shares of the view: the ring is round your own head, so it shows only as stars dipping in at the
+  // sides (lowest at the edges) and passing out of sight above the middle, where the foe stands.
+  fpOrbitXShare: 0.44, fpDipShare: 0.2, fpHiddenShare: 0.2,
 };
 const NEAR_RGB = [255, 216, 74] as const;
 const FAR_RGB = [196, 150, 52] as const;
@@ -21,7 +24,7 @@ const VIGNETTE_RGB = "24, 16, 40";
 export interface StunStar { x: number; y: number; radiusPx: number; alpha: number; spinRad: number; near: number }
 
 /**
- * `over`: "firstPerson" circles them in the top of the view; a point (your head on screen, from behind) circles them
+ * `over`: "firstPerson" circles them round your own head, seen from inside: in at the view's sides, never the middle; a point (your head on screen, from behind) circles them
  * over it, sized by its pixels per metre; null (not on screen) shows none.
  */
 export function stunStars(
@@ -29,24 +32,35 @@ export function stunStars(
 ): StunStar[] {
   if (over === null || stun.shown <= 0) return [];
   const H = STUN_HUD, head = over === "firstPerson" ? null : over;
-  const centre = head ?? { x: widthPx / 2, y: heightPx * H.orbitDownShare };
-  const orbitX = head ? H.headOrbitXM * head.pxPerM : H.orbitXPx * scale;
-  const orbitY = head ? H.headOrbitYM * head.pxPerM : H.orbitYPx * scale;
   const starPx = head ? H.headStarM * head.pxPerM : H.starPx * scale;
   const longShare = (stun.strength - STUN_CUE.minStrength) / (1 - STUN_CUE.minStrength);
   const count = Math.round(H.fewestStars + (H.mostStars - H.fewestStars) * longShare);
   const popped = 1 - (1 - Math.min(1, stun.age / H.popTime)) ** 2;
   const sizePx = starPx * (0.8 + 0.2 * stun.strength) * (0.5 + 0.5 * popped) * (0.6 + 0.4 * stun.shown);
   const stars = Array.from({ length: count }, (_, k): StunStar => {
-    const a = stun.age * H.orbitRadPerSec + (k * 2 * Math.PI) / count, near = (Math.sin(a) + 1) / 2;
+    const a = stun.age * H.orbitRadPerSec + (k * 2 * Math.PI) / count, spinRad = stun.age * H.spinRadPerSec + k;
+    if (!head) return insideHead(a, sizePx, widthPx, heightPx, stun.shown, spinRad);
+    const near = (Math.sin(a) + 1) / 2;
     return {
-      x: centre.x + Math.cos(a) * orbitX,
-      y: centre.y + Math.sin(a) * orbitY,
-      radiusPx: sizePx * (H.farScale + (1 - H.farScale) * near), alpha: stun.shown,
-      spinRad: stun.age * H.spinRadPerSec + k, near,
+      x: head.x + Math.cos(a) * H.headOrbitXM * head.pxPerM,
+      y: head.y + Math.sin(a) * H.headOrbitYM * head.pxPerM,
+      radiusPx: sizePx * (H.farScale + (1 - H.farScale) * near), alpha: stun.shown, spinRad, near,
     };
   });
-  return stars.sort((s1, s2) => s1.y - s2.y);
+  return stars.filter((s) => s.y + s.radiusPx > 0).sort((s1, s2) => s1.y - s2.y);
+}
+
+/** A star of the ring round your own head, seen from inside it: low at the view's sides, above it in the middle. */
+function insideHead(
+  a: number, sizePx: number, widthPx: number, heightPx: number, alpha: number, spinRad: number,
+): StunStar {
+  const H = STUN_HUD, side = Math.cos(a), near = side * side;
+  const radiusPx = sizePx * (H.farScale + (1 - H.farScale) * near);
+  const dip = Math.max(0, (near - H.fpHiddenShare) / (1 - H.fpHiddenShare));
+  return {
+    x: widthPx / 2 + side * H.fpOrbitXShare * widthPx, y: dip * H.fpDipShare * heightPx - radiusPx,
+    radiusPx, alpha, spinRad, near,
+  };
 }
 
 /** The 3D person's crown joint (the top of the hair), in the world; null for a sprite. */
