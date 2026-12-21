@@ -210,6 +210,9 @@ Decided by the user since (the agent's picks within them):
 - Sky and light: a fill light, golden evenings, a sky dome with a sun halo and stars, rays in the arena, per-region
   moonlight.
 - Sounds and music: every file and volume (SOUNDS.md, `client/src/audio/`); sounds from where they happen.
+- Hob's chickens keep jumping out of his pen's tall grass after his quest is done, as practice birds.
+- Chicken fights from Hob's city pen use the Grass Field's forest-clearing arena for now; a Highmere look of their
+  own (a pen or courtyard) is left for the art later.
 
 ## Items, drops and money
 
