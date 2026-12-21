@@ -127,6 +127,8 @@ function ResultBanner() {
   const savedCore = useStore(you, (s) => s.core);
   const result = useStore(hud, (s) => s.result);
   const show = useStore(hud, (s) => s.showResult);
+  // A won arena that stays open names the leave key once, under its clock; otherwise the banner does.
+  const afterFight = useStore(hud, (s) => s.afterFight);
   const leaveKey = useStore(bindings, (s) => s.battle.leave[0]);
   const match = useStore(hud, (s) => (s.duel ? "duel" : s.spar ? "spar" : null));
   const won = result !== "lost";
@@ -140,8 +142,8 @@ function ResultBanner() {
         <RealmSeal core={battleCore ?? savedCore} size="big" hollow={!won} />
         {match ? `You ${won ? "win" : "lose"} the ${match}.` : won ? "The fight is won." : "Your shell breaks."}
       </div>
-      {leaveKey && (
-        <div className="mt-2.5 text-[11px] tracking-[0.3em] uppercase">Press {keyName(leaveKey)} to continue</div>
+      {leaveKey && !afterFight && (
+        <div className="mt-2.5 text-[11px] tracking-[0.3em] uppercase">Press {keyName(leaveKey)} to leave</div>
       )}
     </div>
   );
