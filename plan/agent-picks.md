@@ -325,3 +325,11 @@ Decided by the user since (the agent's picks within them):
   a word can't follow only on hover; the skillbook keeps the full-size builder.
 - The Wooden sword in fights: a muted wood brown `#4e4236` with a darker wooden guard `#3d3328`, both unlit by metal
   glint (the old light tan blade and the steel swords' brass guard read neon yellow under the toon light).
+- Your hit flash on the 3D body is a white overlay drawn over every part (80% at the hit, fading with the flash), not a
+  brighter glow: the parts' glow is tied to their own colour, so it could never reach white. The held weapon doesn't
+  flash; the fill light and toon bands are untouched.
+- Stun stars circle just over your head as drawn (8 cm over its crown joint), so they follow a stagger's lean, in a
+  ring about a head wide (0.18 m by 0.05 m); a sprite still gets them over its body's top.
+- Backed against the arena wall the close view still comes into your head (first person, arms in view), as picked
+  above: a foe at sword's reach then fills much of the view. Left as is; the other way would be to crane the eye up
+  over your head when the wall leaves under a metre, tilting down to keep you and the foe in frame.
