@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { followStun, noStun, STUN_CUE, type Stun } from "../../../src/modes/battle/stun.js";
 import { NullEngine, Scene, TransformNode, type AbstractMesh } from "@babylonjs/core";
-import { DEFAULT_LOOK, PLAYER } from "@infinite-tower/shared";
+import { PLAYER_LOOK, PLAYER } from "@infinite-tower/shared";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { crownOf, STUN_HUD, starsOver, stunStars, vignetteAlpha } from "../../../src/visuals/battle/stunned.js";
@@ -90,7 +90,7 @@ describe("where the stars circle, from behind", () => {
   test("just over a 3D person's head, wherever the head is, not over the body's middle", () => {
     const scene = new Scene(new NullEngine()), node = new TransformNode("player", scene);
     node.position.set(2, PLAYER.height / 2, -1);
-    const model = buildPerson({ scene, sky }, 1, node, personBuild(DEFAULT_LOOK));
+    const model = buildPerson({ scene, sky }, 1, node, personBuild(PLAYER_LOOK));
     const crown = crownOf(node)!;
     assert.ok(crown, "found the crown");
     assert.ok(crown.y > PLAYER.height * 0.85 && crown.y < PLAYER.height * 1.15, `crown at ${crown.y}`);

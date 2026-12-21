@@ -503,7 +503,7 @@ describe("a 3D person's hit flash", () => {
     world.add(e, FighterStats, BASE_STATS);
     world.add(e, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
     world.add(e, Player, playerDoing("none", 0, "lr"));
-    const ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: DEFAULT_LOOK }]]),
+    const ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: PLAYER_LOOK }]]),
       pixel: { steps: null }, battle: { blend: { alpha: 1 } }, hitStops: new Map() } as unknown as ArenaScene;
     const p = newPerson();
     framePerson(p, ctx, new TransformNode("player", scene), world, e, 1 / 60, { ...playerDoing("none", 0, "lr"),
