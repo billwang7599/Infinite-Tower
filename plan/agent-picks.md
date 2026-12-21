@@ -362,3 +362,6 @@ Decided by the user since (the agent's picks within them):
 - Aiming (a drawn bow, a chant) at a locked foe pressed against you, the aim framing's eye comes in toward your
   shoulder, its side offset at most 0.6 of the foe's distance, so the crosshair lands on the foe and its line still
   passes clear of your body; the view turns as far as it must (about 37° off the foe at the closest).
+- Locked with the foe pressed against you, the close view turns up to 30° left of it (`nearTurnRad`, dev flag
+  `cam.nearturn` in degrees), all of it from 0.8 m in and none from 2 m, so the foe stands beyond your right shoulder
+  (at least about 10° from your head) instead of behind it; walking still goes straight at the foe.

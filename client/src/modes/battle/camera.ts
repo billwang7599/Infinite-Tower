@@ -24,6 +24,8 @@ const INSIDE_SELF_M = 1.2;
 const EYE_HEIGHT_M = 0.5;
 /** Locked, the foe this near (on the ground) takes all of nearSideM, from `noneM` none. */
 const NEAR_FOE = { fullM: 2, noneM: 5 } as const;
+/** Locked, the foe this near (on the ground) takes all of nearTurnRad, from `noneM` none: pressed against you. */
+const PRESSED_FOE = { fullM: 0.8, noneM: 2 } as const;
 /** Drawing a bow or chanting, the view eases into its aim framing over this long (and back out), smoothstepped. */
 const AIM_BLEND_TIME = 0.25;
 /**
@@ -54,6 +56,11 @@ export interface CameraTuning {
   /** Locked with the foe near (NEAR_FOE), the eye slides this much further out its side: your head won't hide it. */
   nearSideM: number;
   /**
+   * Locked with the foe pressed against you (PRESSED_FOE), the view turns this far left of it (radians), round behind
+   * your other shoulder, so the foe stands beyond your right shoulder instead of behind your head.
+   */
+  nearTurnRad: number;
+  /**
    * The share of the eye's side offset the look point keeps: 1 looks parallel to your way, 0 aims at the line through
    * you (and the target), so the eye just off your shoulder turns in and you stand near the middle, the foe past you.
    */
@@ -80,7 +87,7 @@ const DEG = Math.PI / 180;
 // Over the left shoulder, For Honor style, as the sprite's guard holds the blade up on its right.
 const SHOULDER: CameraTuning = {
   distanceM: 5.5, orbitHeightM: 1.5, lookHeightM: 1.3, lockPitchRad: 14 * DEG, lockLookShare: 0.35, lockLookMaxM: 3,
-  sideM: -1.1, nearSideM: 0, lookSideShare: 1, lookAheadM: 0, fovRad: 0.9, minPitchRad: -PITCH.belowRad, maxPitchRad: PITCH.aboveRad,
+  sideM: -1.1, nearSideM: 0, nearTurnRad: 0, lookSideShare: 1, lookAheadM: 0, fovRad: 0.9, minPitchRad: -PITCH.belowRad, maxPitchRad: PITCH.aboveRad,
   fade: false, fadeOthers: false, trailShare: 1, aim: null, wallLiftM: 0,
 };
 
@@ -97,6 +104,8 @@ const FP = {
 const CLOSE = {
   distanceM: 2.1, orbitHeightM: 0.7, lookHeightM: 0.75, lockPitchRad: 10 * DEG, lockLookShare: 0.4, lockLookMaxM: 3,
   sideM: 0.65, nearSideM: 0.3, lookSideShare: 0, fovRad: 70 * DEG,
+  // At sword's reach the line from the eye to the foe would pass through your head: the view turns round a little.
+  nearTurnRad: 30 * DEG,
   // Ahead of your middle, so a view the wall pulls all the way into your head still looks somewhere.
   lookAheadM: 1,
   // Up close the follow's lag swings you across the frame in a dodge (12 m/s): keep only a little of it.
@@ -127,7 +136,7 @@ export const CAMERA_PRESETS = {
 const FLAGS: [string, keyof CameraTuning, number][] = [
   ["cam.dist", "distanceM", 1], ["cam.height", "orbitHeightM", 1], ["cam.lookheight", "lookHeightM", 1],
   ["cam.pitch", "lockPitchRad", DEG], ["cam.look", "lockLookShare", 1], ["cam.lookmax", "lockLookMaxM", 1],
-  ["cam.side", "sideM", 1], ["cam.nearside", "nearSideM", 1], ["cam.lookside", "lookSideShare", 1],
+  ["cam.side", "sideM", 1], ["cam.nearside", "nearSideM", 1], ["cam.nearturn", "nearTurnRad", DEG], ["cam.lookside", "lookSideShare", 1],
   ["cam.fov", "fovRad", DEG], ["cam.walllift", "wallLiftM", 1],
 ];
 
@@ -164,6 +173,7 @@ export function blocksView(eye: Vec3, me: Vec3, meHeightM: number, target: Vec3,
 
 const EASED = [
   "distanceM", "orbitHeightM", "lookHeightM", "lockPitchRad", "lockLookShare", "lockLookMaxM", "sideM", "nearSideM",
+  "nearTurnRad",
   "lookSideShare", "lookAheadM",
   "fovRad", "minPitchRad", "maxPitchRad", "trailShare", "wallLiftM",
 ] as const;
@@ -289,14 +299,16 @@ export function arenaCamera(
     });
 
     if (target) {
-      const turn = dampFactor(LOCK_TURN_RATE, dt), goal = lockYaw(p, target);
+      const turn = dampFactor(LOCK_TURN_RATE, dt), toFoe = lockYaw(p, target), reach = Math.hypot(target.x - p.x, target.z - p.z);
+      const pressed = 1 - smoothstep(PRESSED_FOE.fullM, PRESSED_FOE.noneM, reach);
+      const goal = toFoe === null ? null : toFoe - tuning.nearTurnRad * pressed;
       if (goal !== null) view.yaw = wrapAngle(view.yaw + wrapAngle(goal - view.yaw) * turn);
       view.pitch += (tuning.lockPitchRad - view.pitch) * turn;
       const tx = target.x - follow.x, tz = target.z - follow.z;
       const share = Math.min(tuning.lockLookShare, tuning.lockLookMaxM / Math.max(1e-3, Math.hypot(tx, tz)));
       lookShift.x += (tx * share - lookShift.x) * turn;
       lookShift.z += (tz * share - lookShift.z) * turn;
-      const near = 1 - smoothstep(NEAR_FOE.fullM, NEAR_FOE.noneM, Math.hypot(target.x - p.x, target.z - p.z));
+      const near = 1 - smoothstep(NEAR_FOE.fullM, NEAR_FOE.noneM, reach);
       nearShare += (near - nearShare) * turn;
     } else {
       const turned = turnBy(ctx.polled, drag, dt, ctx.settings.camera.get().sensitivity);

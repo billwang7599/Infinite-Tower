@@ -410,7 +410,9 @@ describe("the close view over the shoulder", () => {
     const far = settle(CLOSE, { x: 0, y: CENTER_HEIGHT_M, z: -8 }, foe);
     near(far.eye.x, CLOSE.sideM, "far: the view's own side");
     const me = { x: 0, y: CENTER_HEIGHT_M, z: -1.3 }, view = settle(CLOSE, me, foe);
-    near(view.eye.x, CLOSE.sideM + CLOSE.nearSideM, "near: further out");
+    // Out its own side: the view may have turned a little round you too (the foe pressed against you).
+    const sideOf = (v: ArenaView) => (v.eye.x - me.x) * Math.cos(v.yaw) - (v.eye.z - me.z) * Math.sin(v.yaw);
+    near(sideOf(view), CLOSE.sideM + CLOSE.nearSideM, "near: further out");
     // Your head is left of the foe (the eye is out to your right).
     const apart = offMiddle(view, { ...me, y: me.y + 0.5 }).flatOff - offMiddle(view, foe).flatOff;
     assert.ok(apart > 0.1, `your head and the foe only ${apart} rad apart`);
