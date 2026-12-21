@@ -13,7 +13,7 @@ export function CameraSection({ camera, mouse }: { camera: CameraSettings; mouse
       <div className={`mt-2 ${SETTING_ROW}`}>
         <label htmlFor="camera-sensitivity" className="flex flex-col">
           <span className={SETTING_LABEL}>Sensitivity</span>
-          <span className="text-xs text-white/45">Middle-button drag and the arrow keys, unlocked</span>
+          <span className="text-xs text-white/45">Right or middle drag and the arrow keys, unlocked</span>
         </label>
         <span className="flex items-center gap-3">
           <input
