@@ -116,6 +116,16 @@ describe("UiState dialogue", () => {
     assert.equal(ui.dialogue.get().open, false);
   });
 
+  test("a fight offer isn't taken by going on: the box stays on its last line until Begin or Not now", () => {
+    const offer = { kind: "train", foe: "Training dummy" } as const;
+    const ui = new UiState();
+    ui.openDialogue("Bram", PLAYER_LOOK, LINES, offer);
+    assert.deepEqual([ui.nextLine(), ui.nextLine()], [null, null]);
+    assert.equal(ui.nextLine(), null, "going on past the last line doesn't start the fight");
+    assert.equal(ui.nextLine(), null, "nor does going on again");
+    assert.deepEqual([ui.dialogue.get().open, ui.dialogue.get().line], [true, 2]);
+  });
+
   test("closes at any line, and opens again from the first", () => {
     const ui = new UiState();
     ui.openDialogue("Hollis", PLAYER_LOOK, LINES);
