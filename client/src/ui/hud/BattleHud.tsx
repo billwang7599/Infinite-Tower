@@ -107,6 +107,7 @@ function BossBar() {
   const statuses = useStore(hud, (s) => s.enemyStatuses);
   return (
     <div
+      aria-hidden={!alive}
       className={`absolute bottom-12 left-1/2 w-[min(640px,70%,100%-20rem)] -translate-x-1/2 transition-opacity duration-600 ${
         alive ? "opacity-100" : "opacity-0"
       }`}
@@ -126,11 +127,12 @@ function LeaveHint() {
   const show = useStore(hud, (s) => s.showResult);
   const afterFight = useStore(hud, (s) => s.afterFight);
   const leaveKey = useStore(bindings, (s) => s.battle.leave[0]);
+  const shown = show && leaveKey && !afterFight;
   return (
     <div
-      id="leave-hint"
+      id="leave-hint" aria-hidden={!shown}
       className={`absolute inset-x-0 top-3 text-center text-xs tracking-[0.14em] transition-opacity ${
-        show && leaveKey && !afterFight ? "opacity-70" : "opacity-0"
+        shown ? "opacity-70" : "opacity-0"
       } duration-1200`}
     >
       {leaveKey && `Press ${keyName(leaveKey)} to leave`}
