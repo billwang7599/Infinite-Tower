@@ -76,12 +76,15 @@ describe("twilight", () => {
     for (const look of Object.keys(ARENA_LOOKS) as (keyof typeof ARENA_LOOKS)[]) {
       const floor = ARENA_LOOKS[look].floor;
       for (const theme of Object.keys(REGION_LOOKS) as (keyof typeof REGION_LOOKS)[]) {
-        const sky = arenaSky(look, theme), exposure = sky.grade.exposure;
-        const midnight = seenOn(floor, groundRgbAt(sky, 0), exposure);
-        for (let i = 1; i < 200; i++) {
-          const f = i / 200, seen = seenOn(floor, groundRgbAt(sky, f, 0.5), exposure);
-          assert.ok(seen >= midnight * (1 - 1e-6),
-            `${look} (${theme}) at ${f}: ${seen.toExponential(3)} under midnight's ${midnight.toExponential(3)}`);
+        // A frame's corners (the vignette) and the floor's darker patches sit deeper in the toe: half the light.
+        for (const share of [1, 0.5]) {
+          const sky = arenaSky(look, theme), exposure = sky.grade.exposure * share;
+          const midnight = seenOn(floor, groundRgbAt(sky, 0), exposure);
+          for (let i = 1; i < 200; i++) {
+            const f = i / 200, seen = seenOn(floor, groundRgbAt(sky, f, 0.5), exposure);
+            assert.ok(seen >= midnight * (1 - 1e-6), `${look} (${theme}) at ${f}, ${share} of the light: `
+              + `${seen.toExponential(3)} under midnight's ${midnight.toExponential(3)}`);
+          }
         }
       }
     }

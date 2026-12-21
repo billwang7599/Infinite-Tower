@@ -41,6 +41,9 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
 const LOW_LIGHT_FALLOFF = 4;
 /** How finely the lift that keeps a floor's look up to midnight's is worked out, as halvings (seenLift). */
 const SEEN_LIFT_STEPS = 16;
+/** The shares of the light a floor is weighed under (seenLift): full, and a frame's vignetted corners or the floor's
+ * darker patches, deeper in the tone mapper's toe. */
+const SEEN_SHARES = [1, 0.5];
 
 const height = (v: Vec3) => Math.max(0, v.y / Math.max(Math.hypot(v.x, v.y, v.z), 1e-6));
 
@@ -92,7 +95,11 @@ export function lightsAt(look: SkyLook, fraction: number): SkyLights {
   const short = luminance(atMidnight) - luminance(groundLight(lights, moonHeight));
   const base = lights.skyLight.intensity * luminance(lights.skyLight.diffuse);
   let lift = short > 0 && base > 0 ? 1 + short / base : 1;
-  if (look.floor && base > 0) lift = seenLift(look.floor, look.grade.exposure, lights, atMidnight, moonHeight, lift);
+  if (look.floor && base > 0) {
+    for (const share of SEEN_SHARES) {
+      lift = seenLift(look.floor, look.grade.exposure * share, lights, atMidnight, moonHeight, lift);
+    }
+  }
   if (lift > 1) {
     lights.ambient.scaleInPlace(lift);
     lights.skyLight.intensity *= lift;
