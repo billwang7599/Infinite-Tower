@@ -29,6 +29,9 @@ export interface SkyLook {
   /** `nightFill`: × the sky light and ambient once the sun is down. */
   moon: { color: Color3; intensity: number; nightFill: number };
   grade: Grade;
+  /** The colour of most of the ground in view (an arena's floor), so the evening's light is lifted to draw it as bright
+   * as at midnight (lights.ts). */
+  floor?: Color3;
 }
 
 /** `flicker`: how far its brightness wavers, as a share. */

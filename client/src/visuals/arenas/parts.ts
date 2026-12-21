@@ -33,6 +33,13 @@ export function speckled(scene: Scene, name: string, opts: SpeckleOptions, tiles
   return m;
 }
 
+/** The average of some colours, as `#rrggbb`. */
+export function meanColor(hexes: readonly string[]): Color3 {
+  const sum = new Color3();
+  for (const hex of hexes) sum.addInPlace(Color3.FromHexString(hex));
+  return sum.scale(1 / hexes.length);
+}
+
 export function floor(ctx: ArenaScene, root: TransformNode, ground: Material, disc: Material, radius: number): void {
   const plane = MeshBuilder.CreateGround("arena-ground", { width: GROUND_SIZE_M, height: GROUND_SIZE_M }, ctx.scene);
   plane.material = ground;

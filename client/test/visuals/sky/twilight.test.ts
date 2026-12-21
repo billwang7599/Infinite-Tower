@@ -4,20 +4,22 @@ import { NullEngine, Scene, type DirectionalLight, type HemisphericLight } from 
 import { moonAt } from "@infinite-tower/shared";
 import { setDayClock } from "../../../src/visuals/sky/daylight.js";
 import { createSky, type SkyLook } from "../../../src/visuals/sky/sky.js";
+import { lightsAt } from "../../../src/visuals/sky/lights.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
 import { ARENA_LOOKS, arenaSky } from "../../../src/visuals/arenas/index.js";
 import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
 
 /** The share of the sun's or moon's light its shadow lets through (sky.ts' bodyShadows.darkness). */
 const ARENA_SHADE = 0.1;
-const lum = (c: { r: number; g: number; b: number }) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+interface Rgb { r: number; g: number; b: number }
+const lum = (c: Rgb) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 /**
  * The light on the ground, shade and all: the sky everywhere (the scene's ambient lands only on a material with an
  * ambient colour of its own, and the ground's is black), the sun or moon and its fill by how high
  * each is; a light lower than the midnight moon counts less again, as its long shadows cover more of a wood.
  */
-function groundLightAt(look: SkyLook, fraction: number, shadedBelow = 0): number {
+function groundRgbAt(look: SkyLook, fraction: number, shadedBelow = 0): Rgb {
   const scene = new Scene(new NullEngine());
   const sky = createSky(scene);
   sky.look(look, []);
@@ -29,11 +31,27 @@ function groundLightAt(look: SkyLook, fraction: number, shadedBelow = 0): number
   // `shadedBelow`: a light under that share of the midnight moon's height lights the ground only as its shade does.
   const lit = (l: DirectionalLight) => down(l) < shadedBelow * moonAt(0).y ? down(l) * ARENA_SHADE
     : down(l) * Math.min(1, down(l) / moonAt(0).y);
-  const light = skyLight.intensity * lum(skyLight.diffuse)
-    + body!.intensity * lum(body!.diffuse) * lit(body!) + fill!.intensity * lum(fill!.diffuse) * down(fill!);
+  const channel = (c: "r" | "g" | "b") => skyLight.intensity * skyLight.diffuse[c]
+    + body!.intensity * body!.diffuse[c] * lit(body!) + fill!.intensity * fill!.diffuse[c] * down(fill!);
+  const light = { r: channel("r"), g: channel("g"), b: channel("b") };
   setDayClock({ speed: 1 });
   scene.dispose();
   return light;
+}
+
+const groundLightAt = (look: SkyLook, fraction: number) => lum(groundRgbAt(look, fraction));
+
+/**
+ * How bright a floor of colour `floor` under `light` is drawn: lit as Babylon's StandardMaterial lights a texture (in
+ * gamma space), turned linear, exposed, then through the toe of Khronos PBR Neutral (grade.ts' tone mapper), which
+ * takes from every channel an offset set by the smallest. In the dark that toe takes nearly all of a grey light's
+ * colour, but less of the moon's saturated blue, so the same light reads darker at dusk than at midnight.
+ */
+function seenOn(floor: Rgb, light: Rgb, exposure: number): number {
+  const linear = (c: "r" | "g" | "b") => (floor[c] * light[c]) ** 2.2 * exposure;
+  const c = { r: linear("r"), g: linear("g"), b: linear("b") };
+  const least = Math.min(c.r, c.g, c.b), offset = least < 0.08 ? least - 6.25 * least * least : 0.04;
+  return lum({ r: Math.max(0, c.r - offset), g: Math.max(0, c.g - offset), b: Math.max(0, c.b - offset) });
 }
 
 describe("twilight", () => {
@@ -51,16 +69,31 @@ describe("twilight", () => {
 
   // An arena's floor at dusk and dawn was still darker than at midnight (the mire's ground 20.8 against 24.1, 72–75%
   // near-black against 49%): the lift was worked out with the ambient counted as landing, and the floor takes none.
-  // And once the moon is low (late evening, 0.85), the arena's ring of stumps and trees shades the whole floor from it.
-  test("no arena's evening or early morning is darker than its midnight, under any region's moon", () => {
+  // Once the moon is low (late evening, 0.85), the arena's ring shades the whole floor from it. And the stone ruins'
+  // flagstones stayed darker even with the light made up (21.4 against 24.2): the tone mapper's toe eats the dusk's
+  // grey light more than the moon's blue, so the floor is weighed as it's drawn.
+  test("no arena's floor is drawn darker in the evening or early morning than at midnight, under any region's moon", () => {
     for (const look of Object.keys(ARENA_LOOKS) as (keyof typeof ARENA_LOOKS)[]) {
+      const floor = ARENA_LOOKS[look].floor;
       for (const theme of Object.keys(REGION_LOOKS) as (keyof typeof REGION_LOOKS)[]) {
-        const sky = arenaSky(look, theme), midnight = groundLightAt(sky, 0);
+        const sky = arenaSky(look, theme), exposure = sky.grade.exposure;
+        const midnight = seenOn(floor, groundRgbAt(sky, 0), exposure);
         for (let i = 1; i < 200; i++) {
-          const f = i / 200, light = groundLightAt(sky, f, 0.5);
-          assert.ok(light >= midnight - 1e-6,
-            `${look} (${theme}) at ${f}: ${light.toFixed(3)} under midnight's ${midnight.toFixed(3)}`);
+          const f = i / 200, seen = seenOn(floor, groundRgbAt(sky, f, 0.5), exposure);
+          assert.ok(seen >= midnight * (1 - 1e-6),
+            `${look} (${theme}) at ${f}: ${seen.toExponential(3)} under midnight's ${midnight.toExponential(3)}`);
         }
+      }
+    }
+  });
+
+  test("an arena's floor leaves its midnight and its noon as they were", () => {
+    for (const look of Object.keys(ARENA_LOOKS) as (keyof typeof ARENA_LOOKS)[]) {
+      const sky = arenaSky(look, "mistwood"), plain = { ...sky, floor: undefined };
+      for (const f of [0, 0.5]) {
+        const [a, b] = [lightsAt(sky, f), lightsAt(plain, f)];
+        assert.equal(a.skyLight.intensity, b.skyLight.intensity, `${look} at ${f}`);
+        assert.ok(a.ambient.equals(b.ambient), `${look} at ${f}`);
       }
     }
   });

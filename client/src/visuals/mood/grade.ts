@@ -5,6 +5,7 @@
  */
 import { ColorCurves } from "@babylonjs/core/Materials/colorCurves.js";
 import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration.js";
+import type { Color3 } from "@babylonjs/core/Maths/math.color.js";
 
 /** Hue in degrees; density and saturation from -100 to 100, as Babylon's ColorCurves take them. */
 export interface Tone { hue: number; density: number; saturation: number }
@@ -21,6 +22,21 @@ export interface Grade {
 
 /** Picked over ACES (plan/agent-picks.md): ACES greys bright colour out and crushes the dark places' shadows. */
 export const TONE_MAPPING = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL;
+
+/** Khronos PBR Neutral's toe, as Babylon's shader has it: under `end` the offset is x − `curve`·x², then a flat end / 2. */
+const PBR_NEUTRAL_TOE = { end: 0.08, curve: 6.25 };
+
+/**
+ * How bright a colour from a StandardMaterial (in gamma space) is drawn, before the contrast and curves: made linear,
+ * exposed, then through the toe of Khronos PBR Neutral (TONE_MAPPING), which takes from every channel an offset set by
+ * the smallest. Only the dark end is followed: past the toe the tone mapper's compression isn't.
+ */
+export function drawnLuminance(color: Color3, exposure: number): number {
+  const r = color.r ** 2.2 * exposure, g = color.g ** 2.2 * exposure, b = color.b ** 2.2 * exposure;
+  const least = Math.min(r, g, b), offset = least < PBR_NEUTRAL_TOE.end ? least - PBR_NEUTRAL_TOE.curve * least * least
+    : PBR_NEUTRAL_TOE.end / 2;
+  return 0.2126 * Math.max(0, r - offset) + 0.7152 * Math.max(0, g - offset) + 0.0722 * Math.max(0, b - offset);
+}
 
 /** The numbers behind Babylon's exposure and contrast setters (checked in `quietly`, so an upgrade can't break it). */
 interface QuietFields { _exposure: number; _contrast: number }

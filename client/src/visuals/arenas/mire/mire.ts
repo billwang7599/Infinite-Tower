@@ -14,6 +14,7 @@ import {
 import { MOODS } from "../../mood/moods.js";
 
 const STUMPS = 34;
+const PEAT = "#4a4232";
 const SKY = MOODS.gloam.sky;
 /** Above 1 so the bloom catches the mushrooms' glow. */
 const GLOW = new Color3(0.45, 1.5, 1.15);
@@ -60,7 +61,7 @@ function build(ctx: ArenaScene, radius: number) {
     base: "#363b2a", specks: ["#41472f", "#2c3021", "#4a5136", "#262a1d"], count: 900, maxRadiusPx: 6, seed: 6,
   }, 16));
   const peat = own(speckled(scene, "mire-peat", {
-    base: "#4a4232", specks: ["#554c3a", "#3d3629", "#56603f", "#352f24"], count: 900, maxRadiusPx: 5, seed: 7,
+    base: PEAT, specks: ["#554c3a", "#3d3629", "#56603f", "#352f24"], count: 900, maxRadiusPx: 5, seed: 7,
   }, 6));
   floor(ctx, root, mud, peat, radius);
 
@@ -165,6 +166,7 @@ function build(ctx: ArenaScene, radius: number) {
 
 export const MIRE: ArenaLookDef = {
   env: MOODS.gloam,
+  floor: Color3.FromHexString(PEAT),
   lights,
   build,
 };

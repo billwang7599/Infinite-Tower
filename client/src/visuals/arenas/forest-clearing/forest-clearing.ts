@@ -11,6 +11,7 @@ import { MOODS } from "../../mood/moods.js";
 import { scenery } from "./scenery.js";
 
 const SKY = MOODS.meadow.sky;
+const DIRT = "#5e4b38";
 
 const FAR_PINE: FarSprite = {
   widthPx: 26, heightPx: 64, heightM: 9.1,
@@ -32,7 +33,7 @@ function build(ctx: ArenaScene, radius: number) {
     base: "#34492c", specks: ["#3e5733", "#2b3d25", "#4a6138", "#24331f"], count: 900, maxRadiusPx: 5, seed: 1,
   }, 18));
   const dirt = own(speckled(scene, "forest-dirt", {
-    base: "#5e4b38", specks: ["#6b5741", "#4f3e2e", "#76624a", "#433426"], count: 900, maxRadiusPx: 4, seed: 2,
+    base: DIRT, specks: ["#6b5741", "#4f3e2e", "#76624a", "#433426"], count: 900, maxRadiusPx: 4, seed: 2,
   }, 6));
   floor(ctx, root, moss, dirt, radius);
 
@@ -76,5 +77,6 @@ function build(ctx: ArenaScene, radius: number) {
 
 export const FOREST_CLEARING: ArenaLookDef = {
   env: MOODS.meadow,
+  floor: Color3.FromHexString(DIRT),
   build,
 };

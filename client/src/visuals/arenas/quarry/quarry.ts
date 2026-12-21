@@ -14,7 +14,7 @@ import { colorMaterial } from "../../materials.js";
 import type { MapLight } from "../../sky/sky.js";
 import { puffTexture } from "../../textures.js";
 import type { ArenaLookDef } from "../index.js";
-import { floor, lookRoot, patches, ringSpots, scatter, settle, speckled } from "../parts.js";
+import { floor, lookRoot, meanColor, patches, ringSpots, scatter, settle, speckled } from "../parts.js";
 import { MOODS } from "../../mood/moods.js";
 
 const SLAB_TILES = 6;
@@ -24,13 +24,15 @@ const CRANE_RAD = 0.6;
 const CART_RAD = 3.4;
 const DUST = { perSec: 7, lifeS: [6, 11], sizeM: [0.5, 1.6], driftMps: 0.35 } as const;
 
+const SLABS = ["#a39985", "#9a907c", "#aca28d", "#958b77", "#a69c86"];
+
 function slabs(scene: Scene): StandardMaterial {
   const size = 256, rows = 3, rand = seededRandom(17);
   const tex = new DynamicTexture("quarry-slabs", { width: size, height: size }, scene, true);
   const g = tex.getContext() as CanvasRenderingContext2D;
   g.fillStyle = "#6f675a";
   g.fillRect(0, 0, size, size);
-  const shades = ["#a39985", "#9a907c", "#aca28d", "#958b77", "#a69c86"], cell = size / rows;
+  const shades = SLABS, cell = size / rows;
   for (let y = 0; y < rows; y++) {
     let x = -rand() * cell;
     while (x < size) {
@@ -211,6 +213,7 @@ function lights(radius: number): MapLight[] {
 
 export const QUARRY: ArenaLookDef = {
   env: MOODS.dust,
+  floor: meanColor(SLABS),
   lights,
   build,
 };

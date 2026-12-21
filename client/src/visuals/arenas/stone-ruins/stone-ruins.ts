@@ -10,7 +10,8 @@ import type { ArenaScene } from "../../battle/scene.js";
 import { colorMaterial } from "../../materials.js";
 import type { ArenaLookDef } from "../index.js";
 import {
-  boulder, floor, hazedRings, litRound, lookRoot, patches, ringSpots, scatter, settle, speckled, tuft, type FarSprite,
+  boulder, floor, hazedRings, litRound, lookRoot, meanColor, patches, ringSpots, scatter, settle, speckled, tuft,
+  type FarSprite,
 } from "../parts.js";
 import { MOODS } from "../../mood/moods.js";
 
@@ -30,13 +31,15 @@ const FAR_CYPRESS: FarSprite = {
   },
 };
 
+const FLAGSTONES = ["#6d675e", "#625d55", "#757067", "#5a564f", "#68645a"];
+
 function flagstones(scene: Scene): StandardMaterial {
   const size = 256, rows = 4, rand = seededRandom(11);
   const tex = new DynamicTexture("ruins-flagstones", { width: size, height: size }, scene, true);
   const g = tex.getContext() as CanvasRenderingContext2D;
   g.fillStyle = "#2c2a27";
   g.fillRect(0, 0, size, size);
-  const cell = size / rows, shades = ["#6d675e", "#625d55", "#757067", "#5a564f", "#68645a"];
+  const cell = size / rows, shades = FLAGSTONES;
   for (let y = 0; y < rows; y++) {
     const shift = (y % 2) * cell / 2;
     for (let x = -1; x < rows; x++) {
@@ -138,5 +141,6 @@ function build(ctx: ArenaScene, radius: number) {
 
 export const STONE_RUINS: ArenaLookDef = {
   env: MOODS.dust,
+  floor: meanColor(FLAGSTONES),
   build,
 };

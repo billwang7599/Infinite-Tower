@@ -1,6 +1,7 @@
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Vec3 } from "@infinite-tower/shared";
 import { daylightAt, directLightAt } from "./daylight.js";
+import { drawnLuminance } from "../mood/grade.js";
 import type { SkyLook } from "./sky.js";
 
 /** Sky light onto the side away from the sun or moon: `share` of its intensity, from `elevationRad` up. */
@@ -36,40 +37,63 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   };
 }
 
-/** The sky's light on the ground. The scene's ambient isn't counted: it lands only on a material with an ambient colour of
- * its own (the town's walls), and the ground's (the terrain, an arena's floor) is Babylon's black. */
-const skyLit = (l: SkyLights) => l.skyLight.intensity * luminance(l.skyLight.diffuse);
-
 /** How steeply a light lower than the midnight moon counts less on the ground (groundLight), as a power. */
 const LOW_LIGHT_FALLOFF = 4;
+/** How finely the lift that keeps a floor's look up to midnight's is worked out, as halvings (seenLift). */
+const SEEN_LIFT_STEPS = 16;
 
 const height = (v: Vec3) => Math.max(0, v.y / Math.max(Math.hypot(v.x, v.y, v.z), 1e-6));
 
 /**
- * The light on the ground, shade and all: the sky everywhere, the sun or moon and its fill by how high
- * they stand. A light lower than `fullHeight` (a sine) also leaves more of a wood, or of an arena's floor inside its
- * ring of stumps and trees, in its long shadows, so it counts less again, steeply (LOW_LIGHT_FALLOFF), by how much
- * lower: a moon at half the height lands under what its shade lets through.
+ * The light on the ground, shade and all, by colour: the sky everywhere, the sun or moon and its fill by how high
+ * they stand. The scene's ambient isn't counted: it lands only on a material with an ambient colour of its own (the
+ * town's walls), and the ground's (the terrain, an arena's floor) is Babylon's black. A light lower than `fullHeight`
+ * (a sine) also leaves more of a wood, or of an arena's floor inside its ring of stumps and trees, in its long shadows,
+ * so it counts less again, steeply (LOW_LIGHT_FALLOFF), by how much lower: a moon at half the height lands under what
+ * its shade lets through. `skyScale`: × the sky light.
  */
-export function groundLight(l: SkyLights, fullHeight: number): number {
-  const lit = (v: Vec3) => height(v) * Math.min(1, height(v) / Math.max(fullHeight, 1e-6)) ** LOW_LIGHT_FALLOFF;
-  return skyLit(l) + l.body.intensity * luminance(l.body.diffuse) * lit(l.body.toLight)
-    + l.fill.intensity * luminance(l.skyLight.diffuse) * height({ ...l.fill.direction, y: -l.fill.direction.y });
+function groundLight(l: SkyLights, fullHeight: number, skyScale = 1): Color3 {
+  const h = height(l.body.toLight), lit = h * Math.min(1, h / Math.max(fullHeight, 1e-6)) ** LOW_LIGHT_FALLOFF;
+  const fill = l.fill.intensity * height({ ...l.fill.direction, y: -l.fill.direction.y });
+  return l.skyLight.diffuse.scale(l.skyLight.intensity * skyScale + fill)
+    .addInPlace(l.body.diffuse.scale(l.body.intensity * lit));
+}
+
+/**
+ * How far the sky light must be lifted for `floor` to be drawn as bright as at midnight: the tone mapper's toe takes
+ * more of a grey dusk light than of the moon's blue, so the same light reads darker (the stone ruins' flagstones did).
+ */
+function seenLift(floor: Color3, exposure: number, lights: SkyLights, midnight: Color3, fullHeight: number,
+  from: number): number {
+  const seen = (light: Color3) => drawnLuminance(floor.multiply(light), exposure);
+  const goal = seen(midnight);
+  if (seen(groundLight(lights, fullHeight, from)) >= goal) return from;
+  let low = from, high = from * 2;
+  while (seen(groundLight(lights, fullHeight, high)) < goal && high < from * 64) high *= 2;
+  for (let i = 0; i < SEEN_LIFT_STEPS; i++) {
+    const mid = (low + high) / 2;
+    if (seen(groundLight(lights, fullHeight, mid)) >= goal) high = mid;
+    else low = mid;
+  }
+  return high;
 }
 
 /**
  * The lights for a look at a time of day. Between the sun's going and the moon's climbing the ground would dip below
  * its midnight light (the Mistwood went darkest at dusk), so the sky light is lifted to make that up, and the ambient
  * with it: the evening is never darker than midnight, its low moon's long shadows counted, and the night keeps its own
- * light. Only the sky light is counted as reaching the ground (skyLit), so an open arena floor gets its share too.
+ * light. A look with a `floor` (an arena's) is lifted until that floor is drawn as bright as at midnight.
  */
 export function lightsAt(look: SkyLook, fraction: number): SkyLights {
   const lights = rawLightsAt(look, fraction);
   // Worked out each time: a look being blended toward another changes in place.
   const midnight = rawLightsAt(look, 0), moonHeight = height(midnight.body.toLight);
-  const short = groundLight(midnight, moonHeight) - groundLight(lights, moonHeight), base = skyLit(lights);
-  if (short > 0 && base > 0) {
-    const lift = 1 + short / base;
+  const atMidnight = groundLight(midnight, moonHeight);
+  const short = luminance(atMidnight) - luminance(groundLight(lights, moonHeight));
+  const base = lights.skyLight.intensity * luminance(lights.skyLight.diffuse);
+  let lift = short > 0 && base > 0 ? 1 + short / base : 1;
+  if (look.floor && base > 0) lift = seenLift(look.floor, look.grade.exposure, lights, atMidnight, moonHeight, lift);
+  if (lift > 1) {
     lights.ambient.scaleInPlace(lift);
     lights.skyLight.intensity *= lift;
   }

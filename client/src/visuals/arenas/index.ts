@@ -1,3 +1,4 @@
+import type { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { ArenaDef, ArenaLook, Theme } from "@infinite-tower/shared";
 import type { ArenaScene } from "../battle/scene.js";
@@ -11,6 +12,8 @@ import { STONE_RUINS } from "./stone-ruins/stone-ruins.js";
 /** Only dressing: the floor and the wall you bump into are the fight's physics, the same in every arena. */
 export interface ArenaLookDef {
   env: SkyLook;
+  /** The floor's main colour, as its texture has it. */
+  floor: Color3;
   lights?(radius: number): MapLight[];
   build(ctx: ArenaScene, radius: number): TransformNode;
 }
@@ -23,7 +26,7 @@ export const ARENA_LOOKS: Record<ArenaLook, ArenaLookDef> = {
 };
 
 export const arenaSky = (look: ArenaLook, theme: Theme): SkyLook =>
-  ({ ...ARENA_LOOKS[look].env, moon: REGION_LOOKS[theme].env.moon });
+  ({ ...ARENA_LOOKS[look].env, moon: REGION_LOOKS[theme].env.moon, floor: ARENA_LOOKS[look].floor });
 
 /** Disposing the returned root takes the whole look away. */
 export function showArena(ctx: ArenaScene, arena: ArenaDef, theme: Theme): TransformNode {
