@@ -13,7 +13,8 @@ export interface Aiming { x: number; z: number; at: Vec3 }
 // While one of these lasts, the camera is the mouse's, the crosshair shows and the fight isn't told of the lock.
 export const AIMING: readonly PlayerAction[] = ["draw", "loose", "chant", "cast", "beam"];
 
-// Nearer than this ahead of the player, the crosshair's spot gives no clear way to aim.
+// Nearer than this ahead of the player, the floor or wall under the crosshair gives no clear way to aim. A foe's body
+// is a clear mark at any distance ahead, so one pressed close is aimed at where the crosshair meets it.
 export const CROSSHAIR_MIN_M = 1;
 
 // Your arrow still flying keeps it: swung back to the lock mid-flight, the arrow would streak off the screen.
@@ -33,11 +34,11 @@ export function crosshairAim(eye: Vec3, at: Vec3, from: Vec3, foes: readonly Aim
   const d = { x: (at.x - eye.x) * scale, y: (at.y - eye.y) * scale, z: (at.z - eye.z) * scale };
   const shares = [landsAt(eye, d, wallM), ...foes.map(({ body, fighter }) => entersAt(eye, d, body, fighter, 0))];
   let aim: Aiming | null = null, aimShare = Infinity;
-  for (const share of shares) {
+  for (const [i, share] of shares.entries()) {
     if (share === null || share >= aimShare) continue;
     const spot = { x: eye.x + d.x * share, y: eye.y + d.y * share, z: eye.z + d.z * share };
-    const dx = spot.x - from.x, dz = spot.z - from.z;
-    if (dx * ahead.x + dz * ahead.z < CROSSHAIR_MIN_M) continue;
+    const dx = spot.x - from.x, dz = spot.z - from.z, aheadM = dx * ahead.x + dz * ahead.z;
+    if (aheadM < (i === 0 ? CROSSHAIR_MIN_M : 1e-6)) continue;
     const flat = Math.hypot(dx, dz);
     aim = { x: dx / flat, z: dz / flat, at: spot };
     aimShare = share;

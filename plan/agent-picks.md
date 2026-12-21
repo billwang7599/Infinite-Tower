@@ -381,3 +381,5 @@ Decided by the user since (the agent's picks within them):
 - The close view's turn off a pressed foe is part of the locked view's goal, so both turn caps cover it: a foe
   stepping in, or letting go of a close aim (about 37° off), eases round like any other big turn. Easing into an aim
   stays uncapped, since aiming frees the camera (it turns at most about 2° a frame anyway).
+- The crosshair counts a foe's body at any distance ahead of you (the 1 m minimum is for the floor and wall only), so
+  an arrow or Bolt at a foe pressed close goes where the crosshair meets it, not to the floor behind it.
