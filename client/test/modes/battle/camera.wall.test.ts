@@ -92,4 +92,22 @@ describe("pinned to the wall, a turn brings the eye in over a few frames", () =>
     }
     assert.ok(mostIn <= PULL_IN_MOST_M, `the eye came in ${mostIn.toFixed(2)} m in one frame`);
   });
+
+  // Aiming (a drawn bow) with your back to the wall: the wall has taken the eye's shoulder offset, so the aim must not
+  // turn the view as if it were still out over your shoulder.
+  test("aiming with your back to the wall, the crosshair stays on the locked foe, near or far", () => {
+    for (const foeM of [2.5, 5, 8.9]) {
+      const me = { x: 0, y: CENTER_HEIGHT_M, z: -PINNED_M };
+      const a = arena(me, { x: 0.3, y: CENTER_HEIGHT_M, z: me.z + foeM });
+      const camera = arenaCamera(a.ctx, CAMERA_VIEWS.close);
+      for (let i = 0; i < 240; i++) camera(a.fight, FRAME_TIME);
+      a.ctx.freeCamera = "aim";
+      for (let i = 0; i < 60; i++) camera(a.fight, FRAME_TIME);
+      const look = Math.atan2(a.view.at.x - a.view.eye.x, a.view.at.z - a.view.eye.z);
+      const toFoe = Math.atan2(a.foe.x - a.view.eye.x, a.foe.z - a.view.eye.z);
+      const off = Math.atan2(Math.sin(look - toFoe), Math.cos(look - toFoe));
+      assert.ok(Math.abs(off) < 1 * DEG, `${foeM} m: the crosshair ${(off / DEG).toFixed(1)}° off the foe`);
+    }
+  });
 });
+

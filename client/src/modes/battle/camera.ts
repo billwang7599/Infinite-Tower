@@ -290,6 +290,8 @@ export function arenaCamera(
   let lockAimYaw: number | null = null;
   /** How far off (flat) the locked foe last stood: null with none yet. */
   let lockReach: number | null = null;
+  /** Last frame's share of the side offset the wall left the eye (1 in the open): aiming turns only for what's left. */
+  let wallSideShare = 1;
   /** How far up over your head the wall has the eye (0 to 1, before wallLiftM). */
   let liftShare = 0;
   /** How much of the view's distance the wall has taken: it takes more at once, but gives it back at a capped pace. */
@@ -322,6 +324,7 @@ export function arenaCamera(
       lookShift.x = lookShift.z = 0;
       nearShare = 0;
       lockReach = null;
+      wallSideShare = 1;
       followed = fight;
     }
     const dodging = world.get(row[0], Player)?.action === "dodge";
@@ -340,10 +343,13 @@ export function arenaCamera(
     if (lockAt) lockReach = Math.hypot(lockAt.x - p.x, lockAt.z - p.z);
     if (aiming) aimFraming = fightView.aim;
     const aimNow = aimFraming && closeAim(aimFraming, lockReach);
-    if (aiming && !wasAiming) aimParallax = aimNow && lockAt ? parallaxTo(p, lockAt, view.yaw, aimNow) : 0;
+    // The eye as it truly sits: backed to the wall its side offset shrinks, so turning as if it were out over your
+    // shoulder would carry the crosshair off the foe.
+    const aimEye = aimNow && (wallSideShare < 1 ? { ...aimNow, sideM: aimNow.sideM * wallSideShare } : aimNow);
+    if (aiming && !wasAiming) aimParallax = aimEye && lockAt ? parallaxTo(p, lockAt, view.yaw, aimEye) : 0;
     // Through the draw the crosshair keeps on the locked foe as it moves, while your own turns still aim: only the
     // foe's move turns the view, so a turn off it stays off it.
-    const onFoe = aiming && aimNow && lockAt ? crosshairYaw(p, lockAt, aimNow) : null;
+    const onFoe = aiming && aimEye && lockAt ? crosshairYaw(p, lockAt, aimEye) : null;
     if (wasAiming && onFoe !== null && lockAimYaw !== null) {
       view.yaw = wrapAngle(view.yaw + wrapAngle(onFoe - lockAimYaw));
     }
@@ -448,7 +454,8 @@ export function arenaCamera(
       : wallTakenM - Math.min(CAMERA_SWING.wallLetOutMPerSec * dt, (wallTakenM - taken) * dampFactor(VIEW_EASE_RATE, dt));
     const wallDist = clamp(tuning.distanceM - wallTakenM, 0, clearDist);
     const dist = floorReach(oy, back.y, follow.y - row[2].centerHeight, wallDist, FLOOR_MARGIN_M);
-    const side = tuning.distanceM > 0 ? sideM * Math.min(1, wallDist / tuning.distanceM) : sideM;
+    wallSideShare = tuning.distanceM > 0 ? Math.min(1, wallDist / tuning.distanceM) : 1;
+    const side = sideM * wallSideShare;
     // The share of the view's distance the wall takes; past WALL_LIFT.from the eye rises over your head instead.
     const squeeze = tuning.distanceM > 0 ? 1 - wallDist / tuning.distanceM : 0;
     const liftGoal = smoothstep(WALL_LIFT.from, 1, squeeze), liftMust = smoothstep(WALL_LIFT.mustFrom, 1, squeeze);
