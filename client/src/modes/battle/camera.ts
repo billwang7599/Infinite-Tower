@@ -1,4 +1,5 @@
 import { type BattleView, Body, clamp, damp, dampFactor, Player, smoothstep, wrapAngle, type Vec3 } from "@infinite-tower/shared";
+import type { Entity } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../components.js";
 import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
@@ -22,6 +23,13 @@ const WALL_MARGIN = 0.4;
 const WALL_CLEAR_M = 0.15;
 /** Locked: how quickly the camera swings round behind the player to the target, and tilts to its pitch. */
 const LOCK_TURN_RATE = 12;
+/**
+ * Circling the lock, the turn's damping trails the foe's way round by its rate over the turn rate, which carries the foe
+ * in behind your head circling right: the turn leads by that lag. The way's rate is smoothed at `rate` (see dampFactor)
+ * but drops at `stopRate`, so stopping doesn't carry the view on past the foe;
+ * a frame's change past the turn cap is a jump (a new lock, a dodge through the foe), never a circle, and leads nothing.
+ */
+const CIRCLE_LEAD = { rate: 10, stopRate: 60, mostRad: 25 * (Math.PI / 180) } as const;
 /** How quickly the camera eases between framings: locking on or off, a dodge's zoom out and back (see dampFactor). */
 const VIEW_EASE_RATE = 6;
 /** cam.fade: how near (on the ground) the line from the eye to the target your fighter goes see-through. */
@@ -256,6 +264,13 @@ function rampedTurn(step: number, speed: number, dt: number): number {
   return clamp(step, -most, most);
 }
 
+/** How fast the way to the lock turned this frame (radians a second): 0 across a jump no circling makes. */
+function circlingRate(toFoe: number | null, last: number | null, dt: number): number {
+  if (toFoe === null || last === null || dt <= 0) return 0;
+  const step = wrapAngle(toFoe - last);
+  return Math.abs(step) > CAMERA_SWING.maxTurnRadPerSec * dt ? 0 : step / dt;
+}
+
 /** yaw, pitch: radians (orbitBack). */
 export interface ArenaView { yaw: number; pitch: number; fovRad: number; eye: Vec3; at: Vec3 }
 
@@ -279,6 +294,8 @@ export function arenaCamera(
   let liftShare = 0;
   /** How much of the view's distance the wall has taken: it takes more at once, but gives it back at a capped pace. */
   let wallTakenM = 0;
+  /** Circling: how fast (smoothed, radians a second, left) the way to the locked foe turns, and last frame's way. */
+  let circleRate = 0, lastToFoe: number | null = null, lastLock: Entity | null = null;
   /** How fast the locked view turned last frame (radians a second, left): it may only speed up so fast. */
   let turnSpeed = 0;
   /** Last frame's room behind you before the wall (m): a first person dodge zooms out only where it fits. */
@@ -357,8 +374,15 @@ export function arenaCamera(
       const turn = dampFactor(LOCK_TURN_RATE, dt), toFoe = lockYaw(p, target), reach = Math.hypot(target.x - p.x, target.z - p.z);
       const pressed = 1 - smoothstep(PRESSED_FOE.fullM, PRESSED_FOE.noneM, reach), most = turnMost(tuning, nearShare, dt);
       if (fresh) turnSpeed = 0;
+      const rateNow = circlingRate(toFoe, lastToFoe, dt);
+      const slowing = Math.abs(rateNow) < Math.abs(circleRate) || Math.sign(rateNow) !== Math.sign(circleRate);
+      circleRate = fresh || lock !== lastLock ? 0 : damp(circleRate, rateNow, slowing ? CIRCLE_LEAD.stopRate : CIRCLE_LEAD.rate, dt);
+      lastToFoe = toFoe;
+      lastLock = lock;
+      // The damped turn trails a steady circle by rate·dt/turn a frame: lead by as much, so circling frames as standing.
+      const lead = clamp((circleRate * dt) / Math.max(1e-6, turn), -CIRCLE_LEAD.mostRad, CIRCLE_LEAD.mostRad);
       // The close-foe turn is part of the goal, so the turn caps below cover it too.
-      const goal = toFoe === null ? null : toFoe - tuning.nearTurnRad * pressed;
+      const goal = toFoe === null ? null : toFoe - tuning.nearTurnRad * pressed + lead;
       if (goal !== null) {
         const step = rampedTurn(clamp(wrapAngle(goal - view.yaw) * turn, -most, most), turnSpeed, dt);
         turnSpeed = step / dt;
@@ -379,6 +403,8 @@ export function arenaCamera(
       nearShare += (near - nearShare) * turn;
     } else {
       turnSpeed = 0;
+      circleRate = 0;
+      lastToFoe = null;
       const turned = turnBy(ctx.polled, drag, dt, ctx.settings.camera.get().sensitivity);
       view.yaw = wrapAngle(view.yaw + turned.yaw);
       view.pitch += turned.pitch;
