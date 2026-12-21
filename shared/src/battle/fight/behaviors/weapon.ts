@@ -1,5 +1,5 @@
 import type { Entity, System, World } from "../../../core/ecs.js";
-import { turnToward } from "../../../core/math.js";
+import { clamp, turnToward } from "../../../core/math.js";
 import { FIXED_DT } from "../../../core/time.js";
 import { toSteps } from "../../../core/time.js";
 import {
@@ -8,11 +8,12 @@ import {
 import { meleeIn } from "../../../weapons/kinds.js";
 import { strengthTimeFactor, type MeleeWeapon } from "../../../weapons/weapons.js";
 import { Enemy, WeaponAttack, Wielder, type EnemyData, type SwingData, type WeaponAttackData } from "../../components.js";
-import { FighterStats, type Stats } from "../../stats.js";
+import { FighterStats, moveSpeed, type Stats } from "../../stats.js";
 import type { FightEvent } from "../context.js";
+import type { ArenaPhysics } from "../physics/arena-physics.js";
 import { canSwing, carrySpeed, committed, feint as feintSwing, steer } from "../weapons/commit.js";
 import { startWaySwing, strengthIn } from "../weapons/swing.js";
-import { approachSpeed } from "./brain.js";
+import { approachSpeed, STOP_DIST } from "./brain.js";
 import { enter, roll } from "./common.js";
 import { mayStart } from "./group.js";
 
@@ -71,14 +72,27 @@ function feint(world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackDa
   Object.assign(attack, { feint: false, swingsLeft: 0, cooldown: attack.def.cooldown });
 }
 
-function moveWhileSwinging(enemy: EnemyData, swing: SwingData | null, stats: Stats): void {
-  const move = enemy.move, carry = swing && carrySpeed(swing);
-  if (swing && carry !== null) {
-    Object.assign(move, { dirX: swing.dir.x, dirZ: swing.dir.z, speed: carry, accel: Infinity });
-  } else move.speed = approachSpeed(enemy, stats) * HYBRID.swinging.moveFactor;
+/**
+ * Walking up, or (an agents' pick) while it waits out its cooldown after a chain, stepping back out to where it stops
+ * walking up: its swings' carry brings it in close, and it never presses on into the next chain from there.
+ */
+function walkSpeed(enemy: EnemyData, attack: WeaponAttackData, stats: Stats): number {
+  const sense = enemy.sense;
+  if (attack.cooldown <= 0 || sense.dist >= STOP_DIST) return approachSpeed(enemy, stats);
+  return -moveSpeed(enemy.def.walkSpeed, stats) * Math.max(0, sense.facingDot) * clamp(STOP_DIST - sense.dist, 0, 1);
 }
 
-export function weaponAttackSystem(events: FightEvent[]): System {
+function moveWhileSwinging(
+  physics: ArenaPhysics, world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackData, swing: SwingData | null,
+  stats: Stats,
+): void {
+  const move = enemy.move, carry = swing && carrySpeed(physics, world, e, swing);
+  if (swing && carry !== null) {
+    Object.assign(move, { dirX: swing.dir.x, dirZ: swing.dir.z, speed: carry, accel: Infinity });
+  } else move.speed = walkSpeed(enemy, attack, stats) * HYBRID.swinging.moveFactor;
+}
+
+export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics): System {
   return (world, dt) => {
     for (const [e, attack, enemy, wielder, stats] of world.query(WeaponAttack, Enemy, Wielder, FighterStats)) {
       const def = attack.def, sense = enemy.sense, swing = wielder.swing;
@@ -89,7 +103,7 @@ export function weaponAttackSystem(events: FightEvent[]): System {
         const theirs = world.require(target, Wielder).swing!;
         if (ready && !attack.perfectBlockRead && def.parryChance > 0 && enemy.state === "approach"
           && roll(enemy) < def.parryChance && parry(world, e, enemy, attack, weapon, theirs)) {
-          moveWhileSwinging(enemy, wielder.swing, stats);
+          moveWhileSwinging(physics, world, e, enemy, attack, wielder.swing, stats);
           continue;
         }
       }
@@ -135,7 +149,8 @@ export function weaponAttackSystem(events: FightEvent[]): System {
           if (enemy.stateTime >= enemy.duration) enter(world, e, enemy, "approach");
           break;
       }
-      if (SWINGING.has(enemy.state)) moveWhileSwinging(enemy, wielder.swing, stats);
+      if (SWINGING.has(enemy.state)) moveWhileSwinging(physics, world, e, enemy, attack, wielder.swing, stats);
+      else if (enemy.state === "approach" && sense.targetAlive) enemy.move.speed = walkSpeed(enemy, attack, stats);
     }
   };
 }

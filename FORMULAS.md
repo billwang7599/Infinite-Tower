@@ -79,7 +79,8 @@ poise damage; then whiff and feint recovery, raise time, parry weight, length, `
 - **Reach** = (arm reach + blade length) × the swing's or stab's reach factor, in an arc by the swing's line
   (`wayShape`).
 - **The body**: walking × `swinging.moveFactor` from press to recovery, carried at `lungeSpeed` while live, the live
-  blade's turn capped (`liveTurnRadPerSec`), a whiff carried on through its longer recovery (`whiffCarrySpeed`).
+  blade's turn capped (`liveTurnRadPerSec`), a whiff carried on through its longer recovery (`whiffCarrySpeed`); a
+  carry goes no further than a foe's body ahead. A swordsman waiting out its cooldown steps back to its stop distance.
 - **Enemies** swing through the same functions from their weapon and strength; their def holds only pacing.
 
 ## Bows (placeholder)

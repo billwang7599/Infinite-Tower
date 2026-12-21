@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
-  BASE_STATS, CHAIN, emptyBag, Enemy, FIXED_DT, guardRaiseTime, Health, HYBRID, WEAPONS, lastFeintStep, packFor,
+  BASE_STATS, Body, CHAIN, emptyBag, Enemy, FIXED_DT, guardRaiseTime, Health, HYBRID, WEAPONS, lastFeintStep, packFor,
   isSwing, parryWay, Player, Stamina, STRENGTH_QUICKENING, strikeOf, toSteps, WeaponAttack, Wielder, wayStepsAfter,
   weaponTime, windupTime,
   type EnemyDef, type Entity, type PlayerInputData, type Strike, type SwingDir, type Way, type WeaponAttackDef,
 } from "@infinite-tower/shared";
-import { Fight, initPhysics, type FightEvent } from "@infinite-tower/shared/fight";
+import { ENEMY_STOP_DIST, Fight, initPhysics, type FightEvent } from "@infinite-tower/shared/fight";
 import {
   ARENA, armed, enemy, FULL_HP, FULL_STAMINA, input, player, STATS, STATUE, swings, swingTime, SWORDSMAN,
   SWORDSMAN_STRENGTH,
@@ -405,5 +405,27 @@ describe("a guard break ends the attacker's chain (agents' pick: the break costs
     const wielder = fight.world.require(me, Wielder);
     assert.equal(wielder.comboTime, 0);
     assert.ok(Object.values(wielder.chains).every((c) => c.combo === null && c.momentum === 0), "the chain is over");
+  });
+});
+
+describe("a swordsman keeps its spacing between chains (agents' pick: it doesn't walk you into the wall)", () => {
+  test("after a chain it steps back out to where it stops walking up, before winding up again", () => {
+    const def: EnemyDef = { ...kobold({ minChain: 2, maxChain: 2, cooldown: 2 }), walkSpeed: 2.6 };
+    const fight = new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: 0 })], enemies: [enemy(def, { x: 0, y: 0.05, z: 2 })],
+    });
+    const it = fight.enemies[0]!, wielder = fight.world.require(it, Wielder);
+    const mine = fight.world.require(fight.players[0]!, Body).pos, its = fight.world.require(it, Body).pos;
+    let starts = 0, closest = Infinity;
+    for (let i = 0; i < 1200 && starts < 3; i++) {
+      fight.step([input({ locked: 0 })]);
+      const dist = Math.hypot(its.x - mine.x, its.z - mine.z);
+      if (starts > 0) closest = Math.min(closest, dist);
+      if (wielder.swing?.step === 1 && ++starts === 3) {
+        assert.ok(closest < ENEMY_STOP_DIST - 0.5, `it came in during its chain: ${closest}`);
+        assert.ok(dist > ENEMY_STOP_DIST - 0.1, `the next chain starts from its spacing, not ${dist} m`);
+      }
+    }
+    assert.equal(starts, 3);
   });
 });

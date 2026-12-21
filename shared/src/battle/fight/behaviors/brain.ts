@@ -13,7 +13,7 @@ import { FighterStats, moveSpeed, stunTime, type Stats } from "../../stats.js";
 import { enter, stun } from "./common.js";
 
 /** The enemy stops walking this far from the target's center. */
-const STOP_DIST = 2.2;
+export const STOP_DIST = 2.2;
 const ACCEL = { normal: 25, stunned: 60, staggered: 30, dead: 15 } as const;
 /** States poise breaking doesn't interrupt. */
 const UNSTAGGERABLE = new Set(["staggered", "stunned"]);

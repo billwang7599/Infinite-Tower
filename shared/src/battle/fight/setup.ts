@@ -124,7 +124,7 @@ export const ATTACKS = {
     component: SlamAttack, system: slamAttackSystem, start: (def: SlamDef) => ({ def, cooldown: def.firstDelay }),
   }),
   weapon: row({
-    component: WeaponAttack, system: (ctx) => weaponAttackSystem(ctx.events),
+    component: WeaponAttack, system: (ctx) => weaponAttackSystem(ctx.events, ctx.physics),
     start: (def: WeaponAttackDef): WeaponAttackData => ({
       def, cooldown: def.firstDelay, swingsLeft: 0, perfectBlockRead: false, riposte: false, feint: false, way: "tb",
     }),

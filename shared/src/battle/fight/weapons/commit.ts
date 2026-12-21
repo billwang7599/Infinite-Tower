@@ -4,11 +4,15 @@ import { FIXED_DT, toSteps } from "../../../core/time.js";
 import { HYBRID, weaponTime } from "../../../weapons/hybrid.js";
 import type { Hand } from "../../../items/gear.js";
 import { isMelee, isWeapon, weaponHandIn, WEAPONS } from "../../../weapons/weapons.js";
-import { ActiveHit, Wielder, type SwingData, type WielderData } from "../../components.js";
+import { ActiveHit, Body, Fighter, Health, Wielder, type SwingData, type WielderData } from "../../components.js";
 import type { FightEvent } from "../context.js";
+import type { ArenaPhysics } from "../physics/arena-physics.js";
+import { TOUCH_MARGIN } from "../physics/move.js";
 import { bladeLive, endChain, endSwing, strengthIn } from "./swing.js";
 
 const { swinging } = HYBRID;
+/** A carry stops this far (m) short of a foe's body: outside the physics' touch, so it never carries them along. */
+const STOP_SHORT_M = 2 * TOUCH_MARGIN;
 
 /** The weapon in `hand`'s whiff or feint recovery, at its wielder's grip strength. */
 function recoverTimeOf(world: World, e: Entity, hand: Hand, time: "whiffRecoverTime" | "feintRecoverTime"): number {
@@ -24,9 +28,30 @@ export function canSwing(wielder: WielderData): boolean {
   return wielder.chains[hand].recoverSteps === 0 && !(swing?.hand === hand && swing.step < swing.endAt);
 }
 
-export function carrySpeed(swing: SwingData): number | null {
-  if (bladeLive(swing)) return swinging.lungeSpeed;
-  return swing.whiffed && swing.step < swing.endAt ? swinging.whiffCarrySpeed : null;
+/**
+ * How far (m) `e` can go along `dir` before its body comes up against a living foe's ahead of it (just short of
+ * where the physics counts touching), looking no further than `within`.
+ */
+function roomAhead(physics: ArenaPhysics, world: World, e: Entity, dir: Vec2, within: number): number {
+  const mine = world.require(e, Body), side = world.require(e, Fighter).side;
+  let room = Infinity;
+  for (const [o, other, body, health] of world.query(Fighter, Body, Health)) {
+    if (o === e || other.side === side || health.hp <= health.floor) continue;
+    if ((body.pos.x - mine.pos.x) * dir.x + (body.pos.z - mine.pos.z) * dir.z <= 0) continue;
+    const touch = physics.contact(mine.collider, mine.pos, body.collider, within + STOP_SHORT_M);
+    if (touch) room = Math.min(room, Math.max(0, touch.distance - STOP_SHORT_M));
+  }
+  return room;
+}
+
+/**
+ * How fast a swing carries its wielder along its way, or null when it doesn't. It carries no further than the body
+ * of a foe ahead (an agents' pick): a blade lands on a foe, it doesn't walk them back.
+ */
+export function carrySpeed(physics: ArenaPhysics, world: World, e: Entity, swing: SwingData): number | null {
+  const speed = bladeLive(swing) ? swinging.lungeSpeed
+    : swing.whiffed && swing.step < swing.endAt ? swinging.whiffCarrySpeed : null;
+  return speed === null ? null : Math.min(speed, roomAhead(physics, world, e, swing.dir, speed * FIXED_DT) / FIXED_DT);
 }
 
 export function steer(world: World, e: Entity, swing: SwingData, want: Vec2, dt: number): void {

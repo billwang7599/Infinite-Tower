@@ -137,3 +137,42 @@ describe("a swing's hold on the body: a swordsman, by the same rules", () => {
     assert.ok(live.every((s) => s.hitFollows));
   });
 });
+
+describe("a live blade's carry stops at the body it meets (agents' pick: no walking a foe into the wall)", () => {
+  const touchM = (a: number, b: number) => a + b;
+
+  test("a swordsman's chain doesn't shove a player who stands still: its carry stops once their bodies touch", () => {
+    const def: EnemyDef = { ...SWORDSMAN, maxHp: 10_000, attacks: { weapon: swings({ minChain: 3, maxChain: 3 }) } };
+    const fight = facing(IN_REACH_M, def), me = fight.players[0]!, it = fight.enemies[0]!;
+    const mine = fight.world.require(me, Body).pos, its = fight.world.require(it, Body).pos;
+    const start = { ...mine };
+    let started = 0, closest = Infinity;
+    const wielder = fight.world.require(it, Wielder);
+    for (let i = 0; i < 600 && started < 3; i++) {
+      fight.step([input({})]);
+      if (wielder.swing?.step === 1) started++;
+      closest = Math.min(closest, Math.hypot(its.x - mine.x, its.z - mine.z));
+    }
+    while (wielder.swing !== null) fight.step([input({})]);
+    assert.equal(started, 3);
+    const moved = Math.hypot(mine.x - start.x, mine.z - start.z);
+    assert.ok(moved < 0.05, `pushed ${moved} m`);
+    assert.ok(closest < touchM(SWORDSMAN.radius, PLAYER.radius) + 0.1, `it came up to the body: ${closest}`);
+  });
+
+  test("a player's live blade carries them no further into a foe they touch: a duelist isn't shoved", () => {
+    const gap = touchM(PLAYER.radius, PLAYER.radius) + 0.01;
+    const fight = new Fight({
+      arena: { ...ARENA, radius: 40 }, duel: true, enemies: [],
+      players: [player({ x: 0, y: 0.05, z: 0 }), player({ x: 0, y: 0.05, z: gap })],
+    });
+    const other = fight.world.require(fight.players[1]!, Body).pos, start = { ...other };
+    const wielder = fight.world.require(fight.players[0]!, Wielder);
+    fight.step([input({ locked: 1, attack: "light" }), input({ aimX: 0, aimZ: -1, locked: 0 })]);
+    while (wielder.swing !== null) {
+      fight.step([input({ locked: 1 }), input({ aimX: 0, aimZ: -1, locked: 0 })]);
+    }
+    const moved = Math.hypot(other.x - start.x, other.z - start.z);
+    assert.ok(moved < 0.02, `shoved ${moved} m`);
+  });
+});

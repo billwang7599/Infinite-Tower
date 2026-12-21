@@ -119,6 +119,10 @@ Decided by the user since (the agent's picks within them):
 - A guard broken (a blocked hit taking a player's last stamina, or a foe's last poise) ends the attacker's chain,
   a player's or a foe's: the next blow is a fresh opening, a foe's after its cooldown, so the break costs the blocker
   time, never a free hit (an audit saw a Kobold's chained follow-up land inside the stagger; `weapons/defend.ts`).
+- No walking a foe into the wall (an audit saw a Kobold shove a still player ~0.8 m a swing): a swing's carry, a
+  player's or a foe's, stops just short of a foe's body ahead (`carrySpeed`, `weapons/commit.ts`); and a swordsman
+  waiting out its cooldown after a chain steps back out to where it stops walking up (`STOP_DIST`), so each chain
+  starts from its spacing (`behaviors/weapon.ts`).
 - The camera's numbers, turn rates, the dodge's shoulder view, the stun cue's look (`CAMERA_VIEWS`, `TURN`, `STUN_CUE`).
 - The battle view's framing (`CAMERA_VIEWS.close`), For Honor's feel (the user asked for it; you "should still be
   kinda centered", then "even closer"): 2.1 m behind, hugging the shoulder, at head height, tilted 10° down, the eye

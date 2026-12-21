@@ -13,7 +13,7 @@ import { GRAVITY } from "../../player.js";
 import type { ArenaPhysics, Contact } from "./arena-physics.js";
 
 /** Bodies this close (m) count as touching: one can't move into the other. */
-const TOUCH_MARGIN = 0.02;
+export const TOUCH_MARGIN = 0.02;
 /** Overlaps up to this deep (m) are left alone: what's left of a player pushed out exactly, give or take rounding. */
 const OVERLAP_SLOP = 0.001;
 /** Rounds of shoving allies apart each step, so one pushed into a third is pushed out of it too. */

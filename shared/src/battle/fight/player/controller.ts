@@ -19,6 +19,7 @@ import { dualWielding, guardOf, rangedOf } from "../../../weapons/kinds.js";
 import { weaponIn } from "../../../weapons/weapons.js";
 import { breakOff, canPayStamina, payStamina, spend } from "../combat.js";
 import type { FightEvent } from "../context.js";
+import type { ArenaPhysics } from "../physics/arena-physics.js";
 import { endCast, startCast } from "../skills/skilled.js";
 import { modsOf, type StatMods } from "../../statuses.js";
 import { carrySpeed, committed, steer } from "../weapons/commit.js";
@@ -75,10 +76,12 @@ function shuffle(input: PlayerInputData, v: Vec3, dt: number, speed: number): vo
  * Moves and actions. Only ever writes velocity (the physics moves the body). Attacks go where the player aims (the
  * camera's facing, or the locked enemy); a dodge goes where they move, or backwards standing still.
  */
-export function playerControllerSystem(targets: readonly Entity[], events: FightEvent[], wallM: number): System {
+export function playerControllerSystem(
+  targets: readonly Entity[], events: FightEvent[], wallM: number, physics: ArenaPhysics,
+): System {
   return (world, dt) => {
     for (const [e] of world.query(Player, PlayerInput, Body, Health, Stamina, FighterStats, Wielder, Skilled)) {
-      controlPlayer(world, e, dt, targets, events, wallM);
+      controlPlayer(world, e, dt, targets, events, wallM, physics);
     }
   };
 }
@@ -95,6 +98,7 @@ interface Turn extends SwordTurn {
 
 function controlPlayer(
   world: World, e: Entity, dt: number, targets: readonly Entity[], events: FightEvent[], wallM: number,
+  physics: ArenaPhysics,
 ): void {
   const player = world.require(e, Player), input = world.require(e, PlayerInput), last = player.last;
   const health = world.require(e, Health), skilled = world.require(e, Skilled), wielder = world.require(e, Wielder);
@@ -134,7 +138,7 @@ function controlPlayer(
     if (STUNNED.includes(player.action)) player.action = "none";
     t.free = player.action === "none" || player.action === "block" || (player.action === "attack" && !t.locked);
     chooseAction(t);
-    moveByAction(t);
+    moveByAction(t, physics);
     player.actionTime += dt;
     moveGearInBag(t);
   }
@@ -216,14 +220,16 @@ function chooseAction(t: Turn): void {
   }
 }
 
-function moveByAction({ world, e, dt, player, input, wielder, stamina, stats, mods }: Turn): void {
+function moveByAction(
+  { world, e, dt, player, input, wielder, stamina, stats, mods }: Turn, physics: ArenaPhysics,
+): void {
   const v = world.require(e, Body).vel, t = player.actionTime, dir = player.actionDir;
   const walkSpeed = moveSpeed(PLAYER.moveSpeed, stats) * walkPace(player.burden) * mods.moveFactor;
   switch (player.action) {
     case "attack": {
       const swing = wielder.swing;
       if (swing) steer(world, e, swing, { x: input.aimX, z: input.aimZ }, dt);
-      const carry = swing && carrySpeed(swing);
+      const carry = swing && carrySpeed(physics, world, e, swing);
       if (swing && carry !== null) {
         v.x = swing.dir.x * carry;
         v.z = swing.dir.z * carry;
