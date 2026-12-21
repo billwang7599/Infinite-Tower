@@ -13,8 +13,9 @@ type Legend = Readonly<Record<string, Ink>>;
 const grid = (x: number, y: number, rows: readonly string[], legend: Legend): Draw =>
   (pen) => pen.grid(x, y, rows, legend);
 
+// A tone lighter than the cap's bag picture: on the overworld it sits on dark hair, under the scene's light.
 const FUR: Legend = {
-  l: ink("greyfur", LIGHT), b: ink("greyfur", BASE), s: ink("greyfur", SHADOW), d: ink("greyfur", DEEP),
+  l: ink("greyfur", SHINE), b: ink("greyfur", LIGHT), s: ink("greyfur", BASE), d: ink("greyfur", SHADOW),
   w: ink("fat", LIGHT), x: ink("fat", BASE),
 };
 const FELT: Legend = {

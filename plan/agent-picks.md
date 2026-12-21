@@ -270,6 +270,14 @@ Decided by the user since (the agent's picks within them):
 - Overworld monsters step round a tree or rock by keeping to one side until free (the user's decision is in
   AGENTS.md).
 
+- Gear on the overworld (the user: characters differ only by name and gear): the walking chibi shows what's held
+  (a blade held out and up past the head, a bow, a round shield on the arm, a book), the hat or cap, the backpack
+  and a quiver; rings, wrists and the belt are too small to show there. Hand-drawn on the 32-pixel chibi, a hat a tone
+  lighter than its bag picture so it reads on dark hair; head and body armour plug in the same way once any exists
+  (`client/src/gfx/look/worn/`). The server sends it with a player and again when it changes.
+- Players on one spot (waking on a pad) are drawn a little apart in a row across the screen, the drawing only; you
+  stay put and the others step aside (`client/src/visuals/overworld/spread.ts`).
+
 ## World and people
 
 - The world's layout: the Grass Field in the middle, the Waking Hollow west, the Mistwood east, the Old Quarry north,

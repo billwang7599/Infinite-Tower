@@ -6,7 +6,7 @@ import type { Entity, Vec2 } from "@infinite-tower/shared";
 import { OverworldPos, Peer, type OverworldState } from "../../modes/overworld/components.js";
 
 /** Closer than this (tiles) they're spread, to this far apart. */
-export const SPREAD_TILES = 0.7;
+export const SPREAD_TILES = 0.9;
 
 export interface Placed { e: Entity; x: number; z: number }
 
