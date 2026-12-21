@@ -185,10 +185,13 @@ function swungAt(hands: Partial<Equipment>, angleDeg: number, guarding: boolean)
   return { hpLost: hpBefore - health.hp, blockCost };
 }
 
+/** The biter, biting only once a guard raised at the start is long past its perfect window: a held block. */
+const LATE_BITER: EnemyDef = { ...BITER, attacks: { lunge: { ...BITE, firstDelay: 1 } } };
+
 function pushedBlocking(gear: Carried, core: CoreState): number {
   const fight = new Fight({
     arena: ARENA, players: [setupOf(gear, core)],
-    enemies: [{ def: BITER, at: { x: 0, y: 0.05, z: 1.6 }, yaw: Math.PI }],
+    enemies: [{ def: LATE_BITER, at: { x: 0, y: 0.05, z: 1.6 }, yaw: Math.PI }],
   });
   const me = fight.players[0]!, body = fight.world.require(me, Body);
   for (let s = 0; s < 120; s++) {

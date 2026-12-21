@@ -81,8 +81,8 @@ Swinging:
 Defending:
 
 - Defence is one button (Sekiro's): holding block stops any hit from the front, letting a chip through. Pressed just
-  before a hit, a perfect block: nothing taken, the attacker loses stamina and recoils. Mashing opens no window. No
-  tap parry.
+  before a hit, a perfect block: nothing taken, the attacker loses stamina and recoils (a beast's lunge, charge or
+  pounce too: it recoils where it met the guard, agents' pick). Mashing opens no window. No tap parry.
 - Blocking is the safe defence and the swing parry the risky one. Your swing meeting theirs parries it (the exact
   reverse a full parry: the same way across, a rising cut against an overhead), in a window wider than the perfect
   block's. Parries deflect, they

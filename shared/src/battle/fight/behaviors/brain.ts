@@ -86,7 +86,8 @@ export function enemyBrainSystem(): System {
         }
         case "stunned":
         case "staggered":
-          move.accel = ACCEL[enemy.state];
+          // Its skid stops at a foe's body, like a rush's: a perfect-blocked charge recoils where it met the player.
+          move.accel = ACCEL[enemy.state]; move.stopShort = true;
           if (enemy.stateTime >= enemy.duration) enter(world, e, enemy, "approach");
           break;
         case "dead":

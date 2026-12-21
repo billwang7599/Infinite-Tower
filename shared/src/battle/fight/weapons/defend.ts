@@ -56,7 +56,8 @@ export function defend(
   const from = shot?.from ?? world.require(attacker, Body).pos, at = world.require(target, Body).pos;
   const kind = guardOf(world.get(target, Wielder)?.hands ?? { rightHand: null, leftHand: null })?.kind;
   if (!kind || !faces(at, facingOf(world, target), from, GUARDS[kind].minDot)) return false;
-  if (hit.attack !== null && blocksPerfectly(world, target)) {
+  // Any blow, a beast's lunge or pounce as well as a weapon's (an agents' pick, as the plan has it).
+  if (blocksPerfectly(world, target)) {
     blockedPerfectly(world, events, attacker, target, shot);
     return true;
   }
