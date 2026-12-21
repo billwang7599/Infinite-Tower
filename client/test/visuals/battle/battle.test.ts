@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MeshBuilder, NullEngine, Scene, type TransformNode } from "@babylonjs/core";
+import { MeshBuilder, NullEngine, Scene, TransformNode } from "@babylonjs/core";
 import { Body, newWielder, Skilled, Wielder, World, type Entity, type SkilledData } from "@infinite-tower/shared";
 import { Blend } from "../../../src/modes/battle/context.js";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { fighter } from "../../../src/visuals/battle/battle.js";
+import { fadesWhole } from "../../../src/visuals/battle/lens.js";
 import { clash, parried, strike } from "../../../src/visuals/battle/impact.js";
 import { SEE_THROUGH } from "../../../src/visuals/battle/occlusion.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
@@ -140,9 +141,15 @@ describe("in first person, any part of a fighter at the lens fades out, the lock
     // A boar-like shape: a small snout reaching 0.6 m ahead of its body's centre, the body a box behind it.
     const visual = fighter<Entity>("test", {
       spawn: (c, _world, e, node) => {
+        // The snout and an eye half a metre behind it, on one head that fades whole.
+        const head = fadesWhole(new TransformNode(`head-${e}`, c.scene));
+        head.parent = node;
+        head.position.set(0, 0.5, -0.6);
         const snout = MeshBuilder.CreateBox(`snout-${e}`, { size: 0.2 }, c.scene);
-        snout.parent = node;
-        snout.position.set(0, 0.5, -0.6);
+        snout.parent = head;
+        const eyeBall = MeshBuilder.CreateSphere(`eye-${e}`, { diameter: 0.08 }, c.scene);
+        eyeBall.parent = head;
+        eyeBall.position.set(0.15, 0.05, 0.5);
         const body = MeshBuilder.CreateBox(`body-${e}`, { size: 0.5 }, c.scene);
         body.parent = node;
         body.position.set(0, 0, 0.5);
@@ -169,15 +176,17 @@ describe("in first person, any part of a fighter at the lens fades out, the lock
     return { scene, world, me, boar, part, run };
   };
 
-  test("the snout in the lens is gone, the body beyond it stays whole; stepped back, all is whole again", () => {
+  test("the snout in the lens is gone, its head's eye with it, the body beyond it stays whole; stepped back, all is whole again", () => {
     const { scene, world, me, boar, part, run } = setup();
     run(1);
     assert.equal(part(boar, "snout").visibility, 0, "the snout at the eye");
+    assert.equal(part(boar, "eye").visibility, 0, "its eye goes with its head, never left floating solid");
     assert.equal(part(boar, "body").visibility, 1, "the body a step on");
     assert.equal(part(me, "snout").visibility, 1, "you are never faded by this");
     world.require(boar, Body).pos.z = 2;
     run(1);
     assert.equal(part(boar, "snout").visibility, 1, "stepped back, the locked foe is whole");
+    assert.equal(part(boar, "eye").visibility, 1, "its eye too");
     scene.dispose();
   });
 });

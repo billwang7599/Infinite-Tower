@@ -14,7 +14,8 @@ import { showArena } from "../arenas/index.js";
 import type { Visual } from "../visuals.js";
 import { eyeTurn, placeEye } from "./eye.js";
 import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js";
-import { easeSeen, LENS_FADE, lensShown, seenGoal } from "./occlusion.js";
+import { lensFade } from "./lens.js";
+import { easeSeen, LENS_FADE, seenGoal } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
 
@@ -151,14 +152,9 @@ function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null, le
   const alpha = (1 - gone) * f.seen;
   let faded = alpha < 1;
   if (faded || f.faded || lens) {
+    const near = lens && alpha > 0 ? lensFade(f.node, lens) : null;
     for (const mesh of f.node.getChildMeshes()) {
-      let shown = alpha;
-      if (lens && alpha > 0) {
-        // Where its part is this frame: the pose was just set, the render hasn't placed it yet.
-        mesh.computeWorldMatrix(true);
-        const { minimumWorld, maximumWorld } = mesh.getBoundingInfo().boundingBox;
-        shown *= lensShown(lens, minimumWorld, maximumWorld);
-      }
+      const shown = alpha * (near?.get(mesh) ?? 1);
       mesh.visibility = shown;
       faded ||= shown < 1;
     }

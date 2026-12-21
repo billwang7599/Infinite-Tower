@@ -6,6 +6,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { EnemyDef, Entity, Vec3 } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb } from "../shape.js";
+import { fadesWhole } from "../../battle/lens.js";
 
 export interface LurkerModel {
   root: TransformNode;
@@ -92,7 +93,7 @@ export function buildLurker(
     return limb(scene, "l-ridge", v(0, y, z), v(0, y + 0.16, z - 0.1), 0.16, 0, 4);
   }), true)!, trunk, dark);
 
-  const head = node("l-head", model, 0, 0.95, 1.05);
+  const head = fadesWhole(node("l-head", model, 0, 0.95, 1.05));
   part(lengthwise(scene, "l-skull", [
     { z: -0.15, w: 0.45, h: 0.22, dy: 0.08 }, { z: 0.15, w: 0.53, h: 0.22, dy: 0.08 },
     { z: 0.5, w: 0.46, h: 0.15, dy: 0.04 }, { z: 0.66, w: 0.32, h: 0.1, dy: 0.02 },

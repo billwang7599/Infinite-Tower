@@ -10,6 +10,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { EnemyDef, Entity } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb, newLegHold, type LegHold } from "../shape.js";
+import { fadesWhole } from "../../battle/lens.js";
 
 /** The charge telegraph: a stripe this long on the ground, starting just in front of the snout. */
 const TELEGRAPH_LENGTH = 14;
@@ -101,7 +102,7 @@ export function buildBoar(ctx: ArenaScene, e: Entity, parent: TransformNode, def
   tuft.position.set(0, -0.34, -0.13);
 
   // Head pivots at the neck so it can be raised / lowered for the attack tells.
-  const head = node("b-head", model, 0, 1.05, 0.8);
+  const head = fadesWhole(node("b-head", model, 0, 1.05, 0.8));
   part(lengthwise(scene, "b-skull", [
     { z: -0.12, w: 0.3, h: 0.32, dy: 0.02 }, { z: 0.15, w: 0.34, h: 0.34 }, { z: 0.45, w: 0.27, h: 0.26, dy: -0.08 },
     { z: 0.62, w: 0.22, h: 0.2, dy: -0.13 },

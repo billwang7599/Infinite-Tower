@@ -21,6 +21,7 @@ import { buildHead, faceTexels, HEAD, hairTexels } from "./head.js";
 import { SHAPES, STARTER_WEAR, type BodyPart, type PersonWear, type RampName, type Shape } from "./body.js";
 import { loft, sectionAt, type Section } from "./loft.js";
 import { buildSkeleton, M_PER_PX, restInModel, type JointName, type Joints } from "./skeleton.js";
+import { fadesWhole } from "../lens.js";
 
 /** Light every part gets even facing away from the sun, × its colour, so dark looks don't turn to silhouettes; low, as
  * the toon light's shade band already keeps the form (toon/tone.ts), and as before it with `?toon=0`. */
@@ -156,7 +157,7 @@ export function buildPerson(
       part(mesh, joints[j], mat(extra.ramp));
     }
   }
-  buildHead({ scene, part, mat }, joints.head, joints.hair, look);
+  buildHead({ scene, part, mat }, fadesWhole(joints.head), joints.hair, look);
 
   for (const m of meshes) sky.castShadows(m);
   return { holder, joints, materials: [...materials.values()], meshes };

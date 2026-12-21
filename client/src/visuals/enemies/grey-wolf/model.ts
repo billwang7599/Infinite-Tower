@@ -7,6 +7,7 @@ import type { EnemyDef, Entity, Vec3 } from "@infinite-tower/shared";
 import { loft } from "../../battle/person/loft.js";
 import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb, newLegHold, type LegHold } from "../shape.js";
+import { fadesWhole } from "../../battle/lens.js";
 
 export interface WolfModel {
   root: TransformNode;
@@ -90,7 +91,7 @@ export function buildWolf(ctx: ArenaScene, e: Entity, parent: TransformNode, def
   ]), trunk, dark);
   ruff.position.y = 0;
 
-  const head = node("w-head", model, 0, 1.0, 0.68);
+  const head = fadesWhole(node("w-head", model, 0, 1.0, 0.68));
   part(lengthwise(scene, "w-skull", [
     { z: -0.1, w: 0.17, h: 0.15, dy: 0.04 }, { z: 0.14, w: 0.2, h: 0.18, dy: 0.05 },
     { z: 0.32, w: 0.14, h: 0.12, dy: 0.02 }, { z: 0.5, w: 0.1, h: 0.08, dy: 0 }, { z: 0.68, w: 0.06, h: 0.06 },

@@ -8,6 +8,7 @@ import { buildArm, type Arm } from "../../battle/arm.js";
 import { loft, type Section } from "../../battle/person/loft.js";
 import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb } from "../shape.js";
+import { fadesWhole } from "../../battle/lens.js";
 
 const ARM_REACH_M = 0.5;
 export const GOWN: Section[] = [
@@ -101,7 +102,7 @@ export function buildGoblin(
     model, trim);
   hem.position.y = 0.2;
 
-  const head = node("g-head", model, 0, 0.92, 0.03);
+  const head = fadesWhole(node("g-head", model, 0, 0.92, 0.03));
   const skull = part(MeshBuilder.CreateSphere("g-skull", { diameter: 0.36, segments: 10 }, scene), head, skin);
   skull.scaling.set(1.05, 0.95, 1);
   const nose = part(MeshBuilder.CreateCylinder("g-nose", { height: 0.16, diameterTop: 0, diameterBottom: 0.08,
