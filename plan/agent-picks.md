@@ -352,7 +352,8 @@ Decided by the user since (the agent's picks within them):
   ring is seen from inside your head: the stars dip into the view's top corners and pass out of sight above its middle
   third, where the locked foe stands, so they never sit on the foe's head (shares of the view in `STUN_HUD`).
 - Backed against the arena wall the close view lifts over your head instead of into it (`wallLiftM` 1.2 m, dev flag
-  `cam.walllift`): the more of its distance the wall takes, the higher it rises, smoothstepped and lightly eased, the
-  look point kept so it tilts down over your head at the foe; pinned it sits about a metre over your head, your body
-  drawn (third person's ring, stars, fades). It can't go behind you there (the wall), so "slightly behind" is only
-  as much room as the wall leaves. First person and the dev presets other than the close view keep coming in.
+  `cam.walllift`): the more of its distance the wall takes, the higher it rises, smoothstepped and lightly eased; the
+  look point rises half as much, so it tilts down over your head at the foe (about 25° pinned) but keeps the far side
+  and the horizon in view. Pinned it sits about a metre over your head, out of it (third person's ring, stars,
+  fades), but can't go behind you (the ring's stones and the ruins' 4 m walls stand just past the edge), so fully
+  pinned your own body is under the frame. First person and the dev presets other than the close view keep coming in.

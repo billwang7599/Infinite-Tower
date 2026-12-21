@@ -493,6 +493,7 @@ describe("backed to the arena's wall, the close view lifts over your head instea
       assert.ok(!insideSelf(view.eye, me), `${what}: in first person`);
       assert.ok(Math.hypot(view.eye.x, view.eye.z) <= RADIUS_M - 0.39, `${what}: out among the stones`);
       assert.ok(tiltOf(view) > tiltOf(open) + 10 * DEG, `${what}: not looking down over your head`);
+      assert.ok(tiltOf(view) < CLOSE.fovRad / 2 - 5 * DEG, `${what}: only the floor in view, no horizon`);
       const foeAt = { x: me.x * 0.6, y: foe.y, z: me.z * 0.6 };
       for (const y of [foe.y - CENTER_HEIGHT_M, foe.y + CENTER_HEIGHT_M]) {
         assert.ok(inView(view, { ...foeAt, y }), `${what}: the foe at ${y} m is off screen`);

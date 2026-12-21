@@ -29,9 +29,10 @@ const AIM_BLEND_TIME = 0.25;
 /**
  * Backed to the wall (the share of the view's distance it takes away): the lift over your head starts at `from` and
  * is whole at 1; it eases at `rate` (see dampFactor), but never lags under the share from `mustFrom`, so a quick back
- * step can't bring the eye into your head before it has risen.
+ * step can't bring the eye into your head before it has risen. The look point rises `lookShare` as much, so the view
+ * tilts down over your head but keeps the far side in view, not just the floor at your feet.
  */
-const WALL_LIFT = { from: 0, mustFrom: 0.9, rate: 30 } as const;
+const WALL_LIFT = { from: 0, mustFrom: 0.9, rate: 30, lookShare: 0.5 } as const;
 
 /** What a view's aim framing may change: shooter-style, further out over the shoulder and looking straight ahead. */
 export type AimFraming = Pick<CameraTuning, "distanceM" | "orbitHeightM" | "sideM" | "lookSideShare" | "fovRad">;
@@ -328,8 +329,10 @@ export function arenaCamera(
     at.x += lookShift.x;
     at.z += lookShift.z;
     if (tunedFlat > 1e-6) at.y = view.eye.y - (tunedDrop / tunedFlat) * Math.hypot(at.x - view.eye.x, at.z - view.eye.z);
-    // Lifted by the wall, the eye rises and the look point stays: it looks down over your head at the same spot.
-    view.eye.y += tuning.wallLiftM * liftShare;
+    // Lifted by the wall, the eye rises and the look point only partly: it tilts down over your head at the foe.
+    const lift = tuning.wallLiftM * liftShare;
+    view.eye.y += lift;
+    at.y += lift * WALL_LIFT.lookShare;
     Object.assign(view.at, at);
     view.fovRad = tuning.fovRad;
   };
