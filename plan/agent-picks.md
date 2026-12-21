@@ -126,6 +126,12 @@ Decided by the user since (the agent's picks within them):
   it keeps turning by as much as the foe moves, so the crosshair stays on it while your own mouse turns still aim (a
   turn off the foe stays off it). Nearer than about 1.4 m (the eye's side offset over 0.7) the crosshair can't come
   fully onto it without swinging hard, so the foe sits a little left of it and the view still turns with it.
+- In the close view, another fighter in the way goes see-through (`visuals/battle/occlusion.ts`), never you or the
+  locked foe, and never in first person or the other `?cam=` views: within 0.3 m (its edge, on the ground) of the line
+  from the eye to you, or to the locked foe (stopping short of it by both radii and 0.2 m, so one beside the foe isn't
+  faded), it's drawn at 25%; whole again from 0.8 m, smoothly between; within 0.5 m of the lens likewise (whole from
+  1.1 m). The drawn alpha eases after that at rate 10 (about a quarter second), so it never pops. A foe beside you but
+  out of both lines stays whole: its swing is a tell.
 - The battle view setting: a dropdown in Settings' camera rows, applied live with the views' own easing; the near clip
   follows whether the eye is in your head, not the setting. From behind, the aim ring circles your body (a radius in
   metres, never smaller than first person's ring, kept whole on screen) instead of sitting low in the middle; stun
