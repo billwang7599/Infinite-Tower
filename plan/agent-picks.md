@@ -370,9 +370,11 @@ Decided by the user since (the agent's picks within them):
   shorter than the block's bounce), a perfect block snaps the guard into the blow and a swing parry beats the blade
   aside, both over the parry's bounce; none plays with `?motion=code` (`clips/reactions.ts`).
 - The fight's chant panel (`ui/skills/chantLayout.ts`): centred, 70% of the screen wide up to 760 px, its bottom 13%
-  up from the screen's foot (clear of the foe's bar and name), never above the lower third (so at most 21% tall,
-  scrolling past that); 40 px word squares with the search and Release in the carousel's row, words in rows, reasons
-  a word can't follow only on hover; the skillbook keeps the full-size builder.
+  up from the screen's foot and never under 86 px (clear of the foe's bar and name), never above the lower third;
+  one top row (52×30 word tiles, the search, the cost, Release), then the three kinds side by side, each a label
+  leading small 68×18 word chips that wrap, the columns sized by how many words each kind has, so every word you
+  could know fits on screens down to 1024×576 without scrolling; reasons a word can't follow only on hover; the
+  skillbook keeps the full-size builder.
 - The Wooden sword in fights: a muted wood brown `#4e4236` with a darker wooden guard `#3d3328`, both unlit by metal
   glint (the old light tan blade and the steel swords' brass guard read neon yellow under the toon light).
 - Your hit flash on the 3D body is a white overlay drawn over every part (80% at the hit, fading with the flash), not a

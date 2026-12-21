@@ -6,7 +6,7 @@ import { useAction } from "../components/useAction.js";
 import { useGame } from "../context.js";
 import { useStore } from "../useStore.js";
 import { NO_CHANT, skillText } from "./chant.js";
-import { CHANT_LAYOUT } from "./chantLayout.js";
+import { CHANT_BOTTOM_CSS, CHANT_LAYOUT, CHANT_SIZES } from "./chantLayout.js";
 import { SkillBuilder } from "./SkillBuilder.js";
 
 export function ChantPopup() {
@@ -39,16 +39,16 @@ export function ChantPopup() {
   });
 
   if (!open) return null;
-  const { topShare, bottomShare, widthShare, maxWidthPx } = CHANT_LAYOUT;
+  const { topShare, widthShare, maxWidthPx } = CHANT_LAYOUT, { padXPx, padYPx } = CHANT_SIZES;
   return (
     <section
       id="chant" aria-label="Chant"
       className={
-        "pointer-events-auto absolute left-1/2 -translate-x-1/2 overflow-y-auto cut-14 engraved px-4 py-2 font-normal"
+        "pointer-events-auto absolute left-1/2 -translate-x-1/2 overflow-y-auto cut-14 engraved font-normal"
       }
       style={{
-        bottom: `${bottomShare * 100}%`, maxHeight: `${(1 - topShare - bottomShare) * 100}%`,
-        width: `min(${maxWidthPx}px, ${widthShare * 100}%)`,
+        bottom: CHANT_BOTTOM_CSS, maxHeight: `calc(${(1 - topShare) * 100}% - ${CHANT_BOTTOM_CSS})`,
+        width: `min(${maxWidthPx}px, ${widthShare * 100}%)`, padding: `${padYPx}px ${padXPx}px`,
       }}
     >
       <SkillBuilder
