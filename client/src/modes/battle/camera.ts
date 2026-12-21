@@ -175,6 +175,17 @@ const EASED = [
  */
 /** Past this share of the eye's side offset over a target's distance, the crosshair stops coming onto it. */
 const CROSSHAIR_SIDE_MOST = 0.7;
+/**
+ * Aiming with the locked foe pressed against you, the eye comes in toward your shoulder so its side offset is at most
+ * this share of the foe's distance: under CROSSHAIR_SIDE_MOST, so the crosshair still reaches the foe.
+ */
+const AIM_SIDE_PER_REACH = 0.6;
+
+/** The aim framing for a locked foe this far off (null: none), its eye brought in over your shoulder when it's near. */
+function closeAim(framing: AimFraming, reach: number | null): AimFraming {
+  const sideM = reach === null ? framing.sideM : Math.min(framing.sideM, AIM_SIDE_PER_REACH * reach);
+  return sideM === framing.sideM ? framing : { ...framing, sideM };
+}
 
 /**
  * The yaw that puts the crosshair, straight ahead of an eye `framing.sideM` out over your right shoulder, on a target
@@ -213,6 +224,8 @@ export function arenaCamera(
   let aimParallax = 0, wasAiming = false;
   /** Aiming at the lock, the yaw that last put the crosshair on it: as the foe moves, the yaw follows by as much. */
   let lockAimYaw: number | null = null;
+  /** How far off (flat) the locked foe last stood: null with none yet. */
+  let lockReach: number | null = null;
   /** How far up over your head the wall has the eye (0 to 1, before wallLiftM). */
   let liftShare = 0;
   const eased = { ...viewNow() }, tuning = { ...eased };
@@ -234,6 +247,7 @@ export function arenaCamera(
       Object.assign(focus, p);
       lookShift.x = lookShift.z = 0;
       nearShare = 0;
+      lockReach = null;
       followed = fight;
     }
     const dodging = world.get(row[0], Player)?.action === "dodge";
@@ -244,15 +258,14 @@ export function arenaCamera(
     }
     // Aiming eases in on its own quicker clock, from wherever the view is, and back out the same way.
     const aiming = ctx.freeCamera === "aim" && fightView.aim !== null;
+    const lockAt = lock !== null && world.has(lock, Body) ? ctx.blend.pos(world, lock) : null;
+    if (lockAt) lockReach = Math.hypot(lockAt.x - p.x, lockAt.z - p.z);
     if (aiming) aimFraming = fightView.aim;
-    if (aiming && !wasAiming) {
-      const aimedAt = lock !== null && world.has(lock, Body) ? ctx.blend.pos(world, lock) : null;
-      aimParallax = aimFraming && aimedAt ? parallaxTo(p, aimedAt, view.yaw, aimFraming) : 0;
-    }
+    const aimNow = aimFraming && closeAim(aimFraming, lockReach);
+    if (aiming && !wasAiming) aimParallax = aimNow && lockAt ? parallaxTo(p, lockAt, view.yaw, aimNow) : 0;
     // Through the draw the crosshair keeps on the locked foe as it moves, while your own turns still aim: only the
     // foe's move turns the view, so a turn off it stays off it.
-    const foeAt = aiming && aimFraming && lock !== null && world.has(lock, Body) ? ctx.blend.pos(world, lock) : null;
-    const onFoe = foeAt && aimFraming ? crosshairYaw(p, foeAt, aimFraming) : null;
+    const onFoe = aiming && aimNow && lockAt ? crosshairYaw(p, lockAt, aimNow) : null;
     if (wasAiming && onFoe !== null && lockAimYaw !== null) {
       view.yaw = wrapAngle(view.yaw + wrapAngle(onFoe - lockAimYaw));
     }
@@ -263,8 +276,8 @@ export function arenaCamera(
     Object.assign(tuning, eased);
     const aimShare = smoothstep(0, 1, aimTime);
     if (aiming && aimShare > shareBefore) view.yaw = wrapAngle(view.yaw - aimParallax * (aimShare - shareBefore));
-    if (aimFraming && aimShare > 0) {
-      for (const key of AIM_KEYS) tuning[key] += (aimFraming[key] - tuning[key]) * aimShare;
+    if (aimNow && aimShare > 0) {
+      for (const key of AIM_KEYS) tuning[key] += (aimNow[key] - tuning[key]) * aimShare;
     }
     const k = dampFactor(FOLLOW_RATE, dt);
     focus.x += (p.x - focus.x) * k;
