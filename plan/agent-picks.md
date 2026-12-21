@@ -215,6 +215,8 @@ Decided by the user since (the agent's picks within them):
   fallen; the arena closes after 5 minutes with its timer shown; death piles where the server's copy has you.
 - Shops and prices: Bette's food, Mirela's potions, Garrick's forge, Fennick Cooper's changing stall; every price.
 - Heavier swords: the Longsword and Greatsword, sold at Garrick's forge.
+- The empty bag's "Boars sometimes drop things" hint shows only while the questbook is empty (the story not begun):
+  the questbook is kept on every death, so the first-time hint never comes back after one.
 
 ## Looks
 

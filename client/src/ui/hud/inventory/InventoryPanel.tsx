@@ -26,6 +26,7 @@ import {
   rightPress, selectedStack, tick, TOOLTIP_DELAY_MS, turnKey, type BagMouse, type NoHands, type Pointer,
 } from "./bagMouse.js";
 import { EquipmentSlots, QuiverSlot } from "./EquipmentSlots.js";
+import { emptyBagHint } from "./emptyBag.js";
 import { ShopColumn } from "./ShopColumn.js";
 import { CELL, INVENTORY_GAP_PX } from "./grid.js";
 import { effectsText, formatWeight, itemInfo, RARITY_TEXT } from "./itemInfo.js";
@@ -349,11 +350,13 @@ interface DetailsProps {
 }
 
 function BagDetails({ gear, stack, usable, using, use, sale }: DetailsProps) {
+  const questsKnown = useStore(useGame().ui.questbook, (s) => s.quests.length);
   if (!stack) {
     return (
       <p id="bag-details" className={`${DETAILS_STRIP} text-sm text-bone/45 italic`}>
-        {gear.bag.items.length + gear.pack.items.length + gear.quiver.items.length === 0
-          ? "Nothing in the bag yet. Boars sometimes drop things." : ""}
+        {emptyBagHint({
+          empty: gear.bag.items.length + gear.pack.items.length + gear.quiver.items.length === 0, questsKnown,
+        })}
       </p>
     );
   }
