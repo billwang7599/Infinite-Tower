@@ -141,7 +141,8 @@ Decided by the user since (the agent's picks within them):
 - Bows, all placeholders: the training bow, arrows and quiver (admin panel only), two-handed rules, the quiver's grid,
   the draw, nocking, Minecraft-like flight, the draw meter, the bow's first-person pose (`shared/src/weapons/bow.ts`).
 - Timed buffs: one status system, the fused Self buffs; skills' numbers and smaller rules (plan/skills.md).
-- The battle HUD: bars top left, statuses as tiles under them, the foe's name, statuses and bar at the bottom.
+- The battle HUD: bars top left, statuses as tiles under them, the foe's name, statuses and bar at the bottom. Once
+  the fight is decided (won or lost) the foe's bar fades and the lock marker goes, as the aim ring does.
 
 ## Enemies and arenas
 

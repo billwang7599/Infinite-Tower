@@ -5,7 +5,8 @@ import {
   drawTime, loosedSpeed, WEAPONS, type Hand, type ItemId, type PlayerAction,
 } from "@infinite-tower/shared";
 import {
-  AIM_HUD, aimHud, aimLayout, LIT_MARK, MARK_DIM, MARK_EDGE, meterSpan, onScreen, ringCentreY, ringLights, wedgeOf,
+  AIM_HUD, aimHud, aimLayout, LIT_MARK, markedFoe, MARK_DIM, MARK_EDGE, meterSpan, onScreen, ringCentreY, ringLights,
+  wedgeOf,
 } from "../../../src/visuals/battle/overlay.js";
 import { playerDoing } from "../../fixtures/players.js";
 import { swingAt, waySwingAt } from "../../fixtures/swings.js";
@@ -271,5 +272,17 @@ describe("where the overlay puts a point in the world", () => {
   test("behind the camera, or nearer than it draws, isn't on screen", () => {
     assert.equal(onScreen({ x: 0, y: 0, z: -12 }, camera, 1920, 1080), null);
     assert.equal(onScreen({ x: 0, y: 0, z: -10 + camera.minZ / 2 }, camera, 1920, 1080), null);
+  });
+});
+
+describe("the lock marker over the foe", () => {
+  test("marks the locked foe while the fight goes on", () => {
+    assert.equal(markedFoe(7, "fighting"), 7);
+    assert.equal(markedFoe(null, "fighting"), null);
+  });
+
+  test("goes once the fight is decided, lost or won, the way the aim ring does", () => {
+    assert.equal(markedFoe(7, "lost"), null);
+    assert.equal(markedFoe(7, "won"), null);
   });
 });

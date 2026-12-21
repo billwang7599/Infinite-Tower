@@ -3,8 +3,9 @@ import {
   appliedStrength, Body, clamp, drawnPower, drawTime, dualWielding, Fighter, FighterStats, Health, isMelee, Player,
   SCREEN_DIR,
   Skilled, weaponIn, Wielder, type Hand,
-  type PlayerData, type SwingData, type SwingDir, type Vec3, type Weapon, type WielderData, type World,
+  type Entity, type PlayerData, type SwingData, type SwingDir, type Vec3, type Weapon, type WielderData, type World,
 } from "@infinite-tower/shared";
+import type { FightState } from "@infinite-tower/shared/fight";
 import { AIMING } from "../../modes/battle/aim.js";
 import { insideSelf } from "../../modes/battle/camera.js";
 import { LocalPlayer } from "../../modes/components.js";
@@ -264,10 +265,15 @@ function drawMeter(g: CanvasRenderingContext2D, meter: DrawMeter, layout: AimLay
   }
 }
 
+/** The foe the lock marker hangs over: the locked one, while the fight goes on (once decided, none, as the ring). */
+export const markedFoe = (lock: Entity | null, state: FightState): Entity | null =>
+  state === "fighting" ? lock : null;
+
 function drawMarker(
   g: CanvasRenderingContext2D, ctx: ArenaScene, world: World, project: Project, spinRad: number,
 ): void {
-  const lock = ctx.battle.lock, body = lock === null ? undefined : world.get(lock, Body);
+  const lock = markedFoe(ctx.battle.lock, ctx.battle.outcome.state);
+  const body = lock === null ? undefined : world.get(lock, Body);
   if (!body) return;
   const { x, z } = body.pos, y = body.pos.y + 2 * body.centerHeight + MARKER_GAP_M;
   const top = project({ x, y: y + MARKER_HALF_HEIGHT_M, z }), bottom = project({ x, y: y - MARKER_HALF_HEIGHT_M, z });

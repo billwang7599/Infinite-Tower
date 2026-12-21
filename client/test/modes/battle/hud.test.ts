@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import {
   applyStatus, Enemy, Health, World, type EnemyData, type HealthData, type StatusOn,
 } from "@infinite-tower/shared";
-import { shownFoe, statusIcons } from "../../../src/modes/battle/hud.js";
+import { foeBarShown, shownFoe, statusIcons } from "../../../src/modes/battle/hud.js";
 import { followStun, noStun } from "../../../src/modes/battle/stun.js";
 
 describe("statusIcons", () => {
@@ -76,5 +76,21 @@ describe("shownFoe", () => {
   test("with no lock, the one last shown stays, dead or not; with none shown yet, the first", () => {
     assert.equal(shownFoe(world, null, c), c);
     assert.equal(shownFoe(world, null, undefined), a);
+  });
+});
+
+describe("foeBarShown", () => {
+  const health = (hp: number) => ({ hp, max: 50, floor: 0 } as HealthData);
+
+  test("while the fight goes on, while the foe stands", () => {
+    assert.equal(foeBarShown("fighting", health(20)), true);
+    assert.equal(foeBarShown("fighting", health(0)), false);
+    assert.equal(foeBarShown("fighting", undefined), false);
+  });
+
+  test("gone once the fight is decided, lost (the foe still standing) or won", () => {
+    assert.equal(foeBarShown("lost", health(20)), false);
+    assert.equal(foeBarShown("won", health(20)), false);
+    assert.equal(foeBarShown("won", health(0)), false);
   });
 });

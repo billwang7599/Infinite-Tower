@@ -1,8 +1,8 @@
 import {
   Body, Enemy, Health, heldIn, inView, Player, roundTo, Stamina, STATUS_DEFS, Statuses, Wielder,
-  type Entity, type StatusOn, type World,
+  type Entity, type HealthData, type StatusOn, type World,
 } from "@infinite-tower/shared";
-import type { Fight } from "@infinite-tower/shared/fight";
+import type { Fight, FightState } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../components.js";
 import type { BattleHudState, StatusIcon } from "../../ui/state.js";
 import type { Store } from "../../ui/store.js";
@@ -47,7 +47,7 @@ export function hudSystem(ctx: BattleContext, hud: Store<BattleHudState>): (figh
     const foeHealth = foe === undefined ? undefined : world.require(foe, Health);
     patch.duel = duel;
     patch.spar = yieldAt > 0;
-    patch.enemyAlive = foeHealth !== undefined && foeHealth.hp > foeHealth.floor;
+    patch.enemyAlive = foeBarShown(outcome.state, foeHealth);
     if (foeHealth) {
       patch.enemyName = (duel ? ctx.who[rival]?.name : world.require(foe!, Enemy).def.name) ?? "";
       patch.enemyHpFraction = fraction(foeHealth.hp, foeHealth.max);
@@ -56,6 +56,10 @@ export function hudSystem(ctx: BattleContext, hud: Store<BattleHudState>): (figh
     hud.set(patch);
   };
 }
+
+/** The foe's bar shows while the foe stands and the fight goes on; once decided (won or lost), it fades. */
+export const foeBarShown = (state: FightState, health: HealthData | undefined): boolean =>
+  state === "fighting" && health !== undefined && health.hp > health.floor;
 
 const isFoe = (world: World, e: Entity | null | undefined): e is Entity =>
   e != null && world.isAlive(e) && world.has(e, Enemy) && world.has(e, Health);
