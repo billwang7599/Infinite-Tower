@@ -137,3 +137,50 @@ describe("a big change of where the lock points eases round at a capped rate", (
     }
   });
 });
+
+describe("near the arena's wall the camera pulls in at once but lets out slowly", () => {
+  const RADIUS_M = 16, eyeOff = (view: ArenaView, body: Vec3) => Math.hypot(view.eye.x - body.x, view.eye.z - body.z);
+
+  test("strafing off the wall with the foe along it, the eye eases back out, never pumping in and out", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: -(RADIUS_M - 0.36) };
+    // The foe along the wall: the view looks along it, where the room behind changes fastest as you step in.
+    const { ctx, fight, view, body } = arena(me, [{ x: 2.5, y: CENTER_HEIGHT_M, z: me.z + 0.3 }], RADIUS_M);
+    const camera = arenaCamera(ctx, CLOSE);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    let mostOut = 0, mostIn = 0;
+    // Off the wall at a walk (S+A), then back to it, twice: 0.1 m a frame.
+    for (const dz of [0.1, -0.1, 0.1, -0.1]) {
+      for (let i = 0; i < 12; i++) {
+        const before = eyeOff(view, body);
+        body.z = Math.max(-(RADIUS_M - 0.36), body.z + dz * 0.8);
+        body.x -= dz * 0.6 * Math.sign(dz);
+        camera(fight, FRAME_TIME);
+        const change = eyeOff(view, body) - before;
+        mostOut = Math.max(mostOut, change);
+        mostIn = Math.max(mostIn, -change);
+        const inside = Math.max(RADIUS_M - 0.39, Math.hypot(body.x, body.z)) + 1e-9;
+        assert.ok(Math.hypot(view.eye.x, view.eye.z) <= inside, `out among the stones: ${JSON.stringify(view.eye)}`);
+      }
+    }
+    assert.ok(mostOut <= CAMERA_SWING.wallLetOutMPerSec * FRAME_TIME + 0.05, `let out ${mostOut} m in a frame`);
+    assert.ok(mostIn < 0.5, `pulled in ${mostIn} m in a frame`);
+  });
+
+  test("off the wall it still comes all the way back out, and the lift with it", () => {
+    const me = { x: 0, y: CENTER_HEIGHT_M, z: -(RADIUS_M - 0.36) };
+    const { ctx, fight, view, body } = arena(me, [{ x: 0, y: CENTER_HEIGHT_M, z: me.z + 2.5 }], RADIUS_M);
+    const camera = arenaCamera(ctx, CLOSE);
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    const pinnedY = view.eye.y;
+    body.z += 4;
+    const foe = fight.world.require(ctx.lock!, Body).pos;
+    foe.z += 4;
+    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
+    const open = arena({ ...body }, [{ ...foe }], 40), openCamera = arenaCamera(open.ctx, CLOSE);
+    for (let i = 0; i < 240; i++) openCamera(open.fight, FRAME_TIME);
+    for (const axis of ["x", "y", "z"] as const) {
+      assert.ok(Math.abs(view.eye[axis] - open.view.eye[axis]) < 1e-3, `eye ${axis}: ${view.eye[axis]} vs ${open.view.eye[axis]}`);
+    }
+    assert.ok(pinnedY > view.eye.y + 0.5, "it had lifted");
+  });
+});

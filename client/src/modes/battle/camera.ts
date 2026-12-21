@@ -251,6 +251,8 @@ export function arenaCamera(
   let lockReach: number | null = null;
   /** How far up over your head the wall has the eye (0 to 1, before wallLiftM). */
   let liftShare = 0;
+  /** How much of the view's distance the wall has taken: it takes more at once, but gives it back at a capped pace. */
+  let wallTakenM = 0;
   const eased = { ...viewNow() }, tuning = { ...eased };
   /** On a new fight, the camera jumps to the player instead of gliding over from where the last fight ended. */
   let followed: Fight | null = null;
@@ -358,7 +360,11 @@ export function arenaCamera(
       return b + Math.sqrt(Math.max(0, b * b - (x * x + z * z) + reach * reach));
     };
     const maxFlat = Math.min(room(follow.x + fz * sideM, follow.z - fx * sideM), room(follow.x, follow.z));
-    const wallDist = clamp(maxFlat / Math.max(0.05, flat), 0, tuning.distanceM);
+    const roomDist = clamp(maxFlat / Math.max(0.05, flat), 0, tuning.distanceM);
+    const taken = tuning.distanceM - roomDist;
+    wallTakenM = fresh || taken >= wallTakenM ? taken
+      : wallTakenM - Math.min(CAMERA_SWING.wallLetOutMPerSec * dt, (wallTakenM - taken) * dampFactor(VIEW_EASE_RATE, dt));
+    const wallDist = clamp(tuning.distanceM - wallTakenM, 0, roomDist);
     const dist = floorReach(oy, back.y, follow.y - row[2].centerHeight, wallDist, FLOOR_MARGIN_M);
     const side = tuning.distanceM > 0 ? sideM * Math.min(1, wallDist / tuning.distanceM) : sideM;
     // The share of the view's distance the wall takes; past WALL_LIFT.from the eye rises over your head instead.

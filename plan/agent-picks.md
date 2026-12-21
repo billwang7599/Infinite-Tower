@@ -369,3 +369,6 @@ Decided by the user since (the agent's picks within them):
   view the angle cap binds; far views the eye's), with the look toward the target carried round with it
   (`CAMERA_SWING`): a dodge through the foe or the lock moving on after a kill eases round in about half a second
   instead of jumping 30° in a frame, while circling a foe a metre off at a full run (about 340°/s) still keeps up.
+- Near the arena wall the battle camera comes in at once (it never goes out among the stones) but goes back out at
+  most 4 m/s, eased (`CAMERA_SWING.wallLetOutMPerSec`), so strafing along the wall no longer pumps the eye between
+  your head and two metres back; the lift over your head follows the eased distance.
