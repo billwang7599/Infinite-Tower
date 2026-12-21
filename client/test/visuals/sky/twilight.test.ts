@@ -5,11 +5,14 @@ import { moonAt } from "@infinite-tower/shared";
 import { setDayClock } from "../../../src/visuals/sky/daylight.js";
 import { createSky, type SkyLook } from "../../../src/visuals/sky/sky.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
+import { ARENA_LOOKS, arenaSky } from "../../../src/visuals/arenas/index.js";
+import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
 
 const lum = (c: { r: number; g: number; b: number }) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 /**
- * The light on the ground, shade and all: ambient and the sky everywhere, the sun or moon and its fill by how high
+ * The light on the ground, shade and all: the sky everywhere (the scene's ambient lands only on a material with an
+ * ambient colour of its own, and the ground's is black), the sun or moon and its fill by how high
  * each is; a light lower than the midnight moon counts less again, as its long shadows cover more of a wood.
  */
 function groundLightAt(look: SkyLook, fraction: number): number {
@@ -22,7 +25,7 @@ function groundLightAt(look: SkyLook, fraction: number): number {
   const [body, fill] = ["sky-body", "sky-fill"].map((n) => scene.getLightByName(n) as DirectionalLight);
   const down = (l: DirectionalLight) => Math.max(0, -l.direction.y / l.direction.length());
   const lit = (l: DirectionalLight) => down(l) * Math.min(1, down(l) / moonAt(0).y);
-  const light = lum(scene.ambientColor) + skyLight.intensity * lum(skyLight.diffuse)
+  const light = skyLight.intensity * lum(skyLight.diffuse)
     + body!.intensity * lum(body!.diffuse) * lit(body!) + fill!.intensity * lum(fill!.diffuse) * down(fill!);
   setDayClock({ speed: 1 });
   scene.dispose();
@@ -38,6 +41,21 @@ describe("twilight", () => {
       for (let i = 1; i < 200; i++) {
         const f = i / 200, light = groundLightAt(MOODS[name], f);
         assert.ok(light >= midnight - 1e-6, `${name} at ${f}: ${light.toFixed(3)} under midnight's ${midnight.toFixed(3)}`);
+      }
+    }
+  });
+
+  // An arena's floor at dusk and dawn was still darker than at midnight (the mire's ground 20.8 against 24.1, 72–75%
+  // near-black against 49%): the lift was worked out with the ambient counted as landing, and the floor takes none.
+  test("no arena's evening or early morning is darker than its midnight, under any region's moon", () => {
+    for (const look of Object.keys(ARENA_LOOKS) as (keyof typeof ARENA_LOOKS)[]) {
+      for (const theme of Object.keys(REGION_LOOKS) as (keyof typeof REGION_LOOKS)[]) {
+        const sky = arenaSky(look, theme), midnight = groundLightAt(sky, 0);
+        for (const f of [0.18, 0.82, 0.85]) {
+          const light = groundLightAt(sky, f);
+          assert.ok(light >= midnight - 1e-6,
+            `${look} (${theme}) at ${f}: ${light.toFixed(3)} under midnight's ${midnight.toFixed(3)}`);
+        }
       }
     }
   });
