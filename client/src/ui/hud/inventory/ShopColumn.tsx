@@ -65,7 +65,13 @@ export function ShopColumn({ shop, gear, core }: ShopColumnProps) {
           core={core} remove={shop.carving.remove} uncarve={(inscription) => request({ t: "uncarve", inscription })}
         />
       )}
-      {discounted && <p className="text-xs text-bone/50 italic">Your first purchase here is cheaper.</p>}
+      {/* Its room is kept once the discount is spent: the panel is scaled to fit its height, so a line coming and
+          going would resize the whole panel, and the bag under the pointer with it. */}
+      {shop.stock.length > 0 && (
+        <p className={`text-xs text-bone/50 italic ${discounted ? "" : "invisible"}`} aria-hidden={!discounted}>
+          Your first purchase here is cheaper.
+        </p>
+      )}
       {buys.length > 0 && (
         <p className="text-xs text-bone/50">
           Buys {buys.map((item) => itemDef(item).name.toLowerCase()).join(", ")}: pick one in your bag to sell it.
