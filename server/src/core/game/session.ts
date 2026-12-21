@@ -110,8 +110,12 @@ export class GameSession {
     this.faith = saved.faith;
     this.pad = wakeRegion(saved.pad);
     this.soul = saved.core;
-    // Saves from when the bar was bigger.
-    this.vitals = { ...saved.vitals, stamina: Math.min(saved.vitals.stamina, staminaMaxOf(this.stats)) };
+    // A save's vitals are kept within the bars (one from when the bar was bigger, or edited by hand).
+    const within = (value: number, max: number) => Math.max(0, Math.min(value, max));
+    this.vitals = {
+      hp: within(saved.vitals.hp, maxHpOf(this.stats)),
+      stamina: within(saved.vitals.stamina, staminaMaxOf(this.stats)),
+    };
   }
 
   /** Its weight sets how fast they walk the overworld. */

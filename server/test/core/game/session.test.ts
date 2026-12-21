@@ -69,6 +69,18 @@ describe("a save from before the stamina bar shrank", () => {
   });
 });
 
+describe("a save with vitals out of range", () => {
+  test("loads with its HP cut to the maximum", () => {
+    const { session } = startSession({ saved: { vitals: { hp: 1000, stamina: 20 } } });
+    assert.deepEqual(session.vitals, { hp: FULL.hp, stamina: 20 });
+  });
+
+  test("loads with negative HP and stamina raised to zero", () => {
+    const { session } = startSession({ saved: { vitals: { hp: -5, stamina: -3 } } });
+    assert.deepEqual(session.vitals, { hp: 0, stamina: 0 });
+  });
+});
+
 describe("rest", () => {
   test("by a campfire refills HP and stamina, saves, and sends rested", () => {
     const { session, link, saves } = startSession({ saved: { vitals: { hp: 10, stamina: 3 } } });
