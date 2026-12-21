@@ -125,6 +125,8 @@ Decided by the user since (the agent's picks within them):
   starts from its spacing (`behaviors/weapon.ts`).
 - The same for a beast's rush (an audit saw a boar shove a still player 7.6 m to the wall, a wolf 6.6 m): a lunge,
   charge or pounce, and its skid after, stops just short of a solid foe's body ahead (`move.stopShort`, `roomAhead`).
+- A player left inside an enemy when a stagger or dodge ends (a guard-breaking boar lunge passed into them) eases out
+  with it, each taking half, at a capped speed under walking pace (`SEPARATION_SPEED`), not popped out in one step.
 - The camera's numbers, turn rates, the dodge's shoulder view, the stun cue's look (`CAMERA_VIEWS`, `TURN`, `STUN_CUE`).
 - The battle view's framing (`CAMERA_VIEWS.close`), For Honor's feel (the user asked for it; you "should still be
   kinda centered", then "even closer"): 2.1 m behind, hugging the shoulder, at head height, tilted 10° down, the eye

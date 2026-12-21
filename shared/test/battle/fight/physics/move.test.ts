@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
-import { Health, Player, PLAYER, type Vec3 } from "@infinite-tower/shared";
-import { Fight, initPhysics } from "@infinite-tower/shared/fight";
+import { FIXED_DT, Health, Player, PLAYER, type Vec3 } from "@infinite-tower/shared";
+import { Fight, initPhysics, SEPARATION_SPEED } from "@infinite-tower/shared/fight";
 import {
   ARENA, BITER, bodyOf, duel, enemy, flatDist, flatRadius, input, player, RAM, run, STATUE,
 } from "../fixtures.js";
@@ -132,6 +132,27 @@ describe("bumping into enemies", () => {
     run(fight, 1.5, (step) => input({ moveZ: step === 0 ? 1 : 0, dodge: step === 0 }));
     const gap = flatDist(bodyOf(fight, me).pos, bodyOf(fight, fight.enemies[0]!).pos);
     assert.ok(gap > TOUCH_DIST - SKIN && gap < TOUCH_DIST + 0.5, `beside it (${gap} apart)`);
+  });
+
+  test("a stagger that ends inside the boar eases the player out at a capped speed, never in one jump (agents' pick)", () => {
+    const fight = duel(STATUE, { x: 0, y: 0.05, z: 0 }, { x: 0, y: 0.05, z: 0.3 });
+    const me = fight.players[0]!;
+    fight.world.require(me, Health).hitstun = 0.3;
+    run(fight, 0.3);
+    const statue = { ...bodyOf(fight, fight.enemies[0]!).pos }, mine = { ...bodyOf(fight, me).pos };
+    assert.ok(flatDist(mine, statue) < TOUCH_DIST - 0.3, "still well inside when the stagger ends");
+    let biggest = 0;
+    for (let step = 0; step < 90; step++) {
+      const before = { ...bodyOf(fight, me).pos };
+      fight.step([input({})]);
+      biggest = Math.max(biggest, flatDist(bodyOf(fight, me).pos, before));
+    }
+    const cap = SEPARATION_SPEED * FIXED_DT;
+    assert.ok(biggest <= cap + 1e-6, `moved at most ${cap.toFixed(4)} m a step (most ${biggest.toFixed(4)})`);
+    const gap = flatDist(bodyOf(fight, me).pos, bodyOf(fight, fight.enemies[0]!).pos);
+    assert.ok(gap > TOUCH_DIST - SKIN, `out of it in the end (${gap} apart)`);
+    const gave = flatDist(bodyOf(fight, fight.enemies[0]!).pos, statue), went = flatDist(bodyOf(fight, me).pos, mine);
+    assert.ok(Math.abs(gave - went) < 0.05, `the two took half the way each (boar ${gave}, player ${went})`);
   });
 
   test("a dead enemy is no obstacle: the player walks straight through where it lies", () => {
