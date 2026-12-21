@@ -14,8 +14,12 @@ const DODGE_ZOOM_TIME = 0.3;
 export const FLOOR_MARGIN_M = 0.25;
 /** How quickly the followed point catches up with the player (see dampFactor). */
 const FOLLOW_RATE = 12;
-/** The camera stays this far inside the arena's wall. */
+/**
+ * The camera stays this far inside the arena's wall; coming in at a turn it may cut into that margin for a few frames,
+ * but never nearer the wall than `WALL_CLEAR_M` (the ring of stones stands well outside the wall).
+ */
 const WALL_MARGIN = 0.4;
+const WALL_CLEAR_M = 0.15;
 /** Locked: how quickly the camera swings round behind the player to the target, and tilts to its pitch. */
 const LOCK_TURN_RATE = 12;
 /** How quickly the camera eases between framings: locking on or off, a dodge's zoom out and back (see dampFactor). */
@@ -41,11 +45,14 @@ const WALL_LIFT = { from: 0, mustFrom: 0.9, rate: 30, lookShare: 0.5 } as const;
 /**
  * The most the camera may swing in a second, so a big change of where the lock points (a dodge through the foe, the
  * lock moving on after a kill) eases round instead of whipping; both are well above circling a foe at a full run. The
- * turn is capped both as an angle and as how far it carries the eye round you. Backed to the wall, the eye comes in at
- * once (never out among the stones) but lets back out at most `wallLetOutMPerSec`, so it doesn't pump in and out.
+ * turn is capped both as an angle and as how far it carries the eye round you. Backed to the wall, the eye comes in
+ * quickly, over a few frames rather than one (but at once past WALL_CLEAR_M, never out among the stones), and lets back
+ * out at most `wallLetOutMPerSec`, so it doesn't pump in and out.
  */
 export const CAMERA_SWING = {
   maxTurnRadPerSec: 420 * (Math.PI / 180), maxEyeSwingMPerSec: 18, wallLetOutMPerSec: 4,
+  /** Backed to the wall, the eye comes in at `wallPullInRate` (see dampFactor), at most `wallPullInMPerSec`. */
+  wallPullInRate: 25, wallPullInMPerSec: 15,
   /** A turn speeds up at most this much a second (it slows at once): a big one (letting go of an aim) sets off gently. */
   maxTurnAccelRadPerSec2: 3500 * (Math.PI / 180),
 } as const;
@@ -388,20 +395,32 @@ export function arenaCamera(
     // Pull the camera in so it never leaves the arena (the standing stones round it would block the view), along its
     // own line so it never tilts; its side offset shrinks with it, so pinned to the wall it comes over your shoulder
     // into your head (your body hidden, first person's arms in view) rather than out beside you into the stones.
-    // Solve |o + g*s| = reach for the largest s along the eye's flat way g: s = b + sqrt(b² - |o|² + reach²),
-    // b = -o·g. Both ends of the side offset are inside, so every eye between them is (the arena is round).
-    const reach = fight.arena.radius - WALL_MARGIN, flat = Math.hypot(back.x, back.z);
-    const room = (x: number, z: number) => {
-      const b = flat > 0 ? -(x * back.x + z * back.z) / flat : 0;
-      return b + Math.sqrt(Math.max(0, b * b - (x * x + z * z) + reach * reach));
+    // Brought in to d of the distance the eye sits at follow + d·u, flat, u = back + right·sideM/distance: the largest
+    // such d inside a circle of `reach` solves |o + d·u|² = reach².
+    const flat = Math.hypot(back.x, back.z), sidePer = tuning.distanceM > 0 ? sideM / tuning.distanceM : 0;
+    const ux = back.x + fz * sidePer, uz = back.z - fx * sidePer, uu = ux * ux + uz * uz;
+    const roomAt = (reach: number) => {
+      if (uu < 1e-9) return Infinity;
+      const b = follow.x * ux + follow.z * uz, c = follow.x * follow.x + follow.z * follow.z - reach * reach;
+      return Math.max(0, (-b + Math.sqrt(Math.max(0, b * b - uu * c))) / uu);
     };
-    const maxFlat = Math.min(room(follow.x + fz * sideM, follow.z - fx * sideM), room(follow.x, follow.z));
-    roomBehindM = maxFlat / Math.max(0.05, flat);
-    const roomDist = clamp(roomBehindM, 0, tuning.distanceM);
-    const taken = tuning.distanceM - roomDist;
-    wallTakenM = fresh || taken >= wallTakenM ? taken
+    // Where the eye goes stays clear of the margin also from the side offset's foot (out over your shoulder) straight
+    // back, a stricter bound that leaves no room to let out and then come back in as the view swings along the wall.
+    const footRoom = (x: number, z: number, reach: number) => {
+      const b = flat > 0 ? -(x * back.x + z * back.z) / flat : 0;
+      return (b + Math.sqrt(Math.max(0, b * b - (x * x + z * z) + reach * reach))) / Math.max(0.05, flat);
+    };
+    const marginM = fight.arena.radius - WALL_MARGIN;
+    roomBehindM = Math.min(roomAt(marginM), footRoom(follow.x, follow.z, marginM),
+      footRoom(follow.x + fz * sideM, follow.z - fx * sideM, marginM));
+    // The margin's room is where the eye goes; the clear room is the most it may have while it gets there.
+    const clearDist = Math.min(roomAt(fight.arena.radius - WALL_CLEAR_M), tuning.distanceM);
+    const taken = tuning.distanceM - Math.min(roomBehindM, tuning.distanceM), mustTake = tuning.distanceM - clearDist;
+    wallTakenM = fresh ? taken
+      : taken >= wallTakenM ? Math.max(mustTake, wallTakenM + Math.min(
+        CAMERA_SWING.wallPullInMPerSec * dt, (taken - wallTakenM) * dampFactor(CAMERA_SWING.wallPullInRate, dt)))
       : wallTakenM - Math.min(CAMERA_SWING.wallLetOutMPerSec * dt, (wallTakenM - taken) * dampFactor(VIEW_EASE_RATE, dt));
-    const wallDist = clamp(tuning.distanceM - wallTakenM, 0, roomDist);
+    const wallDist = clamp(tuning.distanceM - wallTakenM, 0, clearDist);
     const dist = floorReach(oy, back.y, follow.y - row[2].centerHeight, wallDist, FLOOR_MARGIN_M);
     const side = tuning.distanceM > 0 ? sideM * Math.min(1, wallDist / tuning.distanceM) : sideM;
     // The share of the view's distance the wall takes; past WALL_LIFT.from the eye rises over your head instead.
@@ -410,6 +429,9 @@ export function arenaCamera(
     liftShare = fresh ? liftGoal : Math.max(liftMust, damp(liftShare, liftGoal, WALL_LIFT.rate, dt));
     const ox = follow.x + fz * side, oz = follow.z - fx * side;
     Object.assign(view.eye, { x: ox + back.x * dist, y: oy + back.y * dist, z: oz + back.z * dist });
+    // Only a safety net (the room above keeps it in): never out past the wall's clear margin.
+    const eyeOut = Math.hypot(view.eye.x, view.eye.z), clearM = fight.arena.radius - WALL_CLEAR_M;
+    if (eyeOut > clearM) Object.assign(view.eye, { x: (view.eye.x * clearM) / eyeOut, z: (view.eye.z * clearM) / eyeOut });
     // The tilt is the view's own, from its pitch and framing alone: the look point shifts toward the target and the eye
     // is pulled in by the wall or floor, but at the look's height for that tilt, so walking never tilts the camera.
     const ahead = tuning.lookAheadM, lookSide = side * tuning.lookSideShare;

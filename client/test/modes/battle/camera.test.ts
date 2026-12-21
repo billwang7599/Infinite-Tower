@@ -537,7 +537,8 @@ describe("backed to the arena's wall, the close view lifts over your head instea
         // Backing in at a full run (6 m/s) it tilts about 2° a frame at most: a steady sweep, not a snap.
         assert.ok(turned < 2.5 * DEG, `frame ${i}: the view turned ${turned / DEG}°`);
         assert.ok(!inHead(view.eye, body), `frame ${i}: the eye in your head ${JSON.stringify(view.eye)}`);
-        assert.ok(Math.hypot(view.eye.x, view.eye.z) <= Math.max(RADIUS_M - 0.39, Math.hypot(body.x, body.z)) + 1e-9, `frame ${i}: out among the stones, past you`);
+        // Backing in at a run, the eye comes in quickly but over frames: it may cut into the wall's margin, never past it.
+        assert.ok(Math.hypot(view.eye.x, view.eye.z) <= Math.max(RADIUS_M - 0.15, Math.hypot(body.x, body.z)) + 1e-9, `frame ${i}: out among the stones, past you`);
         highest = Math.max(highest, view.eye.y);
       }
     };

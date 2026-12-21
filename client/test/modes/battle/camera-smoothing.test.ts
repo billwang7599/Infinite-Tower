@@ -149,7 +149,7 @@ describe("a big change of where the lock points eases round at a capped rate", (
   });
 });
 
-describe("near the arena's wall the camera pulls in at once but lets out slowly", () => {
+describe("near the arena's wall the camera pulls in quickly but lets out slowly", () => {
   const RADIUS_M = 16, eyeOff = (view: ArenaView, body: Vec3) => Math.hypot(view.eye.x - body.x, view.eye.z - body.z);
 
   test("strafing off the wall with the foe along it, the eye eases back out, never pumping in and out", () => {
