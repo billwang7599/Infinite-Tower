@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { NullEngine, Scene, type TransformNode } from "@babylonjs/core";
+import { MeshBuilder, NullEngine, Scene, type TransformNode } from "@babylonjs/core";
 import { Body, newWielder, Skilled, Wielder, World, type Entity, type SkilledData } from "@infinite-tower/shared";
 import { Blend } from "../../../src/modes/battle/context.js";
+import { LocalPlayer } from "../../../src/modes/components.js";
 import { fighter } from "../../../src/visuals/battle/battle.js";
 import { clash, parried, strike } from "../../../src/visuals/battle/impact.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
@@ -18,7 +19,7 @@ describe("nothing pauses the fight: weapon contact never holds a fighter's drawi
       const ctx = {
         scene, nodes: new Map<Entity, TransformNode>(), impacts: new Map(), hitStops: new Map(),
         skills: { bursts: { sparks, parry: sparks, guardBroken: sparks } },
-        battle: { blend: new Blend(), corrections: [], view },
+        battle: { blend: new Blend(), corrections: [], view }, tuning: () => ({ fadeOthers: false }),
       } as unknown as ArenaScene;
       const drawnFrames = new Map<Entity, number>();
       const visual = fighter<Entity>("test", {
@@ -48,4 +49,80 @@ describe("nothing pauses the fight: weapon contact never holds a fighter's drawi
       scene.dispose();
     });
   }
+});
+
+describe("in the close view, other fighters in the way go see-through; the locked foe never does", () => {
+  const setup = (fadeOthers: boolean, eyeAt = { x: 0.65, y: 1.6, z: -2.1 }) => {
+    const scene = new Scene(new NullEngine()), world = new World();
+    const view = { eye: eyeAt, at: { x: 0, y: 1, z: 3 } };
+    const battle = { blend: new Blend(), corrections: [], view, lock: null as Entity | null };
+    const ctx = {
+      scene, nodes: new Map<Entity, TransformNode>(), impacts: new Map(), hitStops: new Map(),
+      skills: { bursts: {} }, battle, tuning: () => ({ fadeOthers }),
+    } as unknown as ArenaScene;
+    const visual = fighter<Entity>("test", {
+      spawn: (c, _world, e, node) => {
+        MeshBuilder.CreateBox(`box-${e}`, {}, c.scene).parent = node;
+        return e;
+      },
+      frame() {}, dispose() {},
+    });
+    const spawn = (x: number, z: number) => {
+      const e = world.spawn();
+      world.add(e, Body, { pos: { x, y: 0.9, z }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
+      world.add(e, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
+      world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
+      return e;
+    };
+    const me = spawn(0, 0);
+    world.add(me, LocalPlayer, true);
+    const inTheWay = spawn(0.33, -1.05), clear = spawn(-3, 1);
+    const all = [me, inTheWay, clear];
+    const drawn = all.map((e) => visual.spawn(ctx, world, e));
+    const alphaOf = (e: Entity) => ctx.nodes.get(e)!.getChildMeshes()[0]!.visibility;
+    const run = (frames: number, each?: () => void) => {
+      for (let i = 0; i < frames; i++) {
+        drawn.forEach((d, j) => visual.frame(d, world, all[j]!, 1 / 60));
+        each?.();
+      }
+    };
+    return { scene, world, battle, me, inTheWay, clear, alphaOf, run };
+  };
+
+  test("one in the way fades over several frames, and comes back whole once it's clear", () => {
+    const { scene, world, me, inTheWay, clear, alphaOf, run } = setup(true);
+    run(1);
+    assert.ok(alphaOf(inTheWay) < 1 && alphaOf(inTheWay) > 0.85, `first frame: ${alphaOf(inTheWay)}`);
+    let last = alphaOf(inTheWay);
+    run(60, () => {
+      assert.ok(last - alphaOf(inTheWay) < 0.2, "no pop");
+      last = alphaOf(inTheWay);
+    });
+    assert.ok(alphaOf(inTheWay) < 0.35, `faded to ${alphaOf(inTheWay)}`);
+    assert.equal(alphaOf(clear), 1);
+    assert.equal(alphaOf(me), 1, "you aren't faded by this");
+    world.require(inTheWay, Body).pos.x = 4;
+    run(90);
+    assert.equal(alphaOf(inTheWay), 1, "whole again");
+    scene.dispose();
+  });
+
+  test("the locked foe stays whole, right in the way or not", () => {
+    const { scene, battle, inTheWay, alphaOf, run } = setup(true);
+    battle.lock = inTheWay;
+    run(60);
+    assert.equal(alphaOf(inTheWay), 1);
+    scene.dispose();
+  });
+
+  test("first person and the other views fade nobody", () => {
+    for (const [what, fadeOthers, eye] of [
+      ["a view without it", false, undefined], ["the eye in your head", true, { x: 0, y: 1.4, z: -0.3 }],
+    ] as const) {
+      const { scene, inTheWay, alphaOf, run } = setup(fadeOthers, eye);
+      run(60);
+      assert.equal(alphaOf(inTheWay), 1, what);
+      scene.dispose();
+    }
+  });
 });

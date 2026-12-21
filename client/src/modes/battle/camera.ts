@@ -57,6 +57,8 @@ export interface CameraTuning {
   minPitchRad: number;
   maxPitchRad: number;
   fade: boolean;
+  /** Other fighters (never the locked foe) standing in the view's way go see-through (visuals/battle/occlusion.ts). */
+  fadeOthers: boolean;
   /** Aiming (a drawn bow, a chant), the view eases into this framing, so you don't hide the crosshair; null keeps it. */
   aim: AimFraming | null;
 }
@@ -67,7 +69,7 @@ const DEG = Math.PI / 180;
 const SHOULDER: CameraTuning = {
   distanceM: 5.5, orbitHeightM: 1.5, lookHeightM: 1.3, lockPitchRad: 14 * DEG, lockLookShare: 0.35, lockLookMaxM: 3,
   sideM: -1.1, nearSideM: 0, lookSideShare: 1, lookAheadM: 0, fovRad: 0.9, minPitchRad: -PITCH.belowRad, maxPitchRad: PITCH.aboveRad,
-  fade: false, trailShare: 1, aim: null,
+  fade: false, fadeOthers: false, trailShare: 1, aim: null,
 };
 
 // A little behind the eyes and looking a little down, so your own arms and blade are in view, not at your face.
@@ -91,6 +93,8 @@ const CLOSE = {
   // ahead past you, so the crosshair (the frame's middle) and the target are clear of your head and back, and the
   // bow in your left hand stays in view beside you; a little narrower, to aim by.
   aim: { distanceM: 1.75, orbitHeightM: 0.6, sideM: 0.95, lookSideShare: 1, fovRad: 60 * DEG },
+  // This close, a fighter beside you or between you and the lens fills a third of the frame: it goes see-through.
+  fadeOthers: true,
 };
 
 export const CAMERA_VIEWS: Record<"close" | "shoulder" | "fp", CameraTuning> = {

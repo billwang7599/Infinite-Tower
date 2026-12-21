@@ -1,0 +1,66 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { easeSeen, SEE_THROUGH, seenGoal } from "../../../src/visuals/battle/occlusion.js";
+
+// The close view's framing: the eye 2.1 m behind you and 0.65 m out over your right shoulder (+x right, +z ahead).
+const me = { x: 0, y: 0.9, z: 0 };
+const eye = { x: 0.65, y: 1.6, z: -2.1 };
+const foe = { x: 1.2, y: 0.9, z: 3 };
+const R = 0.4;
+const seen = (other: { x: number; z: number }, lockedFoe: typeof foe | null = foe) =>
+  seenGoal({ eye, me, other: { ...other, y: 0.9 }, otherRadiusM: R, foe: lockedFoe });
+
+describe("other fighters go see-through when they stand in the close view's way", () => {
+  test("one on the line from the eye to you is faded all the way", () => {
+    assert.equal(seen({ x: 0.33, z: -1.05 }), SEE_THROUGH.alpha);
+  });
+
+  test("the audit's flanker, 0.9 m off your right shoulder, is mostly faded", () => {
+    assert.ok(seen({ x: 0.9, z: 0 }) < 0.5, `${seen({ x: 0.9, z: 0 })}`);
+  });
+
+  test("one hiding the locked foe, nearer than it, is faded", () => {
+    assert.equal(seen({ x: 0.95, z: 0.8 }), SEE_THROUGH.alpha);
+  });
+
+  test("one right by the lens is faded, even off both lines", () => {
+    assert.equal(seen({ x: 1.4, z: -2.2 }), SEE_THROUGH.alpha);
+  });
+
+  test("one off to the side, or beyond you, or beyond the locked foe, stays whole", () => {
+    assert.equal(seen({ x: -3, z: 1 }), 1);
+    assert.equal(seen({ x: -0.4, z: 2.5 }), 1, "ahead of you, left of the foe");
+    assert.equal(seen({ x: 1.5, z: 4.5 }), 1, "behind the locked foe");
+    assert.equal(seen({ x: 0, z: -5 }), 1, "behind the camera");
+  });
+
+  test("unlocked, only your own line and the lens count", () => {
+    assert.equal(seen({ x: 0.33, z: -1.05 }, null), SEE_THROUGH.alpha);
+    assert.equal(seen({ x: 0.95, z: 0.8 }, null) > seen({ x: 0.95, z: 0.8 }), true);
+  });
+
+  test("the goal changes smoothly as a fighter steps out of the way: no jump", () => {
+    let last = seen({ x: 0.33, z: -1.05 });
+    for (let x = 0.33; x <= 3; x += 0.01) {
+      const now = seen({ x, z: -1.05 });
+      assert.ok(Math.abs(now - last) < 0.06, `a jump of ${Math.abs(now - last)} at x=${x}`);
+      last = now;
+    }
+    assert.equal(last, 1);
+  });
+});
+
+describe("the fade eases, never pops", () => {
+  test("from whole it takes a while to reach the goal, each frame a little; and comes back the same way", () => {
+    let a = 1, frames = 0;
+    while (a > SEE_THROUGH.alpha + 0.01) {
+      const next = easeSeen(a, SEE_THROUGH.alpha, 1 / 60);
+      assert.ok(a - next < 0.2, `a step of ${a - next}`);
+      a = next;
+      frames++;
+    }
+    assert.ok(frames >= 9 && frames <= 60, `faded in ${frames} frames`);
+    for (let i = 0; i < 120; i++) a = easeSeen(a, 1, 1 / 60);
+    assert.ok(a > 0.99, `back to ${a}`);
+  });
+});

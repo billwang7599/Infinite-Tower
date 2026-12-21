@@ -1,6 +1,6 @@
 import { Mesh, MeshBuilder, TransformNode, Vector3, type ParticleSystem } from "@babylonjs/core";
 import {
-  Body, clamp, dampFactor, Enemy, Health, Player, REACTIONS, Skilled, Statuses, type Entity,
+  Body, clamp, dampFactor, Enemy, Health, Player, PLAYER, REACTIONS, Skilled, Statuses, type Entity,
   type Reaction, type Theme, type Vec3, type World,
 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
@@ -10,6 +10,7 @@ import { showArena } from "../arenas/index.js";
 import type { Visual } from "../visuals.js";
 import { eyeTurn, placeEye } from "./eye.js";
 import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js";
+import { easeSeen, seenGoal } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
 
@@ -44,6 +45,8 @@ interface Fighter<S> {
   /** Seconds since it died (an enemy) or left the arena (a player); 0 while it hasn't. */
   goneTime: number;
   faded: boolean;
+  /** How whole it's drawn for being in the close view's way (1: not in the way; see occlusion.ts). */
+  seen: number;
   ash: ParticleSystem | null;
   drawing: S;
 }
@@ -60,7 +63,7 @@ export function fighter<S>(name: string, own: {
       node.position.set(at.x, at.y, at.z);
       ctx.nodes.set(e, node);
       return {
-        ctx, e, node, offset: { x: 0, y: 0, z: 0 }, cooldowns: null, chant: null, goneTime: 0, faded: false, ash: null,
+        ctx, e, node, offset: { x: 0, y: 0, z: 0 }, cooldowns: null, chant: null, goneTime: 0, faded: false, seen: 1, ash: null,
         drawing: own.spawn(ctx, world, e, node),
       };
     },
@@ -85,6 +88,7 @@ export function fighter<S>(name: string, own: {
       const jolt = hit?.offset ?? { x: 0, y: 0, z: 0 }, sinkM = dissolving ? DISSOLVE_SINK_M * gone : 0;
       f.node.position.set(pos.x + offset.x + jolt.x, pos.y + offset.y + jolt.y - sinkM, pos.z + offset.z + jolt.z);
       own.frame(f.drawing, world, e, dt);
+      f.seen = easeSeen(f.seen, inTheWay(f.ctx, world, e) ? seenOf(f.ctx, world, e) : 1, dt);
       vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius : null);
       const skilled = world.require(e, Skilled);
       f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node);
@@ -109,10 +113,28 @@ export function fighter<S>(name: string, own: {
   };
 }
 
+const radiusOf = (world: World, e: Entity): number => world.get(e, Enemy)?.def.radius ?? PLAYER.radius;
+
+/** Whether this fighter may be faded for standing in the view's way: the close view's, never you or the locked foe. */
+function inTheWay(ctx: ArenaScene, world: World, e: Entity): boolean {
+  const me = world.first(LocalPlayer, Body);
+  if (me === undefined || me[0] === e || e === ctx.battle.lock) return false;
+  return ctx.tuning().fadeOthers && !insideSelf(ctx.battle.view.eye, me[2].pos);
+}
+
+function seenOf(ctx: ArenaScene, world: World, e: Entity): number {
+  const { blend, lock, view } = ctx.battle, me = world.first(LocalPlayer, Body)!;
+  const foe = lock !== null && world.has(lock, Body) ? { ...blend.pos(world, lock), radiusM: radiusOf(world, lock) } : null;
+  return seenGoal({
+    eye: view.eye, me: blend.pos(world, me[0]), other: blend.pos(world, e), otherRadiusM: radiusOf(world, e), foe,
+  });
+}
+
 function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null): void {
-  // Back to whole once, if a resync brings it back.
-  if (gone > 0 || f.faded) for (const mesh of f.node.getChildMeshes()) mesh.visibility = 1 - gone;
-  f.faded = gone > 0;
+  // Back to whole once, if a resync brings it back (or it steps out of the view's way).
+  const alpha = (1 - gone) * f.seen;
+  if (alpha < 1 || f.faded) for (const mesh of f.node.getChildMeshes()) mesh.visibility = alpha;
+  f.faded = alpha < 1;
   f.node.setEnabled(gone < 1);
   const ashing = ashRadiusM !== null && gone > 0 && gone < 1;
   if (ashing && !f.ash) f.ash = f.ctx.skills.particles.stream("ash", ASH_PER_SEC, ashRadiusM);
