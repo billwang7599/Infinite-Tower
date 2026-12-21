@@ -95,6 +95,52 @@ describe("aiming in the close view (a drawn bow, a chant)", () => {
     assert.ok(!insideSelf(view.eye, me), "in your head");
   });
 
+  test("the crosshair keeps on the locked foe as it walks round you through the draw", () => {
+    const a = arena({ ...me }, { ...foe }), camera = arenaCamera(a.ctx, CLOSE);
+    for (let i = 0; i < 240; i++) camera(a.fight, FRAME_TIME);
+    a.ctx.freeCamera = "aim";
+    const foePos = a.fight.world.require(a.ctx.lock!, Body).pos;
+    // Over 2.5 s it walks from straight ahead to close on your left (as the audit's Kobold did), then on round.
+    for (let i = 0; i < 150; i++) {
+      const t = (i + 1) / 150, a2 = -70 * DEG * t, d = 3 - 1.8 * t;
+      Object.assign(foePos, { x: me.x + Math.sin(a2) * d, z: me.z + Math.cos(a2) * d });
+      camera(a.fight, FRAME_TIME);
+      if (i >= 18) assert.ok(Math.abs(across(a.view, foePos)) < 0.05, `frame ${i}: the foe ${across(a.view, foePos)} off`);
+    }
+  });
+
+  test("a foe come nearer than the eye's side offset still turns the view with it, smoothly", () => {
+    const a = arena({ ...me }, { ...foe }), camera = arenaCamera(a.ctx, CLOSE);
+    for (let i = 0; i < 240; i++) camera(a.fight, FRAME_TIME);
+    a.ctx.freeCamera = "aim";
+    for (let i = 0; i < 30; i++) camera(a.fight, FRAME_TIME);
+    const foePos = a.fight.world.require(a.ctx.lock!, Body).pos;
+    let last = a.view.yaw;
+    // In from 3 m to 0.6 m ahead-left, then round your left side at 0.6 m.
+    for (let i = 0; i < 120; i++) {
+      const t = (i + 1) / 120, d = i < 60 ? 3 - 2.4 * (t * 2) : 0.6, turn = -(i < 60 ? 30 * t * 2 : 30 + 60 * (t * 2 - 1)) * DEG;
+      Object.assign(foePos, { x: me.x + Math.sin(turn) * d, z: me.z + Math.cos(turn) * d });
+      camera(a.fight, FRAME_TIME);
+      assert.ok(Math.abs(a.view.yaw - last) < 6 * DEG, `frame ${i}: turned ${(a.view.yaw - last) / DEG}°`);
+      last = a.view.yaw;
+    }
+    const start = a.view.yaw;
+    Object.assign(foePos, { x: me.x + Math.sin(-100 * DEG) * 0.6, z: me.z + Math.cos(-100 * DEG) * 0.6 });
+    camera(a.fight, FRAME_TIME);
+    assert.ok(a.view.yaw < start - 5 * DEG, `kept turning left with it: ${(a.view.yaw - start) / DEG}°`);
+  });
+
+  test("tracking the foe, your mouse still aims: a turn of your own stays turned", () => {
+    const a = arena({ ...me }, { ...foe }), camera = arenaCamera(a.ctx, CLOSE);
+    for (let i = 0; i < 240; i++) camera(a.fight, FRAME_TIME);
+    a.ctx.freeCamera = "aim";
+    for (let i = 0; i < 60; i++) camera(a.fight, FRAME_TIME);
+    const before = a.view.yaw;
+    a.view.yaw += 10 * DEG; // as a mouse turn would, between frames
+    for (let i = 0; i < 60; i++) camera(a.fight, FRAME_TIME);
+    assert.ok(Math.abs(a.view.yaw - before - 10 * DEG) < 1e-6, `turned ${(a.view.yaw - before) / DEG}°`);
+  });
+
   test("it eases in and back out with no jump, and settles back where the lock had it", () => {
     const a = arena({ ...me }, foe), camera = arenaCamera(a.ctx, CLOSE);
     for (let i = 0; i < 240; i++) camera(a.fight, FRAME_TIME);

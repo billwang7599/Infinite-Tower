@@ -122,7 +122,10 @@ Decided by the user since (the agent's picks within them):
   out over your right shoulder, 1.75 m back, a little lower (0.6 m over your middle), looking straight ahead past you
   (`lookSideShare` 1) with a 60° fov, so the crosshair and target are clear of your head and back and the bow in your
   left hand stays beside you. It eases in and out over a quarter second (smoothstepped, the bow's shortest draw);
-  drawn on the locked foe, the camera turns the few degrees that keep the crosshair on it, as before.
+  drawn on the locked foe, the camera turns the few degrees that keep the crosshair on it, as before; through the draw
+  it keeps turning by as much as the foe moves, so the crosshair stays on it while your own mouse turns still aim (a
+  turn off the foe stays off it). Nearer than about 1.4 m (the eye's side offset over 0.7) the crosshair can't come
+  fully onto it without swinging hard, so the foe sits a little left of it and the view still turns with it.
 - The battle view setting: a dropdown in Settings' camera rows, applied live with the views' own easing; the near clip
   follows whether the eye is in your head, not the setting. From behind, the aim ring circles your body (a radius in
   metres, never smaller than first person's ring, kept whole on screen) instead of sitting low in the middle; stun
