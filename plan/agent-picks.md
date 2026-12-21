@@ -357,3 +357,5 @@ Decided by the user since (the agent's picks within them):
   and the horizon in view. Pinned it sits about a metre over your head, out of it (third person's ring, stars,
   fades), but can't go behind you (the ring's stones and the ruins' 4 m walls stand just past the edge), so fully
   pinned your own body is under the frame. First person and the dev presets other than the close view keep coming in.
+- Aiming (a drawn bow, a chant) backed to the wall keeps the lift's height but drops its extra downward tilt: the
+  look point rises as much as the eye, so the crosshair sits where it would in the open, not on the floor.
