@@ -5,6 +5,7 @@ import { LocalPlayer } from "../components.js";
 import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
 import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
+import { SIDESTEP, sidestepNeed } from "./sidestep.js";
 
 /** A view nearer than this is first person's: a dodge zooms it out to the close view's, if the wall leaves this room. */
 const FIRST_PERSON_UNDER_M = 1;
@@ -109,6 +110,8 @@ export interface CameraTuning {
    * target instead of coming into your head (0: it comes in, to first person).
    */
   wallLiftM: number;
+  /** Locked, the eye steps out to your right when the foe would go in behind your head (sidestep.ts). */
+  sidestep: boolean;
 }
 
 const DEG = Math.PI / 180;
@@ -117,7 +120,7 @@ const DEG = Math.PI / 180;
 const SHOULDER: CameraTuning = {
   distanceM: 5.5, orbitHeightM: 1.5, lookHeightM: 1.3, lockPitchRad: 14 * DEG, lockLookShare: 0.35, lockLookMaxM: 3,
   sideM: -1.1, nearSideM: 0, nearTurnRad: 0, lookSideShare: 1, lookAheadM: 0, fovRad: 0.9, minPitchRad: -PITCH.belowRad, maxPitchRad: PITCH.aboveRad,
-  fade: false, fadeOthers: false, trailShare: 1, aim: null, wallLiftM: 0,
+  fade: false, fadeOthers: false, trailShare: 1, aim: null, wallLiftM: 0, sidestep: false,
 };
 
 // A little behind the eyes and looking a little down, so your own arms and blade are in view, not at your face.
@@ -147,6 +150,8 @@ const CLOSE = {
   fadeOthers: true,
   // Backed to the wall, the eye cranes up over your head, looking down past it at the foe, not into first person.
   wallLiftM: 1.2,
+  // A wolf darting in round you outruns the turn: the eye steps out instead, keeping it beyond your shoulder.
+  sidestep: true,
 };
 
 export const CAMERA_VIEWS: Record<"close" | "shoulder" | "fp", CameraTuning> = {
@@ -300,6 +305,10 @@ export function arenaCamera(
   let circleRate = 0, lastToFoe: number | null = null, lastLock: Entity | null = null;
   /** How fast the locked view turned last frame (radians a second, left): it may only speed up so fast. */
   let turnSpeed = 0;
+  /** How far right the eye has stepped (m), the look with it, to keep the locked foe clear of your head. */
+  let sidestepM = 0;
+  /** How far the locked view trails its goal, lead included, the way that brings the foe in behind your head (radians, right). */
+  let turnLag = 0;
   /** Last frame's room behind you before the wall (m): a first person dodge zooms out only where it fits. */
   let roomBehindM = Infinity;
   /** How far a first person dodge has zoomed out (0 to 1, before smoothstepping). */
@@ -325,6 +334,8 @@ export function arenaCamera(
       nearShare = 0;
       lockReach = null;
       wallSideShare = 1;
+      sidestepM = 0;
+      turnLag = 0;
       followed = fight;
     }
     const dodging = world.get(row[0], Player)?.action === "dodge";
@@ -392,6 +403,7 @@ export function arenaCamera(
       if (goal !== null) {
         const step = rampedTurn(clamp(wrapAngle(goal - view.yaw) * turn, -most, most), turnSpeed, dt);
         turnSpeed = step / dt;
+        turnLag = wrapAngle(view.yaw + step - goal);
         view.yaw = wrapAngle(view.yaw + step);
         // The look toward the target turns round with the view, so a big turn doesn't swing it across first.
         const c = Math.cos(step), s = Math.sin(step), { x, z } = lookShift;
@@ -409,6 +421,7 @@ export function arenaCamera(
       nearShare += (near - nearShare) * turn;
     } else {
       turnSpeed = 0;
+      turnLag = 0;
       circleRate = 0;
       lastToFoe = null;
       const turned = turnBy(ctx.polled, drag, dt, ctx.settings.camera.get().sensitivity);
@@ -422,7 +435,7 @@ export function arenaCamera(
 
     view.pitch = clamp(view.pitch, tuning.minPitchRad, tuning.maxPitchRad);
     const fx = Math.sin(view.yaw), fz = Math.cos(view.yaw), back = orbitBack(view.yaw, view.pitch);
-    const sideM = tuning.sideM + tuning.nearSideM * nearShare;
+    const sideM = tuning.sideM + tuning.nearSideM * nearShare + sidestepM;
     const oy = follow.y + tuning.orbitHeightM;
     // Pull the camera in so it never leaves the arena (the standing stones round it would block the view), along its
     // own line so it never tilts; its side offset shrinks with it, so pinned to the wall it comes over your shoulder
@@ -467,7 +480,9 @@ export function arenaCamera(
     if (eyeOut > clearM) Object.assign(view.eye, { x: (view.eye.x * clearM) / eyeOut, z: (view.eye.z * clearM) / eyeOut });
     // The tilt is the view's own, from its pitch and framing alone: the look point shifts toward the target and the eye
     // is pulled in by the wall or floor, but at the look's height for that tilt, so walking never tilts the camera.
-    const ahead = tuning.lookAheadM, lookSide = side * tuning.lookSideShare;
+    // The sidestep moves the look point as far as the eye, so it never turns the view.
+    const stepSide = sidestepM * wallSideShare;
+    const ahead = tuning.lookAheadM, lookSide = (side - stepSide) * tuning.lookSideShare + stepSide;
     const lx = follow.x + fz * lookSide, lz = follow.z - fx * lookSide;
     const at = { x: lx - back.x * ahead, y: follow.y + tuning.lookHeightM - back.y * ahead, z: lz - back.z * ahead };
     const tunedFlat = Math.hypot((tuning.distanceM + ahead) * flat, tuning.sideM * (1 - tuning.lookSideShare));
@@ -482,5 +497,13 @@ export function arenaCamera(
     at.y += lift * (WALL_LIFT.lookShare + (1 - WALL_LIFT.lookShare) * aimShare);
     Object.assign(view.at, at);
     view.fovRad = tuning.fovRad;
+    // Next frame's sidestep, from where the foe sits now. A dodge passes the foe by on its own and an aim has its own
+    // framing: the step goes back quickly.
+    if (aiming || dodging) sidestepM = Math.max(0, sidestepM - SIDESTEP.outMPerSec * dt);
+    else {
+      const behind = target !== null && fightView.sidestep && turnLag > SIDESTEP.lagFromRad;
+      const need = behind && fightView.distanceM >= FIRST_PERSON_UNDER_M ? sidestepNeed(view.eye, p, target, view.yaw, sidestepM) : 0;
+      sidestepM = need > sidestepM ? Math.min(need, sidestepM + SIDESTEP.outMPerSec * dt) : damp(sidestepM, need, SIDESTEP.backRate, dt);
+    }
   };
 }

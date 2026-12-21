@@ -441,6 +441,9 @@ Decided by the user since (the agent's picks within them):
 - Circling the locked foe, the battle camera's turn leads by its damping's lag (from the smoothed rate the way to the
   foe turns, at most 25°, dropping quickly on stopping, ignoring jumps such as a new lock), so circling right frames
   the foe beyond your shoulder as circling left and standing do, instead of behind your head.
+- When a locked foe darts round you faster than the close view may turn (a wolf's lunge while you circle right), the
+  eye steps out to your right, up to a metre and its look point with it so the view doesn't turn, as far as keeps the
+  foe clear of your head, then eases back (`SIDESTEP`); not in a dodge, an aim or first person, and the turn caps stay.
 - Aiming backed to the wall, the aim's turn onto the locked foe counts only the shoulder offset the wall leaves the
   eye, so the crosshair stays on the foe (the lift's height is kept, as picked before).
 - A bow's draw button held through a dodge (which breaks the draw off) starts a fresh draw as the dodge ends, the way
