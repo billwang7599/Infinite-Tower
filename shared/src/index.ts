@@ -17,6 +17,7 @@ export * from "./character/character.js";
 export * from "./items/items.js";
 export * from "./items/bag.js";
 export * from "./items/gear.js";
+export * from "./items/worn.js";
 export * from "./items/burden.js";
 export * from "./items/using.js";
 export * from "./items/coins.js";

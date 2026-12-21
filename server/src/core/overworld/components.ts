@@ -1,6 +1,6 @@
 /** Overworld entities on the server. The client sees them through `state` (ActorSnap). */
 import {
-  defineComponent, type ActorSnap, type Bag, type Character, type Heading, type Vec2,
+  defineComponent, type ActorSnap, type Bag, type Character, type Heading, type Vec2, type WornGear,
 } from "@infinite-tower/shared";
 
 export const OverworldPos = defineComponent<Vec2>("OverworldPos");
@@ -22,6 +22,8 @@ export interface QueuedInput { seq: number; moveX: number; moveZ: number }
 
 export interface OverworldPlayerData {
   character: Character;
+  /** What others see them wear: replaced, never changed in place. */
+  worn: WornGear;
   queue: QueuedInput[];
   lastSeq: number;
   /** Inputs the player may still simulate: +1 per tick, capped, so a client can't move faster by sending more. */

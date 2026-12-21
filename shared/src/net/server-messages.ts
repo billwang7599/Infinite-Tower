@@ -7,6 +7,7 @@ import type { FightSetup, PlayerSetup } from "../battle/fight/setup.js";
 import type { FightSnapshot } from "../battle/fight/state.js";
 import type { Character } from "../character/character.js";
 import type { Gear, UseSpot } from "../items/gear.js";
+import type { WornGear } from "../items/worn.js";
 import type { CoinId } from "../items/coins.js";
 import type { ItemCounts, ItemId, Rarity } from "../items/items.js";
 import type { InscriptionId } from "../soul/inscriptions.js";
@@ -31,7 +32,10 @@ export interface ActorSnap {
   alert: boolean;
 }
 
-/** Another player on the overworld. `character` comes only the first time they're sent to you. */
+/**
+ * Another player on the overworld. `character` comes only the first time they're sent to you; `gear`, what they
+ * wear, then and whenever it changes.
+ */
 export interface PlayerSnap {
   id: number;
   x: number;
@@ -40,6 +44,7 @@ export interface PlayerSnap {
   vz: number;
   fighting: boolean;
   character?: Character;
+  gear?: WornGear;
 }
 
 export interface PileSnap {

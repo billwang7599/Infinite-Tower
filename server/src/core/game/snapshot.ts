@@ -1,6 +1,6 @@
 /** Builds the `state` message: what the client may know about the overworld right now. */
 import {
-  distXZ, roundTo, type ActorSnap, type Entity, type PileSnap, type PlayerSnap, type ServerMsgOf,
+  distXZ, roundTo, sameWorn, type ActorSnap, type WornGear, type Entity, type PileSnap, type PlayerSnap, type ServerMsgOf,
 } from "@infinite-tower/shared";
 import type { Overworld } from "../overworld/overworld.js";
 import { OverworldActor, OverworldPlayer, OverworldPos, Pile } from "../overworld/components.js";
@@ -14,8 +14,11 @@ const forWire = (x: number) => roundTo(x, 2);
  */
 export const VIEW_RADIUS_TILES = 20;
 
+/** For each player this client has been sent, the gear it was last sent them wearing. */
+export type Introduced = Map<Entity, WornGear>;
+
 export function stateMsg(
-  overworld: Overworld, player: Entity, introduced: Set<Entity>,
+  overworld: Overworld, player: Entity, introduced: Introduced,
 ): Omit<ServerMsgOf<"state">, "hp"> {
   const me = overworld.playerPos(player);
   const actors: ActorSnap[] = [];
@@ -32,13 +35,15 @@ export function stateMsg(
     const snap: PlayerSnap = {
       id, x: forWire(p.x), z: forWire(p.z), vx: forWire(walk.vx), vz: forWire(walk.vz), fighting: walk.fighting,
     };
-    if (!introduced.has(id)) {
-      snap.character = walk.character;
-      introduced.add(id);
+    const sent = introduced.get(id);
+    if (!sent) snap.character = walk.character;
+    if (!sent || !sameWorn(sent, walk.worn)) {
+      snap.gear = walk.worn;
+      introduced.set(id, walk.worn);
     }
     players.push(snap);
   }
-  for (const id of introduced) if (!players.some((p) => p.id === id)) introduced.delete(id);
+  for (const id of introduced.keys()) if (!players.some((p) => p.id === id)) introduced.delete(id);
   const piles: PileSnap[] = [];
   for (const [id, , p] of overworld.world.query(Pile, OverworldPos)) {
     if (distXZ(p, me) <= VIEW_RADIUS_TILES) piles.push({ id, x: forWire(p.x), z: forWire(p.z) });

@@ -1,6 +1,6 @@
 import {
   faceToward, type ActorSnap, type Character, type Entity, type Heading, type WorldLayout, type PileSnap,
-  type PlayerSnap, type Vec2, type World,
+  type PlayerSnap, type Vec2, type World, type WornGear,
 } from "@infinite-tower/shared";
 import { Npc, OverworldActor, OverworldPos, Peer, type OverworldActorData } from "./components.js";
 import { headingFromSide } from "./facing.js";
@@ -9,6 +9,7 @@ export class ActorMirror {
   /** Server id -> local entity. */
   private readonly local = new Map<number, Entity>();
   private readonly characters = new Map<number, Character>();
+  private readonly gear = new Map<number, WornGear>();
   private placed: Entity[] = [];
 
   constructor(private readonly world: World) {}
@@ -26,15 +27,20 @@ export class ActorMirror {
     }
     for (const s of players) {
       if (s.character) this.characters.set(s.id, s.character);
+      if (s.gear) this.gear.set(s.id, s.gear);
       const character = this.characters.get(s.id);
       if (!character) continue;
       seen.add(s.id);
       const e = this.mirror(s.id, s, "peer"), actor = this.world.require(e, OverworldActor);
       Object.assign(actor, { vx: s.vx, vz: s.vz, heading: faceToward(actor.heading, s.vx, s.vz) });
-      this.world.add(e, Peer, { character, fighting: s.fighting });
+      this.world.add(e, Peer, { character, gear: this.gear.get(s.id) ?? {}, fighting: s.fighting });
     }
     for (const [id, e] of this.local) if (!seen.has(id)) this.remove(id, e);
-    for (const id of this.characters.keys()) if (!players.some((s) => s.id === id)) this.characters.delete(id);
+    for (const id of this.characters.keys()) {
+      if (players.some((s) => s.id === id)) continue;
+      this.characters.delete(id);
+      this.gear.delete(id);
+    }
     this.world.flush();
   }
 
@@ -71,6 +77,7 @@ export class ActorMirror {
     for (const e of this.placed) this.world.destroy(e);
     this.placed = [];
     this.characters.clear();
+    this.gear.clear();
     this.world.flush();
   }
 

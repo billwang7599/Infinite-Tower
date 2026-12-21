@@ -1,7 +1,7 @@
 /** Overworld entities: the local player (LocalPlayer) is predicted, everything else is where the server says. */
 import {
   defineComponent, type ActorSnap, type Character, type Entity, type Heading, type NpcId, type Vec2, type World,
-  type WorldLayout,
+  type WorldLayout, type WornGear,
 } from "@infinite-tower/shared";
 import type { Held } from "./held.js";
 
@@ -20,6 +20,8 @@ export const OverworldActor = defineComponent<OverworldActorData>("OverworldActo
 
 interface PeerData {
   character: Character;
+  /** What they wear, as last sent. */
+  gear: WornGear;
   fighting: boolean;
 }
 export const Peer = defineComponent<PeerData>("Peer");

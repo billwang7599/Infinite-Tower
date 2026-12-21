@@ -19,7 +19,7 @@ export function queueInput(walk: OverworldPlayerData, input: QueuedInput): void 
 
 export function newWalk(character: Character): OverworldPlayerData {
   return {
-    character, queue: [], lastSeq: 0, credits: 0, ack: 0, grassDist: 0, safeTime: 0, pace: 1, vx: 0, vz: 0,
+    character, worn: {}, queue: [], lastSeq: 0, credits: 0, ack: 0, grassDist: 0, safeTime: 0, pace: 1, vx: 0, vz: 0,
     heading: START_HEADING, fighting: false,
   };
 }

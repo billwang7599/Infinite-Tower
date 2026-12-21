@@ -5,8 +5,8 @@
 import {
   addFaith, blessingsOf, chunkData, chunkKey, chunksNear, CHUNK_SEND_TILES, CLOSE_CODES, coreStats, distXZ, emptyCloth,
   farChunks, finishUse, FIXED_DT, gearBurden, grownVitals, Health, heldIn, hpRegenPerSec, JOIN_RANGE_TILES, maxHpOf,
-  moveGear, nearCampfire, NO_PILE, overworldPace, placePoint, roundTo, shedUnwieldable, skillOf, Stamina, staminaMaxOf,
-  startUse, stepUse, takeBackPoint, validateSkill, type Bag, type Burden, type Character, type ChunkData, type Cheat,
+  moveGear, nearCampfire, NO_PILE, overworldPace, placePoint, roundTo, sameWorn, shedUnwieldable, skillOf, Stamina,
+  staminaMaxOf, startUse, stepUse, takeBackPoint, validateSkill, wornGear, type Bag, type Burden, type Character, type ChunkData, type Cheat,
   type CoinId, type CoreState, type Entity, type Faith, type Gear, type God, type InscriptionId, type ItemId,
   type SavedSettings, type ShownStat, type Skill, type Skillbook, type Spot, type StepInput, type Stats, type UseSpot,
   type Using, type Vec2, type Vitals, type Word,
@@ -25,7 +25,7 @@ import { runCheat } from "./cheats.js";
 import type { Duels } from "./duels.js";
 import { carveSigil, removeInscription } from "./carving.js";
 import { buy, exchange, openShop, sell } from "./shop.js";
-import { stateMsg } from "./snapshot.js";
+import { stateMsg, type Introduced } from "./snapshot.js";
 import { progressStory, questbookOf, type Story } from "./story.js";
 import { handOver, placeFor, takeQuest, talkTo, trainingInView, type Placed } from "./talk.js";
 import { startTraining } from "./training.js";
@@ -79,7 +79,7 @@ export class GameSession {
   private ticks = 0;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private walking: Walking | null = null;
-  private readonly introduced = new Set<Entity>();
+  private readonly introduced: Introduced = new Map();
   private pileOpen: Entity | null = null;
   private using: Using | null = null;
   private readonly sentChunks = new Set<string>();
@@ -117,6 +117,7 @@ export class GameSession {
   set gear(gear: Gear) {
     this.held = gear;
     this.updatePace();
+    this.updateWorn();
   }
 
   get core(): CoreState { return this.soul; }
@@ -496,6 +497,13 @@ export class GameSession {
 
   private updatePace(): void {
     if (this.walking) this.overworld.playerData(this.me).pace = overworldPace(this.held, this.stats);
+  }
+
+  /** Replaced only when what shows changes, so the others are sent it only then. */
+  private updateWorn(): void {
+    if (!this.walking) return;
+    const walk = this.overworld.playerData(this.me), worn = wornGear(this.held.equipment);
+    if (!sameWorn(walk.worn, worn)) walk.worn = worn;
   }
 
   private tickAfterFight(): void {
