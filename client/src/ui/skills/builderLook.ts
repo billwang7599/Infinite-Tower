@@ -1,10 +1,12 @@
 /** How the skill builder draws: its sizes, and each kind of word's look and name. */
 import { ELEMENTS, FORMS, MODIFIERS, type Rejection, type WordKind } from "@infinite-tower/shared";
+import { BOOK_SIZES } from "./bookLayout.js";
 import { CHANT_SIZES, columnTemplate } from "./chantLayout.js";
 
 /** The tiles on the chant's carousel: square in the skillbook, small and wide in a fight's compact panel. */
 export const TILE = {
-  full: { width: 76, height: 76 }, compact: { width: CHANT_SIZES.tileWidthPx, height: CHANT_SIZES.tileHeightPx },
+  full: { width: BOOK_SIZES.tilePx, height: BOOK_SIZES.tilePx },
+  compact: { width: CHANT_SIZES.tileWidthPx, height: CHANT_SIZES.tileHeightPx },
 } as const;
 export const GAP_PX = 12;
 /** The compact panel's columns are sized for every word of each kind, so they hold still as you learn or pick words. */

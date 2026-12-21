@@ -8,7 +8,11 @@ import {
   addWord, back, choices, KINDS, kindOpen, numbered, openKind, pickNumber, wordTitle, type ChantState,
 } from "./chant.js";
 import { CHIP, COLUMNS, GAP_PX, KIND_LOOK, KIND_NAME, PICKS, TILE, WHY } from "./builderLook.js";
+import { BOOK_SIZES, wordsHeight } from "./bookLayout.js";
 import { CHANT_SIZES } from "./chantLayout.js";
+
+/** The book's carousel shares its row with the search, so its oldest tiles fade out at the left edge. */
+const FADE_LEFT = "linear-gradient(to right, transparent, black 48px)";
 
 interface BuilderProps {
   chant: ChantState;
@@ -16,7 +20,7 @@ interface BuilderProps {
   input: Actions;
   change: (chant: ChantState) => void;
   busy?: boolean;
-  /** A fight's panel: small squares, words in rows, the search beside the carousel, reasons only on hover. */
+  /** A fight's panel: small squares, words in rows, reasons only on hover. The skillbook shows its own cost. */
   compact?: boolean;
   /** The compact panel's own button (Release), at the end of the carousel's row. */
   beside?: ReactNode;
@@ -50,11 +54,11 @@ export function SkillBuilder({ chant, known, input, change, busy = false, compac
     } else apply(pickNumber(chant, PICKS.indexOf(action) + 1, known, query));
   });
 
-  // In the compact panel the search sits beside the carousel, still the form's (Enter adds the first match).
+  // The search sits beside the carousel, still the form's (Enter adds the first match).
   const searchBox = (
     <input
       ref={search} id="skill-search" form="skill-form" placeholder="Search words" value={query}
-      className={compact ? `${TEXT_INPUT} w-32 shrink-0 py-1! text-sm!` : TEXT_INPUT}
+      className={`${TEXT_INPUT} shrink-0 ${compact ? "w-32 py-1! text-sm!" : "w-56"}`}
       autoComplete="off" spellCheck={false} disabled={busy} onChange={(e) => setQuery(e.target.value)}
     />
   );
@@ -71,12 +75,15 @@ export function SkillBuilder({ chant, known, input, change, busy = false, compac
   );
 
   return (
-    <div className="flex flex-col items-center" style={{ rowGap: compact ? CHANT_SIZES.topGapPx : 16 }}>
+    <div
+      className="flex flex-col items-center"
+      style={{ rowGap: compact ? CHANT_SIZES.topGapPx : BOOK_SIZES.bodyGapPx }}
+    >
       <div
-        className={compact ? "flex w-full items-center gap-3" : "contents"}
-        style={compact ? { height: CHANT_SIZES.topRowPx } : undefined}
+        className="flex w-full items-center gap-3"
+        style={{ height: compact ? CHANT_SIZES.topRowPx : BOOK_SIZES.carouselPx }}
       >
-        <div className="relative h-full w-full overflow-hidden" style={{ minHeight: compact ? undefined : 96 }}>
+        <div className="relative h-full w-full overflow-hidden" style={compact ? undefined : { maskImage: FADE_LEFT }}>
           <ol
             className="absolute top-1/2 left-1/2 flex gap-3 transition-transform duration-200 ease-out"
             style={{ transform: `translate(${-(words.length * stepPx + tile.width / 2)}px, -50%)` }}
@@ -114,23 +121,23 @@ export function SkillBuilder({ chant, known, input, change, busy = false, compac
             </li>
           </ol>
         </div>
-        {compact && searchBox}
+        {searchBox}
         {compact && cost}
         {compact && beside}
       </div>
 
       <form
-        id="skill-form" className={`flex w-full flex-col ${compact ? "" : "gap-3"}`}
+        id="skill-form" className="flex w-full flex-col"
         onSubmit={(e) => {
           e.preventDefault();
           const first = choices(words, known, query).find((c) => c.why === null);
           if (first) apply(addWord(chant, first.word, known));
         }}
       >
-        {!compact && searchBox}
         <div
-          id="skill-words" className={compact ? "grid gap-x-2" : "grid min-h-76 grid-cols-3 gap-2"}
-          style={compact ? { gridTemplateColumns: COLUMNS, columnGap: CHANT_SIZES.columnGapPx } : undefined}
+          id="skill-words" className={compact ? "grid gap-x-2" : "grid grid-cols-3 gap-x-2"}
+          style={compact
+            ? { gridTemplateColumns: COLUMNS, columnGap: CHANT_SIZES.columnGapPx } : { height: wordsHeight() }}
         >
           {KINDS.map((kind, k) => {
             const look = KIND_LOOK[kind];
@@ -138,9 +145,9 @@ export function SkillBuilder({ chant, known, input, change, busy = false, compac
             return (
               <section
                 key={kind} aria-label={KIND_NAME[kind]}
-                className={`flex ${compact ? "flex-wrap content-start" : "flex-col gap-1"} ${
+                className={`flex ${compact ? "flex-wrap content-start" : "flex-col"} ${
                   chant.kind && !chosen ? "opacity-50" : ""}`}
-                style={compact ? { gap: CHANT_SIZES.chipGapPx } : undefined}
+                style={{ gap: compact ? CHANT_SIZES.chipGapPx : BOOK_SIZES.wordGapPx }}
               >
                 <button
                   type="button" {...NO_FOCUS} data-kind={kind} disabled={!kindOpen(words, known, kind) || busy}
@@ -148,10 +155,11 @@ export function SkillBuilder({ chant, known, input, change, busy = false, compac
                     setQuery("");
                     apply(openKind(chant, kind, known));
                   }}
-                  style={compact ? { width: CHANT_SIZES.labelWidthPx, height: CHIP.height } : undefined}
+                  style={compact
+                    ? { width: CHANT_SIZES.labelWidthPx, height: CHIP.height } : { height: BOOK_SIZES.kindLabelPx }}
                   className={
-                    `flex cursor-pointer items-baseline border-b-2 text-left ${compact ? "gap-1 px-1" : "gap-2 px-2 py-1"}`
-                    + ` `
+                    `flex shrink-0 cursor-pointer items-baseline border-b-2 text-left ${
+                      compact ? "gap-1 px-1" : "gap-2 px-2 pt-1"} `
                     + `disabled:cursor-default disabled:border-bone/15 disabled:opacity-35 ${look.border} ${
                       chosen ? look.fill : "enabled:hover:bg-bone/10"}`
                   }
@@ -166,20 +174,21 @@ export function SkillBuilder({ chant, known, input, change, busy = false, compac
                     {KIND_NAME[kind]}
                   </span>
                 </button>
-                <ul className={compact ? "contents" : "flex flex-col gap-1"}>
+                <ul className={compact ? "contents" : "flex flex-col"} style={{ gap: BOOK_SIZES.wordGapPx }}>
                   {choices(words, known, query, kind).map(({ word, why }) => {
                     const n = keyed.findIndex((c) => c.word === word) + 1;
                     return (
                       <li key={word}>
                         <button
                           type="button" {...NO_FOCUS} data-word={word} disabled={why !== null || busy}
-                          title={compact && why ? WHY[why] : undefined} style={compact ? CHIP : undefined}
+                          title={compact && why ? WHY[why] : undefined}
+                          style={compact ? CHIP : { height: BOOK_SIZES.wordRowPx }}
                           onClick={() => apply(addWord(chant, word, known))}
                           className={
                             "flex cursor-pointer items-baseline bg-pit/40 text-left "
                             + `${compact
                               ? "gap-x-1 overflow-hidden px-1 text-[11px] leading-[18px] whitespace-nowrap"
-                              : "w-full flex-wrap gap-x-2 px-2 py-1 text-sm"} inset-ring`
+                              : "w-full gap-x-2 overflow-hidden px-2 text-sm leading-6 whitespace-nowrap"} inset-ring`
                             + " inset-ring-bone/16 enabled:hover:bg-bone/10 "
                             + "disabled:cursor-default disabled:opacity-40"
                           }
@@ -190,7 +199,7 @@ export function SkillBuilder({ chant, known, input, change, busy = false, compac
                             {n > 0 && n <= 9 ? n : ""}
                           </span>
                           <span>{wordTitle(word)}</span>
-                          {why && !compact && <span className="ml-auto text-[10px] font-normal">{WHY[why]}</span>}
+                          {why && !compact && <span className="ml-auto text-[10px] leading-none font-normal">{WHY[why]}</span>}
                         </button>
                       </li>
                     );
@@ -202,7 +211,6 @@ export function SkillBuilder({ chant, known, input, change, busy = false, compac
         </div>
       </form>
 
-      {!compact && cost}
     </div>
   );
 }

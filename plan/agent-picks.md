@@ -375,6 +375,10 @@ Decided by the user since (the agent's picks within them):
   leading small 68×18 word chips that wrap, the columns sized by how many words each kind has, so every word you
   could know fits on screens down to 1024×576 without scrolling; reasons a word can't follow only on hover; the
   skillbook keeps the full-size builder.
+- The full-size skillbook (`ui/skills/bookLayout.ts`): sized to fit every 16:9 screen from 1024×576 up with every
+  word listed, without scrolling: the pages, then 64 px word tiles with the search beside them (the oldest tiles
+  fading at the left edge), the three kinds' word lists side by side with room for the longest, and a foot holding the
+  cost and Write. On a shorter screen only the middle scrolls, so the plate, the head and Write always stay in view.
 - The Wooden sword in fights: a muted wood brown `#4e4236` with a darker wooden guard `#3d3328`, both unlit by metal
   glint (the old light tan blade and the steel swords' brass guard read neon yellow under the toon light).
 - Your hit flash on the 3D body is a white overlay drawn over every part (80% at the hit, fading with the flash), not a
