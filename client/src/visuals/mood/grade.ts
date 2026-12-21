@@ -22,11 +22,30 @@ export interface Grade {
 /** Picked over ACES (plan/agent-picks.md): ACES greys bright colour out and crushes the dark places' shadows. */
 export const TONE_MAPPING = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL;
 
+/** The numbers behind Babylon's exposure and contrast setters (checked in `quietly`, so an upgrade can't break it). */
+interface QuietFields { _exposure: number; _contrast: number }
+
+// Babylon's setters tell every material to check itself again on any change, though the shaders only switch on
+// whether exposure and contrast are exactly 1 and the post process reads the numbers every frame. Blended while you
+// walk between moods, they change every frame, and those checks cost most of the frame. So a change that leaves
+// both on the same side of 1 is written quietly; drawn, it's the same.
+function setExposureContrast(config: ImageProcessingConfiguration, exposure: number, contrast: number): void {
+  const fields = config as unknown as QuietFields;
+  const quiet = typeof fields._exposure === "number" && typeof fields._contrast === "number"
+    && (exposure === 1) === (config.exposure === 1) && (contrast === 1) === (config.contrast === 1);
+  if (quiet) {
+    fields._exposure = exposure;
+    fields._contrast = contrast;
+    return;
+  }
+  config.exposure = exposure;
+  config.contrast = contrast;
+}
+
 export function applyGrade(config: ImageProcessingConfiguration, grade: Grade): void {
   config.toneMappingEnabled = true;
   if (config.toneMappingType !== TONE_MAPPING) config.toneMappingType = TONE_MAPPING;
-  config.exposure = grade.exposure;
-  config.contrast = grade.contrast;
+  setExposureContrast(config, grade.exposure, grade.contrast);
   const curves = config.colorCurves ?? new ColorCurves();
   curves.globalHue = grade.global.hue;
   curves.globalDensity = grade.global.density;

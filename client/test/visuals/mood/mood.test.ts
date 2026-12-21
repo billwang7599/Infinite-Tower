@@ -69,6 +69,41 @@ describe("a mood's grade", () => {
     scene.dispose();
   });
 
+  test("drifting a little (as walking between moods blends it) doesn't make every material check itself again", () => {
+    const scene = new Scene(new NullEngine());
+    const config = scene.imageProcessingConfiguration;
+    applyGrade(config, MOODS.gloam.grade);
+    let notified = 0;
+    config.onUpdateParameters.add(() => notified++);
+    const g = copyGrade(MOODS.gloam.grade);
+    for (let i = 0; i < 30; i++) {
+      blendGrade(g, MOODS.meadow.grade, 0.05);
+      applyGrade(config, g);
+    }
+    assert.equal(notified, 0);
+    // The post process reads them every frame, so the new numbers are what's drawn.
+    assert.equal(config.exposure, g.exposure);
+    assert.equal(config.contrast, g.contrast);
+    scene.dispose();
+  });
+
+  test("an exposure or contrast landing on exactly 1 (or leaving it) still tells the shaders, which switch on it", () => {
+    const scene = new Scene(new NullEngine());
+    const config = scene.imageProcessingConfiguration;
+    applyGrade(config, { ...copyGrade(MOODS.gloam.grade), exposure: 1.2, contrast: 1.1 });
+    let notified = 0;
+    config.onUpdateParameters.add(() => notified++);
+    applyGrade(config, { ...copyGrade(MOODS.gloam.grade), exposure: 1, contrast: 1.1 });
+    assert.equal(notified, 1);
+    applyGrade(config, { ...copyGrade(MOODS.gloam.grade), exposure: 1, contrast: 1 });
+    assert.equal(notified, 2);
+    applyGrade(config, { ...copyGrade(MOODS.gloam.grade), exposure: 0.9, contrast: 1 });
+    assert.equal(notified, 3);
+    assert.equal(config.exposure, 0.9);
+    assert.equal(config.contrast, 1);
+    scene.dispose();
+  });
+
   test("blends toward another, hue the short way round, and arrives", () => {
     const a = copyGrade(MOODS.meadow.grade), b = copyGrade(MOODS.meadow.grade);
     a.shadows.hue = 350;
