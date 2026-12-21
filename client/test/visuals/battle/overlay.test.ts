@@ -121,6 +121,17 @@ describe("the aim HUD: the ring at the bottom centre, the crosshair at the centr
     assert.ok(AIM_HUD.stabPx < AIM_HUD.ringRadiusPx - AIM_HUD.wedgeLengthPx / 2);
   });
 
+  test("drawing a bow, the meter sits just under the crosshair, wherever the ring is", () => {
+    const body = { x: 300, y: 480, pxPerM: 300 };
+    for (const [layout, s] of [[aimLayout(1920, 1080, 1, body), 1], [aimLayout(2732, 1536, 2), 2]] as const) {
+      const meter = meterSpan(layout, true), { crosshair } = layout;
+      assert.equal((meter.left + meter.right) / 2, crosshair.x);
+      const below = meter.y - crosshair.y, crossReach = (AIM_HUD.crossGapPx + AIM_HUD.crossArmPx) * s;
+      assert.ok(below > crossReach + (AIM_HUD.meterThickPx * s) / 2, `${below} px under, clear of the crosshair`);
+      assert.ok(below < 40 * s, `${below} px under, by it`);
+    }
+  });
+
   test("neighbouring wedges keep a gap between them", () => {
     const spacingPx = 2 * AIM_HUD.ringRadiusPx * Math.sin(Math.PI / 8);
     assert.ok(spacingPx > AIM_HUD.wedgeLengthPx + AIM_HUD.ringEdgePx);

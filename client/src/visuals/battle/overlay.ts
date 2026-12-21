@@ -20,7 +20,7 @@ const WEDGES = 4;
 export const AIM_HUD = {
   ringAboveBottomPx: 176, ringRadiusPx: 48, wedgeLengthPx: 18, wedgeThickPx: 5, ringEdgePx: 1.6, stabPx: 6.4,
   crossGapPx: 3, crossArmPx: 5, crossThickPx: 1.5, crossEdgePx: 1, dotRadiusPx: 2.5, meterLengthPx: 120,
-  meterThickPx: 7, bodyRingRadiusM: 0.64, markGrowMost: 2.2, markLengthPx: 15, markThickPx: 2,
+  meterThickPx: 7, meterUnderCrossPx: 22, bodyRingRadiusM: 0.64, markGrowMost: 2.2, markLengthPx: 15, markThickPx: 2,
   handGapPx: 24, handLengthPx: 22, handThickPx: 4,
 };
 const DIM = "rgba(232, 223, 200, 0.3)";
@@ -108,9 +108,13 @@ export function aimLayout(widthPx: number, heightPx: number, scale: number, body
   };
 }
 
-export function meterSpan({ ring, scale }: AimLayout): { left: number; right: number; y: number } {
+/** The draw meter: just under the crosshair while it shows (you look there to aim), else across the ring's centre. */
+export function meterSpan(
+  { ring, crosshair, scale }: AimLayout, byCrosshair = false,
+): { left: number; right: number; y: number } {
   const half = (AIM_HUD.meterLengthPx * scale) / 2;
-  return { left: ring.x - half, right: ring.x + half, y: ring.y };
+  const at = byCrosshair ? { x: crosshair.x, y: crosshair.y + AIM_HUD.meterUnderCrossPx * scale } : ring;
+  return { left: at.x - half, right: at.x + half, y: at.y };
 }
 
 export interface ScreenPoint { x: number; y: number; pxPerM: number }
@@ -179,7 +183,7 @@ function drawAim(
   if (meter) {
     g.strokeStyle = EDGE;
     g.lineWidth = H.ringEdgePx * s;
-    drawMeter(g, meter, layout);
+    drawMeter(g, meter, layout, crosshair);
   }
   g.strokeStyle = MARK_EDGE;
   g.lineWidth = layout.edgePx;
@@ -240,8 +244,8 @@ function drawAim(
   g.stroke();
 }
 
-function drawMeter(g: CanvasRenderingContext2D, meter: DrawMeter, layout: AimLayout): void {
-  const { left, right, y } = meterSpan(layout), s = layout.scale, tip = (AIM_HUD.meterThickPx * s) / 2;
+function drawMeter(g: CanvasRenderingContext2D, meter: DrawMeter, layout: AimLayout, byCrosshair: boolean): void {
+  const { left, right, y } = meterSpan(layout, byCrosshair), s = layout.scale, tip = (AIM_HUD.meterThickPx * s) / 2;
   const bar = new Path2D();
   for (const [px, py] of [[left, y], [left + tip, y - tip], [right - tip, y - tip], [right, y], [right - tip, y + tip],
     [left + tip, y + tip]] as const) bar.lineTo(px, py);
