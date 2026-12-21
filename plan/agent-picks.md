@@ -290,6 +290,9 @@ Decided by the user since (the agent's picks within them):
   the edge; monsters far from every player sleep (`shared/src/world/chunks.ts`, `server/src/core/overworld/sleep.ts`).
 - Highmere's two wards and how they grew grander (the Hall of Arrival, the throne room, the courtyard, the Market
   Ward's square, avenues and gates); who stands where; Highmere's prices.
+- A grace on entering the world: logging in or waking on your pad after a loss, no monster hunts you and no grass
+  rolls for a few seconds (longer than the 2 s after a fight), so nothing attacks while the world still loads in
+  (`wakeTime`, `server/src/core/world/world.ts`).
 - The training yard: Bram (a placeholder name) and his quest, three dummies, a spar; the starting area's quests.
 - Overworld motion, looks only (the user: "improve on everything's animation... use your best judgement"; numbers in
   `client/src/visuals/overworld/motion.ts`, `sway.ts`, `overworld.ts`):

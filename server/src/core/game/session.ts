@@ -79,6 +79,8 @@ export class GameSession {
   private ticks = 0;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private walking: Walking | null = null;
+  /** Woke on the pad after a loss, so leaving the battle gives the longer grace. */
+  private wokeOnPad = false;
   private readonly introduced: Introduced = new Map();
   private pileOpen: Entity | null = null;
   private using: Using | null = null;
@@ -181,14 +183,18 @@ export class GameSession {
     battle.room.leave(battle.seat);
     this.closeBag();
     this.battle = null;
-    this.overworld.endFight(this.me, this.overworld.map.safeTime);
+    const { safeTime, wakeTime } = this.overworld.map;
+    this.overworld.endFight(this.me, this.wokeOnPad ? wakeTime : safeTime);
+    this.wokeOnPad = false;
   }
 
   get region(): string {
     return regionOf(this.overworld.map, this.overworld.playerPos(this.me)).id;
   }
 
+  /** Lost a fight: the overworld gives the wake time's grace when they leave it. */
   wakeOnPad(): Vec2 {
+    this.wokeOnPad = true;
     const { spawn } = getRegion(this.pad);
     this.overworld.place(this.me, spawn);
     this.sendChunks(spawn);

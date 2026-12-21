@@ -10,7 +10,7 @@ import { stopFor } from "../../../src/core/game/talk.js";
 import { NPCS } from "../../../src/core/npcs/index.js";
 import { Overworld } from "../../../src/core/overworld/overworld.js";
 import { getRegion, START_REGION, WORLD } from "../../../src/core/world/index.js";
-import { TEST_CHARACTER } from "../../fixtures/world.js";
+import { awake, TEST_CHARACTER } from "../../fixtures/world.js";
 import { doStep, goTo, linesFor, offeredQuest, startIn, talkTo, walkable } from "./helpers.js";
 
 before(() => initPhysics());
@@ -124,7 +124,7 @@ describe("the Butcher's pen", () => {
   test("walking in from its gate stirs up a chicken", (t: TestContext) => {
     t.mock.method(Math, "random", () => 0);
     const met: EnemyId[] = [], overworld = new Overworld(WORLD);
-    const me = overworld.join(TEST_CHARACTER, (_source, enemy) => met.push(enemy));
+    const me = awake(overworld, overworld.join(TEST_CHARACTER, (_source, enemy) => met.push(enemy)));
     overworld.place(me, GATE);
     const middle = { x: PEN.x + PEN.w / 2, z: PEN.z + PEN.h / 2 };
     const across = GATE.x === PEN.x + 0.5 || GATE.x === PEN.x + PEN.w - 0.5;

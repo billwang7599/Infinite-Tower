@@ -3,7 +3,8 @@
  * x ∈ [-20, 20], z ∈ [-10, 10], walled in by trees. The player starts at the left, the grass patch (x, z ∈ [-2, 2])
  * is in the middle, the campfire near the start, and one boar spawns on the right, far from the player.
  */
-import type { Character } from "@infinite-tower/shared";
+import type { Character, Entity } from "@infinite-tower/shared";
+import type { Overworld } from "../../src/core/overworld/overworld.js";
 import type { RegionDef } from "../../src/core/world/region.js";
 import { composeWorld } from "../../src/core/world/world.js";
 
@@ -29,3 +30,9 @@ export const TEST_GRASS = { x: -2, z: -2, w: 4, h: 4 };
 export const TEST_CHARACTER: Character = { name: "Tester", gender: "girl" };
 
 export const TEST_HALF = { halfWidth: 20, halfDepth: 10 };
+
+/** Clears the grace a login gives, so monsters may hunt the player at once. */
+export function awake(overworld: Overworld, me: Entity): Entity {
+  overworld.playerData(me).safeTime = 0;
+  return me;
+}

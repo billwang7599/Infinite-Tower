@@ -29,7 +29,8 @@ export const ACCOUNT: Account = { id: "player-1", username: "tester" };
 
 export const HOLLOW = "waking-hollow";
 
-export function startSession(opts: { cheats?: boolean; saved?: Partial<PlayerSave> } = {}) {
+/** `grace` keeps the safe time a login gives; without it the test starts with monsters free to hunt. */
+export function startSession(opts: { cheats?: boolean; saved?: Partial<PlayerSave>; grace?: boolean } = {}) {
   const link = new FakeLink();
   const saves: PlayerSave[] = [];
   const saved: PlayerSave = {
@@ -48,6 +49,7 @@ export function startSession(opts: { cheats?: boolean; saved?: Partial<PlayerSav
     },
   );
   session.start();
+  if (!opts.grace && session.character) session.overworld.playerData(session.me).safeTime = 0;
   return { session, link, saves, overworldOf };
 }
 

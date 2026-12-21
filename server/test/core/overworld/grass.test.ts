@@ -3,7 +3,7 @@ import { describe, test, type TestContext } from "node:test";
 import { FIXED_DT, inTallGrass, type EnemyId, type Entity } from "@infinite-tower/shared";
 import { Overworld } from "../../../src/core/overworld/overworld.js";
 import type { WorldDef } from "../../../src/core/world/world.js";
-import { TEST_CHARACTER, TEST_GRASS as PATCH, TEST_REGION, testWorld } from "../../fixtures/world.js";
+import { awake, TEST_CHARACTER, TEST_GRASS as PATCH, TEST_REGION, testWorld } from "../../fixtures/world.js";
 
 const WORLD: WorldDef = testWorld({ spawns: [] });
 const GRASS = TEST_REGION.grass!;
@@ -27,6 +27,7 @@ function overworldWithRandom(t: TestContext, random: number, world = WORLD): Set
     encounters.push({ source, enemy });
     queuedAtEncounter.push(overworld.playerData(me).queue.length);
   });
+  awake(overworld, me);
   overworld.place(me, BESIDE_GRASS);
   return { overworld, me, encounters, queuedAtEncounter };
 }

@@ -94,6 +94,12 @@ describe("Overworld walking", () => {
     assert.deepEqual(overworld.playerPos(me), before);
   });
 
+  test("a player who joins is safe for the world's wake time, so nothing hunts them while they load in", () => {
+    const { overworld, me } = overworldIn();
+    assert.ok(EMPTY_WORLD.wakeTime > EMPTY_WORLD.safeTime);
+    assert.equal(overworld.playerData(me).safeTime, EMPTY_WORLD.wakeTime);
+  });
+
   test("safeTime runs down with game time", () => {
     const { overworld, me } = overworldIn();
     overworld.endFight(me, 1);

@@ -507,6 +507,39 @@ describe("the overworld after a battle", () => {
   });
 });
 
+describe("the grace on entering the world", () => {
+  test("logging in, nothing can start a fight until the world's wake time has run out", () => {
+    const { session, link } = startSession({ grace: true });
+    const ticks = Math.floor(WORLD.wakeTime / FIXED_DT) - 1;
+    for (let i = 0; i < ticks; i++) {
+      session.overworld.place(session.me, findBoar(session).pos);
+      tick(session);
+    }
+    assert.equal(link.all("encounter").length, 0);
+    for (let i = 0; i < 5 && !session.battle; i++) {
+      session.overworld.place(session.me, findBoar(session).pos);
+      tick(session);
+    }
+    assert.equal(link.all("encounter").length, 1);
+  });
+
+  test("waking on the pad after a loss gives the wake time, a win only the shorter safe time", () => {
+    const lost = startSession();
+    lost.session.overworld.place(lost.session.me, findBoar(lost.session).pos);
+    tick(lost.session);
+    lose(lost.session);
+    lost.session.leaveBattle();
+    assert.equal(lost.session.overworld.playerData(lost.session.me).safeTime, WORLD.wakeTime);
+
+    const won = startSession();
+    won.session.overworld.place(won.session.me, findBoar(won.session).pos);
+    tick(won.session);
+    win(won.session);
+    won.session.leaveBattle();
+    assert.equal(won.session.overworld.playerData(won.session.me).safeTime, WORLD.safeTime);
+  });
+});
+
 describe("enemies grown by where they're met", () => {
   const QUARRY = getRegion("old-quarry");
 

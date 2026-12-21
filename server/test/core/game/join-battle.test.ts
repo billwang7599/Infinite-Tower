@@ -14,7 +14,7 @@ import type { GameSession } from "../../../src/core/game/session.js";
 import type { Account } from "../../../src/core/ports.js";
 import { getRegion, WORLD } from "../../../src/core/world/index.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
-import { TEST_CHARACTER } from "../../fixtures/world.js";
+import { awake, TEST_CHARACTER } from "../../fixtures/world.js";
 import { OverworldActor, OverworldPos } from "../../../src/core/overworld/components.js";
 import { ACCOUNT, findBoar, pileAt } from "./helpers.js";
 
@@ -38,6 +38,7 @@ async function players(count = 2) {
     const link = new FakeLink();
     const session = await online.join(link, account);
     assert.ok(session);
+    awake(session.overworld, session.me);
     all.push({ link, session });
   }
   return { online, store, all };

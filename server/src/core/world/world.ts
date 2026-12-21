@@ -8,6 +8,8 @@ export const WORLD_MARGIN_TILES = 16;
 export const VOID_TILE = " ";
 const PLAYER_SPEED = 5;
 const SAFE_TIME = 2;
+/** Longer than SAFE_TIME: the client may still be loading the world in. */
+const WAKE_TIME = 6;
 
 export interface Patch { rect: Rect; char: string }
 
@@ -18,6 +20,8 @@ export interface WorldDef {
   spawns: Spawn[];
   /** No encounters for this long after a fight. */
   safeTime: number;
+  /** No encounters for this long after logging in or waking on a pad. */
+  wakeTime: number;
 }
 
 export const toWorld = (origin: Vec2, at: Vec2): Vec2 => ({ x: at.x + origin.x, z: at.z + origin.z });
@@ -81,7 +85,7 @@ export function composeWorld(defs: readonly RegionDef[], patches: readonly Patch
       hasPad: layout.tiles[north - Math.floor(spawn.z) - 1]?.[Math.floor(spawn.x) - west] === "@",
     };
   });
-  return { layout, regions, spawns: regions.flatMap((r) => r.spawns), safeTime: SAFE_TIME };
+  return { layout, regions, spawns: regions.flatMap((r) => r.spawns), safeTime: SAFE_TIME, wakeTime: WAKE_TIME };
 }
 
 export function regionOf(world: WorldDef, at: Vec2): Region {

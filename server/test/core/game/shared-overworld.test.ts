@@ -10,7 +10,7 @@ import { OverworldPlayer } from "../../../src/core/overworld/components.js";
 import type { Account } from "../../../src/core/ports.js";
 import { getRegion } from "../../../src/core/world/index.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
-import { TEST_CHARACTER } from "../../fixtures/world.js";
+import { awake, TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT, findBoar } from "./helpers.js";
 
 before(() => initPhysics());
@@ -30,6 +30,7 @@ async function twoPlayers() {
     const link = new FakeLink();
     const session = await online.join(link, account);
     assert.ok(session);
+    awake(session.overworld, session.me);
     return { link, session };
   };
   const a = await join(ACCOUNT), b = await join(OTHER);
