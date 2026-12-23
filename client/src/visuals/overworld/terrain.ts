@@ -26,7 +26,7 @@ import { Pen } from "./props.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
 import { easeOpen } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
-import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
+import { chunkScenery, hidesWalker, holdsEye, statueBlock, type Ledge, type Prop } from "./scenery.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
@@ -77,7 +77,7 @@ export function* buildChunk(
       chunk.w * PX_PER_TILE, PX_PER_TILE, chunk));
 
   // What can hide the walker: each opens a hole round them while it does (hole.ts), and is otherwise whole.
-  const standing: { ledge: Ledge; parts: Mesh[]; also?: Ledge; open: number }[] = [];
+  const standing: { ledge: Ledge; parts: Mesh[]; also?: Ledge; open: number; wide: number }[] = [];
   const settle = (m: Mesh) => {
     m.parent = root;
     m.receiveShadows = true;
@@ -96,7 +96,7 @@ export function* buildChunk(
     for (const m of [...parts, ...ground && carved.surface ? [carved.surface] : []]) settle(m);
     casters.push([parts[0]!]);
     if (ground) casters.push([ground]);
-    if (ledge.topY > 0) standing.push({ ledge, parts, open: 0 });
+    if (ledge.topY > 0) standing.push({ ledge, parts, open: 0, wide: 0 });
     yield;
   }
   const lamps = art.town.lamps(scenery.ledges.filter((l) => l.look === "lamp"), name);
@@ -141,10 +141,12 @@ export function* buildChunk(
     frame(dt, eye, feet, sky) {
       aimHole(eye, feet);
       for (const s of standing) {
-        const want = hidesWalker(s.ledge, eye, feet) || (s.also && hidesWalker(s.also, eye, feet)) ? 1 : 0;
+        const holds = holdsEye(s.ledge, eye) || (!!s.also && holdsEye(s.also, eye));
+        const want = holds || hidesWalker(s.ledge, eye, feet) || (s.also && hidesWalker(s.also, eye, feet)) ? 1 : 0;
         if (want === 0 && s.open === 0) continue;
         s.open = easeOpen(s.open, want, dt);
-        for (const m of s.parts) setHoleOpen(m, s.open);
+        s.wide = s.open === 0 ? 0 : easeOpen(s.wide, holds ? 1 : 0, dt);
+        for (const m of s.parts) setHoleOpen(m, s.open, s.wide);
       }
       campfires.flicker(dt);
       props.light(sky);

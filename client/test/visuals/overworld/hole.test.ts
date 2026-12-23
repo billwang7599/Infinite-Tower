@@ -52,6 +52,14 @@ describe("the hole round a hidden walker", () => {
     assert.equal(cutShare({ ...mid(far, 0.5), x: halfWay * 1.01 }, far, at, 1), 0);
   });
 
+  test("wide open (the camera inside the building), it cuts everything nearer than the walker, not only round them", () => {
+    const off = { ...along(0.5), x: 6 };
+    assert.equal(cutShare(off, eye, at, 1), 0, "narrow");
+    assert.equal(cutShare(off, eye, at, 1, 1), 1, "wide");
+    assert.equal(cutShare({ x: 6, y: 1, z: -2 }, eye, at, 1, 1), 0, "still nothing behind them");
+    assert.equal(cutShare(off, eye, at, 0, 1), 0, "nor while shut");
+  });
+
   test("works looking straight down", () => {
     const above = { x: 0, y: 20, z: 0 };
     assert.equal(cutShare({ x: 0, y: 5, z: 0 }, above, at, 1), 1);

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { NullEngine, Scene, type AbstractMesh, type Mesh } from "@babylonjs/core";
 import type { Sky } from "../../../src/visuals/sky/sky.js";
-import { holeOpenOf } from "../../../src/visuals/overworld/holePlugin.js";
+import { holeOpenOf, holeWideOf } from "../../../src/visuals/overworld/holePlugin.js";
 import type { ModelName } from "../../../src/visuals/models/catalog.js";
 import { loadModels, modelFrom } from "../../../src/visuals/models/load.js";
 import { MODEL_PROPS } from "../../../src/visuals/overworld/sceneryModels.js";
@@ -125,6 +125,23 @@ describe("a building in the way of the walker", () => {
     const { scene, drawing } = chunk();
     run((dt) => drawing.frame(dt, eye, clear, skyStub()), 1);
     for (const m of drawing.meshes) assert.equal(holeOpenOf(m), 0, m.name);
+    scene.dispose();
+  });
+
+  test("with the camera inside a wall, the wall opens wide, and shuts exactly once the camera is out", () => {
+    const { scene, drawing } = chunk();
+    const sky = skyStub();
+    const inWall = { x: 0.5, y: 0.5, z: -1.5 };
+    run((dt) => drawing.frame(dt, inWall, clear, sky), 1);
+    for (const m of walls(drawing.meshes)) {
+      assert.equal(holeOpenOf(m), 1, m.name);
+      assert.equal(holeWideOf(m), 1, m.name);
+    }
+    run((dt) => drawing.frame(dt, eye, clear, sky), 2);
+    for (const m of drawing.meshes) {
+      assert.equal(holeOpenOf(m), 0, m.name);
+      assert.equal(holeWideOf(m), 0, m.name);
+    }
     scene.dispose();
   });
 

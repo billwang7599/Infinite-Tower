@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { isSolid, tileAt, type Rect, type TileKind } from "@infinite-tower/shared";
-import { chunkScenery, groundY, hidesWalker, statueBlock, type Ledge } from "../../../src/visuals/overworld/scenery.js";
+import { chunkScenery, groundY, hidesWalker, holdsEye, statueBlock, type Ledge } from "../../../src/visuals/overworld/scenery.js";
 import { CASTLE_HALLS, crenelsOf, LOT_TILES, type Side } from "../../../src/visuals/overworld/town.js";
 import { testMap } from "../../fixtures/map.js";
 
@@ -335,6 +335,27 @@ describe("hidesWalker", () => {
   test("a stall's awning hides them, even over a counter low enough to see over", () => {
     const counter = { ...wall, topY: 1 };
     assert.equal(hidesWalker({ ...counter, awning: { colors: ["#fff", "#000"], topY: 5 } }, eye, feet), true);
+  });
+});
+
+describe("holdsEye", () => {
+  const castle = { rect: { x: -10, z: 5, w: 20, h: 12 }, topY: 13 };
+
+  test("the camera inside a building's bulk, or brushing its face, is held by it", () => {
+    assert.equal(holdsEye(castle, { x: 0, y: 8, z: 10 }), true);
+    assert.equal(holdsEye(castle, { x: 0, y: 8, z: 4.7 }), true, "a hair outside its face, inside the near plane's reach");
+    assert.equal(holdsEye(castle, { x: 0, y: 13.2, z: 10 }), true, "just over its top");
+  });
+
+  test("a camera clear of it, over it, or beside it isn't", () => {
+    assert.equal(holdsEye(castle, { x: 0, y: 8, z: 3 }), false);
+    assert.equal(holdsEye(castle, { x: 0, y: 15, z: 10 }), false);
+    assert.equal(holdsEye(castle, { x: 12, y: 8, z: 10 }), false);
+  });
+
+  test("a stall is tall to its awning", () => {
+    const stall = { rect: { x: 0, z: 0, w: 3, h: 1 }, topY: 1, awning: { colors: ["#fff", "#000"] as const, topY: 2.5 } };
+    assert.equal(holdsEye(stall, { x: 1, y: 2.2, z: 0.5 }), true);
   });
 });
 

@@ -61,6 +61,16 @@ export function hidesWalker(ledge: Ledge, eye: Vec3, feet: Vec3): boolean {
   }));
 }
 
+/** How far out from a building the camera counts as inside it: the near plane cuts its face that close. */
+const EYE_MARGIN_TILES = 0.5;
+
+/** Whether the camera is inside a building's bulk (or brushing it), where it can't be seen as solid from anywhere. */
+export function holdsEye(ledge: Ledge, eye: Vec3): boolean {
+  const m = EYE_MARGIN_TILES, { x, z, w, h } = ledge.rect;
+  const topY = ledge.awning?.topY ?? ledge.topY;
+  return topY > 0 && eye.y < topY + m && eye.x > x - m && eye.x < x + w + m && eye.z > z - m && eye.z < z + h + m;
+}
+
 /** The box a statue's figure fills, from the ground to its head, to test as a ledge with hidesWalker. */
 export function statueBlock(statue: Prop, widthTiles: number, heightTiles: number): Ledge {
   const half = (widthTiles * statue.scale) / 2;

@@ -2,7 +2,9 @@
  * A building (a house, the city wall, a statue, a stall's awning) standing between the camera and the walker opens a
  * soft-edged hole round them, screen-door (the 4x4 ordered pattern faded fighters use, toon/dither.ts), and stays
  * whole, opaque and shadow-casting everywhere else. The hole is a cone from the eye round the walker's middle, so it
- * is about their size on screen however far the camera is, and cuts only what is nearer the eye than they are.
+ * is about their size on screen however far the camera is, and cuts only what is nearer the eye than they are. With
+ * the camera inside the building it opens wide: all of it nearer than the walker is cut, since none of it can look
+ * solid from in there.
  * The GLSL below is this sum, kept in step with cutShare.
  */
 import { dampFactor, type Vec3 } from "@infinite-tower/shared";
@@ -31,7 +33,7 @@ const smoothstep = (a: number, b: number, x: number) => {
 };
 
 /** How much of point `p` is cut away (0 none, 1 all), seen from `eye` with the walker's middle at `at`. */
-export function cutShare(p: Vec3, eye: Vec3, at: Vec3, open: number): number {
+export function cutShare(p: Vec3, eye: Vec3, at: Vec3, open: number, wide = 0): number {
   if (open <= 0) return 0;
   const dx = at.x - eye.x, dy = at.y - eye.y, dz = at.z - eye.z, len = Math.hypot(dx, dy, dz);
   const ux = dx / len, uy = dy / len, uz = dz / len;
@@ -47,7 +49,7 @@ export function cutShare(p: Vec3, eye: Vec3, at: Vec3, open: number): number {
   const wx = vx - s * ux, wy = vy - s * uy, wz = vz - s * uz, k = len / s;
   const side = ((wx * sx + wy * sy + wz * sz) * k) / HOLE.halfWidthTiles;
   const up = ((wx * upx + wy * upy + wz * upz) * k) / HOLE.halfHeightTiles;
-  return open * front * (1 - smoothstep(HOLE.softFrom, 1, Math.hypot(side, up)));
+  return open * front * Math.max(wide, 1 - smoothstep(HOLE.softFrom, 1, Math.hypot(side, up)));
 }
 
 /** Eases the hole toward open (1) or shut (0), landing exactly on either. */
@@ -72,7 +74,7 @@ export const HOLE_GLSL = `if (holeOpen > 0.0) {
     vec3 holeSide = cross(holeU, holeUp), holeW = holeV - holeS * holeU;
     float holeK = holeL / holeS;
     vec2 holeR = vec2(dot(holeW, holeSide) / ${f(HOLE.halfWidthTiles)}, dot(holeW, holeUp) / ${f(HOLE.halfHeightTiles)}) * holeK;
-    float holeCut = holeOpen * holeFront * (1.0 - smoothstep(${f(HOLE.softFrom)}, 1.0, length(holeR)));
+    float holeCut = holeOpen * holeFront * max(holeWide, 1.0 - smoothstep(${f(HOLE.softFrom)}, 1.0, length(holeR)));
     vec2 holeP = mod(floor(gl_FragCoord.xy), 4.0);
     vec2 holeLo = mod(holeP, 2.0), holeHi = floor(holeP * 0.5);
     float holeStep = 4.0 * mod(2.0 * holeLo.x + 3.0 * holeLo.y, 4.0) + mod(2.0 * holeHi.x + 3.0 * holeHi.y, 4.0);
