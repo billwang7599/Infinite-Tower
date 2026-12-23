@@ -2,7 +2,7 @@
 import { defineComponent, type Entity } from "../core/ecs.js";
 import type { Vec2, Vec3 } from "../core/math.js";
 import type {
-  ChargeDef, EnemyDef, LungeDef, PounceDef, SidestepDef, SkillAttackDef, SlamDef, WeaponAttackDef,
+  ChargeDef, ChargedSwing, EnemyDef, LungeDef, MeetFrom, PounceDef, SidestepDef, SkillAttackDef, SlamDef, WeaponAttackDef,
 } from "./defs.js";
 import type { SwingDir, Strike, Way } from "../weapons/hybrid.js";
 import { DEFAULT_PACE, type PaceName } from "../weapons/pace.js";
@@ -94,6 +94,10 @@ export interface SwingData {
   poiseDamage: number;
   whiffed: boolean;
   hand: Hand;
+  /** A heavy's danger move, if it can be charged (fight/weapons/danger.ts); steps held drawn back; charged. */
+  move: ChargedSwing | null;
+  charge: number;
+  danger: boolean;
   /** Started in a dash or a run (fight/weapons/burst.ts): its wind-up carries that speed. */
   burst?: SwingBurst;
 }
@@ -132,6 +136,15 @@ export interface HealthData {
   regenDelay: number;
   /** A spar's: hurt goes no lower, and at it the fighter yields. 0 elsewhere. */
   floor: number;
+  /** A rally's (fight/weapons/wear.ts): a player's stamina locked out of the bar's top, and seconds before any wear fades. */
+  wear: number;
+  wearDelay: number;
+  /** Seconds left of a broken guard: the first blow on it is a big one, and ends it. */
+  guardBroken: number;
+  /** Seconds after parrying before its reply may go live (fight/weapons/rally.ts): the parried gets its turn. */
+  replyHold: number;
+  /** Seconds left of two heavies' blades grinding, before both slide back (fight/weapons/rally.ts). */
+  grind: number;
 }
 export const Health = defineComponent<HealthData>("Health");
 
@@ -215,6 +228,10 @@ export interface ActiveHitData {
   damage: Damage;
   knockback: number;
   poiseDamage: number;
+  /** A danger move's: nothing but a dodge or reach stops it. */
+  danger: boolean;
+  /** A monster's attack a cut can meet, and how (defs.ts MeetFrom); null: never met. */
+  meet: MeetFrom | null;
   alreadyHit: Set<Entity>;
 }
 export const ActiveHit = defineComponent<ActiveHitData>("ActiveHit");
@@ -254,7 +271,8 @@ export type EnemyState =
   | "slamWindup" | "slam" | "slamRecover" | "sweepWindup" | "sweep" | "sweepRecover"
   | "weaponWindup" | "weapon" | "weaponRecover"
   | "skillChant" | "skillCast"
-  | "sidestep";
+  | "sidestep"
+  | "giantWindup" | "giantStrike" | "giantRecover" | "giantDown";
 
 /** Any arena enemy. Each attack component (below) has its own system; models animate from `state`. */
 export interface EnemyData {
@@ -282,7 +300,8 @@ export interface AttackState<D> {
   /** Seconds until usable again. */
   cooldown: number;
 }
-export interface ChargeAttackData extends AttackState<ChargeDef> { dir: Vec2 }
+/** `danger`: this rush is its danger move; `dangerCooldown`: seconds until it may be again. */
+export interface ChargeAttackData extends AttackState<ChargeDef> { dir: Vec2; danger: boolean; dangerCooldown: number }
 /** `side`: which way round it circles, 1 or -1. `dir`: the leap's or the hop's line. */
 export interface PounceAttackData extends AttackState<PounceDef> { side: number; dir: Vec2 }
 
@@ -302,6 +321,16 @@ export interface WeaponAttackData extends AttackState<WeaponAttackDef> {
   reading: boolean;
   /** The last swing of the string: its kind and line (read.ts), "" with none. */
   lastSeen: string;
+  /** Seconds until it flows into its swing after parrying one (rally.ts); 0: none to come. */
+  rallyIn: number;
+  /** Fake its heavy now into a quick light from another side (a rally's mix-up). */
+  feintInto: boolean;
+  /** It has decided how to meet its target's swing under way (a rally's answer). */
+  answered: boolean;
+  /** Seconds until its danger move may come again. */
+  dangerCooldown: number;
+  /** Its target's heavies begun in a row, whatever the gaps (evade.ts); a light or a stab starts it over. */
+  heaviesSeen: number;
 }
 
 export interface SkillAttackData extends AttackState<SkillAttackDef> {
@@ -311,7 +340,9 @@ export interface SkillAttackData extends AttackState<SkillAttackDef> {
 export const LungeAttack = defineComponent<AttackState<LungeDef>>("LungeAttack");
 export const ChargeAttack = defineComponent<ChargeAttackData>("ChargeAttack");
 export const PounceAttack = defineComponent<PounceAttackData>("PounceAttack");
-export const SlamAttack = defineComponent<AttackState<SlamDef>>("SlamAttack");
+/** `danger`: this slam is its danger move; `dangerCooldown`: seconds until it may be again. */
+export interface SlamAttackData extends AttackState<SlamDef> { danger: boolean; dangerCooldown: number }
+export const SlamAttack = defineComponent<SlamAttackData>("SlamAttack");
 export const WeaponAttack = defineComponent<WeaponAttackData>("WeaponAttack");
 export const SkillAttack = defineComponent<SkillAttackData>("SkillAttack");
 export interface SidestepData { def: SidestepDef; dir: Vec2 }

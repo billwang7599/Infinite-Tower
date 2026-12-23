@@ -336,6 +336,8 @@ describe("fused Self buffs", () => {
 
   test("Frenzy stacks with each cast, up to its cap", () => {
     const fight = fightWith([at(0, 6)]);
+    const stamina = fight.world.require(fight.players[0]!, Stamina);
+    stamina.max = stamina.value = 1e4;
     for (let i = 1; i <= maxStacksOf("frenzy") + 1; i++) {
       self(fight, "fire", "air");
       assert.equal(stacksOf(myStatuses(fight).on, "frenzy"), Math.min(i, maxStacksOf("frenzy")));

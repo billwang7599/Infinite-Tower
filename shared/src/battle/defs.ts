@@ -5,8 +5,10 @@
 import type { Hand } from "../items/gear.js";
 import type { ItemId } from "../items/items.js";
 import type { Modifier, Segment, SkillElement } from "../skills/skill.js";
+import type { GiantDef } from "./giant.js";
 import type { Stats } from "./stats.js";
 import type { Hands } from "../weapons/weapons.js";
+import type { SwingDir } from "../weapons/hybrid.js";
 
 /** Damage is at strength 10. */
 export interface AttackDef {
@@ -22,7 +24,16 @@ export interface AttackDef {
   cooldown: number;
   /** From the fight's start to the first use. */
   firstDelay: number;
+  /**
+   * A cut can meet it (fight/weapons/meet.ts): "front" for one straight at you, met by any well-timed cut; a way for a
+   * swipe from one side, met from that side as a swing of that way would be parried. Unset: never met, only blocked or
+   * dodged (rushes, slams and danger moves).
+   */
+  meet?: MeetFrom;
 }
+
+/** How a monster's attack is met: "front" straight at you, or the way it sweeps across (as a swing's). */
+export type MeetFrom = "front" | SwingDir;
 
 /** A short-range lunge with a sweeping hit. */
 export interface LungeDef extends AttackDef {
@@ -32,6 +43,45 @@ export interface LungeDef extends AttackDef {
   active: number;
   speed: number;
 }
+
+/**
+ * A danger move (fight/weapons/danger.ts), any attack's (a swing, a rush, a pounce, a stomp): no block, perfect block
+ * or parry stops it, only a dodge or being out of reach. A big wind-up (its own pose and sound) and a big opening on a
+ * miss. A boss's has a smaller `missOpenTime` and a bigger `damageFactor`, its wind-up as big.
+ */
+export interface DangerMove {
+  /** Times the attack's own damage. */
+  damageFactor: number;
+  /** A miss leaves its user open this much longer than the attack's own miss. */
+  missOpenTime: number;
+}
+
+/**
+ * A swing's danger move: a heavy held drawn back (charged) for `chargeTime`; once charged it can't be feinted, and it
+ * goes off by itself after `holdTime` more (an enemy's at once: no delayed release).
+ */
+export interface ChargedSwing extends DangerMove {
+  chargeTime: number;
+  holdTime: number;
+  poiseFactor: number;
+}
+
+/**
+ * When an enemy uses its danger move: at a chance it gets (a chain's or a rush's start), this share of them, no sooner
+ * than `cooldown` after its last (and `firstDelay` into the fight); never while another foe's is under way, never at a
+ * target who is staggered.
+ */
+export interface DangerUse {
+  chance: number;
+  cooldown: number;
+  firstDelay: number;
+}
+
+/** A weapon enemy's danger move: a charged heavy along its own `way`. */
+export interface WeaponDangerDef extends ChargedSwing, DangerUse { way: "tb" | "bt" | "lr" | "rl" }
+
+/** A beast's attack done as a danger move (a rush, a slam), with a longer `windup` of its own. */
+export interface WindupDangerDef extends DangerMove, DangerUse { windup: number }
 
 /** A long straight rush. Slamming into the arena wall stuns the attacker: the punish window. */
 export interface ChargeDef extends AttackDef {
@@ -44,6 +94,7 @@ export interface ChargeDef extends AttackDef {
   maxChargeTime: number;
   /** Stunned this long after slamming into the wall. */
   stunTime: number;
+  danger?: WindupDangerDef;
 }
 
 /** `cooldown` (counted once it's back to circling) and `firstDelay` each get up to `cooldownSpread` more, seeded. */
@@ -70,6 +121,7 @@ export interface SlamDef extends AttackDef {
   lockAt: number;
   active: number;
   sweep: SweepDef;
+  danger?: WindupDangerDef;
 }
 
 /** Starts when the target is within `range` and further off its facing than `belowDot` (a cosine). */
@@ -91,10 +143,19 @@ export interface WeaponAttackDef {
   blockReactTime: number;
   perfectBlockChance: number;
   parryChance: number;
+  /**
+   * Its answer to heavies thrown one after another: from the second in a row (a light or a stab starts over), a parry
+   * met in time by `firstChance`, from the third by `againChance`, decided once per heavy as soon as it's free and the
+   * parry can still be timed (never under the wind-up floor). None: heavies are parried by `parryChance` only.
+   */
+  heavyParry?: { firstChance: number; againChance: number };
   /** Reading a string of swings (behaviors/read.ts); none: it never does. */
   read?: ReadDef;
+  danger?: WeaponDangerDef;
   /** Running down a target who backs off (behaviors/burst.ts); none: it never does. */
   burst?: ChaseBurstDef;
+  /** Rallying (weapons/rally.ts); none: it ripostes after a parry instead, and meets a rally's swings as any other. */
+  rally?: RallyDef;
 }
 
 /** A chase burst starts when the target is `minM` to `maxM` away (center to center), backing off at `awaySpeed`+. */
@@ -102,6 +163,19 @@ export interface ChaseBurstDef {
   minM: number;
   maxM: number;
   awaySpeed: number;
+}
+
+/**
+ * How it rallies. After parrying it flows into its own swing `beatTime` later: a stab with `stabChance`, a heavy it
+ * fakes into a quick light from another side with `feintChance`, else a light. Worn recently, it meets its target's
+ * swings with a parry by `parryChance`, which goes the wrong way by `misreadChance`; else with a held guard.
+ */
+export interface RallyDef {
+  beatTime: number;
+  stabChance: number;
+  feintChance: number;
+  parryChance: number;
+  misreadChance: number;
 }
 
 /**
@@ -129,6 +203,11 @@ export interface SidestepDef {
   leadTime: number;
   speed: number;
   stepTime: number;
+  /**
+   * Now and then it steps out of a charged heavy (a danger blow) aimed at it: `chance` of a charged heavy, once its
+   * charge has been held `reactTime` seconds (fight/behaviors/evade.ts). Never sooner: never an instant answer.
+   */
+  danger?: { chance: number; reactTime: number };
 }
 
 export interface SkillAttackDef {
@@ -149,11 +228,13 @@ export interface EnemyAttacks {
   slam?: SlamDef;
   weapon?: WeaponAttackDef;
   skill?: SkillAttackDef;
+  /** A giant's parts and moves (giant.ts). */
+  giant?: GiantDef;
 }
 
 export const ENEMY_IDS = [
   "wild-boar", "kobold-swordsman", "kobold-greatsword", "kobold-shieldbearer", "goblin-warlock", "training-dummy",
-  "bram", "grey-wolf", "bog-lurker", "chicken",
+  "bram", "grey-wolf", "bog-lurker", "chicken", "quarry-warden",
 ] as const;
 export type EnemyId = (typeof ENEMY_IDS)[number];
 

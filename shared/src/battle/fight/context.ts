@@ -23,12 +23,21 @@ export interface FightOutcome {
 export type FightEvent =
   | {
     type: "hit"; by: Entity; target: Entity; team: TeamId; damage: number; weapon: boolean; at?: Vec3; byType?: Damage;
+    /** The one big blow on a broken guard. */
+    blow?: boolean;
+    /** The giant's part it struck (giant/parts.ts). */
+    part?: string;
   }
+  /** A giant's part broke. */
+  | { type: "partBreak"; enemy: Entity; part: string }
   /** A charging enemy slammed into the wall, or a slam came down. */
   | { type: "slam"; enemy: Entity }
   | { type: "block"; by: Entity; target: Entity; broken?: boolean; perfect?: boolean; at?: Vec3 }
   | { type: "feint"; by: Entity }
-  | { type: "parry"; by: Entity; target: Entity; clash: boolean }
+  | { type: "parry"; by: Entity; target: Entity; clash: boolean; grind?: boolean }
+  | { type: "guardBreak"; target: Entity }
+  /** A cut met a monster's claw, bite or lunge (weapons/meet.ts): knocked aside, worn; `partial` off by a way. */
+  | { type: "meet"; by: Entity; target: Entity; partial: boolean }
   | { type: "skill"; form: Form; elements: readonly SkillElement[]; at: Vec3; radiusM?: number }
   | { type: "pageWritten"; player: Entity; page: number }
   | { type: "used"; player: Entity; item: ItemId; brokeThrough: boolean };

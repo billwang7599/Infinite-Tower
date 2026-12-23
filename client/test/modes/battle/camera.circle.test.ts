@@ -4,7 +4,7 @@ import { Body, World, type Entity, type Vec3 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
-import { arenaCamera, CAMERA_VIEWS, CAMERA_SWING, type ArenaView } from "../../../src/modes/battle/camera.js";
+import { arenaCamera, CAMERA_VIEWS, CAMERA_SWING, pressedShare, type ArenaView } from "../../../src/modes/battle/camera.js";
 
 // Circling the locked foe (A or D held), the view's turn trails the foe's way round: that lag must not carry the foe
 // in behind your head on either side (the over-the-shoulder framing holds while you circle).
@@ -100,7 +100,9 @@ describe("circling the locked foe at a run, the close view keeps it beyond your 
         last = view.yaw;
       });
       // Stop: the view settles on the foe overshooting it by a few degrees at most (an instant stop from a run).
-      const toFoe = Math.atan2(run.foe.x - run.body.x, run.foe.z - run.body.z);
+      // Settled, the view looks the close turn (pressedShare) left of the foe.
+      const reach = Math.hypot(run.foe.x - run.body.x, run.foe.z - run.body.z);
+      const toFoe = Math.atan2(run.foe.x - run.body.x, run.foe.z - run.body.z) - CLOSE.nearTurnRad * pressedShare(reach);
       let past = 0;
       for (let i = 0; i < 120; i++) {
         run.camera(run.fight, FRAME_TIME);

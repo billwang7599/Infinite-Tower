@@ -18,12 +18,12 @@ export const GRASS_FIELD_PALETTE: GroundPalette = {
 const PAINT = groundPainters(GRASS_FIELD_PALETTE);
 
 export const GRASS_FIELD_TILES: TileLooks = {
-  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.3, scale: 0.6 }, blades: shortBlades(GRASS_FIELD_PALETTE) },
-  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 0.7 }, blades: shortBlades(GRASS_FIELD_PALETTE, 0.6) },
+  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.3, scale: 1 }, blades: shortBlades(GRASS_FIELD_PALETTE) },
+  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 1 }, blades: shortBlades(GRASS_FIELD_PALETTE, 0.6) },
   path: { ground: PAINT.dirt },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 0.8 }, blades: tallBlades(GRASS_FIELD_PALETTE) },
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 1 }, blades: tallBlades(GRASS_FIELD_PALETTE) },
   tree: { ground: PAINT.grass, props: { kinds: ["tree", "tree", "pine"], count: 1, scale: 0.6 }, blades: shortBlades(GRASS_FIELD_PALETTE, 0.5) },
   rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 } },
   water: { ground: PAINT.riverbed },

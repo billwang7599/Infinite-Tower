@@ -68,12 +68,12 @@ export const QUARRY_WORKINGS = {
 } satisfies Partial<TileLooks>;
 
 export const QUARRY_TILES: TileLooks = {
-  grass: { ground: dust, props: { kinds: ["chips"], count: 0.12, scale: 0.7 } },
+  grass: { ground: dust, props: { kinds: ["chips"], count: 0.12, scale: 1 } },
   flowers: { ground: dust, props: { kinds: ["chips", "rubble"], count: 1, scale: 0.7 } },
   path: { ground: rails },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["scrub"], count: 3, scale: 0.85 } },
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["scrub"], count: 3, scale: 1 } },
   tree: { ground: dust, props: { kinds: ["deadTree"], count: 1, scale: 0.6 } },
   rock: { ground: dust, props: { kinds: ["rubble"], count: 1, scale: 0.85 } },
   water: { ground: PAINT.riverbed },

@@ -7,7 +7,8 @@ import type { Rect, Vec2, WorldMap } from "@infinite-tower/shared";
 import { OverworldActor, OverworldPos, type OverworldState } from "../../modes/overworld/components.js";
 import type { LooksAt } from "../regions/tiles.js";
 import { bladeMaterial } from "./bladeMaterial.js";
-import { tuftGeometry } from "./bladeLook.js";
+import { PIXEL_TUFT, TUFT, tuftGeometry } from "./bladeLook.js";
+import { FLOOR_ON } from "./floorFlag.js";
 import { growBlades, MATRIX_FLOATS } from "./blades.js";
 import type { LandCost } from "./landTier.js";
 
@@ -24,7 +25,7 @@ export function* buildGrass(
   const meshes: Mesh[] = [];
   for (const [look, matrices] of yield* growBlades(map, chunk, looksAt, cost)) {
     const mesh = new Mesh(`grass-${chunk.x},${chunk.z}-${look.heightTiles}`, scene);
-    (tuft ??= tuftGeometry()).applyToMesh(mesh, false);
+    (tuft ??= tuftGeometry(3, FLOOR_ON ? PIXEL_TUFT : TUFT)).applyToMesh(mesh, false);
     mesh.material = bladeMaterial(scene, look);
     mesh.parent = root;
     mesh.isPickable = false;

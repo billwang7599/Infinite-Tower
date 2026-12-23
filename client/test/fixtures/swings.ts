@@ -8,7 +8,7 @@ export function swingAt(attack: AttackKind, way: Way, step: number, aimYaw = 0):
     attack, way, dir: { x: Math.sin(aimYaw), z: Math.cos(aimYaw) }, step,
     ...wayStepsAfter(sword, attack, windup, BASE_STATS.strength),
     damage: strikeDamage(sword, attack, 1, BASE_STATS), poiseDamage: sword.strikes[attack].poiseDamage,
-    whiffed: false, hand: "rightHand",
+    whiffed: false, hand: "rightHand", move: null, charge: 0, danger: false,
   };
 }
 

@@ -38,6 +38,11 @@ export const SOUNDS = {
   "boar-hurt": { variants: 5, volume: 0.8, rate: 1.15, spread: 0.08 },
   "boar-death": { variants: 1, volume: 0.9, rate: 1.1 },
   "boar-windup": { variants: 2, volume: 0.8, rate: 1.2, spread: 0.06 },
+  // Danger moves (audio/danger.ts): a boar's shriek, a Kobold's roar, a swing's deep ring once charged.
+  "boar-gore": { variants: 1, stem: "boar-death", volume: 1, rate: 1.5 },
+  "danger-roar": { variants: 1, stem: "kobold-death", volume: 1, rate: 0.7 },
+  "lurker-surge": { variants: 1, stem: "boar-death", volume: 1, rate: 0.45 },
+  charged: { variants: 2, stem: "parry", volume: 0.9, rate: 0.45 },
   "kobold-hurt": { variants: 5, volume: 0.8, rate: 1.1, spread: 0.08 },
   "kobold-death": { variants: 1, volume: 0.9 },
   "goblin-hurt": { variants: 3, volume: 0.8, rate: 1.6, spread: 0.08 },
@@ -105,6 +110,7 @@ export const ENEMY_SOUNDS: Record<EnemyId, EnemySounds> = {
   "training-dummy": { hurt: "hit-body", death: "fall", windup: null },
   bram: { hurt: "hit-body", death: "fall", windup: "draw-blade" },
   chicken: { hurt: "chicken-hurt", death: "chicken-death", windup: null },
+  "quarry-warden": { hurt: "hit-body", death: "slam", windup: "lurker-rise" },
 };
 
 interface ElementSounds { cast: SoundName; loop: SoundName; impact: SoundName; rate: number }

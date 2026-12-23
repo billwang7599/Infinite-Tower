@@ -23,12 +23,16 @@ export const WILD_BOAR: Enemy = {
         windup: 0.65, active: 0.18, recover: 0.75, speed: 6,
         damage: 16, knockback: 8,
         cooldown: 0.6, firstDelay: 0,
+        // Its tusks come straight on: any well-timed cut knocks the head aside.
+        meet: "front",
       },
       charge: {
         minDist: 5, maxDist: 22, range: 1.9, minDot: 0.2,
         windup: 1.1, lockAt: 0.3, speed: 17, maxChargeTime: 1.6, recover: 0.9, stunTime: 2.2,
         damage: 30, knockback: 15,
         cooldown: 4.5, firstDelay: 2.0,
+        // Now and then the rush is its danger move (the gore): a longer wind-up, no block stops it, a long opening.
+        danger: { windup: 1.5, damageFactor: 1.6, missOpenTime: 0.9, chance: 0.35, cooldown: 9, firstDelay: 5 },
       },
     },
   },

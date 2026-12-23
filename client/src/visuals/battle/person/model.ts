@@ -20,7 +20,8 @@ import type { ArenaScene } from "../scene.js";
 import { buildHead, faceTexels, HEAD, hairTexels } from "./head.js";
 import { SHAPES, STARTER_WEAR, type BodyPart, type PersonWear, type RampName, type Shape } from "./body.js";
 import { loft, sectionAt, type Section } from "./loft.js";
-import { buildSkeleton, M_PER_PX, restInModel, type JointName, type Joints } from "./skeleton.js";
+import { buildSkeleton, M_PER_PX, restInModel, scaleOf, stretched, type JointName, type Joints } from "./skeleton.js";
+import { swingFrame } from "./frame.js";
 import { fadesWhole } from "../lens.js";
 
 /** Light every part gets even facing away from the sun, × its colour, so dark looks don't turn to silhouettes; low, as
@@ -51,12 +52,13 @@ export interface PersonBuild {
 
 export function personBuild(look: Look): PersonBuild {
   const b = BATTLE_BUILDS[look.body], ramps = colorsOf(look), at = (j: JointName) => restInModel(j, look.body);
-  const hand = at("hand.R"), shoulder = at("upper_arm.R");
+  const head = scaleOf("head") * M_PER_PX;
+  // The hands are placed from the swing frame, not the body's own shoulder (frame.ts).
   return {
     look, colors: Object.fromEntries(COLORS.map((c) => [c, ramps[c]![BASE]])) as PersonBuild["colors"],
-    shoulderM: shoulder.x, waistM: b.waist * M_PER_PX, hipM: b.hip * M_PER_PX, armM: b.arm * M_PER_PX,
-    neckM: b.neck * M_PER_PX, headM: HEAD.y * M_PER_PX, reachM: shoulder.y - hand.y,
-    legY: at("hips").y, waistY: at("spine").y, shoulderY: shoulder.y, headY: at("head").y + HEAD.middlePx * M_PER_PX,
+    ...swingFrame(look.body), waistM: b.waist * M_PER_PX, hipM: b.hip * M_PER_PX, armM: b.arm * M_PER_PX,
+    neckM: b.neck * M_PER_PX, headM: HEAD.y * head, legY: at("hips").y, waistY: at("spine").y,
+    headY: at("head").y + HEAD.middlePx * head,
   };
 }
 
@@ -151,7 +153,8 @@ export function buildPerson(
   for (const [name, shape] of Object.entries(SHAPES) as [BodyPart, Shape][]) {
     const sections = shape.sections(build).map(toMetres);
     for (const j of shape.joints) {
-      const mesh = part(loft(scene, `person-${name}`, sections, shape.roundness), joints[j], mat(covered[name] ?? "skin"));
+      const mesh = part(loft(scene, `person-${name}`, stretched(j, sections), shape.roundness), joints[j],
+        mat(covered[name] ?? "skin"));
       // Its loft's +y turned to the joint's +z (ahead), its +z to down.
       if (shape.ahead) mesh.rotation.x = Math.PI / 2;
     }
@@ -164,7 +167,8 @@ export function buildPerson(
     });
     const on = (shape?.joints ?? [extra.on as JointName]).filter((j) => !extra.side || j.endsWith(`.${extra.side}`));
     for (const j of on) {
-      const mesh = loft(scene, `person-${extra.on}-trim`, sections.map(toMetres), extra.roundness ?? shape?.roundness);
+      const mesh = loft(scene, `person-${extra.on}-trim`, stretched(j, sections.map(toMetres)),
+        extra.roundness ?? shape?.roundness);
       part(mesh, joints[j], mat(extra.ramp));
     }
   }

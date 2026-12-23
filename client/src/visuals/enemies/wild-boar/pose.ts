@@ -16,15 +16,19 @@ export interface BoarPose {
   /** Legs held at an angle (rad) instead of walking: front-left, front-right, back-left, back-right. */
   legs: [number | null, number | null, number | null, number | null];
   stars: boolean;
-  /** The charge's red line on the ground: its visibility, or null when hidden. */
-  telegraph: number | null;
 }
 
 /** `state` is "dead" at 0 HP whatever the enemy's state says: its brain only notices on the step after the blow. */
-export function boarPose(state: EnemyState, t: number, lunge?: LungeDef, charge?: ChargeDef): BoarPose {
+/**
+ * `down`: its guard broken (a rally's or a met attack's wear): knocked off its feet for the one big blow, not a plain
+ * stagger.
+ */
+export function boarPose(
+  state: EnemyState, t: number, lunge?: LungeDef, charge?: ChargeDef, gore = false, down = false,
+): BoarPose {
   const p: BoarPose = {
     headPitch: 0, lean: 0, roll: 0, rollRate: 12, tremble: 0, yOff: 0, zOff: 0, glow: 0,
-    legs: [null, null, null, null], stars: state === "stunned", telegraph: null,
+    legs: [null, null, null, null], stars: state === "stunned",
   };
   switch (state) {
     case "lungeWindup": {
@@ -39,11 +43,14 @@ export function boarPose(state: EnemyState, t: number, lunge?: LungeDef, charge?
       p.headPitch = lunge ? -0.2 * (1 - t / lunge.recover) : 0;
       break;
     case "chargeWindup": {
+      if (gore && charge?.danger) {
+        gorePose(p, t, charge.danger.windup);
+        break;
+      }
       const k = charge ? Math.min(1, t / charge.windup) : 1;
       Object.assign(p, { headPitch: 0.4, lean: 0.12, tremble: 0.035 * k, glow: k });
       // Paw the ground with the front right hoof.
       p.legs[1] = -0.35 + Math.sin(t * 14) * 0.55;
-      if (charge) p.telegraph = 0.2 + 0.8 * Math.min(1, t / (charge.windup - charge.lockAt));
       break;
     }
     case "charge":
@@ -56,11 +63,38 @@ export function boarPose(state: EnemyState, t: number, lunge?: LungeDef, charge?
       Object.assign(p, { headPitch: 0.55, roll: Math.sin(t * 5) * 0.12 });
       break;
     case "staggered":
-      Object.assign(p, { headPitch: -0.45, lean: -0.15, roll: Math.sin(t * 14) * 0.08 });
+      if (down) {
+        // Knocked onto its side, legs kicking, head down in the dirt, dazed: open for the one big blow.
+        Object.assign(p, { roll: 1.15, rollRate: 9, yOff: 0.28, headPitch: 0.45, stars: true });
+        p.legs = [0.6 + Math.sin(t * 11) * 0.3, 0.5, 0.6, 0.5 + Math.sin(t * 11 + 1) * 0.3];
+      } else Object.assign(p, { headPitch: -0.6, lean: -0.2, zOff: -0.2, roll: 0.16 + Math.sin(t * 14) * 0.06 });
       break;
     case "dead":
       Object.assign(p, { roll: Math.PI / 2, yOff: 0.45, headPitch: 0.3, rollRate: 6, legs: [0.3, 0.3, 0.3, 0.3] });
       break;
   }
   return p;
+}
+
+/** Of the gore's wind-up, rearing up before it drops: to be read at a glance, never mistaken for the pawing rush. */
+const REAR_SHARE = 0.55;
+
+/**
+ * Its danger rush (the gore): it rears up on its hind legs tossing its head, front legs up, then crashes down low
+ * on both front hooves, head down and still, as it locks on. Nothing like the plain rush's pawing hoof.
+ */
+function gorePose(p: BoarPose, t: number, windup: number): void {
+  const s = Math.min(1, t / windup), rear = Math.min(1, t / (windup * REAR_SHARE));
+  if (s < REAR_SHARE) {
+    const up = Math.sin(rear * Math.PI);
+    Object.assign(p, {
+      lean: -0.55 * up, headPitch: -0.6 * up, yOff: 0.18 * up, roll: Math.sin(t * 9) * 0.1 * up, rollRate: 18,
+      glow: s / REAR_SHARE,
+    });
+    p.legs[0] = p.legs[1] = -0.9 * up;
+  } else {
+    const k = Math.min(1, (s - REAR_SHARE) / (1 - REAR_SHARE));
+    Object.assign(p, { lean: 0.22, headPitch: 0.75, zOff: -0.15 * k, tremble: 0.05, glow: 1 });
+    p.legs[0] = p.legs[1] = 0.35;
+  }
 }

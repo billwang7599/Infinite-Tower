@@ -17,6 +17,8 @@ import {
 import { arenaStage } from "./battle/battle.js";
 import { arrowVisual } from "./battle/bow.js";
 import { arrowStopped, clash, guardBroken, parried, strike } from "./battle/impact.js";
+import { grinding } from "./battle/grind.js";
+import { metBeast } from "./battle/meet.js";
 import { PARRY_TIME, PERFECT_TIME, pushTime, react } from "./battle/clips/reactions.js";
 import { damageNumbers } from "./battle/numbers.js";
 import { playerFrames } from "./battle/materials.js";
@@ -77,8 +79,8 @@ type Effects = {
 export const EFFECTS: Effects = {
   slam: (scene) => shake(scene, 0.35),
   hit(scene, ev, world) {
-    shake(scene, ev.team === "player" ? 0.15 + ev.damage * 0.008 : 0.06);
-    if (ev.weapon) strike(scene, world, ev.by, ev.target, ev.at);
+    shake(scene, ev.blow ? 0.3 : ev.team === "player" ? 0.15 + ev.damage * 0.008 : 0.06);
+    if (ev.weapon) strike(scene, world, ev.by, ev.target, ev.at, ev.blow);
     const at = ev.at ?? world.get(ev.target, Body)?.pos;
     if (at && !world.has(ev.target, LocalPlayer)) scene.numbers.push(...damageNumbers(ev, { ...at }));
   },
@@ -96,14 +98,23 @@ export const EFFECTS: Effects = {
     }
     shake(scene, ev.broken ? 0.16 : 0.08);
     clash(scene, world, ev.by, ev.target);
-    if (ev.broken) guardBroken(scene, world, ev.by, ev.target);
   },
   parry(scene, ev, world) {
-    shake(scene, 0.14);
+    shake(scene, ev.grind ? 0.2 : 0.14);
     if (!ev.clash) react(scene, ev.by, "parry", PARRY_TIME);
     if (!ev.clash) return parried(scene, world, ev.by, ev.target, "parry");
+    if (ev.grind) return grinding(scene, world, ev.by, ev.target);
     clash(scene, world, ev.by, ev.target, "clash");
     clash(scene, world, ev.target, ev.by, "clash");
+  },
+  meet(scene, ev, world) {
+    shake(scene, ev.partial ? 0.1 : 0.15);
+    react(scene, ev.by, "parry", PARRY_TIME);
+    metBeast(scene, world, ev.by, ev.target, ev.partial);
+  },
+  guardBreak(scene, ev, world) {
+    shake(scene, 0.22);
+    guardBroken(scene, world, null, ev.target);
   },
   skill({ skills: { bursts } }, ev) {
     if (ev.form === "nova") bursts.nova(ev.elements, ev.at, ev.radiusM ?? 1);
@@ -154,6 +165,8 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
   const engine = new Engine(canvas, true);
   window.addEventListener("resize", () => engine.resize());
   const arena = createBattleScene(engine, from.battle);
+  // Dev only: the arena's scene for browser measurements (frame times, blade paths).
+  if (import.meta.env.DEV) Object.assign(window, { arenaScene: arena.scene });
   const overworld = createOverworldScene(engine, from.overworld);
   const stage = arenaStage(arena);
   const overlay = arenaOverlay(arena, overlayCanvas);

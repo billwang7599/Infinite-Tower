@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { after, before, describe, test } from "node:test";
 import {
-  AVERAGE_STAT, FIXED_DT, Body, Health, SKILL_EFFECTS, MAX_LIVE_SHOTS, shotOf, SkillObject, Statuses, timeLeft,
+  AVERAGE_STAT, FIXED_DT, Body, Health, SKILL, SKILL_EFFECTS, MAX_LIVE_SHOTS, shotOf, SkillObject, Stamina, Statuses, timeLeft,
   wayStepsAfter, WEAPONS, Wielder, windupTime, type Modifier, type Form, type SkillElement, type SkillObjectData, type Vec3,
 } from "@infinite-tower/shared";
 import { Fight, initPhysics, type FightEvent } from "@infinite-tower/shared/fight";
@@ -15,6 +15,12 @@ const at = (x: number, z: number): Vec3 => ({ x, y: 0.05, z });
 
 const fightWith = (enemies: Vec3[], radius = ARENA.radius) =>
   new Fight({ arena: { ...ARENA, radius }, players: [player(ME)], enemies: enemies.map((e) => enemy(STATUE, e)) });
+/** Stamina for a stack past any bar today (only stamina limits a skill). */
+const rich = (fight: Fight): Fight => {
+  const stamina = fight.world.require(fight.players[0]!, Stamina);
+  stamina.max = stamina.value = 1e4;
+  return fight;
+};
 const lostHp = (fight: Fight, i: number) => {
   const health = fight.world.require(fight.enemies[i]!, Health);
   return health.max - health.hp;
@@ -111,6 +117,10 @@ describe("Pierce", () => {
 
 describe("Split", () => {
   const B = SKILL_EFFECTS.bolt;
+  // Shapes only: many Splits would take minutes to wind up at their real weight (see fair.test.ts for that).
+  const surcharge = SKILL.surcharge.split;
+  before(() => { SKILL.surcharge.split = 0; });
+  after(() => { SKILL.surcharge.split = surcharge; });
   const splits = (n: number): Modifier[] => Array.from({ length: n }, () => "split");
   const skillHits = (fight: Fight) => {
     const hits: number[] = [];
@@ -130,7 +140,7 @@ describe("Split", () => {
   });
 
   test(`a fight holds at most ${MAX_LIVE_SHOTS} shots: past that, they don't spawn`, () => {
-    const fight = fightWith([at(5, 5)]);
+    const fight = rich(fightWith([at(5, 5)]));
     castNow(fight, skill(segment("bolt", ["water"], splits(20)), segment("bolt", [], splits(10))));
     assert.equal(objects(fight, "bolt").length, MAX_LIVE_SHOTS);
     for (let i = 0; i < 240 && objects(fight, "bolt").length > 0; i++) {
@@ -412,7 +422,7 @@ describe("Follow", () => {
   test("split Bolts come in apart: Split twice and Follow, still two radii apart halfway there, however strong", () => {
     for (const follows of [1, 3]) {
       const words = segment("bolt", ["water"], ["split", "split", ...Array<Modifier>(follows).fill("follow")]);
-      const fight = fightWith([FAR]);
+      const fight = rich(fightWith([FAR]));
       castNow(fight, skill(words));
       const halfwayM = (FAR.z - ME.z) / 2;
       for (let i = 0; i < 240 && bolts(fight)[0]!.flownM < halfwayM; i++) fight.step([IDLE]);

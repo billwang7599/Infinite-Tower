@@ -10,6 +10,8 @@ import { TOON_ON } from "../toon/flag.js";
 import { makeToon, type ToonMesh } from "../toon/fighters.js";
 import { crownIn } from "./crowns.js";
 import { landCost } from "./landTier.js";
+import { FLOOR_ON } from "./floorFlag.js";
+import { pixelSkinIn } from "./pixelSkin.js";
 import { MODEL_PROPS, modelProps, smithySpots } from "./sceneryModels.js";
 import type { Prop, Scenery } from "./scenery.js";
 import { wholeRuns } from "./town.js";
@@ -26,6 +28,9 @@ const NAMES: readonly ModelName[] = [
 
 export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
   const parts = await loadModels(scene, NAMES, LOAD_TIMEOUT_MS);
+  if (FLOOR_ON) {
+    for (const model of parts.values()) for (const part of model) if (part.material) pixelSkinIn(part.material as StandardMaterial);
+  }
   if (landCost().crowns) {
     for (const model of parts.values()) for (const part of model) if (part.material) crownIn(part.material as StandardMaterial);
   }

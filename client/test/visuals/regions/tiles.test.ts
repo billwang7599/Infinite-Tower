@@ -27,6 +27,13 @@ describe("tileProps", () => {
     }
   });
 
+  test("small plants are never scaled, so their pixels are the ground's; trees and rocks still vary in size", () => {
+    const plants = props.filter((p) => ["tallGrass", "flowers", "tuft"].includes(p.kind));
+    assert.ok(plants.length > 0 && plants.every((p) => p.scale === 1));
+    const trees = props.filter((p) => p.kind === "tree" || p.kind === "pine");
+    assert.ok(new Set(trees.map((p) => p.scale)).size > 1);
+  });
+
   test("tall grass gets its tufts", () => {
     const tufts = props.filter((p) => p.kind === "tallGrass");
     assert.equal(tufts.length, 2 * GRASS_FIELD_TILES.tallGrass.props!.count);

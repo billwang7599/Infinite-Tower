@@ -125,12 +125,12 @@ reach and knockback are in the enemy's file (`server/src/core/enemies/<id>.ts`).
 
 - **Held block**, from in front: chip = damage × the guard's `chipFraction`; stamina = damage (× `heavyStaminaFactor`
   for a heavy) × the guard's `staminaFactor` × (10 / grip strength)^blockStamina (`blockStaminaShare`). A hit that
-  takes the last stamina breaks the guard for `brokenTime`, and a break (a player's or an enemy's) ends the attacker's
-  chain. Holding drains `holdStaminaPerSec`. An enemy pays the hit's poise.
+  takes the last stamina (an enemy: its poise) breaks the guard (the rally's break, below). Holding drains
+  `holdStaminaPerSec`. An enemy pays the hit's poise.
 - **Against a wall**, chip × (1 + (`pinnedChipFactor` − 1) × the share of the slide the wall stops).
 - **Raise time** = the guard's own `raiseTime` × quickening (`guardRaiseTime`).
 - **Perfect window** = `perfectTime` × blade length / `perfectAtLengthM` (`perfectBlockTime`), opened by a press not
-  within `remashTime` of the last. Blocked perfectly, the attacker loses `perfectDrain` and recoils
+  within `remashTime` of the last. Blocked perfectly, the attacker is worn `WEAR.perfectBlocked` and recoils
   `perfectRecoilTime`.
 - **Feint**: block in a heavy's wind-up before `feint.cutoffTime`, for `feint.cost`; that hand recovers
   its weapon's `feintRecoverTime` × quickening.
@@ -144,9 +144,25 @@ reach and knockback are in the enemy's file (`server/src/core/enemies/<id>.ts`).
 - **Window** = `windowTime` × blade length / `perfectAtLengthM` (`parryWindowTime`); blades live within `clashTime`
   of each other clash, staggering both `clashStaggerTime`.
 - **Weight** = the blade's `parryWeight` × √(grip strength / 10) × `heavyWeightFactor` for a heavy (`swingWeight`).
-- **Recoil** = max(`minRecoilTime`, base × clamp(parrier's weight / parried's, `minRatio`, `maxRatio`))
-  (`parryRecoilTime`); parried or perfect-blocked by a swordsman that counters, `counter.recoilTime`.
-- **A counter** winds up as an opening swing with the swordsman's blade and waits for its cooldown.
+- **Recoil** of the parried = `RALLY.recoilTime` × clamp(parrier's weight / parried's, `minRatio`, `maxRatio`)
+  (`rallyRecoilTime`), chain kept; perfect-blocked by a swordsman that counters, `counter.recoilTime`.
+- **A counter** winds up as an opening swing with the swordsman's blade and waits for its cooldown; one that rallies
+  flows into it `rally.beatTime` after parrying instead.
+
+## The rally
+
+`RALLY` in `fight/weapons/rally.ts`, `WEAR` in `fight/weapons/wear.ts`. Wear is a share of the bar: a player's
+stamina max (worn stamina is spent and the bar refills only to max − wear), an enemy's poise.
+
+- **A directional parry** wears the parried `WEAR.parried` × (`partialWear` if partial) × clamp(weight ratio,
+  `minWearRatio`, `maxWearRatio`), the parrier `WEAR.parrier`. Two heavies live within `clashTime` grind
+  `grindTime`, each worn `WEAR.grind`, then slide apart at `slideSpeed`.
+- **The reply**: after parrying, the parrier's next swing goes live no sooner than `replyTime` after (`holdReply`); in
+  a rally a swing from the way that meets a foe's swing still winding up winds up at the floor (`meetingWindup`).
+- **Wear fades** after `fadeDelay` with no new wear, at `fadeShare` of the bar a second (half while blocking); an
+  enemy's poise waits `fadeDelay` before it regains.
+- **A broken guard** reels `breakTime`; the first blow that lands deals × `blowFactor` and ends it; either way it
+  recovers with wear gone and the bar full.
 
 ## Poise and stagger (enemies)
 
@@ -159,8 +175,9 @@ stun or stagger ends the attack under way and its attacks wait their whole coold
 
 `PLAYER` in `shared/src/battle/player.ts`. Only earned staggers stun a player: a broken guard, being blocked
 perfectly, a parry's recoil, a clash. After a weapon or body hit, `hurtInvuln`. A dodge's i-frames run from
-`dodge.iframeStart` to `iframeEnd`, counted in steps; the next dodge waits `dodge.cooldown`. Skills hurt through
-i-frames, invulnerability and blocks.
+`dodge.iframeStart` to `iframeEnd`, counted in steps; the next dodge waits `dodge.cooldown`. Skills meet them as
+blows do (`fight/skills/guard.ts`): a Bolt, a Beam's tick or a Nova passes through i-frames and invulnerability, and a
+guard facing where it came from blocks it as an arrow, weighed as a heavy (Blocks); a cloud is ground you walk out of.
 
 ## Stamina
 
@@ -188,8 +205,13 @@ walking × `overloadedPace`).
 
 `SKILL` and `skillCost` in `shared/src/skills/skill.ts`; `SKILL_EFFECTS` and `shotOf` in `shared/src/skills/effects.ts`.
 
-- **Cost** = Σ over segments (form + elements + modifiers at their word costs) × `chainGrowth`^(segments − 1).
-- **Release time** = base + per word.
+- **Weight** of a segment = 1 + Σ over each kind of word past its first (elements together, each modifier on its
+  own) `surcharge` × (1 + `repeatGrowth` + `repeatGrowth`² + ...), one term per extra copy: each repeat adds
+  `repeatGrowth` × the last one's share.
+- **Cost** = Σ over segments (form + elements + modifiers at their word costs) × its weight × `chainGrowth`^(segments
+  − 1). A held Beam pays its segment's cost × `heldCostFactor` a second.
+- **Release time** = (base × the first segment's weight + per word × Σ words × their segment's weight) ×
+  `chainGrowth`^(segments − 1), up to a whole step.
 - **D** (a skill's base damage) = `SKILL_EFFECTS.damage` × skill damage (Stats) × the caster's damage dealt.
 - **A hit** = Σ over its elements share × D × factor (no element: a plain share); factor = the modifiers' product
   (Amplify up, Split down) × the Form's share (a Beam tick, a cloud pulse, an Imbue hit). Statuses go on in full.

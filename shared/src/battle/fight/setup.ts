@@ -28,6 +28,8 @@ import { circleAgain, pounceAttackSystem } from "./behaviors/pounce.js";
 import { skillAttackSystem } from "./behaviors/skill.js";
 import { slamAttackSystem } from "./behaviors/slam.js";
 import { weaponAttackSystem } from "./behaviors/weapon.js";
+import { Giant, newGiant, type GiantDef } from "../giant.js";
+import { giantSystem } from "./giant/giant.js";
 import type { FightContext } from "./context.js";
 import { Layer, type ArenaPhysics } from "./physics/arena-physics.js";
 import { newSkilled } from "./skills/skilled.js";
@@ -67,7 +69,8 @@ const PLAYER_HALF_SEGMENT = PLAYER.height / 2 - PLAYER.radius;
 const centerAbove = (feet: Vec3, height: number): Vec3 => ({ x: feet.x, y: feet.y + height, z: feet.z });
 
 const fresh = (maxHp: number): HealthData =>
-  ({ hp: maxHp, max: maxHp, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+  ({ hp: maxHp, max: maxHp, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0, wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0,
+    grind: 0 });
 
 export function spawnPlayer(
   world: World, physics: ArenaPhysics, setup: PlayerSetup, side = 0, pace: PaceName = DEFAULT_PACE,
@@ -111,7 +114,9 @@ export type AttackKind = keyof EnemyAttacks;
 export const ATTACKS = {
   charge: row({
     component: ChargeAttack, system: chargeAttackSystem,
-    start: (def: ChargeDef) => ({ def, cooldown: def.firstDelay, dir: { x: 0, z: 1 } }),
+    start: (def: ChargeDef) => ({
+      def, cooldown: def.firstDelay, dir: { x: 0, z: 1 }, danger: false, dangerCooldown: def.danger?.firstDelay ?? 0,
+    }),
   }),
   lunge: row({
     component: LungeAttack, system: lungeAttackSystem, start: (def: LungeDef) => ({ def, cooldown: def.firstDelay }),
@@ -125,19 +130,23 @@ export const ATTACKS = {
     },
   }),
   slam: row({
-    component: SlamAttack, system: slamAttackSystem, start: (def: SlamDef) => ({ def, cooldown: def.firstDelay }),
+    component: SlamAttack, system: slamAttackSystem,
+    start: (def: SlamDef) => ({ def, cooldown: def.firstDelay, danger: false, dangerCooldown: def.danger?.firstDelay ?? 0 }),
   }),
   weapon: row({
     component: WeaponAttack, system: (ctx) => weaponAttackSystem(ctx.events, ctx.physics),
     start: (def: WeaponAttackDef): WeaponAttackData => ({
       def, cooldown: def.firstDelay, swingsLeft: 0, perfectBlockRead: false, riposte: false, feint: false, way: "tb",
       seen: 0, sinceSeen: 0, stringTime: 0, readAt: 0, reading: false, lastSeen: "",
+      rallyIn: 0, feintInto: false, answered: false,
+      dangerCooldown: def.danger?.firstDelay ?? 0, heaviesSeen: 0,
     }),
   }),
   skill: row({
     component: SkillAttack, system: skillAttackSystem,
     start: (def: SkillAttackDef) => ({ def, cooldown: def.firstDelay, toSay: [] }),
   }),
+  giant: row({ component: Giant, system: giantSystem, start: (def: GiantDef) => newGiant(def) }),
 } satisfies { [K in AttackKind]-?: AttackRow<NonNullable<EnemyAttacks[K]>, { def: NonNullable<EnemyAttacks[K]> }> };
 
 export function spawnEnemy(

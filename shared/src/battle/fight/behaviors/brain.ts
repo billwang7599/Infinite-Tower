@@ -10,6 +10,7 @@ import type { Entity, System, World } from "../../../core/ecs.js";
 import { clamp, distXZ, turnToward, wrapAngle, type Vec3 } from "../../../core/math.js";
 import { Body, Enemy, Health, Player, type EnemyData } from "../../components.js";
 import { FighterStats, moveSpeed, stunTime, type Stats } from "../../stats.js";
+import { poiseRegain } from "../weapons/wear.js";
 import { enter, stun } from "./common.js";
 
 /** The enemy stops walking this far from the target's center. */
@@ -51,13 +52,18 @@ export function enemyBrainSystem(): System {
     for (const [e, enemy, body, health, stats] of world.query(Enemy, Body, Health, FighterStats)) {
       const def = enemy.def;
       enemy.stateTime += dt;
-      if (enemy.state !== "staggered") enemy.poise = Math.min(def.poise, enemy.poise + def.poiseRegen * dt);
+      // Worn in a rally, its poise waits before it regains (weapons/wear.ts).
+      if (enemy.state !== "staggered" && health.wearDelay <= 0 && enemy.poise < def.poise) {
+        enemy.poise = Math.min(def.poise, enemy.poise + poiseRegain(health, def.poise, def.poiseRegen, dt));
+      }
+      if (enemy.poise >= def.poise) health.wear = 0;
 
       if (health.hp <= health.floor) {
         if (enemy.state !== "dead") enter(world, e, enemy, "dead");
       } else if (enemy.poise <= 0 && !enemy.armored && !UNSTAGGERABLE.has(enemy.state)) {
         stun(world, e, enemy, "staggered", stunTime(def.staggerTime, stats));
         enemy.poise = def.poise;
+        health.wear = 0;
       }
       enemy.armored = false;
 

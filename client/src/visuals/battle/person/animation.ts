@@ -6,7 +6,7 @@ import {
   type ItemId, type Look, type PlayerData, type SwingData, type Vec2, type Vec3, type WeaponId, type World,
 } from "@infinite-tower/shared";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
-import { reachArm, reachRound, reachSwivel, wristPole, type BladeReach, type Clearance } from "../arm.js";
+import { clearHilt, reachArm, reachRound, reachSwivel, wristPole, type BladeReach, type Clearance } from "../arm.js";
 import {
   BLADE_FROM_M, dropBlade, dropShield, holdBlade, holdingOf, holdShield, showCue, type HeldBlade, type HeldShield,
 } from "../blade.js";
@@ -22,13 +22,17 @@ import { ROUNDNESS, type Section } from "./loft.js";
 import { buildPerson, disposePerson, personBuild, toMetres, type PersonBuild, type PersonModel } from "./model.js";
 import { flashPerson } from "./flash.js";
 import { reactionAt } from "../clips/reactions.js";
+import { FLINCH, flinchOf, type Flinch } from "../flinch.js";
+import { overlayDanger } from "../danger.js";
 import { STILL_HAIR, strideOf, swayHair, type Sway } from "./motion.js";
 import { drawnStep, easeGrip, LANDING, OFF_GRIP_M, personPose, POSED_JOINTS, type PersonPose } from "./pose.js";
-import { M_PER_PX, restAt, type JointName, type Joints } from "./skeleton.js";
+import { M_PER_PX, restAt, stretched, type JointName, type Joints } from "./skeleton.js";
 
 export const JOINT_RATE = 30;
+/** After a swing's recovery, the blade settles back into the guard over at least this long (s), eased in and out. */
+export const SWING_RETURN_TIME = 0.24;
 const YAW_RATE = 15;
-const UPPER_ARM_M = -restAt("forearm.R", "medium").y, FOREARM_M = -restAt("hand.R", "medium").y;
+const UPPER_ARM_M = -restAt("forearm.R", "medium").y;
 const LEGS = new Set<string>(["thigh.R", "thigh.L", "shin.R", "shin.L", "foot.R", "foot.L"]);
 
 export interface PersonDrawing {
@@ -195,7 +199,7 @@ const TORSOS = Object.fromEntries(Object.entries(BATTLE_BUILDS).map(([body, b]) 
   const thickest = (part: "upperArm" | "forearm" | "hand") =>
     Math.max(...SHAPES[part].sections(b).flatMap((s) => [s.x, s.z])) * M_PER_PX;
   const parts = TORSO.map((part) => ({
-    joint: SHAPES[part].joints[0]!, sections: SHAPES[part].sections(b).map(toMetres),
+    joint: SHAPES[part].joints[0]!, sections: stretched(SHAPES[part].joints[0]!, SHAPES[part].sections(b).map(toMetres)),
     roundness: SHAPES[part].roundness ?? ROUNDNESS,
   }));
   return [body, { parts, upperM: thickest("upperArm"), foreM: thickest("forearm"), handM: thickest("hand") }];
@@ -215,6 +219,10 @@ function clearanceOf(joints: Joints, type: Look["body"]): Clearance {
 
 const ahead = new Vector3(), bladeWay = new Vector3();
 
+/** An arm's bones as long as they're drawn now: the body's own, or first person's shorter ones (firstPerson.ts). */
+const armBones = (joints: Joints, side: "R" | "L") =>
+  ({ upperM: -joints[`forearm.${side}`].position.y, foreM: -joints[`hand.${side}`].position.y });
+
 export function reachWith(
   joints: Joints, body: Look["body"], side: "R" | "L", target: Vec3, holding: Quaternion, pole: Vec3,
   blade: BladeReach | null = null, clear = true, gripped = false,
@@ -229,7 +237,7 @@ export function reachWith(
   Vector3.TransformNormalToRef(Vector3.Forward(), joints.chest.getWorldMatrix(), ahead);
   joints.root.absoluteRotationQuaternion.multiplyToRef(holding, want);
   Vector3.Up().applyRotationQuaternionToRef(want, bladeWay);
-  const bones = { upperM: UPPER_ARM_M, foreM: FOREARM_M };
+  const bones = armBones(joints, side);
   if (blade && !gripped) {
     const { x, y, z } = wristPole(shoulderAt, targetAt, bones, poleAt, bladeWay, upper);
     poleAt.set(x, y, z);
@@ -257,7 +265,7 @@ const wanted = { hand: new Vector3(), holding: new Quaternion(), offHand: new Ve
 
 export function framePerson(
   p: PersonDrawing, ctx: ArenaScene, node: TransformNode, world: World, e: Entity, dt: number, stance: PersonStance,
-  stagger: { left: number; of: number },
+  stagger: { left: number; of: number; broken?: number },
 ): void {
   const look = ctx.looks.get(e)?.current ?? null, equipment = world.get(e, Player)?.gear.equipment ?? null;
   const shown = equipment === p.equipment ? p.shown : equipment ? shownGear(equipment) : {};
@@ -316,10 +324,16 @@ export function framePerson(
     alpha: drawn ? drawn.step - drawn.swing.step + 1 : alpha, guard: kind, twoHanded, grip: p.offOnGrip ?? undefined,
     guardShiftTime: shiftTimeOf(p, kind), reaction: reactionAt(ctx, e, shownDt),
   });
+  // A charged swing: the blade far back and shaking, the free hand out at the foe (battle/danger.ts).
+  overlayDanger(pose, drawn?.swing ?? null, false, p.time, {
+    x: -side * build.shoulderM * 0.4, y: build.shoulderY, z: build.reachM * 0.85,
+  }, pose.gripped);
   p.pose = pose;
   const shiftTime = shiftTimeOf(p);
   p.offOnGrip = easeGrip(p.offOnGrip ?? +pose.gripped, pose.gripped, shownDt, shiftTime);
 
+  // Struck, the chest gives away from the blow and the neck a little further, over the pose (flinch.ts).
+  if (alive) layFlinch(pose, flinchOf(ctx.impacts?.get(e), p.yaw));
   const { joints } = model, jointDt = swingHeld(stop) ? 0 : shownDt;
   for (const name of POSED_JOINTS) {
     const exact = pose.legsExact && LEGS.has(name);
@@ -335,13 +349,24 @@ export function framePerson(
   if (pose.off) holdingOf(pose.off.blade, pose.off.edge, wanted.offHolding);
   else wanted.offHolding.copyFrom(UNTURNED);
   p.held = p.blade?.bow ? null : easeArms(p.held, wanted, { key: heldKey(pose), side, swung: pose.swing && { swing:
-    pose.swing.at, set: pose.swing.set }, shiftTime, returnTime: shiftTime, dt: shownDt,
+    pose.swing.at, set: pose.swing.set }, shiftTime, returnTime: Math.max(shiftTime, SWING_RETURN_TIME), dt: shownDt,
     ...(pose.gripped && { ahead: { x: 0, y: 0, z: 1 } }) });
   const arms = p.held ?? wanted, offHeld = p.offBlade && WEAPON_LOOKS[p.offBlade.weapon];
   reachArms(joints, build.look.body, side, arms.hand, arms.holding, { hand: arms.offHand, holding: arms.offHolding,
     held: offHeld }, alive ? held : null, pose.grip);
   if (p.blade?.bow) pullString(p.blade.bow, p.bow.string, drawing?.nocked ?? false);
   swing(p, joints, shownDt);
+}
+
+/** The flinch's bend and roll on the chest and neck, their signs as the skeleton's joints turn. */
+export const FLINCH_SIGN = { back: -1, roll: -1 } as const;
+
+function layFlinch(pose: PersonPose, flinch: Flinch): void {
+  for (const [joint, share] of [["chest", 1], ["neck", FLINCH.headShare]] as const) {
+    const r = pose.joints[joint];
+    r.x += FLINCH_SIGN.back * flinch.backRad * share;
+    r.z += FLINCH_SIGN.roll * flinch.rollRad * share;
+  }
 }
 
 export const ARM_POLE: Vec3 = { x: 0.5, y: -0.8, z: -0.45 };
@@ -413,6 +438,7 @@ export function reachBoth(
   }
   const pole = (s: 1 | -1) => ({ x: s * GRIP_ELBOW_POLE.x, y: GRIP_ELBOW_POLE.y, z: GRIP_ELBOW_POLE.z });
   up.applyRotationQuaternionToRef(main.turn, bladeDir).scaleInPlace(OFF_GRIP_M);
+  if (gripClear && main.blade) hiltClear(joints, body, swordSide, main);
   holdHilt(main.at, (at) => {
     reachWith(joints, body, swordSide, at, main.turn, pole(side), main.blade, gripClear, true);
     return inRoot(joints, `hand.${swordSide}`, mainGot);
@@ -427,6 +453,24 @@ export function reachBoth(
     placeArm(joints, s, Vector3.Lerp(freeArms[k]!, elbow!, onGrip), Vector3.Lerp(freeArms[k + 1]!, hand!, onGrip),
       blendTurn);
   }
+}
+
+const hiltAt = new Vector3(), hiltWay = new Vector3(), toRoot = new Matrix();
+/** How deep (m) a blade held in both hands may lie on the body (on a shoulder, along the chest) before the hilt gives way. */
+const HILT_SINK_M = 0.06;
+
+/** The hilt (in the root's frame, into `hiltAt`) moved so the blade held in both hands clears the body. */
+function hiltClear(joints: Joints, body: Look["body"], swordSide: "R" | "L", main: ArmTarget): void {
+  for (const j of ["root", "hips", "spine", "chest"] as const) joints[j].computeWorldMatrix(true);
+  const root = joints.root.getWorldMatrix(), upper = joints[`upper_arm.${swordSide}`];
+  upper.computeWorldMatrix(true);
+  Vector3.TransformCoordinatesToRef(main.at, root, hiltAt);
+  joints.root.absoluteRotationQuaternion.multiplyToRef(main.turn, want);
+  Vector3.Up().applyRotationQuaternionToRef(want, hiltWay);
+  clearHilt(upper.getAbsolutePosition(), hiltAt, armBones(joints, swordSide), clearanceOf(joints, body),
+    { ...main.blade!, halfM: main.blade!.halfM - HILT_SINK_M, way: hiltWay });
+  root.invertToRef(toRoot);
+  Vector3.TransformCoordinatesToRef(hiltAt, toRoot, main.at);
 }
 
 const headAt = new Vector3(), headVel = new Vector3(), headTurn = new Quaternion();

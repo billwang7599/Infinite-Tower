@@ -15,13 +15,18 @@ import { PLAYER } from "../player.js";
 import { FighterStats, HP_REGEN_PAUSE_TIME, knockbackTakenFactor } from "../stats.js";
 import { applyStatus, modsOf } from "../statuses.js";
 import { EMBERS } from "../../soul/inscriptions.js";
+import type { MeetFrom } from "../defs.js";
 import type { FightContext, FightEvent } from "./context.js";
 import { stun } from "./behaviors/common.js";
 import { interrupt } from "./skills/skilled.js";
 import { hurtPhysical, lifesteal } from "./health.js";
 import { defend } from "./weapons/defend.js";
+import { meets } from "./weapons/meet.js";
 import { parries } from "./weapons/parry.js";
 import { endChain, endSwing } from "./weapons/swing.js";
+import { dangerous } from "./weapons/danger.js";
+import { afterBlow, blowFactor } from "./weapons/wear.js";
+import { struckGiant } from "./giant/parts.js";
 
 export const HIT_FLASH_TIME = 0.12;
 /** Closer than this, a target counts as in front whatever the angle (centers nearly on top of each other). */
@@ -33,12 +38,15 @@ export interface HitSpec extends HitShape {
   poiseDamage?: number;
   attack?: AttackKind | null;
   way?: Way | null;
+  danger?: boolean;
+  meet?: MeetFrom;
 }
 
 export function addHit(world: World, e: Entity, dirX: number, dirZ: number, attack: HitSpec): void {
   world.add(e, ActiveHit, {
     dirX, dirZ, range: attack.range, minDot: attack.minDot, damage: attack.damage, knockback: attack.knockback ?? 0,
-    poiseDamage: attack.poiseDamage ?? 0, attack: attack.attack ?? null, way: attack.way ?? null, alreadyHit: new Set(),
+    poiseDamage: attack.poiseDamage ?? 0, attack: attack.attack ?? null, way: attack.way ?? null, danger: attack.danger ?? false,
+    meet: attack.danger ? null : attack.meet ?? null, alreadyHit: new Set(),
   });
 }
 
@@ -86,7 +94,7 @@ export function combatSystem(ctx: FightContext): System {
         if (dodging(world, target)) continue;
         if (!inShape(hit, attackerBody.pos, targetBody.pos, targetFighter.radius)) continue;
         // Before hurt invulnerability: a blade meeting a blade isn't a hit.
-        if (parries(world, events, attacker, hit, target)) break;
+        if (parries(world, events, attacker, hit, target) || meets(world, events, attacker, hit, target)) break;
         if (targetHealth.invuln > 0) continue;
 
         hit.alreadyHit.add(target);
@@ -161,12 +169,15 @@ export function stagger(world: World, e: Entity, time: number): void {
 function hurtBy(
   world: World, events: FightEvent[], attacker: Entity, hit: ActiveHitData, target: Entity, team: TeamId, at?: Vec3,
 ): void {
-  const byType = hurtPhysical(world, target, scaleDamage(hit.damage, modsOf(world, attacker).damageDealtFactor));
+  // A danger blow on a broken guard is the one big blow at its own factor, never both multiplied.
+  const broken = blowFactor(world, target), blow = dangerous(hit) ? 1 : broken;
+  const byType = hurtPhysical(world, target, scaleDamage(hit.damage, modsOf(world, attacker).damageDealtFactor * blow));
   const damage = damageTotal(byType), weapon = hit.attack !== null;
   world.require(target, Health).flash = HIT_FLASH_TIME;
   lifesteal(world, attacker, damage, weapon);
   burnOnHit(world, attacker, target, hit);
-  events.push({ type: "hit", by: attacker, target, team, damage, weapon, byType, ...(at && { at }) });
+  events.push({ type: "hit", by: attacker, target, team, damage, weapon, byType, ...(at && { at }), ...(broken > 1 && { blow: true }) });
+  afterBlow(world, target, attacker);
 }
 
 function hitPlayer(
@@ -197,4 +208,5 @@ function hitEnemy(
   if (enemy.def.dummy && hit.attack !== null) strikeDummy(enemy, health, strikeOf(hit.attack, hit.way));
   enemy.poise -= hit.poiseDamage;
   hurtBy(world, events, attacker, hit, target, "enemy", at);
+  struckGiant(world, events, attacker, target, at);
 }

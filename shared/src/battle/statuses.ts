@@ -42,7 +42,7 @@ export interface StatusDef {
 export const STATUS_DEFS = {
   burning: { harmful: true, amount: "hurtsPerSec" },
   wet: { harmful: true },
-  rooted: { harmful: true, mods: { moveFactor: 0.4 } },
+  rooted: { harmful: true, mods: { moveFactor: 0.7 } },
   shocked: { harmful: true, maxStacks: 3 },
   marked: { harmful: true },
   cursed: { harmful: true, mods: { damageDealtFactor: 0.85 } },

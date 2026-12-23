@@ -15,6 +15,7 @@ import {
 import {
   buildPerson, disposePerson, FILL_EMISSIVE, FILL_LIGHT, personBuild,
 } from "../../../../src/visuals/battle/person/model.js";
+import { restInModel } from "../../../../src/visuals/battle/person/skeleton.js";
 import type { Sky } from "../../../../src/visuals/sky/sky.js";
 import { toonMarkOf } from "../../../../src/visuals/toon/marks.js";
 import { TOON } from "../../../../src/visuals/toon/tone.js";
@@ -58,10 +59,11 @@ describe("the 3D person's build, from the look", () => {
 
   test("stands in the sprite's frame: feet on the ground, legs, then waist, shoulders, head", () => {
     for (const body of LOOK_OPTIONS.body) {
-      const b = personBuild({ ...PLAYER_LOOK, body });
-      assert.ok(b.legY > 0 && b.legY < b.waistY && b.waistY < b.shoulderY && b.shoulderY < b.headY, body);
+      const b = personBuild({ ...PLAYER_LOOK, body }), shoulderY = restInModel("upper_arm.R", body).y;
+      assert.ok(b.legY > 0 && b.legY < b.waistY && b.waistY < shoulderY && shoulderY < b.headY, body);
       assert.ok(b.headY + b.headM <= SPRITE_SIZE, body);
-      assert.ok(b.reachM > 0.3 && b.reachM < b.shoulderY, body);
+      // The hands are placed from the swing frame: its shoulder and reach are the toy-like body's (frame.ts).
+      assert.ok(b.reachM > 0.3 && b.reachM < b.shoulderY && b.shoulderY < shoulderY, body);
     }
   });
 });

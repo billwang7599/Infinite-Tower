@@ -11,9 +11,10 @@ import {
 } from "../../battle/blade.js";
 import { fighter } from "../../battle/battle.js";
 import { grippedClipPose } from "../../battle/clips/clip.js";
+import { FLINCH, flinchOf, NO_FLINCH, type Flinch } from "../../battle/flinch.js";
 import { heldSwing, swingHeld, type Swung } from "../../battle/impact.js";
 import { GUARD_SHIFT, guardShiftTime, holdHilt } from "../../battle/person/animation.js";
-import { easeGrip } from "../../battle/person/pose.js";
+import { drawnStep, easeGrip } from "../../battle/person/pose.js";
 import type { ArenaScene } from "../../battle/scene.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "../../battle/slash.js";
 import {
@@ -26,7 +27,14 @@ import { koboldFromClip } from "./clip.js";
 import { koboldHeld } from "./held.js";
 import { reactionAt } from "../../battle/clips/reactions.js";
 import { koboldPose } from "./pose.js";
+import { DANGER_LOOK, overlayDanger } from "../../battle/danger.js";
 import { burstLook } from "../../battle/burstLook.js";
+
+/** Its free hand's reach at you as it means a danger swing: out ahead at its snout's height. */
+const KOBOLD_DANGER_REACH = { x: -0.34, y: 1.0, z: 0.5 };
+/** Its legs splay this far (rad) out to the sides as it means a danger swing: a wide stance, plain from the front. */
+const DANGER_SPLAY_RAD = 0.38;
+const DANGER_SINK_M = 0.04;
 import { breathOf, easePace, flashMaterials } from "../shape.js";
 
 const HEAD_COUNTER = 0.6;
@@ -49,6 +57,8 @@ type KoboldNodes = KoboldModel & {
   /** How long its guard has been up (s). */
   guardTime: number;
   shield: HeldShield | null;
+  /** The flinch laid over the chest's bend last frame, taken off before it eases (flinch.ts). */
+  flinch: Flinch;
 };
 
 export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy", {
@@ -62,7 +72,7 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
       ...model, ctx, clock: 0, blade: new Quaternion(), handAt: null,
       motion: motionOf(held), look,
       cue: look ? cueBlade(ctx.scene, model.swordArm.hand, look) : null, offOnGrip: null,
-      slash: buildSlash(ctx.scene, `${e}`, ctx.materials.slashFx), drawnSwing: null, clipFrom: null, guardRaised: 0, guardTime: 0,
+      slash: buildSlash(ctx.scene, `${e}`, ctx.materials.slashFx), drawnSwing: null, clipFrom: null, guardRaised: 0, guardTime: 0, flinch: NO_FLINCH,
       shield: shield ? holdShield(ctx, model.offArm.hand, shield) : null,
     };
   },
@@ -83,11 +93,14 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
     nodes.legs[1].rotation.x = -Math.sin(nodes.gait) * amp;
 
     const { swing, hands } = world.require(e, Wielder), stop = nodes.ctx.hitStops.get(e);
-    const shown = nodes.drawnSwing = heldSwing(stop, swing && { swing, step: swing.step }, nodes.drawnSwing);
+    const shown = nodes.drawnSwing = heldSwing(stop, swing && { swing, step: drawnStep(swing, nodes.ctx.battle.blend.alpha) },
+      nodes.drawnSwing);
     const drawn = shown && { ...shown.swing, step: shown.step }, poseDt = swingHeld(stop) ? 0 : dt;
     const t = enemy.stateTime, k = enemy.duration > 0 ? Math.min(1, t / enemy.duration) : 1;
     const cut = wayCut(drawn?.way ?? "tb", true);
-    const state = health.hp <= 0 ? "dead" : drawn && !swing ? "weapon" : enemy.state;
+    // A broken guard (wear.ts) reels in a daze, open, until the blow or its time ends it.
+    const state = health.hp <= 0 ? "dead" : drawn && !swing ? "weapon"
+      : health.guardBroken > 0 ? "stunned" : enemy.state;
     const guard = guardOf(hands), up = !!guard && health.hp > 0 && blocking(world, e);
     const raiseBy = guard ? (up ? poseDt : -poseDt) / guardShiftTime(guard.guard) : 0;
     nodes.guardRaised = clamp(nodes.guardRaised + raiseBy, 0, 1);
@@ -103,10 +116,26 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
       guardShiftTime: guard ? guardShiftTime(guard.guard) : GUARD_SHIFT.time,
       onGrip, reaction: reactionAt(nodes.ctx, e, poseDt),
     });
+    // Its danger swing: the blade far back and shaking, its free hand out at you, leaning back (battle/danger.ts).
+    const danger = overlayDanger(pose, drawn, true, nodes.clock, KOBOLD_DANGER_REACH, onGrip > 0.5);
+    // Splayed, its feet would lift: it sinks as far.
+    if (danger > 0) {
+      Object.assign(pose, { bladeExact: false, lean: pose.lean - DANGER_LOOK.leanRad * danger,
+        yOff: pose.yOff - DANGER_SINK_M * danger });
+    }
+    nodes.legs.forEach((leg, i) => {
+      leg.rotation.z = damp(leg.rotation.z, (i ? 1 : -1) * DANGER_SPLAY_RAD * danger, 12, poseDt);
+    });
     nodes.hips.rotation.y = damp(nodes.hips.rotation.y, pose.hipTwist, 14, poseDt);
     nodes.chest.rotation.y = damp(nodes.chest.rotation.y, pose.twist, 14, poseDt);
-    nodes.chest.rotation.x = damp(nodes.chest.rotation.x, pose.bend, 12, poseDt);
+    // Struck, the chest gives away from the blow and the head snaps a little further, over its own pose.
+    const flinch = health.hp > 0 ? flinchOf(nodes.ctx.impacts?.get(e), nodes.visualYaw) : NO_FLINCH;
+    nodes.chest.rotation.x = damp(nodes.chest.rotation.x + nodes.flinch.backRad, pose.bend, 12, poseDt) - flinch.backRad;
+    nodes.chest.rotation.z = -flinch.rollRad;
+    nodes.flinch = flinch;
     nodes.head.rotation.y = -nodes.chest.rotation.y * HEAD_COUNTER;
+    nodes.head.rotation.x = -flinch.backRad * FLINCH.headShare;
+    nodes.head.rotation.z = -flinch.rollRad * FLINCH.headShare;
     nodes.clock += dt;
     nodes.tail.rotation.y = -nodes.hips.rotation.y * TAIL_TRAIL + Math.sin(nodes.gait) * amp * 0.4
       + breathOf(nodes.clock, IDLE.tailTime) * IDLE.tailRad;

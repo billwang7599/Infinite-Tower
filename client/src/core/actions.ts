@@ -44,7 +44,11 @@ const AXES = {
 
 // Held this far (a camera drag button), the mouse turns the camera instead. A drag button on another action too (the
 // right one) does that as it's let go, and only if it never went this far: a click stays a click.
-export const DRAG = { startPx: 6 } as const;
+// One held still for `holdPolls` polls (ticks) that starts a hold (the heavy, which charges while held) starts it then,
+// while still down, and from then on that press is the hold, never a drag. A tenth of a second: a heavy held a little
+// longer than a click shows at once rather than a fifth of a second late, and a drag still moves before it.
+export const DRAG = { startPx: 6, holdPolls: 6 } as const;
+const HOLD_STARTS: readonly string[] = ["heavyAttack"];
 const dragButtons = (group: "overworld" | "battle") =>
   (actionDef({ group, action: "dragCamera" }).mouse ?? []).map((b) => `Mouse${b}`);
 const DRAG_BUTTONS: Partial<Record<Layer, readonly string[]>> = {
@@ -116,7 +120,7 @@ export class Actions {
   private look = { dx: 0, dy: 0 };
   private zoom = 0;
   /** Drag buttons on another action too, pressed (in this order) and not yet let go. */
-  private clicks = new Map<string, number>();
+  private clicks = new Map<string, { order: number; polls: number; held: boolean }>();
 
   constructor(
     private readonly bindings: KeyBindings, private readonly keyboard: Keyboard, private readonly mouse: Mouse,
@@ -186,15 +190,23 @@ export class Actions {
       for (const [key, order] of d.presses) {
         const action = this.worldAction(key);
         if (d === this.mouse && action && action !== "dragCamera" && this.dragButtons().includes(key)) {
-          this.clicks.set(key, order);
+          this.clicks.set(key, { order, polls: 0, held: false });
         } else if (action) presses.push([action, order]);
       }
     }
-    for (const [key, order] of this.clicks) {
-      if (this.mouse.held.has(key)) continue;
-      this.clicks.delete(key);
+    for (const [key, click] of this.clicks) {
       const action = this.worldAction(key);
-      if (action && !this.drag.turning) presses.push([action, order]);
+      if (this.mouse.held.has(key)) {
+        click.polls++;
+        if (action && !click.held && !this.drag.turning && HOLD_STARTS.includes(action)
+          && click.polls >= DRAG.holdPolls) {
+          click.held = true;
+          presses.push([action, click.order]);
+        }
+        continue;
+      }
+      this.clicks.delete(key);
+      if (action && !this.drag.turning && !click.held) presses.push([action, click.order]);
     }
     const flicks = this.flicks, zoom = this.zoom;
     const dragging = this.dragged || (this.drag.turning && this.dragHeld());
@@ -263,7 +275,8 @@ export class Actions {
   private dragBy(dx: number, dy: number): void {
     const drag = this.drag;
     drag.travelPx += Math.hypot(dx, dy);
-    if (!drag.turning && drag.travelPx >= DRAG.startPx) {
+    const holding = [...this.clicks.values()].some((click) => click.held);
+    if (!drag.turning && !holding && drag.travelPx >= DRAG.startPx) {
       drag.turning = true;
       this.mouse.lockWhileHeld(this.dragButtons());
     }

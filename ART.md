@@ -9,7 +9,7 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
 ## Direction
 
 - **Stylized 3D, anime cel-shaded people in a stylized-PBR world** (Bill's pick, with Arknights' taste: think
-  Arknights: Endfield and Genshin). Clean anime faces, big eyes, tiny noses and mouths, bodies athletic, never heavy;
+  Arknights: Endfield and Genshin). Clean anime faces, big eyes, tiny noses and mouths, bodies long-limbed under a slightly big head, never heavy;
   clothes muted with one accent; the eyes the brightest thing on a character. The world is lit, not painted: real
   light and shadow, fog for depth, a colour grade on top.
 - **Minecraft with shaders** (Bill's decision): simple, cartoonish, pixel-textured assets; the light is what makes them

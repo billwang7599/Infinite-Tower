@@ -15,6 +15,8 @@ import { imbueOf } from "../skills/cast.js";
 import { canPayStamina, payStamina, spend } from "../combat.js";
 import { modsOf } from "../../statuses.js";
 import { canSwing, committed, feint } from "../weapons/commit.js";
+import { CHARGED_HEAVY } from "../weapons/danger.js";
+import { meetingWindup } from "../weapons/rally.js";
 import { endChain, startWaySwing, strengthIn } from "../weapons/swing.js";
 import { drawBow } from "./bow.js";
 import { startAction } from "./controller.js";
@@ -53,7 +55,7 @@ export function readSword(t: SwordTurn): void {
   }
   const blockPressed = input.block && !player.last.block;
   const feinted = blockPressed && !t.stunned && player.action === "attack" && swing?.attack === "heavy"
-    && swing.step <= lastFeintStep(swing.liveAt) && t.stamina.value > 0;
+    && swing.step <= lastFeintStep(swing.liveAt) && !swing.danger && t.stamina.value > 0;
   player.sinceBlockPress += dt;
   if (blockPressed) {
     const rested = toSteps(player.sinceBlockPress) >= toSteps(HYBRID.block.remashTime);
@@ -91,11 +93,13 @@ function strike(t: SwordTurn, strike: Strike, weapon: MeleeWeapon): void {
   }
   const burst = burstForStrike(world, e, player, input);
   power *= burstPower(burst);
-  let windup = burstWindup(windupTime(weapon, strike, kind, wielder.pace), burst);
+  let windup = burstWindup(meetingWindup(world, e, way, windupTime(weapon, strike, kind, wielder.pace)), burst);
   const imbue = imbueOf(world, e)?.[1];
   if (imbue) windup /= shotOf(imbue.skill.segments[imbue.segment]!).swiftFactor;
   startAction(world, e, player, "attack", input.aimX, input.aimZ);
   startWaySwing(world, e, weapon, strike, way, windup, power, { x: input.aimX, z: input.aimZ });
+  // A heavy out of a dash or a run carries its speed and can't charge: never a leap's speed on a danger blow.
+  if (strike === "heavy" && !burst) wielder.swing!.move = CHARGED_HEAVY;
   if (burst) withBurst(wielder.swing!, burst);
   wielder.comboTime = wielder.swing!.endAt * FIXED_DT + CHAIN.gapTime;
 }
