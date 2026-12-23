@@ -18,7 +18,7 @@ const f = (v: number) => v.toFixed(4);
 export const COVER_GLSL = `
 float cloudNoise(vec2 xz, sampler2D map, vec2 drift) {
   vec2 uv = xz / ${f(CLOUD_MAP_M)} + drift;
-  return texture(map, uv).r * 0.68 + texture(map, uv * 2.71 + vec2(0.37, 0.61)).r * 0.32;
+  return textureLod(map, uv, 0.0).r * 0.68 + textureLod(map, uv * 2.71 + vec2(0.37, 0.61), 0.0).r * 0.32;
 }
 float cloudThreshold(vec4 shape) { return mix(0.8, 0.2, shape.x); }
 float cloudCover(vec2 xz, sampler2D map, vec4 shape, vec2 drift) {
@@ -39,7 +39,7 @@ float cloudDensityAt(vec3 p, out float hf) {
   float d = cloudShapeAt(p, hf);
   if (d <= 0.001) return 0.0;
   vec3 q = p / ${f(CLOUD_DETAIL_M)} + vec3(cloudDrift.x * 3.0, cloudChurn, cloudDrift.y * 3.0);
-  float puff = texture(cloudDetail, q).r * 0.65 + texture(cloudDetail, q * 2.6).r * 0.35;
+  float puff = textureLod(cloudDetail, q, 0.0).r * 0.65 + textureLod(cloudDetail, q * 2.6, 0.0).r * 0.35;
   return clamp((d - puff * (0.6 - 0.35 * d + 0.25 * hf)) * 2.5, 0.0, 1.0);
 }`;
 

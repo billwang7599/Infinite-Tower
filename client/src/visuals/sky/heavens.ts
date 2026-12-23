@@ -15,7 +15,7 @@ import { cloudDrift, coverTexture, createCloudPass, type CloudFrame } from "./cl
 import { aimShadows, cloudShadeAt, cloudShadowState, shadeWithClouds } from "./cloudShadow.js";
 import { createDome, type Dome, type DomeColors } from "./dome.js";
 import type { SkyColorUniforms } from "./skyColor.js";
-import { SKY_TIERS, skyTierFrom, type SkyCost, type SkyTier } from "./tiers.js";
+import { SKY_TIERS, skyTierFrom, tunedCost, type SkyCost, type SkyTier } from "./tiers.js";
 import type { SkyLook } from "./sky.js";
 
 /** The stars turn round a pole this far from straight up, once a day. */
@@ -65,7 +65,7 @@ export function createHeavens(scene: Scene): Heavens {
   const built = tierNow();
   // Dev pictures reach the scenes through this (a look-up shot turns the camera).
   if (import.meta.env?.DEV) ((globalThis as { __skyScenes?: Scene[] }).__skyScenes ??= []).push(scene);
-  const cost: SkyCost = { ...SKY_TIERS[built] };
+  const cost: SkyCost = import.meta.env?.DEV ? tunedCost(location.search, SKY_TIERS[built]) : { ...SKY_TIERS[built] };
   let cloudsOn = cost.clouds !== "none", shadowsOn = cost.shadows;
   const rich = cost.clouds !== "none";
   const dome: Dome = createDome(scene, rich);
