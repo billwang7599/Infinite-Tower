@@ -149,8 +149,8 @@ export function blendRound(me: Vec3, a: Vec3, b: Vec3, foe: Vec3, share: number,
 }
 
 /**
- * This frame's share (0 to 1, smoothstepped) of the beside view: `may` false with no lock, aiming, or a giant (its own
- * framing); `roomM` the room behind you now.
+ * This frame's share (0 to 1, smoothstepped) of the beside view: `may` false with no lock or aiming (a giant too: craned
+ * over your head at the wall its view looked down at you, not at it); `roomM` the room behind you now.
  */
 export function wallEdgeShare(s: WallEdgeState, may: boolean, roomM: number, fresh: boolean, dt: number): number {
   const goal = may ? 1 - smoothstep(WALL_EDGE.fullRoomM, WALL_EDGE.fromRoomM, roomM) : 0;

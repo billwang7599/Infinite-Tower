@@ -151,4 +151,17 @@ describe("strafing, running and dashing round a locked foe: you stay on the fram
       assert.deepEqual(faults.slice(0, 10), [], `${faults.length} faults`);
     });
   }
+
+  test("pinned to the edge with a giant 3 to 11 m off: you and its middle both on the frame", () => {
+    const faults: string[] = [];
+    for (const foeM of [3, 6, 11]) {
+      const s = arena(FOES.giant);
+      stand(s, 0.9, RADIUS_M - 0.36, foeM);
+      for (let i = 0; i < 300; i++) s.frame();
+      for (const f of offFrame(s)) faults.push(`${foeM} m: your ${f}`);
+      const mid = onFrame(s.view, { ...s.foe, y: s.foe.y });
+      if (!mid || Math.abs(mid.across) > EDGE || Math.abs(mid.up) > EDGE) faults.push(`${foeM} m: its middle off the frame`);
+    }
+    assert.deepEqual(faults, []);
+  });
 });

@@ -6,7 +6,7 @@ import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
 import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
 import { SIDESTEP, sidestepNeed } from "./sidestep.js";
-import { GIANT_HEIGHT_M, giantFraming } from "./giantView.js";
+import { giantFraming } from "./giantView.js";
 import { keepInFrame } from "./inFrame.js";
 import {
   besideEye, besideLook, blendRound, EDGE_FRAMING, followEye, followFoe, followFov, followLook, newWallEdge, wallEdgeShare,
@@ -512,7 +512,7 @@ export function arenaCamera(
     at.y += lift * (WALL_LIFT.lookShare + (1 - WALL_LIFT.lookShare) * aimShare);
     // Backed to the wall with a foe locked: the eye steps out beside you along the wall and looks across at you both.
     const foeHeightM = lock === null ? 0 : world.get(lock, Fighter)?.heightM ?? 0;
-    const edgeMay = lockAt !== null && tuning.wallLiftM > 0 && foeHeightM <= GIANT_HEIGHT_M && !aiming;
+    const edgeMay = lockAt !== null && tuning.wallLiftM > 0 && !aiming;
     const edgeShare = wallEdgeShare(wallEdge, edgeMay, roomBehindM, fresh, dt);
     let fovRad = tuning.fovRad;
     if (edgeShare > 0 && lockAt) {
