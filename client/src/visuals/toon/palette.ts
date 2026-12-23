@@ -20,11 +20,11 @@ export const FIGHTER_RAMPS = {
   mouth: ramp("#8a4a44", "#6a3434", "#4a2428"),
 
   // Kobolds: earthy scales, an ochre belly, one cloth accent each.
-  koboldScales: ramp("#8f9a6c", "#68724c", "#465440"),
+  koboldScales: ramp("#7f8c64", "#5b6847", "#3d4a3c"),
   koboldBelly: ramp("#dcc38c", "#bea36e", "#8c7656"),
   koboldRidge: ramp("#6f6a45", "#525236", "#383d2e"),
-  koboldRed: ramp("#a94a44", "#843238", "#5c2530"),
-  greatswordScales: ramp("#a8946a", "#7f6d4a", "#57493a"),
+  koboldRed: ramp("#9a4d44", "#73363a", "#4e282e"),
+  greatswordScales: ramp("#9c8a64", "#76664a", "#504538"),
   greatswordAccent: ramp("#7a5a7e", "#5a4060", "#3c2c45"),
   shieldScales: ramp("#7f9686", "#5c7465", "#41554d"),
   shieldBlue: ramp("#5b7fae", "#3f5d8a", "#2c4166"),

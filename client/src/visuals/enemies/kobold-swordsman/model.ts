@@ -6,7 +6,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { EnemyDef, Entity, Vec3 } from "@infinite-tower/shared";
 import { buildArm, type Arm, type BodyPart } from "../../battle/arm.js";
 import { buildBlade } from "../../battle/blade.js";
-import { loft, ROUNDNESS, type Section } from "../../battle/person/loft.js";
+import { loft, ROUNDNESS, sectionAt, type Section } from "../../battle/person/loft.js";
 import type { ArenaScene } from "../../battle/scene.js";
 import { FIGHTER_RAMPS, type FighterRampName } from "../../toon/palette.js";
 import { enemyMaterial, rampMaterial } from "../shape.js";
@@ -139,8 +139,13 @@ export function buildKobold(
     { at: v(-0.17 * b, 0.46, 0.17), r: 0.022, wide: 1.8, flat: 0.5 },
   ], { smooth: 4, sides: 10, side: v(0.6, 0.8, 0) }), chest, leather);
   if (build.plated) {
-    const plate = ball("k-plate", chest, iron, v(0, 0.3, 0.15), v(0.2 * b, 0.17, 0.1 * b));
-    plate.rotation.x = 0.28;
+    // A cuirass that wraps the chest, following the torso a little out from it: its rims tuck in, never a dish.
+    const at = (y: number, grow: number): Section => {
+      const t = sectionAt(drawnTorso(b), y);
+      return { y, x: t.x * grow, z: t.z * grow, dz: (t.dz ?? 0) + (grow - 1) * 0.06 };
+    };
+    part(loft(scene, "k-plate", [at(0.1, 0.98), at(0.13, 1.08), at(0.22, 1.1), at(0.33, 1.1), at(0.42, 1.09),
+      at(0.47, 1.06), at(0.5, 0.97)], SMOOTH), chest, iron);
   }
   // Shoulder plates of two lames, curved over the shoulder and tipped out.
   for (const s of build.plated ? [-1, 1] : [1]) {
@@ -248,7 +253,7 @@ export function buildKobold(
     node: chest, sections, roundness: ROUNDNESS,
   }));
   const arm = (side: 1 | -1): Arm => buildArm(scene, part, model, chest, {
-    side, shoulder: { x: side * 0.26 * b, y: 0.48, z: 0.1 }, reachM: armReachM, thicknessM: 0.1 * b,
+    side, shoulder: { x: side * 0.26 * b, y: 0.48, z: 0.1 }, reachM: armReachM, thicknessM: 0.1 * b, drawnThicknessM: 0.125 * b,
     upper: scales, fore: scales, fist: scales, body: { parts: body, jointShare: SHOULDER_JOINT_SHARE },
   });
   const swordArm = arm(1), offArm = arm(-1), blade: Mesh[] = [];
