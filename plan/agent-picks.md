@@ -324,6 +324,13 @@ Decided by the user since (the agent's picks within them):
 - A knocked-down training dummy falls straight away from the camera's eye (picked as it goes down), so it never
   lies against the lens.
 
+- Profile pictures are one anonymous cameo, a bust cut into a stone medallion (bone-edged for players, gilt for NPCs
+  in dialogue, ink on paper on the white creation screen); the pixel portrait stays only in the art lab.
+- The HUD's HP and stamina sit on a soft dark plate so they read on bright and dark ground; fills ease, a pale chunk
+  trails a loss, stamina turns amber when low and its track glows red when empty, low HP throbs and its numbers redden.
+- Closed chat fades out a while after its last line and comes back with the next; a hotbar with nothing written
+  hides; the core card shrinks on short screens; the sphere tints its card with its realm's light.
+
 ## World and people
 
 - The world's layout: the Grass Field in the middle, the Waking Hollow west, the Mistwood east, the Old Quarry north,
