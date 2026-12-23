@@ -294,11 +294,11 @@ const rubble: Draw = (pen, rand) => {
 };
 
 const chips: Draw = (pen, rand) => {
-  const [W, H] = SMALL.chips;
-  for (let i = 0; i < 4; i++) {
-    const x = 1 + Math.floor(rand() * (W - 4)), y = Math.floor(rand() * (H - 2)), w = 2 + Math.floor(rand() * 2);
-    pen.rect(x, y, w, 2, rand() < 0.5 ? CUT.mid : CUT.light);
-    pen.rect(x, y + 1, w, 1, CUT.dark);
+  // Each flake in its own third with a gap between, so they never run together into one block.
+  for (let i = 0; i < 3; i++) {
+    const y = 1 + Math.floor(rand() * (SMALL.chips[1] - 2)), w = 2 + Math.floor(rand() * 2);
+    pen.rect(i * 4, y, w, 2, rand() < 0.5 ? CUT.mid : CUT.light);
+    pen.rect(i * 4, y + 1, w, 1, CUT.dark);
   }
 };
 
