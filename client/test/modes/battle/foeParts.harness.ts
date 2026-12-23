@@ -3,6 +3,8 @@ import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
 import { arenaCamera, CAMERA_VIEWS, type ArenaView } from "../../../src/modes/battle/camera.js";
+import { roomNeeded } from "../../../src/visuals/enemies/snoutRoom.js";
+import { BOAR_MUZZLE } from "../../../src/visuals/enemies/wild-boar/model.js";
 
 // A close-view fight with a boar or the Quarry Warden locked, for watching where the foe's own parts land on the frame:
 // the boar's head (out in front of its body, where its tells show) and the giant's arms (its Hammer and Sweep).
@@ -12,7 +14,7 @@ export const RADIUS_M = 16;
 export const PINNED_M = RADIUS_M - 0.36;
 const ME = { center: 0.7, height: 1.4 };
 /** The boar's body as the fight has it, and the Warden's (shared defs). */
-export const BOAR = { center: 0.85, height: 1.0, radius: 0.85 } as const;
+export const BOAR = { center: 0.85, height: 1.7, radius: 0.85 } as const;
 export const GIANT = { center: 2.8, height: 5.6, radius: 1.6 } as const;
 type Kind = typeof BOAR | typeof GIANT;
 
@@ -70,10 +72,14 @@ function part(s: Scene, kind: Kind, side: number, ahead: number, up: number): Ve
   return { x: s.foe.x + fx * ahead + fz * side, y: s.foe.y - kind.center + up, z: s.foe.z + fz * ahead - fx * side };
 }
 
-/** The boar's head (wild-boar/model.ts: the neck pivot, the ears' tips, the nose disc). */
-export const boarHead = (s: Scene): Record<string, Vec3> => ({
-  "snout": part(s, BOAR, 0, 1.8, 0.9), "brow": part(s, BOAR, 0, 0.95, 1.3),
-});
+/**
+ * The boar's head (wild-boar/model.ts: the nose disc, the brow between the ears), drawn standing back from you as
+ * snoutRoom.ts has it when you're right in front.
+ */
+export const boarHead = (s: Scene): Record<string, Vec3> => {
+  const back = roomNeeded(s.foe, s.enemy.yaw, BOAR_MUZZLE.tipZ, BOAR_MUZZLE.halfWidthM, [{ x: s.me.x, z: s.me.z, radius: 0.35 }]);
+  return { snout: part(s, BOAR, 0, BOAR_MUZZLE.tipZ - back, BOAR_MUZZLE.tipY), brow: part(s, BOAR, 0, 0.95 - back, 1.3) };
+};
 
 /** The Warden's arms hanging (quarry-warden/model.ts: shoulders' outsides, hands) and its head. */
 export const giantArms = (s: Scene): Record<string, Vec3> => ({
