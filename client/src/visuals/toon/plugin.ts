@@ -7,6 +7,7 @@ import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { CAP_GLSL } from "./cap.js";
 import { DITHER_GLSL } from "./dither.js";
 import { MIRROR, OUTLINE, TOON } from "./tone.js";
 
@@ -34,11 +35,15 @@ const RELIGHT = `#ifdef TOON
   // The shade side takes the palette's shadow hue (toonTone.rgb), fading out over the first band's edge.
   float toonLit = smoothstep(${f(TOON.thresholds[0] - TOON.softness)}, ${f(TOON.thresholds[0] + TOON.softness)}, toonT);
   diffuseBase = toonHue * toonFull * (toonBand(toonT) * mix(toonTone.rgb, vec3(1.0), toonLit) + toonRim);
+  // cap.ts: one scale from the fully lit colour, so a pale colour in full sun keeps its hue and bands, not flat white.
+  vec3 toonPeak = toonHue * toonFull * ${f(TOON.levels[TOON.levels.length - 1]!)} * diffuseColor * baseColor.rgb;
+  float toonScale = toonCapScale(max(max(toonPeak.r, toonPeak.g), toonPeak.b));
+  diffuseBase *= toonScale;
 #ifdef SPECULARTERM
   float toonS = dot(specularBase, ${LUMA});
   vec3 toonSHue = toonS > 1e-4 ? specularBase / toonS : vec3(1.0);
   specularBase = toonSHue * toonFull
-    * smoothstep(${f(TOON.specAt - TOON.specSoftness)}, ${f(TOON.specAt + TOON.specSoftness)}, toonS / toonFull);
+    * smoothstep(${f(TOON.specAt - TOON.specSoftness)}, ${f(TOON.specAt + TOON.specSoftness)}, toonS / toonFull) * toonScale;
 #endif
 }
 #endif
@@ -114,7 +119,7 @@ export class ToonPlugin extends MaterialPluginBase {
   override getCustomCode(shaderType: string) {
     if (shaderType !== "fragment") return null;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef TOON\n${BAND}\n#endif`,
+      CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef TOON\n${BAND}\n${CAP_GLSL}\n#endif`,
       "!vec3 finalDiffuse=": RELIGHT,
       CUSTOM_FRAGMENT_BEFORE_FOG: MIRROR_GLSL,
       // Faded out of the view's way, it's drawn screen-door: whole pixels in a pattern, not see-through (dither.ts).

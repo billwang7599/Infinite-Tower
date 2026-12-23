@@ -41,7 +41,10 @@ void main(void) {
     weight *= DECAY;
   }
   vec2 off = (vUV - sunUV) * vec2(aspect, 1.0);
-  gl_FragColor = vec4(color.rgb + rayColor * (lit / total) / (1.0 + 3.0 * dot(off, off)), color.a);
+  // Laid on like light through a screen: it brightens what's dark most and can never push a channel past 1, so a
+  // dusk sky toward the sun keeps its colour instead of burning to flat white.
+  vec3 ray = min(rayColor * (lit / total) / (1.0 + 3.0 * dot(off, off)), vec3(1.0));
+  gl_FragColor = vec4(color.rgb + ray * (1.0 - min(color.rgb, vec3(1.0))), color.a);
 }`;
 
 export function sunRays(camera: Camera, depth: Texture, sky: Sky): void {

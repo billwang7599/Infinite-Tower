@@ -1,3 +1,4 @@
+import { SKY_CAP_GLSL } from "./skyCap.js";
 import { SKY_GRADIENT_GLSL } from "./skyColor.js";
 
 /**
@@ -35,6 +36,7 @@ uniform sampler2D clouds;
 uniform sampler2D cloudMap;
 
 ${SKY_GRADIENT_GLSL}
+${SKY_CAP_GLSL}
 float hash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -108,6 +110,8 @@ void main(void) {
   float discR = 1.0 - s;
   float disc = (1.0 - smoothstep(0.00012, 0.00018, discR));
   vec3 sunCol = glow * (6.0 + 5.0 * (1.0 - smoothstep(0.0, 0.00018, discR)));
+  // Bright enough to bloom into a small glow, never so bright that bloom whites out a third of a dusk sky.
+  sunCol *= min(1.0, 2.2 / max(sunCol.r, max(sunCol.g, sunCol.b)));
   vec3 bodiesCol = sunCol * disc * bodies.x;
   vec3 nightCol = vec3(0.0);
   if (bodies.z > 0.001) {
@@ -116,10 +120,14 @@ void main(void) {
     nightCol *= step(0.0012, 1.0 - dot(d, toMoon));
   }
   bodiesCol += moonAt(d, bodies.y);
-  vec3 sky = c + (bodiesCol + nightCol) * aboveHorizon;
+  // The sky and its clouds are capped softly (skyCap.ts), the discs go on after; at the horizon it eases back to the
+  // fog's colour exactly, so the fogged ground still meets it with no seam.
+  float capped = smoothstep(0.0, 0.06, d.y);
+  vec3 sky = mix(c, skyCap(c), capped) + (bodiesCol + nightCol) * aboveHorizon;
   if (bodies.w > 0.5) {
-    // Four taps at texel corners: the march's 2×2 offsets averaged, edges softened.
-    vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5, px = 0.5 / vec2(textureSize(clouds, 0));
+    // Four taps a texel out, each filtered: a soft 4×4 average that hides the march's per-pixel jitter and leaves
+    // painted, clean edges (the pass is a fraction of the screen's resolution, so this costs four reads per sky pixel).
+    vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5, px = 1.0 / vec2(textureSize(clouds, 0));
     vec4 cl = 0.25 * (texture(clouds, uv + vec2(px.x, px.y)) + texture(clouds, uv + vec2(-px.x, px.y))
       + texture(clouds, uv + vec2(px.x, -px.y)) + texture(clouds, uv - px));
     // A thick cloud's alpha stays a little under one, so what lies behind it fades by steeper curves than the sky:
@@ -127,7 +135,8 @@ void main(void) {
     float clear = 1.0 - cl.a;
     float starsThrough = clear * (1.0 - smoothstep(0.0, 0.45, cl.a));
     float discsThrough = clear * (1.0 - smoothstep(0.15, 0.7, cl.a));
-    sky = c * clear + (bodiesCol * discsThrough + nightCol * starsThrough) * aboveHorizon + cl.rgb;
+    vec3 behind = c * clear + cl.rgb;
+    sky = mix(behind, skyCap(behind), capped) + (bodiesCol * discsThrough + nightCol * starsThrough) * aboveHorizon;
   }
   gl_FragColor = vec4(d.y <= 0.0 ? horizon : sky, 1.0);
 }`;

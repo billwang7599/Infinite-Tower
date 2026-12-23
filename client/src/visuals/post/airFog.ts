@@ -14,6 +14,7 @@ import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { CAP_GLSL } from "../toon/cap.js";
 import { PHASE } from "./scatter.js";
 
 /** One scene's air this frame. */
@@ -73,7 +74,20 @@ uniform float airClear;`;
 
 // airEye.w: strength; airToLight.w: dim; airParams: density, falloff, base height, sun gain.
 const FRAGMENT = {
-  CUSTOM_FRAGMENT_DEFINITIONS: AIR_GLSL,
+  CUSTOM_FRAGMENT_DEFINITIONS: `${AIR_GLSL}
+#ifdef TOON
+vec3 airCap(vec3 light, vec3 colour) { return light; }
+#else
+${CAP_GLSL}
+vec3 airCap(vec3 light, vec3 colour) {
+  vec3 lit = light * colour;
+  return light * toonCapScale(max(max(lit.r, lit.g), lit.b));
+}
+#endif`,
+  // Scenery in full sun: the toon plugin's soft cap (toon/cap.ts), per pixel, so a pale stone keeps its colour and
+  // doesn't bloom instead of every channel clipping to white (fighters are capped by the toon plugin). Every tier: Low
+  // had the same white-out.
+  "!diffuseBase\\*diffuseColor\\+": "airCap(diffuseBase, diffuseColor * baseColor.rgb)*diffuseColor+",
   CUSTOM_FRAGMENT_BEFORE_FOG: `
 #ifdef FOG
 if (airEye.w > 0.0) {

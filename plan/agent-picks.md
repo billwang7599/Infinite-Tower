@@ -522,13 +522,14 @@ Decided by the user since (the agent's picks within them):
   allies, foes, beasts), sized to its footprint, fading out as it leaves the ground and going with the body; black and
   the same at every moment, so it's never a tell. One shared instanced mesh. The sun's shadow bias is lower, so its
   shadow starts at the feet without speckling. Far away, the shafts never lift the sky: it stays the horizon's colour.
-- The sky by tier: low keeps the old sky; medium paints two flat cloud layers with fake light; high raymarches clouds at
-  a quarter resolution, ultra at 0.4 with more light samples. Clouds drift with the land's wind; each place sets its
-  cover and colour, blended as you walk. Clouds' shadows slide over every lit thing and the overworld sprites, smaller
-  and slower on the overworld (seen from high up), capped in arenas so the darkest patch costs the floor about a tenth
-  of its light on screen; the moon and stars stay under bloom's threshold so they never flare into a cross, and stars
-  hide behind any half-solid cloud. The quarry's and the city's clouds lean cool against their warm sun and air, so they
-  read cream and grey, not mud.
+- A lit surface's brightest channel bends softly toward a ceiling under the bloom threshold (toon/cap.ts), so a pale
+  colour in full sun keeps its hue and cel bands instead of clipping to white and glowing; fighters by their fully lit
+  colour (bands keep their ratio), scenery per pixel; every tier, Low included, since Low clipped the same way. Only
+  real light (sun, fire, spells, glints) blooms. The arena's old sprite blob shadow shows only on Low, where the contact
+  patch isn't drawn. The overworld's air starts a few metres past the player, so the ground, sprites and fires near
+  them keep their colour; the arena's sun glow and shafts are gentler, so the sunny side at dusk keeps its silhouettes.
+- The sky by tier: low keeps the old sky; medium paints two flat cloud layers with fake light; high raymarches clouds at a quarter resolution, ultra at 0.4 with more light samples. Clouds drift with the land's wind; each place sets its cover and colour, blended as you walk. Clouds' shadows slide over every lit thing and the overworld sprites, smaller and slower on the overworld (seen from high up), capped in arenas so the darkest patch costs the floor about a tenth of its light on screen; the moon and stars stay under bloom's threshold so they never flare into a cross, and stars hide behind any half-solid cloud. The quarry's and the city's clouds lean cool against their warm sun and air, so they read cream and grey, not mud. The march starts each pixel at a random share of a step and the dome blurs it a texel out: soft painted edges over a crisper but streaky look. The arena outline ignores a floor deepening evenly, so the far ground fades into the horizon instead of a black edge.
+- Sky at dusk (n2-lightsky): the rich dome softly caps its own colour (skyCap.ts) and the sun rays are laid on like a screen, so a dusk sky toward the sun stays coloured instead of flat white; Low keeps its old sky.
 - Ambient world effects (overworld only) by tier: none on Low; Medium has the campfires (a pixel-stepped flame laid
   over the pixel fire, embers, smoke, a ground pool) and the lamp, window and forge glow; High and Ultra add air life
   by place (fireflies over tall grass and in Mistwood by night, pollen in Grass Field by day, leaves under trees, dust

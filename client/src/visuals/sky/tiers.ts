@@ -16,7 +16,7 @@ export interface SkyCost {
 export const SKY_TIERS: Record<SkyTier, SkyCost> = {
   low: { clouds: "none", scale: 0.25, steps: 0, lightSteps: 0, shadows: false },
   medium: { clouds: "layered", scale: 0.33, steps: 0, lightSteps: 0, shadows: true },
-  high: { clouds: "marched", scale: 0.25, steps: 20, lightSteps: 2, shadows: true },
+  high: { clouds: "marched", scale: 0.25, steps: 26, lightSteps: 2, shadows: true },
   ultra: { clouds: "marched", scale: 0.4, steps: 36, lightSteps: 4, shadows: true },
 };
 
