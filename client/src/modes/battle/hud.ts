@@ -60,7 +60,7 @@ export function hudSystem(ctx: BattleContext, hud: Store<BattleHudState>): (figh
 }
 
 /** How worn the foe's guard is, 0..1: its poise lost, or a rival player's stamina held by wear (wear.ts). */
-function foeWorn(world: World, foe: Entity): number {
+export function foeWorn(world: World, foe: Entity): number {
   const enemy = world.get(foe, Enemy), stamina = world.get(foe, Stamina);
   if (enemy) return enemy.def.poise > 0 ? fraction(Math.max(0, enemy.def.poise - enemy.poise), enemy.def.poise) : 0;
   return stamina ? fraction(world.require(foe, Health).wear, stamina.max) : 0;
