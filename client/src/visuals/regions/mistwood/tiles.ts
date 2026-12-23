@@ -18,12 +18,12 @@ export const MISTWOOD_PALETTE: GroundPalette = {
 const PAINT = groundPainters(MISTWOOD_PALETTE);
 
 export const MISTWOOD_TILES: TileLooks = {
-  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.25, scale: 0.6 }, blades: shortBlades(MISTWOOD_PALETTE) },
-  flowers: { ground: PAINT.flowers, props: { kinds: ["mushrooms"], count: 2, scale: 0.7 }, blades: shortBlades(MISTWOOD_PALETTE, 0.6) },
+  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.25, scale: 1 }, blades: shortBlades(MISTWOOD_PALETTE) },
+  flowers: { ground: PAINT.flowers, props: { kinds: ["mushrooms"], count: 2, scale: 1 }, blades: shortBlades(MISTWOOD_PALETTE, 0.6) },
   path: { ground: PAINT.dirt },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["reeds"], count: 3, scale: 0.85 }, blades: tallBlades(MISTWOOD_PALETTE) },
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["reeds"], count: 3, scale: 1 }, blades: tallBlades(MISTWOOD_PALETTE) },
   tree: { ground: PAINT.grass, props: { kinds: ["pine", "pine", "deadTree"], count: 1, scale: 0.65 }, blades: shortBlades(MISTWOOD_PALETTE, 0.5) },
   rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 } },
   water: { ground: PAINT.riverbed },

@@ -2,6 +2,7 @@ import { shortBlades, tallBlades } from "../blades.js";
 import { groundPainters, type GroundPalette } from "../ground.js";
 import type { GroundPaint, TileLooks } from "../tiles.js";
 import { ashlar } from "./ashlar.js";
+import { marble } from "./marble.js";
 
 const KINGDOM_PALETTE: GroundPalette = {
   grass: { base: "#4c6439", light: "#58713f", dark: "#40572f", blade: "#647b40", tip: "#839352" },
@@ -17,18 +18,6 @@ const KINGDOM_PALETTE: GroundPalette = {
 const PAINT = groundPainters(KINGDOM_PALETTE);
 
 const T = 16;
-
-const marble: GroundPaint = (pen, x, y, rand) => {
-  pen.rect(x, y, T, T, "#a39c8f");
-  for (const [sx, sy] of [[0, 0], [8, 0], [0, 8], [8, 8]] as const) {
-    pen.rect(x + sx, y + sy, 7, 7, (sx + sy) % 16 ? "#b8b0a2" : "#c7c0b2");
-  }
-  for (let i = 0; i < 3; i++) {
-    const vx = x + Math.floor(rand() * 13), vy = y + Math.floor(rand() * 13);
-    pen.rect(vx, vy, 3, 1, "#9a9284");
-    pen.rect(vx + 2, vy + 1, 2, 1, "#9a9284");
-  }
-};
 
 const carpet: GroundPaint = (pen, x, y, rand, same) => {
   pen.rect(x, y, T, T, "#7a1f24");
@@ -54,12 +43,12 @@ const cobbles: GroundPaint = (pen, x, y, rand) => {
 
 
 export const KINGDOM_TILES: TileLooks = {
-  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.2, scale: 0.6 }, blades: shortBlades(KINGDOM_PALETTE) },
-  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 0.7 }, blades: shortBlades(KINGDOM_PALETTE, 0.6) },
+  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.2, scale: 1 }, blades: shortBlades(KINGDOM_PALETTE) },
+  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 1 }, blades: shortBlades(KINGDOM_PALETTE, 0.6) },
   path: { ground: PAINT.dirt },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 0.8 }, blades: tallBlades(KINGDOM_PALETTE) },
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 1 }, blades: tallBlades(KINGDOM_PALETTE) },
   tree: { ground: PAINT.grass, props: { kinds: ["tree"], count: 1, scale: 0.55 }, blades: shortBlades(KINGDOM_PALETTE, 0.5) },
   rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 } },
   water: { ground: PAINT.riverbed },
