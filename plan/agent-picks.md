@@ -497,3 +497,7 @@ Decided by the user since (the agent's picks within them):
   overworld's mist is light (thick enough for beams through Mistwood, not so thick the Grass Field goes milky); the
   arena keeps the air off within sword reach, so the foe stays crisp and the haze and beams sit past it. High and
   Ultra soften the sun's shadow edges, Ultra with a finer map, set only when a scene is built. `?air=0` turns it off.
+- Fighters stand on the ground: on Medium and up a small, faint, soft dark patch lies under every fighter (players,
+  allies, foes, beasts), sized to its footprint, fading out as it leaves the ground and going with the body; black and
+  the same at every moment, so it's never a tell. One shared instanced mesh. The sun's shadow bias is lower, so its
+  shadow starts at the feet without speckling. Far away, the shafts never lift the sky: it stays the horizon's colour.

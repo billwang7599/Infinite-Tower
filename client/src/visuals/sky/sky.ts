@@ -114,7 +114,7 @@ export function createSky(scene: Scene): Sky {
   const bodyShadows = new ShadowGenerator(2048, body);
   bodyShadows.usePercentageCloserFiltering = true;
   bodyShadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
-  bodyShadows.bias = 0.002;
+  bodyShadows.bias = 0.0006;
   bodyShadows.normalBias = 0.02;
   // Shade keeps only the cool sky's light, so light and shadow read as two clear shapes, warm on cool.
   bodyShadows.darkness = 0.1;

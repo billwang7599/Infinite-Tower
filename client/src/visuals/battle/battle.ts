@@ -97,6 +97,7 @@ export function fighter<S>(name: string, own: {
       own.frame(f.drawing, world, e, dt);
       f.seen = easeSeen(f.seen, inTheWay(f.ctx, world, e) ? seenOf(f.ctx, world, e) : 1, dt);
       vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius : null, lensEye(f.ctx, world, e));
+      placeContact(f.ctx, e, f.node.position, body.centerHeight, radiusOf(world, e), 1 - gone);
       const skilled = world.require(e, Skilled);
       f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node);
       const statuses = world.get(e, Statuses);
@@ -114,10 +115,23 @@ export function fighter<S>(name: string, own: {
       dropChantCircle(f.ctx.skills, f.chant);
       f.node.dispose();
       f.ctx.nodes.delete(f.e);
+      f.ctx.contact?.drop(f.e);
       f.ctx.impacts.delete(f.e);
       f.ctx.hitStops.delete(f.e);
     },
   };
+}
+
+const CONTACT_REACH_M = 30;
+
+/** The patch under the feet (contact.ts), on the floor straight below them. */
+function placeContact(ctx: ArenaScene, e: Entity, at: Vec3, centerHeight: number, radiusM: number, fade: number): void {
+  if (!ctx.contact) return;
+  const feetY = at.y - centerHeight, from = feetY + 0.05;
+  const below = ctx.battle.fight?.physics.floorBelow(at.x, from, at.z, CONTACT_REACH_M) ?? null;
+  if (below === null) return ctx.contact.drop(e);
+  const floorY = from - below;
+  ctx.contact.place(e, { x: at.x, y: floorY, z: at.z }, radiusM, feetY - floorY, fade);
 }
 
 const radiusOf = (world: World, e: Entity): number => world.get(e, Enemy)?.def.radius ?? PLAYER.radius;

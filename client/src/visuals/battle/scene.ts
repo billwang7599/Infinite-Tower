@@ -12,11 +12,13 @@ import type { BattleContext } from "../../modes/battle/context.js";
 import type { PlayerLook } from "../characters.js";
 import { preloadModels } from "../models/load.js";
 import { atmosphere } from "../post/atmosphere.js";
+import { quality, tierRank } from "../quality.js";
 import { ARENA_AIR } from "../post/places.js";
 import { sceneDepth } from "../post/depth.js";
 import { createSky, type Sky } from "../sky/sky.js";
 import type { HeldBow } from "./bow.js";
 import type { HitStop, Impact } from "./impact.js";
+import { contactShadows, type ContactShadows } from "./contact.js";
 import { createMaterials, type Materials } from "./materials.js";
 import type { DamageNumber } from "./numbers.js";
 import { TOON_ON } from "../toon/flag.js";
@@ -44,6 +46,8 @@ export interface ArenaScene {
   tuning(): CameraTuning;
   /** The cel look for what's loaded into the arena (models/), or null with `?toon=0`. */
   toon: ToonMesh | null;
+  /** The soft patch under each fighter's feet (Medium and up); a bare stand-in arena has none. */
+  contact?: ContactShadows;
 }
 
 const FLOOR_REACH_M = 30;
@@ -71,7 +75,7 @@ export function createBattleScene(engine: AbstractEngine, battle: BattleContext)
   return {
     scene, camera, sky, materials, skills: createSkillKit(scene, floorY, materials.slashFx),
     nodes, looks: new Map(), bows: new Map(), shake: 0, impacts: new Map(), hitStops: new Map(), numbers: [],
-    battle, pixel, tuning, toon,
+    battle, pixel, tuning, toon, contact: contactShadows(scene, () => tierRank(quality.tier()) >= tierRank("medium")),
   };
 }
 

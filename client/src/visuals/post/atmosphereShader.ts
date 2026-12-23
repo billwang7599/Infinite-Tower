@@ -54,10 +54,12 @@ void main(void) {
     all += through * scatter;
     through *= 1.0 - scatter;
   }
-  // The sky has no material air to take back: there the shafts are all there is.
-  float shaded = z > 0.0 ? all : 0.0;
+  // On the ground the material air already holds the evenly lit glow: add the beams' extra over it. The sky must stay
+  // the horizon's colour (scene.fogColor, which the sky dome meets), so there only what's shadowed is taken away: rays
+  // cut into the sky by what stands before the sun, never a lifted band above the tree line.
+  float extra = z > 0.0 ? sunlit * march.z - all : (sunlit - all) * march.z;
   vec3 glow = lightColor * airPhase(dot(dir, toLight)) * air.w;
-  gl_FragColor = vec4(glow * (sunlit * march.z - shaded), 1.0);
+  gl_FragColor = vec4(glow * extra, 1.0);
 }`;
 
 Effect.ShadersStore["atmoCompositeFragmentShader"] = `
