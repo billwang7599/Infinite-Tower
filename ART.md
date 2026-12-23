@@ -11,8 +11,8 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
 - **Stylized 3D, anime cel-shaded people in a stylized-PBR world** (the user's pick, with Arknights' taste: think
   Arknights: Endfield and Genshin). Clean anime faces, big eyes, tiny noses and mouths, bodies athletic, never heavy;
   clothes muted with one accent; the eyes the brightest thing on a character. The world is lit, not painted: real
-  light and shadow, fog for depth, a colour grade on top. The overworld's pixel sprites become 3D people next
-  ([plan/art.md](plan/art.md)); the portraits and HUD cards stay pixel art for now.
+  light and shadow, fog for depth, a colour grade on top. The overworld's people stay pixel sprites; the portraits
+  and HUD cards stay pixel art for now.
 - **Never one tone.** The world mixes bright fantasy and worn dark fantasy: a sunlit meadow or a pale city in warm
   light sits beside a drowned wood under grey cloud. Each place picks a **mood** (`client/src/visuals/mood/`): its sky,
   sun, fill, fog and colour grade together. A new floor or place picks the mood it needs, or adds one; moods blend as
@@ -71,10 +71,10 @@ Characters tab, from the front too.
 - **HUD and menus**: "Inscribed" (the user's pick): inscriptions cut into stone, sharp over the world. Carved bars
   with pointed ends, cut corners, Gill Sans capitals, bone text and a cinnabar accent, the foe's bar red. The tokens
   are in `client/src/ui/styles.css`.
-- **The overworld**: 3D ground, houses and props under the place's mood, its people still pixel sprites until they
-  become 3D (plan/art.md); Highmere's walls and houses are 3D volumes whose depth comes from geometry, never painted
-  shading. It lives by small motion: plants lean in the wind, people standing breathe, and anything that moves or
-  turns is eased, never snapped.
+- **The overworld**: 3D ground under the place's mood. Anything built or solid is a 3D volume, its depth from
+  geometry, never painted shading: houses, walls, statues, fences, carts and ruins with pixel-art textures, trees and
+  rocks as cel-shaded models; people and small plants are pixel sprites. It lives by small motion: plants lean in the
+  wind, people standing breathe, and anything that moves or turns is eased, never snapped.
 - **The arena**: smooth, outlined 3D under its mood (the old pixel-art render is `?pixel=3`). What reads as HUD (the aim
   ring, crosshair, lock-on, chant words) is drawn sharp over it. Arenas keep the fight's ring clear and put their
   depth outside it, with far cards that face the camera and fade into the mood's sky.

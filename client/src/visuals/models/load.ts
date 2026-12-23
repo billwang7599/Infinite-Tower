@@ -1,4 +1,5 @@
 import { LoadAssetContainerAsync } from "@babylonjs/core/Loading/sceneLoader.js";
+import { Material } from "@babylonjs/core/Materials/material.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
@@ -58,8 +59,9 @@ export async function modelFrom(scene: Scene, source: string | Uint8Array): Prom
   for (const mesh of container.meshes) {
     if (!(mesh instanceof Mesh) || mesh.getTotalVertices() === 0) continue;
     // Bake the file's placing (glTF's right-handed root, a mirror) into the vertices. glTF's counter-clockwise faces
-    // come out of the mirror clockwise, Babylon's own front; the bake flips faces where it mirrors, so flip them back.
-    // (Backwards faces would draw a model's inside, and its outline hull over it.)
+    // come out of the mirror clockwise; the bake flips faces where it mirrors, so flip them back. The loader marks its
+    // meshes to draw the other side's faces as their fronts, for the mirror the bake has now taken out, so the mesh is
+    // drawn as one Babylon builds (backwards faces would draw a model's inside, and its outline hull over it).
     const world = mesh.computeWorldMatrix(true).clone();
     mesh.parent = null;
     mesh.position.setAll(0);
@@ -67,6 +69,7 @@ export async function modelFrom(scene: Scene, source: string | Uint8Array): Prom
     mesh.scaling.setAll(1);
     mesh.bakeTransformIntoVertices(world);
     if (world.determinant() < 0) mesh.flipFaces();
+    mesh.sideOrientation = scene.useRightHandedSystem ? Material.ClockWiseSideOrientation : Material.CounterClockWiseSideOrientation;
     mesh.material = mesh.material && finishFor(scene, mesh.material);
     parts.push(mesh);
   }

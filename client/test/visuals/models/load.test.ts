@@ -4,8 +4,8 @@ import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { MeshBuilder, NullEngine, Scene, StandardMaterial, TransformNode, Vector3, type Mesh } from "@babylonjs/core";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
-import type { ModelName } from "../../../src/visuals/models/catalog.js";
-import { MODEL_TONE, modelFrom, placeModel } from "../../../src/visuals/models/load.js";
+import { MODELS, type ModelName } from "../../../src/visuals/models/catalog.js";
+import { instanceModel, MODEL_TONE, modelFrom, placeModel } from "../../../src/visuals/models/load.js";
 import { makeToon } from "../../../src/visuals/toon/fighters.js";
 import { ToonPlugin } from "../../../src/visuals/toon/plugin.js";
 
@@ -37,10 +37,12 @@ describe("loaded models", () => {
     for (const p of parts) assert.equal(scene.meshes.includes(p), false);
   });
 
-  test("faces are wound as Babylon's own, so the outside is drawn and the outline hull stays behind it", async () => {
-    const { scene } = arena();
-    // The share of triangles whose winding turns the way their normals point.
-    const share = (mesh: Mesh) => {
+  test("every model, placed, draws its outside: its faces turn out as Babylon draws them, as a built box's do", async () => {
+    const { scene, ctx, root } = arena();
+    // A face's front as Babylon draws it comes from its winding and the side orientation the mesh is drawn with
+    // (the material's, or the mesh's when the material leaves it unset); a part is outward when its fronts' windings
+    // turn the way its normals point, as a box Babylon builds itself does.
+    const outward = (mesh: Mesh) => {
       const pos = mesh.getVerticesData("position")!, nor = mesh.getVerticesData("normal")!, idx = mesh.getIndices()!;
       const at = (i: number) => Vector3.FromArray(pos, i * 3);
       let along = 0;
@@ -48,13 +50,23 @@ describe("loaded models", () => {
         const a = at(idx[t]!), face = Vector3.Cross(at(idx[t + 1]!).subtract(a), at(idx[t + 2]!).subtract(a));
         if (Vector3.Dot(face, Vector3.FromArray(nor, idx[t]! * 3)) > 0) along++;
       }
-      return along / (idx.length / 3);
+      const share = along / (idx.length / 3);
+      const side = mesh.material?.sideOrientation ?? mesh.sideOrientation;
+      return { share, side };
     };
-    const babylons = share(MeshBuilder.CreateBox("box", {}, scene));
-    for (const name of ["oak-a", "rock-a", "forge"] as const) {
-      for (const part of await modelFrom(scene, bytes(name))) {
-        assert.ok(Math.abs(share(part) - babylons) < 0.25, `${name} ${part.material!.name}: ${share(part)} vs ${babylons}`);
-      }
+    const box = MeshBuilder.CreateBox("box", {}, scene);
+    box.material = new StandardMaterial("box", scene);
+    const babylons = outward(box);
+    for (const name of MODELS) {
+      instanceModel(await modelFrom(scene, bytes(name)), root, name, [{ x: 0, z: 0, scale: 1, yaw: 0 }], ctx.toon);
+    }
+    // Every part, glows and outline hulls too: a hull's fronts turn out like its part's, so culling them shows its inside.
+    const parts = root.getChildMeshes() as Mesh[];
+    assert.ok(parts.length > 2 * MODELS.length && parts.some((p) => p.name.endsWith("-outline")));
+    for (const part of parts) {
+      const { share, side } = outward(part);
+      const drawn = side === babylons.side ? share : 1 - share;
+      assert.ok(Math.abs(drawn - babylons.share) < 0.25, `${part.name}: ${drawn} of its faces turn out, a box ${babylons.share}`);
     }
   });
 

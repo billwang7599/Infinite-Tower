@@ -9,7 +9,7 @@ import type { Pen } from "./props.js";
 import { castleTopAt, type Ledge } from "./scenery.js";
 import { crenelsOf, sideOut, SIGNS, type House, type RoofKind, type Side, type WallKind } from "./town.js";
 
-type V = readonly [number, number, number];
+export type V = readonly [number, number, number];
 
 /** One picture of the atlas covers this many tiles a side, at the ground's 16 pixels a tile. */
 const CELL_TILES = 2;
@@ -35,7 +35,7 @@ const LAMP = { postY: 2.15, lanternY: 2.6 };
 const GATE = { pierW: 1.2, out: 0.35, jambIn: 0.12, lintelY: 1.9 };
 const WALL = { plinthY: 0.5, plinthOut: 0.09, merlonW: 0.55, merlonY: 0.6, parapetY: 0.22, depth: 0.42, bannerEvery: 7 };
 
-class Geo {
+export class Geo {
   readonly pos: number[] = [];
   readonly nrm: number[] = [];
   readonly uv: number[] = [];

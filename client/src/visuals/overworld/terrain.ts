@@ -27,6 +27,7 @@ import { Pen } from "./props.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
 import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
+import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
 
 /** Every ledge is a block this deep below its top: deeper than any drop, so no gap shows under a cliff. */
@@ -105,12 +106,20 @@ export function* buildChunk(
     casters.push([lamps]);
   }
   // Where blades grow, the old pictured tufts would stand among them: they go.
-  const sprites = landCost().tuftsPerTile > 0 ? drawn.sprites.filter((p) => p.kind !== "tuft") : drawn.sprites;
-  const props = yield* placeProps(art, sprites, lights, root, casters);
+  // Without the models the scenery's own props (statues, stall goods) are still to draw too.
+  const all = [...drawn.scenery.props, ...drawn.sprites];
+  const pictured = landCost().tuftsPerTile > 0 ? all.filter((p) => p.kind !== "tuft") : all;
+  // Anything built or solid is a 3D shape: one mesh for the chunk, and each statue's figure on its own.
+  const solids = chunkSolids(scene, art.solids, map, pictured, name);
+  for (const m of [...solids.mesh ? [solids.mesh] : [], ...solids.statues.map((t) => t.mesh)]) {
+    settle(m);
+    casters.push([m]);
+  }
+  const props = yield* placeProps(art, solids.rest, lights, root, casters);
   // A statue fades with its plinth, and the figure standing above the plinth can hide the walker too.
   for (const s of standing) {
     if (s.ledge.look !== "plinth") continue;
-    const statue = props.statues.find((t) => inRect(s.ledge.rect, t.prop.x, t.prop.z));
+    const statue = [...solids.statues, ...props.statues].find((t) => inRect(s.ledge.rect, t.prop.x, t.prop.z));
     if (!statue) continue;
     s.parts.push(statue.mesh);
     s.also = statue.block;

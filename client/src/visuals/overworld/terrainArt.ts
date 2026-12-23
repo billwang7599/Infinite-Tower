@@ -16,6 +16,7 @@ import { cutoutMaterial, standingQuad } from "./scene.js";
 import { swayIn } from "./sway.js";
 import { townArt, type TownArt } from "./buildings.js";
 import { isTall, type PropKind } from "./scenery.js";
+import { solidArt, type SolidArt } from "./solids/solids.js";
 import { stallLooks, type StallLooks } from "./stalls.js";
 
 /** Seen only by shadow maps: the camera's layer mask leaves this bit out. */
@@ -26,6 +27,8 @@ export interface PropTemplate { quad: Mesh; card: Mesh | null; height: number }
 export interface TerrainArt {
   looks: Record<"counter" | "hearth" | "quarry", readonly [StandardMaterial, StandardMaterial]>;
   town: TownArt;
+  /** Statues, fences, carts, cranes, shacks, ruins and rubble, as 3D shapes. */
+  solids: SolidArt;
   stalls: StallLooks;
   /** The campfire's stones and logs, and its flame's frames (its own light: kept out of the fog, drawn under the cel flame where one is drawn). */
   fire: { base: StandardMaterial; flame: StandardMaterial[] };
@@ -53,6 +56,7 @@ export function terrainArt(scene: Scene): TerrainArt {
   const templates = new Map<string, PropTemplate>();
   return {
     town: townArt(scene),
+    solids: solidArt(scene),
     looks: {
       counter: stalls.counter, hearth: stalls.hearth,
       quarry: [tile("cut-top", drawCutTop), tile("cut-face", drawCutFace)],
