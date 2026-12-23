@@ -135,6 +135,10 @@ player knows no words; how words are learned is open.
 - Every step raises every stat and gives free points, always takeable back for some effort.
 - Scaling: "scaling should feel rewarding, as leveling up should be exponentially harder per stage". Each step takes
   exponentially more kills of its own realm's foes and is a clear jump in power; enemies grow by area, not with you.
+- **Growth is never an even climb, and skill can beat it.** Bill: "i dont like linear scaling though. linear
+  progression is boring", and "unless a player is super duper high level and super overgeared, a super duper skilled
+  player can still win". So a skilled player can win, and climb, well above their own power; only a huge gap in core
+  and gear together is out of reach.
 - Inscriptions are permanent passives carved into the core, shown as rings, capped by its growth, kept on every
   death, costly to remove. Blessings come from faith with a god, separately, with no cap.
 - **Dying is hardcore**: everything you carry drops where you fell, and the core loses its fill (or a step). Words,
@@ -198,7 +202,8 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 ## Undecided
 
-- How the core is spread over the first hundred or so floors: a longer climb, bigger jumps in power, or both.
+- How the core is spread over the first hundred or so floors. Suggested, not decided: small steps inside a realm and
+  one big jump at each breakthrough, each realm lasting more floors than the last; and what a breakthrough is.
 - Mastery: its exact ceiling, how it's shown, and what death does to it.
 - The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
 - Party size for co-op, and how far PvP goes beyond duels.
