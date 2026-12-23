@@ -13,7 +13,7 @@ import {
 } from "./person/animation.js";
 import { swingArc, type PersonPose } from "./person/pose.js";
 import { restAt, restInModel } from "./person/skeleton.js";
-import { keptInWorld, swingFrame } from "./person/frame.js";
+import { frameReach, frameShoulder, keptInWorld, swingFrame } from "./person/frame.js";
 import { edgeToward, MOTIONS, wayCut, WEAPON_LOOKS, type BowLook, type WeaponLook } from "./weapons.js";
 
 export interface Arms { hand: Vec3; blade: Vec3; offHand: Vec3 }
@@ -220,16 +220,26 @@ const parentInverse = new Matrix(), look = new Vector3(), eye = new Vector3(), s
 const swayed = new Vector3(), STILL: Vec3 = { x: 0, y: 0, z: 0 };
 const posedTurn = new Quaternion(), seenTurn = new Quaternion(), posedAt = new Vector3(), seenAt = new Vector3();
 
-/** `swayM`: how far the sword arms are moved off their pose, in the eye's frame (fpSway). */
-const FP_DROP_M = swingFrame("medium").shoulderY - restInModel("upper_arm.R", "medium").y;
+/**
+ * Only the arms are drawn, and the view's hands are placed for the swing frame's arm (frame.ts), which reaches less
+ * far and folds tighter than the body's. The arms hang this far (m) above the frame's shoulder: as far as the body's
+ * arm reaches past the frame's, so it still reaches every hand the frame's arm placed, and folds round the wind-ups
+ * the frame's arm drew in by its shoulder.
+ */
+const FP_SHOULDER_DROP_M = (() => {
+  const frame = swingFrame("medium"), armM = -restAt("forearm.R", "medium").y - restAt("hand.R", "medium").y;
+  return frame.shoulderY + (armM - frame.reachM) - restInModel("upper_arm.R", "medium").y;
+})();
 
+/** `swayM`: how far the sword arms are moved off their pose, in the eye's frame (fpSway). */
 export function holdInView(p: PersonDrawing, view: ArenaView, share: number, dt: number, swayM: Vec3 = STILL): void {
   const { model } = p;
   if (!model || !p.look) return;
   const { joints, holder } = model, side = p.bladeSide;
   const swordSide = side === 1 ? "R" : "L", offSide = side === 1 ? "L" : "R";
-  // Only the arms are drawn: they hang from where the swing frame has its shoulders, as the view's poses were made.
-  for (const s of ["R", "L"] as const) joints[`upper_arm.${s}`].position.y = restAt(`upper_arm.${s}`, p.look.body).y + FP_DROP_M;
+  for (const s of ["R", "L"] as const) {
+    joints[`upper_arm.${s}`].position.y = restAt(`upper_arm.${s}`, p.look.body).y + FP_SHOULDER_DROP_M;
+  }
   joints.root.computeWorldMatrix(true).invertToRef(rootInverse);
   Quaternion.InverseToRef(joints.root.absoluteRotationQuaternion, rootTurn);
   holder.computeWorldMatrix(true).multiplyToRef(rootInverse, holderToRoot);
@@ -259,6 +269,13 @@ export function holdInView(p: PersonDrawing, view: ArenaView, share: number, dt:
     rootTurn.multiplyToRef(bone.absoluteRotationQuaternion, bodyTurned);
     Vector3.TransformCoordinatesToRef(hand, holderToRoot, to.at);
     Vector3.LerpToRef(bodyAt, to.at, share, to.at);
+    // No further than the swing frame's arm reaches (frame.ts), as in third person: the view's poses were made on it.
+    // From the body's shoulder as it's drawn now (eased), so the reach never jumps when the pose does.
+    if (p.pose) {
+      const turns = { hips: joints.hips.rotation, spine: joints.spine.rotation, chest: joints.chest.rotation };
+      const { x, y, z } = frameReach(frameShoulder(turns, s === "R" ? 1 : -1, p.look!.body), to.at);
+      to.at.set(x, y, z);
+    }
     if (holding) Quaternion.SlerpToRef(bodyTurned, toRoot.multiplyToRef(holding, turned), share, to.turn);
     else to.turn.copyFrom(bodyTurned);
     return { ...to, pole: pole(poleSide), blade: bladeReach(look) };
