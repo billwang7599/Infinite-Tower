@@ -88,12 +88,12 @@ export function SkillbookScreen({ writingPage = null }: { writingPage?: number |
           {writingPage !== null && (
             <p id="skillbook-writing" className="text-xs text-bone/70">Writing on page {writingPage + 1}…</p>
           )}
-          <button
+          {known.size > 0 && <button
             type="button" id="skillbook-write" {...NO_FOCUS} disabled={!skill || writingPage !== null} onClick={write}
             className={`pointer-events-auto ${BUTTON.primary}`}
           >
             Write on page {page + 1}
-          </button>
+          </button>}
         </div>
       </footer>
     </section>
