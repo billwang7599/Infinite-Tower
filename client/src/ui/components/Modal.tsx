@@ -7,17 +7,27 @@ interface ModalProps {
   title: string;
   /** A full `w-[...]` class. */
   width: string;
+  /** A full `h-[...]` class, for a modal whose content changes (tabs) and mustn't jump; left out, its content's. */
+  height?: string;
   close: () => void;
   children: ReactNode;
 }
 
-export function Modal({ id, title, width, close, children }: ModalProps) {
+export function Modal({ id, title, width, height = "", close, children }: ModalProps) {
   return (
     <div
       id={id} role="dialog" aria-modal="true" aria-labelledby={`${id}-title`}
-      className="fixed inset-0 flex items-center justify-center bg-black/60 text-bone select-none"
+      className={
+        "fixed inset-0 flex animate-fade-in items-center justify-center bg-black/60 text-bone select-none "
+        + "motion-reduce:animate-none"
+      }
     >
-      <section className={`relative flex max-h-[min(760px,92vh)] ${width} flex-col cut-14 engraved`}>
+      <section
+        className={
+          `relative flex max-h-[min(760px,92vh)] ${width} ${height} animate-pop-in flex-col cut-14 engraved `
+          + "motion-reduce:animate-none"
+        }
+      >
         <header className={`mx-7 mt-6 mb-2 ${PANEL_HEAD}`}>
           <h2 id={`${id}-title`} className={PANEL_TITLE}>{title}</h2>
           <CloseButton close={close} large />

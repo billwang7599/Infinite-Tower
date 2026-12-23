@@ -52,7 +52,7 @@ export function KeyBindingsList({ bindings, input }: { bindings: KeyBindings; in
   };
 
   return (
-    <div id="key-bindings" className="mt-6">
+    <div id="key-bindings" className="mt-2">
       <div className="flex items-center justify-between">
         <h3 className={SECTION_TITLE}>Key bindings</h3>
         <button type="button" disabled={bindings.isDefault()} onClick={reset} className={BUTTON.plain}>
