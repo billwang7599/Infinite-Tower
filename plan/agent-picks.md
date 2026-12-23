@@ -492,3 +492,8 @@ Decided by the user since (the agent's picks within them):
   before the tiers. Auto starts at High on a desktop (Medium on four cores or a phone, Low on two), never Ultra, and
   steps down one tier when 3 s of frames average past about 45 fps, waiting 2 s after each step; it never steps back
   up in a session, so it can't flap. Fades and hidden tabs aren't judged. `?quality=<tier>` overrides it in dev.
+- The air: on Medium and up every material fades into a height fog that glows toward the sun or moon, so distance
+  warms instead of greying; High and Ultra add light shafts marched through the sun's shadow map at half size. The
+  overworld's mist is light (thick enough for beams through Mistwood, not so thick the Grass Field goes milky); the
+  arena keeps the air off within sword reach, so the foe stays crisp and the haze and beams sit past it. High and
+  Ultra soften the sun's shadow edges, Ultra with a finer map, set only when a scene is built. `?air=0` turns it off.

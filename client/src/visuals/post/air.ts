@@ -24,6 +24,8 @@ export interface AirSettings {
   dim: number;
   /** × the shafts' extra light in the sunlit air (high and ultra). */
   shafts: number;
+  /** No air this near the eye (airFog.ts). */
+  clearM: number;
 }
 
 export function updateAir(scene: Scene, camera: Camera, body: DirectionalLight, s: AirSettings, out: AirState): void {
@@ -33,6 +35,7 @@ export function updateAir(scene: Scene, camera: Camera, body: DirectionalLight, 
   out.baseY = s.baseY;
   out.sunGain = s.sunGain;
   out.dim = s.dim;
+  out.clearM = s.clearM;
   scene.fogColor.scaleToRef(s.haze, out.haze);
   out.eye.copyFrom(camera.globalPosition);
   out.toLight.copyFrom(body.direction).scaleInPlace(-1).normalize();

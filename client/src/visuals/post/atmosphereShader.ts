@@ -26,6 +26,7 @@ uniform vec3 toLight;
 uniform vec3 lightColor;
 uniform vec4 air;
 uniform vec3 march;
+uniform float clearM;
 ${AIR_GLSL}
 float lit(vec3 p) {
   vec4 l = lightMatrix * vec4(p, 1.0);
@@ -39,7 +40,7 @@ void main(void) {
   vec3 view = vec3((vUV * 2.0 - 1.0) * frustum, 1.0);
   float dist = z > 0.0 ? z * length(view) : march.y;
   vec3 dir = normalize((invView * vec4(view, 0.0)).xyz);
-  float near = min(dist, march.y);
+  float near = max(min(dist, march.y) - clearM, 0.0);
   int steps = int(march.x);
   float stepM = near / march.x;
   // Interleaved gradient noise: a different start per pixel, smoothed out by the composite.
@@ -47,7 +48,7 @@ void main(void) {
   float through = 1.0, sunlit = 0.0, all = 0.0;
   for (int i = 0; i < MAX_STEPS; i++) {
     if (i >= steps) break;
-    vec3 p = eye + dir * ((float(i) + jitter) * stepM);
+    vec3 p = eye + dir * (clearM + (float(i) + jitter) * stepM);
     float scatter = 1.0 - exp(-air.x * exp(-(p.y - air.z) / air.y) * stepM);
     sunlit += lit(p) * through * scatter;
     all += through * scatter;

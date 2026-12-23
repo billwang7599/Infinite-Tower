@@ -31,11 +31,13 @@ export interface AirState {
   sunGain: number;
   /** How much of what the fog hides it dims. */
   dim: number;
+  /** No air this near the eye, so a foe in reach stays crisp. */
+  clearM: number;
 }
 
 export const airState = (): AirState => ({
   strength: 0, eye: new Vector3(), toLight: new Vector3(0, 1, 0), light: new Color3(), haze: new Color3(),
-  density: 0, falloffM: 1, baseY: 0, sunGain: 0, dim: 0,
+  density: 0, falloffM: 1, baseY: 0, sunGain: 0, dim: 0, clearM: 0,
 });
 
 const airs = new WeakMap<Scene, AirState>();
@@ -66,7 +68,8 @@ const UNIFORMS = `uniform vec4 airEye;
 uniform vec4 airToLight;
 uniform vec3 airLight;
 uniform vec3 airHaze;
-uniform vec4 airParams;`;
+uniform vec4 airParams;
+uniform float airClear;`;
 
 // airEye.w: strength; airToLight.w: dim; airParams: density, falloff, base height, sun gain.
 const FRAGMENT = {
@@ -77,7 +80,7 @@ if (airEye.w > 0.0) {
   vec3 airRay = vPositionW - airEye.xyz;
   float airDist = length(airRay);
   vec3 airDir = airRay / max(airDist, 1e-4);
-  float airKeep = exp(-airDepth(airParams, airEye.y, airDir.y, airDist));
+  float airKeep = exp(-airDepth(airParams, airEye.y + airDir.y * airClear, airDir.y, max(airDist - airClear, 0.0)));
   vec3 airGlow = airLight * airPhase(dot(airDir, airToLight.xyz)) * airParams.w + airHaze;
   color.rgb = color.rgb * mix(1.0, airKeep, airToLight.w * airEye.w) + airGlow * (1.0 - airKeep) * airEye.w;
 }
@@ -103,7 +106,7 @@ class AirPlugin extends MaterialPluginBase {
       ubo: [
         { name: "airEye", size: 4, type: "vec4" }, { name: "airToLight", size: 4, type: "vec4" },
         { name: "airLight", size: 3, type: "vec3" }, { name: "airHaze", size: 3, type: "vec3" },
-        { name: "airParams", size: 4, type: "vec4" },
+        { name: "airParams", size: 4, type: "vec4" }, { name: "airClear", size: 1, type: "float" },
       ],
       fragment: UNIFORMS,
     };
@@ -121,6 +124,7 @@ class AirPlugin extends MaterialPluginBase {
     ubo.updateColor3("airLight", air.light);
     ubo.updateColor3("airHaze", air.haze);
     ubo.updateFloat4("airParams", air.density, air.falloffM, air.baseY, air.sunGain);
+    ubo.updateFloat("airClear", air.clearM);
   }
 
   override getCustomCode(shaderType: string): Record<string, string> | null {

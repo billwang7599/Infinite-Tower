@@ -21,6 +21,7 @@ import { updateAir, type AirSettings } from "./air.js";
 import { airState, setAir, type AirState } from "./airFog.js";
 import { MAX_SHAFT_STEPS } from "./atmosphereShader.js";
 import { ATMOSPHERE } from "./scatter.js";
+import { sunShadowsFor } from "./shadows.js";
 
 /** Where the camera's depth comes from: view-space z in metres, 0 where nothing was drawn (the sky). */
 export type DepthSource = () => ThinTexture | null;
@@ -49,6 +50,7 @@ void {
     }
   };
   fit(tier);
+  sunShadowsFor(scene, tier);
   const off = quality.onChange(fit);
   const observer = scene.onBeforeRenderObservable.add(() => {
     const body = scene.getLightByName("sky-body") as DirectionalLight | null;
@@ -63,7 +65,7 @@ void {
 }
 
 const SHAFT_UNIFORMS = [
-  "depthSize", "invView", "lightMatrix", "frustum", "eye", "toLight", "lightColor", "air", "march",
+  "depthSize", "invView", "lightMatrix", "frustum", "eye", "toLight", "lightColor", "air", "march", "clearM",
 ];
 
 function buildShafts(scene: Scene, camera: Camera, air: AirState, settings: AirSettings, tier: () => QualityTier,
@@ -107,6 +109,7 @@ function buildShafts(scene: Scene, camera: Camera, air: AirState, settings: AirS
     fx.setColor3("lightColor", air.light);
     fx.setFloat4("air", air.density, air.falloffM, air.baseY, air.sunGain);
     fx.setFloat3("march", frame.steps, frame.reachM, settings.shafts);
+    fx.setFloat("clearM", air.clearM);
     fx.setDepthStencilTexture("shadowSampler", frame.map);
     fx.setMatrix("lightMatrix", frame.lightMatrix);
   });
