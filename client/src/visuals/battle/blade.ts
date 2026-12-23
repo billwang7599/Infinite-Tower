@@ -1,3 +1,4 @@
+import { fadesSnapped } from "./lens.js";
 import type { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
@@ -274,6 +275,7 @@ export function holdBlade(ctx: ArenaScene, e: Entity, node: TransformNode, weapo
   const root = new TransformNode(`blade-${e}`, scene), hand = new TransformNode(`blade-hand-${e}`, scene);
   root.parent = node;
   hand.parent = root;
+  fadesSnapped(root);
   const steel = Color3.FromHexString(look.blade.color);
   const materials = {
     grip: colorMaterial(scene, "blade-grip", Color3.FromHexString("#4a3424")),
