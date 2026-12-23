@@ -84,7 +84,9 @@ export const MOODS: Record<MoodName, SkyLook> = {
       global: { hue: 38, density: 5, saturation: 2 },
       shadows: { hue: 215, density: 28, saturation: 4 },
       highlights: { hue: 40, density: 12, saturation: 0 },
-      vignette: 1.8,
+      // Lighter than it was (1.8): the frame's lower half, the floor, was darkened about 15% before the tone mapper,
+      // whose toe takes the blue out of a darkened warm colour first, so the quarry's sandstone read olive at noon.
+      vignette: 1.2,
     },
   },
 };

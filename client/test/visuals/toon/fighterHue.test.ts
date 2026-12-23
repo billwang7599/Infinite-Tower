@@ -18,6 +18,7 @@ const COLOURS: Record<string, Rgb> = {
   "brown boar": hex(FIGHTER_RAMPS.boarHide.mid),
   "slate Warden": hex(FIGHTER_RAMPS.wardenStone.mid),
   "pale Warden": hex(FIGHTER_RAMPS.wardenPale.light),
+  "grey wolf": hex(FIGHTER_RAMPS.wolfCoat.mid),
   "blue jacket": hex(FIGHTER_RAMPS.shieldBlue.mid),
   "cream backpack": hex("#8c8270"),
 };
@@ -53,6 +54,14 @@ describe("a fighter's colours under every light", () => {
       }
     });
   }
+
+  test("the grey wolf's shaded side stays grey under the blue sky light: cool, not blue", () => {
+    const own = toHsv(hex(FIGHTER_RAMPS.wolfCoat.mid)).s;
+    for (const [where, look] of looks) for (let i = 25; i <= 75; i++) {
+      const l = lightsAt(look, i / 100), s = toHsv(fighterLit(hex(FIGHTER_RAMPS.wolfCoat.mid), rgb(l.skyLight.diffuse))).s;
+      assert.ok(s <= own + 0.08, `${where} at ${i / 100}: saturation ${own.toFixed(2)} became ${s.toFixed(2)}`);
+    }
+  });
 
   test("under the moon in its quarry the Warden reads as slate stone, not baby blue", () => {
     for (const [where, look] of looks.filter(([w]) => w.startsWith("quarry in "))) for (const t of [0, 0.05, 0.95]) {

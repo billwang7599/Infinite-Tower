@@ -29,7 +29,7 @@ export const TOON = {
  * plain light) draws a fighter's colours about as bright as the ramps say, not all pushed up to the cap, where a dark
  * hide and a pale one looked alike; dim light (dusk, night) is left nearly as it is.
  */
-export const FIGHTER_LIGHT = { rollOffAt: 3.2, hueShare: 0.35, hueReach: 0.1 } as const;
+export const FIGHTER_LIGHT = { rollOffAt: 3.2, hueShare: 0.25, hueReach: 0.06 } as const;
 
 /** × a fighter's light for the scene's full light `full`. */
 export const fighterGain = (full: number): number => 1 / (1 + Math.max(0, full) / FIGHTER_LIGHT.rollOffAt);
