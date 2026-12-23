@@ -4,17 +4,26 @@
  */
 import { ARENA_MODELS } from "./arenaCatalog.js";
 
+/**
+ * The overworld's smooth look (art-lab/blender/scenery_soft.py): painted in vertex colours, drawn with no pixels and
+ * no outline. The trees are look A's round shapes, the rocks the smooth look's own.
+ */
+export const PAINTED_MODELS = [
+  "round-oak-a", "round-oak-b", "round-birch-a", "round-autumn-a", "round-pine-a", "round-pine-b",
+  "rock-soft-a", "rock-soft-b", "rock-soft-c",
+] as const;
+
 export const MODELS = [
   "pine-a", "pine-b", "pine-c", "oak-a", "oak-b", "birch-a", "dead-a", "rock-a", "rock-b", "rock-c",
   "ring-a", "ring-b", "ring-c", "anvil", "forge",
-  // The overworld's smooth look (art-lab/blender/scenery_soft.py).
-  "oak-soft-a", "oak-soft-b", "oak-soft-c", "birch-soft-a", "birch-soft-b", "pine-soft-a", "pine-soft-b", "pine-soft-c",
-  "rock-soft-a", "rock-soft-b", "rock-soft-c",
+  ...PAINTED_MODELS,
   // The arenas' own (art-lab/blender/arena_scenery.py).
   ...ARENA_MODELS,
 ] as const;
 
 export type ModelName = (typeof MODELS)[number];
+
+export const isPainted = (name: string): boolean => (PAINTED_MODELS as readonly string[]).includes(name);
 
 /** `base`: the page's base path (Vite's BASE_URL), so a build served under a path finds its models. */
 export const modelUrl = (base: string, name: ModelName): string => `${base}models/${name}.glb`;
