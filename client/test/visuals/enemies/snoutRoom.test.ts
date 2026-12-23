@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { NullEngine, Scene, TransformNode, type AbstractMesh } from "@babylonjs/core";
 import type { EnemyDef } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { BOAR_MUZZLE, buildBoar } from "../../../src/visuals/enemies/wild-boar/model.js";
