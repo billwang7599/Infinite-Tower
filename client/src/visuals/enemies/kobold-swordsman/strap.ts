@@ -9,9 +9,6 @@ export const STRAP_R = 0.022, STRAP_FLAT = 0.5, STRAP_WIDE = 1.8;
 /** The strap's half-thickness, so its inner face lies on the body; plus a hair so the outline never fights it. */
 const LIFT_M = STRAP_R * STRAP_FLAT + 0.003;
 
-/** Over the shoulder the body curves under the flat strap's width, so it sits a little prouder there. */
-const ARC_LIFT_M = 0;
-
 export function insideBody(bodies: readonly Body[], p: Vec3): boolean {
   return bodies.some((body) => {
     if ("at" in body) {
@@ -53,7 +50,7 @@ export function strapKnots(bodies: readonly Body[], b: number): Knot[] {
   for (const a of [0.95, 1.35, 1.75, 2.15]) {
     const dir = { x: 0, y: Math.sin(a), z: Math.cos(a) }, w = STRAP_R * STRAP_WIDE;
     // Its width lies across the shoulder, whose ball rises toward the arm: rest it on the highest point under it.
-    const d = Math.max(...[-w, 0, w].map((dx) => surfaceAlong(bodies, { ...pivot, x: pivot.x + dx }, dir))) + LIFT_M + ARC_LIFT_M;
+    const d = Math.max(...[-w, 0, w].map((dx) => surfaceAlong(bodies, { ...pivot, x: pivot.x + dx }, dir))) + LIFT_M;
     out.push(knot({ x: pivot.x, y: pivot.y + dir.y * d, z: pivot.z + dir.z * d }));
   }
   return out;
