@@ -1,8 +1,6 @@
 import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera.js";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
-import { Constants } from "@babylonjs/core/Engines/constants.js";
 import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
-import { Effect } from "@babylonjs/core/Materials/effect.js";
 import { Material } from "@babylonjs/core/Materials/material.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
@@ -10,16 +8,17 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
-import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import type { EnemyId, Entity } from "@infinite-tower/shared";
 import type { ChibiFacing } from "../../gfx/look/look.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import { drawAlert, drawCrossedSwords } from "../characters.js";
 import { byEnemy } from "../enemies/index.js";
+import { antialias } from "../post/antialias.js";
 import { atmosphere } from "../post/atmosphere.js";
 import { OVERWORLD_AIR } from "../post/places.js";
 import { sceneDepth } from "../post/depth.js";
+import { tiltShift } from "../post/tiltShift.js";
 import { createSky, type Sky } from "../sky/sky.js";
 import { spriteMaterial, type SpriteDraw } from "../sprites.js";
 import { blobTexture } from "../textures.js";
@@ -158,7 +157,7 @@ function blobMaterial(scene: Scene): StandardMaterial {
 function postProcess(camera: UniversalCamera): void {
   const scene = camera.getScene();
   const post = new DefaultRenderingPipeline("overworld-post", true, scene, [camera]);
-  post.fxaaEnabled = false;
+  antialias(post);
   // Only what's brighter than lit white blooms: the sun, fire and glints, never a lit wall.
   post.bloomEnabled = true;
   post.bloomThreshold = 0.95;
@@ -169,35 +168,4 @@ function postProcess(camera: UniversalCamera): void {
   post.imageProcessingEnabled = true;
   tiltShift(camera);
   atmosphere(scene, camera, OVERWORLD_AIR, sceneDepth(scene, camera));
-}
-
-Effect.ShadersStore["tiltShiftFragmentShader"] = `
-precision highp float;
-varying vec2 vUV;
-uniform sampler2D textureSampler;
-uniform vec2 texelSize;
-uniform float maxRadiusPx;
-void main(void) {
-  float d = clamp((abs(vUV.y - 0.5) - 0.17) / 0.33, 0.0, 1.0);
-  float r = d * d * maxRadiusPx;
-  vec4 sum = texture2D(textureSampler, vUV);
-  if (r >= 0.5) {
-    for (int i = 0; i < 16; i++) {
-      float f = float(i), a = f * 2.39996;
-      sum += texture2D(textureSampler, vUV + vec2(cos(a), sin(a)) * r * sqrt((f + 0.5) / 16.0) * texelSize);
-    }
-    sum /= 17.0;
-  }
-  gl_FragColor = sum;
-}`;
-
-function tiltShift(camera: UniversalCamera): void {
-  const pass = new PostProcess(
-    "overworld-tilt-shift", "tiltShift", ["texelSize", "maxRadiusPx"], null, 1, camera,
-    Constants.TEXTURE_BILINEAR_SAMPLINGMODE, undefined, false, undefined, Constants.TEXTURETYPE_HALF_FLOAT,
-  );
-  pass.onApply = (effect) => {
-    effect.setFloat2("texelSize", 1 / pass.width, 1 / pass.height);
-    effect.setFloat("maxRadiusPx", 5 * (pass.height / 720));
-  };
 }

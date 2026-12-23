@@ -14,11 +14,10 @@ function run(tiles: (i: number, j: number) => FinishTile, fill: (tileI: number) 
 }
 
 describe("finishing a chunk's ground", () => {
-  test("a wall darkens the ground at its foot, fading out within a tile", () => {
+  test("a wall leaves no baked square of shade at its foot: the contact shade is the light's", () => {
     const { at } = run((i) => (i === 0 ? finishTile("ruinWall", null, false) : finishTile("path", PATH, false)), () => 200);
-    assert.ok(at(16, 8) < 150, `foot ${at(16, 8)}`);
-    assert.ok(at(24, 8) > at(16, 8));
-    assert.equal(at(40, 8), 200);
+    assert.equal(at(16, 8), 200);
+    assert.equal(at(24, 8), 200);
   });
 
   test("two soft grounds fray into each other near their edge, and nowhere else", () => {

@@ -9,7 +9,7 @@ export function copyLook(look: SkyLook): SkyLook {
     skyLight: { color: look.skyLight.color.clone(), ground: look.skyLight.ground.clone(), intensity: look.skyLight.intensity },
     sun: { color: look.sun.color.clone(), intensity: look.sun.intensity },
     moon: { color: look.moon.color.clone(), intensity: look.moon.intensity, nightFill: look.moon.nightFill,
-      skyTint: look.moon.skyTint.clone() },
+      skyTint: look.moon.skyTint.clone(), airTint: look.moon.airTint.clone() },
     grade: copyGrade(look.grade),
   };
 }
@@ -24,6 +24,7 @@ export function blendLook(look: SkyLook, to: SkyLook, k: number): SkyLook {
   towards(look.sun.color, to.sun.color);
   towards(look.moon.color, to.moon.color);
   towards(look.moon.skyTint, to.moon.skyTint);
+  towards(look.moon.airTint, to.moon.airTint);
   look.fogDensity = by(look.fogDensity, to.fogDensity);
   look.skyLight.intensity = by(look.skyLight.intensity, to.skyLight.intensity);
   look.sun.intensity = by(look.sun.intensity, to.sun.intensity);

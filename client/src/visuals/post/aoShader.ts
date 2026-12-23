@@ -63,11 +63,13 @@ void main(void) {
   vec4 color = texture2D(textureSampler, vUV);
   vec2 c = texture2D(aoSampler, vUV).rg;
   if (look.x <= 0.0 || c.g <= 0.0) { gl_FragColor = color; return; }
+  // A wide, soft, edge-keeping blur (12 taps on two rings, turned), so the half-size march never reads as smears.
   float sum = c.r, weight = 1.0;
-  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-    if (x == 0 && y == 0) continue;
-    vec2 s = texture2D(aoSampler, vUV + vec2(float(x), float(y)) * aoTexel * 1.5).rg;
-    float w = s.g > 0.0 ? max(0.0, 1.0 - abs(s.g - c.g) / (0.05 * c.g + 0.05)) : 0.0;
+  for (int i = 0; i < 12; i++) {
+    float a = float(i) * 0.5235988 + (i < 6 ? 0.0 : 0.2617994);
+    float ring = i < 6 ? 1.5 : 3.25;
+    vec2 s = texture2D(aoSampler, vUV + vec2(cos(a), sin(a)) * aoTexel * ring).rg;
+    float w = s.g > 0.0 ? max(0.0, 1.0 - abs(s.g - c.g) / (0.03 * c.g + 0.04)) : 0.0;
     sum += s.r * w;
     weight += w;
   }

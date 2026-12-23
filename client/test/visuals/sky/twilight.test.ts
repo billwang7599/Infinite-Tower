@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
 import { NullEngine, Scene, type DirectionalLight, type HemisphericLight } from "@babylonjs/core";
-import { moonAt } from "@infinite-tower/shared";
+import { moonLightAt as moonAt } from "../../../src/visuals/sky/bodies.js";
 import { directLightAt, setDayClock } from "../../../src/visuals/sky/daylight.js";
 import { createSky, type SkyLook } from "../../../src/visuals/sky/sky.js";
 import { lightsAt } from "../../../src/visuals/sky/lights.js";

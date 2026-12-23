@@ -78,6 +78,9 @@ export function applyGrade(config: ImageProcessingConfiguration, grade: Grade): 
   config.colorCurvesEnabled = true;
   config.vignetteEnabled = grade.vignette > 0;
   config.vignetteWeight = grade.vignette;
+  // A pixel's worth of noise before the frame is cut to 8 bits: a lamp's pool on dark ground fades smoothly instead
+  // of in rings.
+  if (!config.ditheringEnabled) config.ditheringEnabled = true;
 }
 
 const copyTone = (t: Tone): Tone => ({ ...t });

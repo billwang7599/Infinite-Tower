@@ -5,6 +5,10 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import { pixelCanvas } from "../sprites.js";
+import { BASIN } from "../water/looks.js";
+import { setWater, waterMaterial, type WaterPoint } from "../water/water.js";
+
+const STILL_BASIN: WaterPoint = { flowX: 0, flowZ: 0, shore: 0.6, column: 0.9 };
 import type { Pen } from "./props.js";
 import { castleTopAt, type Ledge } from "./scenery.js";
 import { crenelsOf, sideOut, SIGNS, type House, type RoofKind, type Side, type WallKind } from "./town.js";
@@ -555,12 +559,8 @@ export function townArt(scene: Scene): TownArt {
   material.specularColor = Color3.Black();
   material.ambientColor = new Color3(SHADE_FILL, SHADE_FILL, SHADE_FILL);
   material.backFaceCulling = false;
-  const waterMat = new StandardMaterial("town-water", scene);
-  waterMat.diffuseColor = Color3.FromHexString("#1d4a58");
-  waterMat.emissiveColor = Color3.FromHexString("#0a2028");
-  waterMat.specularColor = new Color3(0.9, 0.9, 0.85);
-  waterMat.specularPower = 48;
-  waterMat.alpha = 0.85;
+  // The world's one water (water/looks.ts), still and shallow.
+  const waterMat = waterMaterial(scene, "town-water", BASIN);
   waterMat.backFaceCulling = false;
   return {
     build(map, ledge, name) {
@@ -573,7 +573,9 @@ export function townArt(scene: Scene): TownArt {
       else if (ledge.look === "fountain") {
         const water = new Geo();
         buildFountain(g, water, ledge);
-        return [g.mesh(`fountain-${name}`, scene, material), water.mesh(`fountain-water-${name}`, scene, waterMat)];
+        const pool = water.mesh(`fountain-water-${name}`, scene, waterMat);
+        setWater(pool, () => STILL_BASIN);
+        return [g.mesh(`fountain-${name}`, scene, material), pool];
       } else return null;
       return [g.mesh(`building-${name}`, scene, material)];
     },
