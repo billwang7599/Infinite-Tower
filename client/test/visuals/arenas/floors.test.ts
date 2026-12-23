@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { bog, clearing, patchy, plaza, rimmed, slabs, type FloorColor } from "../../../src/visuals/arenas/floors.js";
+import { bog, clearing, JOINT_SOFT_M, patchy, plaza, rimmed, slabs, type FloorColor } from "../../../src/visuals/arenas/floors.js";
 import { RAMPS, tone } from "../../../src/visuals/arenas/ramps.js";
 
 const RADIUS = 16;
@@ -30,6 +30,22 @@ describe("the arenas' floors", () => {
     for (const floor of [plaza(RADIUS), slabs(RADIUS)]) {
       const darkest = samples(floor, RADIUS - 2)[0]!;
       assert.ok(darkest >= shade * 0.85, `${darkest} against the ramp's shade ${shade}`);
+    }
+  });
+
+  test("joints are soft over several of the floor picture's texels, so slanted ones don't stair-step", () => {
+    // stage.ts: a 1024-texel picture across the ring and 3 m past it.
+    const texelM = (2 * (RADIUS + 3)) / 1024;
+    assert.ok(JOINT_SOFT_M >= 2.5 * texelM, `a joint fades over ${(JOINT_SOFT_M / texelM).toFixed(1)} texels`);
+    for (const [name, floor] of Object.entries({ plaza: plaza(RADIUS), slabs: slabs(RADIUS) })) {
+      let worst = 0;
+      for (let a = 0.1; a < 6.2; a += 0.37) {
+        for (let r = 2; r < RADIUS - 2; r += texelM) {
+          const at = (q: number) => luma(floor(Math.cos(a) * q, Math.sin(a) * q));
+          worst = Math.max(worst, Math.abs(at(r + texelM) - at(r)));
+        }
+      }
+      assert.ok(worst < 0.1, `${name}: a step of ${worst.toFixed(3)} between neighbouring texels`);
     }
   });
 

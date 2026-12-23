@@ -9,9 +9,13 @@ import { hash, lerpRgb, rgb, smoothstep, softNoise, type Rgb } from "./paint.js"
 export type FloorColor = (x: number, z: number) => Rgb;
 
 const t = (ramp: RampName, at: number): Rgb => rgb(tone(ramp, at));
-/** Joints this wide (m) are soft over this much more. */
-const JOINT_M = 0.022, JOINT_SOFT_M = 0.025;
-const jointShare = (d: number) => 1 - smoothstep(JOINT_M, JOINT_M + JOINT_SOFT_M, d);
+/**
+ * A joint fades out over this far (m) each side of its line, with no hard core. The floor's picture has a texel every
+ * few centimetres (stage.ts), so a joint must span several texels each side: a line a texel or two wide stair-steps
+ * where it runs on a slant, both in the colour and in the bump the ground shader takes from the picture.
+ */
+export const JOINT_SOFT_M = 0.1;
+export const jointShare = (d: number) => 1 - smoothstep(0, JOINT_SOFT_M, d);
 
 /** Past the ring the floor gives way to `ground` along a soft, wandering edge. */
 export function rimmed(radius: number, inner: FloorColor, ground: FloorColor, seed: number): FloorColor {
