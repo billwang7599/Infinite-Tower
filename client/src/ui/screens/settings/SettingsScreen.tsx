@@ -11,6 +11,7 @@ import { useGame } from "../../context.js";
 import { useStore } from "../../useStore.js";
 import { AudioSection } from "./AudioSection.js";
 import { CameraSection } from "./CameraSection.js";
+import { GraphicsSection } from "./GraphicsSection.js";
 import { KeyBindingsList } from "./KeyBindingsList.js";
 import { FOCUS_RING, SECTION_TITLE, SETTING_LABEL, SETTING_ROW } from "./styles.js";
 
@@ -31,6 +32,7 @@ export function SettingsScreen() {
       <div className="min-h-0 flex-1 overflow-y-auto px-7">
         <CameraSection camera={settings.camera} mouse={settings.mouse} />
         <HudSection hud={settings.hud} />
+        <GraphicsSection graphics={settings.graphics} />
         <AudioSection audio={settings.audio} />
         <KeyBindingsList bindings={settings.bindings} input={input} />
       </div>

@@ -485,3 +485,10 @@ Decided by the user since (the agent's picks within them):
 - The physics engine (Rapier, its WASM inlined) is its own chunk, cached across deploys; Babylon keeps Rolldown's
   default split, since one Babylon chunk would also swallow the shaders and loaders it loads only on demand. Babylon
   is imported by subpath, its side-effect-only modules gathered in `client/src/visuals/babylonSideEffects.ts`.
+
+## Graphics quality
+
+- One Graphics setting (Auto, Low, Medium, High, Ultra), saved with the others; Low looks and costs like the game
+  before the tiers. Auto starts at High on a desktop (Medium on four cores or a phone, Low on two), never Ultra, and
+  steps down one tier when 3 s of frames average past about 45 fps, waiting 2 s after each step; it never steps back
+  up in a session, so it can't flap. Fades and hidden tabs aren't judged. `?quality=<tier>` overrides it in dev.

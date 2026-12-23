@@ -15,7 +15,7 @@ import { GODS } from "../soul/blessings.js";
 import { MODIFIERS, ELEMENTS, FORMS, SKILLBOOK_PAGES, type Skill } from "../skills/skill.js";
 import { CHARACTER_NAME_RULES, GENDERS, type Character } from "../character/character.js";
 import {
-  BATTLE_VIEWS, CAMERA_SENSITIVITY, FLICK_SENSITIVITY, MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES,
+  BATTLE_VIEWS, CAMERA_SENSITIVITY, FLICK_SENSITIVITY, MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES, QUALITY_CHOICES,
 } from "./settings.js";
 import { MAX_ENCOUNTER_FOES, MAX_GIVE_COUNT } from "./server-messages.js";
 import { ruledText } from "./text-schema.js";
@@ -132,6 +132,8 @@ const SavedSettingsSchema = z.object({
   /** Left out means on, as with `mouse.autoLock`. */
   hud: z.object({ showPing: z.boolean().optional() }).optional(),
   audio: z.object({ master: VOLUME, effects: VOLUME, ambient: VOLUME, music: VOLUME }).optional(),
+  /** Left out means auto. */
+  graphics: z.object({ quality: z.enum(QUALITY_CHOICES).optional() }).optional(),
 });
 export type SavedSettings = z.infer<typeof SavedSettingsSchema>;
 

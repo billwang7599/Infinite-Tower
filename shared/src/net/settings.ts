@@ -10,3 +10,9 @@ export type BattleView = (typeof BATTLE_VIEWS)[number];
 /** The settings screen's sliders; the server refuses a saved value off them. */
 export const CAMERA_SENSITIVITY = { min: 0.25, max: 3, step: 0.05, default: 1 } as const;
 export const FLICK_SENSITIVITY = { min: 0.5, max: 2, step: 0.05, default: 1 } as const;
+
+/** The Graphics setting: a fixed quality tier, or auto (picked from the machine, stepped down when frames run long). */
+export const QUALITY_TIERS = ["low", "medium", "high", "ultra"] as const;
+export type QualityTier = (typeof QUALITY_TIERS)[number];
+export const QUALITY_CHOICES = ["auto", ...QUALITY_TIERS] as const;
+export type QualityChoice = (typeof QUALITY_CHOICES)[number];
