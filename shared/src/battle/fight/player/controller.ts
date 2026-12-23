@@ -25,7 +25,7 @@ import { modsOf, type StatMods } from "../../statuses.js";
 import { carrySpeed, committed, steer } from "../weapons/commit.js";
 import { endChain, endSwing, handsOf } from "../weapons/swing.js";
 import { attackOrBlock, readSword, type SwordTurn } from "./sword.js";
-import { burstCarry } from "../weapons/burst.js";
+import { burstCarry, steerSlide } from "../weapons/burst.js";
 import { keepBurstBuffer, run, runsOn } from "./burst.js";
 
 const carried = (spot: Spot) => spot.in !== "cloth" && spot.in !== "pile";
@@ -233,6 +233,7 @@ function moveByAction(
     case "attack": {
       const swing = wielder.swing;
       if (swing) steer(world, e, swing, { x: input.aimX, z: input.aimZ }, dt);
+      if (swing) steerSlide(swing, { x: input.aimX, z: input.aimZ });
       const burst = swing && burstCarry(physics, world, e, swing);
       const carry = swing && carrySpeed(physics, world, e, swing);
       if (burst) {
