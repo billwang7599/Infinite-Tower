@@ -601,3 +601,4 @@ Decided by the user since (the agent's picks within them):
   blooms into a round orb that could read as a firefly or a pickup.
 - Your own hit flash peaks at half strength (a white wash your colours read through, not flat white), and the Reduce
   flashes and shake setting scales both yours and the enemies' hit flash by its flash share; off, the enemies' is as it was.
+- A low sun counts against the evening lift by its height (falloff power 1), a low moon steeply as before (power 4): the sun's own shadows are drawn, so Grass Field's bright moon no longer lifts the shadowless sky light at sunset and washes the shadows out; on screen the floor at dusk and dawn stays brighter than midnight.

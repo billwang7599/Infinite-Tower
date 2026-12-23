@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NullEngine, Scene, type DirectionalLight, type HemisphericLight } from "@babylonjs/core";
 import { moonAt } from "@infinite-tower/shared";
-import { setDayClock } from "../../../src/visuals/sky/daylight.js";
+import { directLightAt, setDayClock } from "../../../src/visuals/sky/daylight.js";
 import { createSky, type SkyLook } from "../../../src/visuals/sky/sky.js";
 import { lightsAt } from "../../../src/visuals/sky/lights.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
@@ -28,8 +28,11 @@ function groundRgbAt(look: SkyLook, fraction: number, shadedBelow = 0): Rgb {
   const skyLight = scene.getLightByName("sky-light") as HemisphericLight;
   const [body, fill] = ["sky-body", "sky-fill"].map((n) => scene.getLightByName(n) as DirectionalLight);
   const down = (l: DirectionalLight) => Math.max(0, -l.direction.y / l.direction.length());
-  // `shadedBelow`: a light under that share of the midnight moon's height lights the ground only as its shade does.
-  const lit = (l: DirectionalLight) => down(l) < shadedBelow * moonAt(0).y ? down(l) * ARENA_SHADE
+  // `shadedBelow`: a moon under that share of the midnight moon's height lights the ground only as its shade does. A
+  // low sun is still counted by its height: its long shadows are drawn, and on screen the floor at dusk and dawn, lit
+  // and shaded together, stays brighter than midnight (look-shots/n2-dusk).
+  const moonLit = directLightAt(fraction).body === "moon";
+  const lit = (l: DirectionalLight) => moonLit && down(l) < shadedBelow * moonAt(0).y ? down(l) * ARENA_SHADE
     : down(l) * Math.min(1, down(l) / moonAt(0).y);
   const channel = (c: "r" | "g" | "b") => skyLight.intensity * skyLight.diffuse[c]
     + body!.intensity * body!.diffuse[c] * lit(body!) + fill!.intensity * fill!.diffuse[c] * down(fill!);
@@ -69,7 +72,8 @@ describe("twilight", () => {
 
   // An arena's floor at dusk and dawn was still darker than at midnight (the mire's ground 20.8 against 24.1, 72–75%
   // near-black against 49%): the lift was worked out with the ambient counted as landing, and the floor takes none.
-  // Once the moon is low (late evening, 0.85), the arena's ring shades the whole floor from it. And the stone ruins'
+  // Once the moon is low (late evening, 0.85), the arena's ring shades the whole floor from it; a low sun's shadows
+  // are drawn, so it counts by its height. And the stone ruins'
   // flagstones stayed darker even with the light made up (21.4 against 24.2): the tone mapper's toe eats the dusk's
   // grey light more than the moon's blue, so the floor is weighed as it's drawn.
   test("no arena's floor is drawn darker in the evening or early morning than at midnight, under any region's moon", () => {
@@ -99,6 +103,14 @@ describe("twilight", () => {
         assert.ok(a.ambient.equals(b.ambient), `${look} at ${f}`);
       }
     }
+  });
+
+  // Near sunset the low sun was counted as if lost in shade like a low moon, so Grass Field's bright moon lifted the
+  // sky light (which casts no shadow) to 1.43× and washed the sun's shadows out to a faint olive.
+  test("Grass Field's forest clearing keeps its sun's shadows near sunset: the sky light isn't lifted", () => {
+    const sky = arenaSky("forest-clearing", "grass-field"), plain = arenaSky("forest-clearing", "mistwood");
+    const lifted = lightsAt(sky, 0.735).skyLight.intensity, unlifted = lightsAt(plain, 0.735).skyLight.intensity;
+    assert.ok(lifted <= unlifted * 1.01, `${lifted.toFixed(3)} against ${unlifted.toFixed(3)} unlifted`);
   });
 
   test("a mood's night stays its own: the lift only brings the evening up to midnight, never past it", () => {
