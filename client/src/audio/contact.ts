@@ -5,24 +5,15 @@
  * chains), two heavies grinding, a guard breaking, the big blow, a danger move landing, a kill. The big ones duck the
  * rest for a moment, so they win.
  */
-import { Enemy, FIXED_DT, weaponItemIn, Wielder, type Entity, type Vec2, type World } from "@infinite-tower/shared";
+import { Enemy, weaponItemIn, Wielder, type Entity, type Vec2, type World } from "@infinite-tower/shared";
 import type { FightEvent } from "@infinite-tower/shared/fight";
 import { dangerBlow, killed, materialOf, type Material } from "../visuals/battle/fx/bodies.js";
+import { nextRally, type Rally } from "../visuals/battle/fx/rally.js";
 import type { SoundName } from "./sounds.js";
 
 export interface Layer { sound: SoundName; rate?: number; gain?: number; lowpassHz?: number }
 /** `duckS`: how long everything else is pushed down under it. */
 export interface Contact { layers: Layer[]; duckS?: number }
-
-/** Parries this close together are one rally; each one after the first heats it, up to the most. */
-export const RALLY_GAP_S = 1.6;
-export const RALLY_MOST_HEAT = 5;
-export interface Rally { heat: number; step: number }
-
-export function nextRally(prev: Rally | null, step: number): Rally {
-  const chained = prev !== null && (step - prev.step) * FIXED_DT <= RALLY_GAP_S;
-  return { heat: chained ? Math.min(RALLY_MOST_HEAT, prev.heat + 1) : 0, step };
-}
 
 const BODY: Record<Material, Layer[]> = {
   flesh: [{ sound: "hit-body", gain: 0.7 }],
@@ -34,6 +25,8 @@ const BODY: Record<Material, Layer[]> = {
 };
 // The blade's cut, muffled by fur and slime.
 const CUT_LOWPASS: Partial<Record<Material, number>> = { fur: 2600, slime: 1800 };
+
+export { nextRally, RALLY_GAP_S, RALLY_MOST_HEAT, type Rally } from "../visuals/battle/fx/rally.js";
 
 export type Weight = "light" | "heavy" | "stab";
 

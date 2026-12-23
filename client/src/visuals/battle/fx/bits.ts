@@ -1,0 +1,40 @@
+/**
+ * What a blow knocks loose from the body it lands on, in the body's own colour (bodies.ts): fur puffs and tufts, scale
+ * chips, splinters, slime splashing, and on metal more sparks instead. Flesh and cloth: nothing more than the cut.
+ */
+import type { Material } from "./bodies.js";
+import type { CardBurst, Rgb, SparkBurst } from "./recipes.js";
+
+export interface Bits { cards: CardBurst[]; sparks: SparkBurst | null }
+
+const METAL_SPARK: Rgb = [2.4, 2.2, 1.8];
+
+export function bitsFor(material: Material, colour: Rgb, heavy: boolean): Bits {
+  const n = (count: number) => Math.round(count * (heavy ? 1.6 : 1)), v = heavy ? 1.25 : 1;
+  switch (material) {
+    case "fur": return {
+      cards: [
+        { shape: "puff", colour, fromM: 0.07, toM: 0.16, lifeS: 0.35, count: n(3), matte: true, speedMps: 1.4 * v, gravityMps2: -1.5 },
+        { shape: "dot", colour, fromM: 0.045, toM: 0.025, lifeS: 0.4, count: n(6), matte: true, speedMps: 3 * v, gravityMps2: -6 },
+      ],
+      sparks: null,
+    };
+    case "scales": return {
+      cards: [{ shape: "shard", colour, fromM: 0.07, toM: 0.035, lifeS: 0.4, count: n(5), matte: true, speedMps: 3.4 * v, gravityMps2: -9 }],
+      sparks: null,
+    };
+    case "wood": return {
+      cards: [{ shape: "shard", colour, fromM: 0.11, toM: 0.06, lifeS: 0.5, count: n(6), matte: true, speedMps: 3 * v, gravityMps2: -9 }],
+      sparks: null,
+    };
+    case "slime": return {
+      cards: [
+        { shape: "dot", colour, fromM: 0.09, toM: 0.04, lifeS: 0.45, count: n(8), matte: true, speedMps: 3 * v, gravityMps2: -9 },
+        { shape: "puff", colour, fromM: 0.12, toM: 0.22, lifeS: 0.3, count: 1, matte: true },
+      ],
+      sparks: null,
+    };
+    case "metal": return { cards: [], sparks: { count: n(14), colour: METAL_SPARK, speedMps: 6 * v, spreadRad: 0.9, lifeS: 0.22 } };
+    case "flesh": return { cards: [], sparks: null };
+  }
+}

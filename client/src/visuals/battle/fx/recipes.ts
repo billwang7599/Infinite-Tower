@@ -34,10 +34,14 @@ export interface CardBurst {
 
 export interface SparkBurst { count: number; colour: Rgb; speedMps: number; spreadRad: number; lifeS: number }
 
-export interface ContactLook { cards: CardBurst[]; sparks: SparkBurst | null; punchRad: number }
+/**
+ * `holdMs`: how long the swing that made it is held where it met (hit-stop, drawing only; the fight runs on): the
+ * heavier the contact, the longer.
+ */
+export interface ContactLook { cards: CardBurst[]; sparks: SparkBurst | null; punchRad: number; holdMs: number }
 
 export type ContactKind =
-  | "hit" | "heavyHit" | "stabHit" | "hurt" | "block" | "perfect" | "parry" | "clash" | "guardBreak" | "poiseBreak" | "kill";
+  | "hit" | "heavyHit" | "stabHit" | "dangerHit" | "hurt" | "block" | "perfect" | "parry" | "clash" | "guardBreak" | "poiseBreak" | "kill";
 
 // Colours above 1 bloom.
 const HOT: Rgb = [2.2, 1.35, 0.7];
@@ -58,6 +62,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     ],
     sparks: { count: 12, colour: HOT, speedMps: 5, spreadRad: 0.5, lifeS: 0.22 },
     punchRad: 0.005,
+    holdMs: 45,
   },
   heavyHit: {
     cards: [
@@ -67,6 +72,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     ],
     sparks: { count: 24, colour: HOT, speedMps: 6.5, spreadRad: 0.6, lifeS: 0.28 },
     punchRad: 0.01,
+    holdMs: 90,
   },
   stabHit: {
     cards: [
@@ -75,6 +81,19 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     ],
     sparks: { count: 9, colour: HOT, speedMps: 5.5, spreadRad: 0.3, lifeS: 0.2 },
     punchRad: 0.005,
+    holdMs: 40,
+  },
+  // A danger move landing: the heavy's hot cut, bigger, and a shock ring along the floor.
+  dangerHit: {
+    cards: [
+      { shape: "star", colour: HOT, fromM: 1.1, toM: 0.4, lifeS: 0.14, count: 1 },
+      { shape: "streak", colour: BLOOD_RED, fromM: 0.7, toM: 0.95, lifeS: 0.22, count: 1, stretch: 6 },
+      { shape: "ring", colour: HOT, fromM: 0.3, toM: 1.7, lifeS: 0.32, count: 1, flat: true },
+      { shape: "dot", colour: HOT, fromM: 0.1, toM: 0.02, lifeS: 0.4, count: 8, speedMps: 3.5, gravityMps2: -7 },
+    ],
+    sparks: { count: 30, colour: HOT, speedMps: 7, spreadRad: 0.8, lifeS: 0.3 },
+    punchRad: 0.013,
+    holdMs: 120,
   },
   // A hit on you: a short, small cut that's gone at once, never a bar across the view.
   hurt: {
@@ -84,6 +103,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     ],
     sparks: { count: 6, colour: HOT, speedMps: 2.5, spreadRad: 0.5, lifeS: 0.14 },
     punchRad: 0.005,
+    holdMs: 45,
   },
   block: {
     cards: [
@@ -91,6 +111,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     ],
     sparks: { count: 8, colour: [1.4, 0.75, 0.3], speedMps: 3.5, spreadRad: 0.9, lifeS: 0.16 },
     punchRad: 0.003,
+    holdMs: 40,
   },
   perfect: {
     cards: [
@@ -99,6 +120,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     ],
     sparks: { count: 32, colour: GOLD, speedMps: 4.5, spreadRad: 1.4, lifeS: 0.32 },
     punchRad: 0.008,
+    holdMs: 75,
   },
   parry: {
     cards: [
@@ -108,11 +130,13 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     ],
     sparks: { count: 26, colour: ICE, speedMps: 5, spreadRad: 1.2, lifeS: 0.28 },
     punchRad: 0.008,
+    holdMs: 80,
   },
   clash: {
     cards: [{ shape: "star", colour: WHITE, fromM: 0.35, toM: 0.15, lifeS: 0.07, count: 1 }],
     sparks: { count: 18, colour: [2.2, 2, 1.5], speedMps: 5, spreadRad: 1.6, lifeS: 0.2 },
     punchRad: 0.004,
+    holdMs: 45,
   },
   guardBreak: {
     cards: [
@@ -121,6 +145,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     ],
     sparks: { count: 16, colour: BREAK_RED, speedMps: 4, spreadRad: 1.5, lifeS: 0.3 },
     punchRad: 0.012,
+    holdMs: 110,
   },
   poiseBreak: {
     cards: [
@@ -129,6 +154,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     ],
     sparks: null,
     punchRad: 0.006,
+    holdMs: 60,
   },
   kill: {
     cards: [
@@ -137,6 +163,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     ],
     sparks: { count: 30, colour: KILL, speedMps: 5, spreadRad: 1.6, lifeS: 0.4 },
     punchRad: 0.014,
+    holdMs: 140,
   },
 };
 

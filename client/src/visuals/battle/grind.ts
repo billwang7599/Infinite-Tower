@@ -2,7 +2,8 @@ import { Body, type Entity, type World } from "@infinite-tower/shared";
 import { RALLY } from "@infinite-tower/shared/fight";
 import { react } from "./clips/reactions.js";
 import { fxNow } from "./fx/tier.js";
-import { hold, HIT_STOP_MS, meeting } from "./impact.js";
+import { CONTACT_LOOKS } from "./fx/recipes.js";
+import { hold, meeting } from "./impact.js";
 import type { ArenaScene } from "./scene.js";
 
 /**
@@ -10,7 +11,7 @@ import type { ArenaScene } from "./scene.js";
  * ring between them, both guards driven back as they slide apart. Drawing only: the fight runs on.
  */
 export function grinding(scene: ArenaScene, world: World, a: Entity, b: Entity): void {
-  const lockedMs = RALLY.grindTime * 1000 - HIT_STOP_MS;
+  const lockedMs = RALLY.grindTime * 1000 - CONTACT_LOOKS.clash.holdMs;
   for (const e of [a, b]) {
     hold(scene, e, "clash", lockedMs);
     react(scene, e, "pushed", RALLY.grindTime + RALLY.slideTime);

@@ -16,7 +16,10 @@ import {
 } from "../modes/overworld/components.js";
 import { arenaStage } from "./battle/battle.js";
 import { arrowVisual } from "./battle/bow.js";
+import { dangerBlow } from "./battle/fx/bodies.js";
 import { arrowStopped, clash, guardBroken, parried, strike } from "./battle/impact.js";
+import { mauled } from "./battle/maul.js";
+import { rallyHeat } from "./battle/fx/rally.js";
 import { grinding } from "./battle/grind.js";
 import { PARRY_TIME, PERFECT_TIME, pushTime, react } from "./battle/clips/reactions.js";
 import { damageNumbers } from "./battle/numbers.js";
@@ -78,8 +81,10 @@ type Effects = {
 export const EFFECTS: Effects = {
   slam: (scene) => shake(scene, 0.35),
   hit(scene, ev, world) {
-    shake(scene, ev.blow ? 0.3 : ev.team === "player" ? 0.15 + ev.damage * 0.008 : 0.06);
+    shake(scene, ev.blow ? 0.3 : dangerBlow(world, ev.by) ? 0.32 : ev.team === "player" ? 0.15 + ev.damage * 0.008 : 0.06);
     if (ev.weapon) strike(scene, world, ev.by, ev.target, ev.at, ev.blow);
+    // A beast's blow (a tusk, a bite, a rush): no blade, but it lands as hard.
+    else if (!ev.at && world.has(ev.by, Enemy)) mauled(scene, world, ev.by, ev.target);
     const at = ev.at ?? world.get(ev.target, Body)?.pos;
     if (at && !world.has(ev.target, LocalPlayer)) scene.numbers.push(...damageNumbers(ev, { ...at }));
   },
@@ -99,9 +104,10 @@ export const EFFECTS: Effects = {
     clash(scene, world, ev.by, ev.target);
   },
   parry(scene, ev, world) {
-    shake(scene, ev.grind ? 0.2 : 0.14);
+    const heat = ev.clash ? 0 : rallyHeat(scene);
+    shake(scene, ev.grind ? 0.2 : 0.14 + 0.025 * heat);
     if (!ev.clash) react(scene, ev.by, "parry", PARRY_TIME);
-    if (!ev.clash) return parried(scene, world, ev.by, ev.target, "parry");
+    if (!ev.clash) return parried(scene, world, ev.by, ev.target, "parry", heat);
     if (ev.grind) return grinding(scene, world, ev.by, ev.target);
     clash(scene, world, ev.by, ev.target, "clash");
     clash(scene, world, ev.target, ev.by, "clash");

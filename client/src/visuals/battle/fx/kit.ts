@@ -6,7 +6,7 @@ import { LocalPlayer } from "../../../modes/components.js";
 import { createCards, type Cards } from "./cards.js";
 import { CHARGE_CLOD_TIME, floorStyle, KICK_SHARE, type Kick } from "./floors.js";
 import { fanOut } from "./motion.js";
-import { CONTACT_LOOKS, type CardBurst, type ContactKind } from "./recipes.js";
+import { CONTACT_LOOKS, type CardBurst, type ContactKind, type SparkBurst } from "./recipes.js";
 import { createSkillFx, type SkillFx } from "./skillFx.js";
 import { createSparks, type Sparks } from "./sparks.js";
 import { fxFlag, fxNow, setFx } from "./tier.js";
@@ -24,6 +24,8 @@ export interface FxKit {
    * size (a hit on you is drawn smaller, so it marks the hit without covering your view).
    */
   contact(kind: ContactKind, at: Vec3, way: Vec3 | null, scale?: number): void;
+  /** Bits knocked loose from a struck body (bits.ts). */
+  spray(bits: { cards: CardBurst[]; sparks: SparkBurst | null }, at: Vec3, way: Vec3 | null): void;
   kick(look: ArenaLook | undefined, kick: Kick, feet: Vec3, way: Vec3 | null): void;
   /** Each frame, for each fighter: footwork, poise breaks and deaths from its state changing. */
   watch(world: World, e: Entity, at: Vec3, look: ArenaLook | undefined, dtS: number): void;
@@ -72,6 +74,12 @@ export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
       const look = CONTACT_LOOKS[kind];
       for (const b of look.cards) throwCards(b, at, way, 1, true, scale);
       if (look.sparks) sparks.burst(look.sparks, at, way, fx.sparkShare);
+    },
+    spray(bits, at, way) {
+      const fx = fxNow();
+      if (!fx.contact) return;
+      for (const b of bits.cards) throwCards(b, at, way, 1, false);
+      if (bits.sparks) sparks.burst(bits.sparks, at, way, fx.sparkShare);
     },
     kick(look, kick, feet, way) {
       if (!fxNow().footwork) return;
