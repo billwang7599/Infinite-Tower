@@ -23,15 +23,17 @@ const GLOW = new Color3(0.45, 1.5, 1.15);
 const CLUMPS_RAD = [0.5, 2.1, 3.6, 5.2];
 const CLUMP_CAPS = 7;
 const POOL_DEPTH = 0.5;
+// A bog, not a lake: near black, still, a mirror sheen, a slow green scum.
 const POOLS: WaterLook = {
-  body: new Color3(0.05, 0.07, 0.04),
-  murkPerTile: 5,
-  reflectivity: 0.12,
-  glint: new Color3(1.2, 1.15, 1),
-  rippleSlope: 0.12,
+  body: new Color3(0.035, 0.045, 0.03),
+  murkPerTile: 9,
+  reflectivity: 0.22,
+  glint: new Color3(0.9, 0.9, 0.8),
+  rippleSlope: 0.035,
   waveHeightTiles: 0,
-  foam: new Color3(0.32, 0.36, 0.2),
-  foamTiles: 0.12,
+  foam: new Color3(0.3, 0.33, 0.2),
+  foamTiles: 0.05,
+  scum: { color: new Color3(0.2, 0.25, 0.12), share: 0.32 },
 };
 
 const FAR_SNAG: FarSprite = {

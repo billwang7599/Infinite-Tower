@@ -10,7 +10,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import {
   dampFactor, regionAt, wrapAngle, type Rect, type Theme, type Vec3, type WorldMap,
 } from "@infinite-tower/shared";
-import type { WaterMap } from "../../modes/overworld/water.js";
+import { WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
 import { FLICKER_ORDER, FLICKER_TIME, tileLooksOf } from "../regions/index.js";
 import { finishChunkGround, paintGround, tileProps } from "../regions/tiles.js";
 import { cardYawRad, type MapLight, type Sky } from "../sky/sky.js";
@@ -164,7 +164,8 @@ function buildLedge(
     width: rect.w, depth: rect.h, height: BLOCK_DEPTH, wrap: true,
     faceUV: [wide(rect.w), wide(rect.w), wide(rect.h), wide(rect.h), wide(0), wide(0)],
   }, scene);
-  block.position.set(cx, topY - BLOCK_DEPTH / 2 - 0.01, cz);
+  // Carved for water, its walls start under the deepest bed, so where a chunk's edge crosses water none shows.
+  block.position.set(cx, topY - (carved ? WATER_DEPTH_TILES.deep + 0.05 : 0) - BLOCK_DEPTH / 2 - 0.01, cz);
   block.material = side;
   if (carved) {
     // Open-topped, so the water's bed shows through the carved ground's holes.

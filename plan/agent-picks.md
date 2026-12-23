@@ -566,3 +566,7 @@ Decided by the user since (the agent's picks within them):
   the wind, kept small so the still shadow under it doesn't show.
 - Arenas take the same ground shader and grass round the outside (forest clearing and ruins), sedge round the mire,
   never inside the fight's ring.
+- Water banks are soft slopes (the ground sinks by how wet the tiles round it are), so shores round off at every
+  corner with no tile step; only a bridge's deck keeps a wall. Ground left near the waterline wears the land's look.
+- No water tier draws the scene twice: a planar mirror measured several ms a frame, so water reflects a sky gradient by
+  direction (one shader function, ready for the shared sky colour). Medium and up add the detail; low is as before.

@@ -8,6 +8,7 @@ import { terrainArt, type TerrainArt } from "./terrainArt.js";
 import { stepped } from "./motion.js";
 import { QUARTER_TURN_RAD } from "./walker.js";
 import { createAmbient } from "./ambient/ambient.js";
+import { noteWaders } from "../water/wading.js";
 
 const CAMERA_FOLLOW_RATE = 10;
 /** Turning and tilting ease in over a few frames, so key turns stepped at the fixed rate don't judder. */
@@ -63,6 +64,7 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     feet.z = target.z;
     world.frame(dt, camera.position, feet);
     ambient.frame(dt, feet, player);
+    noteWaders(state, target, dt);
   };
   return { frame, warm };
 }
