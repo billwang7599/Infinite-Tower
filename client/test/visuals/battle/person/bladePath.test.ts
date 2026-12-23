@@ -31,11 +31,15 @@ describe("the 3D player's build never moves what the fight reads", () => {
   });
 
   // Where the old blade's path now runs through the taller chest (the end of a rising cut, the start of a cut drawn
-  // back over the shoulder, a shield held across, a bow's string drawn to the chest), the arms go round it, as they always
-  // have, and the hand gives way.
+  // back over the shoulder, a shield held across), the arms go round it, as they always have, and the hand gives way a
+  // little. A blade in both hands drawn back overhead lay through the new shoulder: its hilt rises clear; reeling with
+  // the sword in the left hand, the blade knocked back across the chest gives way more.
   test("drawn going round the body, a hand gives way a little, and only now and then", () => {
-    const o = offs(handsAt(), saved.drawn), moved = o.filter((h) => h.off > CLOSE), w = worst(o);
-    assert.ok(w.off <= 0.11, `${w.what} is ${w.off.toFixed(3)} off`);
+    const o = offs(handsAt(), saved.drawn), moved = o.filter((h) => h.off > CLOSE);
+    const overhead = (what: string) => /\btwo (light|heavy) tb\b|^-1 stagger/.test(what);
+    const one = worst(o.filter((h) => !overhead(h.what))), two = worst(o.filter((h) => overhead(h.what)));
+    assert.ok(one.off <= 0.06, `${one.what} is ${one.off.toFixed(3)} off`);
+    assert.ok(two.off <= 0.16, `${two.what} is ${two.off.toFixed(3)} off`);
     assert.ok(moved.length <= o.length * 0.12, `${moved.length} of ${o.length} moved`);
   });
 });
