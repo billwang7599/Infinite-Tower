@@ -88,7 +88,7 @@ export function disposePerson(m: PersonModel): void {
   for (const material of m.materials) material.dispose(false, true);
 }
 
-/** `smooth`: sampled smooth (the hair's shine and shade), else as crisp pixels (the face). */
+/** `smooth`: sampled smooth (the face's soft ink, the hair's shine and shade), else as crisp pixels. */
 function pictureTexture(scene: Scene, name: string, pic: Picture, smooth: boolean): RawTexture {
   const tex = RawTexture.CreateRGBATexture(new Uint8Array(pic.rgba.buffer), pic.width, pic.height, scene, false, false,
     smooth ? Texture.BILINEAR_SAMPLINGMODE : Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
@@ -96,6 +96,8 @@ function pictureTexture(scene: Scene, name: string, pic: Picture, smooth: boolea
   tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
   return tex;
 }
+
+const ACCENT_DEPTH = 0.35;
 
 function flatPicture(c: Color3): Picture {
   return { width: 1, height: 1, rgba: new Uint8ClampedArray([c.r * 255, c.g * 255, c.b * 255, 255]) };
@@ -121,13 +123,16 @@ export function buildPerson(
     if (key === "face" || key === "hair") {
       m = personMaterial(scene, `person-${key}`, Color3.White());
       const pic = key === "face" ? faceTexels(look) : hairTexels(ramps.hair! as Ramp);
-      m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, key === "hair");
+      m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, true);
       if (key === "hair") m.backFaceCulling = false;
     } else {
       // Its brightness as a grey material and its hue as a one-texel picture: as a plain colour, bright light clipped
       // each channel to 1 before the colour was applied, so pale skin (hands, ears, neck) burned to white beside the
       // peach face. Split, it's lit as bright as before and clips to its own hue.
-      const color = Color3.FromHexString(ramps[key]![BASE]), bright = Math.max(color.r, color.g, color.b, 1e-3);
+      // The accent (a sash, cuffs) is drawn a third of the way to its shadow: a rich trim, never a neon stripe.
+      const base = Color3.FromHexString(ramps[key]![BASE]);
+      const color = key === "accent" ? Color3.Lerp(base, Color3.FromHexString(ramps[key]![SHADOW]), ACCENT_DEPTH) : base;
+      const bright = Math.max(color.r, color.g, color.b, 1e-3);
       m = personMaterial(scene, `person-${key}`, new Color3(bright, bright, bright));
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, flatPicture(color.scale(1 / bright)), false);
     }

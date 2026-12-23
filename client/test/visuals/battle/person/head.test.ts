@@ -28,7 +28,9 @@ describe("the 3D head's face", () => {
 
   test("carries the creator's choices: eye colour, eye type, mouth, skin", () => {
     const face = faceTexels({ ...PLAYER_LOOK, eyeColor: "red" });
-    assert.ok([...colours(face)].some((c) => (EYES.red as readonly string[]).includes(c)), "red irises");
+    // Softened, so an iris tone shows as itself or within a few steps of it.
+    const near = (c: string, d: string) => [1, 3, 5].every((i) => Math.abs(parseInt(c.slice(i, i + 2), 16) - parseInt(d.slice(i, i + 2), 16)) <= 12);
+    assert.ok([...colours(face)].some((c) => (EYES.red as readonly string[]).some((r) => near(c, r))), "red irises");
     const kinds = (part: "eyes" | "mouth") => new Set(LOOK_OPTIONS[part].map((o) =>
       Buffer.from(faceTexels({ ...PLAYER_LOOK, [part]: o }).rgba).toString("base64")));
     assert.equal(kinds("eyes").size, LOOK_OPTIONS.eyes.length);

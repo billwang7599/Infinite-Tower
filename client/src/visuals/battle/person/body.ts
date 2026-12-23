@@ -60,7 +60,7 @@ export const SHAPES: Record<BodyPart, Shape> = {
     { y: 5.6, x: b.neck + 1.3, z: b.neck + 0.8, dz: -0.2 },
   ] },
   neck: { joints: ["neck"], roundness: 2, sections: (b) => [
-    { y: -1, x: b.neck, z: b.neck }, { y: 3.5, x: b.neck * 0.95, z: b.neck * 0.95 },
+    { y: -1, x: b.neck * 1.12, z: b.neck * 1.05 }, { y: 1.2, x: b.neck * 1.02, z: b.neck }, { y: 3.5, x: b.neck * 0.98, z: b.neck * 0.98 },
   ] },
   shoulder: { joints: limbs("upper_arm"), roundness: 2, sections: (b) => [
     { y: -3.6, x: b.arm * 0.4, z: b.arm * 0.42 }, { y: -1.8, x: b.arm * 0.53, z: b.arm * 0.52 },

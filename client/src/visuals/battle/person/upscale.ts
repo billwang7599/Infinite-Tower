@@ -24,3 +24,24 @@ export function scale2x(pic: Picture): Picture {
   }
   return { width: w * 2, height: h * 2, rgba: out };
 }
+
+/**
+ * A soft blur, [1 4 6 4 1] each way: Scale2x's stair-steps become ink-like curves, sampled smooth on the head. Flat
+ * colour stays exactly as it was.
+ */
+export function soften(pic: Picture): Picture {
+  const { width: w, height: h } = pic, K = [1, 4, 6, 4, 1];
+  const pass = (src: Uint8ClampedArray, dx: number, dy: number): Uint8ClampedArray => {
+    const out = new Uint8ClampedArray(src.length);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let c = 0; c < 4; c++) {
+      let sum = 0;
+      for (let k = -2; k <= 2; k++) {
+        const sx = Math.min(w - 1, Math.max(0, x + k * dx)), sy = Math.min(h - 1, Math.max(0, y + k * dy));
+        sum += src[(sy * w + sx) * 4 + c]! * K[k + 2]!;
+      }
+      out[(y * w + x) * 4 + c] = Math.round(sum / 16);
+    }
+    return out;
+  };
+  return { width: w, height: h, rgba: pass(pass(pic.rgba, 1, 0), 0, 1) };
+}

@@ -10,7 +10,7 @@ import { BASE, DEEP, LIGHT, SHADOW } from "../../../gfx/look/pixels.js";
 import { sweepRings } from "../../enemies/form.js";
 import { ringSurface } from "../../toon/rings.js";
 import { loft, type Section } from "./loft.js";
-import { scale2x } from "./upscale.js";
+import { scale2x, soften } from "./upscale.js";
 import type { Kit } from "./model.js";
 import { M_PER_PX, restAt } from "./skeleton.js";
 
@@ -39,7 +39,7 @@ export function faceTexels(look: Look): Picture {
   for (let i = 0; i < size * size; i++) {
     if (features.rgba[i * 4 + 3]) rgba.set(features.rgba.subarray(i * 4, i * 4 + 4), i * 4);
   }
-  return scale2x(scale2x({ width: size, height: size, rgba }));
+  return soften(scale2x(scale2x({ width: size, height: size, rgba })));
 }
 
 export const HAIR_TEXELS = { width: 1, height: 16 } as const;
@@ -209,9 +209,11 @@ export function buildHead(kit: Kit, head: TransformNode, hair: TransformNode, lo
   part(headMesh(kit, look.face), head, mat("face"));
   for (const s of [-1, 1]) {
     const ear = part(MeshBuilder.CreateSphere("person-ear", { diameter: 2, segments: 12 }, scene), head, mat("skin"));
-    const at = inHead({ x: s * 0.96, y: -0.2, z: 0.02 });
+    const at = inHead({ x: s * 0.93, y: -0.18, z: -0.02 });
     ear.position.set(at.x, at.y, at.z);
-    ear.scaling.set(R.x * 0.1, R.y * 0.22, R.z * 0.16);
+    // A rounded shell tucked into the head and turned a little back, not a disc stuck on its side.
+    ear.scaling.set(R.x * 0.12, R.y * 0.2, R.z * 0.13);
+    ear.rotation.y = -s * 0.35;
   }
   part(hairShell(kit, style), head, mat("hair"));
   // One mesh of locks per joint they hang from: a style's many locks cost two draws, not a dozen.

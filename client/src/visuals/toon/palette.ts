@@ -12,6 +12,7 @@ export const FIGHTER_RAMPS = {
   leather: ramp("#9a6e4c", "#74513a", "#4f3a30"),
   darkLeather: ramp("#6e5244", "#4f3b33", "#352a28"),
   iron: ramp("#9a9aa0", "#74767f", "#50525e"),
+  wood: ramp("#7c6248", "#5e4834", "#40322a"),
   brass: ramp("#d9b46a", "#b48a43", "#7c5e33"),
   bone: ramp("#e8dcbc", "#cbbb96", "#9a8a72"),
   horn: ramp("#857158", "#5f5040", "#3f3530"),
@@ -21,7 +22,7 @@ export const FIGHTER_RAMPS = {
 
   // Kobolds: earthy scales, an ochre belly, one cloth accent each.
   koboldScales: ramp("#7f8c64", "#5b6847", "#3d4a3c"),
-  koboldBelly: ramp("#dcc38c", "#bea36e", "#8c7656"),
+  koboldBelly: ramp("#c9b68e", "#a6936c", "#776a54"),
   koboldRidge: ramp("#6f6a45", "#525236", "#383d2e"),
   koboldRed: ramp("#9a4d44", "#73363a", "#4e282e"),
   greatswordScales: ramp("#9c8a64", "#76664a", "#504538"),
