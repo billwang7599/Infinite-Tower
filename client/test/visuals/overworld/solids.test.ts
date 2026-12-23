@@ -42,6 +42,12 @@ describe("solidSpots", () => {
     const yaw = solids[0]!.at.yaw;
     assert.ok(Math.cos(yaw) > 0.99, `yaw ${yaw}`);
   });
+  test("where it is, never the order props come in, sets how it's drawn: every player sees the same", () => {
+    const map = testMap(withRow(3, "..##.Y.."));
+    const props = [prop("ruin", -1.5, 0.5), prop("ruin", -0.5, 0.5), prop("crane", 1.5, 0.5), prop("rubble", 2.3, 2.7)];
+    const once = solidSpots(map, props).solids, again = solidSpots(map, [...props].reverse()).solids.reverse();
+    assert.deepEqual(again.map((s) => [s.at, s.seed, s.ways]), once.map((s) => [s.at, s.seed, s.ways]));
+  });
   test("trees, rocks, bushes and plants stay sprites", () => {
     const kept = [prop("tree", 0, 0), prop("rock", 1, 1), prop("bush", 2, 2), prop("flowers", 3, 3), prop("tallGrass", 1, 2)];
     const { solids, rest } = solidSpots(testMap(OPEN), [...kept, prop("statue", 0.5, 0.5)]);
