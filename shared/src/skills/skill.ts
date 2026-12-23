@@ -14,7 +14,7 @@ export const SKILL = {
   // Placeholder: each segment after the first multiplies the whole skill's cost by this.
   chainGrowth: 2,
   // A plain one-element cast winds up about as long as a heavy.
-  releaseTime: { base: 0.6, perWord: 0.15 },
+  releaseTime: { base: 0.7, perWord: 0.15 },
 };
 
 export const FORMS = ["bolt", "beam", "nova", "imbue", "self"] as const;
