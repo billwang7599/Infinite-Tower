@@ -47,9 +47,11 @@ FORMULAS.md, "The core".
   any other, so dying drops it (Bill: "you can still drop cores if you have them in your inventory"). A player's own
   core is never an item.
 - **Absorbing a monster core**: a core has a realm and a rarity. Absorbing one is a short game, such as meditating,
-  and how well you do decides what share of it you take in. Cores of your own realm or below are the normal case,
-  maybe one realm up too; Bill: "too high up in realm is possible, but risky", and "if the realm is too high up, then
-  the game is harder". A core you bought or were given works the same.
+  and how well you do decides what share of it you take in. Cores of your own realm or below are the normal case.
+  A core from a realm above yours is a gamble; Bill: "too high up in realm is possible, but risky", and "if the realm
+  is too high up, then the game is harder". A core you bought or were given works the same.
+- **Failing a core from a realm above yours hurts you too** (Bill's choice over only losing it, or being weakened for a
+  while): it shatters, and your own core loses some of the fill in its current step, never a whole step or a realm.
 - **The absorbing game is breathing** (Bill's choice over holding the essence steady or fighting the monster's spirit):
   the core's light swells and fades, and you hold and release the mouse to breathe with it. Each monster has its own
   rhythm (a boar's slow and heavy, a wolf's quick and restless); a higher realm beats faster and changes rhythm
@@ -66,8 +68,9 @@ FORMULAS.md, "The core".
 ## Open
 
 - Monster cores: which monsters drop them and how often, how many kills one is worth, and what its rarity changes.
-- The absorbing game: what a too-high core risks, whether one realm up already counts as risky, and
-  whether an attack breaks it. A kill's ordinary essence is assumed to need no game.
+- The absorbing game: how much fill a failed core costs, and whether an attack breaks the game. Assumed: a bad game
+  with a core of your own realm or below only means you take in less, and a kill's ordinary essence needs no game.
+  Suggested: a core from a realm above needs enough fill to lose, or gambling with an empty step would be free.
 - Rushing: foes of a higher realm have to expect better gear and mastery. Today equal realms take as many hits at
   every step with the same weapon, so falling behind on gear costs nothing yet.
 - Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
