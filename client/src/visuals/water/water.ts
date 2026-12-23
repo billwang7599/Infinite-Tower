@@ -210,7 +210,7 @@ class WaterPlugin extends MaterialPluginBase {
   constructor(
     material: StandardMaterial, private readonly look: WaterLook, private readonly ripples: Texture,
   ) {
-    super(material, "Water", 200, undefined, true, true);
+    super(material, "Water", 200, { PLUGIN_WATER: true }, true, true);
     PLUGINS.add(this);
     this.absorb = absorbOf(look);
   }

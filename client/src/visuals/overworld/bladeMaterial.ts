@@ -138,7 +138,7 @@ class BladePlugin extends MaterialPluginBase {
   private readonly patch: Color3;
 
   constructor(material: StandardMaterial, look: BladeLook) {
-    super(material, "Blades", 210, undefined, true, true);
+    super(material, "Blades", 210, { PLUGIN_BLADES: true }, true, true);
     this.root = Color3.FromHexString(look.root);
     this.tip = Color3.FromHexString(look.tip);
     this.patch = Color3.FromHexString(look.patch);

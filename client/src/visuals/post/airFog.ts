@@ -104,7 +104,7 @@ if (airEye.w > 0.0) {
 
 class AirPlugin extends MaterialPluginBase {
   constructor(material: Material) {
-    super(material, "Air", 300, undefined, true, true);
+    super(material, "Air", 300, { PLUGIN_AIR: true }, true, true);
   }
 
   override getClassName(): string {

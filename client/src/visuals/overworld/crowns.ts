@@ -47,7 +47,7 @@ const THROUGH = `{
 
 class CrownPlugin extends MaterialPluginBase {
   constructor(material: StandardMaterial) {
-    super(material, "Crown", 215, undefined, true, true);
+    super(material, "Crown", 215, { PLUGIN_CROWN: true }, true, true);
   }
 
   override getClassName(): string {

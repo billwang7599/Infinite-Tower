@@ -38,7 +38,7 @@ const VERTEX = {
 
 class SwayPlugin extends MaterialPluginBase {
   constructor(material: StandardMaterial, private readonly heightTiles: number, private readonly sway: Sway) {
-    super(material, "Sway", 200, undefined, true, true);
+    super(material, "Sway", 200, { PLUGIN_SWAY: true }, true, true);
   }
 
   override getClassName(): string {

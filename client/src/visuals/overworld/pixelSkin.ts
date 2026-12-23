@@ -43,7 +43,7 @@ function fragment(skin: PixelSkin): string {
 class PixelSkinPlugin extends MaterialPluginBase {
   constructor(material: StandardMaterial) {
     // Before the crown's sway (215), so the texels are taken where the vertex stood.
-    super(material, "PixelSkin", 205, undefined, true, true);
+    super(material, "PixelSkin", 205, { PLUGIN_PIXELSKIN: true }, true, true);
   }
 
   override getClassName(): string {

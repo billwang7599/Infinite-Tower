@@ -74,7 +74,7 @@ class GroundPlugin extends MaterialPluginBase {
     material: StandardMaterial, private readonly look: GroundLook, private readonly texelUV: number,
     private readonly flatSunk: boolean,
   ) {
-    super(material, "Ground", 205, undefined, true, true);
+    super(material, "Ground", 205, { PLUGIN_GROUND: true }, true, true);
   }
 
   override getClassName(): string {

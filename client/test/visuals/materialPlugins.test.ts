@@ -5,6 +5,7 @@ import type { MaterialPluginBase } from "@babylonjs/core/Materials/materialPlugi
 import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import type { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import "../../src/visuals/post/airFog.js";
 import { bladeMaterial } from "../../src/visuals/overworld/bladeMaterial.js";
@@ -80,5 +81,34 @@ test("no plugin declares a uniform-buffer member again in its own code, which wo
     const code = ["vertex", "fragment"].flatMap((t) => Object.values(plugin.getCustomCode(t, ShaderLanguage.GLSL) ?? {}))
       .join("\n");
     for (const { name } of declared(code)) assert.ok(!inUbo.has(name), `${plugin.getClassName()}: ${name} declared twice`);
+  }
+});
+
+// Babylon keys a compiled shader by the material's defines, and a plugin only adds its own main define while it's the
+// last one added to that material (each add resets the list). So a plugin needs a define of its own, or a material with
+// it and one without can share a shader: the wrong code and, with uniform buffers on, a uniform block bigger than the
+// material's buffer, a draw Firefox refuses (the overworld's ground went missing).
+test("a material with one of our plugins never shares its shader with one without it", () => {
+  const scene = new Scene(new NullEngine());
+  const state = cloudShadowState({ isReady: () => true } as unknown as Texture);
+  const box = MeshBuilder.CreateBox("box", {}, scene);
+  const definesOf = (m: StandardMaterial) => {
+    shadeWithClouds(m, state); // added last, as the sky does to a material made before it
+    const subMesh = box.subMeshes[0]!;
+    box.material = m;
+    m.isReadyForSubMesh(box, subMesh);
+    return subMesh.materialDefines!.toString();
+  };
+  const without = definesOf(new StandardMaterial("without", scene));
+  const adds: [string, (m: StandardMaterial) => void][] = [
+    ["Ground", (m) => groundIn(m, GROUND_LOOKS.arena, 1 / 64)],
+    ["PixelSkin", (m) => pixelSkinIn(m)],
+    ["Crown", (m) => crownIn(m)],
+    ["Sway", (m) => swayIn(m, "tuft", 1)],
+  ];
+  for (const [name, add] of adds) {
+    const m = new StandardMaterial("oak-leaves", scene); // a name with a pixel skin
+    add(m);
+    assert.notEqual(definesOf(m), without, `${name}: same defines as a material without it`);
   }
 });
