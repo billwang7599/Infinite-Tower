@@ -7,7 +7,8 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { EnemyDef, Entity } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
-import { enemyMaterial } from "../shape.js";
+import { FIGHTER_RAMPS, type FighterRampName } from "../../toon/palette.js";
+import { enemyMaterial, rampMaterial } from "../shape.js";
 
 /**
  * The Quarry Warden: cut pad stone, chunky blocks and nothing finer, warm quarry stone with seams that glow where the
@@ -46,13 +47,14 @@ export function buildWarden(ctx: ArenaScene, e: Entity, parent: TransformNode, d
   const { scene, sky } = ctx;
   const materials: StandardMaterial[] = [];
   const mat = (name: string, hex: string): StandardMaterial => {
-    const m = enemyMaterial(scene, name, hex, 0.04);
+    const m = hex.startsWith("#") ? enemyMaterial(scene, name, hex, 0.04)
+      : rampMaterial(scene, name, FIGHTER_RAMPS[hex as FighterRampName], 0.04);
     materials.push(m);
     return m;
   };
-  const stone = mat("warden-stone", "#b3a385");
-  const pale = mat("warden-pale", "#cdbf9f");
-  const dark = mat("warden-dark", "#7a6d58");
+  const stone = mat("warden-stone", "wardenStone");
+  const pale = mat("warden-pale", "wardenPale");
+  const dark = mat("warden-dark", "wardenDark");
   const glow = mat("warden-glow", "#ffcf7a");
   glow.emissiveColor = GLOW_BASE.clone();
   const core = mat("warden-core", "#ffd58a");
@@ -97,7 +99,7 @@ export function buildWarden(ctx: ArenaScene, e: Entity, parent: TransformNode, d
   block("w-pelvis", hips, dark, 2.5, 0.8, 1.5, 0, 0, 0);
 
   const legs = ([-1, 1] as const).map((s) => {
-    const legStone = s < 0 ? stone : mat("warden-stone-r", "#b3a385");
+    const legStone = s < 0 ? stone : mat("warden-stone-r", "wardenStone");
     const hip = node("w-hip", hips, s * 0.95, -0.2, 0.3);
     block("w-thigh", hip, legStone, 1.05, 1.15, 1.1, 0, -0.55, 0);
     const knee = node("w-knee", hip, 0, -1.05, 0);

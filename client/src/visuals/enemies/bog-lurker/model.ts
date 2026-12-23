@@ -5,7 +5,8 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { EnemyDef, Entity, Vec3 } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
-import { enemyMaterial, lengthwise, limb } from "../shape.js";
+import { FIGHTER_RAMPS, type FighterRampName } from "../../toon/palette.js";
+import { enemyMaterial, rampMaterial, lengthwise, limb } from "../shape.js";
 import { fadesWhole } from "../../battle/lens.js";
 import type { Muzzle } from "../snoutRoom.js";
 import { newFlinch, type Flinch } from "../flinch.js";
@@ -46,16 +47,17 @@ export function buildLurker(
   const { scene, sky } = ctx;
   const materials: StandardMaterial[] = [];
   const mat = (name: string, hex: string): StandardMaterial => {
-    const m = enemyMaterial(scene, name, hex, 0.08);
+    const m = hex.startsWith("#") ? enemyMaterial(scene, name, hex, 0.08)
+      : rampMaterial(scene, name, FIGHTER_RAMPS[hex as FighterRampName], 0.08);
     materials.push(m);
     return m;
   };
-  const hide = mat("lurker-hide", "#4d5c38");
-  const belly = mat("lurker-belly", "#8a8459");
-  const moss = mat("lurker-moss", "#668a32");
-  const dark = mat("lurker-dark", "#2e3624");
-  const teeth = mat("lurker-teeth", "#d6cfa8");
-  const eyes = mat("lurker-eyes", "#c8e05a");
+  const hide = mat("lurker-hide", "lurkerHide");
+  const belly = mat("lurker-belly", "lurkerBelly");
+  const moss = mat("lurker-moss", "lurkerMoss");
+  const dark = mat("lurker-dark", "lurkerDark");
+  const teeth = mat("lurker-teeth", "bone");
+  const eyes = mat("lurker-eyes", "lurkerAccent");
   eyes.emissiveColor = new Color3(0.2, 0.28, 0.05);
 
   const parts: Mesh[] = [];

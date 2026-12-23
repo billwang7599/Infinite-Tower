@@ -41,6 +41,20 @@ export const FIGHTER_RAMPS = {
   wolfSaddle: ramp("#6c6e76", "#50525c", "#383a46"),
   wolfDark: ramp("#5a5658", "#403e44", "#2c2c34"),
   wolfAccent: ramp("#e6c06c", "#c4953f", "#8d672f"),
+
+  // The Bog Lurker, the Goblin Warlock and the Quarry Warden.
+  lurkerHide: ramp("#6e7a52", "#4f5a3c", "#353e2e"),
+  lurkerBelly: ramp("#9c946c", "#7c7656", "#575444"),
+  lurkerMoss: ramp("#7a8a4c", "#58683a", "#3a472c"),
+  lurkerDark: ramp("#3e4434", "#2c3226", "#1e221c"),
+  lurkerAccent: ramp("#d8e07a", "#b8c458", "#7e8a3a"),
+  goblinSkin: ramp("#86985a", "#637444", "#424e34"),
+  goblinRobe: ramp("#6c5886", "#4c3c64", "#332946"),
+  goblinAccent: ramp("#f0b060", "#d88a3a", "#9a5e2a"),
+  wardenStone: ramp("#bcae90", "#998d72", "#6e6654"),
+  wardenPale: ramp("#d4c8aa", "#b4a88a", "#837a62"),
+  wardenDark: ramp("#827762", "#625a48", "#433d32"),
+  wardenAccent: ramp("#ffdc94", "#f0c070", "#b08848"),
 } as const satisfies Record<string, FighterRamp>;
 
 export type FighterRampName = keyof typeof FIGHTER_RAMPS;

@@ -7,7 +7,8 @@ import type { EnemyDef, Entity } from "@infinite-tower/shared";
 import { buildArm, type Arm } from "../../battle/arm.js";
 import { loft, type Section } from "../../battle/person/loft.js";
 import type { ArenaScene } from "../../battle/scene.js";
-import { enemyMaterial, lengthwise, limb } from "../shape.js";
+import { FIGHTER_RAMPS, type FighterRampName } from "../../toon/palette.js";
+import { enemyMaterial, rampMaterial, lengthwise, limb } from "../shape.js";
 import { fadesWhole } from "../../battle/lens.js";
 
 const ARM_REACH_M = 0.5;
@@ -50,13 +51,14 @@ export function buildGoblin(
   const { scene, sky } = ctx;
   const materials: StandardMaterial[] = [];
   const mat = (name: string, hex: string): StandardMaterial => {
-    const m = enemyMaterial(scene, name, hex, 0.04);
+    const m = hex.startsWith("#") ? enemyMaterial(scene, name, hex, 0.04)
+      : rampMaterial(scene, name, FIGHTER_RAMPS[hex as FighterRampName], 0.04);
     materials.push(m);
     return m;
   };
-  const skin = mat("goblin-skin", "#6d9a42"), robe = mat("goblin-robe", "#4a3766");
-  const trim = mat("goblin-trim", "#8a6a2a");
-  const wood = mat("goblin-wood", "#5a3c22"), eyes = mat("goblin-eyes", "#ffb03a");
+  const skin = mat("goblin-skin", "goblinSkin"), robe = mat("goblin-robe", "goblinRobe");
+  const trim = mat("goblin-trim", "brass");
+  const wood = mat("goblin-wood", "wood"), eyes = mat("goblin-eyes", "goblinAccent");
   eyes.emissiveColor = new Color3(0.9, 0.5, 0.1);
   const orb = mat("goblin-orb", "#ff8a3a");
 
