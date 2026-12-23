@@ -5,7 +5,8 @@
  * head goes with it, never a stump. Nearness is to the part's world-axis box, except in a head marked `tapered` (a
  * long thin snout, the Kobold's) and its neck: there it is to the part's own box, then its real surface (nearest.ts), so
  * a turned snout doesn't take its head off a step early. A broad head (the boar's) keeps the box, which fades it while
- * it covers the view, as it should. Only drawing changes.
+ * it covers the view, as it should. Every other part goes by its own (oriented) box, so a long tilted limb fades only
+ * where it is. Only drawing changes.
  */
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { Node } from "@babylonjs/core/node.js";
@@ -78,8 +79,11 @@ export function lensFade(root: Node, eye: Vec3): Map<AbstractMesh, number> {
     // Where its part is this frame: the pose was just set, the render hasn't placed it yet.
     mesh.computeWorldMatrix(true);
     const g = wholeOver(mesh, root), box = mesh.getBoundingInfo().boundingBox;
+    // A broad head keeps its world box (it fades while it covers the view); any other part goes by its own box, so a
+    // long limb swung across (a giant's arm) isn't measured by the far larger world box around it.
     const s = g && exact.has(g) ? smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toPart(eye, mesh))
-      : lensShown(eye, box.minimumWorld, box.maximumWorld);
+      : g ? lensShown(eye, box.minimumWorld, box.maximumWorld)
+      : smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toOrientedBox(eye, box));
     own.set(mesh, s);
     if (g && mesh.isEnabled()) {
       groupOf.set(mesh, g);
