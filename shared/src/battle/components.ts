@@ -288,6 +288,14 @@ export interface WeaponAttackData extends AttackState<WeaponAttackDef> {
   riposte: boolean;
   feint: boolean;
   way: Way;
+  /** Its target's swings in a row so far (read.ts), and the seconds since the last one started. */
+  seen: number;
+  sinceSeen: number;
+  /** Seconds since the string's first swing started, and the swing at which it decided whether to read it (0: not yet). */
+  stringTime: number;
+  readAt: number;
+  /** It has read the string under way. */
+  reading: boolean;
 }
 
 export interface SkillAttackData extends AttackState<SkillAttackDef> {

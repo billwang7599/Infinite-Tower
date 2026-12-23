@@ -13,11 +13,12 @@ const GREATSWORD = ENEMIES["kobold-greatsword"].def;
 const KOBOLD = ENEMIES["kobold-swordsman"].def;
 
 describe("the Kobold Greatsword", () => {
-  test("is the Kobold Swordsman with a greatsword in hand", () => {
+  test("is the Kobold Swordsman with a greatsword in hand, one that doesn't read strings of swings", () => {
     assert.equal(GREATSWORD.wielder?.hands.rightHand, "kobold-greatsword");
     const { id: _id, name: _name, wielder, ...rest } = GREATSWORD;
     const { id: _kid, name: _kname, wielder: koboldWielder, ...kobold } = KOBOLD;
-    assert.deepEqual(rest, kobold);
+    const { read: _read, ...weapon } = kobold.attacks.weapon!;
+    assert.deepEqual(rest, { ...kobold, attacks: { ...kobold.attacks, weapon } });
     assert.equal(wielder?.armReachM, koboldWielder?.armReachM);
   });
 

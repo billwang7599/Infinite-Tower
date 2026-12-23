@@ -18,6 +18,7 @@ import { startWaySwing, strengthIn } from "../weapons/swing.js";
 import { approachSpeed, STOP_DIST } from "./brain.js";
 import { enter, roll } from "./common.js";
 import { mayStart } from "./group.js";
+import { readString } from "./read.js";
 
 /** Starts only when facing the target this squarely (cos of the angle). */
 const MIN_FACING_DOT = 0.8;
@@ -64,6 +65,9 @@ function paced(
   if (!opener || floor === null) return windup;
   return Math.max(windup, floor / strengthTimeFactor(weapon, strengthIn(world, e)));
 }
+
+const targetSwinging = (world: World, target: Entity | null): boolean =>
+  target !== null && (world.get(target, Wielder)?.swing ?? null) !== null;
 
 function swingStarts(world: World, enemy: EnemyData, target: Entity): boolean {
   const swing = world.get(target, Wielder)?.swing;
@@ -117,10 +121,12 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
       const def = attack.def, sense = enemy.sense, swing = wielder.swing;
       const weapon = meleeIn(wielder.hands), ready = weapon && canSwing(wielder), target = sense.target;
       attack.cooldown -= dt;
-      if (target !== null && swingStarts(world, enemy, target)) {
+      const started = target !== null && swingStarts(world, enemy, target);
+      readString(world, enemy, attack, target, started, dt);
+      if (started && target !== null) {
         attack.perfectBlockRead = roll(enemy) < def.perfectBlockChance;
         const theirs = world.require(target, Wielder).swing!;
-        if (ready && !attack.perfectBlockRead && def.parryChance > 0 && enemy.state === "approach"
+        if (ready && !attack.perfectBlockRead && !attack.reading && def.parryChance > 0 && enemy.state === "approach"
           && roll(enemy) < def.parryChance && parry(world, e, enemy, attack, weapon, theirs)) {
           moveWhileSwinging(physics, world, e, enemy, attack, wielder.swing, stats);
           continue;
@@ -128,7 +134,9 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
       }
       switch (enemy.state) {
         case "approach": {
-          if (!ready || !sense.targetAlive || target === null || attack.cooldown > 0) break;
+          // Reading a string it holds its guard; its counter waits for a gap in the string, then goes at once.
+          if (attack.reading && (!attack.riposte || targetSwinging(world, target))) break;
+          if (!ready || !sense.targetAlive || target === null || (attack.cooldown > 0 && !attack.reading)) break;
           if (!mayStart(world, e, enemy)) break;
           if (sense.dist >= def.triggerDist || sense.facingDot <= MIN_FACING_DOT) break;
           if (attack.riposte) Object.assign(attack, { riposte: false, swingsLeft: 0 });
