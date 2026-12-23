@@ -21,6 +21,8 @@ export const KOBOLD_SWORDSMAN: Enemy = {
       weapon: {
         triggerDist: 2.6, minChain: 2, maxChain: 3, heavyShare: 0.3, heavyFeintShare: 0.2, cooldown: 1.2,
         firstDelay: 1.5, blockReactTime: 0.3, perfectBlockChance: 0.3, parryChance: 0.15,
+        // Heavy after heavy, it meets them with its blade more and more often.
+        heavyParry: { firstChance: 0.5, againChance: 0.8 },
         read: { after: 2, minTime: 0.9, gapTime: 0.4, chance: 0.85, reactTime: 0.25 },
         rally: { beatTime: 0.15, stabChance: 0.2, feintChance: 0.2, parryChance: 0.6, misreadChance: 0.3 },
         // Now and then a chain is its danger move: a charged overhead cleave.
@@ -32,7 +34,11 @@ export const KOBOLD_SWORDSMAN: Enemy = {
       },
     },
     wielder: { hands: { rightHand: "kobold-blade", oneHanded: true }, armReachM: 0.8 },
-    sidestep: { chance: 0.6, reactTime: 0.25, leadTime: 0.1, speed: 8, stepTime: 0.3 },
+    sidestep: {
+      chance: 0.6, reactTime: 0.25, leadTime: 0.1, speed: 8, stepTime: 0.3,
+      // Now and then it reads a charged heavy and steps out of its way.
+      danger: { chance: 0.3, reactTime: 0.3 },
+    },
   },
   // Its own blade never drops.
   drops: [{ item: "kobold-swordsman-essence", chance: 1, count: 1 }],

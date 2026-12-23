@@ -23,6 +23,8 @@ export const WILD_BOAR: Enemy = {
         windup: 0.65, active: 0.18, recover: 0.75, speed: 6,
         damage: 16, knockback: 8,
         cooldown: 0.6, firstDelay: 0,
+        // Its tusks come straight on: any well-timed cut knocks the head aside.
+        meet: "front",
       },
       charge: {
         minDist: 5, maxDist: 22, range: 1.9, minDot: 0.2,

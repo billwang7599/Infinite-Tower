@@ -70,6 +70,11 @@ const EVENT_CUES: EventCues = {
   // A grunt under a hit that didn't kill; the contact itself is contact.ts's.
   hit: (ev, world) => grunt(world, ev.target),
   slam: (ev, world) => [{ sound: "slam", at: posOf(world, ev.enemy) }],
+  // A cut knocking a beast's attack aside: a deep thud on hide and its yelp, no ring of steel.
+  meet: (ev, world) => [
+    { sound: "hit-body", at: posOf(world, ev.target), rate: 0.7, gain: 1.3 },
+    { sound: "block", at: posOf(world, ev.target), rate: 0.55 }, ...grunt(world, ev.target),
+  ],
   feint: (ev, world) => [{ sound: "draw-blade", at: posOf(world, ev.by), ...FEINT_VOICE }],
   skill(ev) {
     const el = ELEMENT_SOUNDS[ev.elements[0] ?? "plain"];

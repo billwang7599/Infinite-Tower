@@ -6,7 +6,7 @@
  * recover with the bar back. Nobody is ever held: the break ends at its time whether a blow came or not.
  */
 import type { Entity, System, World } from "../../../core/ecs.js";
-import { Enemy, Health, Player, Stamina, type HealthData } from "../../components.js";
+import { Enemy, Health, Player, Stamina, WeaponAttack, type HealthData } from "../../components.js";
 import { enter } from "../behaviors/common.js";
 import { spend, stagger } from "../combat.js";
 import type { FightEvent } from "../context.js";
@@ -36,6 +36,8 @@ export function wear(world: World, events: FightEvent[], e: Entity, share: numbe
   let broken: boolean;
   if (enemy) {
     enemy.poise -= amount;
+    // Held as wear too, so its poise comes back only at wear's slow fade (poiseRegain).
+    health.wear = Math.min(enemy.def.poise, health.wear + amount);
     broken = enemy.poise <= 0 && !enemy.armored;
   } else if (stamina && world.has(e, Player)) {
     broken = stamina.value <= amount;
@@ -72,9 +74,29 @@ export function recover(world: World, e: Entity): void {
 export const blowFactor = (world: World, target: Entity): number =>
   (world.get(target, Health)?.guardBroken ?? 0) > 0 ? WEAR.blowFactor : 1;
 
-/** After a hit has landed: the blow ends the break. */
-export function afterBlow(world: World, target: Entity): void {
-  if ((world.get(target, Health)?.guardBroken ?? 0) > 0) recover(world, target);
+/**
+ * After a hit has landed: the blow ends the break. A foe that dealt it ends its string there and waits out its
+ * cooldown before its next swing, so the one big blow is never chained straight into another.
+ */
+export function afterBlow(world: World, target: Entity, by?: Entity): void {
+  if ((world.get(target, Health)?.guardBroken ?? 0) <= 0) return;
+  recover(world, target);
+  const attack = by === undefined ? undefined : world.get(by, WeaponAttack);
+  if (attack) {
+    Object.assign(attack, { swingsLeft: 0, riposte: false, rallyIn: 0, feintInto: false });
+    attack.cooldown = Math.max(attack.cooldown, attack.def.cooldown);
+  }
+}
+
+/**
+ * An enemy's poise regained this step: its own regen, but while worn (a rally, a met attack) no faster than wear
+ * fades, so backing off is a breather, not a reset; the wear held shrinks as it comes back.
+ */
+export function poiseRegain(health: HealthData, poise: number, regenPerSec: number, dt: number): number {
+  if (health.wear <= 0) return regenPerSec * dt;
+  const back = Math.min(regenPerSec, WEAR.fadeShare * poise) * dt;
+  health.wear = Math.max(0, health.wear - back);
+  return back;
 }
 
 /** The bar's top a player's stamina may refill to. */

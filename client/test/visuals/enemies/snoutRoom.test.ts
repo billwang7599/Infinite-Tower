@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { NullEngine, Scene, StandardMaterial, TransformNode, type AbstractMesh } from "@babylonjs/core";
+import { NullEngine, Scene, TransformNode, type AbstractMesh } from "@babylonjs/core";
 import type { EnemyDef } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { BOAR_MUZZLE, buildBoar } from "../../../src/visuals/enemies/wild-boar/model.js";
@@ -14,14 +14,14 @@ const PLAYER_R = 0.35;
 const BOAR = { radius: 0.85, contactM: [1.2, 1.24], strikeZOff: 0.25 };
 const WOLF = { radius: 0.55, contactM: [0.9, 1.0, 1.15, 1.29], strikeZOff: 0.25 };
 
-/** The furthest forward any part of a built model reaches, from its middle (m), its telegraph aside. */
+/** The furthest forward any part of a built model reaches, from its middle (m), its stars aside. */
 function frontOf(build: (ctx: ArenaScene, parent: TransformNode, def: EnemyDef) => void, radius: number): number {
   const scene = new Scene(new NullEngine()), parent = new TransformNode("body", scene);
-  const ctx = { scene, sky: { castShadows: (_m: AbstractMesh) => {} }, materials: { telegraph: new StandardMaterial("t", scene) } };
+  const ctx = { scene, sky: { castShadows: (_m: AbstractMesh) => {} }, materials: {} };
   build(ctx as unknown as ArenaScene, parent, { radius } as EnemyDef);
   let front = -Infinity;
   for (const m of scene.meshes) {
-    if (m.name.includes("telegraph") || m.name.includes("star")) continue;
+    if (m.name.includes("star")) continue;
     m.computeWorldMatrix(true);
     front = Math.max(front, m.getBoundingInfo().boundingBox.maximumWorld.z);
   }

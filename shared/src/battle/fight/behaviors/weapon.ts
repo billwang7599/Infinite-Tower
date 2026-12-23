@@ -15,6 +15,7 @@ import type { FightEvent } from "../context.js";
 import type { ArenaPhysics } from "../physics/arena-physics.js";
 import { canSwing, carrySpeed, committed, feint as feintSwing, steer } from "../weapons/commit.js";
 import { mayDanger, tracks } from "../weapons/danger.js";
+import { countHeavies, parriesHeavy } from "./heavy-read.js";
 import { inRally } from "../weapons/rally.js";
 import { startWaySwing, strengthIn } from "../weapons/swing.js";
 import { approachSpeed, STOP_DIST } from "./brain.js";
@@ -181,6 +182,7 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
       attack.dangerCooldown -= dt;
       const started = target !== null && swingStarts(world, enemy, target);
       readString(world, enemy, attack, target, started, dt);
+      if (started) countHeavies(attack, world.require(target!, Wielder).swing!);
       const theirs = target === null ? null : world.get(target, Wielder)?.swing ?? null;
       if (!theirs || theirs.step === 0) attack.answered = false;
       // Reading a spammer it only blocks (read.ts); otherwise, worn in a rally, it answers as a rally goes.
@@ -191,6 +193,11 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
           moveWhileSwinging(physics, world, e, enemy, attack, wielder.swing, stats);
           continue;
         }
+      } else if (!rallying && theirs && ready && enemy.state === "approach" && sense.dist < def.triggerDist
+        && parriesHeavy(enemy, attack, theirs) && parry(world, e, enemy, attack, weapon, theirs)) {
+        // Heavy after heavy, it meets one with its blade (heavy-read.ts).
+        moveWhileSwinging(physics, world, e, enemy, attack, wielder.swing, stats);
+        continue;
       } else if (started && target !== null && !rallying) {
         attack.perfectBlockRead = roll(enemy) < def.perfectBlockChance;
         const theirs = world.require(target, Wielder).swing!;
@@ -208,6 +215,8 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
             break;
           }
           if (ready && guardBroken(world, target) && sense.dist < def.triggerDist) {
+            // The one big blow ends its string: it recovers and waits its cooldown, never chaining on.
+            Object.assign(attack, { swingsLeft: 0, riposte: false });
             windUp(world, e, enemy, attack, weapon, false, null, null, "heavy");
             break;
           }

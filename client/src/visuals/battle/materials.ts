@@ -7,7 +7,7 @@ import type { Pose, SwordPose } from "../../gfx/look/battle.js";
 import { BATTLE_FRAMES } from "../characters.js";
 import { drawPile } from "../overworld/scene.js";
 import { spriteMaterial } from "../sprites.js";
-import { blobTexture, telegraphTexture } from "../textures.js";
+import { blobTexture } from "../textures.js";
 
 export type PlayerFrames = Record<BattleFacing, Record<Pose | SwordPose, StandardMaterial[]>>;
 
@@ -17,7 +17,6 @@ export interface Materials {
   player: PlayerFrames;
   slashFx: StandardMaterial;
   arrowTrail: StandardMaterial;
-  telegraph: StandardMaterial;
   pile: StandardMaterial;
 }
 
@@ -42,15 +41,8 @@ export function createMaterials(scene: Scene): Materials {
   // The fog would grey it out across the arena, where it's most needed.
   arrowTrail.fogEnabled = false;
 
-  const telegraph = new StandardMaterial("telegraph", scene);
-  telegraph.diffuseTexture = telegraphTexture(scene);
-  telegraph.useAlphaFromDiffuseTexture = true;
-  telegraph.emissiveColor = new Color3(1, 0.3, 0.15);
-  telegraph.disableLighting = true;
-  telegraph.zOffset = -3;
-
   return {
-    blobShadow, player: playerFrames(scene, "player"), slashFx, arrowTrail, telegraph,
+    blobShadow, player: playerFrames(scene, "player"), slashFx, arrowTrail,
     pile: spriteMaterial(scene, "arena-pile", drawPile),
   };
 }

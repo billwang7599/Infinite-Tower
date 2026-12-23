@@ -157,13 +157,15 @@ WAYS["rl"] = {
 }
 
 S = PHASES["stab"]
-# The stab: the hand drawn back low at the hip, point ahead, the body turned to load it; then driven straight out
-# from the chest as the front knee takes the weight.
+# The stab: the hand drawn back beside the hip, the elbow and sword shoulder turned back, the point still ahead but
+# the blade held level and angled out to the sword side, so seen from the front it reads as a blade, not a hilt over a
+# point, and low and level, never raised as a slash's wind-up is; set early in the wind-up. Then driven straight out from the chest as the front knee takes the weight, the blade
+# straightening into the thrust through the drive.
 STAB = [
     (S[0], GUARD),
-    (0.65 * S[1], {"hand": (0.23, 0.72, 0.08), "blade": (0.06, 0.3, 0.95), "body": coil(0.3, -0.05)}),
-    (S[1], {"hand": (0.25, 0.69, 0.03), "blade": (0.05, 0.26, 0.96), "body": coil(0.42, -0.07)}),
-    (S[1] + 0.636 * (S[2] - S[1]), {"hand": (0.17, 0.78, 0.2), "blade": (0.02, 0.14, 0.99),
+    (0.5 * S[1], {"hand": (0.28, 0.74, -0.01), "blade": (0.5, 0.12, 0.86), "body": coil(0.45, -0.06)}),
+    (S[1], {"hand": (0.29, 0.73, -0.06), "blade": (0.56, 0.12, 0.82), "body": coil(0.55, -0.08)}),
+    (S[1] + 0.636 * (S[2] - S[1]), {"hand": (0.17, 0.8, 0.2), "blade": (0.08, 0.17, 0.98),
                                      "body": coil(0.15, 0.02, 0.08, 0.26)}),
     (S[2], {"hand": (0.08, 0.84, 0.36), "blade": (-0.02, 0.07, 1.0), "body": coil(-0.2, 0.1, 0.04, 0.36)}),
     ((S[2] + S[3]) / 2, {"hand": (0.05, 0.85, 0.4), "blade": (-0.02, 0.06, 1.0), "body": coil(-0.28, 0.13, 0.02, 0.42)}),

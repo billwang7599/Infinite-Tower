@@ -21,6 +21,7 @@ import { arrowStopped, clash, guardBroken, parried, strike } from "./battle/impa
 import { mauled } from "./battle/maul.js";
 import { rallyHeat } from "./battle/fx/rally.js";
 import { grinding } from "./battle/grind.js";
+import { metBeast } from "./battle/meet.js";
 import { PARRY_TIME, PERFECT_TIME, pushTime, react } from "./battle/clips/reactions.js";
 import { damageNumbers } from "./battle/numbers.js";
 import { playerFrames } from "./battle/materials.js";
@@ -112,6 +113,11 @@ export const EFFECTS: Effects = {
     clash(scene, world, ev.by, ev.target, "clash");
     clash(scene, world, ev.target, ev.by, "clash");
   },
+  meet(scene, ev, world) {
+    shake(scene, ev.partial ? 0.1 : 0.15);
+    react(scene, ev.by, "parry", PARRY_TIME);
+    metBeast(scene, world, ev.by, ev.target, ev.partial);
+  },
   guardBreak(scene, ev, world) {
     shake(scene, 0.22);
     guardBroken(scene, world, null, ev.target);
@@ -165,6 +171,8 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
   const engine = new Engine(canvas, true);
   window.addEventListener("resize", () => engine.resize());
   const arena = createBattleScene(engine, from.battle);
+  // Dev only: the arena's scene for browser measurements (frame times, blade paths).
+  if (import.meta.env.DEV) Object.assign(window, { arenaScene: arena.scene });
   const overworld = createOverworldScene(engine, from.overworld);
   const stage = arenaStage(arena);
   const overlay = arenaOverlay(arena, overlayCanvas);

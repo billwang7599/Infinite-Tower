@@ -28,7 +28,7 @@ export function guarded(
   const amount = skillHitDamage(world, caster, target, elements, factor) / (modsOf(world, caster).damageDealtFactor || 1);
   const dx = at.x - from.x, dz = at.z - from.z, len = Math.hypot(dx, dz) || 1;
   const hit: ActiveHitData = {
-    dirX: dx / len, dirZ: dz / len, range: 0, minDot: 1, attack: "heavy", way: null, danger: false,
+    dirX: dx / len, dirZ: dz / len, range: 0, minDot: 1, attack: "heavy", way: null, danger: false, meet: null,
     damage: typedDamage((type) => (type === "blunt" ? amount : 0)),
     knockback: elements.includes("air") ? SKILL_EFFECTS.elements.air.knockbackSpeed * factor : 0,
     poiseDamage: amount + (elements.includes("earth") ? SKILL_EFFECTS.elements.earth.poiseDamage * factor : 0),
@@ -37,11 +37,12 @@ export function guarded(
   return defend(ctx, caster, hit, target, { from, at });
 }
 
-/** A power's hit on one target, unless a guard or a dodge stops it. True if it landed. */
+/** A power's hit on one target, unless a guard or a dodge stops it. True if it landed. `blow`: strike.ts's. */
 export function strikeGuarded(
   ctx: FightContext, caster: Entity, target: Entity, elements: readonly SkillElement[], from: Vec3, at: Vec3, factor = 1,
+  blow = false,
 ): boolean {
   if (guarded(ctx, caster, target, elements, from, at, factor)) return false;
-  strike(ctx.world, ctx.events, caster, target, elements, from, factor);
+  strike(ctx.world, ctx.events, caster, target, elements, from, factor, blow);
   return true;
 }

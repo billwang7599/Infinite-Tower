@@ -15,11 +15,13 @@ import { PLAYER } from "../player.js";
 import { FighterStats, HP_REGEN_PAUSE_TIME, knockbackTakenFactor } from "../stats.js";
 import { applyStatus, modsOf } from "../statuses.js";
 import { EMBERS } from "../../soul/inscriptions.js";
+import type { MeetFrom } from "../defs.js";
 import type { FightContext, FightEvent } from "./context.js";
 import { stun } from "./behaviors/common.js";
 import { interrupt } from "./skills/skilled.js";
 import { hurtPhysical, lifesteal } from "./health.js";
 import { defend } from "./weapons/defend.js";
+import { meets } from "./weapons/meet.js";
 import { parries } from "./weapons/parry.js";
 import { endChain, endSwing } from "./weapons/swing.js";
 import { dangerous } from "./weapons/danger.js";
@@ -36,13 +38,14 @@ export interface HitSpec extends HitShape {
   attack?: AttackKind | null;
   way?: Way | null;
   danger?: boolean;
+  meet?: MeetFrom;
 }
 
 export function addHit(world: World, e: Entity, dirX: number, dirZ: number, attack: HitSpec): void {
   world.add(e, ActiveHit, {
     dirX, dirZ, range: attack.range, minDot: attack.minDot, damage: attack.damage, knockback: attack.knockback ?? 0,
     poiseDamage: attack.poiseDamage ?? 0, attack: attack.attack ?? null, way: attack.way ?? null, danger: attack.danger ?? false,
-    alreadyHit: new Set(),
+    meet: attack.danger ? null : attack.meet ?? null, alreadyHit: new Set(),
   });
 }
 
@@ -90,7 +93,7 @@ export function combatSystem(ctx: FightContext): System {
         if (dodging(world, target)) continue;
         if (!inShape(hit, attackerBody.pos, targetBody.pos, targetFighter.radius)) continue;
         // Before hurt invulnerability: a blade meeting a blade isn't a hit.
-        if (parries(world, events, attacker, hit, target)) break;
+        if (parries(world, events, attacker, hit, target) || meets(world, events, attacker, hit, target)) break;
         if (targetHealth.invuln > 0) continue;
 
         hit.alreadyHit.add(target);
@@ -173,7 +176,7 @@ function hurtBy(
   lifesteal(world, attacker, damage, weapon);
   burnOnHit(world, attacker, target, hit);
   events.push({ type: "hit", by: attacker, target, team, damage, weapon, byType, ...(at && { at }), ...(broken > 1 && { blow: true }) });
-  afterBlow(world, target);
+  afterBlow(world, target, attacker);
 }
 
 function hitPlayer(

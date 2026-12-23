@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { FIXED_DT, HASH_EVERY_STEPS } from "@infinite-tower/shared";
 import {
-  MAX_BACKLOG_STEPS, MAX_STEPS_PER_FRAME, Pace, PACE_SLACK_STEPS, STALL_STEPS,
+  MAX_BACKLOG_STEPS, MAX_STEPS_PER_FRAME, Pace, PACE_LEAD_STEPS, PACE_SLACK_STEPS, STALL_STEPS,
 } from "../../../src/modes/battle/pace.js";
 
 const STEP_MS = FIXED_DT * 1000;
@@ -90,26 +90,35 @@ describe("the client's fight clock", () => {
     assert.equal(sum(c.frames(30)), MAX_BACKLOG_STEPS + 29);
   });
 
-  test("the server says the inputs come late: the clock moves ahead that much", () => {
+  test("the server says the inputs come late: the clock moves ahead that much, and PACE_LEAD_STEPS more", () => {
     const c = client();
     c.frames(30);
     c.pace.report(PACE_SLACK_STEPS + 7, 25, c.step());
-    assert.equal(sum(c.frames(10)), 10 + PACE_SLACK_STEPS + 7);
+    assert.equal(sum(c.frames(10)), 10 + PACE_SLACK_STEPS + 7 + PACE_LEAD_STEPS);
   });
 
-  test("within PACE_SLACK_STEPS either way, nothing changes", () => {
+  test("late by a single step is late: every change of input would run a step after the client ran it", () => {
+    // A joiner settled one step late, turning the camera, had its copy reloaded every hash (n3-pair).
     const c = client();
     c.frames(30);
-    c.pace.report(PACE_SLACK_STEPS, 25, c.step());
+    c.pace.report(1, 25, c.step());
+    assert.equal(sum(c.frames(10)), 10 + 1 + PACE_LEAD_STEPS);
+  });
+
+  test("on time, or early by up to PACE_SLACK_STEPS, nothing changes", () => {
+    const c = client();
+    c.frames(30);
+    c.pace.report(0, 25, c.step());
     c.pace.report(-PACE_SLACK_STEPS, 28, c.step());
     assert.deepEqual(c.frames(5), [1, 1, 1, 1, 1]);
   });
 
-  test("early: it holds back that many steps", () => {
+  test("early: it holds back to PACE_LEAD_STEPS early", () => {
     const c = client();
     c.frames(30);
     c.pace.report(-(PACE_SLACK_STEPS + 2), 25, c.step());
-    assert.deepEqual(c.frames(PACE_SLACK_STEPS + 4), [...Array(PACE_SLACK_STEPS + 2).fill(0), 1, 1]);
+    const held = PACE_SLACK_STEPS + 2 - PACE_LEAD_STEPS;
+    assert.deepEqual(c.frames(held + 2), [...Array(held).fill(0), 1, 1]);
   });
 
   test("lateness it caused itself (behind its own clock after a stall) isn't made up twice", () => {

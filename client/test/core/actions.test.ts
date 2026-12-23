@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, mock, test } from "node:test";
-import { copyInput, IDLE_INPUT, type SwingDir } from "@infinite-tower/shared";
+import { copyInput, FIXED_DT, IDLE_INPUT, type SwingDir } from "@infinite-tower/shared";
 import { Actions, DRAG, ESC_ECHO_MS, FLICK, type ActionName, type Layer } from "../../src/core/actions.js";
 import { pickedWay, readPlayerInput } from "../../src/modes/battle/input.js";
 import { Keyboard } from "../../src/core/keyboard.js";
@@ -785,6 +785,10 @@ describe("Actions: the mouse", () => {
     unclick(2);
     assert.deepEqual(actions.lookDelta(), { dx: DRAG.startPx, dy: 0 });
     assert.deepEqual(actions.poll().pressed, []);
+  });
+
+  test("a heavy held still starts within a tenth of a second (polls run at the fight's step rate)", () => {
+    assert.ok(DRAG.holdPolls * FIXED_DT <= 0.1 + 1e-9, `${DRAG.holdPolls} polls`);
   });
 
   test("a right click held still starts the heavy while still down, held on; let go, it's not pressed again", () => {
