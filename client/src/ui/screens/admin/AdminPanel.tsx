@@ -9,6 +9,7 @@ import { useStore } from "../../useStore.js";
 import {
   act, DAY_SPEEDS, DAY_TIMES, FOE_COUNTS, GIVE_COUNTS, loadCheats, outletOf, saveCheats, whyNot,
 } from "./admin.js";
+import { PaceChips } from "./PaceChips.js";
 
 const CHIP =
   "cursor-pointer rounded-sm border border-bone/20 px-2 py-0.5 enabled:hover:border-bone/50 "
@@ -104,6 +105,7 @@ export function AdminPanel() {
           </button>
         ))}
       </Section>
+      <Section title="Sword pace (next fight)"><PaceChips chip={CHIP} chipOn={CHIP_ON} /></Section>
       <Section title="Core">
         <button type="button" id="admin-step-down" {...NO_FOCUS} className={CHIP}
           onClick={() => cheat({ kind: "coreStep", add: false })}>

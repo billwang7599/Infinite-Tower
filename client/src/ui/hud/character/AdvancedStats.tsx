@@ -4,6 +4,8 @@ import {
   type Strike,
 } from "@infinite-tower/shared";
 import { LABEL } from "../../components/styles.js";
+import { useGame } from "../../context.js";
+import { useStore } from "../../useStore.js";
 import { DAMAGE_NAME, damageText } from "../inventory/itemInfo.js";
 import { combatNumbers, type CombatNumbers, type GuardNumbers, type HeldNumbers } from "./combatNumbers.js";
 
@@ -133,7 +135,7 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
 }
 
 export function AdvancedStats({ gear, core, faith }: { gear: Carried; core: CoreState; faith: Faith }) {
-  const numbers = combatNumbers(gear, core, faith);
+  const numbers = combatNumbers(gear, core, faith, useStore(useGame().ui.admin, (s) => s.pace));
   return (
     <div id="character-advanced" className="flex min-h-0 flex-1 gap-6 overflow-y-auto pr-1 text-xs">
       <div className="flex min-w-0 flex-1 flex-col gap-3">

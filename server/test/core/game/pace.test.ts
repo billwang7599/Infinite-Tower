@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import { addItem, emptyBag, FIXED_DT, IDLE_INPUT } from "@infinite-tower/shared";
-import { initPhysics } from "@infinite-tower/shared/fight";
+import { Fight, initPhysics } from "@infinite-tower/shared/fight";
 import { newPlayer } from "../../../src/core/content/player.js";
 import { startBattle } from "../../../src/core/game/battle.js";
 import { OnlinePlayers } from "../../../src/core/game/online.js";
@@ -30,6 +30,21 @@ describe("the dev sword pace", () => {
     session.cheat({ kind: "encounter", enemy: "kobold-swordsman" });
     assert.equal(session.battle!.room.fight.pace, "snappy");
     assert.equal(link.last("encounter").setup.pace, "snappy");
+  });
+
+  test("a client's copy, built from the setup it's sent, swings in step with the server's", () => {
+    const { session, link } = startSession({ cheats: true });
+    session.cheat({ kind: "pace", pace: "snappy" });
+    session.cheat({ kind: "encounter", enemy: "kobold-swordsman" });
+    const setup = link.last("encounter").setup, server = session.battle!.room.fight, client = new Fight(setup);
+    const unpaced = new Fight({ ...setup, pace: "current" });
+    assert.equal(client.pace, "snappy");
+    for (let i = 0; i < 240; i++) {
+      const press = { ...IDLE_INPUT, locked: 0, attack: i % 50 === 0 ? "light" as const : null, way: "lr" as const };
+      for (const fight of [server, client, unpaced]) fight.step([press]);
+    }
+    assert.equal(client.hash(), server.hash());
+    assert.notEqual(unpaced.hash(), server.hash(), "a copy at another pace would drift");
   });
 
   test("a fight under way keeps its pace when its starter picks another", () => {
