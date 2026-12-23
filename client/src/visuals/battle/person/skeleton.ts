@@ -26,17 +26,19 @@ export interface Joint {
   widthBy?: "shoulder" | "hip";
 }
 
-// Sprite rows (battle.ts' stand, feet on row 64): ankle 61.5, knee 56, top of the legs 50, waist 44, chest 38,
-// shoulder joint 34, base of the neck 32.4, base of the skull 29.5. An arm hangs 13.2 rows to the hand.
-const UPPER_ARM_PX = 6.6, FOREARM_PX = 6.6, THIGH_PX = 6, SHIN_PX = 5.5;
+// Sprite rows (battle.ts' stand, feet on row 64): shoulder joint 34, base of the neck 32.4, base of the skull 29.5;
+// an arm hangs 13.2 rows to the hand. Below the chest the 3D body is longer in the leg than the sprite (top of the
+// legs 48, knee 55, ankle 61.5, waist 43), so the hand hangs at the hip joint and the legs aren't stubs; the chest,
+// arms and head are where the sprite has them.
+const UPPER_ARM_PX = 6.6, FOREARM_PX = 6.6, THIGH_PX = 7, SHIN_PX = 6.5;
 const v = (x: number, y: number, z: number): Vec3 => ({ x: px(x), y: px(y), z: px(z) });
 
 /** One rig for every body. Arms and legs hang straight down at rest. */
 export const SKELETON: readonly Joint[] = [
   { name: "root", parent: null, at: v(0, 0, 0) },
-  { name: "hips", parent: "root", at: v(0, 14, 0) },
-  { name: "spine", parent: "hips", at: v(0, 6, 0) },
-  { name: "chest", parent: "spine", at: v(0, 6, 0) },
+  { name: "hips", parent: "root", at: v(0, 16, 0) },
+  { name: "spine", parent: "hips", at: v(0, 5, 0) },
+  { name: "chest", parent: "spine", at: v(0, 5, 0) },
   { name: "neck", parent: "chest", at: v(0, 5.6, 0) },
   { name: "head", parent: "neck", at: v(0, 2.9, 0) },
   { name: "crown", parent: "head", at: v(0, 19, 0) },

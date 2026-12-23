@@ -94,6 +94,10 @@ function pictureTexture(scene: Scene, name: string, pic: Picture, wrap: boolean)
   return tex;
 }
 
+function flatPicture(c: Color3): Picture {
+  return { width: 1, height: 1, rgba: new Uint8ClampedArray([c.r * 255, c.g * 255, c.b * 255, 255]) };
+}
+
 function personMaterial(scene: Scene, name: string, color: Color3): StandardMaterial {
   const m = colorMaterial(scene, name, color.scale(DIFFUSE_SHARE));
   m.linkEmissiveWithDiffuse = true;
@@ -117,7 +121,12 @@ export function buildPerson(
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, key === "hair");
       if (key === "hair") m.backFaceCulling = false;
     } else {
-      m = personMaterial(scene, `person-${key}`, Color3.FromHexString(ramps[key]![BASE]));
+      // Its brightness as a grey material and its hue as a one-texel picture: as a plain colour, bright light clipped
+      // each channel to 1 before the colour was applied, so pale skin (hands, ears, neck) burned to white beside the
+      // peach face. Split, it's lit as bright as before and clips to its own hue.
+      const color = Color3.FromHexString(ramps[key]![BASE]), bright = Math.max(color.r, color.g, color.b, 1e-3);
+      m = personMaterial(scene, `person-${key}`, new Color3(bright, bright, bright));
+      m.diffuseTexture = pictureTexture(scene, `person-${key}`, flatPicture(color.scale(1 / bright)), false);
     }
     // The palette's own tones: the outline's colour, and the shade side's hue (a skin's shadow leans pink).
     const ramp = ramps[key === "face" ? "skin" : key]!;
@@ -142,7 +151,9 @@ export function buildPerson(
   for (const [name, shape] of Object.entries(SHAPES) as [BodyPart, Shape][]) {
     const sections = shape.sections(build).map(toMetres);
     for (const j of shape.joints) {
-      part(loft(scene, `person-${name}`, sections, shape.roundness), joints[j], mat(covered[name] ?? "skin"));
+      const mesh = part(loft(scene, `person-${name}`, sections, shape.roundness), joints[j], mat(covered[name] ?? "skin"));
+      // Its loft's +y turned to the joint's +z (ahead), its +z to down.
+      if (shape.ahead) mesh.rotation.x = Math.PI / 2;
     }
   }
   for (const extra of Object.values(wear).flatMap((w) => w.extras ?? [])) {
