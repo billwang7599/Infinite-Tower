@@ -41,6 +41,25 @@ export function emittersOf(map: WorldMap, pads: readonly Vec2[] = []): Emitters 
 }
 
 /**
+ * The emitters of the map now held, read again whenever it changes: a new map, or chunks arriving into (or dropped
+ * from) the same one (`revision`, modes/overworld/held.ts). Read only once, a chunk that landed after the first
+ * frame (the plaza's lamps, say) never got its effects. `isNewMap` tells the last change was a whole new map.
+ */
+export function emitterCache() {
+  let map: WorldMap | null = null, revision = -1, emitters: Emitters | null = null, fresh = false;
+  return {
+    get(now: WorldMap & { pads?: readonly Vec2[] }, nowRevision: number): Emitters {
+      if (emitters && now === map && nowRevision === revision) return emitters;
+      fresh = now !== map;
+      map = now;
+      revision = nowRevision;
+      return emitters = emittersOf(now, now.pads ?? []);
+    },
+    isNewMap: () => fresh,
+  };
+}
+
+/**
  * The indices of the `count` spots nearest `focus` on the ground, nearest first, into `out` (reused); spots past
  * `maxTiles` are left out. Returns how many were written.
  */

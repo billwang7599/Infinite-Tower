@@ -14,7 +14,7 @@ import { SPRITE_TILT_RAD, type OverworldScene } from "../scene.js";
 import { windTime } from "../wind.js";
 import { airAt, AIR_KINDS, blendAir, type AirMix } from "./air.js";
 import { firePool, lampOn, townGlow } from "./daylight.js";
-import { emittersOf, nearestInto, type Emitters } from "./emitters.js";
+import { emitterCache, nearestInto, type Emitters } from "./emitters.js";
 import { Flames } from "./flame.js";
 import { Feet } from "./feet.js";
 import { Motes, type MoteFrame } from "./motes.js";
@@ -55,6 +55,7 @@ export function createAmbient(view: OverworldScene): Ambient {
   const order: number[] = [], airNow = blendAir(airAt("kingdom", 0), airAt("kingdom", 0), 0), airWant = { ...airNow };
   const lastPlayer = { x: 0, z: 0 };
   let seen = false;
+  const cache = emitterCache();
 
   const make = (): Parts | null => {
     const budget = budgetOf(quality.tier());
@@ -110,7 +111,7 @@ export function createAmbient(view: OverworldScene): Ambient {
       devOff = !on;
       drop();
       parts = make();
-      map = null;
+      refresh = 0;
     };
   }
   parts = make();
@@ -165,14 +166,15 @@ export function createAmbient(view: OverworldScene): Ambient {
     frame(dt, focus, player) {
       const p = parts, now = view.state.map;
       if (!p || !now) return;
-      if (now !== map) {
+      const read = cache.get(now, view.state.held.revision);
+      if (read !== emitters) {
         map = now;
-        emitters = emittersOf(now, now.pads);
+        emitters = read;
         // From just above the flame's tip (flame.ts: foot 0.3 m, 1 m tall), never in front of it (emitters at 0.35 m).
         smokeFrom = emitters.campfires.map((c) => ({ x: c.x, y: c.y + 1.05, z: c.z }));
         lampFloor = emitters.lamps.map((l) => ({ x: l.x, y: 0.04, z: l.z }));
         refresh = 0;
-        seen = false;
+        if (cache.isNewMap()) seen = false;
       }
       f.time = windTime(Date.now());
       f.focus.set(focus.x, focus.y, focus.z);
