@@ -3,6 +3,7 @@ import { regionAt, type Theme, type WorldMap } from "@infinite-tower/shared";
 import { MOODS } from "../mood/moods.js";
 import type { MapLight, SkyLook } from "../sky/sky.js";
 import type { SpriteDraw } from "../sprites.js";
+import { WATER_LOOKS } from "../water/looks.js";
 import type { WaterLook } from "../water/water.js";
 import { GRASS_FIELD_TILES } from "./grass-field/tiles.js";
 import { KINGDOM_TILES } from "./kingdom/tiles.js";
@@ -20,58 +21,22 @@ export const REGION_LOOKS: Record<Theme, RegionLook> = {
   "grass-field": {
     env: MOODS.meadow,
     tiles: GRASS_FIELD_TILES,
-    water: {
-      body: new Color3(0.08, 0.22, 0.25),
-      murkPerTile: 1.8,
-      reflectivity: 0.12,
-      glint: new Color3(1.6, 1.5, 1.35),
-      rippleSlope: 0.55,
-      waveHeightTiles: 0.025,
-      foam: new Color3(0.62, 0.68, 0.66),
-      foamTiles: 0.12,
-    },
+    water: WATER_LOOKS["grass-field"],
   },
   mistwood: {
     env: MOODS.gloam,
     tiles: MISTWOOD_TILES,
-    water: {
-      body: new Color3(0.05, 0.08, 0.05),
-      murkPerTile: 4,
-      reflectivity: 0.16,
-      glint: new Color3(1.1, 1.1, 1),
-      rippleSlope: 0.2,
-      waveHeightTiles: 0.008,
-      foam: new Color3(0.36, 0.4, 0.28),
-      foamTiles: 0.1,
-    },
+    water: WATER_LOOKS.mistwood,
   },
   kingdom: {
     env: MOODS.hearth,
     tiles: KINGDOM_TILES,
-    water: {
-      body: new Color3(0.07, 0.2, 0.26),
-      murkPerTile: 1.2,
-      reflectivity: 0.18,
-      glint: new Color3(1.6, 1.5, 1.35),
-      rippleSlope: 0.4,
-      waveHeightTiles: 0.01,
-      foam: new Color3(0.7, 0.74, 0.74),
-      foamTiles: 0.08,
-    },
+    water: WATER_LOOKS.kingdom,
   },
   quarry: {
     env: MOODS.dust,
     tiles: QUARRY_TILES,
-    water: {
-      body: new Color3(0.08, 0.24, 0.24),
-      murkPerTile: 1.4,
-      reflectivity: 0.2,
-      glint: new Color3(1.5, 1.45, 1.35),
-      rippleSlope: 0.25,
-      waveHeightTiles: 0.006,
-      foam: new Color3(0.78, 0.75, 0.68),
-      foamTiles: 0.06,
-    },
+    water: WATER_LOOKS.quarry,
   },
 };
 
