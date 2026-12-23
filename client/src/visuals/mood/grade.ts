@@ -22,7 +22,7 @@ export interface Grade {
   vignette: number;
 }
 
-/** Picked over ACES (plan/agent-picks.md): ACES greys bright colour out and crushes the dark places' shadows. */
+/** Picked over ACES: ACES greys bright colour out and crushes the dark places' shadows. */
 export const TONE_MAPPING = ImageProcessingConfiguration.TONEMAPPING_KHR_PBR_NEUTRAL;
 
 /** Khronos PBR Neutral's toe, as Babylon's shader has it: under `end` the offset is x − `curve`·x², then a flat end / 2. */

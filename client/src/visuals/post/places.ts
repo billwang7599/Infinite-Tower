@@ -1,4 +1,4 @@
-/** How the air sits in each scene (air.ts). Looks, tuned by eye: plan/agent-picks.md. */
+/** How the air sits in each scene (air.ts). Looks, tuned by eye. */
 import type { AirSettings } from "./air.js";
 
 /**

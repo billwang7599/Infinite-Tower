@@ -20,7 +20,7 @@ export interface Pace {
   /**
    * An enemy's opening wind-up (after strength) is never shorter than this, in s; null: no extra floor.
    * NOT SHIPPABLE as is: it breaks the standing rule that enemies swing by the player's math, so it lives only in
-   * this dev switch until the user decides (plan/agent-picks.md).
+   * this dev switch until the user decides.
    */
   enemyOpenerMinTime: number | null;
 }

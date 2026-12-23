@@ -59,7 +59,7 @@ function upOnFrame(view: ArenaView, p: Vec3): number {
 
 describe("backed to the wall, a boar pressed in close", () => {
   // To do: tipping the look down onto the boar (tried, ba6507bc) passed this but in the game looked straight down on its
-  // back, the hide filling the whole frame and no horizon: worse. The fix needs another framing (see plan/agent-picks.md).
+  // back, the hide filling the whole frame and no horizon: worse. The fix needs another framing.
   test("a boar 0.9 to 1.6 m in front, 8 spots round the wall: its snout and brow on screen, over the foe's bar", { todo: "the wall's lifted view hides a close boar's head" }, () => {
     for (const boarM of [0.9, 1.0, 1.24, 1.4, 1.6]) {
       for (let k = 0; k < 8; k++) {

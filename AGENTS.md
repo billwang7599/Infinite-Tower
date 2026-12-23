@@ -80,6 +80,7 @@ branch: `db:reset`. Before launch, while no real player's data exists, the migra
 - Never log in as test1 on Bill's dev server: it's his, and a second login kicks him out.
 - Never touch Bill's dev servers (:8787 and :5173, in the main checkout): saving a server file there restarts his.
 - Never commit `.env`, secrets or `.bookmarks`.
+- Never merge a red PR: GitHub won't block it on this repo, so check CI yourself.
 - PRs are squash-merged. Read inline review comments with
   `gh api repos/billwang7599/Infinite-Tower/pulls/<n>/comments`, and resolve each thread after fixing it.
 
