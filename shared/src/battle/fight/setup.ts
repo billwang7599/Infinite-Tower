@@ -28,6 +28,8 @@ import { circleAgain, pounceAttackSystem } from "./behaviors/pounce.js";
 import { skillAttackSystem } from "./behaviors/skill.js";
 import { slamAttackSystem } from "./behaviors/slam.js";
 import { weaponAttackSystem } from "./behaviors/weapon.js";
+import { Giant, newGiant, type GiantDef } from "../giant.js";
+import { giantSystem } from "./giant/giant.js";
 import type { FightContext } from "./context.js";
 import { Layer, type ArenaPhysics } from "./physics/arena-physics.js";
 import { newSkilled } from "./skills/skilled.js";
@@ -144,6 +146,7 @@ export const ATTACKS = {
     component: SkillAttack, system: skillAttackSystem,
     start: (def: SkillAttackDef) => ({ def, cooldown: def.firstDelay, toSay: [] }),
   }),
+  giant: row({ component: Giant, system: giantSystem, start: (def: GiantDef) => newGiant(def) }),
 } satisfies { [K in AttackKind]-?: AttackRow<NonNullable<EnemyAttacks[K]>, { def: NonNullable<EnemyAttacks[K]> }> };
 
 export function spawnEnemy(
