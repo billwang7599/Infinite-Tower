@@ -35,7 +35,9 @@ character levels.
 - **Floors never run out.** Bill: "there are infinite floors, so more content". His leaning for the far end: "maybe like
   floor 100+, everyone would be around the same end core, or just super duper skilled. and the monsters would just have
   harder ai or something". Each floor is a semi-open sandbox land. Each player opens the next floor for themselves by beating its
-  guardian, alone or in a group. Gathering and crafting (felling trees, blacksmithing) are wanted, but "lore first":
+  guardian, alone or in a group. Friends who are further up come down to your floor and help you beat your guardian,
+  which opens the next one for you (Bill's choice over guest visits to a floor you haven't opened, or a party sharing
+  its floors). Gathering and crafting (felling trees, blacksmithing) are wanted, but "lore first":
   they wait until the story says what they are. Why the world is in floors is in [lore.md](lore.md) (draft).
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
   monsters may chase across borders. Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry)
@@ -243,17 +245,16 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
-1. How friends climb the Tower together when one hasn't opened a floor.
-2. His OK on the whole fight plan (combat-v2.md's "burst, clash, break away"), its suggestions included.
-3. The look: what "right" means to him, after the fights.
-4. What a guardian fight is, and what makes each endless floor feel new.
-5. Danger zones: where they are and what their better rewards are.
-6. What armour does.
-7. Gathering and crafting, once the lore says what they are.
-8. The gods: how faith is earned, and what backing one gives.
-9. What a seat on the leaderboard gives, and how it's won.
-10. What friendship with an NPC gives.
-11. How many people can be in a party.
+1. His OK on the whole fight plan (combat-v2.md's "burst, clash, break away"), its suggestions included.
+2. The look: what "right" means to him, after the fights.
+3. What a guardian fight is, and what makes each endless floor feel new.
+4. Danger zones: where they are and what their better rewards are.
+5. What armour does.
+6. Gathering and crafting, once the lore says what they are.
+7. The gods: how faith is earned, and what backing one gives.
+8. What a seat on the leaderboard gives, and how it's won.
+9. What friendship with an NPC gives.
+10. How many people can be in a party.
 
 In more detail:
 
@@ -262,7 +263,8 @@ In more detail:
 - Mastery: its exact ceiling, how it's shown, and what death does to it (suggested: nothing).
 - The list of gifts, and whether a breakthrough gives one of each kind (suggested) or one in all; how losing a realm
   changes who you can fight in danger zones.
-- The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
+- The Tower: how endless floors get made; what a guardian fight is; whether a much stronger friend is toned down to the
+  floor they help on (suggested: yes, so they help and don't win it for you).
 - Party size for co-op.
 - Danger zones: where they are and what the better rewards are; whether to count the range in steps, since one realm
   apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes their range
