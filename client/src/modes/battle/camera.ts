@@ -4,6 +4,7 @@ import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../components.js";
 import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
 import type { BattleContext } from "./context.js";
+import { giantFraming } from "./giantView.js";
 import { lockYaw } from "./lock.js";
 import { SIDESTEP, sidestepNeed } from "./sidestep.js";
 import { besideView, followEye, followFoe, newWallBeast, wallBeastShare } from "./wallBeast.js";
@@ -337,7 +338,7 @@ export function arenaCamera(
   let followed: Fight | null = null;
 
   return (fight, dt) => {
-    const view = ctx.view, world = fight.world, fightView = viewNow();
+    const view = ctx.view, world = fight.world, fightView = giantFraming(viewNow(), world, ctx.lock);
     const drag = ctx.actions.lookDelta();
     const row = world.first(LocalPlayer, Body);
     if (!row) return;

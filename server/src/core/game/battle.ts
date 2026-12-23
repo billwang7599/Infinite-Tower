@@ -9,7 +9,7 @@ import {
 } from "@infinite-tower/shared/fight";
 import { BattleRoom, type Kept, type RoomHooks, type Seat } from "../battle/room.js";
 import { fullVitals } from "../content/player.js";
-import { enemyAt, rollDrops } from "../enemies/index.js";
+import { ENEMIES, enemyAt, rollDrops } from "../enemies/index.js";
 import type { Overworld } from "../overworld/overworld.js";
 import { inViewWithSlack } from "../overworld/interact.js";
 import type { Region, SpawnDef } from "../world/region.js";
@@ -88,7 +88,7 @@ export function startBattle(
 ): void {
   const { overworld } = session, region = regionHere(session);
   const setup: FightSetup = {
-    arena: getArena(spawn?.arenaId ?? region.arenaId),
+    arena: ENEMIES[enemyId].arena ?? getArena(spawn?.arenaId ?? region.arenaId),
     players: [{ ...fighterOf(session), at: PLAYER_START }],
     enemies: Array.from({ length: count }, (_, i) => ({
       ...foeOf(enemyId, overworld.rng, spawn?.steps ?? region.enemySteps), at: foeStart(i, count),

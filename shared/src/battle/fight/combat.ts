@@ -26,6 +26,7 @@ import { parries } from "./weapons/parry.js";
 import { endChain, endSwing } from "./weapons/swing.js";
 import { dangerous } from "./weapons/danger.js";
 import { afterBlow, blowFactor } from "./weapons/wear.js";
+import { struckGiant } from "./giant/parts.js";
 
 export const HIT_FLASH_TIME = 0.12;
 /** Closer than this, a target counts as in front whatever the angle (centers nearly on top of each other). */
@@ -207,4 +208,5 @@ function hitEnemy(
   if (enemy.def.dummy && hit.attack !== null) strikeDummy(enemy, health, strikeOf(hit.attack, hit.way));
   enemy.poise -= hit.poiseDamage;
   hurtBy(world, events, attacker, hit, target, "enemy", at);
+  struckGiant(world, events, attacker, target, at);
 }
