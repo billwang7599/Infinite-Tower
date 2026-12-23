@@ -58,7 +58,7 @@ describe("a skill's release", () => {
 
 describe("a Beam", () => {
   const BEAM_WATER = skill(segment("beam", ["water"]));
-  const beamTicks = 1 + Math.round(SKILL_EFFECTS.beam.time / SKILL_EFFECTS.beam.tickTime);
+  const beamTicks = 1 + Math.floor(SKILL_EFFECTS.beam.time / SKILL_EFFECTS.beam.tickTime + 1e-9);
 
   test("strikes the first enemy on its line as it starts and every tick for its time", () => {
     const fight = fightWith([at(0, 0), at(0, 3)]);
@@ -172,11 +172,16 @@ describe("a lingering Nova (Extend)", () => {
     close(lostHp(fight, 0), W * D * (1 + ticks * SKILL_EFFECTS.cloud.tickShare));
   });
 
-  test(`a player has at most ${SKILL_EFFECTS.objects.perPlayer} clouds: a new one ends their oldest`, () => {
+  test(`a player has at most ${SKILL_EFFECTS.objects.perPlayer} clouds: a new one ends their oldest`, (t) => {
     const fight = fightWith([at(6, 6)]);
     const lingering = skill(segment("nova", [], ["extend", "extend", "extend"]));
+    // The cap only: at their real weight, the casts would wind up longer than the clouds last.
+    const surcharge = SKILL.surcharge.extend;
+    SKILL.surcharge.extend = 0;
+    t.after(() => { SKILL.surcharge.extend = surcharge; });
     for (let i = 0; i < SKILL_EFFECTS.objects.perPlayer + 2; i++) {
-      fight.world.require(me(fight), Stamina).value = 100;
+      const stamina = fight.world.require(me(fight), Stamina);
+      stamina.max = stamina.value = 1e4;
       castNow(fight, lingering);
       fight.step([IDLE]);
       assert.ok(objects(fight, "cloud").length <= SKILL_EFFECTS.objects.perPlayer);

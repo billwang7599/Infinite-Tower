@@ -121,7 +121,7 @@ describe("casting", () => {
   });
 
   test("a sword hit during the wind-up only hurts: the cast still goes off", () => {
-    const slow = skill(segment("bolt", ["fire", "earth", "lightning"]), segment("bolt", ["water", "air"]));
+    const slow = skill(segment("bolt", ["fire", "earth", "lightning"]));
     const fight = new Fight({
       arena: ARENA, players: [player(at(0, -1), onPage(slow))], enemies: [enemy(SWORDSMAN, at(0, 1))],
     });
