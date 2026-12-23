@@ -71,7 +71,8 @@ export const MOODS: Record<MoodName, SkyLook> = {
     ambient: rgb(0.3, 0.29, 0.29),
     skyLight: { color: rgb(0.7, 0.7, 0.78), ground: rgb(0.46, 0.4, 0.31), intensity: 0.52 },
     sun: { color: rgb(1, 0.84, 0.64), intensity: 1.85 },
-    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.9, nightFill: 1.3, skyTint: WHITE() },
+    // A grey-blue moon: with no warm grade over everything any more, the wilds' blue moon and sky light turned the stone royal blue.
+    moon: { color: rgb(0.72, 0.77, 0.92), intensity: 0.95, nightFill: 1.2, skyTint: rgb(1.18, 1.1, 0.88) },
     grade: {
       exposure: 1, contrast: 1.16,
       global: { hue: 38, density: 5, saturation: 2 },
