@@ -16,7 +16,7 @@ const SHORT_SHARE = 0.35;
 export function smoothShortBlades(density = 1): BladeLook {
   return {
     root: toneHex(RAMPS.grass, 0.3), tip: toneHex(RAMPS.grass, 0.75), patch: toneHex(RAMPS.grass, 0.95),
-    heightTiles: SHORT_GRASS_TILES * 0.8, density: density * SHORT_SHARE, tall: false, soft: true,
+    heightTiles: SHORT_GRASS_TILES, density: density * SHORT_SHARE, tall: false, soft: true,
   };
 }
 

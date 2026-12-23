@@ -15,6 +15,9 @@ export const GUTTER_PX = 4;
 const INNER_PX = CELL_PX - 2 * GUTTER_PX;
 export const ATLAS_PX = CELL_PX * CELLS_ACROSS;
 
+/** How much of the atlas (0..1 of its width) one tile of a face takes: a cell's painted inside covers two tiles. */
+export const SMOOTH_UV_PER_TILE = INNER_PX / ATLAS_PX / 2;
+
 export type CellPaint = (s: number, t: number) => Rgb;
 
 /** Where (s, t) of `cell` falls in the atlas's UVs (v up, as Babylon's). */
