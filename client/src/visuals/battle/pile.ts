@@ -16,6 +16,8 @@ import type { Cards, HeldCard } from "./fx/cards.js";
 import { markToon } from "../toon/marks.js";
 import type { ToonMesh } from "../toon/fighters.js";
 import { FIGHTER_RAMPS } from "../toon/palette.js";
+import { ringMesh, ringSurface } from "../toon/rings.js";
+import { SACK_NECK_M, SACK_SIDES, SACK_TOP_M, sackRings } from "./sackShape.js";
 
 /** On the ground, from your body's middle to the sack's: gone this near (you stand on it), whole from `clearM`. */
 export const PILE_NEAR = { goneM: 0.3, clearM: 0.7 } as const;
@@ -52,8 +54,9 @@ function toonMaterial(scene: Scene, name: string, mid: string, shade: string): S
 export function createPileSacks(
   scene: Scene, look: { toon: ToonMesh | null; castShadows(mesh: AbstractMesh): void; glint: Cards | null },
 ): PileSacks {
-  // The sack is the overworld sprite's canvas; the cord and bone are the fighters' leather and bone.
-  const canvas = toonMaterial(scene, "pile-canvas", "#a07f4f", "#6e5434");
+  // Undyed sackcloth: a dull grey-brown, paler than the forest's earth and far from the grass; the cord and bone are
+  // the fighters' leather and bone.
+  const canvas = toonMaterial(scene, "pile-canvas", "#8c7f6a", "#5a5042");
   const cord = toonMaterial(scene, "pile-cord", FIGHTER_RAMPS.darkLeather.mid, FIGHTER_RAMPS.darkLeather.shade);
   const bone = toonMaterial(scene, "pile-bone", FIGHTER_RAMPS.bone.mid, FIGHTER_RAMPS.bone.shade);
   const sacks = new Map<number, Sack>();
@@ -69,14 +72,9 @@ export function createPileSacks(
       parts.push(mesh);
       return mesh;
     };
-    const body = part(MeshBuilder.CreateSphere(`pile-${id}-sack`, { diameter: 0.5, segments: 10 }, scene), canvas, 0, 0.16, 0);
-    body.scaling.set(1, 0.72, 0.9);
-    part(MeshBuilder.CreateCylinder(`pile-${id}-neck`, { height: 0.14, diameterTop: 0.09, diameterBottom: 0.2, tessellation: 10 }, scene),
-      canvas, 0, 0.37, 0);
-    part(MeshBuilder.CreateCylinder(`pile-${id}-mouth`, { height: 0.07, diameterTop: 0.17, diameterBottom: 0.08, tessellation: 10 }, scene),
-      canvas, 0, 0.46, 0);
+    part(ringMesh(scene, `pile-${id}-sack`, ringSurface(sackRings(), SACK_SIDES)), canvas, 0, 0, 0);
     const tie = part(MeshBuilder.CreateTorus(`pile-${id}-tie`, { diameter: 0.11, thickness: 0.035, tessellation: 12 }, scene),
-      cord, 0, 0.41, 0);
+      cord, 0.05 * (SACK_NECK_M / SACK_TOP_M) ** 1.5, SACK_NECK_M, 0);
     tie.rotation.z = 0.12;
     const shaft = part(MeshBuilder.CreateCylinder(`pile-${id}-bone`, { height: 0.3, diameter: 0.038, tessellation: 6 }, scene),
       bone, 0.06, 0.52, 0.01);
