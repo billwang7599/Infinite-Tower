@@ -34,8 +34,8 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
   motion and physics, not heads, faces or hats; the one default body must still look decent.
 - **Graphics tiers**: one Graphics setting (Auto, Low to Ultra). Low looks and costs like the game before the tiers;
   anything heavy goes on a higher tier, and nothing may cost the fight its frame rate.
-- **Over the shoulder**: the fight is tuned to read from close behind your shoulder, your whole body in view; first
-  person (a setting) must read too, but the shoulder view comes first.
+- **Over the shoulder**: a fight has one view, from close behind your shoulder, your whole body in view; it's tuned
+  to read from there.
 
 ## Characters
 
@@ -66,9 +66,8 @@ changes no art, and colour options cost no drawings. Keep body types, views and 
 proportions; the creator's face is painted on the head; hair and clothes are swappable parts; worn gear shows on
 them. The face is drawn as smooth shapes for each eye and mouth type, not the sprite's pixels scaled up. Poses are
 data (`CLIPS`), written for the right hand and mirrored. Motion matters most: keys reached and then crept, swings
-along one arc, feet planted, every change of pose eased so nothing pops. In first person (the setting, or pinned to
-the arena's wall) only the arms and what they hold show, always in view, and a blade never swings back through your
-head.
+along one arc, feet planted, every change of pose eased so nothing pops. When the eye ends up in your head (aiming
+with your back to the arena's wall), your own body isn't drawn, and a foe's parts at the lens fade.
 
 **The 3D fighters are one family**: smooth shapes that grow into each other (shoulders, hips, haunches, snouts), with
 clean normals so the light bands run smooth, each foe in muted colours from one file of light / mid / shade ramps

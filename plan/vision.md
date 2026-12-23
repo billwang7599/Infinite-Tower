@@ -139,7 +139,7 @@ world in levels, as games are.
   is a bit simpler?" A mouse flick picks overhead, rising from below, left or right; the stab is separate. Enemies
   swing the same four.
 - **The camera.** Bill: "model it after for honor", "character should still be kinda centered": close third person
-  behind your shoulder by default, the locked foe past it; first person is a setting. Always locked on.
+  behind your shoulder, the locked foe past it, the one view (no first person). Always locked on.
 - **Weapons are data.** Each weapon belongs to a class (shortsword, longsword, greatsword, bow) and has its own table
   of times, costs and damage. Strength mostly adds damage and quickens only a little, so weapons keep their character;
   under a weapon's minimum strength you can't wield it. A better weapon keeps its weight and only hits harder.
