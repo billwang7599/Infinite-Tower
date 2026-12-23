@@ -13,6 +13,7 @@ import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.j
 import { seededRandom } from "@infinite-tower/shared";
 import { DETAIL_COLOUR, DETAIL_FRAGMENT_DEFINITIONS, DETAIL_NORMAL } from "./detail.js";
 import { followWaterTier, pinWaterTier, WATER_TIERS, waterTier, type WaterTierName } from "./tiers.js";
+import { bindMirror, MIRROR_FRAGMENT, MIRROR_SAMPLERS, MIRROR_UBO, MIRROR_UNIFORMS } from "./mirror.js";
 import { MAX_WADERS, WADERS } from "./waders.js";
 
 export interface WaterLook {
@@ -88,7 +89,8 @@ uniform vec3 waterSunColor;
 uniform vec4 waterScum;
 uniform vec4 waterTier;
 uniform vec3 waterAbsorb;
-uniform vec3 waterBed;`;
+uniform vec3 waterBed;
+${MIRROR_UNIFORMS}`;
 
 // waterLook: murk per tile, reflectivity, wave height, ripple slope. waterFoam: colour, width in tiles.
 // The waves stand (they rise and fall in place), so still water never seems to drift.
@@ -115,6 +117,7 @@ vWaterShoreSigned = waterShore;`,
 const [TURN_COS, TURN_SIN] = [Math.cos(RIPPLE.turnRad).toFixed(4), Math.sin(RIPPLE.turnRad).toFixed(4)];
 const FRAGMENT = {
   CUSTOM_FRAGMENT_DEFINITIONS: `uniform sampler2D waterRipples;
+${MIRROR_FRAGMENT}
 ${DETAIL_FRAGMENT_DEFINITIONS}
 varying vec2 vWaterFlow;
 varying vec2 vWaterShoreSigned;
@@ -240,6 +243,7 @@ class WaterPlugin extends MaterialPluginBase {
         { name: "waterTier", size: 4, type: "vec4" },
         { name: "waterAbsorb", size: 3, type: "vec3" }, { name: "waterBed", size: 3, type: "vec3" },
         { name: "waterWaders", size: 4, type: "vec4", arraySize: MAX_WADERS },
+        ...MIRROR_UBO,
       ],
       vertex: UNIFORMS,
       fragment: UNIFORMS,
@@ -247,7 +251,7 @@ class WaterPlugin extends MaterialPluginBase {
   }
 
   override getSamplers(samplers: string[]): void {
-    samplers.push("waterRipples");
+    samplers.push("waterRipples", ...MIRROR_SAMPLERS);
   }
 
   override getAttributes(attributes: string[]): void {
@@ -261,6 +265,7 @@ class WaterPlugin extends MaterialPluginBase {
     ubo.updateFloat4("waterLook", look.murkPerTile, look.reflectivity, look.waveHeightTiles, look.rippleSlope);
     ubo.updateFloat4("waterFoam", look.foam.r, look.foam.g, look.foam.b, look.foamTiles);
     ubo.setTexture("waterRipples", this.ripples);
+    bindMirror(ubo, scene, this.ripples, this.tier.detail ? this.tier.reflectM : 0);
     if (!this.tier.detail) {
       ubo.updateFloat4("waterTier", 0, 0, 0, 0);
       return;

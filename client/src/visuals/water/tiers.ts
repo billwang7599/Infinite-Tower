@@ -10,13 +10,15 @@ export type WaterTierName = QualityTier;
 export interface WaterTier {
   /** Travelling waves, a sky gradient, sun and moon glitter, caustics, lapping foam, wakes, the bog's scum. */
   detail: boolean;
+  /** How far reflections of the scene are marched across the screen (m), falling back to the sky; 0: the sky only. */
+  reflectM: number;
 }
 
 export const WATER_TIERS: Record<WaterTierName, WaterTier> = {
-  low: { detail: false },
-  medium: { detail: true },
-  high: { detail: true },
-  ultra: { detail: true },
+  low: { detail: false, reflectM: 0 },
+  medium: { detail: true, reflectM: 0 },
+  high: { detail: true, reflectM: 24 },
+  ultra: { detail: true, reflectM: 40 },
 };
 
 const NAMES = Object.keys(WATER_TIERS) as WaterTierName[];

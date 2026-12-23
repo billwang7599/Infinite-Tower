@@ -23,6 +23,8 @@ import { MAX_SHAFT_STEPS } from "./atmosphereShader.js";
 import { ATMOSPHERE } from "./scatter.js";
 import { lightOff } from "./lightOff.js";
 import { AO, buildAo, type AoPass } from "./ao.js";
+import { WATER_TIERS } from "../water/tiers.js";
+import { buildSceneCopy, type SceneCopy } from "./sceneCopy.js";
 import { sunShadowsFor } from "./shadows.js";
 
 /** Where the camera's depth comes from: view-space z in metres, 0 where nothing was drawn (the sky). */
@@ -37,10 +39,12 @@ void {
   let tier = quality.tier();
   let shafts: Shafts | null = null;
   let ao: AoPass | null = null;
+  let copy: SceneCopy | null = null;
   let source: DepthSource | null = null;
   const fit = (next: QualityTier) => {
     tier = next;
     const wantShafts = ATMOSPHERE[next].shaftSteps > 0, wantAo = AO[next] !== null && !lightOff("ao");
+    const reflectM = lightOff("mirror") ? 0 : WATER_TIERS[next].reflectM, wantCopy = reflectM > 0 && wantShafts;
     if (!wantShafts && shafts) {
       shafts.dispose();
       shafts = null;
@@ -48,6 +52,10 @@ void {
     if (!wantAo && ao) {
       ao.dispose();
       ao = null;
+    }
+    if (!wantCopy && copy) {
+      copy.dispose();
+      copy = null;
     }
     if (!wantShafts && !wantAo && source) {
       depth(false);
@@ -57,6 +65,7 @@ void {
     if (wantShafts && !shafts) shafts = buildShafts(scene, camera, air, settings, () => tier, source!);
     // Made after the shafts and put in front of them: the shade lies on the surfaces, under the lit air.
     if (wantAo && !ao) ao = buildAo(scene, camera, () => tier, source!);
+    if (wantCopy) (copy ??= buildSceneCopy(scene, camera, source!)).reachM = reflectM;
   };
   fit(tier);
   sunShadowsFor(scene, tier);
@@ -71,6 +80,7 @@ void {
     scene.onBeforeRenderObservable.remove(observer);
     shafts?.dispose();
     ao?.dispose();
+    copy?.dispose();
   });
 }
 

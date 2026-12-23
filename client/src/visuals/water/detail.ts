@@ -78,6 +78,8 @@ normalW = normalize(vec3(-waterSlope.x, 1.0, -waterSlope.y));
 export const DETAIL_COLOUR = `
 if (waterTier.x > 0.5) {
   vec3 sky = waterSkyAt(waterUp);
+  vec4 seen = waterMirrorAt(vPositionW, waterUp);
+  sky = mix(sky, seen.rgb, seen.a);
   vec3 toLight = waterSun.xyz;
   float lightUp = clamp(toLight.y * 3.0, 0.0, 1.0) * waterSun.w;
   // Glitter: finer ripples than the surface's, so the sun breaks into points that come and go.
