@@ -492,3 +492,4 @@ Decided by the user since (the agent's picks within them):
   before the tiers. Auto starts at High on a desktop (Medium on four cores or a phone, Low on two), never Ultra, and
   steps down one tier when 3 s of frames average past about 45 fps, waiting 2 s after each step; it never steps back
   up in a session, so it can't flap. Fades and hidden tabs aren't judged. `?quality=<tier>` overrides it in dev.
+- The sky by tier: low keeps the old sky; medium paints two flat cloud layers with fake light; high raymarches clouds at a quarter resolution, ultra at 0.4 with more light samples. Clouds drift with the land's wind; each place sets its cover and colour, blended as you walk. Clouds' shadows slide over every lit thing and the overworld sprites, smaller and slower on the overworld (seen from high up), lighter in arenas so a fight never sits in a dull patch; the moon and stars stay under bloom's threshold so they never flare into a cross.
