@@ -38,6 +38,11 @@ export function LoginForm({ busy, submit }: { busy: boolean; submit: UiActions["
         value={password} onChange={(e) => setPassword(e.target.value)} disabled={busy} className={FIELD}
         {...(registering && { minLength: PASSWORD_RULES.min, maxLength: PASSWORD_RULES.max })}
       />
+      {registering && (
+        <p id="login-rules" className="w-72 text-xs/4 text-bone/50">
+          Username: {rulesHint(USERNAME_RULES)}. Password: {PASSWORD_RULES.min} to {PASSWORD_RULES.max} characters.
+        </p>
+      )}
       <MenuButton
         type="submit" disabled={busy}
         className="mt-2 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-cinnabar"
