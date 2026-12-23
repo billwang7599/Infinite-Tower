@@ -332,9 +332,11 @@ Decided by the user since (the agent's picks within them):
   the edge; monsters far from every player sleep (`shared/src/world/chunks.ts`, `server/src/core/overworld/sleep.ts`).
 - Highmere's two wards and how they grew grander (the Hall of Arrival, the throne room, the courtyard, the Market
   Ward's square, avenues and gates); who stands where; Highmere's prices.
-- A grace on entering the world: logging in or waking on your pad after a loss, no monster hunts you and no grass
-  rolls for a while: the title's entering sequence takes about 6 s after the world arrives, so the grace runs a few
-  seconds past it (`wakeTime`, `server/src/core/world/world.ts`).
+- Pads are safe (rule delegated by Bill): logging in or waking on your pad, no monster hunts you and no grass rolls
+  until your first step or deed (talk, bind, use, open, a fight), capped at `wakeTime`
+  (`server/src/core/world/world.ts`); a still input or a resting stick's drift doesn't count. Overworld monsters keep
+  out of a ring round each pad (`padRing.ts`), sliding round it, and a player inside it isn't hunted (a chaser calms
+  at once); one already inside may walk out. The short grace after a won fight runs its time, walking or not.
 - The training yard: Bram (a placeholder name) and his quest, three dummies, a spar; the starting area's quests.
 - Overworld motion, looks only (the user: "improve on everything's animation... use your best judgement"; numbers in
   `client/src/visuals/overworld/motion.ts`, `sway.ts`, `overworld.ts`):
