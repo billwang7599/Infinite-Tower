@@ -11,6 +11,10 @@ import type { EnemyDef, Entity } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb, newLegHold, type LegHold } from "../shape.js";
 import { fadesWhole } from "../../battle/lens.js";
+import type { Muzzle } from "../snoutRoom.js";
+
+/** The head's pivot and the nose disc's front, in the model (see snoutRoom.ts); the nose disc is the widest part ahead. */
+export const BOAR_MUZZLE: Muzzle = { pivotY: 1.05, pivotZ: 0.8, tipY: 0.9, tipZ: 1.825, halfWidthM: 0.17 };
 
 /** The charge telegraph: a stripe this long on the ground, starting just in front of the snout. */
 const TELEGRAPH_LENGTH = 14;
@@ -38,6 +42,8 @@ export interface BoarModel {
   legHolds: LegHold[];
   visualYaw: number;
   clock: number;
+  /** How far the model stands back from someone right in front (snoutRoom.ts), m. */
+  room: number;
 }
 
 export function disposeBoar(v: BoarModel): void {
@@ -170,6 +176,6 @@ export function buildBoar(ctx: ArenaScene, e: Entity, parent: TransformNode, def
   const baseEmissive = materials.map((m) => m.emissiveColor.clone());
   return {
     root, model, trunk, head, ears, tail, legs, stars, telegraph, materials, baseEmissive, eyes, gait: 0,
-    visualYaw: yaw, clock: 0, pace: 0, legHolds: legs.map(newLegHold),
+    visualYaw: yaw, clock: 0, pace: 0, room: 0, legHolds: legs.map(newLegHold),
   };
 }

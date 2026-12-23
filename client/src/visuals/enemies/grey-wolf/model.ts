@@ -8,6 +8,10 @@ import { loft } from "../../battle/person/loft.js";
 import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb, newLegHold, type LegHold } from "../shape.js";
 import { fadesWhole } from "../../battle/lens.js";
+import type { Muzzle } from "../snoutRoom.js";
+
+/** The head's pivot and the nose's front, in the model (see snoutRoom.ts). */
+export const WOLF_MUZZLE: Muzzle = { pivotY: 1.0, pivotZ: 0.68, tipY: 1.04, tipZ: 1.405, halfWidthM: 0.1 };
 
 export interface WolfModel {
   root: TransformNode;
@@ -28,6 +32,8 @@ export interface WolfModel {
   ground: number;
   visualYaw: number;
   clock: number;
+  /** How far the model stands back from someone right in front (snoutRoom.ts), m. */
+  room: number;
 }
 
 export function disposeWolf(v: WolfModel): void {
@@ -137,6 +143,6 @@ export function buildWolf(ctx: ArenaScene, e: Entity, parent: TransformNode, def
   const baseEmissive = materials.map((m) => m.emissiveColor.clone());
   return {
     root, model, trunk, head, jaw, ears, tail, legs, materials, baseEmissive, eyes, gait: 0, ground: 0, visualYaw: yaw,
-    clock: 0, pace: 0, legHolds: legs.map(newLegHold),
+    clock: 0, pace: 0, room: 0, legHolds: legs.map(newLegHold),
   };
 }

@@ -63,6 +63,8 @@ export function fighter<S>(name: string, own: {
   spawn(ctx: ArenaScene, world: World, e: Entity, node: TransformNode): S;
   frame(s: S, world: World, e: Entity, dt: number): void;
   dispose(s: S): void;
+  /** Where the drawn body's middle sits off its node, on the ground (a beast standing back: snoutRoom.ts). */
+  drawnShift?(s: S): { x: number; z: number };
 }): Visual<Fighter<S>> {
   return {
     spawn(ctx, world, e) {
@@ -98,7 +100,9 @@ export function fighter<S>(name: string, own: {
       own.frame(f.drawing, world, e, dt);
       f.seen = easeSeen(f.seen, inTheWay(f.ctx, world, e) ? seenOf(f.ctx, world, e) : 1, dt);
       vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius : null, lensEye(f.ctx, world, e));
-      placeContact(f.ctx, e, f.node.position, body.centerHeight, radiusOf(world, e), 1 - gone);
+      const shift = own.drawnShift?.(f.drawing), np = f.node.position;
+      const under = shift ? { x: np.x + shift.x, y: np.y, z: np.z + shift.z } : np;
+      placeContact(f.ctx, e, under, body.centerHeight, radiusOf(world, e), 1 - gone);
       f.ctx.skills.fx.watch(world, e, pos, f.ctx.battle.fight?.arena.look, dt);
       const skilled = world.require(e, Skilled);
       f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node);

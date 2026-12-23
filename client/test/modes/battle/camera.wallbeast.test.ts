@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { Body, World, type Vec3 } from "@infinite-tower/shared";
+import { Body, Enemy, World, type EnemyData, type Vec3 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
@@ -29,6 +29,8 @@ function pinnedBoar(a: number, boarM: number) {
   const self = add(out(PINNED_M, ME_CENTER_M), ME_CENTER_M);
   world.add(self, LocalPlayer, true);
   const lock = add(out(PINNED_M - boarM, BOAR_CENTER_M), BOAR_CENTER_M);
+  // A beast: an enemy with no weapon (the camera reads only that it is one).
+  world.add(lock, Enemy, {} as EnemyData);
   const close = CAMERA_VIEWS.close;
   const view: ArenaView = { yaw: 0, pitch: close.lockPitchRad, fovRad: close.fovRad, eye: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 } };
   const ctx = {
@@ -42,7 +44,13 @@ function pinnedBoar(a: number, boarM: number) {
   const place = (m: number) => Object.assign(boar, out(PINNED_M - m, BOAR_CENTER_M));
   const run = (frames: number) => { for (let i = 0; i < frames; i++) camera(fight, FRAME_TIME); };
   const head = (y: number) => { const m = Math.hypot(boar.x, boar.z) + BOAR_HEAD_AHEAD_M; return out(m, y); };
-  return { view, run, place, head, me: world.require(self, Body).pos };
+  const me = world.require(self, Body).pos;
+  /** You at `a2` round the wall, the boar `m` in front of you there (in place: moved, not respawned). */
+  const stand = (a2: number, m: number) => {
+    Object.assign(me, { x: Math.sin(a2) * PINNED_M, z: Math.cos(a2) * PINNED_M });
+    Object.assign(boar, { x: Math.sin(a2) * (PINNED_M - m), z: Math.cos(a2) * (PINNED_M - m) });
+  };
+  return { view, run, place, head, me, stand };
 }
 
 /** Up the frame as a share of the half height (-1 the bottom edge). */
@@ -58,9 +66,9 @@ function upOnFrame(view: ArenaView, p: Vec3): number {
 }
 
 describe("backed to the wall, a boar pressed in close", () => {
-  // To do: tipping the look down onto the boar (tried, ba6507bc) passed this but in the game looked straight down on its
-  // back, the hide filling the whole frame and no horizon: worse. The fix needs another framing.
-  test("a boar 0.9 to 1.6 m in front, 8 spots round the wall: its snout and brow on screen, over the foe's bar", { todo: "the wall's lifted view hides a close boar's head" }, () => {
+  // The lifted view looked straight down on its back; tipping the look down onto it (tried, ba6507bc) read worse, all
+  // hide. The eye steps out beside you along the wall instead, at shoulder height (wallBeast.ts).
+  test("a boar 0.9 to 1.6 m in front, 8 spots round the wall: its snout and brow on screen, over the foe's bar", () => {
     for (const boarM of [0.9, 1.0, 1.24, 1.4, 1.6]) {
       for (let k = 0; k < 8; k++) {
         const s = pinnedBoar((k / 8) * 2 * Math.PI, boarM);
@@ -73,10 +81,81 @@ describe("backed to the wall, a boar pressed in close", () => {
     }
   });
 
-  test("keeps the lifted view (the eye over your head)", () => {
+  test("the eye steps out beside you, at about shoulder height, inside the arena; not over your head", () => {
+    for (let k = 0; k < 8; k++) {
+      const s = pinnedBoar((k / 8) * 2 * Math.PI, 1.24);
+      s.run(240);
+      const flat = Math.hypot(s.view.eye.x - s.me.x, s.view.eye.z - s.me.z);
+      assert.ok(flat > 0.9, `spot ${k}: ${flat.toFixed(2)} m out beside you`);
+      assert.ok(s.view.eye.y > 1.4 && s.view.eye.y < 2.1, `spot ${k}: eye ${s.view.eye.y.toFixed(2)} m up`);
+      assert.ok(Math.hypot(s.view.eye.x, s.view.eye.z) <= RADIUS_M - 0.15 + 1e-6, `spot ${k}: inside the wall`);
+    }
+  });
+
+  // Walking and swings follow the lock's way (aim.ts walkYaw): a look turned far from it makes W walk across the screen
+  // and a left swing read as a swing at the lens. The beside view looks no more than 45° off the way to the boar.
+  test("the beside view looks within 45° of the way to the boar, every spot and distance in reach of it", () => {
+    for (const boarM of [1.2, 1.4, 1.6, 2.0, 2.3]) {
+      for (let k = 0; k < 8; k++) {
+        const s = pinnedBoar((k / 8) * 2 * Math.PI, boarM);
+        s.run(240);
+        const boar = s.head(0);
+        const lx = s.view.at.x - s.view.eye.x, lz = s.view.at.z - s.view.eye.z;
+        const wx = boar.x - s.me.x, wz = boar.z - s.me.z;
+        const off = Math.acos((lx * wx + lz * wz) / Math.hypot(lx, lz) / Math.hypot(wx, wz)) * 180 / Math.PI;
+        assert.ok(off <= 45, `boar ${boarM} m, spot ${k}: the look ${off.toFixed(1)}° off the way to it`);
+      }
+    }
+  });
+
+  test("the line from the eye to the boar's snout passes clear of your body: beside it, or over your head", () => {
+    // The fight keeps a boar's middle 1.2 m from yours; pressed in, its drawn snout stops at your body (snoutRoom.ts).
+    for (const boarM of [1.2, 1.4, 1.6]) {
+      for (let k = 0; k < 8; k++) {
+        const s = pinnedBoar((k / 8) * 2 * Math.PI, boarM);
+        s.run(240);
+        const a = (k / 8) * 2 * Math.PI, e = s.view.eye;
+        const snout = { x: Math.sin(a) * (PINNED_M - 0.38), y: BOAR_SNOUT_M, z: Math.cos(a) * (PINNED_M - 0.38) };
+        // Along the line from the eye to within 0.2 m of the snout (pressed in, the snout touches you): never inside your
+        // body (0.35 m round) under your drawn head's top (about 1.75 m up).
+        const dx = snout.x - e.x, dy = snout.y - e.y, dz = snout.z - e.z, n = Math.hypot(dx, dy, dz);
+        for (let t = 0; t <= 1 - 0.2 / n; t += 0.01) {
+          const flat = Math.hypot(e.x + dx * t - s.me.x, e.z + dz * t - s.me.z), up = e.y + dy * t;
+          assert.ok(flat >= 0.35 || up >= 1.8, `boar ${boarM} m, spot ${k}: the line goes through you ${up.toFixed(2)} m up`);
+        }
+      }
+    }
+  });
+
+  test("the boar standing back past 3.2 m for a while: the lifted view comes back", () => {
     const s = pinnedBoar(0.7, 1.24);
     s.run(240);
-    assert.ok(s.view.eye.y > s.me.y + ME_CENTER_M + 0.9, `still lifted: ${s.view.eye.y}`);
+    s.place(4);
+    s.run(120);
+    assert.ok(s.view.eye.y > s.me.y + ME_CENTER_M + 0.9, `lifted again: ${s.view.eye.y}`);
+  });
+
+  test("walking along the wall with the boar away, then it comes in again: the eye starts beside you, no glide across", () => {
+    // The beside view kept where its eye and its look last were till a frame where its share was already 0, which never
+    // came: back in, the eye glided over from its old spot, once 18 m off, and the look turned 55-96° off the lock.
+    const s = pinnedBoar(0.7, 1.24);
+    s.run(240);
+    let most = 0, was = { ...s.view.eye };
+    const step = () => {
+      s.run(1);
+      most = Math.max(most, Math.hypot(s.view.eye.x - was.x, s.view.eye.y - was.y, s.view.eye.z - was.z));
+      was = { ...s.view.eye };
+    };
+    s.place(6);
+    for (let i = 0; i < 120; i++) step();
+    most = 0;
+    // 12.5 m along the wall at about 4 m a second, the boar 6 m in front, then it steps in to 1.24 m.
+    for (let i = 0; i <= 180; i++) { s.stand(0.7 + (0.8 * i) / 180, 6); step(); }
+    for (let i = 0; i <= 18; i++) { s.stand(1.5, 6 - (4.76 * i) / 18); step(); }
+    for (let i = 0; i < 120; i++) step();
+    assert.ok(most <= 0.2, `the eye moved ${most.toFixed(2)} m in a frame`);
+    const flat = Math.hypot(s.view.eye.x - s.me.x, s.view.eye.z - s.me.z);
+    assert.ok(flat < 1.6 && s.view.eye.y < 2.1, `the eye ${flat.toFixed(2)} m from you, ${s.view.eye.y.toFixed(2)} m up`);
   });
 
   test("a boar charging in and backing off: the look never turns past the cap, never bobs", () => {
