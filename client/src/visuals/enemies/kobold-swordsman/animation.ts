@@ -13,7 +13,7 @@ import { fighter } from "../../battle/battle.js";
 import { grippedClipPose } from "../../battle/clips/clip.js";
 import { heldSwing, swingHeld, type Swung } from "../../battle/impact.js";
 import { GUARD_SHIFT, guardShiftTime, holdHilt } from "../../battle/person/animation.js";
-import { easeGrip } from "../../battle/person/pose.js";
+import { drawnStep, easeGrip } from "../../battle/person/pose.js";
 import type { ArenaScene } from "../../battle/scene.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "../../battle/slash.js";
 import {
@@ -90,7 +90,8 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
     nodes.legs[1].rotation.x = -Math.sin(nodes.gait) * amp;
 
     const { swing, hands } = world.require(e, Wielder), stop = nodes.ctx.hitStops.get(e);
-    const shown = nodes.drawnSwing = heldSwing(stop, swing && { swing, step: swing.step }, nodes.drawnSwing);
+    const shown = nodes.drawnSwing = heldSwing(stop, swing && { swing, step: drawnStep(swing, nodes.ctx.battle.blend.alpha) },
+      nodes.drawnSwing);
     const drawn = shown && { ...shown.swing, step: shown.step }, poseDt = swingHeld(stop) ? 0 : dt;
     const t = enemy.stateTime, k = enemy.duration > 0 ? Math.min(1, t / enemy.duration) : 1;
     const cut = wayCut(drawn?.way ?? "tb", true);
