@@ -167,7 +167,9 @@ player knows no words; how words are learned is open.
 - The server decides everything. You log in to play; no guests.
 - One shared overworld: an enemy someone touches is gone for everyone until it respawns; players pass through each
   other.
-- Duels come by challenge and are spars, costing and winning nothing. Others may join a fight under way.
+- Duels come by challenge and cost nothing to lose, but the two players can agree to wager things on one ("though
+  duels you dont lose anything. but you can wager stuff"). Wagers aren't built yet; the details are in
+  [items.md](items.md). Others may join a fight under way, but not a duel.
 - **Players may attack each other only in marked danger zones.** Towns and normal areas are safe. A danger zone has
   better rewards, and you always know when you're entering one (Bill's choice over everywhere outside towns, or
   nowhere). Being killed there costs the same as any death, and the killer can take your pile; killing a player gives
