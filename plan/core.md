@@ -39,7 +39,10 @@ FORMULAS.md, "The core".
 - Other ways to fill the core: meditating, elixirs, using skills.
 - **Breaking into a new realm** is a trial (one hard fight), then a choice of gifts. A gift is kept for good: losing the
   realm takes its power, never the gift (Bill's choice over losing it, or it sleeping until you win the realm back).
-  It's a bonus, not what makes a build: "gifts shouldnt determine a build". Bill leans to a failed trial needing
+  It's a bonus, not what makes a build: "gifts shouldnt determine a build". Gifts are of three kinds, and all three are
+  in (Bill's choice): a small fight perk that suits any playstyle (eating a little faster, stamina back slightly
+  sooner), something useful outside fights (a second summoning pad, a bigger bag, sensing rare monsters nearby), and a
+  mark of honour (a new look for the core and a title, no effect on play). Bill leans to a failed trial needing
   essence again before another try, and wants it to take focus that others can interrupt, so you do it in a no-PK zone
   or with friends guarding you (the quotes are in vision.md). Steps inside a realm still finish on their own.
 - **Death cracks the core, and can cost a step or even a realm.** Bill, on losing them: "maybe enough failures/deahts in
@@ -92,7 +95,9 @@ FORMULAS.md, "The core".
 - Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
   world; an attack on the body breaks the focus; failing or being interrupted costs a quarter of the last step's
   essence; the gift can be changed later for some effort.
-- What the gifts are, now that none may decide a build.
+- The gifts themselves. Suggested: every breakthrough gives its mark of honour, and you pick one fight perk and one
+  useful thing, from separate lists, so a perk never has to compete with a bigger bag. A perk never helps only one
+  weapon, word or way of playing.
 - Elemental affinity.
 - More inscriptions at every tier; whether other orders carve their own; whether rings show on other players.
 - How faith is really earned and lost, and the other gods' blessings (plan/lore.md).

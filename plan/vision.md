@@ -156,7 +156,9 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   hall". Pushing your core far ahead of your gear, mastery and words is allowed, but leaves you badly prepared for
   what your realm brings, and you can always catch up. Not built yet.
 - **Breaking into a new realm** is a trial, one hard fight, then a gift you choose and keep for good, even if you lose
-  the realm. A gift is a bonus, never what makes a build: "gifts shouldnt determine a build". On failing, Bill: "maybe
+  the realm. A gift is a bonus, never what makes a build: "gifts shouldnt determine a build". Gifts are small fight
+  perks that suit anyone, useful things outside fights, and marks of honour (a look for your core, a title). On
+  failing, Bill: "maybe
   you cant try again immediately? ie you need to get exp again?", and "i do like the cultivation manwhas where you have
   to focus/can't get interrupted by pkers, so do it in a no pk zone or have friends protect you or something". Not
   built yet; the details are in [core.md](core.md).
@@ -239,8 +241,8 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 - How the core is spread over the first hundred or so floors. Suggested, not decided: small steps inside a realm and
   one big jump at each breakthrough, each realm lasting more floors than the last.
 - Mastery: its exact ceiling, how it's shown, and what death does to it (suggested: nothing).
-- What a realm's gift gives, now that it mustn't decide a build; how losing a realm changes who you can fight in
-  danger zones.
+- The list of gifts, and whether a breakthrough gives one of each kind (suggested) or one in all; how losing a realm
+  changes who you can fight in danger zones.
 - The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
 - Party size for co-op.
 - Danger zones: where they are and what the better rewards are; whether to count the range in steps, since one realm
