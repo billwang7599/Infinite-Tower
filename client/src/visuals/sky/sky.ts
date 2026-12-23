@@ -1,3 +1,4 @@
+import "./lampFalloff.js";
 import { ShaderStore } from "@babylonjs/core/Engines/shaderStore.js";
 import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.js";
 import { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
