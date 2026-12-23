@@ -181,4 +181,15 @@ describe("say", () => {
       "New in your questbook: Avatars.", "New in your questbook: Pads.",
     ]);
   });
+  test("several things that don't fit say so in one notice, with how many", () => {
+    const to = new Notifications();
+    for (const item of ["bread", "boar-tusk", "wolf-fang"] as const) say(to, { kind: "given", item, count: 0, left: 1 });
+    say(to, { kind: "given", item: "boar-hide", count: 0, left: 2 });
+    assert.deepEqual(notices(to), ["The bag is full: 5 things didn't fit."]);
+    const giver = new Notifications();
+    say(giver, { kind: "gave", to: "test3", item: "boar-hide", count: 0, left: 2 });
+    say(giver, { kind: "gave", to: "Wren", item: "boar-hide", count: 0, left: 1 });
+    say(giver, { kind: "gave", to: "test3", item: "boar-meat", count: 0, left: 1 });
+    assert.deepEqual(notices(giver), ["test3's bag is full: 3 things didn't fit.", "Wren's bag is full: boar hide didn't fit."]);
+  });
 });

@@ -26,12 +26,13 @@ export function App() {
   const creating = useStore(ui.creation, (s) => s.open);
   const panel = useStore(ui.panel, (s) => s.open);
   const panelWidthPx = useStore(ui.panel, (s) => s.widthPx);
-  const interaction = useStore(ui.overworld, (s) => s.interaction);
+  const overworldInteraction = useStore(ui.overworld, (s) => s.interaction);
+  const battleInteraction = useStore(ui.battle, (s) => s.interaction);
   // Re-rendered as either screen opens or closes, for noticesHeld.
   useStore(ui.questbook, (s) => s.open);
   useStore(ui.settingsScreen, (s) => s.open);
   const playing = inWorld(mode, phase) && !creating;
-  const overworldHud = playing && mode === "overworld";
+  const interaction = mode === "battle" ? battleInteraction : overworldInteraction;
   const cheatsAllowed = import.meta.env.DEV;
   return (
     <>
@@ -46,8 +47,8 @@ export function App() {
       )}
       <Notices
         notices={ui.notifications.notices} dismiss={ui.notifications.dismissNotice}
-        besidePanelPx={overworldHud && panel ? panelWidthPx : null}
-        aboveRestButton={overworldHud && interaction !== null}
+        panelWidthPx={playing && panel ? panelWidthPx : null}
+        promptUp={playing && interaction !== null}
         held={playing && noticesHeld(ui)}
       />
       <Fade screen={ui.screen} />

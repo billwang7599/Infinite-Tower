@@ -5,7 +5,7 @@ import {
 } from "@infinite-tower/shared";
 import { BLESSING_TEXT, GOD_NAMES } from "../hud/blessings.js";
 import { battleResultLines, describeItems, fightDecidedLines, type BattleOutcome } from "./battleResult.js";
-import type { Notifications } from "./state.js";
+import type { NoticeGroup, Notifications } from "./state.js";
 
 export type GameEvent =
   | { kind: "fightStarted" }
@@ -34,8 +34,14 @@ export type GameEvent =
 type EventKind = GameEvent["kind"];
 type EventOf<K extends EventKind> = Extract<GameEvent, { kind: K }>;
 
+/** A line that combines with others of its kind while one shows (state.ts). */
+interface GroupedLine {
+  text: string;
+  group: NoticeGroup;
+}
+
 // A corner notice per line; an event can say nothing (and is still heard, for its sound).
-type EventMessage<E extends GameEvent> = (event: E) => string[];
+type EventMessage<E extends GameEvent> = (event: E) => (string | GroupedLine)[];
 
 /** One entry per event: a new kind of event without one doesn't compile. */
 export const EVENT_MESSAGES: { readonly [K in EventKind]: EventMessage<EventOf<K>> } = {
@@ -67,7 +73,10 @@ export function say(to: Notifications, event: GameEvent): void {
   // TypeScript can't tie `event` to its own kind's entry, so the entry is read as taking any event.
   const lines = EVENT_MESSAGES[event.kind] as EventMessage<GameEvent>;
   to.said.set({ event });
-  for (const line of lines(event)) to.notify(line);
+  for (const line of lines(event)) {
+    if (typeof line === "string") to.notify(line);
+    else to.notify(line.text, line.group);
+  }
 }
 
 const PAD_BOUND = "You're bound to this summoning pad: you'll wake here when you die or come back.";
@@ -116,17 +125,25 @@ function noHandsLines({ item, displaced }: EventOf<"noHands">): string[] {
   return [`The ${bow} takes both hands, and there's no room in the bag ${away}.`];
 }
 
-function givenLines({ item, count, left, from }: EventOf<"given">): string[] {
+function givenLines({ item, count, left, from }: EventOf<"given">): (string | GroupedLine)[] {
   const got = describeItems({ [item]: count });
-  const lines = count > 0 ? [from ? `${from} gives you ${got}.` : `You get ${got}.`] : [];
-  if (left > 0) lines.push(`The bag is full: ${describeItems({ [item]: left })} didn't fit.`);
+  const lines: (string | GroupedLine)[] = count > 0 ? [from ? `${from} gives you ${got}.` : `You get ${got}.`] : [];
+  if (left > 0) lines.push(didntFit("The bag", "bagFull", item, left));
   return lines;
 }
 
-function gaveLines({ to, item, count, left }: EventOf<"gave">): string[] {
-  const lines = count > 0 ? [`You give ${to} ${describeItems({ [item]: count })}.`] : [];
-  if (left > 0) lines.push(`${to}'s bag is full: ${describeItems({ [item]: left })} didn't fit.`);
+function gaveLines({ to, item, count, left }: EventOf<"gave">): (string | GroupedLine)[] {
+  const lines: (string | GroupedLine)[] = count > 0 ? [`You give ${to} ${describeItems({ [item]: count })}.`] : [];
+  if (left > 0) lines.push(didntFit(`${to}'s bag`, `bagFull:${to}`, item, left));
   return lines;
+}
+
+/** "The bag is full: 2 boar hides didn't fit.", and as more come while it shows, "...: 5 things didn't fit." */
+function didntFit(bag: string, key: string, item: ItemId, left: number): GroupedLine {
+  return {
+    text: `${bag} is full: ${describeItems({ [item]: left })} didn't fit.`,
+    group: { key, count: left, text: (total) => `${bag} is full: ${total} things didn't fit.` },
+  };
 }
 
 const TRADE_REFUSED: Record<Extract<TradeNews, { kind: "refused" }>["reason"], string> = {
