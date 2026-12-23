@@ -26,12 +26,22 @@ describe("a place's night sky light", () => {
     assert.ok(light.b / light.r < 1.6, `blue over red ${(light.b / light.r).toFixed(2)}`);
   });
 
-  test("a fight in the ruins takes the arena's night colours and the region's night brightness", () => {
+  test("a fight in the ruins takes the arena's night colours and the region's night brightness, lifted by its own", () => {
     const sky = arenaSky("stone-ruins", "grass-field"), region = REGION_LOOKS["grass-field"].env.moon;
     assert.ok(sky.moon.color.equals(MOODS.dust.moon.color) && sky.moon.skyTint.equals(MOODS.dust.moon.skyTint));
     assert.ok(sky.moon.airTint.equals(MOODS.dust.moon.airTint));
-    assert.equal(sky.moon.intensity, region.intensity);
-    assert.equal(sky.moon.nightFill, region.nightFill);
+    const lift = MOODS.dust.moon.nightLift ?? 1;
+    assert.equal(sky.moon.intensity, region.intensity * lift);
+    assert.equal(sky.moon.nightFill, region.nightFill * lift);
+  });
+
+  test("the ruins' floor at midnight is lit brighter than the region's own night (it drew darker than before the redesign)", () => {
+    const lum = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    const ruins = arenaSky("stone-ruins", "grass-field"), plain = { ...ruins, moon: { ...ruins.moon,
+      intensity: REGION_LOOKS["grass-field"].env.moon.intensity, nightFill: REGION_LOOKS["grass-field"].env.moon.nightFill } };
+    const ratio = lum(onFloor(lightsAt(ruins, 0))) / lum(onFloor(lightsAt(plain, 0)));
+    assert.ok(ratio > 1.5, `lifted ${ratio.toFixed(2)}`);
+    assert.ok(lum(onFloor(lightsAt(arenaSky("stone-ruins", "mistwood"), 0))) < lum(onFloor(lightsAt(ruins, 0))), "the Mistwood stays darker");
   });
 
   test("the ruins' fight is lit a cool grey at midnight, not saturated blue (the stone, the ruins and the jacket read royal blue)", () => {

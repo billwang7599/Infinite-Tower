@@ -25,11 +25,12 @@ export const ARENA_LOOKS: Record<ArenaLook, ArenaLookDef> = {
   quarry: QUARRY,
 };
 
-/** The region's moon sets how bright the fight's night is (the Mistwood's stays dark); the arena's own mood its colours,
- * or the ruins' pale stone took the wilds' blue moon and read royal blue. */
+/** The region's moon sets how bright the fight's night is (the Mistwood's stays dark), times the arena's lift; the
+ * arena's own mood the colours, or the ruins' pale stone took the wilds' blue moon and read royal blue. */
 export function arenaSky(look: ArenaLook, theme: Theme): SkyLook {
   const env = ARENA_LOOKS[look].env, region = REGION_LOOKS[theme].env.moon;
-  const moon = { ...env.moon, intensity: region.intensity, nightFill: region.nightFill };
+  const lift = env.moon.nightLift ?? 1;
+  const moon = { ...env.moon, intensity: region.intensity * lift, nightFill: region.nightFill * lift };
   return { ...env, moon, floor: ARENA_LOOKS[look].floor };
 }
 
