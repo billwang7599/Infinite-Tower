@@ -17,9 +17,9 @@ export const MOODS: Record<MoodName, SkyLook> = {
   meadow: {
     sky: rgb(0.56, 0.66, 0.8),
     fogDensity: 0.011,
-    ambient: rgb(0.26, 0.29, 0.36),
-    skyLight: { color: rgb(0.6, 0.72, 1), ground: rgb(0.36, 0.31, 0.22), intensity: 0.6 },
-    sun: { color: rgb(1, 0.85, 0.66), intensity: 1.8 },
+    ambient: rgb(0.22, 0.27, 0.38),
+    skyLight: { color: rgb(0.55, 0.7, 1.05), ground: rgb(0.36, 0.31, 0.22), intensity: 0.5 },
+    sun: { color: rgb(1, 0.85, 0.66), intensity: 2.1 },
     moon: { color: rgb(0.62, 0.72, 1), intensity: 1.2, nightFill: 1.8, skyTint: WHITE() },
     grade: {
       exposure: 1.06, contrast: 1.18,

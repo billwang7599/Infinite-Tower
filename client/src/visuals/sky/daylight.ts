@@ -19,10 +19,10 @@ const DAYLIGHT = [
   { altDeg: 4, sky: [1.1, 0.86, 0.72], zenith: [0.75, 0.8, 1.25], skyLight: [1, 0.86, 0.8], skyLightScale: 1.5,
     sunTint: [1.24, 0.72, 0.4], sunScale: 1.8, glow: 1.4 },
   // Golden hour: a long warm light from well before sunset, the sky light (the mood's blue) keeping the shade cool.
-  { altDeg: 12, sky: [1.08, 0.94, 0.84], zenith: [0.78, 0.88, 1.4], skyLight: [1, 0.95, 0.92], skyLightScale: 1.3,
-    sunTint: [1.22, 0.84, 0.54], sunScale: 1.55, glow: 0.95 },
-  { altDeg: 24, sky: [1.04, 0.99, 0.94], zenith: [0.8, 0.95, 1.45], skyLight: [1.02, 0.99, 0.96], skyLightScale: 1.2,
-    sunTint: [1.16, 0.98, 0.76], sunScale: 1.25, glow: 0.8 },
+  { altDeg: 12, sky: [1.12, 0.92, 0.78], zenith: [0.78, 0.88, 1.4], skyLight: [1, 0.95, 0.92], skyLightScale: 1.2,
+    sunTint: [1.32, 0.76, 0.42], sunScale: 1.75, glow: 0.95 },
+  { altDeg: 24, sky: [1.06, 0.98, 0.9], zenith: [0.8, 0.95, 1.45], skyLight: [1.02, 0.99, 0.96], skyLightScale: 1.15,
+    sunTint: [1.22, 0.94, 0.68], sunScale: 1.35, glow: 0.8 },
   { altDeg: 45, sky: [1.03, 1, 0.97], zenith: [0.8, 0.95, 1.5], skyLight: [1.03, 1, 0.95], skyLightScale: 1.05,
     sunTint: [1.1, 1.03, 0.88], sunScale: 1.08, glow: 0.55 },
 ] as const;
