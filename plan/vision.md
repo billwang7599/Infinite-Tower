@@ -189,7 +189,9 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   better rewards, and you always know when you're entering one (Bill's choice over everywhere outside towns, or
   nowhere). Being killed there costs the same as any death, and the killer can take your pile; killing a player gives
   no essence, so nobody grows by farming the weak. Only players within one realm of each other can fight there (Bill:
-  "maybe only fight players within +- 1 realm? so giga high players cant just camp?"). Not built yet.
+  "maybe only fight players within +- 1 realm? so giga high players cant just camp?"). A player can widen their own
+  range for a challenge, but never narrow it or turn PvP off, so nobody takes the better rewards without the risk; a
+  fight outside the normal range needs both players to have widened theirs that far. Not built yet.
 - Chat is the whole server's. Spamming or sitting idle disconnects you ("if its spam, then sure disconnect. or if
   theyre afk"). Settings are saved with your account.
 
@@ -233,9 +235,9 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 - Mastery: its exact ceiling, how it's shown, and what death does to it.
 - The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
 - Party size for co-op.
-- Danger zones: where they are and what the better rewards are; whether a player can adjust the one-realm range
-  (suggested: widen it, never narrow it); whether to count it in steps, since one realm apart can be five steps;
-  whether it covers people joining a fight (suggested: yes).
+- Danger zones: where they are and what the better rewards are; whether to count the range in steps, since one realm
+  apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes their range
+  and how soon it takes effect.
 - Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
 - Armour, and stats on rings, belts and caps.
