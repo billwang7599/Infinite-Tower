@@ -22,6 +22,7 @@ import { ROUNDNESS, type Section } from "./loft.js";
 import { buildPerson, disposePerson, personBuild, toMetres, type PersonBuild, type PersonModel } from "./model.js";
 import { flashPerson } from "./flash.js";
 import { reactionAt } from "../clips/reactions.js";
+import { overlayDanger } from "../danger.js";
 import { STILL_HAIR, strideOf, swayHair, type Sway } from "./motion.js";
 import { drawnStep, easeGrip, LANDING, OFF_GRIP_M, personPose, POSED_JOINTS, type PersonPose } from "./pose.js";
 import { M_PER_PX, restAt, type JointName, type Joints } from "./skeleton.js";
@@ -315,6 +316,10 @@ export function framePerson(
     alpha: drawn ? drawn.step - drawn.swing.step + 1 : alpha, guard: kind, twoHanded, grip: p.offOnGrip ?? undefined,
     guardShiftTime: shiftTimeOf(p, kind), reaction: reactionAt(ctx, e, shownDt),
   });
+  // A charged swing: the blade far back and shaking, the free hand out at the foe (battle/danger.ts).
+  overlayDanger(pose, drawn?.swing ?? null, false, p.time, {
+    x: -side * build.shoulderM * 0.4, y: build.shoulderY, z: build.reachM * 0.85,
+  }, pose.gripped);
   p.pose = pose;
   const shiftTime = shiftTimeOf(p);
   p.offOnGrip = easeGrip(p.offOnGrip ?? +pose.gripped, pose.gripped, shownDt, shiftTime);
