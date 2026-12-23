@@ -39,14 +39,20 @@ describe("contact shadows in a scene", () => {
   };
   const instances = (scene: Scene) => scene.meshes.filter((m) => m.name.startsWith("contact-") && m !== undefined);
 
-  test("one shared material, one instance per fighter, laid on the floor", () => {
+  test("a plain mesh per fighter, laid on the floor, darkened by its own material and never by instancing", () => {
     const { scene, shadows } = setup();
     shadows.place(1, { x: 1, y: 0, z: 2 }, 0.35, 0, 1);
-    shadows.place(2, { x: -1, y: 0.5, z: 0 }, 0.6, 0, 1);
-    const mats = new Set(scene.meshes.filter((m) => m.name.startsWith("contact")).map((m) => m.material ?? m));
-    assert.ok(scene.materials.filter((m) => m.name.startsWith("contact")).length === 1);
-    assert.ok(mats.size >= 1);
-    const one = scene.getMeshByName("contact-1")!;
+    shadows.place(2, { x: -1, y: 0.5, z: 0 }, 0.6, 0.3, 0.5);
+    const one = scene.getMeshByName("contact-1")!, two = scene.getMeshByName("contact-2")!;
+    // A pass drawn without hardware instancing drops a per-instance colour: the patch then came out fully black.
+    for (const m of [one, two]) {
+      assert.equal(m.isAnInstance, false, "not an instance");
+      assert.equal((m as { hasInstances?: boolean }).hasInstances ?? false, false);
+    }
+    assert.notEqual(one.material, two.material, "each fighter's darkness is its own");
+    assert.ok(Math.abs(one.material!.alpha - CONTACT.alpha) < 1e-9);
+    assert.ok(Math.abs(two.material!.alpha - contactLook(0.6, 0.3).alpha * 0.5) < 1e-9);
+    assert.ok(one.material!.alpha <= CONTACT.alpha && two.material!.alpha <= CONTACT.alpha, "never darker than faint");
     assert.ok(one.isEnabled());
     assert.ok(Math.abs(one.position.x - 1) < 1e-9 && one.position.y > 0 && one.position.y < 0.05);
     assert.ok(Math.abs(one.scaling.x - contactLook(0.35, 0).diameterM) < 1e-9);
@@ -65,5 +71,6 @@ describe("contact shadows in a scene", () => {
     shadows.drop(1);
     assert.equal(scene.getMeshByName("contact-1"), null);
     assert.equal(instances(scene).length, 0);
+    assert.equal(scene.materials.filter((m) => m.name === "contact-1").length, 0, "its material goes too");
   });
 });
