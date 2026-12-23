@@ -1,6 +1,7 @@
 import { Body, damp, dampFactor, Enemy, Health, PounceAttack, wrapAngle } from "@infinite-tower/shared";
 import { fighter } from "../../battle/battle.js";
-import { buildWolf, disposeWolf, type WolfModel } from "./model.js";
+import { buildWolf, disposeWolf, WOLF_MUZZLE, type WolfModel } from "./model.js";
+import { roomShift, standBack } from "../snoutRoom.js";
 import { wolfPose } from "./pose.js";
 import { breathOf, easePace, flashMaterials, flashOver, flickOf, holdLeg } from "../shape.js";
 
@@ -13,15 +14,21 @@ export const wolfVisual = fighter<WolfModel>("enemy", {
     return buildWolf(ctx, e, node, enemy.def, enemy.yaw);
   },
   dispose: disposeWolf,
+  drawnShift: (nodes) => roomShift(nodes.visualYaw, nodes.room),
   frame(nodes, world, e, dt) {
     const enemy = world.require(e, Enemy), health = world.require(e, Health), body = world.require(e, Body);
     nodes.clock += dt;
-    const speed = nodes.pace = easePace(nodes.pace, Math.hypot(body.vel.x, body.vel.z), dt);
 
     nodes.visualYaw += wrapAngle(enemy.yaw - nodes.visualYaw) * dampFactor(18, dt);
     nodes.root.rotation.y = nodes.visualYaw;
 
     const pose = wolfPose(health.hp > 0 ? enemy.state : "dead", enemy.stateTime, world.get(e, PounceAttack)?.def);
+    // Someone right in front: the model stands back so its snout stops at their body (snoutRoom.ts), and its legs
+    // don't walk on the spot while it does.
+    const zEase = damp(nodes.model.position.z + nodes.room, pose.zOff, 14, dt);
+    const back = standBack(world, e, WOLF_MUZZLE, nodes.visualYaw, nodes.head.rotation.x, nodes.model.rotation.x, zEase, nodes.room, dt);
+    nodes.room = back.room;
+    const speed = nodes.pace = easePace(nodes.pace, Math.max(0, Math.hypot(body.vel.x, body.vel.z) - back.backSpeed), dt);
     nodes.gait += dt * speed * 2.6;
     const amp = Math.min(0.8, speed * 0.14);
     for (let i = 0; i < 4; i++) {
@@ -42,7 +49,7 @@ export const wolfVisual = fighter<WolfModel>("enemy", {
     nodes.ground = damp(nodes.ground, -pose.crouch, 10, dt);
     nodes.model.position.set(
       Math.sin(nodes.clock * 70) * pose.tremble, nodes.ground + bob + pose.lift,
-      damp(nodes.model.position.z, pose.zOff, 14, dt),
+      zEase - nodes.room,
     );
 
     flashMaterials(nodes.materials, nodes.baseEmissive, health.flash);

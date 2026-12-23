@@ -1,6 +1,7 @@
 import { Body, ChargeAttack, damp, dampFactor, Enemy, Health, LungeAttack, wrapAngle } from "@infinite-tower/shared";
 import { fighter } from "../../battle/battle.js";
-import { buildBoar, disposeBoar, type BoarModel } from "./model.js";
+import { BOAR_MUZZLE, buildBoar, disposeBoar, type BoarModel } from "./model.js";
+import { roomShift, standBack } from "../snoutRoom.js";
 import { boarPose } from "./pose.js";
 import { breathOf, easePace, flashMaterials, flashOver, flickOf, holdLeg } from "../shape.js";
 
@@ -13,16 +14,22 @@ export const boarVisual = fighter<BoarModel>("enemy", {
     return buildBoar(ctx, e, node, enemy.def, enemy.yaw);
   },
   dispose: disposeBoar,
+  drawnShift: (nodes) => roomShift(nodes.visualYaw, nodes.room),
   frame(nodes, world, e, dt) {
     const enemy = world.require(e, Enemy), health = world.require(e, Health), body = world.require(e, Body);
     nodes.clock += dt;
-    const speed = nodes.pace = easePace(nodes.pace, Math.hypot(body.vel.x, body.vel.z), dt);
 
     nodes.visualYaw += wrapAngle(enemy.yaw - nodes.visualYaw) * dampFactor(15, dt);
     nodes.root.rotation.y = nodes.visualYaw;
 
     const lunge = world.get(e, LungeAttack)?.def, charge = world.get(e, ChargeAttack)?.def;
     const pose = boarPose(health.hp > 0 ? enemy.state : "dead", enemy.stateTime, lunge, charge);
+    // Someone right in front: the model stands back so its snout stops at their body (snoutRoom.ts), and its legs
+    // don't walk on the spot while it does.
+    const zEase = damp(nodes.model.position.z + nodes.room, pose.zOff, 14, dt);
+    const back = standBack(world, e, BOAR_MUZZLE, nodes.visualYaw, nodes.head.rotation.x, nodes.model.rotation.x, zEase, nodes.room, dt);
+    nodes.room = back.room;
+    const speed = nodes.pace = easePace(nodes.pace, Math.max(0, Math.hypot(body.vel.x, body.vel.z) - back.backSpeed), dt);
     nodes.gait += dt * speed * 2.2;
     const amp = Math.min(0.75, speed * 0.13);
     for (let i = 0; i < 4; i++) {
@@ -42,7 +49,7 @@ export const boarVisual = fighter<BoarModel>("enemy", {
     nodes.model.position.set(
       Math.sin(nodes.clock * 70) * pose.tremble,
       damp(nodes.model.position.y - bob, pose.yOff, 8, dt) + bob,
-      damp(nodes.model.position.z, pose.zOff, 14, dt),
+      zEase - nodes.room,
     );
 
     nodes.stars.setEnabled(pose.stars);
