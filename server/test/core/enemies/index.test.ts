@@ -13,7 +13,9 @@ import { testOverworld } from "../overworld/helpers.js";
 
 const SPARRING: readonly EnemyId[] = ["training-dummy", "bram"];
 const LIVESTOCK: readonly EnemyId[] = ["chicken"];
-const MONSTERS = ENEMY_IDS.filter((id) => !SPARRING.includes(id) && !LIVESTOCK.includes(id));
+/** Fought by a cheat only for now: no loot and no place on the map yet. */
+const GIANTS = ENEMY_IDS.filter((id) => ENEMIES[id].def.attacks.giant);
+const MONSTERS = ENEMY_IDS.filter((id) => !SPARRING.includes(id) && !LIVESTOCK.includes(id) && !GIANTS.includes(id));
 
 const NONE_FREE = () => false;
 const ALL_FREE = () => true;

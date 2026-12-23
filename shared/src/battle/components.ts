@@ -271,7 +271,8 @@ export type EnemyState =
   | "slamWindup" | "slam" | "slamRecover" | "sweepWindup" | "sweep" | "sweepRecover"
   | "weaponWindup" | "weapon" | "weaponRecover"
   | "skillChant" | "skillCast"
-  | "sidestep";
+  | "sidestep"
+  | "giantWindup" | "giantStrike" | "giantRecover" | "giantDown";
 
 /** Any arena enemy. Each attack component (below) has its own system; models animate from `state`. */
 export interface EnemyData {

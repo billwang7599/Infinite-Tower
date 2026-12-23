@@ -1,3 +1,4 @@
+import { hearGiant, PART_BREAK_CUE } from "./giant.js";
 import {
   Body, Enemy, FIXED_DT, Health, isSwing, ITEMS, Player, SCREEN_DIR, Skilled, SkillObject, weaponItemIn, Wielder,
   type AttackKind, type EnemyState, type Entity, type SkillObjectData, type SkillObjectKind, type SwingData,
@@ -29,7 +30,7 @@ const FORGET_STEPS = 180;
 const JUMPED_M = 1.5;
 const CLOUD_GAIN = 0.5;
 const WINDUPS: readonly EnemyState[] = [
-  "weaponWindup", "lungeWindup", "chargeWindup", "pounceWindup", "slamWindup", "sweepWindup",
+  "weaponWindup", "lungeWindup", "chargeWindup", "pounceWindup", "slamWindup", "sweepWindup", "giantWindup",
 ];
 
 const HEAVY_VOICE = { rate: 0.85, gain: 1.25 } as const;
@@ -71,6 +72,7 @@ const EVENT_CUES: EventCues = {
     ...ev.blow ? [{ sound: "guard-break" as const, at: posOf(world, ev.target), rate: 0.6, gain: 1.3 }] : [],
   ],
   slam: (ev, world) => [{ sound: "slam", at: posOf(world, ev.enemy) }],
+  partBreak: (ev, world) => [{ ...PART_BREAK_CUE, at: posOf(world, ev.enemy) }],
   block: (ev, world) => [{ sound: ev.perfect ? "parry" : "block", at: posOf(world, ev.target) }],
   // Steel on steel: a directional parry rings high, a clash sharper, two heavies grinding low and long.
   parry: (ev, world) => ev.grind
@@ -120,6 +122,7 @@ function hearFighters(fight: Fight, fighters: Map<Entity, Fighter>, begun: Map<s
       once("heavy", swingBegan(steps, swing), "draw-blade", swingVoice(massKg, "heavy"));
     }
     hearDanger(world, e, swing, steps, once);
+    hearGiant(world, e, steps, once);
     if (enemy) {
       const { windup, death } = ENEMY_SOUNDS[enemy.def.id];
       if (windup && WINDUPS.includes(enemy.state)) {

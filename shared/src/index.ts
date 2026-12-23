@@ -6,6 +6,7 @@ export * from "./core/time.js";
 export * from "./battle/components.js";
 export * from "./battle/player.js";
 export * from "./battle/defs.js";
+export * from "./battle/giant.js";
 export * from "./battle/input.js";
 export * from "./battle/netcode.js";
 export * from "./battle/stats.js";
