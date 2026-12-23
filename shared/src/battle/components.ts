@@ -14,15 +14,17 @@ import type { Reaction } from "../skills/effects.js";
 import type { StatusOn } from "./statuses.js";
 import type { Skill, Skillbook, Word } from "../skills/skill.js";
 import type { CoreState } from "../soul/core.js";
+import type { SwingBurst } from "./fight/weapons/burst.js";
 import type { PageWrite, PlayerInputData } from "./input.js";
 
 /**
  * "stagger": recoiling from a perfect block, or with a block broken (in hitstun). "write": writing a page, from the chant or the bag.
  * "bag": the bag screen open. "use": using an item from the bag. "draw": drawing a bow, "loose": just after loosing.
+ * "run": the dodge key held on after a dash.
  */
 export type PlayerAction =
   | "none" | "attack" | "dodge" | "stagger" | "cast" | "chant" | "write" | "beam" | "bag" | "use" | "block" | "draw"
-  | "loose";
+  | "loose" | "run";
 
 export interface PlayerData {
   grounded: boolean;
@@ -92,6 +94,8 @@ export interface SwingData {
   poiseDamage: number;
   whiffed: boolean;
   hand: Hand;
+  /** Started in a dash or a run (fight/weapons/burst.ts): its wind-up carries that speed. */
+  burst?: SwingBurst;
 }
 
 export interface HandChain {

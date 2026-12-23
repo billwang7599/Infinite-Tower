@@ -18,6 +18,8 @@ import { canSwing, committed, feint } from "../weapons/commit.js";
 import { endChain, startWaySwing, strengthIn } from "../weapons/swing.js";
 import { drawBow } from "./bow.js";
 import { startAction } from "./controller.js";
+import { burstCostFactor, burstPower, burstWindup, withBurst } from "../weapons/burst.js";
+import { burstForStrike, burstKindOf } from "./burst.js";
 
 export interface SwordTurn {
   world: World;
@@ -87,11 +89,14 @@ function strike(t: SwordTurn, strike: Strike, weapon: MeleeWeapon): void {
     chain.combo = way;
     power = momentumDamage(chain.momentum);
   }
-  let windup = windupTime(weapon, strike, kind, wielder.pace);
+  const burst = burstForStrike(world, e, player, input);
+  power *= burstPower(burst);
+  let windup = burstWindup(windupTime(weapon, strike, kind, wielder.pace), burst);
   const imbue = imbueOf(world, e)?.[1];
   if (imbue) windup /= shotOf(imbue.skill.segments[imbue.segment]!).swiftFactor;
   startAction(world, e, player, "attack", input.aimX, input.aimZ);
   startWaySwing(world, e, weapon, strike, way, windup, power, { x: input.aimX, z: input.aimZ });
+  if (burst) withBurst(wielder.swing!, burst);
   wielder.comboTime = wielder.swing!.endAt * FIXED_DT + CHAIN.gapTime;
 }
 
@@ -101,8 +106,9 @@ export function attackOrBlock(t: SwordTurn): boolean {
   const melee = isMelee(weapon) ? weapon : null;
   const cost = melee && player.queued !== null
     ? strikeCost(melee, player.queued, strengthIn(world, e), wielder.pace) * modsOf(world, e).attackCostFactor
+      * burstCostFactor(burstKindOf(player))
     : 0;
-  if (t.free && melee && player.attackBuffer > 0 && player.queued !== null && canSwing(wielder)
+  if ((t.free || burstKindOf(player) !== null) && melee && player.attackBuffer > 0 && player.queued !== null && canSwing(wielder)
     && canPayStamina(world, e, stamina, cost)) {
     strike(t, player.queued, melee);
     payStamina(world, e, stamina, cost);

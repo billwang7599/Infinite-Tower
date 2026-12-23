@@ -25,6 +25,8 @@ import { modsOf, type StatMods } from "../../statuses.js";
 import { carrySpeed, committed, steer } from "../weapons/commit.js";
 import { endChain, endSwing, handsOf } from "../weapons/swing.js";
 import { attackOrBlock, readSword, type SwordTurn } from "./sword.js";
+import { burstCarry } from "../weapons/burst.js";
+import { keepBurstBuffer, run, runsOn } from "./burst.js";
 
 const carried = (spot: Spot) => spot.in !== "cloth" && spot.in !== "pile";
 const STUNNED: readonly PlayerAction[] = ["stagger"];
@@ -117,6 +119,7 @@ function controlPlayer(
     locked, free: false,
   };
   readSword(t);
+  keepBurstBuffer(player);
   if (input.dodge && !last.dodge) player.dodgeBuffer = PLAYER.inputBuffer;
   else if (!t.locked) player.dodgeBuffer = Math.max(0, player.dodgeBuffer - dt);
   player.dodgeCooldownSteps = Math.max(0, player.dodgeCooldownSteps - 1);
@@ -136,7 +139,8 @@ function controlPlayer(
   if (t.stunned) stagger(t);
   else {
     if (STUNNED.includes(player.action)) player.action = "none";
-    t.free = player.action === "none" || player.action === "block" || (player.action === "attack" && !t.locked);
+    t.free = player.action === "none" || player.action === "block" || player.action === "run"
+      || (player.action === "attack" && !t.locked);
     chooseAction(t);
     moveByAction(t, physics);
     player.actionTime += dt;
@@ -229,8 +233,12 @@ function moveByAction(
     case "attack": {
       const swing = wielder.swing;
       if (swing) steer(world, e, swing, { x: input.aimX, z: input.aimZ }, dt);
+      const burst = swing && burstCarry(physics, world, e, swing);
       const carry = swing && carrySpeed(physics, world, e, swing);
-      if (swing && carry !== null) {
+      if (burst) {
+        v.x = burst.x * burst.speed;
+        v.z = burst.z * burst.speed;
+      } else if (swing && carry !== null) {
         v.x = swing.dir.x * carry;
         v.z = swing.dir.z * carry;
       } else shuffle(input, v, dt, walkSpeed * HYBRID.swinging.moveFactor);
@@ -243,11 +251,14 @@ function moveByAction(
       v.x = dir.x * speed;
       v.z = dir.z * speed;
       if (t >= dodge.duration) {
-        player.action = "none";
+        player.action = runsOn(player, input, stamina) ? "run" : "none";
         player.dodgeCooldownSteps = toSteps(dodge.cooldown);
       }
       break;
     }
+    case "run":
+      run(world, e, player, input, stamina, stats, dt);
+      break;
     case "cast":
     case "beam":
       shuffle(input, v, dt, walkSpeed * SKILL_EFFECTS.castMoveFactor);
