@@ -150,7 +150,9 @@ export function buildPerson(
   for (const [name, shape] of Object.entries(SHAPES) as [BodyPart, Shape][]) {
     const sections = shape.sections(build).map(toMetres);
     for (const j of shape.joints) {
-      part(loft(scene, `person-${name}`, sections, shape.roundness), joints[j], mat(covered[name] ?? "skin"));
+      const mesh = part(loft(scene, `person-${name}`, sections, shape.roundness), joints[j], mat(covered[name] ?? "skin"));
+      // Its loft's +y turned to the joint's +z (ahead), its +z to down.
+      if (shape.ahead) mesh.rotation.x = Math.PI / 2;
     }
   }
   for (const extra of Object.values(wear).flatMap((w) => w.extras ?? [])) {
