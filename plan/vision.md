@@ -53,6 +53,9 @@ in the avatar it becomes the core, filled by monster essence. Natives see avatar
 Twelve gods, one divided pantheon, quarrel over what to do with avatars, with no good or bad side; you back one or
 none and can switch for some effort. Behind them stands the Maker (Bill), who wrote the world; Vesk's rift drains its
 soul and the Maker's door (the servers) lets new souls in. The world lives only while souls keep coming.
+Draft: the floors are seals; Highmere, where the door opened, is the first, and a guardian's seal breaks only for the
+soul that beats it, so only avatars climb. Temples teach the gods made the floors; the truth is the Maker wrote the
+world in levels, as games are.
 
 ## People and quests ([npcs.md](npcs.md))
 
