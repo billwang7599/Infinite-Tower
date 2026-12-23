@@ -24,15 +24,21 @@ import { GROUND_LOOKS, groundIn } from "./groundMaterial.js";
 import { landCost } from "./landTier.js";
 import { Pen } from "./props.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
-import { easeOpen } from "./hole.js";
+import { easeOpen, eyeInside, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
-import { chunkScenery, hidesWalker, holdsEye, statueBlock, type Ledge, type Prop } from "./scenery.js";
+import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
 
 /** Every ledge is a block this deep below its top: deeper than any drop, so no gap shows under a cliff. */
 const BLOCK_DEPTH = 8;
+
+const boxOf = (m: Mesh): Box => {
+  m.computeWorldMatrix(true);
+  const { minimumWorld: min, maximumWorld: max } = m.getBoundingInfo().boundingBox;
+  return { min: { x: min.x, y: min.y, z: min.z }, max: { x: max.x, y: max.y, z: max.z } };
+};
 const CAMPFIRE_TILES = 1.4;
 const CARD_TURN_STEP_RAD = 0.02;
 
@@ -77,7 +83,7 @@ export function* buildChunk(
       chunk.w * PX_PER_TILE, PX_PER_TILE, chunk));
 
   // What can hide the walker: each opens a hole round them while it does (hole.ts), and is otherwise whole.
-  const standing: { ledge: Ledge; parts: Mesh[]; also?: Ledge; open: number; wide: number }[] = [];
+  const standing: { ledge: Ledge; parts: Mesh[]; also?: Ledge; open: number; wide: number; boxes?: Box[] }[] = [];
   const settle = (m: Mesh) => {
     m.parent = root;
     m.receiveShadows = true;
@@ -141,7 +147,8 @@ export function* buildChunk(
     frame(dt, eye, feet, sky) {
       aimHole(eye, feet);
       for (const s of standing) {
-        const holds = holdsEye(s.ledge, eye) || (!!s.also && holdsEye(s.also, eye));
+        s.boxes ??= s.parts.map(boxOf);
+        const holds = s.boxes.some((b) => eyeInside(b, eye));
         const want = holds || hidesWalker(s.ledge, eye, feet) || (s.also && hidesWalker(s.also, eye, feet)) ? 1 : 0;
         if (want === 0 && s.open === 0) continue;
         s.open = easeOpen(s.open, want, dt);

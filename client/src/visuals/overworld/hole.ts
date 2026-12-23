@@ -23,7 +23,18 @@ export const HOLE = {
   /** How fast it opens and closes, and how near its goal it snaps there. */
   rate: 10,
   snap: 0.002,
+  /** How far out from a part the camera counts as inside it: the near plane cuts its face that close. */
+  eyeMarginTiles: 0.5,
 } as const;
+
+export interface Box { min: Vec3; max: Vec3 }
+
+/** Whether the camera is inside a drawn part's box (or brushing it), where it can't be seen as solid from anywhere. */
+export function eyeInside(box: Box, eye: Vec3): boolean {
+  const m = HOLE.eyeMarginTiles;
+  return eye.x > box.min.x - m && eye.x < box.max.x + m && eye.y > box.min.y - m && eye.y < box.max.y + m
+    && eye.z > box.min.z - m && eye.z < box.max.z + m;
+}
 
 export const holeAim = (feet: Vec3): Vec3 => ({ x: feet.x, y: feet.y + HOLE.aboveFeetTiles, z: feet.z });
 

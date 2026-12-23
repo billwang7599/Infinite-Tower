@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { cutShare, easeOpen, HOLE, holeAim } from "../../../src/visuals/overworld/hole.js";
+import { cutShare, easeOpen, eyeInside, HOLE, holeAim } from "../../../src/visuals/overworld/hole.js";
 
 // The walker at the origin, the camera up and behind them (+z), as the overworld's view is.
 const feet = { x: 0, y: 0, z: 0 }, at = holeAim(feet), eye = { x: 0, y: 9, z: 12 };
@@ -82,5 +82,21 @@ describe("easing the hole", () => {
 
   test("a long frame lands on where it's going", () => {
     assert.equal(easeOpen(1, 0, 2), 0);
+  });
+});
+
+describe("the camera inside a building", () => {
+  const tower = { min: { x: -8, y: -8, z: 5 }, max: { x: 8, y: 20, z: 13 } };
+
+  test("inside a part's box, or brushing its face, counts", () => {
+    assert.equal(eyeInside(tower, { x: 0, y: 16, z: 9 }), true);
+    assert.equal(eyeInside(tower, { x: 0, y: 16, z: 4.7 }), true, "a hair outside its face, inside the near plane's reach");
+    assert.equal(eyeInside(tower, { x: 0, y: 20.3, z: 9 }), true, "just over its top");
+  });
+
+  test("clear of it, over it, or beside it doesn't", () => {
+    assert.equal(eyeInside(tower, { x: 0, y: 16, z: 3 }), false);
+    assert.equal(eyeInside(tower, { x: 0, y: 22, z: 9 }), false);
+    assert.equal(eyeInside(tower, { x: 10, y: 16, z: 9 }), false);
   });
 });
