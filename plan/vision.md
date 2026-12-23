@@ -314,6 +314,9 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 ## What comes next
 
+Bill's order (Dec 23): fights that feel good come first, since they're the main loop; the look and the lighting come
+second, alongside; and only the first floor for now (Highmere and its lands). The rest of this list waits for those.
+
 - Mastery of weapons and words through use.
 - The first few movement arts, on top of the dash and running strikes.
 - The Tower: floors opened per player by beating their guardian; what's on the floors above Highmere.
