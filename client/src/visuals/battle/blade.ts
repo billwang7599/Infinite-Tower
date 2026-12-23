@@ -142,6 +142,7 @@ export function buildBlade(scene: Scene, hand: TransformNode, look: WeaponLook, 
     box("guard", { width: 0.24, height: 0.04, depth: 0.06 }, BLADE_FROM_M - 0.02, materials.guard),
     blade,
   ];
+  fadesSnapped(meshes, hand);
   for (const m of meshes) {
     m.parent = hand;
     m.isPickable = false;
@@ -275,7 +276,6 @@ export function holdBlade(ctx: ArenaScene, e: Entity, node: TransformNode, weapo
   const root = new TransformNode(`blade-${e}`, scene), hand = new TransformNode(`blade-hand-${e}`, scene);
   root.parent = node;
   hand.parent = root;
-  fadesSnapped(root);
   const steel = Color3.FromHexString(look.blade.color);
   const materials = {
     grip: colorMaterial(scene, "blade-grip", Color3.FromHexString("#4a3424")),

@@ -23,7 +23,7 @@ const exact = new WeakSet<Node>();
  * Held weapons: all their parts go at once and never half (whole, or gone while any part is inside the band). A long
  * blade is one mesh, so a dithered blade sweeping past the eye lays a grey screen-door haze over much of the view.
  */
-const snapped = new WeakSet<Node>();
+const snapped = new WeakMap<Node, Node>();
 /** A part outside a head (a neck) that fades with it, so a faded head never leaves a stump. */
 const joined = new WeakMap<Node, Node>();
 
@@ -33,17 +33,14 @@ export function fadesWith<T extends Node>(part: T, head: Node): T {
   return part;
 }
 
-/** Marks a held weapon's root: it goes whole or not at all at the lens, all its parts as one. */
-export function fadesSnapped<T extends Node>(node: T): T {
-  snapped.add(node);
-  return node;
+/** Marks a held weapon's parts (`weapon` names the one they make up): whole or not at all at the lens, as one. */
+export function fadesSnapped<T extends Node>(parts: readonly T[], weapon: Node): readonly T[] {
+  for (const p of parts) snapped.set(p, weapon);
+  return parts;
 }
 
-/** The held weapon `mesh` hangs under, short of `root`. */
-function snappedOver(mesh: AbstractMesh, root: Node): Node | null {
-  for (let n = mesh.parent; n && n !== root; n = n.parent) if (snapped.has(n)) return n;
-  return null;
-}
+/** The held weapon `mesh` is part of, if any. */
+const snappedOver = (mesh: AbstractMesh, _root: Node): Node | null => snapped.get(mesh) ?? null;
 
 /**
  * How far the eye is from the nearest point of the part's own (oriented) box, not the world-axis box around it: a long
