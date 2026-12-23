@@ -149,8 +149,11 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   and gear together is out of reach.
 - **Monster cores** are the rare big drop: every kill gives a little essence, and once in a while a monster drops its
   whole core, worth many kills, to absorb, sell, trade or wager. Cores have a realm and a rarity. Absorbing one is a
-  short game, such as meditating, that decides how much of it you take in; a core from too high a realm is "possible,
-  but risky", and its game is harder. Not built yet.
+  short breathing game (hold and release in time with the core's light) that decides how much of it you take in; a
+  core from too high a realm is "possible, but risky", and its game is harder. Not built yet.
+- **Rushing has a natural cost.** Bill: "i like clash of clans natural punishement for "rushing", ie maxing out town
+  hall". Pushing your core far ahead of your gear, mastery and words is allowed, but leaves you badly prepared for
+  what your realm brings, and you can always catch up. Not built yet.
 - **Breaking into a new realm** is a trial, one hard fight, then a gift you choose that shapes your build. Bill: "maybe
   you cant try again immediately? ie you need to get exp again?", and "i do like the cultivation manwhas where you have
   to focus/can't get interrupted by pkers, so do it in a no pk zone or have friends protect you or something". Not

@@ -50,14 +50,23 @@ FORMULAS.md, "The core".
   and how well you do decides what share of it you take in. Cores of your own realm or below are the normal case,
   maybe one realm up too; Bill: "too high up in realm is possible, but risky", and "if the realm is too high up, then
   the game is harder". A core you bought or were given works the same.
+- **The absorbing game is breathing** (Bill's choice over holding the essence steady or fighting the monster's spirit):
+  the core's light swells and fades, and you hold and release the mouse to breathe with it. Each monster has its own
+  rhythm (a boar's slow and heavy, a wolf's quick and restless); a higher realm beats faster and changes rhythm
+  without warning.
+- **Rushing the core has a natural cost.** Bill: "i like clash of clans natural punishement for "rushing", ie maxing out
+  town hall". A core pushed far ahead of the rest of a build (gear, mastery, words) is allowed, and leaves you badly
+  prepared for what your realm brings; catching up is always possible.
 - Common inscriptions from crafting (no crafting yet); sigils from quest rewards and from learning legendary words.
 - Maybe a super rare item that keeps a removed inscription.
 
 ## Open
 
 - Monster cores: which monsters drop them and how often, how many kills one is worth, and what its rarity changes.
-- The absorbing game: how it plays, what a too-high core risks, whether one realm up already counts as risky, and
+- The absorbing game: what a too-high core risks, whether one realm up already counts as risky, and
   whether an attack breaks it. A kill's ordinary essence is assumed to need no game.
+- Rushing: what brings the cost. As planned so far a higher core only makes you stronger, since enemies grow by area.
+  Suggested: no stat penalty; weaker foes give a higher core next to nothing, and trials and ranked duels go by realm.
 - Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
   world; an attack on the body breaks the focus; failing or being interrupted costs a quarter of the last step's
   essence; the gift can be changed later for some effort; dying costs steps but never a realm.
