@@ -34,6 +34,14 @@ describe("enemy shapes", () => {
     scene.dispose();
   });
 
+  test("the fill cools a grey only a little, so a grey foe isn't blue in its shade", () => {
+    const scene = new Scene(new NullEngine());
+    const e = enemyMaterial(scene, "coat", "#808080").emissiveColor;
+    const hi = Math.max(e.r, e.g, e.b), lo = Math.min(e.r, e.g, e.b);
+    assert.ok((hi - lo) / hi <= 0.12, `saturation ${((hi - lo) / hi).toFixed(2)}`);
+    scene.dispose();
+  });
+
   test("a breath comes round each period, within -1..1", () => {
     for (const t of [0, 0.4, 1.3]) assert.ok(Math.abs(breathOf(t, 2) - breathOf(t + 2, 2)) < 1e-9);
     assert.ok(Math.abs(breathOf(0.5, 2) - 1) < 1e-9);
