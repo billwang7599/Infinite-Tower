@@ -58,7 +58,7 @@ the game's code and lines.
 
 ## Ring 3: the Maker (Bill's direction)
 
-- **The true creator is the game's maker, the user**, who made the world and the twelve, then stepped back. The gods
+- **The true creator is the game's maker, Bill**, who made the world and the twelve, then stepped back. The gods
   know something came before them. Like avatars, the Maker belongs to our world, which is why the summoning is beyond
   the gods.
 - **The rift is Vesk's mistake**: an experiment to take soul from elsewhere tore the other way, permanent and
