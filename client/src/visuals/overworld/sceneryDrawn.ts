@@ -1,3 +1,4 @@
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -7,6 +8,8 @@ import { instanceModel, loadModels, type Model } from "../models/load.js";
 import type { PropSpot } from "../models/place.js";
 import { TOON_ON } from "../toon/flag.js";
 import { makeToon, type ToonMesh } from "../toon/fighters.js";
+import { crownIn } from "./crowns.js";
+import { landCost } from "./landTier.js";
 import { MODEL_PROPS, modelProps, smithySpots } from "./sceneryModels.js";
 import type { Prop, Scenery } from "./scenery.js";
 import { wholeRuns } from "./town.js";
@@ -23,6 +26,9 @@ const NAMES: readonly ModelName[] = [
 
 export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
   const parts = await loadModels(scene, NAMES, LOAD_TIMEOUT_MS);
+  if (landCost().groundDetail) {
+    for (const model of parts.values()) for (const part of model) if (part.material) crownIn(part.material as StandardMaterial);
+  }
   return { parts, toon: TOON_ON ? makeToon(scene, () => 1) : null };
 }
 
