@@ -492,3 +492,12 @@ Decided by the user since (the agent's picks within them):
   before the tiers. Auto starts at High on a desktop (Medium on four cores or a phone, Low on two), never Ultra, and
   steps down one tier when 3 s of frames average past about 45 fps, waiting 2 s after each step; it never steps back
   up in a session, so it can't flap. Fades and hidden tabs aren't judged. `?quality=<tier>` overrides it in dev.
+- Fight effects (n2-fightfx), drawing only: each contact has its own shape and colour, a red slash streak for a hit
+  (wider for a heavy, a short point for a stab), a dull dust thud for a block, a gold star and ring for a perfect block,
+  a cold blue-white double ring for a swing parry, white sparks for blades meeting, flying red shards for a guard
+  break, an amber ground ring for a poise break, a white-gold flash and ground ring for a kill, then the foe's essence
+  drifting into you as it dissolves. None lasts past half a second. Dodges, rushes and landings kick up each arena's
+  floor (mire splash, forest leaves, quarry grit, ruins dust). Trails taper to a point with a hot edge. Skills pool
+  their element's light on the floor (a cloud's pool stays inside where it hurts), a bolt leaves a wake, each element
+  lands its own hit, and the chant draws light in. Low tier draws none of it; "Reduce flashes and shake" dims flashes
+  to under a third and cuts shake and the camera's punch to a quarter.
