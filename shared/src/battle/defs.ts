@@ -196,6 +196,11 @@ export interface SidestepDef {
   leadTime: number;
   speed: number;
   stepTime: number;
+  /**
+   * Now and then it steps out of a charged heavy (a danger blow) aimed at it: `chance` of a charged heavy, once its
+   * charge has been held `reactTime` seconds (fight/behaviors/evade.ts). Never sooner: never an instant answer.
+   */
+  danger?: { chance: number; reactTime: number };
 }
 
 export interface SkillAttackDef {

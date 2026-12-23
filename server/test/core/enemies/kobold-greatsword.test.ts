@@ -15,13 +15,16 @@ const KOBOLD = ENEMIES["kobold-swordsman"].def;
 describe("the Kobold Greatsword", () => {
   test("is the Kobold Swordsman with a greatsword in hand, one that doesn't read strings of swings, its danger move a sweep", () => {
     assert.equal(GREATSWORD.wielder?.hands.rightHand, "kobold-greatsword");
-    const { id: _id, name: _name, wielder, ...rest } = GREATSWORD;
-    const { id: _kid, name: _kname, wielder: koboldWielder, ...kobold } = KOBOLD;
+    const { id: _id, name: _name, wielder, sidestep, ...rest } = GREATSWORD;
+    const { id: _kid, name: _kname, wielder: koboldWielder, sidestep: koboldStep, ...kobold } = KOBOLD;
     const { read: _read, danger: _danger, ...weapon } = kobold.attacks.weapon!;
     const { danger, ...own } = rest.attacks.weapon!;
     assert.deepEqual({ ...rest, attacks: { ...rest.attacks, weapon: own } }, { ...kobold, attacks: { ...kobold.attacks, weapon } });
     assert.ok(danger && danger.way !== kobold.attacks.weapon!.danger!.way, "a danger move of its own");
     assert.equal(wielder?.armReachM, koboldWielder?.armReachM);
+    // It steps out of a charged heavy less often than the Swordsman, and never out of a bolt.
+    assert.ok(sidestep?.danger && koboldStep?.danger && sidestep.danger.chance < koboldStep.danger.chance);
+    assert.equal(sidestep.chance, 0);
   });
 
   test("its heavy blade swings slower: a player's wind-ups, by the greatsword's table", () => {
