@@ -7,7 +7,7 @@ import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
 import { SIDESTEP, sidestepNeed } from "./sidestep.js";
 import { GIANT_HEIGHT_M, giantFraming } from "./giantView.js";
-import { besideEye, besideLook, followEye, followFoe, followFov, newWallEdge, wallEdgeShare } from "./wallEdge.js";
+import { besideEye, besideLook, followEye, followFoe, followFov, followLook, newWallEdge, wallEdgeShare } from "./wallEdge.js";
 
 /** A view nearer than this is first person's: a dodge zooms it out to the close view's, if the wall leaves this room. */
 const FIRST_PERSON_UNDER_M = 1;
@@ -511,11 +511,22 @@ export function arenaCamera(
     if (edgeShare > 0 && lockAt) {
       const foeSeen = followFoe(wallEdge, lockAt, fresh, dt), floorY = p.y - row[2].centerHeight;
       const lockBody = world.get(lock!, Body), foeFloorY = foeSeen.y - (lockBody?.centerHeight ?? 0);
-      const eye = followEye(wallEdge, besideEye(p, foeSeen, view.yaw, floorY, marginM), fresh, dt);
-      const beside = besideLook(eye, p, floorY, foeSeen, foeFloorY, foeHeightM, tuning.fovRad);
+      const eye = followEye(wallEdge, p, besideEye(wallEdge, p, foeSeen, lockAt, view.yaw, floorY, marginM), marginM, fresh, dt);
+      const look = besideLook(eye, p, floorY, foeSeen, foeFloorY, foeHeightM, tuning.fovRad);
+      const beside = { at: followLook(wallEdge, eye, look.at, fresh, dt), fovRad: look.fovRad };
+      const flatFrom = (q: Vec3) => Math.hypot(q.x - p.x, q.z - p.z), wasFlat = flatFrom(view.eye);
       for (const axis of ["x", "y", "z"] as const) {
         view.eye[axis] += (eye[axis] - view.eye[axis]) * edgeShare;
         at[axis] += (beside.at[axis] - at[axis]) * edgeShare;
+      }
+      // Halfway between an eye behind you and one beside you, the straight blend cuts in by your head: it keeps at
+      // least the two's blended distance from you (inside the wall's margin).
+      const mustFlat = Math.min(wasFlat + (flatFrom(eye) - wasFlat) * edgeShare, marginM), nowFlat = flatFrom(view.eye);
+      if (nowFlat > 1e-6 && nowFlat < mustFlat) {
+        const k = mustFlat / nowFlat;
+        Object.assign(view.eye, { x: p.x + (view.eye.x - p.x) * k, z: p.z + (view.eye.z - p.z) * k });
+        const out = Math.hypot(view.eye.x, view.eye.z);
+        if (out > marginM) Object.assign(view.eye, { x: (view.eye.x * marginM) / out, z: (view.eye.z * marginM) / out });
       }
       fovRad += (followFov(wallEdge, beside.fovRad, fresh, dt) - fovRad) * edgeShare;
     }

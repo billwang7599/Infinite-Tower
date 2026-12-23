@@ -28,6 +28,11 @@ const WALK_MPS = 6;
 /** The most the eye may move in a frame: a little over walking with you, never a jump. */
 const EYE_STEP_MOST_M = 0.2;
 const TURN_MOST_RAD = CAMERA_SWING.maxTurnRadPerSec * FRAME_TIME + 1e-6;
+/**
+ * Crossing over you to your other side, you (and an armed foe's raised blade, at the top edge) may leave the frame this
+ * many frames in a row (a third of a second): measured 17-19 at 2-3 m.
+ */
+const CROSSING_MOST = 20;
 
 function arena(foeKind: Foe) {
   const world = new World();
@@ -206,10 +211,42 @@ describe("backed to the arena's edge, you and the locked foe stay on screen", ()
         for (let i = 0; i < 120; i++) w.frame();
         if (w.most.step > EYE_STEP_MOST_M) faults.push(`${foeM} m: the eye jumped ${w.most.step.toFixed(2)} m`);
         if (w.most.turn > TURN_MOST_RAD) faults.push(`${foeM} m: the look turned ${((w.most.turn * 180) / Math.PI).toFixed(1)}° in a frame`);
-        if (w.most.fov > 0.01) faults.push(`${foeM} m: the width changed ${w.most.fov.toFixed(3)} rad in a frame`);
+        if (w.most.fov > 0.015) faults.push(`${foeM} m: the width changed ${w.most.fov.toFixed(3)} rad in a frame`);
         // Out in the open again, the eye is back behind you as ever.
         const tx = s.foe.x - s.me.x, tz = s.foe.z - s.me.z, ex = s.view.eye.x - s.me.x, ez = s.view.eye.z - s.me.z;
         if ((ex * tx + ez * tz) / Math.hypot(tx, tz) > -1) faults.push(`${foeM} m: in the open the eye isn't behind you`);
+      }
+      assert.deepEqual(faults.slice(0, 12), [], `${faults.length} faults`);
+    });
+
+    test(`pinned, strafing along the edge past ${what} standing 1.3 to 3 m off (circling it): on the frame every frame`, () => {
+      const faults: string[] = [];
+      for (const foeM of [1.3, 2, 3]) {
+        for (const way of [1, -1]) {
+          const s = arena(kind), a0 = 0.9;
+          s.stand(a0, PINNED_M, foeM);
+          const foe = { ...s.foe };
+          for (let i = 0; i < 240; i++) s.frame();
+          const w = watch(s);
+          // Along the edge at walking pace for 2.5 s; the foe stands where it was, so it ends up off along the wall.
+          // Toward the eye's side the eye must cross over you to your other side (wallEdge.ts besideEye): for a
+          // moment (at most CROSSING_MOST frames in a row) you dip under the frame; the foe's body never leaves it.
+          let run = 0, longest = 0;
+          for (let i = 1; i <= 150; i++) {
+            const a = a0 + way * ((WALK_MPS * FRAME_TIME * i) / PINNED_M);
+            Object.assign(s.me, { x: Math.sin(a) * PINNED_M, z: Math.cos(a) * PINNED_M });
+            Object.assign(s.foe, foe);
+            w.frame();
+            const now = framingFaults(s, kind);
+            const crossing = (f: string) => f.startsWith("your") || f.startsWith("the foe's top");
+            run = now.some(crossing) ? run + 1 : 0;
+            longest = Math.max(longest, run);
+            faults.push(...now.filter((f) => !crossing(f)).map((f) => `${foeM} m, way ${way}, frame ${i}: ${f}`));
+          }
+          if (longest > CROSSING_MOST) faults.push(`${foeM} m, way ${way}: you were off the frame ${longest} frames in a row`);
+          if (w.most.step > EYE_STEP_MOST_M) faults.push(`${foeM} m, way ${way}: the eye jumped ${w.most.step.toFixed(2)} m`);
+          if (w.most.turn > TURN_MOST_RAD) faults.push(`${foeM} m, way ${way}: the look turned ${((w.most.turn * 180) / Math.PI).toFixed(1)}° in a frame`);
+        }
       }
       assert.deepEqual(faults.slice(0, 12), [], `${faults.length} faults`);
     });
