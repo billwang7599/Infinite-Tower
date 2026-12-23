@@ -285,6 +285,9 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
 - **Fighters** are 3D, with Arknights-taste anime cel shading and outlines. Work on them goes into the skeleton,
   motion and physics ("everything should be connected, no floating sword, no akward angles"), not heads, faces or
   hats, but the one default body must look decent.
+- **The default fighter's build is in between** toy-like and athletic (Bill: "C, but dont let it look too weird"): the
+  head slightly big, the arms and legs long, the shapes simple. It must look natural standing and in every swing.
+  Height, reach and hitbox stay the same, so fights don't change.
 - **The overworld** is HD-2D: people stay pixel sprites for good. Anything built or solid (houses, walls, statues,
   props) is 3D with pixel-art textures; people and small plants stay 2D. The camera turns freely and tilts.
 - **Screens**: the HUD and menus are "Inscribed" (carved stone). The player is told things in a small corner notice,
@@ -316,8 +319,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
-1. The default fighter's build: the plan says athletic, today's has a big head and a small body.
-2. Gathering and crafting, once the lore says what they are.
+1. Gathering and crafting, once the lore says what they are.
 
 In more detail:
 
