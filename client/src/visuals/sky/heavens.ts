@@ -17,6 +17,7 @@ import { createDome, type Dome, type DomeColors } from "./dome.js";
 import type { SkyColorUniforms } from "./skyColor.js";
 import { SKY_TIERS, skyTierFrom, tunedCost, type SkyCost, type SkyTier } from "./tiers.js";
 import type { SkyLook } from "./sky.js";
+import { cloudShadowStrength } from "./shadowStrength.js";
 
 /** The stars turn round a pole this far from straight up, once a day. */
 const STAR_POLE = new Vector3(0, Math.cos(0.7), Math.sin(0.7));
@@ -27,8 +28,6 @@ const SUN_ON_CLOUDS = 0.75;
 /** × the ground's coordinates for clouds' shadows: an arena is in metres under its own sky; the overworld (no `floor`)
  * is seen from high up, a few dozen tiles across, so its shadows come smaller and slower to pass in patches. */
 const SHADOW_SCALE = { arena: 3, overworld: 6 };
-/** An arena's shadows are lighter: a fight never sits long in a dull patch. */
-const ARENA_SHADOW_SHARE = 0.7;
 
 export interface HeavensFrame {
   look: SkyLook;
@@ -152,8 +151,10 @@ export function createHeavens(scene: Scene): Heavens {
       if (byDay) look.sun.color.scaleToRef(look.sun.intensity * SUN_ON_CLOUDS * Math.max(f.direct.strength, 0.25), lightColor);
       else look.moon.color.scaleToRef(MOON_ON_CLOUDS * Math.max(f.direct.strength, 0.3), lightColor);
       if (byDay) lightColor.multiplyInPlace(f.colors.glow.addToRef(white, tmp).scaleInPlace(0.5));
-      aimShadows(shadows, f.direct.toLight,
-        shadowsOn ? clouds.shadow * f.direct.strength * (byDay ? 1 : 0.35) * (look.floor ? ARENA_SHADOW_SHARE : 1) : 0,
+      const shade = cloudShadowStrength({
+        shadow: clouds.shadow, sunStrength: f.direct.strength, byDay, arena: !!look.floor,
+      });
+      aimShadows(shadows, f.direct.toLight, shadowsOn ? shade : 0,
         look.floor ? SHADOW_SCALE.arena : SHADOW_SCALE.overworld);
       Matrix.RotationAxisToRef(STAR_POLE, f.fraction * Math.PI * 2, starTurn);
       sunV.set(f.sun.x, f.sun.y, f.sun.z);
