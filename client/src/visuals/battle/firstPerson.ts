@@ -220,16 +220,25 @@ const parentInverse = new Matrix(), look = new Vector3(), eye = new Vector3(), s
 const swayed = new Vector3(), STILL: Vec3 = { x: 0, y: 0, z: 0 };
 const posedTurn = new Quaternion(), seenTurn = new Quaternion(), posedAt = new Vector3(), seenAt = new Vector3();
 
+const FRAME = swingFrame("medium");
+/** The arms hang from where the swing frame has its shoulders, as the view's poses were made. */
+const FP_DROP_M = FRAME.shoulderY - restInModel("upper_arm.R", "medium").y;
 /**
- * Only the arms are drawn, and the view's hands are placed for the swing frame's arm (frame.ts), which reaches less
- * far and folds tighter than the body's. The arms hang this far (m) above the frame's shoulder: as far as the body's
- * arm reaches past the frame's, so it still reaches every hand the frame's arm placed, and folds round the wind-ups
- * the frame's arm drew in by its shoulder.
+ * Only the arms are drawn, so in first person they're drawn as long as the swing frame's arm (frame.ts), which the
+ * view's hands were placed for: it reaches and folds round every wind-up as they were made, and the body's longer
+ * arms never stand up in the view. A share of the body's own (bones and sleeves alike).
  */
-const FP_SHOULDER_DROP_M = (() => {
-  const frame = swingFrame("medium"), armM = -restAt("forearm.R", "medium").y - restAt("hand.R", "medium").y;
-  return frame.shoulderY + (armM - frame.reachM) - restInModel("upper_arm.R", "medium").y;
-})();
+const FP_ARM_SHARE = FRAME.reachM / -(restAt("forearm.R", "medium").y + restAt("hand.R", "medium").y);
+
+/** Each arm's bones and sleeves `k` times their own length (1: the body's own). */
+function armLength(p: PersonDrawing, k: number): void {
+  const { joints, meshes } = p.model!;
+  for (const s of ["R", "L"] as const) {
+    for (const j of [`forearm.${s}`, `hand.${s}`] as const) joints[j].position.y = restAt(j, p.look!.body).y * k;
+    const bones = [joints[`upper_arm.${s}`], joints[`forearm.${s}`]];
+    for (const m of meshes) if (bones.includes(m.parent as TransformNode)) m.scaling.y = k;
+  }
+}
 
 /** `swayM`: how far the sword arms are moved off their pose, in the eye's frame (fpSway). */
 export function holdInView(p: PersonDrawing, view: ArenaView, share: number, dt: number, swayM: Vec3 = STILL): void {
@@ -238,8 +247,9 @@ export function holdInView(p: PersonDrawing, view: ArenaView, share: number, dt:
   const { joints, holder } = model, side = p.bladeSide;
   const swordSide = side === 1 ? "R" : "L", offSide = side === 1 ? "L" : "R";
   for (const s of ["R", "L"] as const) {
-    joints[`upper_arm.${s}`].position.y = restAt(`upper_arm.${s}`, p.look.body).y + FP_SHOULDER_DROP_M;
+    joints[`upper_arm.${s}`].position.y = restAt(`upper_arm.${s}`, p.look.body).y + FP_DROP_M;
   }
+  armLength(p, 1 + (FP_ARM_SHARE - 1) * share);
   joints.root.computeWorldMatrix(true).invertToRef(rootInverse);
   Quaternion.InverseToRef(joints.root.absoluteRotationQuaternion, rootTurn);
   holder.computeWorldMatrix(true).multiplyToRef(rootInverse, holderToRoot);
@@ -317,11 +327,12 @@ function carryBone(bone: TransformNode, by: Matrix): void {
   for (const n of bone.getDescendants(false)) if (n instanceof TransformNode) n.computeWorldMatrix(true);
 }
 
-/** The shoulders back where the body has them, as `holdInView` moved them. */
+/** The shoulders and arms back as the body has them, as `holdInView` moved and shortened them. */
 export function restShoulders(p: PersonDrawing): void {
   if (!p.model || !p.look) return;
   for (const s of ["R", "L"] as const) {
     const { x, y, z } = restAt(`upper_arm.${s}`, p.look.body);
     p.model.joints[`upper_arm.${s}`].position.set(x, y, z);
   }
+  armLength(p, 1);
 }

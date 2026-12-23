@@ -32,7 +32,7 @@ export const JOINT_RATE = 30;
 /** After a swing's recovery, the blade settles back into the guard over at least this long (s), eased in and out. */
 export const SWING_RETURN_TIME = 0.24;
 const YAW_RATE = 15;
-const UPPER_ARM_M = -restAt("forearm.R", "medium").y, FOREARM_M = -restAt("hand.R", "medium").y;
+const UPPER_ARM_M = -restAt("forearm.R", "medium").y;
 const LEGS = new Set<string>(["thigh.R", "thigh.L", "shin.R", "shin.L", "foot.R", "foot.L"]);
 
 export interface PersonDrawing {
@@ -219,6 +219,10 @@ function clearanceOf(joints: Joints, type: Look["body"]): Clearance {
 
 const ahead = new Vector3(), bladeWay = new Vector3();
 
+/** An arm's bones as long as they're drawn now: the body's own, or first person's shorter ones (firstPerson.ts). */
+const armBones = (joints: Joints, side: "R" | "L") =>
+  ({ upperM: -joints[`forearm.${side}`].position.y, foreM: -joints[`hand.${side}`].position.y });
+
 export function reachWith(
   joints: Joints, body: Look["body"], side: "R" | "L", target: Vec3, holding: Quaternion, pole: Vec3,
   blade: BladeReach | null = null, clear = true, gripped = false,
@@ -233,7 +237,7 @@ export function reachWith(
   Vector3.TransformNormalToRef(Vector3.Forward(), joints.chest.getWorldMatrix(), ahead);
   joints.root.absoluteRotationQuaternion.multiplyToRef(holding, want);
   Vector3.Up().applyRotationQuaternionToRef(want, bladeWay);
-  const bones = { upperM: UPPER_ARM_M, foreM: FOREARM_M };
+  const bones = armBones(joints, side);
   if (blade && !gripped) {
     const { x, y, z } = wristPole(shoulderAt, targetAt, bones, poleAt, bladeWay, upper);
     poleAt.set(x, y, z);
@@ -463,7 +467,7 @@ function hiltClear(joints: Joints, body: Look["body"], swordSide: "R" | "L", mai
   Vector3.TransformCoordinatesToRef(main.at, root, hiltAt);
   joints.root.absoluteRotationQuaternion.multiplyToRef(main.turn, want);
   Vector3.Up().applyRotationQuaternionToRef(want, hiltWay);
-  clearHilt(upper.getAbsolutePosition(), hiltAt, { upperM: UPPER_ARM_M, foreM: FOREARM_M }, clearanceOf(joints, body),
+  clearHilt(upper.getAbsolutePosition(), hiltAt, armBones(joints, swordSide), clearanceOf(joints, body),
     { ...main.blade!, halfM: main.blade!.halfM - HILT_SINK_M, way: hiltWay });
   root.invertToRef(toRoot);
   Vector3.TransformCoordinatesToRef(hiltAt, toRoot, main.at);
