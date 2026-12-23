@@ -18,19 +18,6 @@ export interface SkyLights {
 const WHITE = new Color3(1, 1, 1);
 const luminance = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
-/** The sun's weakest channel is kept at least this share of its strongest. A fighter's toon light shows the light's hue
- * unclamped, and a low sun near three times as red as blue drew the green Kobold yellow and blue cloth brown. */
-export const SUN_LEAST_SHARE = 0.6;
-
-/** `c` moved toward the grey of its own luminance until its weakest channel is `least` of its strongest. */
-function withLeastShare(c: Color3, least: number): Color3 {
-  const hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b), grey = luminance(c);
-  if (hi <= 0 || lo >= least * hi) return c;
-  // (grey + k(lo - grey)) = least × (grey + k(hi - grey)), solved for k.
-  const k = (grey * (least - 1)) / (lo - grey - least * (hi - grey));
-  return new Color3(grey + k * (c.r - grey), grey + k * (c.g - grey), grey + k * (c.b - grey));
-}
-
 function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   const direct = directLightAt(fraction), day = daylightAt(fraction), { toLight } = direct;
   const fill = 1 + (look.moon.nightFill - 1) * day.night;
@@ -45,7 +32,7 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
       diffuse: look.skyLight.color.multiply(day.skyLight).multiplyInPlace(tint), ground: look.skyLight.ground.multiply(day.skyLight),
       intensity: look.skyLight.intensity * day.skyLightScale * fill,
     },
-    body: { toLight, diffuse: sunLit ? withLeastShare(look.sun.color.multiply(day.sunTint), SUN_LEAST_SHARE) : look.moon.color.clone(),
+    body: { toLight, diffuse: sunLit ? look.sun.color.multiply(day.sunTint) : look.moon.color.clone(),
       intensity: bodyIntensity, sun: sunLit },
     fill: { direction: { x: toLight.x * level, y: -Math.sin(FILL.elevationRad), z: toLight.z * level },
       intensity: FILL.share * bodyIntensity },
