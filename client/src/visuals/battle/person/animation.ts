@@ -295,7 +295,8 @@ export function framePerson(
   const other = weaponHandIn(wielder.hands) === "leftHand" ? "rightHand" : "leftHand";
   placeHeld(p, ctx, e, model, side, weapon, kind === "dual" ? wielder.hands[other] as WeaponId : null, kind === "shield"
     ? [wielder.hands.rightHand, wielder.hands.leftHand].find(isShield) ?? null : null);
-  const facing = wielder.swing?.dir ?? stance.aim;
+  // Running, the body faces where it runs; a strike turns it back to the blade's way.
+  const facing = wielder.swing?.dir ?? (stance.action === "run" ? stance.actionDir : stance.aim);
   p.yaw += wrapAngle(Math.atan2(facing.x, facing.z) - p.yaw) * dampFactor(YAW_RATE, shownDt);
   model.holder.rotation.y = p.yaw;
   const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw), d = stance.actionDir, v = body.vel;

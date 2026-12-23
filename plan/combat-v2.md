@@ -176,11 +176,11 @@ Bows (placeholders, every number the agent's): hold the light attack to draw, le
 the aim ring; two-handed; a quiver at the hip stacks arrows and nocks quicker; the flight comes from the bow's power,
 the aim and the draw, with Minecraft-like drop.
 
-## Decided, not built: burst, clash, break away
+## Decided, being built: burst, clash, break away
 
 Bill wants fights "dynamic, both in movement and fight. but also simple yet high skill ceiling": burst in from range,
-clash up close, break away, go again. He chose each of these from options, one at a time; nothing gets built until he
-has OK'd them together. Where one differs from the rules above, it replaces them.
+clash up close, break away, go again. He chose each of these from options, one at a time, then OK'd the whole plan
+(Bill: "go with your best judgement"). Where one differs from the rules above, it replaces them.
 
 - **Bursting in**: a dash or a run carries its speed into the strike. One key: tap it to dash, hold it to keep running.
   A dash strike lunges, or cuts as you slide past; a running strike is a bigger leaping blow, slower and easier to see
@@ -200,19 +200,31 @@ has OK'd them together. Where one differs from the rules above, it replaces them
   regular monsters have regular ones; Bill: "bosses can have less punish window and bigger damage". The warning is a
   pose and a sound, never an icon.
 
-Suggested, for Bill to OK with the rest:
+- **It has to work against monsters, not only swords** (Bill: "the combat system also has to adjust to regular monster
+  fights"). Most foes have no weapon, so the clash can't need one.
+
+How that works against a monster without a weapon (agents' draft, to be judged by playing):
+
+- Your swing meeting a claw, bite or lunge at the right moment knocks it aside, wears the monster down and flows into
+  your next swing. A swipe from one side is met from that side; an attack straight at you by any well-timed cut.
+- A monster doesn't parry back. It answers with its own next attack, so the rhythm is its attack string, not a duel.
+- Worn out, it's knocked down for the one big blow, as a broken guard is.
+- Its rushes and slams are the danger moves: dodged, never met.
+
+Suggested by agents, and OK'd with the rest:
 
 - Two heavies meeting grind for a split second, then both slide back a step, in place of both staggering.
 - Danger moves are physical techniques learned from a master, a boss or a manual and then equipped (Bill: "something
-  they can learn/equip? not too sure"), with no words needed. The first is a charged heavy: hold a heavy past its normal
+  they can learn/equip? not too sure"), with no words needed. The first, which everyone has, is a charged heavy: hold a heavy past its normal
   wind-up; once charged it can't be faked. Powers can be added on top (Imbue), and have big slow casts of their own.
 - A missed danger move leaves room for one full heavy or a couple of lights.
 - Blocks and dodges work against powers, and each repeated Amplify costs much more, so powers don't out-damage melee.
 
 ## Open
 
-- How damage types meet guards and armour (the spec: pierce finds gaps in shields and armour, blunt drains guards and
-  ignores armour). Armour itself.
+- How damage types meet guards and armour. Drafts: a stab finds gaps in shields and armour, blunt drains guards and
+  does better against heavy armour. Against armour these stay a small-to-medium edge (Bill's decision on armour, in
+  [vision.md](vision.md)), so blunt never ignores it outright.
 - More weapons as points in the stat space: dagger, mace, rapier, spear.
 - Latency budgets for parry and perfect-block windows in PvP (plan/server-fights.md).
 - Swing steering (an idea in [vision.md](vision.md)); how wide each line's arc should be (a draft).

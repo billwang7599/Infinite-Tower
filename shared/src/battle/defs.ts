@@ -135,6 +135,15 @@ export interface WeaponAttackDef {
   /** Reading a string of swings (behaviors/read.ts); none: it never does. */
   read?: ReadDef;
   danger?: WeaponDangerDef;
+  /** Running down a target who backs off (behaviors/burst.ts); none: it never does. */
+  burst?: ChaseBurstDef;
+}
+
+/** A chase burst starts when the target is `minM` to `maxM` away (center to center), backing off at `awaySpeed`+. */
+export interface ChaseBurstDef {
+  minM: number;
+  maxM: number;
+  awaySpeed: number;
 }
 
 /**

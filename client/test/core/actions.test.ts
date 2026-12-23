@@ -304,6 +304,31 @@ describe("Actions: the layers", () => {
     }
   });
 
+  test("worldHears: an action reaches the world only with no screen over it that takes its keys", () => {
+    const cases: [Layer[], boolean][] = [
+      [["overworld"], true], [["battle"], true],
+      [["overworld", "bag"], false], [["battle", "battleBag"], false], [["battle", "chant"], false],
+      [["overworld", "dialogue"], false], [["overworld", "settings"], false], [["overworld", "questbook"], false],
+      [["overworld", "chat"], false], [["overworld", "admin"], false], [["title"], false],
+    ];
+    for (const [layers, heard] of cases) {
+      const { actions } = setup(...layers);
+      assert.equal(actions.worldHears("interact"), heard, `interact in ${layers.join()}`);
+      assert.equal(actions.layer.get().top, layers.at(-1));
+    }
+  });
+
+  test("worldHears follows the layers as they change", () => {
+    const { actions } = setup("overworld");
+    const tops: Layer[] = [];
+    actions.layer.subscribe(() => tops.push(actions.layer.get().top));
+    actions.setLayers(["overworld", "bag"]);
+    assert.equal(actions.worldHears("interact"), false);
+    actions.setLayers(["overworld"]);
+    assert.equal(actions.worldHears("interact"), true);
+    assert.deepEqual(tops, ["bag", "overworld"]);
+  });
+
   test("a listener hears only its own action", () => {
     const { press, listen } = setup("overworld");
     const inventory = listen("inventory");

@@ -27,6 +27,7 @@ export const KOBOLD_SWORDSMAN: Enemy = {
           way: "tb", chargeTime: 0.35, holdTime: 0, damageFactor: 1.8, poiseFactor: 1.5, missOpenTime: 0.75,
           chance: 0.2, cooldown: 10, firstDelay: 6,
         },
+        burst: { minM: 3.2, maxM: 7, awaySpeed: 1.5 },
       },
     },
     wielder: { hands: { rightHand: "kobold-blade", oneHanded: true }, armReachM: 0.8 },

@@ -81,6 +81,14 @@ poise damage; then whiff and feint recovery, raise time, parry weight, length, `
 - **The body**: walking × `swinging.moveFactor` from press to recovery, carried at `lungeSpeed` while live, the live
   blade's turn capped (`liveTurnRadPerSec`), a whiff carried on through its longer recovery (`whiffCarrySpeed`); a
   carry goes no further than a foe's body ahead. A swordsman waiting out its cooldown steps back to its stop distance.
+- **Bursting in** (fight/weapons/burst.ts): a strike started in a dash (past its i-frames) or a run carries the
+  speed it had through its wind-up, easing to `lungeSpeed` as the blade goes live (a running strike's leap holds it for
+  `leapHoldShare` first); it lunges along the aim when moving toward it (turning no faster than a live blade), slides on
+  along the move across it (braking alongside the foe, the cut kept on the lock), or springs back at the aim at
+  `turnBackShare` of the speed when moving away. A running strike: wind-up × `runStrike.windupFactor` (at least its
+  `minWindupTime`, before strength), damage × `powerFactor`, recovery × `recoverFactor`, cost × `costFactor`; a dash
+  strike's recovery × `dashStrike.recoverFactor`. The run: `run.speed` × agility × burden pace, `run.staminaPerSec` ×
+  the burden's dodge cost share, and no regeneration while it lasts.
 - **Enemies** swing through the same functions from their weapon and strength; their def holds only pacing.
 
 ## Bows (placeholder)

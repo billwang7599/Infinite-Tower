@@ -16,6 +16,7 @@ export {
 export { chant, releaseChant, startCast } from "./skills/skilled.js";
 export { blocking } from "./weapons/defend.js";
 export { charging, CHARGED_HEAVY, DANGER_LIVE_TIME } from "./weapons/danger.js";
+export { BURST, burstSpeed, burstSpeedAt, enemyBurst, type BurstKind, type SwingBurst } from "./weapons/burst.js";
 export { entersAt, landsAt, launchAt } from "./weapons/projectile.js";
 export type { FightSnapshot } from "./state.js";
 export { HIT_FLASH_TIME } from "./combat.js";

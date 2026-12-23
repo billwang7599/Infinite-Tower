@@ -14,6 +14,7 @@ import { heldOnPerson } from "../clips/heldPerson.js";
 import type { PersonBuild } from "./model.js";
 import { BREATH, breathOf, plantLegs, strideOf, WALK, walkKey } from "./motion.js";
 import { restAt, type JointName } from "./skeleton.js";
+import { burstLook } from "../burstLook.js";
 
 export const KEY_EASE_TIME = 0.07;
 const CREEP_SHARE = 0.25;
@@ -152,6 +153,9 @@ const TWIST_RAD = 0.6;
 /** How the body's turn toward the blade is shared out, hips to chest; the neck turns back by its own share. */
 const TWIST_SHARES = { hips: 0.4, spine: 0.3, chest: 0.3, neck: -0.6 } as const;
 const BEND_RAD = 0.15;
+/** A run's forward lean (rad) at its full speed (m/s, the run's at agility 10). */
+const RUN_LEAN_RAD = 0.32;
+const BURST_RUN_SPEED = 9;
 const PULL_LEAN_RAD = 0.2;
 /** The sword hand's share of the walk's arm swing. */
 const SWORD_ARM_SWING = 0.35;
@@ -282,7 +286,7 @@ export function personPose(
       z: restOff.z + (to.z - restOff.z) * k };
   };
 
-  const walking = alive && player.grounded && o.walk.speed > 0 && player.action === "none";
+  const walking = alive && player.grounded && o.walk.speed > 0 && (player.action === "none" || player.action === "run");
   let clipped = false, ownGrip = false;
   if (!alive) {
     play(joints, CLIPS.defeat, o.deadTime);
@@ -342,6 +346,11 @@ export function personPose(
       case "bag":
         towardOff({ x: -side * 0.1, y: b.waistY, z: reach * 0.5 });
         break;
+      case "run":
+        // Leaning into it, more the faster it goes.
+        joints.root.x += RUN_LEAN_RAD * Math.min(1, o.walk.speed / BURST_RUN_SPEED);
+        joints.chest.x += RUN_LEAN_RAD * 0.3;
+        break;
       case "none":
         if (!walking) play(joints, CLIPS.idle, 0, { side });
         if (o.bow) {
@@ -361,6 +370,11 @@ export function personPose(
         }
         break;
     }
+  }
+  const burst = alive && swing ? burstLook(swing, drawnStep(swing, alpha)) : null;
+  if (burst) {
+    joints.root.x += burst.lean;
+    play(joints, { at: [], joints: crouch([burst.crouch]) }, 0);
   }
   if (alive && o.reaction) heldOnPerson(p, o.reaction, side);
   // A clip turns the body its own way: the hilt held in both hands stays before the chest as it's turned.
@@ -383,7 +397,7 @@ export function personPose(
   p.legsExact = walking;
   p.rootY = walking ? walkY
     : -Math.min(legDrop(joints["thigh.R"], joints["shin.R"]), legDrop(joints["thigh.L"], joints["shin.L"]))
-      + (alive ? 0 : Math.abs(Math.sin(joints.root.z)) * b.shoulderM);
+      + (alive ? 0 : Math.abs(Math.sin(joints.root.z)) * b.shoulderM) + (burst?.leapM ?? 0);
   return p;
 }
 
