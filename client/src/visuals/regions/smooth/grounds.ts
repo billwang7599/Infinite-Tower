@@ -26,7 +26,7 @@ const JOINT_TONE = -0.8;
  * bright and green beside the town's stone, so wild grounds (grass, earth, the bed) are laid darker and a little less
  * saturated than their ramp, laid ones (stone, boards) barely darker.
  */
-export const EXPOSURE = { wild: 0.72, wildSaturation: 0.85, laid: 0.94 };
+export const EXPOSURE = { wild: 0.66, wildSaturation: 0.85, laid: 0.94 };
 
 /** A wild ground's tone, as laid (see EXPOSURE). */
 export function wildTone(r: Ramp, t: number): Rgb {
@@ -70,8 +70,9 @@ const flowers: SmoothGround = (u, v) => {
   return mixRgb(base, petal, 1 - smoothstep(r * 0.6, r, d));
 };
 
+/** Under tall grass: a deep, even green (never brown), so the bright blades over it read as one stand. */
 const tallGrass: SmoothGround = (u, v) =>
-  mixRgb(wildTone(RAMPS.grass, -0.55 + patchAt(u * 0.3, v * 0.3) * 0.5), wildTone(RAMPS.pine, 0), 0.35);
+  mixRgb(wildTone(RAMPS.grass, -0.45 + patchAt(u * 0.3, v * 0.3) * 0.3), wildTone(RAMPS.leaves, -0.2), 0.4);
 
 function pebbles(u: number, v: number, base: Rgb, chance: number, stone: Ramp, seed: number): Rgb {
   const cell = 0.3, gx = Math.floor(u / cell), gy = Math.floor(v / cell);
@@ -155,7 +156,10 @@ const pad: SmoothGround = (u, v, at) => {
   const ring = 1 - smoothstep(0.035, 0.07, Math.abs(r - ringR));
   const inner = 1 - smoothstep(0.02, 0.05, Math.abs(edge - 0.28));
   const rim = 1 - smoothstep(0.02, 0.16, edge);
+  // A dressed kerb round the slab: a pale band, a dark groove inside it, so the pad's edge reads under its shimmer.
+  const kerb = 1 - smoothstep(0.24, 0.27, edge), groove = 1 - smoothstep(0.015, 0.04, Math.abs(edge - 0.27));
   let t = (at.theme === "kingdom" ? -0.15 : -0.4) + patchAt(u * 0.4, v * 0.4) * 0.3 + rim * ((wz - cz) > 0 ? 0.35 : -0.35);
+  t += kerb * 0.75 - groove * 0.8;
   t = t * smoothstep(0.0, 0.04, edge) + JOINT_TONE * (1 - smoothstep(0.0, 0.04, edge));
   const rune = at.theme === "kingdom" ? tone(RAMPS.gold, 0.4) : tone(RAMPS.water, 0.9);
   return mixRgb(mixRgb(laidTone(stone, t), laidTone(stone, -0.7), inner * 0.7), rune, ring);

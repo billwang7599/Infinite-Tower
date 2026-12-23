@@ -4,14 +4,21 @@ import { boards, bond, plaster, wash } from "./cellKit.js";
 import { SOLID_CELL } from "../solids/atlas.js";
 
 /**
- * The solid props' atlas (statues, fences, carts, cranes, shacks, ruins) in the smooth look. A statue's bronze has
- * gone to patina, so it takes the teal slate ramp: soft folds down the cloth, lighter where it catches the light.
+ * The solid props' atlas (statues, fences, carts, cranes, shacks, ruins) in the smooth look. A statue is bronze: deep
+ * folds down the cloth, each lit on one side and shaded on the other, with green patina gathered in the creases, so
+ * its form reads at noon and in lamplight.
  */
-const bronze: CellPaint = (s, t) =>
-  tone(RAMPS.slateTeal, -0.05 + Math.cos(s * Math.PI * 2 * 4) * 0.16 + wash(s, t, 2, 51) * 0.4);
+const patina = (s: number, t: number, crease: number) =>
+  mixRgb(tone(RAMPS.bronze, 0), tone(RAMPS.slateTeal, -0.2), Math.min(1, crease * 0.75 + wash(s, t, 3, 54) * 0.25));
 
-const bronzeDark: CellPaint = (s, t) => tone(RAMPS.slateTeal, -0.65 + wash(s, t, 2, 52) * 0.35);
-const bronzeLight: CellPaint = (s, t) => tone(RAMPS.slateTeal, 0.55 + wash(s, t, 2, 53) * 0.35);
+const bronze: CellPaint = (s, t) => {
+  const fold = Math.sin(s * Math.PI * 2 * 4), crease = Math.max(0, -Math.cos(s * Math.PI * 2 * 4)) ** 3;
+  const lit = tone(RAMPS.bronze, fold * 0.7 - crease * 0.6 + (wash(s, t, 2, 51) - 0.5) * 0.3);
+  return mixRgb(lit, patina(s, t, crease), crease * 0.55);
+};
+
+const bronzeDark: CellPaint = (s, t) => mixRgb(tone(RAMPS.bronze, -0.8 + wash(s, t, 2, 52) * 0.3), patina(s, t, 1), 0.35);
+const bronzeLight: CellPaint = (s, t) => tone(RAMPS.bronze, 0.75 + wash(s, t, 2, 53) * 0.3);
 
 const rope: CellPaint = (s, t) => mixRgb(tone(RAMPS.autumn, 0.5), tone(RAMPS.wood, 0.4), 0.5 + Math.sin((s + t) * 40) * 0.2);
 

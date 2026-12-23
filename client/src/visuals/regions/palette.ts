@@ -26,6 +26,7 @@ export const RAMPS = {
   clothRed: ramp("#bd4f4a", "#96343c", "#682735"),
   clothBlue: ramp("#5b7fae", "#3f5d8a", "#2f4670"),
   gold: ramp("#e6c06c", "#c4953f", "#8d672f"),
+  bronze: ramp("#d0a466", "#9a7044", "#583e2e"),
 } as const satisfies Record<string, Ramp>;
 
 export type RampName = keyof typeof RAMPS;
