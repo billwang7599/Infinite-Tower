@@ -1,6 +1,6 @@
 import type { DialogueOffer } from "@infinite-tower/shared";
 import { EngravedFrame } from "../components/EngravedFrame.js";
-import { LookPicture } from "../components/LookPicture.js";
+import { AnonymousPicture } from "../components/AnonymousPicture.js";
 import { NO_FOCUS } from "../components/noFocus.js";
 import { BUTTON } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
@@ -42,7 +42,7 @@ export function Dialogue() {
       >
         {look && (
           <EngravedFrame className="shrink-0">
-            <LookPicture look={look} view="portrait" className="block size-24" />
+            <AnonymousPicture npc className="block size-24" />
           </EngravedFrame>
         )}
         <div className="flex flex-col gap-1.5">

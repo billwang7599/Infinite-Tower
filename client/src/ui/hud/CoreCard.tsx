@@ -1,8 +1,8 @@
-import { coreName, PLAYER_LOOK } from "@infinite-tower/shared";
+import { coreName } from "@infinite-tower/shared";
 import { useEffect, useRef, useState } from "react";
 import { BREAKTHROUGH, CoreSphere, SPHERE_PX } from "../../gfx/core/sphere.js";
 import { EngravedFrame } from "../components/EngravedFrame.js";
-import { LookPicture } from "../components/LookPicture.js";
+import { AnonymousPicture } from "../components/AnonymousPicture.js";
 import { NO_FOCUS } from "../components/noFocus.js";
 import { useGame } from "../context.js";
 import { useStore } from "../useStore.js";
@@ -20,7 +20,6 @@ export function CoreCard() {
   const { ui: { screen, you, battle, notifications } } = useGame();
   const said = notifications.said;
   const mode = useStore(screen, (s) => s.mode);
-  const look = useStore(you, (s) => (s.character ? PLAYER_LOOK : undefined));
   const name = useStore(you, (s) => s.character?.name);
   const savedCore = useStore(you, (s) => s.core);
   const battleCore = useStore(battle, (s) => s.core);
@@ -69,7 +68,7 @@ export function CoreCard() {
       >
         <div className={FACE}>
           <EngravedFrame className="aspect-square">
-            {look && <LookPicture look={look} view="portrait" className="block size-full" />}
+            <AnonymousPicture className="block size-full" />
           </EngravedFrame>
           <div className={BAND}>
             <RealmSeal core={core} />
