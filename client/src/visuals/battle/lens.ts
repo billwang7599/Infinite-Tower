@@ -1,9 +1,9 @@
 /**
  * First person's lens fade (occlusion.ts' LENS_FADE): how whole each part of another fighter is drawn with the eye
  * where it is. Each part goes by its own nearness, but a node marked `fadesWhole` (a head) fades as one, by its part
- * nearest the eye: its eyes, ears and jaw go with the snout, never left floating solid; a neck marked `fadesWith` its head goes with it, never left a stump. Nearness is to the
- * part's own box, then its real surface (nearest.ts), never a world-axis box, so a turned snout doesn't take its head
- * off a step early. Only drawing changes.
+ * nearest the eye: its eyes, ears and jaw go with the snout, never left floating solid; a neck marked `fadesWith` its
+ * head goes with it, never a stump. Nearness is to the part's own box, then its real surface (nearest.ts), never a
+ * world-axis box, so a turned snout doesn't take its head off a step early. Only drawing changes.
  */
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { Node } from "@babylonjs/core/node.js";
