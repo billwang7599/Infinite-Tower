@@ -5,6 +5,7 @@ import {
   clash, HIT_STOP_EASE_MS, HIT_STOP_MS, heldSwing, hitStopKickRad, impactPose, JOLT_M, joltOf, parried,
   SHAKE_RAD_PER_M, shakeTurn, strike, type HitStop, type Impact, type Swung,
 } from "../../../src/visuals/battle/impact.js";
+import { setFx } from "../../../src/visuals/battle/fx/tier.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { wayCut } from "../../../src/visuals/battle/weapons.js";
 import { swingAt } from "../../fixtures/swings.js";
@@ -127,6 +128,7 @@ describe("weapon contact: whose drawing it touches", () => {
   });
 
   test("each contact shows its own kind, and a heavier one punches the camera harder", () => {
+    setFx({ tier: "high", calm: false, pin: true });
     const hit = fighters();
     strike(hit.scene, hit.world, hit.by, hit.target);
     const blocked = fighters();

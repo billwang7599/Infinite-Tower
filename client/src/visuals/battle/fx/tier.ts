@@ -1,8 +1,10 @@
+import { quality, type QualityTier } from "../../quality.js";
+
 /**
- * How much the fight effects (fx/) may cost, by quality tier (the shared tier contract: visuals/quality.ts, once
- * it's in). Low is the game as it was: no new effects at all. Calm is the "reduce flashes and shake" setting.
+ * How much the fight effects (fx/) may cost, by the graphics quality tier (visuals/quality.ts). Low is the game as it
+ * was: no new effects at all. Calm is the "reduce flashes and shake" setting.
  */
-export type FxTier = "low" | "medium" | "high" | "ultra";
+export type FxTier = QualityTier;
 
 export interface FxBudget {
   /** The contact kit at all: flashes, rings, slash marks, shards, essence. */
@@ -50,8 +52,8 @@ export function fxBudget(tier: FxTier, calm: boolean): FxBudget {
   return calm ? { ...budget, flashShare: budget.flashShare * CALM.flashShare, shakeShare: CALM.shakeShare } : budget;
 }
 
-// Until the shared quality setting is in, the tier is "high" (a dev flag `?fx=low|medium|high|ultra` overrides it).
-let tier: FxTier = "high";
+// The game's quality tier, followed as it changes; the dev flag `?fx=<tier>` sets the fight effects' alone.
+let tier: FxTier = quality.tier();
 let calm = false;
 let current = fxBudget(tier, calm);
 
@@ -59,7 +61,13 @@ export const fxNow = (): FxBudget => current;
 export const fxTierNow = (): FxTier => tier;
 export const fxCalm = (): boolean => calm;
 
-export function setFx(next: { tier?: FxTier; calm?: boolean }): void {
+let pinned = false;
+quality.onChange((next) => {
+  if (!pinned) setFx({ tier: next });
+});
+
+export function setFx(next: { tier?: FxTier; calm?: boolean; pin?: boolean }): void {
+  pinned ||= next.pin ?? false;
   tier = next.tier ?? tier;
   calm = next.calm ?? calm;
   current = fxBudget(tier, calm);

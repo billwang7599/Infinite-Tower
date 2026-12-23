@@ -36,7 +36,7 @@ const FLOOR_LIFT_M = 0.04;
 
 export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
   const flag = import.meta.env.DEV ? fxFlag(location.search) : null;
-  if (flag) setFx({ tier: flag });
+  if (flag) setFx({ tier: flag, pin: true });
   const cards = createCards(scene, () => fxNow().maxCards), sparks = createSparks(scene);
   const rand = seededRandom(23);
   const seen = new Map<Entity, Seen & { clodS: number }>();
