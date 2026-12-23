@@ -171,7 +171,12 @@ export class BattleRoom {
 
   /** Each player gets the others' inputs as they ran (before any hash of the steps they ran on). */
   private relay(): void {
-    if (this.ended || this.seats.length < 2) return;
+    if (this.ended) return;
+    if (this.seats.length < 2) {
+      // Nobody to tell: a joiner gets the fight as it is, not the inputs played alone before it.
+      for (const s of this.seats) s.unrelayed = [];
+      return;
+    }
     this.seats.forEach((to, i) => {
       if (to.gone) return;
       const inputs = this.seats.flatMap((from, seat) =>

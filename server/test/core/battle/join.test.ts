@@ -63,6 +63,22 @@ describe("joining a battle under way", () => {
     assert.deepEqual(links[0]!.last("battleInputs").inputs.map((i) => i.seat), [1]);
   });
 
+  test("the joiner gets only the others' inputs from after they joined, not the ones played alone", () => {
+    const { room, links, join, tick } = shared();
+    for (let i = 0; i < 6; i++) {
+      const step = room.fight.steps + 1;
+      room.input(0, step, [{ step, ...IDLE_INPUT, moveX: i % 2 }]);
+      room.tick();
+    }
+    const joinedAt = room.fight.steps;
+    join();
+    const step = joinedAt + 1;
+    room.input(0, step, [{ step, ...IDLE_INPUT, moveZ: 1 }]);
+    tick(1);
+    const steps = links[1]!.all("battleInputs").flatMap((m) => m.inputs.flatMap((i) => i.changes.map((c) => c.step)));
+    assert.deepEqual(steps, [step]);
+  });
+
   test(`up to ${MAX_BATTLE_PLAYERS} players a battle`, () => {
     const { join } = shared();
     for (let i = 1; i < MAX_BATTLE_PLAYERS; i++) assert.equal(join(), i);
