@@ -15,6 +15,7 @@ import { fogFragmentDeclaration } from "@babylonjs/core/Shaders/ShadersInclude/f
 import { moonAt, sunAt, type Vec3 } from "@infinite-tower/shared";
 import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
 import { dayFractionAt, daylightAt, directLightAt } from "./daylight.js";
+import { farSideCasting } from "./backFaceCasters.js";
 import { createHeavens } from "./heavens.js";
 import { lightsAt } from "./lights.js";
 import type { SkyColorUniforms } from "./skyColor.js";
@@ -122,6 +123,7 @@ export function createSky(scene: Scene): Sky {
   // Shade keeps only the cool sky's light, so light and shadow read as two clear shapes, warm on cool.
   bodyShadows.darkness = 0.1;
   seeThroughShadows(bodyShadows);
+  farSideCasting(bodyShadows);
 
   const disc = (name: string, { color, radiusM }: { color: Color3; radiusM: number }) => {
     const mesh = MeshBuilder.CreateDisc(name, { radius: radiusM, tessellation: 32 }, scene);
@@ -167,6 +169,7 @@ export function createSky(scene: Scene): Sky {
           shadows.usePoissonSampling = true;
           shadows.darkness = 0.3;
           seeThroughShadows(shadows);
+          farSideCasting(shadows);
           pool.push(lamp = { light, shadows });
         }
         const { light, shadows } = lamp;
