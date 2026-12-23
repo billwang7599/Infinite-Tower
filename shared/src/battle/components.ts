@@ -328,6 +328,8 @@ export interface WeaponAttackData extends AttackState<WeaponAttackDef> {
   answered: boolean;
   /** Seconds until its danger move may come again. */
   dangerCooldown: number;
+  /** Its target's heavies begun in a row, whatever the gaps (evade.ts); a light or a stab starts it over. */
+  heaviesSeen: number;
 }
 
 export interface SkillAttackData extends AttackState<SkillAttackDef> {

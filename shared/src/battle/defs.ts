@@ -142,6 +142,12 @@ export interface WeaponAttackDef {
   blockReactTime: number;
   perfectBlockChance: number;
   parryChance: number;
+  /**
+   * Its answer to heavies thrown one after another: from the second in a row (a light or a stab starts over), a parry
+   * met in time by `firstChance`, from the third by `againChance`, decided once per heavy as soon as it's free and the
+   * parry can still be timed (never under the wind-up floor). None: heavies are parried by `parryChance` only.
+   */
+  heavyParry?: { firstChance: number; againChance: number };
   /** Reading a string of swings (behaviors/read.ts); none: it never does. */
   read?: ReadDef;
   danger?: WeaponDangerDef;
