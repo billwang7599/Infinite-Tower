@@ -139,7 +139,8 @@ const planks: SmoothGround = (u, v, at) => {
   return laidTone(RAMPS.wood, JOINT_TONE * 0.9 + ((hash2(k, 0, 51) - 0.5) * 0.4 + grain + 0.1 - JOINT_TONE * 0.9) * seam);
 };
 
-/** The summoning pad: one dressed slab with a bevelled rim and an inlaid ring, gold in Highmere, sky-pale out here. */
+/** The summoning pad: one dressed slab with a bevelled rim and an inlaid ring, gold in Highmere; out
+ * here weathered field stone, a step darker so the pad's shimmer doesn't wash it out. */
 const pad: SmoothGround = (u, v, at) => {
   const run = (dx: number, dz: number) => {
     let n = 0;
@@ -149,12 +150,12 @@ const pad: SmoothGround = (u, v, at) => {
   const x0 = at.tx - run(-1, 0), x1 = at.tx + run(1, 0) + 1, z0 = at.tz - run(0, -1), z1 = at.tz + run(0, 1) + 1;
   const wx = u, wz = -v, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
   const edge = Math.min(hx - Math.abs(wx - cx), hz - Math.abs(wz - cz));
-  const stone = at.theme === "kingdom" ? RAMPS.paleStone : RAMPS.castleStone;
+  const stone = at.theme === "kingdom" ? RAMPS.paleStone : RAMPS.wildStone;
   const r = Math.hypot(wx - cx, wz - cz), ringR = Math.min(hx, hz) * 0.62;
   const ring = 1 - smoothstep(0.035, 0.07, Math.abs(r - ringR));
   const inner = 1 - smoothstep(0.02, 0.05, Math.abs(edge - 0.28));
   const rim = 1 - smoothstep(0.02, 0.16, edge);
-  let t = -0.15 + patchAt(u * 0.4, v * 0.4) * 0.3 + rim * ((wz - cz) > 0 ? 0.35 : -0.35);
+  let t = (at.theme === "kingdom" ? -0.15 : -0.4) + patchAt(u * 0.4, v * 0.4) * 0.3 + rim * ((wz - cz) > 0 ? 0.35 : -0.35);
   t = t * smoothstep(0.0, 0.04, edge) + JOINT_TONE * (1 - smoothstep(0.0, 0.04, edge));
   const rune = at.theme === "kingdom" ? tone(RAMPS.gold, 0.4) : tone(RAMPS.water, 0.9);
   return mixRgb(mixRgb(laidTone(stone, t), laidTone(stone, -0.7), inner * 0.7), rune, ring);
