@@ -5,7 +5,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import {
-  Body, clamp, damp, Enemy, Health, Player, PLAYER, SkillObject, Skilled, weaponItemIn, Wielder, type Entity,
+  Body, clamp, damp, Enemy, Fighter, Health, Player, PLAYER, SkillObject, Skilled, weaponItemIn, Wielder, type Entity,
   type PlayerData, type Vec2, type Vec3, type World,
 } from "@infinite-tower/shared";
 import { blocking } from "@infinite-tower/shared/fight";
@@ -26,6 +26,7 @@ import { dropPerson, framePerson, newPerson, type PersonDrawing } from "./person
 import { lookOf } from "./skillLooks.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "./slash.js";
 import { motionOf, WEAPON_LOOKS } from "./weapons.js";
+import { headBall, headMeshes, headSeenGoal, SELF_HEAD_FADE } from "./selfFade.js";
 
 /** The blob shadow looks this far down for the floor. */
 const SHADOW_REACH = 30;
@@ -56,6 +57,8 @@ interface PlayerSprite {
   person: PersonDrawing | null;
   armsInView: boolean;
   sway: FpSway;
+  /** How whole your own head is drawn (selfFade.ts), eased. */
+  headSeen: number;
 }
 
 interface Stance extends Pick<PlayerData, "action" | "actionTime" | "actionDir" | "way" | "grounded"> {
@@ -101,6 +104,7 @@ function spawn(ctx: ArenaScene, _world: World, e: Entity, node: TransformNode): 
     ctx, node, plane, shadows, slash: buildSlash(scene, `${e}`, materials.slashFx), walkPhase: 0, stretch: 1,
     staggerTime: 0, fading: null, facing: "back",
     sword: materials.slashFx, blade: null, person: ctx.pixel.player3d ? newPerson() : null, armsInView: false, sway: newFpSway(),
+    headSeen: 1,
   };
 }
 
@@ -144,6 +148,7 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
   if (sprite.person?.model) {
     const { holder, joints } = sprite.person.model, arms = [joints["upper_arm.R"], joints["upper_arm.L"]];
     for (const m of holder.getChildMeshes()) m.isVisible = !hidden || arms.some((arm) => m.isDescendantOf(arm));
+    if (world.has(e, LocalPlayer) && !player.leaving) seeOverHead(sprite, world, hidden, dt);
   }
 
   const blade = sprite.person?.blade ?? sprite.blade;
@@ -159,6 +164,25 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
     sprite.sword = sword;
     sprite.slash.mesh.material = sword;
   }
+}
+
+/** Your own head goes see-through while it covers the locked foe, in a view from behind you (selfFade.ts). */
+function seeOverHead(sprite: PlayerSprite, world: World, hidden: boolean, dt: number): void {
+  const { ctx } = sprite, model = sprite.person!.model!, lock = ctx.battle.lock, foe = lock === null ? undefined : world.get(lock, Body);
+  const head = headMeshes(model.meshes, model.joints), ball = !hidden && foe && lock !== null ? headBall(head) : null;
+  let goal = 1;
+  if (ball && foe && lock !== null) {
+    const at = ctx.battle.blend.pos(world, lock);
+    goal = headSeenGoal(ctx.battle.view.eye, ball.at, ball.radiusM, {
+      at: { x: at.x, y: at.y - foe.centerHeight, z: at.z },
+      heightM: world.get(lock, Fighter)?.heightM ?? 2 * foe.centerHeight,
+      radiusM: world.get(lock, Enemy)?.def.radius ?? PLAYER.radius,
+    });
+  }
+  const was = sprite.headSeen;
+  sprite.headSeen = damp(sprite.headSeen, goal, SELF_HEAD_FADE.rate, dt);
+  if (Math.abs(sprite.headSeen - goal) < 1e-3) sprite.headSeen = goal;
+  if (sprite.headSeen !== was || sprite.headSeen < 1) for (const m of head) m.visibility = sprite.headSeen;
 }
 
 function swayOf(sprite: PlayerSprite, world: World, e: Entity, player: Stance, dt: number): Vec3 {

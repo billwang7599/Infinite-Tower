@@ -8,7 +8,12 @@ import type { Fight } from "@infinite-tower/shared/fight";
 import { arenaCamera, type ArenaView, type CameraTuning } from "../../src/modes/battle/camera.js";
 import { Blend, type BattleContext } from "../../src/modes/battle/context.js";
 import { LocalPlayer } from "../../src/modes/components.js";
-import { BLADE_FROM_M } from "../../src/visuals/battle/blade.js";
+import { Quaternion } from "@babylonjs/core";
+import { BLADE_FROM_M, holdBlade, holdingOf } from "../../src/visuals/battle/blade.js";
+import { reachArms } from "../../src/visuals/battle/person/animation.js";
+import { personPose, POSED_JOINTS } from "../../src/visuals/battle/person/pose.js";
+import { MOTIONS } from "../../src/visuals/battle/weapons.js";
+import { headBall, headMeshes, headSeenGoal } from "../../src/visuals/battle/selfFade.js";
 import { buildPerson, personBuild } from "../../src/visuals/battle/person/model.js";
 import { wearOf } from "../../src/visuals/battle/person/body.js";
 import type { ArenaScene } from "../../src/visuals/battle/scene.js";
@@ -25,6 +30,8 @@ import { playerDoing } from "./players.js";
 const CENTER_M = 0.7;
 const KOBOLD_CENTER_M = 0.5;
 const KOBOLD_STRENGTH = 8;
+/** Both Kobolds' heightM (server/src/core/enemies). */
+const KOBOLD_HEIGHT_M = 1.3;
 const ARM_REACH_M = 0.8;
 const PER_SEC = 60;
 
@@ -86,6 +93,8 @@ export interface WindupLook {
 }
 /** A blade this long on screen (share of the frame's height) reads as a blade, not a point. */
 export const TELL_SHOWN = 0.12;
+/** With READFOE_WHO set: which of your meshes hid a spot, how many times (for finding what's in the way). */
+export const whoHid = new Map<string, number>();
 const ASPECT = 16 / 9;
 
 /** Screen spot (x, y as shares of the half frame) and depth of `p` seen in `view`. */
@@ -103,16 +112,35 @@ function project(view: ArenaView, p: Vector3): { x: number; y: number; depth: nu
  */
 export function watchWindup(
   kind: KoboldKind, swing: SwingData, view: ArenaView, gapM: number, firstPerson = false,
-  trace?: (frame: number, spots: Record<Spot, Vector3>) => void,
+  trace?: (frame: number, spots: Record<Spot, Vector3>) => void, headWhole = false,
 ): WindupLook {
   const scene = new Scene(new NullEngine()), sky = { castShadows: (_m: AbstractMesh) => {} };
   const mine: AbstractMesh[] = [];
   if (!firstPerson) {
     const node = new TransformNode("me", scene);
     node.position.set(0, CENTER_M, -gapM);
-    const me = buildPerson({ scene, sky } as never, 2, node, personBuild(PLAYER_LOOK),
-      wearOf({ back: "canvas-backpack" } as never));
+    const build = personBuild(PLAYER_LOOK);
+    const me = buildPerson({ scene, sky } as never, 2, node, build, wearOf({ back: "canvas-backpack" } as never));
+    // On guard with a sword in the right hand, as you stand facing the foe.
+    holdBlade({ scene, sky, bows: new Map() } as never, 2 as Entity, me.joints["grip.R"], "sword", 0);
+    const p = personPose(playerDoing("none", 1), { swing: null }, MOTIONS.melee, {
+      build, side: 1, alive: true, dodge: { x: 0, z: 1 }, stagger: { left: 0, of: 0 }, deadTime: 0, time: 0,
+      walk: { phase: 0, speed: 0, way: { x: 0, z: 1 } }, alpha: 1, guard: "one", twoHanded: false,
+      guardShiftTime: 0.1, reaction: null,
+    } as never);
+    for (const name of POSED_JOINTS) me.joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
+    me.joints.root.position.y = p.rootY;
+    const holding = new Quaternion(), offHolding = Quaternion.Identity();
+    holdingOf(p.blade, p.edge, holding);
+    reachArms(me.joints, build.look.body, 1, new Vector3(p.hand.x, p.hand.y, p.hand.z), holding,
+      { hand: new Vector3(p.offHand.x, p.offHand.y, p.offHand.z), holding: offHolding, held: null }, WEAPON_LOOKS.sword, 0);
+    // Your own blade is a few centimetres wide: crossing one sampled point it hides nothing of a wind-up. Your body only.
     mine.push(...me.meshes);
+    // Your head goes see-through over the foe, as the game draws it (selfFade.ts), unless `headWhole`.
+    const head = headMeshes(me.meshes, me.joints), ball = headBall(head)!;
+    const seen = headWhole ? 1 : headSeenGoal(view.eye, ball.at, ball.radiusM,
+      { at: { x: 0, y: 0, z: 0 }, heightM: KOBOLD_HEIGHT_M, radiusM: KOBOLD_CENTER_M });
+    for (const m of head) m.visibility = seen;
   }
   for (const m of mine) m.isPickable = true;
   const world = new World(), e = world.spawn(), { visual, weapon } = KOBOLDS[kind];
@@ -141,7 +169,8 @@ export function watchWindup(
     const s = project(view, p);
     if (s.depth <= 0 || Math.abs(s.x) > 1 || Math.abs(s.y) > 1) return true;
     const to = p.subtract(eye), far = to.length();
-    const hit = scene.pickWithRay(new Ray(eye, to.normalize(), far - 0.02), (mesh) => by.includes(mesh));
+    const hit = scene.pickWithRay(new Ray(eye, to.normalize(), far - 0.02), (mesh) => by.includes(mesh) && mesh.visibility >= 1);
+    if (hit?.hit && process.env.READFOE_WHO) whoHid.set(hit.pickedMesh!.name, (whoHid.get(hit.pickedMesh!.name) ?? 0) + 1);
     return !!hit?.hit;
   };
   const total = swing.liveAt * FIXED_DT * PER_SEC;
