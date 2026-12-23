@@ -200,29 +200,37 @@ export const boltVisual = skillObject(
   },
 );
 
+/**
+ * A tight beam: a thin core in a narrow sheath, far inside the reach it hits with, so neither fighter is hidden; a
+ * small light at the hand and a crisp contact at the far end that bursts each time it bites.
+ */
+const BEAM_LOOK = { sheath: 0.38, core: 0.16, start: 0.45, end: 0.8, startAheadM: 0.3 } as const;
+
 export const beamVisual = skillObject(
   ({ shaders }, look) => ({
     meshes: [
       shaders.take("tube", "flow", look), shaders.take("tube", "flow", look),
       shaders.take("sphere", "flow", look), shaders.take("sphere", "flow", look),
     ],
-    perSec: 60,
-    radiusM: 0.2,
+    perSec: 30,
+    radiusM: 0.1,
   }),
   (d) => {
-    const { o } = d, [a, b, start, end] = d.meshes;
+    const { o } = d, [a, b, start, end] = d.meshes, B = BEAM_LOOK;
     const yaw = Math.atan2(o.dir.x, o.dir.z), rM = SKILL_EFFECTS.beam.radiusM;
-    for (const [mesh, k] of [[a!, 1], [b!, 0.35]] as const) {
+    for (const [mesh, k] of [[a!, B.sheath], [b!, B.core]] as const) {
       mesh.position.set(o.pos.x, o.pos.y, o.pos.z);
       mesh.rotation.y = yaw;
       mesh.scaling.set(rM * k, rM * k, Math.max(0.01, o.reachM));
     }
     const at = { x: o.pos.x + o.dir.x * o.reachM, y: o.pos.y, z: o.pos.z + o.dir.z * o.reachM };
     const flicker = 0.85 + 0.3 * Math.random();
-    start!.position.set(o.pos.x, o.pos.y, o.pos.z);
-    start!.scaling.setAll(rM * 1.2 * flicker);
+    start!.position.set(o.pos.x + o.dir.x * B.startAheadM, o.pos.y, o.pos.z + o.dir.z * B.startAheadM);
+    start!.scaling.setAll(rM * B.start * flicker);
     end!.position.set(at.x, at.y, at.z);
-    end!.scaling.setAll(rM * 1.6 * flicker);
+    end!.scaling.setAll(rM * B.end * flicker);
+    // Each bite: the element's own small burst where it lands.
+    if (o.tickLeft > d.lastTickLeft + 1e-6) d.ctx.skills.fx.skills.hit(lookOf(d.elements), at, d.ctx.skills.floorY(at));
     if (has(d, "lightning") && Math.random() < 0.5) d.ctx.skills.arcs.flash(o.pos, at, 0.05);
     return at;
   },
@@ -293,6 +301,8 @@ interface Fading {
   alpha: number;
   riseM?: number;
   floorY?: number;
+  /** Its height as a share of its width: a low dome hugging the floor, not a ball the camera sits inside. */
+  flatten?: number;
 }
 
 interface Bursts {
@@ -314,12 +324,15 @@ function createBursts(
   const fading: Fading[] = [];
   const fade = (
     shape: "sphere" | "disc", mode: ShaderMode, look: LookKey, at: Vec3,
-    o: { lifeS: number; fromScale: number; toScale: number; alpha?: number; onFloor?: boolean },
+    o: { lifeS: number; fromScale: number; toScale: number; alpha?: number; onFloor?: boolean; flatten?: number },
   ) => {
     const mesh = shaders.take(shape, mode, look);
     mesh.position.set(at.x, o.onFloor ? floorY(at) + 0.05 : at.y, at.z);
     mesh.scaling.setAll(o.fromScale);
-    fading.push({ mesh, ageS: 0, lifeS: o.lifeS, fromScale: o.fromScale, toScale: o.toScale, alpha: o.alpha ?? 1 });
+    fading.push({
+      mesh, ageS: 0, lifeS: o.lifeS, fromScale: o.fromScale, toScale: o.toScale, alpha: o.alpha ?? 1,
+      ...o.flatten !== undefined && { flatten: o.flatten },
+    });
   };
   const radialArcs = (at: Vec3, count: number, reachM: number, lifeS: number) => {
     for (let i = 0; i < count; i++) {
@@ -347,7 +360,9 @@ function createBursts(
   return {
     nova(elements, at, radiusM) {
       const look = lookOf(elements);
-      fade("sphere", "shell", look, at, { lifeS: 0.45, fromScale: radiusM * 0.2, toScale: radiusM, alpha: 0.9 });
+      // A low shock dome sitting on the floor and a ring racing out: never a wall of colour over the caster.
+      const floorAt = { ...at, y: floorY(at) };
+      fade("sphere", "shell", look, floorAt, { lifeS: 0.4, fromScale: radiusM * 0.2, toScale: radiusM, alpha: 0.6, flatten: 0.35 });
       fade("disc", "ring", look, at, { lifeS: 0.55, fromScale: radiusM * 0.3, toScale: radiusM * 1.1, onFloor: true });
       for (const key of particleKeysOf(elements)) particles.burst(key, at, 50, 0.3, radiusM * 1.2);
       extras(elements, at, radiusM);
@@ -418,6 +433,7 @@ function createBursts(
           f.mesh.position.y = f.floorY! - f.mesh.scaling.y * 0.5 + up * f.riseM * f.mesh.scaling.y;
         } else {
           f.mesh.scaling.setAll(f.fromScale + (f.toScale - f.fromScale) * (1 - (1 - t) ** 3));
+          if (f.flatten !== undefined) f.mesh.scaling.y *= f.flatten;
           f.mesh.visibility = f.alpha * (1 - t) ** 1.5;
         }
         if (t < 1) continue;

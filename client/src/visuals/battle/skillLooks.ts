@@ -41,7 +41,8 @@ const c4 = (r: number, g: number, b: number, a: number) => new Color4(r, g, b, a
 export const SHADER_LOOKS: Record<LookKey, ShaderLook> = {
   fire: { core: c3(2.2, 0.85, 0.15), edge: c3(1.1, 0.22, 0.04), rough: 0.75, flowPerSec: 2.2 },
   water: { core: c3(0.35, 1, 2.3), edge: c3(0.08, 0.3, 0.9), rough: 0.45, flowPerSec: 0.9 },
-  earth: { core: c3(1.1, 0.6, 0.25), edge: c3(0.3, 0.17, 0.07), rough: 0.85, flowPerSec: 0.35 },
+  // Earth is stone, not light: drawn over what's behind in warm browns, never a glow.
+  earth: { core: c3(0.62, 0.4, 0.21), edge: c3(0.24, 0.14, 0.06), rough: 0.85, flowPerSec: 0.35, dark: true },
   air: { core: c3(0.95, 1.9, 1.6), edge: c3(0.35, 0.65, 0.7), rough: 0.6, flowPerSec: 3 },
   lightning: { core: c3(1.8, 1.6, 0.35), edge: c3(0.55, 0.45, 1.6), rough: 0.9, flowPerSec: 6 },
   light: { core: c3(2, 1.7, 0.8), edge: c3(1.2, 0.9, 0.4), rough: 0.25, flowPerSec: 0.6 },
