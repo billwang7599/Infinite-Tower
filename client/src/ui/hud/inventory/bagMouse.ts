@@ -11,7 +11,7 @@ import {
 /** How far a press on an item moves before it's a drag rather than a click. */
 export const DRAG_START_PX = 4;
 /** How long the pointer rests on an item before its tooltip shows. */
-export const TOOLTIP_DELAY_MS = 600;
+export const TOOLTIP_DELAY_MS = 350;
 
 export interface Pointer {
   over: Spot | null;

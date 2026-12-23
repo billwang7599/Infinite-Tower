@@ -502,6 +502,7 @@ Decided by the user since (the agent's picks within them):
 - While an item is dragged, the gear slots that could wear it light up and the rest dim; strength and free hands stay
   the drop's own check.
 - A shop price you can't afford shows in red, its Buy greyed.
+- An item's tooltip shows after the pointer rests on it about a third of a second (was 0.6 s).
 - Settings are in tabs (Controls, Display, Sound, Keys), reopening on the last one; a setting of two to five short
   choices is a segmented row, not a dropdown.
 - Menus open in about 160-180 ms by fade and a small lift (none with reduced motion) and close at once; modals keep Tab
