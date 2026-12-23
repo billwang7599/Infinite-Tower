@@ -124,11 +124,14 @@ function Box({ id, stack, className }: { id: string; stack: BagItem; className: 
   );
 }
 
+/** Whole screen pixels per art pixel where it fits at all; a picture longer than its room shrinks to fit. */
+export const fitScale = (fit: number): number => Math.min(SCALE, fit >= 1 ? Math.floor(fit) : fit);
+
 /** At SCALE, or smaller to fit in `maxPx`. A turned item is the same picture turned 90° clockwise. */
 export function ItemPicture({ item, turned, maxPx }: { item: ItemId; turned: boolean; maxPx?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pic = drawItem(item);
-  const scale = maxPx ? Math.min(SCALE, Math.floor(maxPx / Math.max(pic.width, pic.height))) : SCALE;
+  const scale = maxPx ? fitScale(maxPx / Math.max(pic.width, pic.height)) : SCALE;
   useEffect(() => {
     canvas.current?.getContext("2d")?.putImageData(new ImageData(new Uint8ClampedArray(pic.rgba), pic.width), 0, 0);
   }, [pic]);

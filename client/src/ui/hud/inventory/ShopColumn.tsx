@@ -10,8 +10,8 @@ import { useGame } from "../../context.js";
 import { EQUIPMENT_WIDTH_PX } from "./grid.js";
 import { RARITY_TEXT } from "./itemInfo.js";
 
-// The row's picture well (size-11) less its inset.
-const PICTURE_PX = 38;
+// The row's picture well (size-12) less its inset.
+const PICTURE_PX = 44;
 const SMALL_BUTTON = `${BUTTON.primary} px-2.5! py-1! tracking-[0.1em]!`;
 const ROW = "flex gap-2.5 bg-pit/40 py-1 pr-2 pl-1 inset-ring inset-ring-bone/10";
 const EXCHANGES = COINS.flatMap((coin, i) => {
@@ -40,7 +40,7 @@ export function ShopColumn({ shop, gear, core }: ShopColumnProps) {
             const short = money < price;
             return (
               <li key={item} data-item={item} data-afford={!short} className={`items-center ${ROW}`}>
-                <div className={`relative size-11 shrink-0 cut-6 clip-cut ${WELL} ${short ? "opacity-60" : ""}`}>
+                <div className={`relative size-12 shrink-0 cut-6 clip-cut ${WELL} ${short ? "opacity-60" : ""}`}>
                   <ItemPicture item={item} turned={false} maxPx={PICTURE_PX} />
                 </div>
                 <div className="min-w-0 flex-1">
