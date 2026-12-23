@@ -37,10 +37,11 @@ FORMULAS.md, "The core".
 ## Decided, not built
 
 - Other ways to fill the core: meditating, elixirs, using skills.
-- **Breaking into a new realm** is a trial (one hard fight), then a choice of gifts that shape your build. Bill leans to
-  a failed trial needing essence again before another try, and wants it to take focus that others can interrupt, so
-  you do it in a no-PK zone or with friends guarding you (his words are in vision.md). Steps inside a realm still
-  finish on their own.
+- **Breaking into a new realm** is a trial (one hard fight), then a choice of gifts. A gift is kept for good: losing the
+  realm takes its power, never the gift (Bill's choice over losing it, or it sleeping until you win the realm back).
+  It's a bonus, not what makes a build: "gifts shouldnt determine a build". Bill leans to a failed trial needing
+  essence again before another try, and wants it to take focus that others can interrupt, so you do it in a no-PK zone
+  or with friends guarding you (the quotes are in vision.md). Steps inside a realm still finish on their own.
 - **Death cracks the core, and can cost a step or even a realm.** Bill, on losing them: "maybe enough failures/deahts in
   a row without gaining any exp? or if you go negative enough?", then "yes realms too? it might take a lot more, but the
   gameplay loop could be that you gain and lose these as you play, but the more you play the more skills you should get
@@ -79,7 +80,7 @@ FORMULAS.md, "The core".
   zero, landing halfway through the one below; a realm is lost past two whole steps below zero (from an empty first
   step, the fifth death in a row with nothing gained), landing halfway through the last realm's Peak. The very first
   step can't be lost.
-- Losing a realm, suggested: its gift goes with it, and winning the trial again lets you pick any gift; the danger-zone
+- Losing a realm, suggested: you win it back through its trial again, which gives no second gift; the danger-zone
   range goes by the highest realm you've reached, so nobody dies on purpose to hunt weaker players; opened floors and
   mastery are kept. No core from a realm above can be tried while yours is cracked.
 - Monster cores: which monsters drop them and how often, how many kills one is worth, and what its rarity changes.
@@ -91,6 +92,7 @@ FORMULAS.md, "The core".
 - Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
   world; an attack on the body breaks the focus; failing or being interrupted costs a quarter of the last step's
   essence; the gift can be changed later for some effort.
+- What the gifts are, now that none may decide a build.
 - Elemental affinity.
 - More inscriptions at every tier; whether other orders carve their own; whether rings show on other players.
 - How faith is really earned and lost, and the other gods' blessings (plan/lore.md).
