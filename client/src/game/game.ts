@@ -10,7 +10,7 @@ import { say } from "../ui/notifications/say.js";
 import { applySavedCheats } from "../ui/screens/admin/admin.js";
 import { NO_CHANT } from "../ui/skills/chant.js";
 import { whoHasTheKeys, type GameRequests, type UiState } from "../ui/state.js";
-import type { Drawing } from "../visuals/visuals.js";
+import { quality, type Drawing } from "../visuals/visuals.js";
 import { exposeDebugHandles } from "./debug.js";
 import { hear } from "./hear.js";
 import { createRequests, type Session } from "./requests.js";
@@ -57,6 +57,7 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
    */
   const updateInput = () => actions.setLayers(whoHasTheKeys(ui, mode));
   for (const store of ui.keyStores) store.subscribe(updateInput);
+  settings.graphics.subscribe(() => quality.choose(settings.graphics.get().quality));
   updateInput();
 
   const setMode = (next: Mode | null) => {
@@ -102,6 +103,8 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
 
   let frameRequest = 0, lastFrameMs = 0;
   const loop = (atMs: number) => {
+    // Auto quality judges only steady play: not a fade (a scene being built) or a hidden tab.
+    quality.frame(atMs - lastFrameMs, transition !== null || document.hidden);
     frame(Math.min(Math.max(0, atMs - lastFrameMs) / 1000, MAX_FRAME_TIME));
     lastFrameMs = atMs;
     frameRequest = requestAnimationFrame(loop);
