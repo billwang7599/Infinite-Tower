@@ -48,7 +48,8 @@ formulas in FORMULAS.md, "Skills"; the words for talking about skills in AGENTS.
 - **The skillbook** is an item held in a hand. It only saves skills for quick-cast: 4 pages, keys 1-4 (rebindable).
   Writing a page in a fight is like chanting (standing still, a stagger cancels it, it takes time). Pages and words
   are saved and checked by the server, and kept on death.
-- **Words** are learned per player and saved. A new player knows none; how words are learned is open.
+- **Words** are learned per player and saved. A new player knows none. Words are found (ruins, old
+  books), bought or taught, never picked up by hearing someone chant them. Not built yet.
 
 ## Drafts (the agents', changeable)
 
@@ -64,7 +65,7 @@ formulas in FORMULAS.md, "Skills"; the words for talking about skills in AGENTS.
 
 ## Open
 
-- How words are learned.
+- Which words are found, bought or taught, and where.
 - How much repeated modifiers cost more.
 - Clouds: Bill said they last until the fight ends; the game has them fade after a while (a draft).
 - Whether a cast should block the next until its last effect ends.

@@ -125,8 +125,11 @@ world in levels, as games are.
 
 Skills are sentences in the Maker's tongue: a Form (Bolt, Beam, Nova, Imbue, Self), elements and modifiers, chained in
 segments. They are the power system. No caps, no mana and no cooldowns: stamina is the only limit. They work in
-fights only; anyone may chant word by word, and others see the words. The skillbook saves skills for quick-cast. A new
-player knows no words; how words are learned is open.
+fights only; anyone may chant word by word, and others see the words. The skillbook saves skills for quick-cast.
+
+A new player knows no words. Bill wants them "discovered and learnt like in books, movies, manwhas", and chose how:
+"find them, buy them, etc. overhearing doesnt make much sense". So words are found in the world (ruins, old books),
+bought, or taught by someone who knows them. Hearing an enemy chant a word never teaches it.
 
 ## Progression ([core.md](core.md))
 
@@ -218,7 +221,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 - The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
 - Party size for co-op.
 - Danger zones: where they are and what the better rewards are.
-- How words are learned; how faith is earned and lost; what backing a god gives.
+- Which words are found, bought or taught, and where; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
 - Armour, and stats on rings, belts and caps.
 
