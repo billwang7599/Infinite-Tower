@@ -90,6 +90,7 @@ uniform vec4 waterScum;
 uniform vec4 waterTier;
 uniform vec3 waterAbsorb;
 uniform vec3 waterBed;
+uniform vec4 waterWaders[${MAX_WADERS}];
 ${MIRROR_UNIFORMS}`;
 
 // waterLook: murk per tile, reflectivity, wave height, ripple slope. waterFoam: colour, width in tiles.

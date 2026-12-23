@@ -24,7 +24,6 @@ const swellTerms = SWELL.map(([dx, dz, length, share]) => {
 const WAKE = { reachTiles: 1.6, crestsApartTiles: 0.32, speedTilesPerSec: 0.9, idle: 0.22, slope: 0.9, body: 0.16 };
 
 export const DETAIL_FRAGMENT_DEFINITIONS = `
-uniform vec4 waterWaders[${MAX_WADERS}];
 // The sky the water reflects toward a world direction: the one place to swap in a shared sky colour.
 vec3 waterSkyAt(vec3 dir) {
   return mix(waterSky * 1.15, waterZenith, smoothstep(0.05, 0.7, dir.y));
