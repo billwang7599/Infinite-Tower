@@ -21,6 +21,11 @@ import { wear, WEAR } from "./wear.js";
 export const MEET = {
   /** How long a met monster reels, its attack knocked aside: long enough to see, short of a stagger. */
   recoilTime: 0.4,
+  /**
+   * Its bar's share a full meet wears: a little over a rally parry's, since its poise comes back between its attacks
+   * and nothing else wears it; about five meets in a row break it.
+   */
+  wear: 0.28,
   /** Steps a cut may go live after the monster's attack arrives and still meet it (a clash's). */
   lateTime: HYBRID.parry.clashTime,
 } as const;
@@ -72,7 +77,7 @@ export function knockAside(
   world.remove(beast, ActiveHit);
   // Knocked out of its attack: nothing holds it up now.
   enemy.armored = false;
-  const broken = wear(world, events, beast, WEAR.parried * (kind === "full" ? 1 : RALLY.partialWear));
+  const broken = wear(world, events, beast, MEET.wear * (kind === "full" ? 1 : RALLY.partialWear));
   if (!broken) stagger(world, beast, MEET.recoilTime);
   endSwing(world, player);
   wear(world, events, player, WEAR.parrier);

@@ -22,6 +22,12 @@ describe("the boar's pose", () => {
     assert.ok(!("telegraph" in late), "enemy tells are sound and animation only");
   });
 
+  test("knocked aside it rears its head back; its guard broken it's down on its side, dazed, legs kicking", () => {
+    const aside = boarPose("staggered", 0.1), down = boarPose("staggered", 0.1, undefined, undefined, false, true);
+    assert.ok(aside.headPitch < 0 && Math.abs(aside.roll) < 0.4);
+    assert.ok(down.roll > 1 && down.stars && down.legs.every((leg) => leg !== null));
+  });
+
   test("stunned it sees stars; dead it lies on its side, legs out", () => {
     assert.equal(boarPose("stunned", 0.2).stars, true);
     const dead = boarPose("dead", 0);

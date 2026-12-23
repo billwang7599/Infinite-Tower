@@ -5,7 +5,7 @@ import {
   chainKind, Enemy, FIXED_DT, Health, Player, toSteps, WEAPONS, Wielder, wayStepsAfter, windupTime, type EnemyDef,
   type Entity, type MeetFrom, type PlayerInputData, type SwingDir,
 } from "@infinite-tower/shared";
-import { Fight, initPhysics, MEET, WEAR, type FightEvent } from "@infinite-tower/shared/fight";
+import { Fight, initPhysics, MEET, type FightEvent } from "@infinite-tower/shared/fight";
 import { ARENA, BOAR, bodyOf, enemy, input, LURKER, player, slam, STATS, WOLF } from "../fixtures.js";
 
 before(() => initPhysics());
@@ -70,7 +70,7 @@ describe("a cut meets a monster's lunge", () => {
       if (!meet) continue;
       met++;
       assert.ok(!events.slice(0, events.indexOf(meet) + 1).some((e) => e.type === "hit" && e.target === me), `lead ${lead}`);
-      assert.ok(Math.abs(MEETING_BOAR.poise - fight.world.require(it, Enemy).poise - WEAR.parried * MEETING_BOAR.poise) < 1e-6
+      assert.ok(Math.abs(MEETING_BOAR.poise - fight.world.require(it, Enemy).poise - MEET.wear * MEETING_BOAR.poise) < 1e-6
         || fight.world.require(it, Health).wear > 0, `lead ${lead}: worn`);
     }
     assert.ok(met >= 3, `met at ${met} of 7 timings`);

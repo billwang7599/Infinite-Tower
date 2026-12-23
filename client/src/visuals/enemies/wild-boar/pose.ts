@@ -19,8 +19,12 @@ export interface BoarPose {
 }
 
 /** `state` is "dead" at 0 HP whatever the enemy's state says: its brain only notices on the step after the blow. */
+/**
+ * `down`: its guard broken (a rally's or a met attack's wear): knocked off its feet for the one big blow, not a plain
+ * stagger.
+ */
 export function boarPose(
-  state: EnemyState, t: number, lunge?: LungeDef, charge?: ChargeDef, gore = false,
+  state: EnemyState, t: number, lunge?: LungeDef, charge?: ChargeDef, gore = false, down = false,
 ): BoarPose {
   const p: BoarPose = {
     headPitch: 0, lean: 0, roll: 0, rollRate: 12, tremble: 0, yOff: 0, zOff: 0, glow: 0,
@@ -59,7 +63,11 @@ export function boarPose(
       Object.assign(p, { headPitch: 0.55, roll: Math.sin(t * 5) * 0.12 });
       break;
     case "staggered":
-      Object.assign(p, { headPitch: -0.45, lean: -0.15, roll: Math.sin(t * 14) * 0.08 });
+      if (down) {
+        // Knocked onto its side, legs kicking, head down in the dirt, dazed: open for the one big blow.
+        Object.assign(p, { roll: 1.15, rollRate: 9, yOff: 0.28, headPitch: 0.45, stars: true });
+        p.legs = [0.6 + Math.sin(t * 11) * 0.3, 0.5, 0.6, 0.5 + Math.sin(t * 11 + 1) * 0.3];
+      } else Object.assign(p, { headPitch: -0.6, lean: -0.2, zOff: -0.2, roll: 0.16 + Math.sin(t * 14) * 0.06 });
       break;
     case "dead":
       Object.assign(p, { roll: Math.PI / 2, yOff: 0.45, headPitch: 0.3, rollRate: 6, legs: [0.3, 0.3, 0.3, 0.3] });
