@@ -88,7 +88,7 @@ function headMesh(kit: Kit, face: Look["face"]): Mesh {
 
 /** `sways`: hangs from the hair joint, so it swings. */
 interface Lock { from: Vec3; to: Vec3; width: number; sways?: boolean }
-interface HairStyle {
+export interface HairStyle {
   /** Where on the unit head the hair lies (+z the face, +y the crown). */
   covers: (x: number, y: number, z: number) => boolean;
   /** How far it flares out at the bottom, as a share of the head. */
@@ -136,9 +136,15 @@ export const HAIR_STYLES: Record<Look["hair"], HairStyle> = {
   },
 };
 
-function hairShell(kit: Kit, style: HairStyle): Mesh {
-  const sphere = unitSphere(), from = sphere.positions!, all = sphere.indices!, kept = new Map<number, number>();
-  const positions: number[] = [], uvs: number[] = [], indices: number[] = [];
+/** Stripe repeats around the head; the sphere's own u (seam vertices doubled) keeps every triangle inside one wrap. */
+const HAIR_REPEATS = 6, HAIR_PHASE = 4.5;
+// A dev flag (?hairseam=old) brings back the atan2 u that wrapped, for before/after pictures.
+const oldSeam = typeof location !== "undefined" && new URLSearchParams(location.search).get("hairseam") === "old";
+
+/** The hair shell's geometry: the unit sphere's triangles the style covers, pushed out to the shell. */
+export function hairShellGeometry(style: HairStyle): { positions: number[]; indices: number[]; uvs: number[] } {
+  const sphere = unitSphere(), from = sphere.positions!, own = sphere.uvs!, all = sphere.indices!;
+  const kept = new Map<number, number>(), positions: number[] = [], uvs: number[] = [], indices: number[] = [];
   const unit = (i: number): Vec3 => ({ x: from[i * 3]!, y: from[i * 3 + 1]!, z: from[i * 3 + 2]! });
   const vertex = (i: number): number => {
     const known = kept.get(i);
@@ -146,7 +152,8 @@ function hairShell(kit: Kit, style: HairStyle): Mesh {
     const u = unit(i), out = HAIR_SHELL * (1 + style.flare * Math.max(0, -u.y));
     const p = inHead({ x: u.x * out, y: u.y * HAIR_SHELL, z: u.z * out });
     positions.push(p.x, p.y, p.z);
-    uvs.push((Math.atan2(u.x, u.z) / (2 * Math.PI) + 0.5) * 6, (1 - u.y) / 2);
+    uvs.push(oldSeam ? (Math.atan2(u.x, u.z) / (2 * Math.PI) + 0.5) * HAIR_REPEATS
+      : own[i * 2]! * HAIR_REPEATS + HAIR_PHASE, (1 - u.y) / 2);
     kept.set(i, kept.size);
     return kept.size - 1;
   };
@@ -156,6 +163,11 @@ function hairShell(kit: Kit, style: HairStyle): Mesh {
       indices.push(vertex(all[i]!), vertex(all[i + 1]!), vertex(all[i + 2]!));
     }
   }
+  return { positions, indices, uvs };
+}
+
+function hairShell(kit: Kit, style: HairStyle): Mesh {
+  const { positions, indices, uvs } = hairShellGeometry(style);
   return meshOf(kit, "person-hair", positions, indices, uvs);
 }
 

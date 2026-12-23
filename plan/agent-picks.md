@@ -603,3 +603,4 @@ Decided by the user since (the agent's picks within them):
   flashes and shake setting scales both yours and the enemies' hit flash by its flash share; off, the enemies' is as it was.
 - A statue fades with its plinth (same rate, same see-through), also when only the figure above the plinth hides the walker; each statue gets its own cutout material that blends only while faded.
 - The mire's glowing caps are small unlit mushrooms (domed cap dark on top, glowing rim and gills, pale stem, varied sizes), painted under 1 so they stay dimmer than the foe and the aim ring.
+- **Hair stripes (n2-hair):** the hair shell takes its stripe u from Babylon's sphere u (× 6 + 4.5, the same layout as before) rather than atan2, so no triangle wraps; `?hairseam=old` brings the wrap back for before/after pictures.
