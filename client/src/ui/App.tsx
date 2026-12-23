@@ -20,7 +20,7 @@ import { useStore } from "./useStore.js";
  * clears onto its white.
  */
 export function App() {
-  const { ui } = useGame();
+  const { ui, input } = useGame();
   const mode = useStore(ui.screen, (s) => s.mode);
   const phase = useStore(ui.title, (s) => s.phase);
   const creating = useStore(ui.creation, (s) => s.open);
@@ -31,6 +31,8 @@ export function App() {
   // Re-rendered as either screen opens or closes, for noticesHeld.
   useStore(ui.questbook, (s) => s.open);
   useStore(ui.settingsScreen, (s) => s.open);
+  // As the HUD's prompt: hidden while a screen takes E.
+  const interactHeard = useStore(input.layer, () => input.worldHears("interact"));
   const playing = inWorld(mode, phase) && !creating;
   const interaction = mode === "battle" ? battleInteraction : overworldInteraction;
   const cheatsAllowed = import.meta.env.DEV;
@@ -48,7 +50,7 @@ export function App() {
       <Notices
         notices={ui.notifications.notices} dismiss={ui.notifications.dismissNotice}
         panelWidthPx={playing && panel ? panelWidthPx : null}
-        promptUp={playing && interaction !== null}
+        promptUp={playing && interactHeard && interaction !== null}
         held={playing && noticesHeld(ui)}
       />
       <Fade screen={ui.screen} />

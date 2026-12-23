@@ -8,6 +8,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { registerBuiltInLoaders } from "@babylonjs/loaders/dynamic";
+import { castFromFarSide } from "../sky/backFaceCasters.js";
 import type { ToonMesh } from "../toon/fighters.js";
 import type { Rgb } from "../toon/tone.js";
 import { modelUrl, MODELS, type ModelName } from "./catalog.js";
@@ -153,7 +154,10 @@ export function instanceModel(
       hull.thinInstanceRefreshBoundingInfo();
       hull.freezeWorldMatrix();
     }
-    if (!(mesh.material as StandardMaterial | null)?.disableLighting) lit.push(mesh);
+    if (!(mesh.material as StandardMaterial | null)?.disableLighting) {
+      castFromFarSide(mesh);
+      lit.push(mesh);
+    }
     mesh.freezeWorldMatrix();
   }
   return lit;

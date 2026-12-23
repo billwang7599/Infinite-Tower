@@ -15,6 +15,7 @@ export {
 } from "./setup.js";
 export { chant, releaseChant, startCast } from "./skills/skilled.js";
 export { blocking } from "./weapons/defend.js";
+export { BURST, burstSpeed, burstSpeedAt, enemyBurst, type BurstKind, type SwingBurst } from "./weapons/burst.js";
 export { inRally, RALLY, rallyRecoilTime } from "./weapons/rally.js";
 export { staminaCap, WEAR } from "./weapons/wear.js";
 export { entersAt, landsAt, launchAt } from "./weapons/projectile.js";

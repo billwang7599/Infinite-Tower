@@ -73,7 +73,8 @@ export interface FightSnapshot {
 }
 
 const copyStatuses = (s: StatusData): StatusData => ({ on: s.on.map((o) => ({ ...o })), cooldown: { ...s.cooldown } });
-const copySwing = (s: SwingData | null): SwingData | null => s && { ...s, dir: { ...s.dir } };
+const copySwing = (s: SwingData | null): SwingData | null =>
+  s && { ...s, dir: { ...s.dir }, ...(s.burst ? { burst: { ...s.burst } } : {}) };
 const copyChains = (c: WielderData["chains"]): WielderData["chains"] =>
   ({ rightHand: { ...c.rightHand }, leftHand: { ...c.leftHand } });
 

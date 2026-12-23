@@ -56,6 +56,8 @@ export function Hud({ id, mode, beforePing, afterPing, children }: HudProps) {
   const hud = mode.hud(ui);
   const open = useStore(ui.panel, (s) => s.open);
   const interaction = useStore(hud, (s) => s.interaction);
+  // Under a screen that takes E (the bag, a dialogue, the settings…) the prompt would promise what E won't do.
+  const interactHeard = useStore(input.layer, () => input.worldHears("interact"));
   const shownWidth = (widthPx: number) => ui.panel.set({ widthPx });
   useAction(input, ["character", "inventory"], (panel, repeat) => {
     if (repeat || !mode.panels.includes(panel)) return;
@@ -76,7 +78,7 @@ export function Hud({ id, mode, beforePing, afterPing, children }: HudProps) {
         {afterPing}
       </div>
       {children}
-      <InteractButton interaction={interaction} interact={actions.interact} />
+      <InteractButton interaction={interactHeard ? interaction : null} interact={actions.interact} />
       {open === "character" && mode.panels.includes("character") && (
         <CharacterPanel close={ui.closePanel} shownWidth={shownWidth} />
       )}

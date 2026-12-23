@@ -23,6 +23,7 @@ export const KOBOLD_SWORDSMAN: Enemy = {
         firstDelay: 1.5, blockReactTime: 0.3, perfectBlockChance: 0.3, parryChance: 0.15,
         read: { after: 2, minTime: 0.9, gapTime: 0.4, chance: 0.85, reactTime: 0.25 },
         rally: { beatTime: 0.15, stabChance: 0.2, feintChance: 0.2, parryChance: 0.6, misreadChance: 0.3 },
+        burst: { minM: 3.2, maxM: 7, awaySpeed: 1.5 },
       },
     },
     wielder: { hands: { rightHand: "kobold-blade", oneHanded: true }, armReachM: 0.8 },

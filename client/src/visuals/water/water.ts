@@ -48,6 +48,9 @@ const RINGS = {
   slope: 3,
 };
 const GLINT_POWER = 220;
+// The brightest the water's own light gets (luminance), just under the overworld's and the arena's bloom threshold
+// (0.95): no glint blooms.
+const WATER_BRIGHTEST = 0.88;
 // Every period in the shader divides it, so the clock's wrap never shows.
 const LOOP_SEC = 1200;
 
@@ -179,7 +182,11 @@ float waterFoamAt = waterFoam.a > 0.0
 waterLit = mix(waterLit, waterFoam.rgb * clamp(diffuseBase, 0.0, 1.0), waterFoamAt);
 waterSeen *= 1.0 - waterFoamAt;
 color = vec4(waterLit / max(1.0 - waterSeen, 0.001), 1.0 - waterSeen);
-${DETAIL_COLOUR}`,
+${DETAIL_COLOUR}
+// Kept under the bloom's threshold: a sun glint (the highlight, the glitter) stays a crisp point, where above it the
+// bloom spread each one into a soft round orb. Scaled, not clipped, so a glint keeps its colour.
+float waterLuma = dot(color.rgb * color.a, vec3(0.2126, 0.7152, 0.0722));
+color.rgb *= min(1.0, ${WATER_BRIGHTEST.toFixed(2)} / max(waterLuma, 0.0001));`,
 };
 
 const PLUGINS = new Set<WaterPlugin>();

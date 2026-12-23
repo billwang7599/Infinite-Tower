@@ -277,3 +277,91 @@ describe("a Kobold rallies", () => {
     void FIXED_DT;
   });
 });
+
+describe("bursting into a rally (burst.ts)", () => {
+  const far = () => new Fight({
+    arena: ARENA, duel: true, enemies: [],
+    players: [
+      player({ x: 0, y: 0.05, z: -6 }, { gear: { bag: emptyBag(), pack: packFor(null), quiver: packFor(null), equipment: armed() } }),
+      player({ x: 0, y: 0.05, z: 3 }, { gear: { bag: emptyBag(), pack: packFor(null), quiver: packFor(null), equipment: armed() } }),
+    ],
+  });
+  const gap = (fight: Fight) => bodyOf(fight, fight.players[1]!).pos.z - bodyOf(fight, fight.players[0]!).pos.z;
+
+  test("a running strike met from the right direction is parried: its carry ends, nobody slides through", () => {
+    const fight = far(), [me, them] = fight.players as [Entity, Entity];
+    stepBoth(fight, [{}, {}]);
+    let pressed = -1, answerAt = -1, parriedAt = -1;
+    for (let s = 0; s < 400 && parriedAt < 0; s++) {
+      const mine = fight.world.require(me, Wielder).swing;
+      const run: Plan = { moveZ: 1, dodge: true, way: "lr" };
+      if (pressed < 0 && fight.world.require(me, Player).action === "run" && gap(fight) < 5) {
+        pressed = fight.steps + 1;
+        run.attack = "light";
+      }
+      if (mine && answerAt < 0) answerAt = fight.steps + mine.liveAt - mine.step - (CLASH + 3) - liveIn(fight.world, them, "lr");
+      const events = stepBoth(fight, [run, { way: "lr", attack: fight.steps + 1 === answerAt ? "light" : null }]);
+      if (events.some((e) => e.type === "parry" && e.by === them && !e.clash)) parriedAt = fight.steps;
+    }
+    assert.ok(pressed > 0, "it ran in and struck");
+    assert.ok(parriedAt > 0, "the running strike was parried");
+    assert.equal(fight.world.require(me, Wielder).swing, null, "its swing is over");
+    for (let s = 0; s < 30; s++) stepBoth(fight, [{}, {}]);
+    const v = bodyOf(fight, me).vel;
+    assert.ok(Math.hypot(v.x, v.z) < 0.5, `still moving ${Math.hypot(v.x, v.z)}`);
+    assert.ok(gap(fight) > 0.5, `${gap(fight)} m between them`);
+    assert.ok(fight.world.require(me, Health).wear > 0, "the runner is worn");
+  });
+
+  test("two running heavies meeting grind and slide apart, neither through the other", () => {
+    const fight = far(), [me, them] = fight.players as [Entity, Entity];
+    stepBoth(fight, [{}, {}]);
+    let grind = false, struck = false, closest = Infinity;
+    for (let s = 0; s < 400 && !grind; s++) {
+      const running = fight.world.require(me, Player).action === "run" && fight.world.require(them, Player).action === "run";
+      const strike: boolean = !struck && running && gap(fight) < 7;
+      struck ||= strike;
+      const events = stepBoth(fight, [
+        { moveZ: 1, dodge: true, way: "lr", attack: strike ? "heavy" : null },
+        { moveZ: -1, dodge: true, way: "lr", attack: strike ? "heavy" : null }]);
+      grind = events.some((e) => e.type === "parry" && e.grind === true);
+      closest = Math.min(closest, gap(fight));
+    }
+    assert.ok(struck && grind, "they ground");
+    const at = gap(fight);
+    for (let s = 0; s < 40; s++) {
+      stepBoth(fight, [{}, {}]);
+      closest = Math.min(closest, gap(fight));
+    }
+    assert.ok(gap(fight) > at + 0.8, `slid back from ${at.toFixed(2)} to ${gap(fight).toFixed(2)} m`);
+    assert.ok(closest > 0.3, `never through: ${closest.toFixed(2)} m at the closest`);
+  });
+});
+
+describe("the Kobold's chase strike waits out a rally", () => {
+  const chaser: EnemyDef = {
+    ...SWORDSMAN, maxHp: 10_000,
+    attacks: { weapon: swings({ firstDelay: 0.5, cooldown: 0.5, burst: { minM: 3.2, maxM: 7, awaySpeed: 1.5 } }) },
+  };
+  const chases = (worn: "foe" | "me" | "broken" | null) => {
+    const fight = new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: -1 })], enemies: [enemy(chaser, { x: 0, y: 0.05, z: 3 })],
+    });
+    const [me] = fight.players as [Entity], it = fight.enemies[0]!, wielder = fight.world.require(it, Wielder);
+    for (let s = 0; s < 240; s++) {
+      if (worn === "foe") fight.world.require(it, Health).wearDelay = 1;
+      if (worn === "me") fight.world.require(me, Health).wearDelay = 1;
+      if (worn === "broken") fight.world.require(me, Health).guardBroken = 1;
+      fight.step([input({ locked: 0, moveZ: -1 })]);
+      if (wielder.swing?.burst) return true;
+    }
+    return false;
+  };
+
+  test("backing off, a player is run down; in a rally or a broken guard, never", () => {
+    assert.equal(chases(null), true, "it chases when nothing's on");
+    assert.equal(chases("foe"), false, "itself worn");
+    assert.equal(chases("me"), false, "its target worn");
+    assert.equal(chases("broken"), false, "its target's guard broken");
+  });
+});

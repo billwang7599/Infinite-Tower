@@ -51,7 +51,8 @@ overview, FORMULAS.md the calculations.
 
 ## Open
 
-- Armour; stats on rings, belts or caps (a mechanic to ask about); bigger backpacks; taking off a full backpack.
+- Armour's first sets and their numbers (what armour does is decided, in [vision.md](vision.md); not built); stats on
+  rings, belts or caps (a mechanic to ask about); bigger backpacks; taking off a full backpack.
 - Splitting stacks, dropping items on the overworld, sorting the bag; a weight bar instead of the line of text.
 - How a unique thing is lost (needs balancing).
 - Whether others may take from a death's pile mid-fight; whether things can be dropped onto a pile; whether the

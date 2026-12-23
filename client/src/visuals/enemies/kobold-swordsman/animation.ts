@@ -26,6 +26,7 @@ import { koboldFromClip } from "./clip.js";
 import { koboldHeld } from "./held.js";
 import { reactionAt } from "../../battle/clips/reactions.js";
 import { koboldPose } from "./pose.js";
+import { burstLook } from "../../battle/burstLook.js";
 import { breathOf, easePace, flashMaterials } from "../shape.js";
 
 const HEAD_COUNTER = 0.6;
@@ -141,9 +142,11 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
     reachKobold(nodes, nodes.handAt, offTarget, nodes.look, smoothstep(0, 1, nodes.offOnGrip) * (1 - guardShare));
     const live = health.hp > 0 ? swing : null;
     if (nodes.cue) showCue(nodes.cue, live);
-    nodes.model.rotation.x = damp(nodes.model.rotation.x, pose.lean, 10, poseDt);
+    const burst = drawn && health.hp > 0 ? burstLook(drawn, drawn.step) : null;
+    nodes.model.rotation.x = damp(nodes.model.rotation.x, pose.lean + (burst?.lean ?? 0), 10, poseDt);
     nodes.model.rotation.z = damp(nodes.model.rotation.z, pose.roll, pose.rollRate, poseDt);
-    nodes.model.position.y = damp(nodes.model.position.y, pose.yOff, 8, poseDt);
+    nodes.model.position.y = burst?.leapM ? pose.yOff + burst.leapM
+      : damp(nodes.model.position.y, pose.yOff, 8, poseDt);
 
     placeSlash(nodes.slash, nodes.motion.trail(live), nodes.look && bladeEdge(hand, nodes.look), dt, trailKindOf(live));
 

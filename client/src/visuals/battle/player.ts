@@ -182,7 +182,7 @@ function drawSprite(
   const alive = health.hp > health.floor;
 
   const speed = Math.hypot(vel.x, vel.z);
-  const walking = alive && player.grounded && speed > 0.5 && player.action === "none";
+  const walking = alive && player.grounded && speed > 0.5 && (player.action === "none" || player.action === "run");
   sprite.walkPhase = walking ? sprite.walkPhase + dt * speed * 2.4 : 0;
   const bob = Math.abs(Math.sin(sprite.walkPhase)) * 0.08;
 
