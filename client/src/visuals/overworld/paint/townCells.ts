@@ -119,7 +119,7 @@ const water: CellPaint = (s, t) => {
 
 /** A jet: pale falling water, lighter down its middle (s 0.3..0.7 across it, t along). */
 const jet: CellPaint = (s, t) =>
-  tone(RAMPS.water, 0.35 + (1 - Math.abs(s - 0.5) * 4) * 0.5 + wash(s, t, 3, 57) * 0.2);
+  mixRgb(tone(RAMPS.water, 0.75 + wash(s, t, 3, 57) * 0.2), rgbOf(RAMPS.plaster.light), (1 - Math.abs(s - 0.5) * 4) * 0.45);
 
 const planter = boards(RAMPS.wood, 3, -0.2, 41, true);
 
