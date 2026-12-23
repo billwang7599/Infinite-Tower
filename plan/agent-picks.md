@@ -439,8 +439,9 @@ Decided by the user since (the agent's picks within them):
   and the horizon in view. Pinned it sits about a metre over your head, out of it (third person's ring, stars,
   fades), but can't go behind you (the ring's stones and the ruins' 4 m walls stand just past the edge), so fully
   pinned your own body is under the frame. First person and the dev presets other than the close view keep coming in.
-- Aiming (a drawn bow, a chant) backed to the wall keeps the lift's height but drops its extra downward tilt: the
-  look point rises as much as the eye, so the crosshair sits where it would in the open, not on the floor.
+- Aiming (a drawn bow, a chant) backed to the wall drops the lift, easing down on the aim's own clock into first
+  person, so your arms, bow and a close foe stay on screen and the crosshair tilts as in the open; letting go eases
+  back up to the lifted wall view (Bill left decision F to the agents).
 - Aiming (a drawn bow, a chant) at a locked foe pressed against you, the aim framing's eye comes in toward your
   shoulder, its side offset at most 0.6 of the foe's distance, so the crosshair lands on the foe and its line still
   passes clear of your body; the view turns as far as it must (about 37° off the foe at the closest).

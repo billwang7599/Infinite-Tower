@@ -491,8 +491,9 @@ export function arenaCamera(
     at.z += lookShift.z;
     if (tunedFlat > 1e-6) at.y = view.eye.y - (tunedDrop / tunedFlat) * Math.hypot(at.x - view.eye.x, at.z - view.eye.z);
     // Lifted by the wall, the eye rises and the look point only partly: it tilts down over your head at the foe.
-    // Aiming keeps the height but not the extra tilt, so the crosshair stays where it would be in the open.
-    const lift = tuning.wallLiftM * liftShare;
+    // Aiming drops the lift on the aim's clock, into first person, so your arms, bow and a close foe stay on screen;
+    // while it eases, the extra tilt goes first, so the crosshair stays where it would be in the open.
+    const lift = tuning.wallLiftM * liftShare * (1 - aimShare);
     view.eye.y += lift;
     at.y += lift * (WALL_LIFT.lookShare + (1 - WALL_LIFT.lookShare) * aimShare);
     Object.assign(view.at, at);

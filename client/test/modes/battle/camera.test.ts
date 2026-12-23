@@ -578,16 +578,17 @@ describe("backed to the arena's wall, the close view lifts over your head instea
     assert.equal(CAMERA_VIEWS.shoulder.wallLiftM, 0);
   });
 
-  test("aiming backed to the wall, the lifted view still aims where its crosshair is, inside the arena", () => {
+  // Aiming drops the lift (the rest is in camera.wallaim.test.ts): the eye comes down into first person, still inside.
+  test("aiming backed to the wall, the view drops into first person, inside the arena", () => {
     const me = { x: 0, y: CENTER_HEIGHT_M, z: -5.6 };
     const { ctx, fight, view } = arena(me, foe, RADIUS_M), camera = arenaCamera(ctx, CLOSE);
     ctx.freeCamera = "aim";
     for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
     assert.ok(Math.hypot(view.eye.x, view.eye.z) <= RADIUS_M - 0.39, `eye ${JSON.stringify(view.eye)}`);
-    assert.ok(!inHead(view.eye, me), "in your head");
+    assert.ok(insideSelf(view.eye, me), "not in first person");
   });
 
-  test("aiming backed to the wall, the view keeps the lift's height but tilts as it does in the open", () => {
+  test("aiming backed to the wall, the view drops the lift and tilts as it does in the open", () => {
     const aimTilt = (me: Vec3, radiusM: number) => {
       const { ctx, fight, view } = arena(me, foe, radiusM), camera = arenaCamera(ctx, CLOSE);
       ctx.freeCamera = "aim";
@@ -596,14 +597,15 @@ describe("backed to the arena's wall, the close view lifts over your head instea
         Object.assign(view, { yaw: Math.atan2(-me.x, -me.z), pitch: CLOSE.lockPitchRad });
         camera(fight, FRAME_TIME);
       }
-      return { tilt: tiltOf(view), eyeY: view.eye.y };
+      return { tilt: tiltOf(view), eye: { ...view.eye } };
     };
     const open = aimTilt({ x: 0, y: CENTER_HEIGHT_M, z: -2 }, 40);
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * 2 * Math.PI, me = { x: Math.sin(a) * 5.6, y: CENTER_HEIGHT_M, z: Math.cos(a) * 5.6 };
       const wall = aimTilt(me, RADIUS_M);
       near(wall.tilt, open.tilt, `${k}: aim tilt at the wall (${wall.tilt / DEG}°) vs the open (${open.tilt / DEG}°)`, 0.5 * DEG);
-      assert.ok(wall.eyeY > headTop(me) + 0.4, `${k}: the aim view dropped into your head`);
+      assert.ok(wall.eye.y < headTop(me), `${k}: the aim view kept the lift over your head`);
+      assert.ok(insideSelf(wall.eye, me), `${k}: the aim view isn't first person`);
     }
   });
 });
