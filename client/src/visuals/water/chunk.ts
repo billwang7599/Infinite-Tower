@@ -14,7 +14,9 @@ const STEPS_PER_TILE = 4;
 /** Ground sunk to the bank's depth is this much darker: wet earth. */
 const WET_SHADE = 0.3;
 /** Near a soft bank, the shore distance the shader sees (foam, calm) grows this fast with the water's depth. */
-const SHORE_PER_COLUMN = 4;
+const SHORE_PER_COLUMN = 2.5;
+/** How far out past the tiles' edge the waterline lies, about: the tiles' own shore distance starts that far in. */
+const WATERLINE_OUT_TILES = 0.25;
 /** A wall by a bridge is the deck's edge pixels run down to the bed, this much darker at its foot. */
 const WALL_SHADE = { top: 0.75, foot: 0.3 };
 const WALL_INSET_TILES = 1.5 / PX_PER_TILE;
@@ -125,7 +127,7 @@ export function* chunkWater(
   // the true waterline in every triangle; the shader clamps it per pixel.
   setWater(surfaceMesh, (x, z) => {
     const p = map.at(x, z), column = depthAt(x, z) + surfaceY;
-    return { ...p, shore: Math.min(p.shore, column * SHORE_PER_COLUMN), column };
+    return { ...p, shore: Math.min(p.shore + WATERLINE_OUT_TILES, column * SHORE_PER_COLUMN), column };
   });
   surfaceMesh.material = material;
   return { ground: groundMesh, surface: surfaceMesh };
