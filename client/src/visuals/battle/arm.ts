@@ -33,6 +33,9 @@ const BLADE_STEP_M = 0.05;
 /** Of the arm's length, ahead of the shoulder: where a hand goes that can't get round the body. */
 const SAFE_REACH = 0.7;
 const SAFE_SEARCH_STEPS = 10;
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+/** Golden-section steps narrowing a swivel that can't get clear: about 0.1° in the end. */
+const SETTLE_STEPS = 12;
 
 const toPart: Matrix[] = [];
 const local = new Vector3(), shoulderAt = new Vector3(), targetAt = new Vector3(), poleAt = new Vector3();
@@ -40,8 +43,12 @@ const bentPole = new Vector3(), turnedPole = new Vector3(), elbowAt = new Vector
 const axis = new Vector3(), swivel = new Quaternion(), bladeWay = new Vector3(), onBlade = new Vector3();
 const handIn = new Vector3(), wayIn = new Vector3(), moved = new Vector3(), goal = new Vector3();
 const safe = new Vector3(), handAt = new Vector3(), fore = new Vector3();
-/** How deep (m) in the body a wrist bent past its limit counts as, choosing where the elbow goes. */
-const WRIST_SLIVER_M = 1e-4;
+/**
+ * How deep (m) in the body a wrist bent past its limit counts as, choosing where the elbow goes: a forearm brushing the
+ * chest by less is better than a wrist bent as no real one can (an arm reaching across the body to a hilt held before
+ * it touches the ribs whichever way the elbow goes).
+ */
+const WRIST_PAST_M = 0.01;
 let deepestPart = 0;
 
 function inBody(c: Clearance, at: Vector3, growM: number, out = false): number {
@@ -121,14 +128,14 @@ function wristPast(bones: ArmBones): boolean {
   return Vector3.Dot(fore, bladeWay) < bones.foreM * Math.cos(JOINT_LIMITS.wristRad) - 1e-6;
 }
 
-function clearPole(c: Clearance, bones: ArmBones, wrist: boolean): number {
+function clearPole(c: Clearance, bones: ArmBones, wrist: boolean, settle = false): number {
   targetAt.subtractToRef(shoulderAt, axis).normalize();
-  // A wrist bent past its limit counts as a sliver in the body: any clear arm is better, a clear wrist best.
+  // A wrist bent past its limit counts as a centimetre in the body: a clear arm with a clear wrist is best.
   const turned = (rad: number, most = Infinity) => {
     Quaternion.RotationAxisToRef(axis, rad, swivel);
     poleAt.applyRotationQuaternionToRef(swivel, turnedPole);
     const depth = armInBody(c, bones, turnedPole, most);
-    return depth + (wrist && wristPast(bones) ? WRIST_SLIVER_M : 0);
+    return depth + (wrist && wristPast(bones) ? WRIST_PAST_M : 0);
   };
   let best = 0, least = turned(0);
   for (let k = 1; least > 0 && k <= Math.PI / SWIVEL_STEP_RAD; k++) {
@@ -146,6 +153,32 @@ function clearPole(c: Clearance, bones: ArmBones, wrist: boolean): number {
         else best = mid;
       }
       break;
+    }
+  }
+  // No way round is clear (a hand on a hilt held against the body): the least clipping near the best step, found
+  // finely, so the elbow doesn't jump a step at a time as the pose moves. Only a way that was tried is taken.
+  if (settle && least > 0) {
+    let lo = best - SWIVEL_STEP_RAD, hi = best + SWIVEL_STEP_RAD;
+    const tried = (rad: number) => {
+      const depth = turned(rad);
+      if (depth < least) [least, best] = [depth, rad];
+      return depth;
+    };
+    let a = hi - GOLDEN * (hi - lo), b = lo + GOLDEN * (hi - lo), fa = tried(a), fb = tried(b);
+    for (let i = 0; i < SETTLE_STEPS; i++) {
+      if (fa <= fb) {
+        hi = b;
+        b = a;
+        fb = fa;
+        a = hi - GOLDEN * (hi - lo);
+        fa = tried(a);
+      } else {
+        lo = a;
+        a = b;
+        fa = fb;
+        b = lo + GOLDEN * (hi - lo);
+        fb = tried(b);
+      }
     }
   }
   Quaternion.RotationAxisToRef(axis, best, swivel);
@@ -197,7 +230,7 @@ export function reachSwivel(
   targetAt.copyFrom(target);
   poleAt.copyFrom(pole);
   bladeWay.copyFrom(blade);
-  clearPole(c, bones, true);
+  clearPole(c, bones, true, true);
   return reachArm(shoulderAt, targetAt, bones, bentPole);
 }
 
