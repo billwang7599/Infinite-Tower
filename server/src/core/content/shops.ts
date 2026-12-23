@@ -24,7 +24,7 @@ export const SHOPS: Record<ShopId, Shop> = {
   smith: {
     name: "Forge", sells: ["sword", "longsword", "greatsword", "wooden-shield"],
     buys: [
-      "boar-hide", "boar-tusk", "wolf-pelt", "wolf-fang", "lurker-scale", "bog-pearl", "wooden-sword", "sword",
+      "boar-hide", "boar-tusk", "wolf-pelt", "wolf-fang", "lurker-scale", "bog-pearl", "sword",
       "longsword", "greatsword", "wooden-shield",
     ],
   },
