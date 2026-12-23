@@ -38,7 +38,7 @@ export const wardenVisual = fighter<WardenModel>("enemy", {
       if (brokenLeg) leg.stone.diffuseColor.copyFrom(leg.base).scaleInPlace(BROKEN_SHADE);
       return Math.sin(v.gait + i * Math.PI) * stride * (brokenLeg ? 0.5 : 1);
     });
-    apply(v, pose, swings, dt);
+    applyPose(v, pose, swings, dt);
     const fistGone = giant.def.parts.some((p, i) => p.id === "fist" && giant.broken[i]);
     v.fist.setEnabled(!fistGone);
     v.fistStump.setEnabled(fistGone);
@@ -53,12 +53,13 @@ export const wardenVisual = fighter<WardenModel>("enemy", {
   },
 });
 
-function apply(v: WardenModel, p: WardenPose, swings: number[], dt: number): void {
+export function applyPose(v: WardenModel, p: WardenPose, swings: number[], dt: number): void {
   const d = (from: number, to: number) => damp(from, to, p.rate, dt);
   v.hips.position.y = d(v.hips.position.y, p.hipsY);
   v.torso.rotation.x = d(v.torso.rotation.x, p.lean);
   v.torso.rotation.y = d(v.torso.rotation.y, -p.twist);
   v.rightShoulder.rotation.x = d(v.rightShoulder.rotation.x, p.rightArm);
+  v.rightShoulder.rotation.z = d(v.rightShoulder.rotation.z, p.rightIn);
   v.leftShoulder.rotation.x = d(v.leftShoulder.rotation.x, p.leftArm);
   v.leftYaw.rotation.y = d(v.leftYaw.rotation.y, p.leftSwing);
   // Kneeling: thighs forward, shins back along the ground.

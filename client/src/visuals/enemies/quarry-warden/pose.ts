@@ -14,6 +14,8 @@ export interface WardenPose {
   twist: number;
   /** Shoulder pitch: 0 hangs down, negative swings forward and up (-PI: straight up). */
   rightArm: number;
+  /** The right arm swung in across its front (positive), so the fist comes down before it, not beside it. */
+  rightIn: number;
   leftArm: number;
   /** The left arm swung across (positive: toward its right side), for the sweep. */
   leftSwing: number;
@@ -41,7 +43,7 @@ export interface WardenMoment {
 }
 
 export const STAND: WardenPose = {
-  hipsY: 2.2, lean: 0.04, twist: 0, rightArm: -0.12, leftArm: -0.08, leftSwing: 0, leftLeg: 0, rightLeg: 0, kneel: 0,
+  hipsY: 2.2, lean: 0.04, twist: 0, rightArm: -0.12, rightIn: 0, leftArm: -0.08, leftSwing: 0, leftLeg: 0, rightLeg: 0, kneel: 0,
   rate: 6, glow: 0,
 };
 
@@ -61,8 +63,12 @@ function hammer(m: WardenMoment): WardenPose {
   }
   // Down on the spot, then planted: its fist lies on the ground a moment (the opening), then comes back up.
   const lift = m.state === "giantRecover" ? share(m.stateTime - (m.duration - 0.45), 0.45) : 0;
-  const planted = { ...STAND, rightArm: -1.05, lean: 0.55, twist: 0.12, hipsY: 1.85, rate: m.state === "giantStrike" ? 40 : 10 };
-  return lift > 0 ? { ...planted, rightArm: -1.05 + 0.93 * lift, lean: 0.55 - 0.51 * lift, hipsY: 1.85 + 0.35 * lift, rate: 8 } : planted;
+  // The fist comes down in front of it (giant/blows.ts's circle, the fist part's place), its arm swung in.
+  const planted = {
+    ...STAND, rightArm: -1.0, rightIn: -0.4, lean: 0.7, twist: 0.12, hipsY: 1.55, rate: m.state === "giantStrike" ? 40 : 10,
+  };
+  if (lift <= 0) return planted;
+  return { ...planted, rightArm: -1.0 + 0.88 * lift, rightIn: -0.4 * (1 - lift), lean: 0.7 - 0.66 * lift, hipsY: 1.55 + 0.65 * lift, rate: 8 };
 }
 
 function sweep(m: WardenMoment): WardenPose {

@@ -11,7 +11,7 @@ const WARDEN: GiantDef = {
   parts: [
     { id: "leftLeg", x: -0.95, z: 0.3, radiusM: 1, hp: 240, damageFactor: 1, open: "always", downs: true },
     { id: "rightLeg", x: 0.95, z: 0.3, radiusM: 1, hp: 240, damageFactor: 1, open: "always", downs: true },
-    { id: "fist", x: 0.35, z: 2.5, radiusM: 0.9, hp: 160, damageFactor: 1.3, open: { after: "hammer" } },
+    { id: "fist", x: 0.4, z: 2.3, radiusM: 0.9, hp: 160, damageFactor: 1.3, open: { after: "hammer" } },
     { id: "core", x: 0, z: 1.4, radiusM: 1, hp: 0, damageFactor: 2, open: "down" },
   ],
   bodyDamageFactor: 0.7,
@@ -25,8 +25,8 @@ const WARDEN: GiantDef = {
     },
     // The right fist raised high and brought down on a spot ahead; it stays planted a moment after.
     {
-      id: "hammer", fromM: 2.6, toM: 7, minDot: 0.6, windup: 1.3, lockAt: 0.35, live: 0.15, recover: 1.3,
-      shape: { kind: "circle", aheadM: 3.2, radiusM: 1.6 }, damage: 30, knockback: 12,
+      id: "hammer", fromM: 2.6, toM: 4.4, minDot: 0.6, windup: 1.3, lockAt: 0.35, live: 0.15, recover: 1.3,
+      shape: { kind: "circle", aheadM: 2.5, radiusM: 1.7 }, damage: 30, knockback: 12,
       cooldown: 2.5, firstDelay: 1, needs: ["fist"], again: { belowHpShare: 0.5, windup: 0.9 }, slam: true,
     },
     // The long left arm swept across in front, over anyone right under it.

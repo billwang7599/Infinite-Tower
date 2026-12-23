@@ -25,7 +25,7 @@ describe("the Quarry Warden's pose", () => {
   test("the hammer's fist stays down on the ground in its opening, then rises at the end", () => {
     const planted = wardenPose(at({ state: "giantRecover", move: "hammer", stateTime: 0.3, duration: 1.3 }));
     const rising = wardenPose(at({ state: "giantRecover", move: "hammer", stateTime: 1.25, duration: 1.3 }));
-    assert.ok(planted.lean > 0.5 && planted.rightArm < -1);
+    assert.ok(planted.lean > 0.5 && planted.rightArm <= -1 && planted.rightIn < 0);
     assert.ok(rising.rightArm > planted.rightArm);
   });
 
