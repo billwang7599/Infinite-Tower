@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { COMPASS } from "../../../src/ui/hud/compassMarks.js";
 import {
-  CORE_CARD_LEFT_PX, CORE_CARD_WIDTH_PX, fitCompass, fitPanel, MARGIN_PX, stacksGrids, statusOf, TOP_RIGHT,
+  CORE_CARD_LEFT_PX, CORE_CARD_WIDTH_PX, fitCompass, fitFoeBar, fitPanel, FOE_BAR_WIDTH_PX, MARGIN_PX, stacksGrids, statusOf, TOP_RIGHT,
   vitalsWidthPx,
   type Size,
 } from "../../../src/ui/hud/layout.js";
@@ -37,6 +37,30 @@ describe("fitPanel", () => {
         assert.ok(left >= status.right || top >= status.bottom, where);
       }
     }
+  });
+});
+
+describe("fitFoeBar", () => {
+  // The bag as a fight shows it (no pile, no shop): 708 px measured at 1280 x 720.
+  const BAG_PX = 708;
+
+  test("with no side panel open it keeps its own place, bottom centre", () => {
+    assert.equal(fitFoeBar({ width: 1280, height: 720 }, null), null);
+  });
+
+  test("with the bag open it moves into the room left of it, clear of the core card, as wide as fits", () => {
+    for (const view of SCREENS.filter((v) => v.width >= 1280 && v.width >= v.height)) {
+      const fit = fitFoeBar(view, BAG_PX)!;
+      const where = `${view.width}x${view.height}`;
+      assert.ok(fit, where);
+      assert.ok(fit.left >= CORE_CARD_LEFT_PX + CORE_CARD_WIDTH_PX + MARGIN_PX, where);
+      assert.ok(fit.left + fit.widthPx <= view.width - MARGIN_PX - BAG_PX - MARGIN_PX, where);
+      assert.ok(fit.widthPx >= 300 && fit.widthPx <= FOE_BAR_WIDTH_PX, where);
+    }
+  });
+
+  test("with no room beside the panel it keeps its own place", () => {
+    assert.equal(fitFoeBar({ width: 1280, height: 720 }, 1078), null);
   });
 });
 

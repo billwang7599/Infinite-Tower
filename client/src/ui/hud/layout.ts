@@ -61,6 +61,21 @@ export function fitPanel(panel: Size, view: Size): PanelFit {
   return best!;
 }
 
+/** The foe's bar at its widest (BattleHud.tsx), and the narrowest it's still worth moving to. */
+export const FOE_BAR_WIDTH_PX = 640;
+const FOE_BAR_MIN_WIDTH_PX = 240;
+
+/**
+ * With a side panel open (it stands on the right, over the bar's own place), the foe's bar goes into the room left
+ * of it, past the core card; null keeps it in its own place, bottom centre.
+ */
+export function fitFoeBar(view: Size, panelWidthPx: number | null): { left: number; widthPx: number } | null {
+  if (panelWidthPx === null) return null;
+  const from = CORE_CARD_LEFT_PX + CORE_CARD_WIDTH_PX + MARGIN_PX, to = view.width - panelWidthPx - 2 * MARGIN_PX;
+  const widthPx = Math.min(FOE_BAR_WIDTH_PX, to - from);
+  return widthPx < FOE_BAR_MIN_WIDTH_PX ? null : { left: from + (to - from - widthPx) / 2, widthPx };
+}
+
 export const stacksGrids = (view: Size): boolean => view.height > view.width;
 
 const stageSize = (): Size => {
