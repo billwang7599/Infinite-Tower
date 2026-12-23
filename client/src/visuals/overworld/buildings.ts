@@ -495,11 +495,33 @@ function buildPlinth(g: Geo, ledge: Ledge): void {
 
 function buildLamp(g: Geo, ledge: Ledge): void {
   const x = ledge.rect.x + 0.5, z = ledge.rect.z + 0.5, { postY, lanternY } = LAMP;
+  if (SMOOTH_ON) { buildSmoothLamp(g, x, z); return; }
   g.box([x - 0.2, 0, z - 0.2], [x + 0.2, 0.22, z + 0.2], CELL.plinth, CELL.walk);
   g.ring(x, z, 8, 0.11, 0.22, 0.07, postY, CELL.iron);
   g.box([x - 0.16, postY, z - 0.16], [x + 0.16, postY + 0.06, z + 0.16], CELL.iron, CELL.iron);
   g.box([x - 0.13, postY + 0.06, z - 0.13], [x + 0.13, lanternY, z + 0.13], CELL.lantern, null, true);
   g.ring(x, z, 4, 0.2, lanternY, 0.02, lanternY + 0.28, CELL.iron);
+}
+
+/**
+ * The smooth look's lamp: turned like cast iron, a round stepped foot, a tapering post with a collar, a dish under the
+ * lantern and a wide brimmed cap with a finial, so it reads as one rounded piece, not stacked boxes.
+ */
+function buildSmoothLamp(g: Geo, x: number, z: number): void {
+  const { postY, lanternY } = LAMP;
+  g.ring(x, z, 16, 0.26, 0, 0.24, 0.1, CELL.plinth);
+  g.disc(x, z, 16, 0.24, 0.1, CELL.walk);
+  g.ring(x, z, 12, 0.15, 0.1, 0.1, 0.32, CELL.iron);
+  g.ring(x, z, 12, 0.075, 0.32, 0.055, postY - 0.05, CELL.iron);
+  g.ring(x, z, 12, 0.1, 1.05, 0.1, 1.13, CELL.iron);
+  g.ring(x, z, 12, 0.06, postY - 0.08, 0.19, postY + 0.04, CELL.iron);
+  g.ring(x, z, 12, 0.19, postY + 0.04, 0.19, postY + 0.07, CELL.iron);
+  g.disc(x, z, 12, 0.19, postY + 0.07, CELL.iron);
+  g.box([x - 0.13, postY + 0.07, z - 0.13], [x + 0.13, lanternY, z + 0.13], CELL.lantern, null, true);
+  g.ring(x, z, 12, 0.24, lanternY, 0.24, lanternY + 0.04, CELL.iron);
+  g.ring(x, z, 12, 0.22, lanternY + 0.04, 0.04, lanternY + 0.27, CELL.iron);
+  g.ring(x, z, 10, 0.04, lanternY + 0.27, 0.06, lanternY + 0.32, CELL.iron);
+  g.ring(x, z, 10, 0.06, lanternY + 0.32, 0.005, lanternY + 0.39, CELL.iron);
 }
 
 function buildGate(g: Geo, ledge: Ledge): void {
