@@ -72,7 +72,7 @@ export function* buildChunk(
   if (landCost().groundBake) yield* finishChunkGround(ctx, map, chunk, looksAt);
   canvas.update();
   const field = lit(scene, `chunk-field-${name}`, canvas);
-  if (landCost().groundShader) groundIn(field, GROUND_LOOKS[mainTheme(map, chunk)], 1 / (chunk.w * PX_PER_TILE));
+  if (landCost().groundShader) groundIn(field, GROUND_LOOKS[mainTheme(map, chunk)], 1 / (chunk.w * PX_PER_TILE), true);
   const carved = yield* chunkWater(scene, map, water, chunk, art.water(mainTheme(map, chunk)), root,
     tilePaint(() => canvas.getContext().getImageData(0, 0, canvas.getSize().width, canvas.getSize().height).data,
       chunk.w * PX_PER_TILE, PX_PER_TILE, chunk));
