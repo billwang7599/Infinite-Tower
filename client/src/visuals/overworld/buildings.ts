@@ -24,6 +24,8 @@ export const CELL = {
   red: 8, slate: 9, brown: 10, green: 11, ridge: 12, chimney: 13, door: 14, doorArched: 15,
   window: 16, shutter: 17, planter: 18, bloom: 19, lantern: 20, banner: 21, shaft: 22, marble: 23,
   iron: 24, slit: 25, sign: 26,
+  // The smooth look's own: the basin's water and the falling jets (the pixel look's water has no picture).
+  water: 30, jet: 31,
 } as const;
 const WALL_CELL: Record<WallKind, number> = { timber: CELL.timber, stone: CELL.stone, ochre: CELL.ochre, brick: CELL.brick };
 const ROOF_CELL: Record<RoofKind, number> = { red: CELL.red, slate: CELL.slate, brown: CELL.brown, green: CELL.green };
@@ -546,7 +548,7 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
   g.ring(x, z, sides, r, 0.18, r, topY, CELL.marble);
   g.ring(x, z, sides, inner, 0.1, inner, topY, CELL.marble, true);
   g.disc(x, z, sides, r, topY, CELL.walk, inner);
-  water.disc(x, z, sides, inner, topY - 0.14, 0);
+  water.disc(x, z, sides, inner, topY - 0.14, CELL.water);
   const tiers: [number, number, number][] = [[0.42, 1.5, 1.25], [0.26, 2.45, 0.7]];
   let y0 = 0.1;
   for (const [stem, y, bowl] of tiers) {
@@ -554,11 +556,12 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
     g.ring(x, z, sides, stem, y - 0.3, bowl, y, CELL.marble);
     g.ring(x, z, sides, bowl, y, bowl, y + 0.12, CELL.marble);
     g.disc(x, z, sides, bowl, y + 0.12, CELL.walk, bowl - 0.12);
-    water.disc(x, z, sides, bowl - 0.12, y + 0.06, 0);
+    water.disc(x, z, sides, bowl - 0.12, y + 0.06, CELL.water);
     y0 = y;
   }
   g.ring(x, z, 8, 0.12, y0, 0.08, y0 + 0.7, CELL.marble);
   g.ring(x, z, 8, 0.2, y0 + 0.7, 0.01, y0 + 1.0, CELL.marble);
+  if (SMOOTH_ON) { buildJets(water, x, z, topY); return; }
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4, ox = Math.cos(a), oz = Math.sin(a);
     for (const [from, to, y1, y2] of [[0.6, 1.15, 2.5, 1.62], [1.15, 1.75, 1.6, topY - 0.1]] as const) {
@@ -566,6 +569,30 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
         [[x + ox * from, y1, z + oz * from], [x + ox * to, y2, z + oz * to], [x + ox * to, y2 - 0.05, z + oz * to], [x + ox * from, y1 - 0.05, z + oz * from]],
         [[0, 0], [1, 0], [1, 1], [0, 1]], 0, [ox, 1, oz],
       );
+    }
+  }
+}
+
+/**
+ * The smooth look's jets: each falls from a bowl's lip in an arc to the bowl below, a soft ribbon a hand wide, turned
+ * flat to the sky so it's seen from above (the old ones were slivers on edge, black lines from the camera).
+ */
+function buildJets(water: Geo, x: number, z: number, topY: number): void {
+  const STEPS = 6, WIDE = 0.07;
+  // From the top bowl's lip to the middle bowl, and from the middle bowl's lip to the basin; every other jet only the lower.
+  const arcs = [[0.7, 1.12, 2.55, 1.66], [1.27, 1.85, 1.6, topY - 0.08]] as const;
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + Math.PI / 8, ox = Math.cos(a), oz = Math.sin(a), tx = -oz, tz = ox;
+    for (const [from, to, y1, y2] of k % 2 ? arcs.slice(1) : arcs) {
+      for (let i = 0; i < STEPS; i++) {
+        const p = (q: number, side: number): V => {
+          const f = q / STEPS, r = from + (to - from) * Math.sin(f * Math.PI / 2), y = y1 + (y2 - y1) * f * f + 0.04 * (1 - f);
+          const w = WIDE * (1 - 0.35 * f) * side;
+          return [x + ox * r + tx * w, y, z + oz * r + tz * w];
+        };
+        water.poly([p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1)],
+          [[0.3, i / STEPS], [0.7, i / STEPS], [0.7, (i + 1) / STEPS], [0.3, (i + 1) / STEPS]], CELL.jet, [ox * 0.4, 1, oz * 0.4]);
+      }
     }
   }
 }
@@ -591,8 +618,10 @@ export function townArt(scene: Scene): TownArt {
   if (SMOOTH_ON) {
     // The palette's water: deep teal in the basin, a little of its own colour kept in shade so it never goes black.
     // Under the noon sun the mid tone glares cyan, so the basin takes the deep end of the ramp.
-    waterMat.diffuseColor = Color3.FromHexString(RAMPS.water.shade).scale(0.8);
-    waterMat.emissiveColor = Color3.FromHexString(RAMPS.water.shade).scale(0.12);
+    // Painted in the town's atlas (its water and jet cells): soft ripples in the deep end of the ramp.
+    waterMat.diffuseTexture = material.diffuseTexture;
+    waterMat.diffuseColor = Color3.White();
+    waterMat.emissiveColor = Color3.FromHexString(RAMPS.water.shade).scale(0.1);
     waterMat.specularColor = new Color3(0.45, 0.45, 0.42);
   } else {
     waterMat.diffuseColor = Color3.FromHexString("#1d4a58");

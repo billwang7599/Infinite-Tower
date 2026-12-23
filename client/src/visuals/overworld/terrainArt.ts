@@ -21,6 +21,7 @@ import { stallLooks, type StallLooks } from "./stalls.js";
 import { smoothFire } from "./paint/campfire.js";
 import { smoothSprite, SMOOTH_SMALL } from "./paint/smallArt.js";
 import { SMOOTH_ON } from "./smooth.js";
+import { smoothLedgeTextures } from "./paint/ledgeLook.js";
 
 /** Seen only by shadow maps: the camera's layer mask leaves this bit out. */
 export const SHADOW_ONLY_LAYER = 0x10000000;
@@ -62,7 +63,9 @@ export function terrainArt(scene: Scene): TerrainArt {
     solids: solidArt(scene),
     looks: {
       counter: stalls.counter, hearth: stalls.hearth,
-      quarry: [tile("cut-top", drawCutTop), tile("cut-face", drawCutFace)],
+      quarry: SMOOTH_ON
+        ? smoothLedgeTextures(scene).map((t, k) => lit(scene, `overworld-cut-${k ? "face" : "top"}`, t)) as [StandardMaterial, StandardMaterial]
+        : [tile("cut-top", drawCutTop), tile("cut-face", drawCutFace)],
     },
     stalls,
     fire: SMOOTH_ON ? smoothFireOutOfFog(scene) : {

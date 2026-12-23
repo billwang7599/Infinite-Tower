@@ -12,7 +12,7 @@ export interface TownCellIds {
   timber: number; stone: number; ochre: number; brick: number; ashlar: number; walk: number; plinth: number; trim: number;
   red: number; slate: number; brown: number; green: number; ridge: number; chimney: number; door: number; doorArched: number;
   window: number; shutter: number; planter: number; bloom: number; lantern: number; banner: number; shaft: number;
-  marble: number; iron: number; slit: number; sign: number;
+  marble: number; iron: number; slit: number; sign: number; water: number; jet: number;
 }
 
 const SIGNS = 4;
@@ -110,6 +110,17 @@ const slit: CellPaint = (s, t) =>
   layer(bond({ ramp: RAMPS.castleStone, courses: 4, blocks: 2, joint: 0.012, bevel: 0.03, round: 0.03, base: 0, spread: 0.3, seed: 37 })(s, t),
     tone(RAMPS.iron, -1), smoothstep(-0.01, 0.01, inside(s - 0.5, t - 0.5, 0.18, 0.45, 0.1)));
 
+/** A basin's water: deep, with soft rings of ripple and a few pale glints, all repeating across the cell. */
+const water: CellPaint = (s, t) => {
+  const ripple = Math.sin((s + wash(s, t, 2, 51) * 0.6) * Math.PI * 6) * Math.sin((t + wash(s, t, 2, 53) * 0.6) * Math.PI * 4);
+  const c = tone(RAMPS.water, -0.75 + wash(s, t, 2, 55) * 0.5 + ripple * 0.12);
+  return layer(c, tone(RAMPS.water, 0.7), smoothstep(0.82, 0.95, ripple) * 0.5);
+};
+
+/** A jet: pale falling water, lighter down its middle (s 0.3..0.7 across it, t along). */
+const jet: CellPaint = (s, t) =>
+  tone(RAMPS.water, 0.35 + (1 - Math.abs(s - 0.5) * 4) * 0.5 + wash(s, t, 3, 57) * 0.2);
+
 const planter = boards(RAMPS.wood, 3, -0.2, 41, true);
 
 function sign(kind: number): CellPaint {
@@ -148,7 +159,7 @@ export function townCells(c: TownCellIds): Map<number, CellPaint> {
     [c.chimney, bond({ ramp: RAMPS.brick, courses: 10, blocks: 4, joint: 0.01, bevel: 0.02, round: 0.02, base: -0.1, spread: 0.3, seed: 16 })],
     [c.door, door(false)], [c.doorArched, door(true)], [c.window, window], [c.shutter, shutter],
     [c.planter, planter], [c.bloom, bloom], [c.lantern, lantern], [c.banner, banner], [c.shaft, shaft],
-    [c.marble, marble], [c.iron, iron], [c.slit, slit],
+    [c.marble, marble], [c.iron, iron], [c.slit, slit], [c.water, water], [c.jet, jet],
   ]);
   for (let k = 0; k < SIGNS; k++) cells.set(c.sign + k, sign(k));
   return cells;
