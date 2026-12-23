@@ -62,11 +62,12 @@ export function cloudShadeAt(state: CloudShadowState, at: Vec3): number {
   return 1 - sun.z * coverAt(at.x * sun.w + sun.x * lift, at.z * sun.w + sun.y * lift, shape, state.drift);
 }
 
-const UNIFORMS = `uniform vec4 cloudShadowShape;\nuniform vec4 cloudShadowSun;\nuniform vec2 cloudShadowDrift;
-uniform sampler2D cloudShadowMap;`;
+// Only for when uniform buffers are off (Babylon turns them off for Chrome on macOS alone); with them on, Babylon
+// declares just the ubo list and drops these, so the sampler is declared with the code instead.
+const UNIFORMS = `uniform vec4 cloudShadowShape;\nuniform vec4 cloudShadowSun;\nuniform vec2 cloudShadowDrift;`;
 
 const FRAGMENT = {
-  CUSTOM_FRAGMENT_DEFINITIONS: COVER_GLSL,
+  CUSTOM_FRAGMENT_DEFINITIONS: `uniform sampler2D cloudShadowMap;\n${COVER_GLSL}`,
   CUSTOM_FRAGMENT_BEFORE_FOG: `#ifdef CLOUDSHADOW
 if (cloudShadowSun.z > 0.0) {
   vec2 csAt = vPositionW.xz * cloudShadowSun.w + cloudShadowSun.xy
