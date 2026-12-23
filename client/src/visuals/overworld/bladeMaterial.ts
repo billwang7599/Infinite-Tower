@@ -15,7 +15,7 @@ export const MAX_PUSHERS = 8;
 /** A walker's grass bends within this many tiles of their feet. */
 export const PUSH_RADIUS_TILES = 0.55;
 /** Light through the blades, as a share of the light on them: soft all round, strong looking toward the sun. */
-const GLOW = { wrap: 0.22, toward: 1.1, sharpness: 4 };
+const GLOW = { wrap: 0.22, toward: 2, sharpness: 5 };
 
 /**
  * What every blade material reads each frame: the wind's clock, the eye (and how far blades reach), the way to the sun
