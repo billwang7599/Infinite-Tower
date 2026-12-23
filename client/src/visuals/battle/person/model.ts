@@ -94,8 +94,7 @@ function pictureTexture(scene: Scene, name: string, pic: Picture, wrap: boolean)
   return tex;
 }
 
-function flatPicture(hex: string): Picture {
-  const c = Color3.FromHexString(hex);
+function flatPicture(c: Color3): Picture {
   return { width: 1, height: 1, rgba: new Uint8ClampedArray([c.r * 255, c.g * 255, c.b * 255, 255]) };
 }
 
@@ -122,10 +121,12 @@ export function buildPerson(
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, key === "hair");
       if (key === "hair") m.backFaceCulling = false;
     } else {
-      // Its colour as a one-texel picture, as the face's is: as a plain colour, bright light clipped each channel to
-      // 1 before the colour was applied, so pale skin (hands, ears, neck) burned to white beside the peach face.
-      m = personMaterial(scene, `person-${key}`, Color3.White());
-      m.diffuseTexture = pictureTexture(scene, `person-${key}`, flatPicture(ramps[key]![BASE]), false);
+      // Its brightness as a grey material and its hue as a one-texel picture: as a plain colour, bright light clipped
+      // each channel to 1 before the colour was applied, so pale skin (hands, ears, neck) burned to white beside the
+      // peach face. Split, it's lit as bright as before and clips to its own hue.
+      const color = Color3.FromHexString(ramps[key]![BASE]), bright = Math.max(color.r, color.g, color.b, 1e-3);
+      m = personMaterial(scene, `person-${key}`, new Color3(bright, bright, bright));
+      m.diffuseTexture = pictureTexture(scene, `person-${key}`, flatPicture(color.scale(1 / bright)), false);
     }
     // The palette's own tones: the outline's colour, and the shade side's hue (a skin's shadow leans pink).
     const ramp = ramps[key === "face" ? "skin" : key]!;

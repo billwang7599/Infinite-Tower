@@ -163,11 +163,11 @@ describe("the 3D person's model", () => {
     scene.dispose();
   });
 
-  test("each part's colour is a picture under a white material, as the face's is, so bright light can't burn pale skin white", () => {
+  test("each part's colour is its brightness (a grey material) times its hue (a texel), so bright light can't burn pale skin white", () => {
     const { scene, model } = built({ ...PLAYER_LOOK, skin: "porcelain" });
     for (const m of model.materials) {
       // Light × the material's colour is clipped to 1 before the picture's colour multiplies it: a plain colour there
-      // clipped each channel of pale skin to 1 (white hands beside a peach face); white clips evenly, then takes the hue.
+      // clipped each channel of pale skin to 1 (white hands beside a peach face); grey clips evenly, then takes the hue.
       const d = m.diffuseColor;
       assert.ok(Math.abs(d.r - d.g) < 1e-6 && Math.abs(d.g - d.b) < 1e-6, m.name);
       assert.ok(m.diffuseTexture, m.name);
