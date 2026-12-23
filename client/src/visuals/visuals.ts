@@ -90,7 +90,7 @@ export const EFFECTS: Effects = {
     }
     if (ev.perfect) {
       shake(scene, 0.14);
-      parried(scene, world, ev.target, ev.by);
+      parried(scene, world, ev.target, ev.by, "perfect");
       return;
     }
     shake(scene, ev.broken ? 0.16 : 0.08);
@@ -100,9 +100,9 @@ export const EFFECTS: Effects = {
   parry(scene, ev, world) {
     shake(scene, 0.14);
     if (!ev.clash) react(scene, ev.by, "parry", PARRY_TIME);
-    if (!ev.clash) return parried(scene, world, ev.by, ev.target);
-    clash(scene, world, ev.by, ev.target);
-    clash(scene, world, ev.target, ev.by);
+    if (!ev.clash) return parried(scene, world, ev.by, ev.target, "parry");
+    clash(scene, world, ev.by, ev.target, "clash");
+    clash(scene, world, ev.target, ev.by, "clash");
   },
   skill({ skills: { bursts } }, ev) {
     if (ev.form === "nova") bursts.nova(ev.elements, ev.at, ev.radiusM ?? 1);

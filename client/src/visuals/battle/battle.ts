@@ -97,6 +97,7 @@ export function fighter<S>(name: string, own: {
       own.frame(f.drawing, world, e, dt);
       f.seen = easeSeen(f.seen, inTheWay(f.ctx, world, e) ? seenOf(f.ctx, world, e) : 1, dt);
       vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius : null, lensEye(f.ctx, world, e));
+      f.ctx.skills.fx.watch(world, e, pos, f.ctx.battle.fight?.arena.look, dt);
       const skilled = world.require(e, Skilled);
       f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node);
       const statuses = world.get(e, Statuses);

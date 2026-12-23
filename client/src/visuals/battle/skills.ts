@@ -10,6 +10,7 @@ import {
   type SkillObjectData, type Vec3,
 } from "@infinite-tower/shared";
 import type { Visual } from "../visuals.js";
+import { createFx, type FxKit } from "./fx/kit.js";
 import type { ArenaScene } from "./scene.js";
 import {
   createArcs, createSkillParticles, createSkillShaders, lookOf, particleKeysOf, SHADER_LOOKS, type Arcs,
@@ -30,6 +31,7 @@ export interface SkillKit {
   particles: SkillParticles;
   arcs: Arcs;
   bursts: Bursts;
+  fx: FxKit;
   floorY(at: Vec3): number;
   slashFor(look: LookKey | null): StandardMaterial;
   tick(dtS: number): void;
@@ -44,8 +46,9 @@ export function createSkillKit(
   const arcs = createArcs(scene);
   const bursts = createBursts(shaders, particles, arcs, floorY);
   const slashes = new Map<LookKey, StandardMaterial>();
+  const fx = createFx(scene, floorY);
   return {
-    shaders, particles, arcs, bursts, floorY,
+    shaders, particles, arcs, bursts, fx, floorY,
     slashFor(look) {
       if (look === null) return plainSlash;
       let m = slashes.get(look);
@@ -61,8 +64,10 @@ export function createSkillKit(
       particles.tick(dtS);
       arcs.tick(dtS);
       bursts.tick(dtS);
+      fx.tick(dtS);
     },
     clear() {
+      fx.clear();
       bursts.clear();
       arcs.clear();
       particles.clear();

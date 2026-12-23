@@ -1,0 +1,140 @@
+/**
+ * What each kind of contact looks like, as data: told apart at a glance by shape first, colour second.
+ * Hits are hot slash marks; a block a dull thud of dust; a perfect block a gold starburst and ring; a parry a cold
+ * blue-white double ring; blade on blade white sparks; a guard break flying red shards; a poise break an amber ground
+ * ring; a kill a big white-gold flash. Nothing here lasts long enough to sit over the next wind-up.
+ */
+export type Rgb = readonly [number, number, number];
+
+/** A card's shape (cards.ts draws them): a four-point star, a thin ring, a streak, a triangle shard, a soft dot. */
+export type CardShape = "star" | "ring" | "streak" | "shard" | "dot";
+
+export interface CardBurst {
+  shape: CardShape;
+  colour: Rgb;
+  /** Size (m) from birth to death. */
+  fromM: number;
+  toM: number;
+  lifeS: number;
+  /** How many; spread around the contact (shards and dots fly, the rest stay put). */
+  count: number;
+  /** Lies flat on the floor (a ring underfoot) instead of facing the camera. */
+  flat?: boolean;
+  /** Drawn over what's behind (dust) rather than adding light. */
+  matte?: boolean;
+  /** Streaks: how long they are, as a share of their size, along the cut. */
+  stretch?: number;
+  /** Flying ones: speed (m/s) and gravity (m/s², down negative). */
+  speedMps?: number;
+  gravityMps2?: number;
+}
+
+export interface SparkBurst { count: number; colour: Rgb; speedMps: number; spreadRad: number; lifeS: number }
+
+export interface ContactLook { cards: CardBurst[]; sparks: SparkBurst | null; punchRad: number }
+
+export type ContactKind =
+  | "hit" | "heavyHit" | "stabHit" | "block" | "perfect" | "parry" | "clash" | "guardBreak" | "poiseBreak" | "kill";
+
+// Colours above 1 bloom.
+const HOT: Rgb = [2.2, 1.35, 0.7];
+const BLOOD_RED: Rgb = [1.9, 0.35, 0.22];
+const DULL: Rgb = [0.62, 0.55, 0.46];
+const GOLD: Rgb = [2.4, 1.85, 0.6];
+const ICE: Rgb = [0.9, 1.7, 2.6];
+const WHITE: Rgb = [2.2, 2.2, 2.2];
+const BREAK_RED: Rgb = [2.4, 0.3, 0.18];
+const AMBER: Rgb = [2.2, 1.1, 0.15];
+const KILL: Rgb = [2.6, 2.3, 1.7];
+
+export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
+  hit: {
+    cards: [
+      { shape: "star", colour: HOT, fromM: 0.5, toM: 0.2, lifeS: 0.09, count: 1 },
+      { shape: "streak", colour: BLOOD_RED, fromM: 0.75, toM: 0.95, lifeS: 0.16, count: 1, stretch: 5 },
+    ],
+    sparks: { count: 12, colour: HOT, speedMps: 5, spreadRad: 0.5, lifeS: 0.22 },
+    punchRad: 0.005,
+  },
+  heavyHit: {
+    cards: [
+      { shape: "star", colour: HOT, fromM: 0.85, toM: 0.3, lifeS: 0.12, count: 1 },
+      { shape: "streak", colour: BLOOD_RED, fromM: 1, toM: 1.3, lifeS: 0.2, count: 1, stretch: 4 },
+      { shape: "dot", colour: HOT, fromM: 0.09, toM: 0.02, lifeS: 0.35, count: 6, speedMps: 3, gravityMps2: -7 },
+    ],
+    sparks: { count: 24, colour: HOT, speedMps: 6.5, spreadRad: 0.6, lifeS: 0.28 },
+    punchRad: 0.01,
+  },
+  stabHit: {
+    cards: [
+      { shape: "star", colour: HOT, fromM: 0.4, toM: 0.15, lifeS: 0.08, count: 1 },
+      { shape: "streak", colour: BLOOD_RED, fromM: 0.3, toM: 0.42, lifeS: 0.14, count: 1, stretch: 2.2 },
+    ],
+    sparks: { count: 9, colour: HOT, speedMps: 5.5, spreadRad: 0.3, lifeS: 0.2 },
+    punchRad: 0.005,
+  },
+  block: {
+    cards: [
+      { shape: "dot", colour: DULL, fromM: 0.22, toM: 0.5, lifeS: 0.45, count: 5, matte: true, speedMps: 0.9, gravityMps2: 0.6 },
+    ],
+    sparks: { count: 8, colour: [1.4, 0.75, 0.3], speedMps: 3.5, spreadRad: 0.9, lifeS: 0.16 },
+    punchRad: 0.003,
+  },
+  perfect: {
+    cards: [
+      { shape: "star", colour: GOLD, fromM: 0.4, toM: 1.4, lifeS: 0.18, count: 1 },
+      { shape: "ring", colour: GOLD, fromM: 0.2, toM: 1.6, lifeS: 0.3, count: 1 },
+    ],
+    sparks: { count: 40, colour: GOLD, speedMps: 6, spreadRad: 1.4, lifeS: 0.42 },
+    punchRad: 0.008,
+  },
+  parry: {
+    cards: [
+      { shape: "star", colour: ICE, fromM: 0.35, toM: 1.2, lifeS: 0.16, count: 1 },
+      { shape: "ring", colour: ICE, fromM: 0.15, toM: 1.5, lifeS: 0.26, count: 1 },
+      { shape: "ring", colour: WHITE, fromM: 0.1, toM: 0.8, lifeS: 0.34, count: 1 },
+    ],
+    sparks: { count: 34, colour: ICE, speedMps: 6.5, spreadRad: 1.2, lifeS: 0.35 },
+    punchRad: 0.008,
+  },
+  clash: {
+    cards: [{ shape: "star", colour: WHITE, fromM: 0.35, toM: 0.15, lifeS: 0.07, count: 1 }],
+    sparks: { count: 18, colour: [2.2, 2, 1.5], speedMps: 5, spreadRad: 1.6, lifeS: 0.2 },
+    punchRad: 0.004,
+  },
+  guardBreak: {
+    cards: [
+      { shape: "star", colour: BREAK_RED, fromM: 0.6, toM: 0.95, lifeS: 0.14, count: 1 },
+      { shape: "shard", colour: BREAK_RED, fromM: 0.2, toM: 0.1, lifeS: 0.5, count: 9, speedMps: 3.6, gravityMps2: -8 },
+    ],
+    sparks: { count: 16, colour: BREAK_RED, speedMps: 4, spreadRad: 1.5, lifeS: 0.3 },
+    punchRad: 0.012,
+  },
+  poiseBreak: {
+    cards: [
+      { shape: "ring", colour: AMBER, fromM: 0.3, toM: 1.5, lifeS: 0.4, count: 1, flat: true },
+      { shape: "star", colour: AMBER, fromM: 0.3, toM: 0.8, lifeS: 0.14, count: 1 },
+    ],
+    sparks: null,
+    punchRad: 0.006,
+  },
+  kill: {
+    cards: [
+      { shape: "star", colour: KILL, fromM: 0.6, toM: 1.8, lifeS: 0.22, count: 1 },
+      { shape: "ring", colour: KILL, fromM: 0.3, toM: 2, lifeS: 0.4, count: 1, flat: true },
+    ],
+    sparks: { count: 30, colour: KILL, speedMps: 5, spreadRad: 1.6, lifeS: 0.4 },
+    punchRad: 0.014,
+  },
+};
+
+/** A swing's hit, by how it was swung: a heavy hits harder to look at, a stab is a point, not a cut. */
+export const hitKind = (attack: string | null, way: string | null): ContactKind =>
+  way === "stab" ? "stabHit" : attack === "heavy" ? "heavyHit" : "hit";
+
+/** The camera's punch (rad) for a contact, scaled by the budget's shake share. */
+export const punchOf = (kind: ContactKind, shakeShare: number): number => CONTACT_LOOKS[kind].punchRad * shakeShare;
+
+/** The longest anything in a look lives (s). */
+export const lookLifeS = (look: ContactLook): number =>
+  Math.max(look.sparks?.lifeS ?? 0, ...look.cards.map((c) => c.lifeS));
