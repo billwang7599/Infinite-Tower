@@ -13,9 +13,14 @@ import type { Vec3 } from "@infinite-tower/shared";
 import type { MoteFrame } from "./motes.js";
 import { FLAME_FRAGMENT, FLAME_VERTEX } from "./shaders.js";
 
-/** Metres: the tongue's width and height; it stands this high over the fire's centre. */
-const FLAME = { width: 0.62, height: 1.0, baseY: 0.12 };
-const COLORS = { core: new Color3(2.4, 1.9, 1.05), mid: new Color3(1.9, 0.85, 0.22), edge: new Color3(1.15, 0.3, 0.07) };
+/**
+ * Metres: the tongue's width and height, its foot this high (on the pixel fire's logs), drawn this far toward the
+ * camera so it lies over the pixel fire rather than behind it; `pixels` is the pixel fire's grid across the tongue
+ * (its sprite is 24 pixels over 1.4 m), so the flame steps in the same pixels.
+ */
+const FLAME = { width: 0.64, height: 0.95, baseY: 0.42, toCamera: 0.22, pixels: 11 };
+/** Added over the pixel fire's own colours, so they stay below white. */
+const COLORS = { core: new Color3(1.25, 0.85, 0.35), mid: new Color3(0.95, 0.42, 0.1), edge: new Color3(0.55, 0.14, 0.03) };
 
 export class Flames {
   readonly mesh: Mesh;
@@ -29,7 +34,7 @@ export class Flames {
     this.mesh.alwaysSelectAsActiveMesh = true;
     const m = new ShaderMaterial("ambient-flames", scene, { vertexSource: FLAME_VERTEX, fragmentSource: FLAME_FRAGMENT }, {
       attributes: ["position", "origin", "seed"],
-      uniforms: ["viewProjection", "camRight", "flameUp", "camPos", "size", "fade", "time", "core", "mid", "edge"],
+      uniforms: ["viewProjection", "camRight", "flameUp", "camPos", "size", "fade", "time", "core", "mid", "edge", "toCamera", "pixels"],
       needAlphaBlending: true,
     });
     m.alphaMode = Constants.ALPHA_PREMULTIPLIED;
@@ -37,6 +42,8 @@ export class Flames {
     m.backFaceCulling = false;
     m.setVector2("size", new Vector2(FLAME.width, FLAME.height));
     m.setVector2("fade", new Vector2(40, 55));
+    m.setFloat("toCamera", FLAME.toCamera);
+    m.setVector2("pixels", new Vector2(FLAME.pixels, Math.round((FLAME.pixels * FLAME.height) / FLAME.width)));
     m.setColor3("core", COLORS.core);
     m.setColor3("mid", COLORS.mid);
     m.setColor3("edge", COLORS.edge);

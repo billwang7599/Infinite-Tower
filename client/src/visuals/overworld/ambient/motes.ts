@@ -40,6 +40,8 @@ export interface MoteStyle {
   /** wrap: the box kept round the focus, metres (across, height, across), and how high above the ground it starts. */
   box?: [number, number, number];
   yFrom?: number;
+  /** wrap: lie flat, as a low wisp over the ground, rather than face the camera (which would stand it in the ground). */
+  lie?: boolean;
   /** Faded out between these distances from the camera, metres. */
   fade?: [number, number];
 }
@@ -47,7 +49,7 @@ export interface MoteStyle {
 const UNIFORMS = [
   "viewProjection", "camRight", "camUp", "camPos", "focus", "box", "time", "life", "rise", "spread", "windAmt",
   "wobble", "blink", "spin", "flicker", "mode", "alpha", "yFrom", "size", "fade", "colorA", "colorB", "shape",
-  "addMode", "bySeed",
+  "addMode", "bySeed", "lie",
 ];
 const SHAPES = { glow: 0, spark: 1, leaf: 2, puff: 3 } as const;
 const MODES = { emit: 0, wrap: 1, flat: 2, still: 3, burst: 4 } as const;
@@ -92,6 +94,7 @@ export class Motes {
     m.setFloat("shape", SHAPES[s.shape]);
     m.setFloat("addMode", s.add ? 1 : 0);
     m.setFloat("bySeed", s.bySeed ? 1 : 0);
+    m.setFloat("lie", s.lie ? 1 : 0);
     m.setVector2("size", new Vector2(...s.size));
     m.setColor3("colorA", s.colorA);
     m.setColor3("colorB", s.colorB);

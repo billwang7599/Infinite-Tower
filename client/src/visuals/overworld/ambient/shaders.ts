@@ -15,7 +15,7 @@ attribute vec4 origin;
 attribute vec4 seed;
 uniform mat4 viewProjection;
 uniform vec3 camRight, camUp, camPos, focus, box;
-uniform float time, life, rise, spread, windAmt, wobble, blink, spin, flicker, mode, alpha, yFrom;
+uniform float time, life, rise, spread, windAmt, wobble, blink, spin, flicker, mode, alpha, yFrom, lie;
 uniform vec2 size, fade;
 varying vec2 vUV;
 varying float vAlpha, vAge, vSeed;
@@ -57,8 +57,8 @@ void main(void) {
   float s = mix(size.x, size.y, age) * (0.75 + 0.5 * fract(seed.z * 13.7));
   if (spin > 0.0) corner.x *= cos(time * spin + seed.x * 30.0);
   a *= 1.0 - smoothstep(fade.x, fade.y, distance(p, camPos));
-  vec3 wp = mode > 1.5 && mode < 2.5
-    ? p + vec3(corner.x, 0.0, corner.y) * size.x * 0.5
+  vec3 wp = mode > 1.5 && mode < 2.5 || lie > 0.5
+    ? p + vec3(corner.x, 0.0, corner.y) * (lie > 0.5 ? s : size.x) * 0.5
     : p + (camRight * corner.x + camUp * corner.y) * s * 0.5;
   vUV = position.xy * 2.0;
   vAlpha = a;
@@ -95,13 +95,14 @@ attribute vec4 seed;
 uniform mat4 viewProjection;
 uniform vec3 camRight, flameUp, camPos;
 uniform vec2 size, fade;
-uniform float time;
+uniform float time, toCamera;
 varying vec2 vUV;
 varying float vSeed, vAlpha, vLean;
 ${WIND_GLSL}
 void main(void) {
   vec2 uv = position.xy + vec2(0.0, 0.5);
   vec3 wp = origin.xyz + camRight * position.x * size.x * origin.w + flameUp * uv.y * size.y * origin.w;
+  wp += normalize(camPos - origin.xyz) * toCamera;
   vUV = uv;
   vSeed = seed.x;
   vLean = (windAt(origin.xz, time).x - 0.4) * 0.35 * dot(camRight.xz, vec2(${f(WIND.dirX)}, ${f(WIND.dirZ)}));
@@ -113,6 +114,7 @@ export const FLAME_FRAGMENT = `
 precision highp float;
 uniform float time;
 uniform vec3 core, mid, edge;
+uniform vec2 pixels;
 varying vec2 vUV;
 varying float vSeed, vAlpha, vLean;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -122,7 +124,8 @@ float noise(vec2 p) {
   return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
 void main(void) {
-  float y = vUV.y, x = vUV.x - vLean * y * y;
+  vec2 uv = (floor(vUV * pixels) + 0.5) / pixels;
+  float y = uv.y, x = uv.x - vLean * y * y;
   vec2 q = vec2(x * 3.0 + vSeed * 17.0, y * 2.4 - time * 2.6);
   float n = 0.65 * noise(q) + 0.35 * noise(q * 2.1 + 5.0);
   float width = 0.46 * pow(max(0.0, 1.0 - y), 0.75) * (0.8 + 0.2 * sin(time * 9.0 + vSeed * 6.0));

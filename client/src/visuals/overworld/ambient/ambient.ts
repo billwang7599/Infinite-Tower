@@ -118,7 +118,7 @@ export function createAmbient(view: OverworldScene): Ambient {
     const day = daylightAt(dayFractionAt(Date.now()));
     night = day.night;
     view.sky.tintAt(f.focus, tint);
-    light = Math.min(1, 0.25 + 0.85 * Math.max(tint.r, tint.g, tint.b));
+    light = Math.min(1, 0.12 + 0.9 * Math.max(tint.r, tint.g, tint.b));
     const e = emitters!, n = p.budget.nearestEmitters;
     const fires = near(e.campfires, n);
     p.flames.place(e.campfires, fires);
@@ -182,12 +182,12 @@ export function createAmbient(view: OverworldScene): Ambient {
       p.flames.frame(f, flameUp);
       p.firePools.frame(f, firePool(night));
       p.embers.frame(f, 1);
-      p.smoke.frame(f, 0.3);
+      p.smoke.frame(f, 0.3 * (1 - 0.45 * night));
       p.lampHalos.frame(f, 0.75 * lamp);
       p.lampPools.frame(f, lamp);
       p.forgeHalos.frame(f, 0.55 + 0.45 * lamp);
       p.forgeEmbers.frame(f, 1);
-      p.chimneys.frame(f, 0.22);
+      p.chimneys.frame(f, 0.22 * (1 - 0.35 * night));
       p.pad?.frame(f, 0.55 + 0.35 * night);
       p.flourish?.frame(f, 1);
       for (const [kind, m] of p.air) m.frame(f, airNow[kind] * AIR[kind].alpha);

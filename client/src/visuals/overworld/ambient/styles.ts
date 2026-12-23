@@ -7,7 +7,7 @@ const c = (r: number, g: number, b: number) => new Color3(r, g, b);
 const NEAR_FADE: [number, number] = [38, 52];
 
 export const FIRE_POOL: MoteStyle = {
-  mode: "flat", shape: "glow", add: true, size: [6.5, 6.5], colorA: c(0.62, 0.3, 0.1), colorB: c(0.62, 0.3, 0.1),
+  mode: "flat", shape: "glow", add: true, size: [6, 6], colorA: c(0.52, 0.25, 0.08), colorB: c(0.52, 0.25, 0.08),
   flicker: 0.16, fade: NEAR_FADE,
 };
 export const EMBERS: MoteStyle = {
@@ -80,10 +80,10 @@ export const AIR: Record<AirKind, { share: number; alpha: number; style: MoteSty
     },
   },
   mist: {
-    share: 0.22, alpha: 0.16,
+    share: 0.22, alpha: 0.14,
     style: {
       mode: "wrap", shape: "puff", add: false, size: [3.5, 6.5], colorA: c(0.72, 0.78, 0.8), colorB: c(0.6, 0.68, 0.72),
-      box: [32, 0.5, 32], yFrom: 0.2, wind: 0.22, wobble: 1.6, fade: [40, 55],
+      box: [32, 0.5, 32], yFrom: 0.15, wind: 0.22, wobble: 1.6, lie: true, fade: [40, 55],
     },
   },
 };
