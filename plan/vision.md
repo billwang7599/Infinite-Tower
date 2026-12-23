@@ -66,6 +66,17 @@ world in levels, as games are.
 - Names go the medieval way: city surnames from old trades, country bynames, noble houses.
 - Next: Stardew-style friendships and day-and-night routines.
 
+## Builds: two systems, any mix
+
+- **The physical system** is how you move and handle weapons. **The power system** is "the more mystical stuff, non
+  physical but can interact with physical world": learned words that cover everything from fire to healing and
+  strengthening yourself or a teammate.
+- Bill: "these two systems interact with each other, intertwining at various steps, however the player sees fit. this
+  way they have complete freedom. they can go pure one, or the other, if they want".
+- **No classes.** Anyone can learn anything; "specializing is obviously more efficient, but they can switch at the cost
+  of time etc". Pure physical, pure power and any mix are equal paths, and power never overshadows melee in damage.
+- Armour can strengthen a kind of power, so gear makes a role (a healer, a mage), never a class.
+
 ## Fights ([combat-v2.md](combat-v2.md))
 
 - **Gear plus skills.** One sword system: light, heavy, stab, a held block with a perfect block, a swing parry, a
@@ -95,7 +106,7 @@ world in levels, as games are.
 ## Skills ([skills.md](skills.md))
 
 Skills are sentences in the Maker's tongue: a Form (Bolt, Beam, Nova, Imbue, Self), elements and modifiers, chained in
-segments. Nothing about them is magic-only. No caps, no mana and no cooldowns: stamina is the only limit. They work in
+segments. They are the power system. No caps, no mana and no cooldowns: stamina is the only limit. They work in
 fights only; anyone may chant word by word, and others see the words. The skillbook saves skills for quick-cast. A new
 player knows no words; how words are learned is open.
 
