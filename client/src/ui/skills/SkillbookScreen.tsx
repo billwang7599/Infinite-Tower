@@ -1,4 +1,4 @@
-import { releaseTime, skillCost, skillOf, wordsOf, type Word } from "@infinite-tower/shared";
+import { releaseTime, skillOf, wordsOf, type Word } from "@infinite-tower/shared";
 import { useMemo, useState } from "react";
 import { CloseButton } from "../components/CloseButton.js";
 import { NO_FOCUS } from "../components/noFocus.js";
@@ -6,7 +6,7 @@ import { BUTTON, PANEL_HEAD, PANEL_TITLE } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
 import { useGame } from "../context.js";
 import { useStore } from "../useStore.js";
-import { NO_CHANT, skillText, type ChantState } from "./chant.js";
+import { costText, NO_CHANT, skillText, type ChantState } from "./chant.js";
 import { BOOK_SIZES as SIZE } from "./bookLayout.js";
 import { SkillBuilder } from "./SkillBuilder.js";
 
@@ -81,7 +81,7 @@ export function SkillbookScreen({ writingPage = null }: { writingPage?: number |
         style={{ height: SIZE.footPx, marginTop: SIZE.footGapPx }}
       >
         <p id="skill-cost" className="text-xs font-normal text-bone/60 tabular-nums">
-          {skill ? `${skillCost(skill)} stamina · ${releaseTime(skill).toFixed(1)} s to release`
+          {skill ? `${costText(skill)} · ${releaseTime(skill).toFixed(1)} s to release`
             : known.size > 0 ? "Pick a Form" : ""}
         </p>
         <div className="flex items-center gap-3">
