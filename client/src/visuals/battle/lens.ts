@@ -19,6 +19,11 @@ import { smoothstep } from "@infinite-tower/shared";
 const whole = new WeakSet<Node>();
 /** Heads whose nearness is their real surface: long, thin, tapered snouts, whose boxes are far looser than they are. */
 const exact = new WeakSet<Node>();
+/**
+ * Held weapons: all their parts go at once and never half (whole, or gone while any part is inside the band). A long
+ * blade is one mesh, so a dithered blade sweeping past the eye lays a grey screen-door haze over much of the view.
+ */
+const snapped = new WeakMap<Node, Node>();
 /** A part outside a head (a neck) that fades with it, so a faded head never leaves a stump. */
 const joined = new WeakMap<Node, Node>();
 
@@ -27,6 +32,15 @@ export function fadesWith<T extends Node>(part: T, head: Node): T {
   joined.set(part, head);
   return part;
 }
+
+/** Marks a held weapon's parts (`weapon` names the one they make up): whole or not at all at the lens, as one. */
+export function fadesSnapped<T extends Node>(parts: readonly T[], weapon: Node): readonly T[] {
+  for (const p of parts) snapped.set(p, weapon);
+  return parts;
+}
+
+/** The held weapon `mesh` is part of, if any. */
+const snappedOver = (mesh: AbstractMesh, _root: Node): Node | null => snapped.get(mesh) ?? null;
 
 /**
  * How far the eye is from the nearest point of the part's own (oriented) box, not the world-axis box around it: a long
@@ -90,9 +104,15 @@ export function lensFade(root: Node, eye: Vec3): Map<AbstractMesh, number> {
       group.set(g, Math.min(group.get(g) ?? 1, s));
     }
   }
+  const weapon = new Map<Node, number>();
+  for (const [mesh, s] of own) {
+    const w = mesh.isEnabled() ? snappedOver(mesh, root) : null;
+    if (w) weapon.set(w, Math.min(weapon.get(w) ?? 1, s));
+  }
   const shown = new Map<AbstractMesh, number>();
   for (const [mesh, s] of own) {
-    const g = groupOf.get(mesh), at = g ? Math.min(s, group.get(g)!) : s;
+    const g = groupOf.get(mesh), w = snappedOver(mesh, root);
+    const at = w ? ((weapon.get(w) ?? 1) < 1 ? 0 : 1) : g ? Math.min(s, group.get(g)!) : s;
     if (at < 1) shown.set(mesh, at);
   }
   return shown;

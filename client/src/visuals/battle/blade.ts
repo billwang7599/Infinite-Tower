@@ -1,3 +1,4 @@
+import { fadesSnapped } from "./lens.js";
 import type { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
@@ -141,6 +142,7 @@ export function buildBlade(scene: Scene, hand: TransformNode, look: WeaponLook, 
     box("guard", { width: 0.24, height: 0.04, depth: 0.06 }, BLADE_FROM_M - 0.02, materials.guard),
     blade,
   ];
+  fadesSnapped(meshes, hand);
   for (const m of meshes) {
     m.parent = hand;
     m.isPickable = false;
