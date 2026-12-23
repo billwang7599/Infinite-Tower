@@ -23,6 +23,14 @@ describe("what the Interact key does where you stand", () => {
     assert.equal(interactionAt(level, at(10), "west", [at(10 + JOIN_RANGE_TILES - 0.1)], []), "joinFight");
   });
 
+  test("a fight in reach beats what you face: its loot pile, the pad it stands on or an NPC can wait", () => {
+    // The fighter's body is drawn a hair off the spot (it's smoothed), so the pile or pad can be the nearer.
+    const fighter = at(10 - 1.5), spot = at(10 - 1.49);
+    assert.equal(interactionAt(level, at(10), "west", [fighter], [spot]), "joinFight");
+    assert.equal(interactionAt(withPads(spot), at(10), "west", [fighter], []), "joinFight");
+    assert.equal(interactionAt(withNpcs(at(10 - 0.5)), at(10), "west", [fighter], []), "joinFight");
+  });
+
   test("by a pile you face, opens it", () => {
     assert.equal(interactionAt(level, at(10), "west", [], [at(10 - INTERACT_RANGE_M + 0.1)]), "openPile");
   });
@@ -65,7 +73,7 @@ describe("what the Interact key does where you stand", () => {
   test("by more than one, the nearest wins", () => {
     assert.equal(interactionAt(level, at(1), "east", [at(1.5)], []), "joinFight");
     assert.equal(interactionAt(level, at(1), "east", [at(2.2)], []), "rest");
-    assert.equal(interactionAt(level, at(1), "east", [at(2.2)], [at(1.2)]), "openPile");
+    assert.equal(interactionAt(level, at(1), "east", [at(2.7)], [at(1.2)]), "openPile");
     assert.equal(interactionAt(level, at(1), "east", [at(1.1)], [at(1.2)]), "joinFight");
     assert.equal(interactionAt(level, at(0.5), "east", [], [at(1.2)]), "rest");
     assert.equal(interactionAt(withNpcs(at(1.2)), at(0.5), "east", [], []), "rest");
