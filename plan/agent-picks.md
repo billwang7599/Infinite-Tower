@@ -492,3 +492,9 @@ Decided by the user since (the agent's picks within them):
   before the tiers. Auto starts at High on a desktop (Medium on four cores or a phone, Low on two), never Ultra, and
   steps down one tier when 3 s of frames average past about 45 fps, waiting 2 s after each step; it never steps back
   up in a session, so it can't flap. Fades and hidden tabs aren't judged. `?quality=<tier>` overrides it in dev.
+- Ambient world effects (overworld only) by tier: none on Low; Medium has the campfires (a pixel-stepped flame laid
+  over the pixel fire, embers, smoke, a ground pool) and the lamp, window and forge glow; High and Ultra add air life
+  by place (fireflies over tall grass and in Mistwood by night, pollen in Grass Field by day, leaves under trees, dust
+  in Old Quarry, low mist in Mistwood), chimney smoke, the pad's shimmer and wake flourish, and footstep dust. Lamps
+  light from dusk, fully by night. Firelight on people is the campfire's existing light in `sky.tintAt`, unchanged.
+  `window.ambient(false)` turns it all off in `?debug`.
