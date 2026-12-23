@@ -210,6 +210,13 @@ How that works against a monster without a weapon (agents' draft, to be judged b
 - A monster doesn't parry back. It answers with its own next attack, so the rhythm is its attack string, not a duel.
 - Worn out, it's knocked down for the one big blow, as a broken guard is.
 - Its rushes and slams are the danger moves: dodged, never met.
+- Meeting is a read, so its window is a beat you can learn ("cut as its head drops"): the cut may still be driving at
+  it, not yet live, as the attack arrives. Only a rested cut meets; one chained straight off another (mashing) is
+  beaten aside and the attack lands.
+- Beasts read a masher too, as the Kobold Swordsman does: a string of swings at them makes them wary, each in its own
+  way (the boar bristles, lunges at once, can't be staggered and lets lights glance off its tusks; the wolf springs
+  back out of reach right after its bite and leaps again from beyond the blade). A pause or a guard calms them, so a
+  player who hits once or twice and then defends is never read.
 
 Suggested by agents, and OK'd with the rest:
 

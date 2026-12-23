@@ -25,6 +25,9 @@ export const WILD_BOAR: Enemy = {
         cooldown: 0.6, firstDelay: 0,
         // Its tusks come straight on: any well-timed cut knocks the head aside.
         meet: "front",
+        // A string of swings at it (a masher) makes it bristle: hackles up, a snort, and it lunges as soon as it can,
+        // its wind-up unbreakable and lights glancing off its tusks. A pause in the string calms it.
+        bristle: { after: 3, gapTime: 0.5, calmTime: 2, chance: 0.75, reactTime: 0.25 },
       },
       charge: {
         minDist: 5, maxDist: 22, range: 1.9, minDot: 0.2,

@@ -4,13 +4,14 @@
  * in a rally, wear.ts) and reels a beat; the cutter's swing ends there, so it flows straight into its next. A monster
  * doesn't parry back: it answers with its own next attack, so the rhythm is its attack string. Worn out, it goes down
  * for the one big blow (breakGuard). Which attacks can be met, and from where, is the attack's data (defs.ts
- * MeetFrom); rushes, slams and danger moves have none and are never met.
+ * MeetFrom); rushes, slams and danger moves have none and are never met. Only a rested cut meets: one chained
+ * straight off another (mashing) is beaten aside, doing nothing, and the attack lands.
  */
 import type { Entity, World } from "../../../core/ecs.js";
 import { toSteps } from "../../../core/time.js";
 import { HYBRID, isSwing, parryKind, parryWindowTime } from "../../../weapons/hybrid.js";
 import { meleeIn } from "../../../weapons/kinds.js";
-import { ActiveHit, Body, Enemy, Player, Wielder, type ActiveHitData, type SwingData } from "../../components.js";
+import { ActiveHit, Body, Enemy, LungeAttack, Player, PounceAttack, Wielder, type ActiveHitData, type SwingData } from "../../components.js";
 import { faces, stagger } from "../combat.js";
 import type { FightEvent } from "../context.js";
 import { dangerous } from "./danger.js";
@@ -26,7 +27,11 @@ export const MEET = {
    * and nothing else wears it; about five meets in a row break it.
    */
   wear: 0.28,
-  /** Steps a cut may go live after the monster's attack arrives and still meet it (a clash's). */
+  /**
+   * A cut may go live this long after the monster's attack arrives and still meet it (a clash's), or later while it's
+   * still driving at it (past its draw): the window is the cut's drive plus its parry window, a beat a person can
+   * learn ("cut as its head drops"), not a frame.
+   */
   lateTime: HYBRID.parry.clashTime,
 } as const;
 
@@ -36,11 +41,12 @@ export function meetKind(mine: SwingData, from: ActiveHitData["meet"]): "full" |
   return from === "front" ? "full" : parryKind(mine.way, from);
 }
 
-/** Whether `player`'s cut is timed to meet an attack arriving now: live, or going live within a beat. */
+/** Whether `player`'s cut is timed to meet an attack arriving now: live, driving at it, or going live within a beat. */
 function timed(world: World, player: Entity, mine: SwingData): boolean {
   // The weapon system has run this step, so the swing's clock is one on.
   const sinceLive = mine.step - 1 - mine.liveAt, weapon = meleeIn(world.require(player, Wielder).hands);
-  return weapon !== null && sinceLive >= -toSteps(MEET.lateTime) && sinceLive <= toSteps(parryWindowTime(weapon));
+  const late = Math.max(toSteps(MEET.lateTime), mine.liveAt - mine.driveAt);
+  return weapon !== null && sinceLive >= -late && sinceLive <= toSteps(parryWindowTime(weapon));
 }
 
 /**
@@ -65,6 +71,12 @@ export function meets(world: World, events: FightEvent[], attacker: Entity, hit:
   const kind = meetKind(mine, theirs.meet);
   if (!kind || !timed(world, player, mine)) return false;
   if (!faces(world.require(player, Body).pos, mine.dir, world.require(beast, Body).pos, HYBRID.block.minDot)) return false;
+  if (mine.chained) {
+    // A cut chained straight off another (mashing) is beaten aside: it ends having done nothing, and the attack goes
+    // on to land. Only a rested cut is a read.
+    endSwing(world, player);
+    return theirs !== hit;
+  }
   knockAside(world, events, player, beast, kind);
   return true;
 }
@@ -75,11 +87,17 @@ export function knockAside(
 ): void {
   const enemy = world.require(beast, Enemy);
   world.remove(beast, ActiveHit);
+  // A met attack is a read, not part of a string of swings: the string it had counted starts over (behaviors/wary.ts).
+  for (const watching of [world.get(beast, LungeAttack), world.get(beast, PounceAttack)]) {
+    if (watching) watching.seen = 0;
+  }
   // Knocked out of its attack: nothing holds it up now.
   enemy.armored = false;
   const broken = wear(world, events, beast, MEET.wear * (kind === "full" ? 1 : RALLY.partialWear));
   if (!broken) stagger(world, beast, MEET.recoilTime);
   endSwing(world, player);
+  // It flows straight into its next cut, which counts as rested: meeting a string of attacks isn't mashing.
+  world.require(player, Wielder).comboTime = 0;
   wear(world, events, player, WEAR.parrier);
   events.push({ type: "meet", by: player, target: beast, partial: kind === "partial" });
 }

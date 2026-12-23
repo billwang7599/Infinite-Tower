@@ -29,7 +29,7 @@ export function startWaySwing(
     attack: strike === "heavy" ? "heavy" : "light", way, dir, step: 0,
     ...melee.steps(weapon, strike, windupTime, strength, wielder.pace),
     damage: strikeDamage(weapon, strike, power, { ...stats, strength }),
-    poiseDamage: weapon.strikes[strike].poiseDamage, whiffed: false,
+    poiseDamage: weapon.strikes[strike].poiseDamage, whiffed: false, ...(wielder.comboTime > 0 && { chained: true }),
     hand: weaponHandIn(wielder.hands) ?? "rightHand", move: null, charge: 0, danger: false,
   };
   holdReply(world, e, wielder.swing);

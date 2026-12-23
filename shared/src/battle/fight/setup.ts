@@ -25,6 +25,7 @@ import { passivesOf } from "../statuses.js";
 import { chargeAttackSystem } from "./behaviors/charge.js";
 import { lungeAttackSystem } from "./behaviors/lunge.js";
 import { circleAgain, pounceAttackSystem } from "./behaviors/pounce.js";
+import { unwary } from "./behaviors/wary.js";
 import { skillAttackSystem } from "./behaviors/skill.js";
 import { slamAttackSystem } from "./behaviors/slam.js";
 import { weaponAttackSystem } from "./behaviors/weapon.js";
@@ -119,12 +120,13 @@ export const ATTACKS = {
     }),
   }),
   lunge: row({
-    component: LungeAttack, system: lungeAttackSystem, start: (def: LungeDef) => ({ def, cooldown: def.firstDelay }),
+    component: LungeAttack, system: lungeAttackSystem,
+    start: (def: LungeDef) => ({ def, cooldown: def.firstDelay, ...unwary() }),
   }),
   pounce: row({
     component: PounceAttack, system: pounceAttackSystem,
     start: (def: PounceDef, enemy) => {
-      const pounce = { def, cooldown: 0, side: 1, dir: { x: 0, z: 1 } };
+      const pounce = { def, cooldown: 0, side: 1, dir: { x: 0, z: 1 }, ...unwary() };
       circleAgain(pounce, enemy, def.firstDelay);
       return pounce;
     },

@@ -23,6 +23,8 @@ export const GREY_WOLF: Enemy = {
         damage: 15, knockback: 6, recover: 0.45, missRecover: 1.1, hopSpeed: 8, hopTime: 0.3,
         // Its leap comes straight on: any well-timed cut knocks it aside.
         meet: "front",
+        // A string of swings (a masher) makes it wary: it springs back out of a cut in its recovery and leaps again.
+        wary: { after: 3, gapTime: 0.5, calmTime: 3, chance: 0.9, reactTime: 0.25 },
       },
     },
   },

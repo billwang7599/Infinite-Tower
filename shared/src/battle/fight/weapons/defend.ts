@@ -5,7 +5,7 @@ import { blockStaminaShare, guardRaiseTime, GUARDS, HYBRID, type GuardKind } fro
 import { guardOf } from "../../../weapons/kinds.js";
 import { damageTotal, scaleDamage } from "../../../weapons/weapons.js";
 import {
-  Body, Enemy, Player, Stamina, WeaponAttack, Wielder, type ActiveHitData, type BodyData,
+  Body, Enemy, LungeAttack, Player, Stamina, WeaponAttack, Wielder, type ActiveHitData, type BodyData,
 } from "../../components.js";
 import { PLAYER } from "../../player.js";
 import { faces, knock, knockbackOf, spend, stagger } from "../combat.js";
@@ -16,6 +16,7 @@ import { hurtPhysical } from "../health.js";
 import { dangerous } from "./danger.js";
 import { endChain, endSwing, strengthIn } from "./swing.js";
 import { breakGuard, wear, WEAR } from "./wear.js";
+import { actsOnIt } from "../behaviors/wary.js";
 
 export function facingOf(world: World, e: Entity): Vec2 {
   const player = world.get(e, Player);
@@ -48,6 +49,18 @@ function blocksPerfectly(world: World, target: Entity): boolean {
   return (world.get(target, WeaponAttack)?.perfectBlockRead ?? false) && world.get(target, Enemy)?.state === "approach";
 }
 
+/** Of a bristled beast's front, the cos of the angle a cut glances off (its tusks and head). */
+const BRISTLE_MIN_DOT = 0.3;
+
+/** A player's cut at the front of a beast bristled long enough (lunge.ts `bristle`) glances off, as a perfect block. */
+function glances(world: World, attacker: Entity, target: Entity, from: Vec3, at: Vec3): boolean {
+  const lunge = world.get(target, LungeAttack), swing = world.get(attacker, Wielder)?.swing;
+  if (!lunge?.def.bristle || !world.has(attacker, Player) || !swing || swing.danger || swing.attack === "heavy") return false;
+  const state = world.require(target, Enemy).state;
+  return (state === "approach" || state === "lungeWindup") && actsOnIt(lunge, lunge.def.bristle)
+    && faces(at, facingOf(world, target), from, BRISTLE_MIN_DOT);
+}
+
 /** A projectile's hit: where it came from (for the guard's facing) and where it struck. */
 export interface Shot { from: Vec3; at: Vec3 }
 
@@ -57,6 +70,10 @@ export function defend(
   const { world, events } = ctx;
   if (dangerous(hit)) return false;
   const from = shot?.from ?? world.require(attacker, Body).pos, at = world.require(target, Body).pos;
+  if (!shot && glances(world, attacker, target, from, at)) {
+    blockedPerfectly(world, events, attacker, target, null);
+    return true;
+  }
   const kind = guardOf(world.get(target, Wielder)?.hands ?? { rightHand: null, leftHand: null })?.kind;
   if (!kind || !faces(at, facingOf(world, target), from, GUARDS[kind].minDot)) return false;
   // Any blow, a beast's lunge or pounce as well as a weapon's (an agents' pick, as the plan has it).

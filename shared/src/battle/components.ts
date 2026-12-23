@@ -93,6 +93,11 @@ export interface SwingData {
   damage: Damage;
   poiseDamage: number;
   whiffed: boolean;
+  /**
+   * Begun chained straight off another swing (the chain still on), not rested; unset: rested, or right after a meet.
+   * Only a rested cut meets a monster's attack (weapons/meet.ts): mashing opens no window.
+   */
+  chained?: boolean;
   hand: Hand;
   /** A heavy's danger move, if it can be charged (fight/weapons/danger.ts); steps held drawn back; charged. */
   move: ChargedSwing | null;
@@ -300,10 +305,20 @@ export interface AttackState<D> {
   /** Seconds until usable again. */
   cooldown: number;
 }
+/** A beast watching its target's string of swings (behaviors/wary.ts). */
+export interface WaryState {
+  /** Its target's swings in a row so far, and the seconds since the last one ended (counted only while near). */
+  seen: number;
+  sinceSeen: number;
+  /** Seconds since its target last swung, near or not. */
+  quiet: number;
+  /** Seconds since it turned wary of the string; -1: it isn't. */
+  wary: number;
+}
 /** `danger`: this rush is its danger move; `dangerCooldown`: seconds until it may be again. */
 export interface ChargeAttackData extends AttackState<ChargeDef> { dir: Vec2; danger: boolean; dangerCooldown: number }
-/** `side`: which way round it circles, 1 or -1. `dir`: the leap's or the hop's line. */
-export interface PounceAttackData extends AttackState<PounceDef> { side: number; dir: Vec2 }
+/** `side`: which way round it circles, 1 or -1. `dir`: the leap's or the hop's line. Wary: of a string (pounce.ts). */
+export interface PounceAttackData extends AttackState<PounceDef>, WaryState { side: number; dir: Vec2 }
 
 export interface WeaponAttackData extends AttackState<WeaponAttackDef> {
   swingsLeft: number;
@@ -337,7 +352,9 @@ export interface SkillAttackData extends AttackState<SkillAttackDef> {
   toSay: Word[];
 }
 
-export const LungeAttack = defineComponent<AttackState<LungeDef>>("LungeAttack");
+/** `wary`: bristled against a string of swings (lunge.ts). */
+export type LungeAttackData = AttackState<LungeDef> & WaryState;
+export const LungeAttack = defineComponent<LungeAttackData>("LungeAttack");
 export const ChargeAttack = defineComponent<ChargeAttackData>("ChargeAttack");
 export const PounceAttack = defineComponent<PounceAttackData>("PounceAttack");
 /** `danger`: this slam is its danger move; `dangerCooldown`: seconds until it may be again. */
