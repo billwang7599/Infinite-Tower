@@ -14,6 +14,7 @@ import { colorMaterial } from "../../materials.js";
 import type { MapLight } from "../../sky/sky.js";
 import { puffTexture } from "../../textures.js";
 import type { ArenaLookDef } from "../index.js";
+import { arenaGround } from "../land.js";
 import { floor, lookRoot, meanColor, patches, ringSpots, scatter, settle, speckled } from "../parts.js";
 import { MOODS } from "../../mood/moods.js";
 
@@ -98,7 +99,9 @@ function build(ctx: ArenaScene, radius: number) {
   const grit = own(speckled(scene, "quarry-grit", {
     base: "#857c69", specks: ["#958c78", "#776e5c", "#a39a85", "#6b6352"], count: 1100, maxRadiusPx: 4, seed: 8,
   }, 16));
-  floor(ctx, root, grit, own(slabs(scene)), radius);
+  const slabFloor = own(slabs(scene));
+  floor(ctx, root, grit, slabFloor, radius);
+  arenaGround([grit, slabFloor]);
 
   const stone = own(speckled(scene, "quarry-stone", {
     base: "#a49a85", specks: ["#b4aa94", "#8f8571", "#bdb39d", "#837a67"], count: 600, maxRadiusPx: 5, seed: 9,

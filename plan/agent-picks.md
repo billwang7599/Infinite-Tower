@@ -514,3 +514,21 @@ Decided by the user since (the agent's picks within them):
 - Menus open in about 160-180 ms by fade and a small lift (none with reduced motion) and close at once; modals keep Tab
   inside while open.
 - The creation screen shows a soft light over the typed name, not an avatar or portrait.
+
+## The land (night 2)
+
+- One wind for every plant (wind.ts): a steady lean plus gust bands travelling the way it blows; grass, flowers,
+  reeds, sprite plants and tree crowns all read it, so a gust crosses a field and its trees together.
+- Grass is thin-instanced tufts of tapered blades on lawns and in tall grass (none on Low). Short grass stays under a
+  walker's ankles so it hides nobody; tall grass is knee-to-hip high, darker and cooler with pale seed heads, so the two
+  never read alike. Blades take light through toward the sun, share the ground's colour patches, part round walkers'
+  feet and shrink away with distance; they cast no shadows. The old pictured tufts go where blades grow.
+- A chunk's ground is finished once as it's built (Medium up): soft dithered edges between soft grounds (not the pad,
+  bridges, tall grass, carpet or marble), occlusion at the feet of walls, rocks, trees and stalls, a faint green bounce
+  from lawns onto stone and earth. On High up a ground shader adds land-wide colour patches, bumps from the picture's
+  light and dark plus a gentle roll, and damp hollows with a sheen in the Mistwood and the mire arena.
+- Highmere's paving is pale hand-cut ashlar laid in courses that run across tile edges; its cobbles are paler.
+- Tree crowns (Medium up): shaded underside, sun through the edges looking toward it, a lean of a few centimetres in
+  the wind, kept small so the still shadow under it doesn't show.
+- Arenas take the same ground shader and grass round the outside (forest clearing and ruins), sedge round the mire,
+  never inside the fight's ring.

@@ -12,11 +12,14 @@ import {
 } from "@infinite-tower/shared";
 import type { WaterMap } from "../../modes/overworld/water.js";
 import { FLICKER_ORDER, FLICKER_TIME, tileLooksOf } from "../regions/index.js";
-import { paintGround, tileProps } from "../regions/tiles.js";
+import { finishChunkGround, paintGround, tileProps } from "../regions/tiles.js";
 import { cardYawRad, type MapLight, type Sky } from "../sky/sky.js";
 import { chunkWater } from "../water/chunk.js";
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import { pixelCanvas } from "../sprites.js";
+import { buildGrass } from "./grassChunk.js";
+import { GROUND_LOOKS, groundIn } from "./groundMaterial.js";
+import { landCost } from "./landTier.js";
 import { Pen } from "./props.js";
 import { standingQuad } from "./scene.js";
 import { chunkScenery, hidesWalker, type Ledge, type Prop } from "./scenery.js";
@@ -36,6 +39,8 @@ export interface ChunkDrawing {
   meshes: AbstractMesh[];
   casters: Caster[];
   receivers: Mesh[];
+  /** Drawn only while the chunk is near (grass). */
+  detail: Mesh[];
   frame(dt: number, eye: Vec3, feet: Vec3, sky: Sky): void;
   face(yawRad: number): void;
   dispose(): void;
@@ -57,9 +62,12 @@ export function* buildChunk(
   }
   yield;
   const canvas = pixelCanvas(scene, `chunk-${name}`, chunk.w * PX_PER_TILE, chunk.h * PX_PER_TILE, () => {}, false);
-  yield* paintGround(new Pen(canvas.getContext() as CanvasRenderingContext2D), map, chunk, looksAt);
+  const ctx = canvas.getContext() as CanvasRenderingContext2D;
+  yield* paintGround(new Pen(ctx), map, chunk, looksAt);
+  if (landCost().groundBake) yield* finishChunkGround(ctx, map, chunk, looksAt);
   canvas.update();
   const field = lit(scene, `chunk-field-${name}`, canvas);
+  if (landCost().groundShader) groundIn(field, GROUND_LOOKS[mainTheme(map, chunk)], 1 / (chunk.w * PX_PER_TILE));
   const carved = yield* chunkWater(scene, map, water, chunk, art.water(mainTheme(map, chunk)), root);
 
   const standing: { ledge: Ledge; parts: Mesh[] }[] = [];
@@ -89,7 +97,13 @@ export function* buildChunk(
     settle(lamps);
     casters.push([lamps]);
   }
-  const props = yield* placeProps(art, drawn.sprites, lights, root, casters);
+  // Where blades grow, the old pictured tufts would stand among them: they go.
+  const sprites = landCost().tuftsPerTile > 0 ? drawn.sprites.filter((p) => p.kind !== "tuft") : drawn.sprites;
+  const props = yield* placeProps(art, sprites, lights, root, casters);
+  // Short grass never casts: dense blades in the shadow map cost too much for what they'd show.
+  const grass = yield* buildGrass(scene, map, chunk, looksAt, landCost(), root);
+  receivers.push(...grass);
+  yield;
   const campfires = buildCampfires(scene, art.fire, map, chunk, root);
   const upright = campfires.meshes;
   const meshes = root.getChildMeshes();
@@ -99,6 +113,7 @@ export function* buildChunk(
     meshes,
     casters,
     receivers,
+    detail: grass,
     frame(dt, eye, feet, sky) {
       const k = dampFactor(SEE_THROUGH.rate, dt);
       for (const { ledge, parts } of standing) {

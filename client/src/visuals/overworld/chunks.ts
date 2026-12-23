@@ -14,6 +14,10 @@ import type { SkyLook } from "../sky/sky.js";
 import { CAMERA, type OverworldScene } from "./scene.js";
 import { loadSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { buildChunk, detach, type ChunkDrawing } from "./terrain.js";
+import { quality } from "../quality.js";
+import { setBladeFrame } from "./bladeMaterial.js";
+import { walkerFeet } from "./grassChunk.js";
+import { landCost } from "./landTier.js";
 import type { TerrainArt } from "./terrainArt.js";
 
 /** Past the ground the camera sees: water's beds lie a little lower, so they're seen a little further. */
@@ -108,7 +112,9 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
   // Chunks wait for the scenery models (a moment, once), so a tree never turns from a sprite into a model.
   let models: SceneryModels | null | undefined;
   void loadSceneryModels(scene).then((m) => { models = m; }, () => { models = null; });
-  const walkDir = { x: 0, z: 0 }, ahead = { x: 0, z: 0 };
+  const walkDir = { x: 0, z: 0 }, ahead = { x: 0, z: 0 }, feet: number[] = [];
+  // A new tier grows the grass again: every chunk is rebuilt with the new counts.
+  const offTier = quality.onChange(() => { for (const c of chunks) drop(c); });
   scene.fogStart = FOG.startM;
   scene.fogEnd = FOG.endM;
   const skirt = MeshBuilder.CreateGround("world-skirt", { width: SKIRT.sizeTiles, height: SKIRT.sizeTiles }, scene);
@@ -153,6 +159,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
     if (d && level !== "none" && (level === "near") !== (c.level === "near")) {
       for (const m of d.receivers) m.receiveShadows = level === "near";
     }
+    if (d) for (const m of d.detail) m.setEnabled(level === "near");
     c.level = level;
     c.idleTime = 0;
   };
@@ -218,6 +225,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
         if (c.level === "far" && c.drawing) far.push(c);
       }
       buildAhead(focus);
+      setBladeFrame(scene, eye, landCost().bladeFadeTiles, walkerFeet(state, focus, landCost().pushers, feet));
       for (const c of chunks) if (c.level === "near" && c.drawing) c.drawing.frame(dt, eye, focus, sky);
       for (const c of far) c.idleTime += dt;
       const turn = far[farTurn++ % Math.max(far.length, 1)];
@@ -232,6 +240,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       for (const c of chunks) if (c.level !== "none") c.drawing?.face(yaw);
     },
     dispose() {
+      offTier();
       for (const c of chunks) drop(c);
       sky.clearShadows();
       skirt.dispose();

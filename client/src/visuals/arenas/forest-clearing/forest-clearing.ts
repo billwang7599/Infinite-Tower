@@ -7,11 +7,14 @@ import type { ArenaLookDef } from "../index.js";
 import {
   floor, hazedRings, litRound, lookRoot, patches, ringSpots, scatter, settle, speckled, tuft, type FarSprite,
 } from "../parts.js";
+import { arenaGrass, arenaGround } from "../land.js";
 import { MOODS } from "../../mood/moods.js";
 import { scenery } from "./scenery.js";
 
 const SKY = MOODS.meadow.sky;
 const DIRT = "#5e4b38";
+const FOREST_SHORT = { root: "#2e4227", tip: "#7f8f52", patch: "#4a6138", heightTiles: 0.34, density: 1, tall: false };
+const FOREST_TALL = { root: "#1f2d1a", tip: "#86935a", patch: "#a5a46a", heightTiles: 0.95, density: 1, tall: true };
 
 const FAR_PINE: FarSprite = {
   widthPx: 26, heightPx: 64, heightM: 9.1,
@@ -36,6 +39,11 @@ function build(ctx: ArenaScene, radius: number) {
     base: DIRT, specks: ["#6b5741", "#4f3e2e", "#76624a", "#433426"], count: 900, maxRadiusPx: 4, seed: 2,
   }, 6));
   floor(ctx, root, moss, dirt, radius);
+  arenaGround([moss, dirt]);
+  arenaGrass(ctx, root, [
+    { look: FOREST_SHORT, from: radius + 0.9, to: radius + 13, density: 1, seed: 11 },
+    { look: FOREST_TALL, from: radius + 3.5, to: radius + 14, density: 0.5, clumpM: 1.6, seed: 12 },
+  ]);
 
   const cone = (name: string, height: number, top: number, bottom: number, tessellation = 7) =>
     MeshBuilder.CreateCylinder(name, { height, diameterTop: top, diameterBottom: bottom, tessellation }, scene);

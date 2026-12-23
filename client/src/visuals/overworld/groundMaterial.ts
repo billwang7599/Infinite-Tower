@@ -1,0 +1,105 @@
+import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
+import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
+import type { Theme } from "@infinite-tower/shared";
+import { bladeFrame } from "./bladeMaterial.js";
+import { LAND_NOISE_GLSL } from "./landNoise.js";
+
+/**
+ * The ground's surface, on top of its painted picture: soft colour patches over the land (the grass blades share them),
+ * slight bumps that catch the sun (the picture's own light and dark read as raised and sunk, joints and pebbles
+ * included, plus a gentle roll of the land), and, where a place is wet, damp hollows that darken and take a sheen.
+ */
+export interface GroundLook {
+  /** How much the picture's light and dark tilt the surface. */
+  pictureBump: number;
+  /** How much the land's gentle roll tilts it. */
+  rollBump: number;
+  /** Colour patches: brightness swing either way. */
+  patch: number;
+  /** Share of the ground lying damp (0 none). */
+  wet: number;
+}
+
+export const GROUND_LOOKS: Record<Theme | "arena", GroundLook> = {
+  "grass-field": { pictureBump: 1.6, rollBump: 0.25, patch: 0.09, wet: 0 },
+  kingdom: { pictureBump: 2.2, rollBump: 0.12, patch: 0.06, wet: 0 },
+  mistwood: { pictureBump: 1.6, rollBump: 0.3, patch: 0.1, wet: 0.75 },
+  quarry: { pictureBump: 2, rollBump: 0.2, patch: 0.07, wet: 0 },
+  arena: { pictureBump: 1.4, rollBump: 0.2, patch: 0.07, wet: 0 },
+};
+
+const UNIFORMS = "uniform vec4 groundLook;\nuniform vec4 groundTexel;\nuniform vec4 groundSun;";
+
+const DEFS = `${LAND_NOISE_GLSL}
+float groundWet;
+float groundLuma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }`;
+
+// The picture's brightness as height, sampled a texel over each way; the land's roll from the same noise as the patches.
+const SURFACE = `#ifdef DIFFUSE
+{
+  vec2 gUV = vDiffuseUV + uvOffset;
+  float gC = groundLuma(baseColor.rgb);
+  float gR = groundLuma(texture2D(diffuseSampler, gUV + vec2(groundTexel.x, 0.0)).rgb);
+  float gU = groundLuma(texture2D(diffuseSampler, gUV + vec2(0.0, groundTexel.y)).rgb);
+  vec2 gXZ = vPositionW.xz;
+  float gN = landNoise(gXZ * 1.1), gNX = landNoise((gXZ + vec2(0.08, 0.0)) * 1.1), gNZ = landNoise((gXZ + vec2(0.0, 0.08)) * 1.1);
+  vec2 gSlope = vec2(gR - gC, gU - gC) * groundLook.x + vec2(gNX - gN, gNZ - gN) * groundLook.y * 12.0;
+  normalW = normalize(vec3(-gSlope.x, 1.0, -gSlope.y));
+  baseColor.rgb *= 1.0 + groundLook.z * (2.0 * landPatch(gXZ) - 1.0);
+  groundWet = groundLook.w * smoothstep(0.5, 0.72, landNoise(gXZ * 0.23 + 5.0)) * (1.0 - smoothstep(0.55, 0.8, gC));
+  baseColor.rgb *= 1.0 - 0.3 * groundWet;
+}
+#else
+groundWet = 0.0;
+#endif`;
+
+// Damp ground mirrors a little sky toward the horizon, and a glint where it faces the sun; both only as lit as it is.
+const SHEEN = `{
+  vec3 gR = reflect(-viewDirectionW, normalW);
+  float gFresnel = pow(1.0 - max(dot(viewDirectionW, normalW), 0.0), 3.0);
+  float gGlint = pow(max(dot(gR, groundSun.xyz), 0.0), 48.0);
+  color.rgb += groundWet * diffuseBase * (vec3(0.03, 0.04, 0.05) + 0.1 * gFresnel + 0.35 * gGlint);
+}`;
+
+class GroundPlugin extends MaterialPluginBase {
+  constructor(material: StandardMaterial, private readonly look: GroundLook, private readonly texelUV: number) {
+    super(material, "Ground", 205, undefined, true, true);
+  }
+
+  override getClassName(): string {
+    return "GroundPlugin";
+  }
+
+  override isCompatible(language: ShaderLanguage): boolean {
+    return language === ShaderLanguage.GLSL;
+  }
+
+  override getUniforms() {
+    return {
+      ubo: [
+        { name: "groundLook", size: 4, type: "vec4" }, { name: "groundTexel", size: 4, type: "vec4" },
+        { name: "groundSun", size: 4, type: "vec4" },
+      ],
+      fragment: UNIFORMS,
+    };
+  }
+
+  override bindForSubMesh(ubo: UniformBuffer): void {
+    const { pictureBump, rollBump, patch, wet } = this.look, s = bladeFrame.toSun;
+    ubo.updateFloat4("groundLook", pictureBump, rollBump, patch, wet);
+    ubo.updateFloat4("groundTexel", this.texelUV, this.texelUV, 0, 0);
+    ubo.updateFloat4("groundSun", s[0], s[1], s[2], 0);
+  }
+
+  override getCustomCode(shaderType: string): Record<string, string> | null {
+    if (shaderType !== "fragment") return null;
+    return { CUSTOM_FRAGMENT_DEFINITIONS: DEFS, CUSTOM_FRAGMENT_UPDATE_DIFFUSE: SURFACE, CUSTOM_FRAGMENT_BEFORE_FOG: SHEEN };
+  }
+}
+
+/** `texelUV`: one texel of the ground's picture, in its UVs. */
+export function groundIn(material: StandardMaterial, look: GroundLook, texelUV: number): void {
+  new GroundPlugin(material, look, texelUV);
+}

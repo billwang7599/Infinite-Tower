@@ -11,6 +11,8 @@ import type { ArenaLookDef } from "../index.js";
 import {
   boulder, floor, hazedRings, litRound, lookRoot, patches, ringSpots, scatter, settle, speckled, type FarSprite,
 } from "../parts.js";
+import { GROUND_LOOKS } from "../../overworld/groundMaterial.js";
+import { arenaGrass, arenaGround } from "../land.js";
 import { MOODS } from "../../mood/moods.js";
 
 const STUMPS = 34;
@@ -52,6 +54,8 @@ function lights(radius: number): MapLight[] {
   }));
 }
 
+const MIRE_SEDGE = { root: "#262a1d", tip: "#7c7a52", patch: "#56603f", heightTiles: 0.7, density: 1, tall: true };
+
 function build(ctx: ArenaScene, radius: number) {
   const { scene } = ctx;
   const { root, own } = lookRoot(scene, "mire");
@@ -64,6 +68,8 @@ function build(ctx: ArenaScene, radius: number) {
     base: PEAT, specks: ["#554c3a", "#3d3629", "#56603f", "#352f24"], count: 900, maxRadiusPx: 5, seed: 7,
   }, 6));
   floor(ctx, root, mud, peat, radius);
+  arenaGround([mud, peat], { ...GROUND_LOOKS.arena, wet: 0.5 });
+  arenaGrass(ctx, root, [{ look: MIRE_SEDGE, from: radius + 1.5, to: radius + 12, density: 0.45, clumpM: 1.2, seed: 31 }]);
 
   const wood = own(colorMaterial(scene, "mire-wood", new Color3(0.2, 0.17, 0.14)));
   const stumps: Mesh[] = [];

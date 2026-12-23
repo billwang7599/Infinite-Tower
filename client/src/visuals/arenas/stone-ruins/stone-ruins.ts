@@ -13,6 +13,7 @@ import {
   boulder, floor, hazedRings, litRound, lookRoot, meanColor, patches, ringSpots, scatter, settle, speckled, tuft,
   type FarSprite,
 } from "../parts.js";
+import { arenaGrass, arenaGround } from "../land.js";
 import { MOODS } from "../../mood/moods.js";
 
 const WALL_PIECES = 26;
@@ -58,6 +59,8 @@ function flagstones(scene: Scene): StandardMaterial {
   return m;
 }
 
+const RUINS_SHORT = { root: "#323827", tip: "#7d8458", patch: "#4f5640", heightTiles: 0.3, density: 1, tall: false };
+
 function build(ctx: ArenaScene, radius: number) {
   const { scene } = ctx;
   const { root, own } = lookRoot(scene, "stone-ruins");
@@ -66,7 +69,10 @@ function build(ctx: ArenaScene, radius: number) {
   const grass = own(speckled(scene, "ruins-grass", {
     base: "#3b4232", specks: ["#454d39", "#323827", "#4f5640", "#2a3022"], count: 900, maxRadiusPx: 5, seed: 4,
   }, 18));
-  floor(ctx, root, grass, own(flagstones(scene)), radius);
+  const flags = own(flagstones(scene));
+  floor(ctx, root, grass, flags, radius);
+  arenaGround([grass, flags]);
+  arenaGrass(ctx, root, [{ look: RUINS_SHORT, from: radius + 1.2, to: radius + 12, density: 0.7, seed: 21 }]);
 
   const stone = own(speckled(scene, "ruins-stone", {
     base: "#7a746a", specks: ["#8a8478", "#68635a", "#56604a", "#938d80"], count: 500, maxRadiusPx: 6, seed: 5,
