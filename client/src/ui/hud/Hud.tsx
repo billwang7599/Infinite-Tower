@@ -14,6 +14,7 @@ import { HudLayer } from "./HudLayer.js";
 import { InventoryPanel } from "./inventory/InventoryPanel.js";
 import { REST_BUTTON_BOTTOM_PX, REST_BUTTON_HEIGHT_PX, useStageSize, vitalsWidthPx } from "./layout.js";
 import { Ping } from "./Ping.js";
+import { PlayerName } from "./PlayerName.js";
 import { StatusRow } from "./StatusRow.js";
 
 interface ModeHudState {
@@ -43,13 +44,12 @@ export interface HudMode {
 interface HudProps {
   id: string;
   mode: HudMode;
-  aboveBars?: ReactNode;
   beforePing?: ReactNode;
   afterPing?: ReactNode;
   children?: ReactNode;
 }
 
-export function Hud({ id, mode, aboveBars, beforePing, afterPing, children }: HudProps) {
+export function Hud({ id, mode, beforePing, afterPing, children }: HudProps) {
   const { ui, input, actions } = useGame();
   const hud = mode.hud(ui);
   const open = useStore(ui.panel, (s) => s.open);
@@ -65,7 +65,7 @@ export function Hud({ id, mode, aboveBars, beforePing, afterPing, children }: Hu
   return (
     <HudLayer id={id}>
       <div className="absolute top-3 left-4">
-        {aboveBars}
+        <PlayerName />
         <Vitals hud={hud} />
       </div>
       <div className="absolute top-3 right-4 flex items-center gap-3">

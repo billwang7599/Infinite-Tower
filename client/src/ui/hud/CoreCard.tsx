@@ -22,7 +22,6 @@ export function CoreCard() {
   const { ui: { screen, you, battle, notifications } } = useGame();
   const said = notifications.said;
   const mode = useStore(screen, (s) => s.mode);
-  const name = useStore(you, (s) => s.character?.name);
   const savedCore = useStore(you, (s) => s.core);
   const battleCore = useStore(battle, (s) => s.core);
   const core = mode === "battle" ? battleCore ?? savedCore : savedCore;
@@ -74,8 +73,8 @@ export function CoreCard() {
             <AnonymousPicture className="block size-full" />
           </EngravedFrame>
           <div className={BAND}>
+            {/* The name is over the bars (PlayerName.tsx); the seal alone labels this face. */}
             <RealmSeal core={core} />
-            <span className="truncate">{name}</span>
           </div>
         </div>
         <div className={`${FACE} rotate-y-180`}>
