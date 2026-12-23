@@ -37,11 +37,12 @@ export function guarded(
   return defend(ctx, caster, hit, target, { from, at });
 }
 
-/** A power's hit on one target, unless a guard or a dodge stops it. True if it landed. */
+/** A power's hit on one target, unless a guard or a dodge stops it. True if it landed. `blow`: strike.ts's. */
 export function strikeGuarded(
   ctx: FightContext, caster: Entity, target: Entity, elements: readonly SkillElement[], from: Vec3, at: Vec3, factor = 1,
+  blow = false,
 ): boolean {
   if (guarded(ctx, caster, target, elements, from, at, factor)) return false;
-  strike(ctx.world, ctx.events, caster, target, elements, from, factor);
+  strike(ctx.world, ctx.events, caster, target, elements, from, factor, blow);
   return true;
 }
