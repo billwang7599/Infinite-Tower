@@ -66,13 +66,16 @@ type EventCues = { [T in FightEvent["type"]]?: (ev: Extract<FightEvent, { type: 
 const EVENT_CUES: EventCues = {
   hit: (ev, world) => [
     { sound: ev.weapon ? "hit-blade" : "hit-body", at: posOf(world, ev.target) }, ...grunt(world, ev.target),
+    // The one big blow on a broken guard: a deep, heavy crack under the cut.
+    ...ev.blow ? [{ sound: "guard-break" as const, at: posOf(world, ev.target), rate: 0.6, gain: 1.3 }] : [],
   ],
   slam: (ev, world) => [{ sound: "slam", at: posOf(world, ev.enemy) }],
-  block: (ev, world) => [
-    { sound: ev.perfect ? "parry" : "block", at: posOf(world, ev.target) },
-    ...ev.broken ? [{ sound: "guard-break" as const, at: posOf(world, ev.target) }] : [],
-  ],
-  parry: (ev, world) => [{ sound: "parry", at: posOf(world, ev.by) }],
+  block: (ev, world) => [{ sound: ev.perfect ? "parry" : "block", at: posOf(world, ev.target) }],
+  // Steel on steel: a directional parry rings high, a clash sharper, two heavies grinding low and long.
+  parry: (ev, world) => ev.grind
+    ? [{ sound: "parry", at: posOf(world, ev.by), rate: 0.55, gain: 1.2 }, { sound: "block", at: posOf(world, ev.target), rate: 0.7 }]
+    : [{ sound: "parry", at: posOf(world, ev.by), ...ev.clash && { rate: 1.25 } }],
+  guardBreak: (ev, world) => [{ sound: "guard-break", at: posOf(world, ev.target) }],
   feint: (ev, world) => [{ sound: "draw-blade", at: posOf(world, ev.by), ...FEINT_VOICE }],
   skill(ev) {
     const el = ELEMENT_SOUNDS[ev.elements[0] ?? "plain"];

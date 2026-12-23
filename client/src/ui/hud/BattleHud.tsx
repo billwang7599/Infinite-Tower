@@ -103,6 +103,7 @@ function BossBar() {
   const hud = useGame().ui.battle;
   const name = useStore(hud, (s) => s.enemyName);
   const hpFraction = useStore(hud, (s) => s.enemyHpFraction);
+  const worn = useStore(hud, (s) => s.enemyWorn);
   const alive = useStore(hud, (s) => s.enemyAlive);
   const statuses = useStore(hud, (s) => s.enemyStatuses);
   return (
@@ -122,7 +123,9 @@ function BossBar() {
         </div>
         <StatusRow id="enemy-statuses" icons={statuses} className="justify-end" />
       </div>
-      <VitalBar id="boss-bar" fraction={hpFraction} fill="from-boss to-boss-dark" chip="bg-chip" className="h-2" />
+      <VitalBar
+        id="boss-bar" fraction={hpFraction} fill="from-boss to-boss-dark" chip="bg-chip" className="h-2" strain={worn}
+      />
     </div>
   );
 }

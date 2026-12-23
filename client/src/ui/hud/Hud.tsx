@@ -20,6 +20,8 @@ import { StatusRow } from "./StatusRow.js";
 interface ModeHudState {
   hpFraction: number;
   staminaFraction: number;
+  /** The share of the stamina bar's top a rally's wear holds (fight/weapons/wear.ts); the overworld has none. */
+  staminaWorn?: number;
   hp?: number;
   hpMax?: number;
   statuses?: readonly StatusIcon[];
@@ -86,13 +88,16 @@ export function Hud({ id, mode, beforePing, afterPing, children }: HudProps) {
 function Vitals({ hud }: { hud: Store<ModeHudState> }) {
   const hpFraction = useStore(hud, (s) => s.hpFraction);
   const staminaFraction = useStore(hud, (s) => s.staminaFraction);
+  const staminaWorn = useStore(hud, (s) => s.staminaWorn ?? 0);
   const hp = useStore(hud, (s) => s.hp);
   const hpMax = useStore(hud, (s) => s.hpMax);
   const statuses = useStore(hud, (s) => s.statuses);
   const widthPx = vitalsWidthPx(useStageSize().width);
   return (
     <>
-      <PlayerBars hpFraction={hpFraction} staminaFraction={staminaFraction} hp={hp} hpMax={hpMax} />
+      <PlayerBars
+        hpFraction={hpFraction} staminaFraction={staminaFraction} staminaWorn={staminaWorn} hp={hp} hpMax={hpMax}
+      />
       {statuses && <StatusRow id="my-statuses" icons={statuses} className="mt-1" style={{ width: widthPx }} />}
     </>
   );

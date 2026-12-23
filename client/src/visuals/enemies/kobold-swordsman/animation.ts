@@ -86,7 +86,9 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
     const drawn = shown && { ...shown.swing, step: shown.step }, poseDt = swingHeld(stop) ? 0 : dt;
     const t = enemy.stateTime, k = enemy.duration > 0 ? Math.min(1, t / enemy.duration) : 1;
     const cut = wayCut(drawn?.way ?? "tb", true);
-    const state = health.hp <= 0 ? "dead" : drawn && !swing ? "weapon" : enemy.state;
+    // A broken guard (wear.ts) reels in a daze, open, until the blow or its time ends it.
+    const state = health.hp <= 0 ? "dead" : drawn && !swing ? "weapon"
+      : health.guardBroken > 0 ? "stunned" : enemy.state;
     const guard = guardOf(hands), up = !!guard && health.hp > 0 && blocking(world, e);
     const raiseBy = guard ? (up ? poseDt : -poseDt) / guardShiftTime(guard.guard) : 0;
     nodes.guardRaised = clamp(nodes.guardRaised + raiseBy, 0, 1);

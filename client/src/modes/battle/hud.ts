@@ -30,6 +30,7 @@ export function hudSystem(ctx: BattleContext, hud: Store<BattleHudState>): (figh
       patch.hpMax = Math.round(me[2].max);
       patch.statuses = iconsOf(world, me[0], hud.get().statuses, ctx.stun);
       patch.staminaFraction = fraction(me[3].value, me[3].max);
+      patch.staminaWorn = fraction(me[2].wear, me[3].max);
       patch.stunned = me[2].hitstun > 0;
       patch.skillbookInHand = heldIn(me[5].hands, "skillbook") !== null;
       patch.brokenOff = me[4].brokenOff;
@@ -51,10 +52,18 @@ export function hudSystem(ctx: BattleContext, hud: Store<BattleHudState>): (figh
     if (foeHealth) {
       patch.enemyName = (duel ? ctx.who[rival]?.name : world.require(foe!, Enemy).def.name) ?? "";
       patch.enemyHpFraction = fraction(foeHealth.hp, foeHealth.max);
+      patch.enemyWorn = foeWorn(world, foe!);
       patch.enemyStatuses = iconsOf(world, foe!, hud.get().enemyStatuses);
     }
     hud.set(patch);
   };
+}
+
+/** How worn the foe's guard is, 0..1: its poise lost, or a rival player's stamina held by wear (wear.ts). */
+function foeWorn(world: World, foe: Entity): number {
+  const enemy = world.get(foe, Enemy), stamina = world.get(foe, Stamina);
+  if (enemy) return enemy.def.poise > 0 ? fraction(Math.max(0, enemy.def.poise - enemy.poise), enemy.def.poise) : 0;
+  return stamina ? fraction(world.require(foe, Health).wear, stamina.max) : 0;
 }
 
 /** The foe's bar shows while the foe stands and the fight goes on; once decided (won or lost), it fades. */
