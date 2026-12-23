@@ -34,7 +34,10 @@ class HolePlugin extends MaterialPluginBase {
   static readonly NAME = "WalkerHole";
 
   constructor(material: Material) {
-    super(material, HolePlugin.NAME, 120, { WALKHOLE: false }, true, true);
+    super(material, HolePlugin.NAME, 120, { WALKHOLE: false }, true, false);
+    // Asked before turning on, or Babylon never calls hardBindForSubMesh and every mesh draws shut.
+    this.registerForExtraEvents = true;
+    this._enable(true);
   }
 
   override getClassName(): string { return "WalkerHolePlugin"; }
