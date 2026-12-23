@@ -11,8 +11,9 @@ import {
   ARM_POLE, bladeReach, easeArms, heldKey, reachBoth, shiftTimeOf, type ArmTarget, type HeldArms,
   type PersonDrawing,
 } from "./person/animation.js";
-import { swingArc } from "./person/pose.js";
-import { restAt } from "./person/skeleton.js";
+import { swingArc, type PersonPose } from "./person/pose.js";
+import { restAt, restInModel } from "./person/skeleton.js";
+import { frameReach, frameShoulder, keptInWorld, swingFrame } from "./person/frame.js";
 import { edgeToward, MOTIONS, wayCut, WEAPON_LOOKS, type BowLook, type WeaponLook } from "./weapons.js";
 
 export interface Arms { hand: Vec3; blade: Vec3; offHand: Vec3 }
@@ -78,6 +79,11 @@ const unit = (v: Vec3): Vec3 => {
 const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 const cross = (a: Vec3, b: Vec3): Vec3 =>
   ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+
+const unrisen = (pose: PersonPose): PersonPose => !pose.frameRise ? pose : {
+  ...pose, hand: keptInWorld(pose.hand, -pose.frameRise, pose.joints.root),
+  offHand: keptInWorld(pose.offHand, -pose.frameRise, pose.joints.root),
+};
 
 export function firstPersonArms(arms: Arms, side: 1 | -1): Arms {
   const home = unit(fromCamera(side * FP_ARMS.blade.x, FP_ARMS.blade.y, FP_ARMS.blade.z));
@@ -191,7 +197,8 @@ export function bowInView(m: BowMotion, look: BowLook): { hand: Vec3; holding: Q
 const UNTURNED = Quaternion.Identity();
 
 function swordInView(p: PersonDrawing): HeldArms & { swung: { swing: SwingData; set: number } | null } {
-  const pose = p.pose!, side = p.bladeSide, rest = firstPersonArms(pose, side);
+  // The view's poses are made from the eye, whatever height the legs hold the body at (frame.ts).
+  const pose = unrisen(p.pose!), side = p.bladeSide, rest = firstPersonArms(pose, side);
   const swung = pose.swing && (clipInView(p) ?? swungInView(pose.swing.at, pose.swing.alpha, side));
   const block = pose.held?.block ?? null, way = pose.held?.way ?? null, crossed = block === "one" || block === "dual";
   const held = crossed ? pose : way ? guardInView(way, side)
@@ -213,12 +220,36 @@ const parentInverse = new Matrix(), look = new Vector3(), eye = new Vector3(), s
 const swayed = new Vector3(), STILL: Vec3 = { x: 0, y: 0, z: 0 };
 const posedTurn = new Quaternion(), seenTurn = new Quaternion(), posedAt = new Vector3(), seenAt = new Vector3();
 
+const FRAME = swingFrame("medium");
+/** The arms hang from where the swing frame has its shoulders, as the view's poses were made. */
+const FP_DROP_M = FRAME.shoulderY - restInModel("upper_arm.R", "medium").y;
+/**
+ * Only the arms are drawn, so in first person they're drawn as long as the swing frame's arm (frame.ts), which the
+ * view's hands were placed for: it reaches and folds round every wind-up as they were made, and the body's longer
+ * arms never stand up in the view. A share of the body's own (bones and sleeves alike).
+ */
+const FP_ARM_SHARE = FRAME.reachM / -(restAt("forearm.R", "medium").y + restAt("hand.R", "medium").y);
+
+/** Each arm's bones and sleeves `k` times their own length (1: the body's own). */
+function armLength(p: PersonDrawing, k: number): void {
+  const { joints, meshes } = p.model!;
+  for (const s of ["R", "L"] as const) {
+    for (const j of [`forearm.${s}`, `hand.${s}`] as const) joints[j].position.y = restAt(j, p.look!.body).y * k;
+    const bones = [joints[`upper_arm.${s}`], joints[`forearm.${s}`]];
+    for (const m of meshes) if (bones.includes(m.parent as TransformNode)) m.scaling.y = k;
+  }
+}
+
 /** `swayM`: how far the sword arms are moved off their pose, in the eye's frame (fpSway). */
 export function holdInView(p: PersonDrawing, view: ArenaView, share: number, dt: number, swayM: Vec3 = STILL): void {
   const { model } = p;
   if (!model || !p.look) return;
   const { joints, holder } = model, side = p.bladeSide;
   const swordSide = side === 1 ? "R" : "L", offSide = side === 1 ? "L" : "R";
+  for (const s of ["R", "L"] as const) {
+    joints[`upper_arm.${s}`].position.y = restAt(`upper_arm.${s}`, p.look.body).y + FP_DROP_M;
+  }
+  armLength(p, 1 + (FP_ARM_SHARE - 1) * share);
   joints.root.computeWorldMatrix(true).invertToRef(rootInverse);
   Quaternion.InverseToRef(joints.root.absoluteRotationQuaternion, rootTurn);
   holder.computeWorldMatrix(true).multiplyToRef(rootInverse, holderToRoot);
@@ -248,6 +279,13 @@ export function holdInView(p: PersonDrawing, view: ArenaView, share: number, dt:
     rootTurn.multiplyToRef(bone.absoluteRotationQuaternion, bodyTurned);
     Vector3.TransformCoordinatesToRef(hand, holderToRoot, to.at);
     Vector3.LerpToRef(bodyAt, to.at, share, to.at);
+    // No further than the swing frame's arm reaches (frame.ts), as in third person: the view's poses were made on it.
+    // From the body's shoulder as it's drawn now (eased), so the reach never jumps when the pose does.
+    if (p.pose) {
+      const turns = { hips: joints.hips.rotation, spine: joints.spine.rotation, chest: joints.chest.rotation };
+      const { x, y, z } = frameReach(frameShoulder(turns, s === "R" ? 1 : -1, p.look!.body), to.at);
+      to.at.set(x, y, z);
+    }
     if (holding) Quaternion.SlerpToRef(bodyTurned, toRoot.multiplyToRef(holding, turned), share, to.turn);
     else to.turn.copyFrom(bodyTurned);
     return { ...to, pole: pole(poleSide), blade: bladeReach(look) };
@@ -289,11 +327,12 @@ function carryBone(bone: TransformNode, by: Matrix): void {
   for (const n of bone.getDescendants(false)) if (n instanceof TransformNode) n.computeWorldMatrix(true);
 }
 
-/** The shoulders back where the body has them, as `holdInView` moved them. */
+/** The shoulders and arms back as the body has them, as `holdInView` moved and shortened them. */
 export function restShoulders(p: PersonDrawing): void {
   if (!p.model || !p.look) return;
   for (const s of ["R", "L"] as const) {
     const { x, y, z } = restAt(`upper_arm.${s}`, p.look.body);
     p.model.joints[`upper_arm.${s}`].position.set(x, y, z);
   }
+  armLength(p, 1);
 }

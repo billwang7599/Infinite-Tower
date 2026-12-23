@@ -176,6 +176,27 @@ describe("the town's buildings", () => {
   });
 });
 
+describe("rounded stonework", () => {
+  // A lone pillar on a plaza.
+  const PLAZA = testMap([";;;;;;", ";;W;;;", ";;;;;;", ";;;;;;"], "kingdom");
+  const tris = buildAll(PLAZA, 12);
+
+  test("takes the atlas at the ground's own pixel size, never a whole picture squeezed onto each narrow side", () => {
+    const round = tris.filter((t) => t.owner.startsWith("column"));
+    assert.ok(round.length > 0);
+    // One atlas cell (an eighth of the atlas) covers two tiles: a sixteenth of the atlas a tile, on every edge.
+    for (const t of round) {
+      for (let k = 0; k < 3; k++) {
+        const a = t.p[k]!, b = t.p[(k + 1) % 3]!, world = Math.hypot(...sub(b, a));
+        // Kept off a cell's edge by a hair, a short edge cut there reads a little short: judge the longer ones.
+        if (world < 0.25) continue;
+        const ua = t.uv[k]!, ub = t.uv[(k + 1) % 3]!, uv = Math.hypot(ub[0] - ua[0], ub[1] - ua[1]);
+        assert.ok(Math.abs(uv / world - 1 / 16) < 0.1 / 16, `${t.owner}: ${uv / world} an atlas a tile`);
+      }
+    }
+  });
+});
+
 describe("a house", () => {
   const map = testMap(Array.from({ length: 12 }, () => ";".repeat(16)), "kingdom");
   const tall = house({ x: -3, z: -3, w: 5, h: 6 }, { ridge: "z", wallY: 2.7 }, 2.7 + 2.1);

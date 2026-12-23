@@ -5,6 +5,9 @@ import type { Prop, PropKind } from "../overworld/scenery.js";
 import type { BladeLook } from "./blades.js";
 import { finishGround, finishTile } from "./groundFinish.js";
 
+/** Plants drawn at the ground's own pixel size: never scaled, so their pixels stay the ground's. */
+const PIXEL_TRUE = new Set<PropKind>(["tuft", "flowers", "tallGrass", "reeds", "mushrooms", "chips", "scrub"]);
+
 /** `same(dx, dy)`: the neighbour that way (+dy is south) looks the same. */
 export type GroundPaint = (
   pen: Pen, x: number, y: number, rand: () => number, same: (dx: number, dy: number) => boolean,
@@ -78,13 +81,11 @@ export function tileProps(map: WorldMap, chunk: Rect, looksAt: LooksAt): Prop[] 
     const count = spec.count >= 1 ? spec.count : rand() < spec.count ? 1 : 0;
     const across = Math.ceil(Math.sqrt(count)), spread = count > 1 ? 0.7 : 0.2;
     for (let i = 0; i < count; i++) {
-      props.push({
-        kind: spec.kinds[Math.floor(rand() * spec.kinds.length)]!,
-        x: t.x + (i % across + (1 - spread) / 2 + rand() * spread) / across,
-        y: 0,
-        z: t.z + (Math.floor(i / across) + (1 - spread) / 2 + rand() * spread) / across,
-        scale: spec.scale * (0.85 + rand() * 0.3),
-      });
+      const kind = spec.kinds[Math.floor(rand() * spec.kinds.length)]!;
+      const x = t.x + (i % across + (1 - spread) / 2 + rand() * spread) / across;
+      const z = t.z + (Math.floor(i / across) + (1 - spread) / 2 + rand() * spread) / across;
+      const scale = spec.scale * (0.85 + rand() * 0.3);
+      props.push({ kind, x, y: 0, z, scale: PIXEL_TRUE.has(kind) ? 1 : scale });
     }
   });
   return props;

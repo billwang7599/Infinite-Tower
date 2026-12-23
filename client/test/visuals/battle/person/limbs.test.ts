@@ -7,7 +7,8 @@ import { JOINT_RADII, SHAPES, type BodyPart } from "../../../../src/visuals/batt
 import { HEAD } from "../../../../src/visuals/battle/person/head.js";
 import { CLIPS, legDrop } from "../../../../src/visuals/battle/person/pose.js";
 import { ROUNDNESS, sectionAt } from "../../../../src/visuals/battle/person/loft.js";
-import { M_PER_PX, restAt, restInModel, type JointName } from "../../../../src/visuals/battle/person/skeleton.js";
+import { M_PER_PX, restAt, restInModel, scaleOf, type JointName } from "../../../../src/visuals/battle/person/skeleton.js";
+import { SPRITE_SIZE } from "../../../../src/visuals/battle/pose.js";
 
 type P = { x: number; y: number; z: number };
 const px = (j: JointName) => restInModel(j, "medium").y / M_PER_PX;
@@ -99,30 +100,40 @@ describe("the person's limbs", () => {
   });
 });
 
-// Stylised (chibi) proportions: the head is the chibi's own and isn't this body's to change, so the body is held to a
-// stylised figure measured in head heights, with the usual landmarks of a human body.
+// In between toy-like and athletic (Bill's pick): the head a little big, the arms and legs long, measured in head
+// heights, with the usual landmarks of a human body.
 describe("the person's proportions", () => {
-  const headPx = 2 * HEAD.y, hip = px("hips");
+  const headPx = 2 * HEAD.y * scaleOf("head"), hip = px("hips"), tall = px("head") + (HEAD.middlePx + HEAD.y) * scaleOf("head");
 
-  test("legs about a head long, the knee about halfway down", () => {
-    assert.ok(hip / headPx >= 0.8 && hip / headPx <= 1.2, `legs ${(hip / headPx).toFixed(2)} heads`);
+  test("about five heads tall: the head a little big, not a toy's", () => {
+    assert.ok(tall / headPx >= 4.5 && tall / headPx <= 5.5, `${(tall / headPx).toFixed(2)} heads tall`);
+    assert.ok(tall * M_PER_PX <= SPRITE_SIZE, "within the sprite's height");
+  });
+
+  test("legs over two heads long, the knee about halfway down", () => {
+    assert.ok(hip / headPx >= 2 && hip / headPx <= 2.6, `legs ${(hip / headPx).toFixed(2)} heads`);
     const knee = (hip - px("shin.R")) / hip;
     assert.ok(knee >= 0.4 && knee <= 0.55, `knee ${knee.toFixed(2)} of the way down`);
     const ratio = bone("shin.R") / bone("foot.R");
     assert.ok(ratio >= 0.9 && ratio <= 1.25, `thigh to shin ${ratio.toFixed(2)}`);
   });
 
-  test("hanging, the elbow is at the waist and the wrist at the hip joint", () => {
-    assert.ok(Math.abs(px("forearm.R") - px("spine")) <= 1.5, "elbow at the waist");
-    assert.ok(Math.abs(px("hand.R") - hip) <= 1.5, "wrist at the hip joint");
+  test("hanging, the elbow is at the waist and the hand about halfway down the thigh", () => {
+    assert.ok(Math.abs(px("forearm.R") - px("spine")) <= 2.5, "elbow at the waist");
+    const midThigh = (hip + px("shin.R")) / 2;
+    assert.ok(Math.abs(px("hand.R") - midThigh) <= 0.15 * bone("shin.R"), "hand about halfway down the thigh");
     const ratio = bone("forearm.R") / bone("hand.R");
     assert.ok(ratio >= 0.85 && ratio <= 1.15, `upper arm to forearm ${ratio.toFixed(2)}`);
+  });
+
+  test("shoulders wider than the head", () => {
+    assert.ok(restAt("upper_arm.R", "skinny").x / M_PER_PX > HEAD.x * scaleOf("head"));
   });
 
   test("feet a believable length, flat on the ground", () => {
     const sections = SHAPES.foot.sections(BATTLE_BUILDS.medium);
     const length = sections.at(-1)!.y - sections[0]!.y;
-    assert.ok(length / headPx >= 0.3 && length / headPx <= 0.5, `foot ${(length / headPx).toFixed(2)} heads`);
+    assert.ok(length / tall >= 0.12 && length / tall <= 0.17, `foot ${(length / tall).toFixed(2)} of the height`);
     const ankle = px("foot.R");
     for (const s of sections) assert.ok(Math.abs(s.dz! + s.z - ankle) < 1e-9, "sole on the ground");
   });

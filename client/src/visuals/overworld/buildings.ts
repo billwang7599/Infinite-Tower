@@ -93,21 +93,30 @@ export class Geo {
     if (bottom !== null) this.quad([x0, y0, z1], [w, 0, 0], [0, 0, -d], bottom, [0, -1, 0], stretch);
   }
 
+  // Rings and discs take the atlas at its true size (a cell to CELL_TILES), so a column's or a lamp post's pixels are
+  // the ground's, not a whole cell squeezed onto every narrow side.
   ring(x: number, z: number, sides: number, r0: number, y0: number, r1: number, y1: number, cell: number, inward = false): void {
+    const chord = 2 * Math.max(r0, r1) * Math.sin(Math.PI / sides);
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2, mid = (a + b) / 2;
       const at = (ang: number, r: number, y: number): V => [x + Math.cos(ang) * r, y, z + Math.sin(ang) * r];
       const out: V = [Math.cos(mid) * (inward ? -1 : 1), r0 > r1 ? 1 : 0.2, Math.sin(mid) * (inward ? -1 : 1)];
-      this.poly([at(a, r0, y0), at(b, r0, y0), at(b, r1, y1), at(a, r1, y1)], [[0, 0], [1, 0], [1, 1], [0, 1]], cell, out);
+      // Across the side and up its middle (where its chords' middles are), both in its plane.
+      const inset = Math.cos(Math.PI / sides), foot = at(mid, r0 * inset, y0);
+      const u: V = [-Math.sin(mid), 0, Math.cos(mid)], v = norm(sub(at(mid, r1 * inset, y1), foot));
+      // The side's middle at the foot sits i chords round, so the picture runs on unbroken from side to side.
+      const o = sub(foot, scale(u, chord * (i + 0.5)));
+      this.face([at(a, r0, y0), at(b, r0, y0), at(b, r1, y1), at(a, r1, y1)], o, u, v, cell, out);
     }
   }
 
   disc(x: number, z: number, sides: number, r: number, y: number, cell: number, inner = 0): void {
+    const o: V = [0, y, 0], u: V = [1, 0, 0], v: V = [0, 0, 1];
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
       const at = (ang: number, rr: number): V => [x + Math.cos(ang) * rr, y, z + Math.sin(ang) * rr];
-      if (inner > 0) this.poly([at(a, inner), at(b, inner), at(b, r), at(a, r)], [[0, 0], [1, 0], [1, 1], [0, 1]], cell, [0, 1, 0]);
-      else this.poly([[x, y, z], at(a, r), at(b, r)], [[0.5, 0.5], [1, 0], [1, 1]], cell, [0, 1, 0]);
+      if (inner > 0) this.face([at(a, inner), at(b, inner), at(b, r), at(a, r)], o, u, v, cell, [0, 1, 0]);
+      else this.face([[x, y, z], at(a, r), at(b, r)], o, u, v, cell, [0, 1, 0]);
     }
   }
 

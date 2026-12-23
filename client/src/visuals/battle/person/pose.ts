@@ -14,6 +14,7 @@ import { heldOnPerson } from "../clips/heldPerson.js";
 import type { PersonBuild } from "./model.js";
 import { BREATH, breathOf, plantLegs, strideOf, WALK, walkKey } from "./motion.js";
 import { restAt, type JointName } from "./skeleton.js";
+import { frameReach, frameShoulder, keptInWorld, rootRise } from "./frame.js";
 import { burstLook } from "../burstLook.js";
 
 export const KEY_EASE_TIME = 0.07;
@@ -191,6 +192,8 @@ export interface PersonPose {
   rootY: number;
   /** Walking: the legs and root's height are exact, so a planted foot stays put. */
   legsExact: boolean;
+  /** How much higher (m) the body's legs hold the root than the swing frame's (frame.ts); the hands make up for it. */
+  frameRise?: number;
   swing: { at: SwingData; alpha: number; set: number } | null;
 }
 
@@ -342,7 +345,7 @@ export function personPose(
         towardOff({ x: -side * 0.06, y: b.shoulderY - reach * 0.5, z: reach * 0.6 });
         break;
       case "use":
-        towardOff({ x: -side * 0.04, y: b.headY - b.headM * 0.4, z: b.headM * 0.9 });
+        towardOff({ x: -side * 0.04, y: b.headY - b.headM * 0.4, z: b.headM * 1.8 });
         break;
       case "bag":
         towardOff({ x: -side * 0.1, y: b.waistY, z: reach * 0.5 });
@@ -399,6 +402,16 @@ export function personPose(
   p.rootY = walking ? walkY
     : -Math.min(legDrop(joints["thigh.R"], joints["shin.R"]), legDrop(joints["thigh.L"], joints["shin.L"]))
       + (alive ? 0 : Math.abs(Math.sin(joints.root.z)) * b.shoulderM) + (burst?.leapM ?? 0);
+  // The body's legs aren't the swing frame's: the hands stay where the frame's body would put them (frame.ts).
+  const rise = rootRise({ thighR: joints["thigh.R"], shinR: joints["shin.R"], thighL: joints["thigh.L"],
+    shinL: joints["shin.L"] }, walking ? { s: strideOf(o.walk.speed, Math.abs(o.walk.way.x)), lean: joints.root.x,
+    dip: 1 - Math.cos(landing) } : null);
+  const reached = (hand: Vec3, s: 1 | -1) =>
+    keptInWorld(frameReach(frameShoulder(joints, s, b.look.body), hand), rise, joints.root);
+  p.frameRise = rise;
+  p.hand = reached(p.hand, side);
+  // The frame's arm fell short of a drawn bow's string, reaching across the body; this one takes it.
+  p.offHand = o.bow ? keptInWorld(p.offHand, rise, joints.root) : reached(p.offHand, -side as 1 | -1);
   return p;
 }
 
