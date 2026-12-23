@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { NullEngine, Scene, type Mesh } from "@babylonjs/core";
+import { waterMap } from "../../../src/modes/overworld/water.js";
+import type { Prop } from "../../../src/visuals/overworld/scenery.js";
+import { solidSpots } from "../../../src/visuals/overworld/solids/place.js";
+import { buildChunk } from "../../../src/visuals/overworld/terrain.js";
+import { terrainArt } from "../../../src/visuals/overworld/terrainArt.js";
+import { stubCanvas } from "../../fixtures/canvas.js";
+import { testMap } from "../../fixtures/map.js";
+
+stubCanvas();
+
+const OPEN = ["........", "........", "........", "........", "........", "........", "........", "........"];
+const withRow = (i: number, row: string) => OPEN.map((r, k) => (k === i ? row : r));
+const prop = (kind: Prop["kind"], x: number, z: number): Prop => ({ kind, x, y: 0, z, scale: 1 });
+
+describe("solidSpots", () => {
+  // Row 3 of an 8 × 8 test map is z 0 to 1; its column k is x k - 4.
+
+
+
+
+  test("trees, rocks, bushes and plants stay sprites", () => {
+    const kept = [prop("tree", 0, 0), prop("rock", 1, 1), prop("bush", 2, 2), prop("flowers", 3, 3), prop("tallGrass", 1, 2)];
+    const { solids, rest } = solidSpots(testMap(OPEN), [...kept, prop("statue", 0.5, 0.5)]);
+    assert.deepEqual(rest, kept);
+    assert.equal(solids.length, 1);
+  });
+});
+
+function drawn(tiles: string[]) {
+  const scene = new Scene(new NullEngine()), map = testMap(tiles, "kingdom");
+  const job = buildChunk(scene, map, waterMap(map), map.bounds, terrainArt(scene), []);
+  let step = job.next();
+  while (!step.done) step = job.next();
+  return { scene, drawing: step.value, meshes: step.value.meshes as Mesh[] };
+}
+
+const SKY = { tintAt: () => {}, cardYaw: () => 0 } as never;
+
+describe("a chunk's solid props", () => {
+  test("a statue's figure is 3D, not a picture, and fades in one piece with its plinth", () => {
+    const tiles = OPEN.map((r, k) => (k === 3 || k === 4 ? "...SS..." : r));
+    const { scene, drawing, meshes } = drawn(tiles);
+    assert.equal(meshes.some((m) => m.name.startsWith("props-prop-statue")), false, "the statue is still a picture");
+    const figure = meshes.find((m) => m.name.startsWith("statue-"));
+    assert.ok(figure, "no 3D statue");
+    assert.ok(drawing.casters.some(([m]) => m === figure), "the figure casts no shadow");
+    const plinth = meshes.find((m) => m.name.startsWith("building-"))!;
+    // The camera south of the statue, the walker hidden just north of it.
+    for (let i = 0; i < 60; i++) drawing.frame(1 / 30, { x: 0, y: 6, z: -8 }, { x: 0, y: 0, z: 1.6 }, SKY);
+    assert.ok(figure.visibility < 0.3, `figure ${figure.visibility}`);
+    assert.equal(figure.visibility, plinth.visibility);
+    for (let i = 0; i < 60; i++) drawing.frame(1 / 30, { x: 0, y: 6, z: -8 }, { x: 0, y: 0, z: -3 }, SKY);
+    assert.ok(figure.visibility > 0.95, `figure ${figure.visibility}`);
+    scene.dispose();
+  });
+});
