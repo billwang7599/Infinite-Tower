@@ -27,8 +27,8 @@ export const CELL = {
   red: 8, slate: 9, brown: 10, green: 11, ridge: 12, chimney: 13, door: 14, doorArched: 15,
   window: 16, shutter: 17, planter: 18, bloom: 19, lantern: 20, banner: 21, shaft: 22, marble: 23,
   iron: 24, slit: 25, sign: 26,
-  // The smooth look's own: the basin's water and the falling jets (the pixel look's water has no picture).
-  water: 30, jet: 31,
+  // The smooth look's falling jets (the basin's water is the world's one water material, which reads no atlas).
+  jet: 31,
 } as const;
 const WALL_CELL: Record<WallKind, number> = { timber: CELL.timber, stone: CELL.stone, ochre: CELL.ochre, brick: CELL.brick };
 const ROOF_CELL: Record<RoofKind, number> = { red: CELL.red, slate: CELL.slate, brown: CELL.brown, green: CELL.green };
@@ -573,7 +573,7 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
   g.ring(x, z, sides, r, 0.18, r, topY, CELL.marble);
   g.ring(x, z, sides, inner, 0.1, inner, topY, CELL.marble, true);
   g.disc(x, z, sides, r, topY, CELL.walk, inner);
-  water.disc(x, z, sides, inner, topY - 0.14, CELL.water);
+  water.disc(x, z, sides, inner, topY - 0.14, CELL.walk); // its UVs go unread by the water material
   const tiers: [number, number, number][] = [[0.42, 1.5, 1.25], [0.26, 2.45, 0.7]];
   let y0 = 0.1;
   for (const [stem, y, bowl] of tiers) {
@@ -581,7 +581,7 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
     g.ring(x, z, sides, stem, y - 0.3, bowl, y, CELL.marble);
     g.ring(x, z, sides, bowl, y, bowl, y + 0.12, CELL.marble);
     g.disc(x, z, sides, bowl, y + 0.12, CELL.walk, bowl - 0.12);
-    water.disc(x, z, sides, bowl - 0.12, y + 0.06, CELL.water);
+    water.disc(x, z, sides, bowl - 0.12, y + 0.06, CELL.walk); // its UVs go unread by the water material
     y0 = y;
   }
   g.ring(x, z, 8, 0.12, y0, 0.08, y0 + 0.7, CELL.marble);
