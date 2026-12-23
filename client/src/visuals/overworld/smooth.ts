@@ -4,14 +4,14 @@ import { quality, type ByTier } from "../quality.js";
 /**
  * The smooth painted look (the redesign's sample, look B): no visible pixels in the world, soft painted ground,
  * rounded shapes, filtered textures, all in the palette's ramps (regions/palette.ts). On unless `?smooth=0` asks for
- * the overworld as it was drawn before, for comparing. Only the places finished in it take it so far.
+ * the overworld as it was drawn before, for comparing.
  */
 export const smoothIn = (search: string): boolean => new URLSearchParams(search).get("smooth") !== "0";
 
 export const SMOOTH_ON = typeof location === "undefined" || smoothIn(location.search);
 
-/** The places painted in the smooth look: Highmere (the kingdom) and the Grass Field. */
-export const SMOOTH_THEMES: ReadonlySet<Theme> = new Set<Theme>(["kingdom", "grass-field"]);
+/** The places painted in the smooth look: all of them, so walking between regions never changes style. */
+export const SMOOTH_THEMES: ReadonlySet<Theme> = new Set<Theme>(["kingdom", "grass-field", "mistwood", "quarry"]);
 
 export const smoothTheme = (theme: Theme): boolean => SMOOTH_ON && SMOOTH_THEMES.has(theme);
 

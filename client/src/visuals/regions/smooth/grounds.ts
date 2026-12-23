@@ -19,7 +19,7 @@ export interface GroundSpot {
 
 export type SmoothGround = (u: number, v: number, at: GroundSpot) => Rgb;
 
-const JOINT_TONE = -0.8;
+export const JOINT_TONE = -0.8;
 
 /**
  * The ramps are colours before lighting; under the scene's sun, moon and grade the open ground reads a step too
@@ -35,10 +35,10 @@ export function wildTone(r: Ramp, t: number): Rgb {
 }
 
 /** A laid ground's tone, as laid. */
-const laidTone = (r: Ramp, t: number): Rgb => scaleRgb(tone(r, t), EXPOSURE.laid);
+export const laidTone = (r: Ramp, t: number): Rgb => scaleRgb(tone(r, t), EXPOSURE.laid);
 
 /** A laid stone's colour: its own tone, a soft joint in the ramp's shade, a lit top edge and a shaded foot. */
-function stoneColour(hit: StoneHit, r: Ramp, base: number, spread: number, joint: number, bevel: number): Rgb {
+export function stoneColour(hit: StoneHit, r: Ramp, base: number, spread: number, joint: number, bevel: number): Rgb {
   const own = base + (hit.id - 0.5) * spread;
   const solid = smoothstep(joint * 0.3, joint * 1.4, hit.inside);
   const rim = 1 - smoothstep(joint, joint + bevel, hit.inside);
@@ -46,7 +46,7 @@ function stoneColour(hit: StoneHit, r: Ramp, base: number, spread: number, joint
   return laidTone(r, JOINT_TONE + (t - JOINT_TONE) * solid);
 }
 
-const grassAt = (u: number, v: number, lift = 0): Rgb => {
+export const grassAt = (u: number, v: number, lift = 0): Rgb => {
   const big = patchAt(u * 0.09, v * 0.09), mid = patchAt(u * 0.45 + 3.1, v * 0.45 + 8.2);
   // Brush strokes: stretched noise, a little finer one way than the other.
   const stroke = noiseAt(u * 3.2 + 1.7, v * 1.4 + 4.4) - 0.5;
@@ -74,7 +74,7 @@ const flowers: SmoothGround = (u, v) => {
 const tallGrass: SmoothGround = (u, v) =>
   mixRgb(wildTone(RAMPS.grass, -0.45 + patchAt(u * 0.3, v * 0.3) * 0.3), wildTone(RAMPS.leaves, -0.2), 0.4);
 
-function pebbles(u: number, v: number, base: Rgb, chance: number, stone: Ramp, seed: number): Rgb {
+export function pebbles(u: number, v: number, base: Rgb, chance: number, stone: Ramp, seed: number): Rgb {
   const cell = 0.3, gx = Math.floor(u / cell), gy = Math.floor(v / cell);
   if (hash2(gx, gy, seed) > chance) return base;
   const cx = (gx + 0.3 + hash2(gx, gy, seed + 1) * 0.4) * cell, cy = (gy + 0.3 + hash2(gx, gy, seed + 2) * 0.4) * cell;
@@ -86,7 +86,7 @@ function pebbles(u: number, v: number, base: Rgb, chance: number, stone: Ramp, s
   return mixRgb(shaded, lit, 1 - smoothstep(r * 0.7, r, d));
 }
 
-const earthAt = (u: number, v: number, lift = 0): Rgb =>
+export const earthAt = (u: number, v: number, lift = 0): Rgb =>
   wildTone(RAMPS.earth, lift + patchAt(u * 0.18, v * 0.18) * 0.7 + (noiseAt(u * 2.6, v * 1.2) - 0.5) * 0.18);
 
 const path: SmoothGround = (u, v) => pebbles(u, v, earthAt(u, v, 0.1), 0.07, RAMPS.wildStone, 61);

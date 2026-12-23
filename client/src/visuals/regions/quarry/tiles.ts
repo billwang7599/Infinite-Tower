@@ -1,4 +1,6 @@
+import { SMOOTH_ON } from "../../overworld/smooth.js";
 import { groundPainters } from "../ground.js";
+import { quarryTallBlades } from "../smooth/wildBlades.js";
 import { TOWN_TILES } from "../kingdom/tiles.js";
 import type { GroundPaint, TileLooks } from "../tiles.js";
 
@@ -73,7 +75,8 @@ export const QUARRY_TILES: TileLooks = {
   path: { ground: rails },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["scrub"], count: 3, scale: 1 } },
+  // In the smooth look the scrub stands as blades too, so it reads at a glance from the stone round it.
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["scrub"], count: 3, scale: 1 }, ...SMOOTH_ON ? { blades: quarryTallBlades() } : {} },
   tree: { ground: dust, props: { kinds: ["deadTree"], count: 1, scale: 0.6 } },
   rock: { ground: dust, props: { kinds: ["rubble"], count: 1, scale: 0.85 } },
   water: { ground: PAINT.riverbed },
