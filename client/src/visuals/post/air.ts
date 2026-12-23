@@ -5,7 +5,9 @@
  * stands in it.
  */
 import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import type { TargetCamera } from "@babylonjs/core/Cameras/targetCamera.js";
 import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { dayFractionAt, sunHeightAt } from "../sky/daylight.js";
 import type { AirState } from "./airFog.js";
@@ -26,6 +28,8 @@ export interface AirSettings {
   shafts: number;
   /** No air this near the eye (airFog.ts). */
   clearM: number;
+  /** If set, no air either until this far past what the camera looks at (the player), wherever it's zoomed. */
+  clearPastTargetM?: number;
 }
 
 export function updateAir(scene: Scene, camera: Camera, body: DirectionalLight, s: AirSettings, out: AirState): void {
@@ -35,7 +39,8 @@ export function updateAir(scene: Scene, camera: Camera, body: DirectionalLight, 
   out.baseY = s.baseY;
   out.sunGain = s.sunGain;
   out.dim = s.dim;
-  out.clearM = s.clearM;
+  const target = s.clearPastTargetM === undefined ? null : (camera as Partial<TargetCamera>).getTarget?.() ?? null;
+  out.clearM = target ? Math.max(s.clearM, Vector3.Distance(camera.globalPosition, target) + s.clearPastTargetM!) : s.clearM;
   scene.fogColor.scaleToRef(s.haze, out.haze);
   out.eye.copyFrom(camera.globalPosition);
   out.toLight.copyFrom(body.direction).scaleInPlace(-1).normalize();
