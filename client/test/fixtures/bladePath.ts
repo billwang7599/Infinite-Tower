@@ -100,9 +100,9 @@ export function handsAt(clear = true): HandsAt[] {
         turn: off, pole: pole(-side as 1 | -1), blade: bladeReach(m.guard === "dual" ? WEAPON_LOOKS["kobold-blade"] : null) },
       p.gripped ? 1 : 0, clear);
       const at: number[] = [];
-      // The sword hand always; the other only when it holds something (a shield, a blade, the hilt, the bow's string).
-      const held = [side === 1 ? "R" : "L", ...(m.guard === "dual" || m.guard === "shield" || p.gripped || bow
-        ? [side === 1 ? "L" : "R"] : [])] as const;
+      // The sword hand always; the other only when it holds something (a shield, a blade, the hilt, the drawn string).
+      const held = [side === 1 ? "R" : "L", ...(m.guard === "dual" || m.guard === "shield" || p.gripped
+        || m.action === "draw" ? [side === 1 ? "L" : "R"] : [])] as const;
       for (const s of held) {
         const grip = joints[`grip.${s}`].computeWorldMatrix(true);
         const way = Vector3.TransformNormal(Vector3.Up(), grip), edge = Vector3.TransformNormal(Vector3.Right(), grip);

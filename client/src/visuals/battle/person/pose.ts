@@ -14,7 +14,7 @@ import { heldOnPerson } from "../clips/heldPerson.js";
 import type { PersonBuild } from "./model.js";
 import { BREATH, breathOf, plantLegs, strideOf, WALK, walkKey } from "./motion.js";
 import { restAt, type JointName } from "./skeleton.js";
-import { keptInWorld, rootRise } from "./frame.js";
+import { frameReach, frameShoulder, keptInWorld, rootRise } from "./frame.js";
 import { burstLook } from "../burstLook.js";
 
 export const KEY_EASE_TIME = 0.07;
@@ -403,8 +403,10 @@ export function personPose(
   const rise = rootRise({ thighR: joints["thigh.R"], shinR: joints["shin.R"], thighL: joints["thigh.L"],
     shinL: joints["shin.L"] }, walking ? { s: strideOf(o.walk.speed, Math.abs(o.walk.way.x)), lean: joints.root.x,
     dip: 1 - Math.cos(landing) } : null);
-  p.hand = keptInWorld(p.hand, rise, joints.root);
-  p.offHand = keptInWorld(p.offHand, rise, joints.root);
+  const reached = (hand: Vec3, s: 1 | -1) =>
+    keptInWorld(frameReach(frameShoulder(joints, s, b.look.body), hand), rise, joints.root);
+  p.hand = reached(p.hand, side);
+  p.offHand = reached(p.offHand, -side as 1 | -1);
   return p;
 }
 
