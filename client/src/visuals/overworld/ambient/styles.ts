@@ -8,11 +8,11 @@ const NEAR_FADE: [number, number] = [38, 52];
 
 /** Light pools multiply the ground by 1 + colour (motes.ts `light`), so grass, stone and paving keep their look. */
 export const FIRE_POOL: MoteStyle = {
-  mode: "flat", shape: "pool", add: true, light: true, size: [8, 8], colorA: c(1.5, 0.78, 0.3), colorB: c(1.5, 0.78, 0.3),
+  mode: "flat", shape: "pool", add: true, light: true, size: [8, 8], colorA: c(1.62, 0.7, 0.22), colorB: c(1.62, 0.7, 0.22),
   flicker: 0.16, fade: NEAR_FADE,
 };
 /** A faint added warmth under each pool, so dark night ground warms up too; same falloff, so no rim. */
-export const FIRE_WARMTH: MoteStyle = { ...FIRE_POOL, light: false, colorA: c(0.11, 0.05, 0.012), colorB: c(0.11, 0.05, 0.012) };
+export const FIRE_WARMTH: MoteStyle = { ...FIRE_POOL, light: false, colorA: c(0.17, 0.065, 0.01), colorB: c(0.17, 0.065, 0.01) };
 export const EMBERS: MoteStyle = {
   mode: "emit", shape: "spark", add: true, size: [0.09, 0.04], colorA: c(3.2, 1.55, 0.45), colorB: c(1.5, 0.35, 0.08),
   life: 2.1, rise: 0.9, spread: 0.22, wind: 0.32, wobble: 0.38, fade: NEAR_FADE,
