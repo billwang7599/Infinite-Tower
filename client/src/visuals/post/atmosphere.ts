@@ -21,6 +21,10 @@ import { updateAir, type AirSettings } from "./air.js";
 import { airState, setAir, type AirState } from "./airFog.js";
 import { MAX_SHAFT_STEPS } from "./atmosphereShader.js";
 import { ATMOSPHERE } from "./scatter.js";
+import { exposeScene, lightOff } from "./lightOff.js";
+import { AO, buildAo, type AoPass } from "./ao.js";
+import { WATER_TIERS } from "../water/tiers.js";
+import { buildSceneCopy, type SceneCopy } from "./sceneCopy.js";
 import { sunShadowsFor } from "./shadows.js";
 
 /** Where the camera's depth comes from: view-space z in metres, 0 where nothing was drawn (the sky). */
@@ -32,17 +36,37 @@ export function atmosphere(scene: Scene, camera: Camera, settings: AirSettings, 
 void {
   const air = airState();
   setAir(scene, air);
+  exposeScene(scene);
   let tier = quality.tier();
   let shafts: Shafts | null = null;
+  let ao: AoPass | null = null;
+  let copy: SceneCopy | null = null;
+  let source: DepthSource | null = null;
   const fit = (next: QualityTier) => {
     tier = next;
-    const wantShafts = ATMOSPHERE[next].shaftSteps > 0;
-    if (wantShafts && !shafts) shafts = buildShafts(scene, camera, air, settings, () => tier, depth(true));
-    else if (!wantShafts && shafts) {
+    const wantShafts = ATMOSPHERE[next].shaftSteps > 0, wantAo = AO[next] !== null && !lightOff("ao");
+    const reflectM = lightOff("mirror") ? 0 : WATER_TIERS[next].reflectM, wantCopy = reflectM > 0 && wantShafts;
+    if (!wantShafts && shafts) {
       shafts.dispose();
       shafts = null;
-      depth(false);
     }
+    if (!wantAo && ao) {
+      ao.dispose();
+      ao = null;
+    }
+    if (!wantCopy && copy) {
+      copy.dispose();
+      copy = null;
+    }
+    if (!wantShafts && !wantAo && source) {
+      depth(false);
+      source = null;
+    }
+    if ((wantShafts || wantAo) && !source) source = depth(true);
+    if (wantShafts && !shafts) shafts = buildShafts(scene, camera, air, settings, () => tier, source!);
+    // Made after the shafts and put in front of them: the shade lies on the surfaces, under the lit air.
+    if (wantAo && !ao) ao = buildAo(scene, camera, () => tier, source!);
+    if (wantCopy) (copy ??= buildSceneCopy(scene, camera, source!)).reachM = reflectM;
   };
   fit(tier);
   sunShadowsFor(scene, tier);
@@ -56,6 +80,8 @@ void {
     off();
     scene.onBeforeRenderObservable.remove(observer);
     shafts?.dispose();
+    ao?.dispose();
+    copy?.dispose();
   });
 }
 

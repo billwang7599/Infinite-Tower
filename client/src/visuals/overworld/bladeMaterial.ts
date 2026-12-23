@@ -15,7 +15,7 @@ export const MAX_PUSHERS = 8;
 /** A walker's grass bends within this many tiles of their feet. */
 export const PUSH_RADIUS_TILES = 0.55;
 /** Light through the blades, as a share of the light on them: soft all round, strong looking toward the sun. */
-const GLOW = { wrap: 0.22, toward: 1.1, sharpness: 4 };
+const GLOW = { wrap: 0.22, toward: 2, sharpness: 5 };
 
 /**
  * What every blade material reads each frame: the wind's clock, the eye (and how far blades reach), the way to the sun
@@ -26,6 +26,8 @@ export const bladeFrame = {
   eye: [0, 0, 0] as [number, number, number],
   fadeTiles: 30,
   toSun: [0, 1, 0] as [number, number, number],
+  /** The sun's (or moon's) light: its colour × intensity. */
+  sunLight: [0, 0, 0] as [number, number, number],
   /** Columns of two 4x4s: x, z, radius, unused per walker; a radius of 0 is nobody. */
   pushA: Matrix.Zero(),
   pushB: Matrix.Zero(),
@@ -46,6 +48,10 @@ export function setBladeFrame(scene: Scene, eye: { x: number; y: number; z: numb
     bladeFrame.toSun[0] = -d.x / n;
     bladeFrame.toSun[1] = -d.y / n;
     bladeFrame.toSun[2] = -d.z / n;
+    const on = body.isEnabled() ? body.intensity : 0;
+    bladeFrame.sunLight[0] = body.diffuse.r * on;
+    bladeFrame.sunLight[1] = body.diffuse.g * on;
+    bladeFrame.sunLight[2] = body.diffuse.b * on;
   }
   const a = PUSH_A, b = PUSH_B;
   for (let i = 0; i < MAX_PUSHERS; i++) {

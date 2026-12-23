@@ -2,6 +2,7 @@
  * The cloud pass: clouds drawn into a small texture from the camera each frame (a share of the screen's resolution,
  * by tier), which the sky dome lays over itself. Skipped while the view sees no sky (the overworld looking down).
  */
+import { cloudsHeldAt } from "../post/lightOff.js";
 import type { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { Constants } from "@babylonjs/core/Engines/constants.js";
 import { ProceduralTexture } from "@babylonjs/core/Materials/Textures/Procedurals/proceduralTexture.js";
@@ -41,7 +42,7 @@ function detailTexture(scene: Scene): RawTexture3D {
 
 /** The wind's drift as the cover map's offset, kept within one tile so it never loses precision. */
 export function cloudDrift(nowMs: number, out: Vector2): Vector2 {
-  const s = nowMs / 1000;
+  const s = cloudsHeldAt ?? nowMs / 1000;
   const wrap = (v: number) => v - Math.floor(v);
   return out.set(wrap((-CLOUD_WIND.x * s) / CLOUD_MAP_M), wrap((-CLOUD_WIND.z * s) / CLOUD_MAP_M));
 }
