@@ -21,7 +21,7 @@ import { arrowStopped, clash, guardBroken, parried, strike } from "./battle/impa
 import { mauled } from "./battle/maul.js";
 import { rallyHeat } from "./battle/fx/rally.js";
 import { grinding } from "./battle/grind.js";
-import { metBeast } from "./battle/meet.js";
+import { glancedOff, metBeast } from "./battle/meet.js";
 import { PARRY_TIME, PERFECT_TIME, pushTime, react } from "./battle/clips/reactions.js";
 import { damageNumbers } from "./battle/numbers.js";
 import { playerFrames } from "./battle/materials.js";
@@ -117,6 +117,10 @@ export const EFFECTS: Effects = {
     shake(scene, ev.partial ? 0.1 : 0.15);
     react(scene, ev.by, "parry", PARRY_TIME);
     metBeast(scene, world, ev.by, ev.target, ev.partial);
+  },
+  beatenAside(scene, ev, world) {
+    shake(scene, 0.03);
+    glancedOff(scene, world, ev.by, ev.target);
   },
   guardBreak(scene, ev, world) {
     shake(scene, 0.22);

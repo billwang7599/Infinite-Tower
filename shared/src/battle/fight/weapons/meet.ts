@@ -73,8 +73,9 @@ export function meets(world: World, events: FightEvent[], attacker: Entity, hit:
   if (!faces(world.require(player, Body).pos, mine.dir, world.require(beast, Body).pos, HYBRID.block.minDot)) return false;
   if (mine.chained) {
     // A cut chained straight off another (mashing) is beaten aside: it ends having done nothing, and the attack goes
-    // on to land. Only a rested cut is a read.
+    // on to land. Only a rested cut is a read; the event only shows and sounds why.
     endSwing(world, player);
+    events.push({ type: "beatenAside", by: player, target: beast });
     return theirs !== hit;
   }
   knockAside(world, events, player, beast, kind);

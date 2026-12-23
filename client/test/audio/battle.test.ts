@@ -151,6 +151,17 @@ describe("the arena's ears", () => {
     assert.deepEqual(sounds(hear(ctx)!), ["slam"]);
   });
 
+  test("a mashed cut beaten aside is one short dull clank at the cutter: no meet's thud, no bell, no parry's ring", () => {
+    const { ctx, hear, world, player, enemy } = arena();
+    ctx.events = [{ step: 1, event: { type: "beatenAside", by: player, target: enemy } }];
+    const heard = hear(ctx)!, at = world.require(player, Body).pos;
+    assert.deepEqual(sounds(heard), ["hit-blade"]);
+    assert.deepEqual(heard.cues[0]!.at, { x: at.x, z: at.z });
+    assert.ok((heard.cues[0]!.gain ?? 1) < 0.6 && (heard.cues[0]!.lowpassHz ?? Infinity) <= 2000, "quiet and dull");
+    ctx.events = [{ step: 1, event: { type: "beatenAside", by: player, target: enemy } }];
+    assert.deepEqual(sounds(hear(ctx)!), [], "replayed after a resync, not heard twice");
+  });
+
   test("a block thuds, a beast's on a guard muffled", () => {
     const { ctx, hear, player, enemy } = arena();
     ctx.events = [{ step: 1, event: { type: "block", by: enemy, target: player } }];

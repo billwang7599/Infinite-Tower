@@ -81,6 +81,10 @@ export function parryLayers(heat: number): Contact {
 export const clashLayers = (): Contact =>
   ({ layers: [{ sound: "parry", rate: 1.3, gain: 0.75 }, { sound: "block", rate: 1.25, gain: 0.5 }] });
 
+/** A mashed cut beaten aside by a beast's attack: one short, dull clank of a blade glancing off, quieter than any
+ * read's sound (a meet's deep thud, a parry's ring, a perfect block's bell). */
+export const deflectLayers = (): Contact => ({ layers: [{ sound: "hit-blade", rate: 1.35, gain: 0.4, lowpassHz: 1500 }] });
+
 export const grindLayers = (): Contact => ({
   layers: [{ sound: "grind", gain: 0.8 }, { sound: "parry", rate: 0.55, gain: 1 }, { sound: "thump", gain: 0.5 }],
   duckS: 0.25,
@@ -126,6 +130,7 @@ export function contactOf(
       rally.now = nextRally(rally.now, step);
       return { at: at(ev.by), ...parryLayers(rally.now.heat) };
     case "guardBreak": return { at: at(ev.target), ...breakLayers() };
+    case "beatenAside": return { at: at(ev.by), ...deflectLayers() };
     default: return null;
   }
 }
