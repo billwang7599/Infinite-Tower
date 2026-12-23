@@ -235,6 +235,8 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   safe only once you leave; die and they drop with the rest. The same things are found elsewhere, more slowly. Only
   things for show, like titles and looks, are exclusive to danger zones, so nobody needs PvP to be strong. Not built
   yet.
+- **Killing players is discouraged, even in danger zones**, as in SAO (Bill: "we also want to decentivize people from pk
+  like sao? maybe like a rep thing?"). What form it takes is undecided (below). Not built yet.
 - Chat is the whole server's. Spamming or sitting idle disconnects you ("if its spam, then sure disconnect. or if
   theyre afk"). Settings are saved with your account.
 
@@ -301,6 +303,9 @@ In more detail:
 - Danger zones: how much richer the loot is; how often a spot flares up; whether to count the range in steps, since
   one realm apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes
   their range and how soon it takes effect.
+- Discouraging player killing. Suggested: striking first at an unmarked player marks you, killing them marks you worse;
+  fighting back, or attacking someone marked, never does. The worse mark closes city shops to you and puts a bounty on
+  you, and is worked off through atonement, longer for each kill, never permanent. Duels never count.
 - Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
 - Armour, and stats on rings, belts and caps.
