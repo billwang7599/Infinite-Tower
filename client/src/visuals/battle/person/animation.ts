@@ -28,6 +28,8 @@ import { drawnStep, easeGrip, LANDING, OFF_GRIP_M, personPose, POSED_JOINTS, typ
 import { M_PER_PX, restAt, type JointName, type Joints } from "./skeleton.js";
 
 export const JOINT_RATE = 30;
+/** After a swing's recovery, the blade settles back into the guard over at least this long (s), eased in and out. */
+export const SWING_RETURN_TIME = 0.24;
 const YAW_RATE = 15;
 const UPPER_ARM_M = -restAt("forearm.R", "medium").y, FOREARM_M = -restAt("hand.R", "medium").y;
 const LEGS = new Set<string>(["thigh.R", "thigh.L", "shin.R", "shin.L", "foot.R", "foot.L"]);
@@ -340,7 +342,7 @@ export function framePerson(
   if (pose.off) holdingOf(pose.off.blade, pose.off.edge, wanted.offHolding);
   else wanted.offHolding.copyFrom(UNTURNED);
   p.held = p.blade?.bow ? null : easeArms(p.held, wanted, { key: heldKey(pose), side, swung: pose.swing && { swing:
-    pose.swing.at, set: pose.swing.set }, shiftTime, returnTime: shiftTime, dt: shownDt,
+    pose.swing.at, set: pose.swing.set }, shiftTime, returnTime: Math.max(shiftTime, SWING_RETURN_TIME), dt: shownDt,
     ...(pose.gripped && { ahead: { x: 0, y: 0, z: 1 } }) });
   const arms = p.held ?? wanted, offHeld = p.offBlade && WEAPON_LOOKS[p.offBlade.weapon];
   reachArms(joints, build.look.body, side, arms.hand, arms.holding, { hand: arms.offHand, holding: arms.offHolding,
