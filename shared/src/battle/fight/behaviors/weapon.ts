@@ -3,8 +3,10 @@ import { clamp, turnToward } from "../../../core/math.js";
 import { FIXED_DT } from "../../../core/time.js";
 import { toSteps } from "../../../core/time.js";
 import {
-  CHAIN, chainKind, HYBRID, isSwing, lastFeintStep, parryWay, WAYS, windupTime, type Strike, type SwingDir, type Way,
+  CHAIN, chainKind, HYBRID, isSwing, lastFeintStep, parryWay, WAYS, windupTime, type ChainKind, type Strike,
+  type SwingDir, type Way,
 } from "../../../weapons/hybrid.js";
+import { PACES } from "../../../weapons/pace.js";
 import { meleeIn } from "../../../weapons/kinds.js";
 import { strengthTimeFactor, type MeleeWeapon } from "../../../weapons/weapons.js";
 import { Enemy, WeaponAttack, Wielder, type EnemyData, type SwingData, type WeaponAttackData } from "../../components.js";
@@ -41,10 +43,25 @@ function windUp(
   attack.way = way;
   attack.feint = strike === "heavy" && roll(enemy) < attack.def.heavyFeintShare;
   const kind = chained && isSwing(way) ? chainKind(last, way) : "opening";
-  startWaySwing(world, e, weapon, strike, way, parrying?.windupTime ?? windupTime(weapon, strike, kind), 1, facing(enemy));
+  const windup = parrying?.windupTime ?? paced(world, e, weapon, strike, kind, !chained);
+  startWaySwing(world, e, weapon, strike, way, windup, 1, facing(enemy));
   // Not `enter`: that would end the swing.
   const liveAt = world.require(e, Wielder).swing!.liveAt;
   Object.assign(enemy, { state: "weaponWindup", stateTime: 0, duration: liveAt * FIXED_DT });
+}
+
+/**
+ * Its wind-up (before strength) at the fight's pace. DEV SWITCH ONLY: a pace may hold an opener (a chain's first
+ * swing or stab) to a floor of its own, which breaks "enemies swing by the player's math"; it can't ship without the
+ * user's OK (plan/agent-picks.md). At "current" there is none.
+ */
+function paced(
+  world: World, e: Entity, weapon: MeleeWeapon, strike: Strike, kind: ChainKind, opener: boolean,
+): number {
+  const pace = world.require(e, Wielder).pace, windup = windupTime(weapon, strike, kind, pace);
+  const floor = PACES[pace].enemyOpenerMinTime;
+  if (!opener || floor === null) return windup;
+  return Math.max(windup, floor / strengthTimeFactor(weapon, strengthIn(world, e)));
 }
 
 function swingStarts(world: World, enemy: EnemyData, target: Entity): boolean {

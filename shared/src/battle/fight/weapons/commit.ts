@@ -14,8 +14,8 @@ const { swinging } = HYBRID;
 
 /** The weapon in `hand`'s whiff or feint recovery, at its wielder's grip strength. */
 function recoverTimeOf(world: World, e: Entity, hand: Hand, time: "whiffRecoverTime" | "feintRecoverTime"): number {
-  const item = world.require(e, Wielder).hands[hand], weapon = isWeapon(item) ? WEAPONS[item] : null;
-  return isMelee(weapon) ? weaponTime(weapon, time, strengthIn(world, e)) : 0;
+  const wielder = world.require(e, Wielder), item = wielder.hands[hand], weapon = isWeapon(item) ? WEAPONS[item] : null;
+  return isMelee(weapon) ? weaponTime(weapon, time, strengthIn(world, e), wielder.pace) : 0;
 }
 
 export const committed = (swing: SwingData): boolean => swing.step < (swing.whiffed ? swing.endAt : swing.liveUntil);

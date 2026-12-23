@@ -8,6 +8,7 @@ import type { Skillbook } from "../../skills/skill.js";
 import type { CoreState } from "../../soul/core.js";
 import type { BlessingGod } from "../../soul/blessings.js";
 import { HYBRID } from "../../weapons/hybrid.js";
+import { DEFAULT_PACE, type PaceName } from "../../weapons/pace.js";
 import type { ArenaDef } from "../../world/arena.js";
 import {
   Body, ChargeAttack, Enemy, Fighter, Health, LungeAttack, Player, PounceAttack, Sidestep, SkillAttack, Skilled,
@@ -54,8 +55,9 @@ export interface PlayerSetup {
 }
 /** `at`: the feet. `seed`: its random numbers' (the server picks it). */
 export interface EnemySetup { def: EnemyDef; at: Vec3; yaw: number; seed?: number }
+/** `pace`: its sword pace, a dev switch (weapons/pace.ts); none is "current". */
 export interface FightSetup {
-  arena: ArenaDef; players: PlayerSetup[]; enemies: EnemySetup[]; duel?: boolean; yieldAt?: number;
+  arena: ArenaDef; players: PlayerSetup[]; enemies: EnemySetup[]; duel?: boolean; yieldAt?: number; pace?: PaceName;
 }
 
 /** From the feet to the capsule's center, and from there to each cap's middle. */
@@ -67,7 +69,9 @@ const centerAbove = (feet: Vec3, height: number): Vec3 => ({ x: feet.x, y: feet.
 const fresh = (maxHp: number): HealthData =>
   ({ hp: maxHp, max: maxHp, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
 
-export function spawnPlayer(world: World, physics: ArenaPhysics, setup: PlayerSetup, side = 0): Entity {
+export function spawnPlayer(
+  world: World, physics: ArenaPhysics, setup: PlayerSetup, side = 0, pace: PaceName = DEFAULT_PACE,
+): Entity {
   const e = world.spawn();
   const center = centerAbove(setup.at, PLAYER_CENTER_HEIGHT);
   const collider = physics.addCapsule(center, PLAYER_HALF_SEGMENT, PLAYER.radius, Layer.Player);
@@ -86,7 +90,7 @@ export function spawnPlayer(world: World, physics: ArenaPhysics, setup: PlayerSe
     core: setup.core, invulnerable: setup.invulnerable ?? false, leftArena: false,
   });
   world.add(e, Skilled, newSkilled({ x: 0, z: 1 }, setup.seed ?? 1));
-  world.add(e, Wielder, newWielder(handsOf(setup.gear.equipment), PLAYER.armReachM));
+  world.add(e, Wielder, newWielder(handsOf(setup.gear.equipment), PLAYER.armReachM, pace));
   world.add(e, Health, { ...fresh(maxHpOf(setup.stats)), hp: setup.vitals.hp });
   world.add(e, Stamina, { value: setup.vitals.stamina, max: staminaMaxOf(setup.stats), regenDelay: 0 });
   world.add(e, FighterStats, { ...setup.stats });
@@ -135,7 +139,9 @@ export const ATTACKS = {
   }),
 } satisfies { [K in AttackKind]-?: AttackRow<NonNullable<EnemyAttacks[K]>, { def: NonNullable<EnemyAttacks[K]> }> };
 
-export function spawnEnemy(world: World, physics: ArenaPhysics, { def, at, yaw, seed = 1 }: EnemySetup): Entity {
+export function spawnEnemy(
+  world: World, physics: ArenaPhysics, { def, at, yaw, seed = 1 }: EnemySetup, pace: PaceName = DEFAULT_PACE,
+): Entity {
   const e = world.spawn();
   const collider = physics.addBall(centerAbove(at, def.radius), def.radius, Layer.Enemy);
   const pos = physics.position(collider);
@@ -153,7 +159,7 @@ export function spawnEnemy(world: World, physics: ArenaPhysics, { def, at, yaw, 
   if (def.sidestep) world.add(e, Sidestep, { def: def.sidestep, dir: { x: 0, z: 0 } });
   if (def.wielder) {
     const hands = { rightHand: null, leftHand: null, active: "rightHand" as const, ...def.wielder.hands };
-    world.add(e, Wielder, newWielder(hands, def.wielder.armReachM));
+    world.add(e, Wielder, newWielder(hands, def.wielder.armReachM, pace));
   }
   world.add(e, Health, fresh(def.maxHp));
   world.add(e, Fighter, { team: "enemy", side: -1, radius: def.radius, heightM: def.heightM ?? 2 * def.radius });

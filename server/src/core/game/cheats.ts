@@ -33,6 +33,10 @@ export function runCheat(session: GameSession, cheat: Cheat): void {
       battle?.room.edit(battle.seat, (world, me) => { world.require(me, Player).invulnerable = cheat.on; });
       session.link.send({ t: "invulnerable", on: cheat.on });
       return;
+    case "pace":
+      session.pace = cheat.pace;
+      session.link.send({ t: "pace", pace: cheat.pace });
+      return;
     case "keepInventory":
       session.keepInventory = cheat.on;
       session.link.send({ t: "keepInventory", on: cheat.on });

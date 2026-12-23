@@ -14,6 +14,7 @@ import type { InscriptionId } from "../soul/inscriptions.js";
 import type { BlessingGod, Faith } from "../soul/blessings.js";
 import type { ChunkData } from "../world/chunks.js";
 import type { NpcId, PlacedNpc, WorldLayout } from "../world/layout.js";
+import type { PaceName } from "../weapons/pace.js";
 import type { Skillbook, Word } from "../skills/skill.js";
 import type { CoreState } from "../soul/core.js";
 import type { SavedSettings } from "./client-messages.js";
@@ -192,6 +193,7 @@ export type ServerMsg =
   | { t: "giveRefused"; to: string }
   | { t: "invulnerable"; on: boolean }
   | { t: "keepInventory"; on: boolean }
+  | { t: "pace"; pace: PaceName }
   | { t: "noQuest" }
   | { t: "skillbook"; skillbook: Skillbook }
   /** Sent while you're still in the arena. `lost`: what a death dropped. `afterFightMs`: how long the arena

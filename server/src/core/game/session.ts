@@ -9,7 +9,7 @@ import {
   staminaMaxOf, startUse, stepUse, takeBackPoint, validateSkill, wornGear, type Bag, type Burden, type Character, type ChunkData, type Cheat,
   type CoinId, type CoreState, type Entity, type Faith, type Gear, type God, type InscriptionId, type ItemId,
   type SavedSettings, type ShownStat, type Skill, type Skillbook, type Spot, type StepInput, type Stats, type UseSpot,
-  type Using, type Vec2, type Vitals, type Word,
+  type Using, type Vec2, type Vitals, type Word, DEFAULT_PACE, type PaceName,
 } from "@infinite-tower/shared";
 import { takeCore } from "@infinite-tower/shared/fight";
 import { fullVitals, newPlayer } from "../content/player.js";
@@ -73,6 +73,8 @@ export class GameSession {
   faith: Faith;
   invulnerable = false;
   keepInventory = false;
+  /** The sword pace of fights this player starts: a dev cheat, so "current" unless cheats are on. */
+  pace: PaceName = DEFAULT_PACE;
   private held: Gear;
   private soul: CoreState;
   private readonly knownWords: Word[];

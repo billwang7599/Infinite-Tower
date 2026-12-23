@@ -1,6 +1,7 @@
 import { AVERAGE_STAT, physicalDamage, statFactor, type Stats } from "../battle/stats.js";
 import { clamp } from "../core/math.js";
 import { toSteps } from "../core/time.js";
+import { DEFAULT_PACE, MAX_CHAIN_SHARE, PACES, type PaceName } from "./pace.js";
 import {
   scaleDamage, strengthDiscount, strengthTimeFactor, typedDamage, type AttackKind, type AttackSteps, type Damage,
   type Guard, type HitShape, type MeleeWeapon, type Weapon,
@@ -79,9 +80,18 @@ export const HYBRID = {
   swinging: { lungeSpeed: 4, moveFactor: 0.25, liveTurnRadPerSec: 3, whiffCarrySpeed: 1.5 },
 } as const;
 
-/** Before strength and swiftness: the weapon's opening wind-up for the strike, × its chain's share for a swing. */
-export const windupTime = (weapon: MeleeWeapon, strike: Strike, kind: ChainKind): number =>
-  weapon.strikes[strike].windupTime * (strike === "stab" ? 1 : CHAIN.windupShare[kind]);
+/** A chain's share of the opening wind-up at a pace: a non-opening one is scaled by it, up to the cap. */
+const chainShare = (kind: ChainKind, pace: PaceName): number => kind === "opening" ? 1
+  : Math.min(MAX_CHAIN_SHARE, CHAIN.windupShare[kind] * PACES[pace].chainFactor);
+
+/**
+ * Before strength and swiftness: the weapon's opening wind-up for the strike, × its chain's share for a swing, × the
+ * fight's pace (pace.ts).
+ */
+export const windupTime = (
+  weapon: MeleeWeapon, strike: Strike, kind: ChainKind, pace: PaceName = DEFAULT_PACE,
+): number =>
+  weapon.strikes[strike].windupTime * (strike === "stab" ? 1 : chainShare(kind, pace)) * PACES[pace].windupFactor;
 
 export const perfectBlockTime = (weapon: Guard): number =>
   HYBRID.block.perfectTime * weapon.length / HYBRID.block.perfectAtLengthM;
@@ -133,21 +143,25 @@ const DRAW_SHARE = 0.6;
  * `windup` from `windupTime` (or swiftness after); `strength` the grip strength, whose points over the weapon's
  * minimum quicken every part a little. The floor comes last.
  */
-export function wayStepsAfter(weapon: MeleeWeapon, strike: Strike, windup: number, strength: number): AttackSteps {
+export function wayStepsAfter(
+  weapon: MeleeWeapon, strike: Strike, windup: number, strength: number, pace: PaceName = DEFAULT_PACE,
+): AttackSteps {
   const { liveTime, recoverTime } = weapon.strikes[strike], quick = strengthTimeFactor(weapon, strength);
   const finalWindup = Math.max(CHAIN.minWindupTime, windup * quick);
   const liveAt = toSteps(finalWindup), liveUntil = liveAt + toSteps(liveTime * quick);
-  const endAt = liveUntil + toSteps(recoverTime * quick);
+  const endAt = liveUntil + toSteps(recoverTime * PACES[pace].recoverFactor * quick);
   return { driveAt: toSteps(finalWindup * DRAW_SHARE), liveAt, liveUntil, endAt };
 }
 
-/** A weapon's other times (whiff and feint recovery), quickened as its swings are. */
-export const weaponTime = (weapon: MeleeWeapon, time: "whiffRecoverTime" | "feintRecoverTime", strength: number) =>
-  weapon[time] * strengthTimeFactor(weapon, strength);
+/** A weapon's other times (whiff and feint recovery), quickened as its swings are, scaled as their recoveries are. */
+export const weaponTime = (
+  weapon: MeleeWeapon, time: "whiffRecoverTime" | "feintRecoverTime", strength: number,
+  pace: PaceName = DEFAULT_PACE,
+) => weapon[time] * PACES[pace].recoverFactor * strengthTimeFactor(weapon, strength);
 
 /** `strength` is the grip strength: each point over the weapon's minimum makes it cheaper, never dearer. */
-export const strikeCost = (weapon: MeleeWeapon, strike: Strike, strength: number): number =>
-  weapon.strikes[strike].cost * strengthDiscount(weapon, strength);
+export const strikeCost = (weapon: MeleeWeapon, strike: Strike, strength: number, pace: PaceName = DEFAULT_PACE) =>
+  weapon.strikes[strike].cost * PACES[pace].costFactor * strengthDiscount(weapon, strength);
 
 export function strikeDamage(weapon: MeleeWeapon, strike: Strike, power: number, stats: Stats): Damage {
   const base = scaleDamage(weapon.strikes[strike].damage, (weapon.quality ?? 1) * power);
