@@ -4,6 +4,8 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
+import { smoothstep } from "@infinite-tower/shared";
+import { LENS_FADE } from "../occlusion.js";
 import { drawOnTop } from "../pixel.js";
 import { cardAlpha, cardSizeM, stepCard, type CardMotion } from "./motion.js";
 import type { CardShape, Rgb } from "./recipes.js";
@@ -14,6 +16,14 @@ import type { CardShape, Rgb } from "./recipes.js";
  * soft dot, a lumpy dust puff. Every shape is nothing at its quad's edge, so no halo is ever cut off square. Glow
  * cards add light; matte ones (dust) cover what's behind. Both shaders are compiled at load.
  */
+/**
+ * No card washes over the view: one whose near edge (its centre less half its size) comes within LENS_FADE of the
+ * eye fades out, gone at the lens; a hit spark at arm's length or the chant's light at your hands stays whole. In
+ * third person the eye is never that near. The shader below does the same sum.
+ */
+export const cardLensShown = (eyeToCentreM: number, sizeM: number): number =>
+  smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, eyeToCentreM - sizeM / 2);
+
 const SHAPE_ID: Record<CardShape, number> = { star: 0, ring: 1, streak: 2, shard: 3, dot: 4, puff: 5 };
 
 const VERTEX = `
@@ -50,6 +60,8 @@ void main() {
   // The card's own up, in its spun coordinates: a puff is lit from above whichever way it's turned.
   vUp = vec2(s, c);
   vColour = card2;
+  float lensM = length((view * vec4(center, 1.0)).xyz) - size * 0.5;
+  vColour.a *= smoothstep(${LENS_FADE.goneM.toFixed(3)}, ${LENS_FADE.clearM.toFixed(3)}, lensM);
   vShape = card3.z;
   gl_Position = viewProjection * vec4(wpos, 1.0);
 }`;
