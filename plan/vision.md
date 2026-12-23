@@ -274,6 +274,11 @@ In more detail:
   changes who you can fight in danger zones.
 - The Tower: how endless floors get made. Giants: how big they get, how climbing plays (holding on, being shaken off,
   what it costs), how lock-on picks a part, and what the camera does up close and while climbing.
+- Movement as a third system, beside physical and power (Bill's idea, not decided: "maybe gifts later on/realms/levels or
+  stages can give player movement, or have a 3rd system for just movement, and we can build movement arts/combos or
+  skills"). It would take moving out of the physical system. Suggested: movement arts anyone can learn, chained into
+  combos, better with use and paid in stamina; gifts add at most a small extra, since they mustn't make a build and a
+  realm can be lost; everyone can climb a giant that's down, and arts open more ways up.
 - Sharing essence in a group fight, by what each did. Suggested: damage dealt, healing that landed, hits taken for others,
   and a buff's extra damage counted for whoever cast the buff; plus a small equal share for everyone who fought.
 - Party size for co-op.
