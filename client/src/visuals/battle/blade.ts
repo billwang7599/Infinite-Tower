@@ -1,3 +1,4 @@
+import { fadesSnapped } from "./lens.js";
 import type { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
@@ -21,6 +22,7 @@ import { BLADE_FROM, BLADE_HALF, POINT } from "../../gfx/look/sword.js";
 import { colorMaterial } from "../materials.js";
 import { buildBow, type HeldBow } from "./bow.js";
 import { markToon } from "../toon/marks.js";
+import { FIGHTER_RAMPS } from "../toon/palette.js";
 import { drawOnTop, keepSharp } from "./pixel.js";
 import type { ArenaScene } from "./scene.js";
 import { glintOf, WEAPON_LOOKS, type WeaponLook } from "./weapons.js";
@@ -140,6 +142,7 @@ export function buildBlade(scene: Scene, hand: TransformNode, look: WeaponLook, 
     box("guard", { width: 0.24, height: 0.04, depth: 0.06 }, BLADE_FROM_M - 0.02, materials.guard),
     blade,
   ];
+  fadesSnapped(meshes, hand);
   for (const m of meshes) {
     m.parent = hand;
     m.isPickable = false;
@@ -170,7 +173,9 @@ export function holdShield(ctx: Pick<ArenaScene, "scene" | "sky">, hand: Transfo
   root.parent = hand;
   root.position.z = standM;
   root.rotation.x = Math.PI / 2;
-  const wood = colorMaterial(scene, "shield-wood", Color3.FromHexString("#7a5636"));
+  const { wood: woodRamp } = FIGHTER_RAMPS;
+  const wood = colorMaterial(scene, "shield-wood", Color3.FromHexString(woodRamp.mid));
+  markToon(wood, { base: Color3.FromHexString(woodRamp.mid), shadow: Color3.FromHexString(woodRamp.shade) });
   const iron = colorMaterial(scene, "shield-iron", Color3.FromHexString("#6f7378"), new Color3(0.2, 0.2, 0.2));
   const board = MeshBuilder.CreateCylinder("shield-board",
     { diameter: 2 * (radiusM - rimM), height: thickM, tessellation: 24 }, scene);

@@ -5,7 +5,7 @@
  */
 import type { Entity, World } from "../../../core/ecs.js";
 import type { Vec2, Vec3 } from "../../../core/math.js";
-import { Body, Health, Player, type ActiveHitData, type EnemyData } from "../../components.js";
+import { Body, Health, type ActiveHitData, type EnemyData } from "../../components.js";
 import type { GiantData, GiantMoveDef, GiantShape } from "../../giant.js";
 import { FighterStats, physicalDamage } from "../../stats.js";
 import { dodging, land } from "../combat.js";
@@ -39,11 +39,12 @@ function hitOf(world: World, e: Entity, move: GiantMoveDef, dir: Vec2): ActiveHi
 export function resolveBlow(ctx: FightContext, e: Entity, enemy: EnemyData, giant: GiantData, move: GiantMoveDef): void {
   const { world, events } = ctx, pos = world.require(e, Body).pos;
   const center = shapeCenter(pos, enemy.yaw, move.shape);
-  [...world.query(Player, Body, Health)].forEach(([target, , body, health], seat) => {
-    if (giant.struck.includes(seat) || health.hp <= health.floor) return;
+  ctx.players.forEach((target, seat) => {
+    const body = world.get(target, Body), health = world.get(target, Health);
+    if (!body || !health || giant.struck.includes(seat) || health.hp <= health.floor) return;
     if (dodging(world, target) || health.invuln > 0) return;
     if (!inGiantShape(pos, enemy.yaw, move.shape, body.pos, 0.35)) return;
-    giant.struck = [...giant.struck, seat];
+    giant.struck.push(seat);
     const dx = body.pos.x - center.x, dz = body.pos.z - center.z, d = Math.hypot(dx, dz) || 1;
     const hit = hitOf(world, e, move, { x: dx / d, z: dz / d });
     // As a shot from where the blow comes, so a perfect block doesn't send a giant reeling.

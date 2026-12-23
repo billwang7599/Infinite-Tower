@@ -10,6 +10,7 @@ import { getRegion } from "../../../src/core/world/index.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { awake, TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT, startSession } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -64,7 +65,7 @@ describe("the dev sword pace", () => {
         bag: addItem(emptyBag(), "boar-meat", 1).bag, pad: region.id,
       });
     }
-    const online = new OnlinePlayers(store, true, 50), links = accounts.map(() => new FakeLink());
+    const online = new OnlinePlayers(store, true, 50, testRandom()), links = accounts.map(() => new FakeLink());
     const [host, guest] = await Promise.all(accounts.map((a, i) => online.join(links[i]!, a))) as GameSession[];
     for (const s of [host!, guest!]) awake(s.overworld, s.me);
     host!.cheat({ kind: "pace", pace: "brisk" });

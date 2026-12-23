@@ -22,12 +22,11 @@ type OnEncounter = (source: Entity | null, enemy: EnemyId, spawn: SpawnDef | und
 
 export class Overworld implements OverworldContext {
   readonly world = new World();
-  readonly rng = Math.random;
   private readonly spawner: Spawner;
   private readonly systems: System[];
   private readonly onEncounter = new Map<Entity, OnEncounter>();
 
-  constructor(readonly map: WorldDef) {
+  constructor(readonly map: WorldDef, readonly rng: () => number = Math.random) {
     this.systems = [
       sleepSystem(), overworldPlayerSystem(this), chaseSystem(), wanderSystem(this), moveSystem(this), touchSystem(this),
       (world, dt) => this.spawner.system(world, dt), pileSystem,

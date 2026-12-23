@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  Color3, InstancedMesh, MeshBuilder, NullEngine, Scene, TransformNode, UniversalCamera, Vector3, VertexBuffer, type Mesh,
+  Color3, InstancedMesh, MeshBuilder, NullEngine, Scene, TransformNode, UniversalCamera, Vector3, VertexBuffer,
 } from "@babylonjs/core";
 import { ARENA_LOOK_IDS, seededRandom } from "@infinite-tower/shared";
 import { ARENA_LOOKS } from "../../../src/visuals/arenas/index.js";
@@ -80,11 +80,11 @@ describe("far silhouettes", () => {
 });
 
 describe("scattered props", () => {
-  test("are thin instances, one mesh a template however many are scattered", () => {
+  test("are thin instances, never one mesh a prop", () => {
     for (const id of ARENA_LOOK_IDS) {
       const ctx = arenaScene(), root = ARENA_LOOKS[id].build(ctx, 12), meshes = root.getChildMeshes();
       assert.equal(meshes.filter((m) => m instanceof InstancedMesh).length, 0, id);
-      assert.ok(meshes.filter((m) => (m as Mesh).hasThinInstances).length > 5, id);
+      assert.ok(meshes.length < 20, `${id}: ${meshes.length} meshes before its models load`);
       ctx.scene.dispose();
     }
   });

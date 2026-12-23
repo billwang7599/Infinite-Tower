@@ -18,6 +18,7 @@ import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { armed } from "../../fixtures/fight.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT, bagWith, startSession } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -383,7 +384,7 @@ describe("resetSave", () => {
   test("joining again starts as a new player does, at the start", async () => {
     const store = new MemoryPlayerStore();
     store.saved.set(ACCOUNT.id, played());
-    const online = new OnlinePlayers(store, true, 50);
+    const online = new OnlinePlayers(store, true, 50, testRandom());
     const session = await online.join(new FakeLink(), ACCOUNT);
     session!.cheat({ kind: "resetSave" });
     online.leave(session!);

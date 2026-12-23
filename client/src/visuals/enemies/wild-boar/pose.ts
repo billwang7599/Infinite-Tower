@@ -24,16 +24,22 @@ export interface BoarPose {
  * stagger.
  */
 export function boarPose(
-  state: EnemyState, t: number, lunge?: LungeDef, charge?: ChargeDef, gore = false, down = false,
+  state: EnemyState, t: number, lunge?: LungeDef, charge?: ChargeDef, gore = false, down = false, bristled = false,
 ): BoarPose {
   const p: BoarPose = {
     headPitch: 0, lean: 0, roll: 0, rollRate: 12, tremble: 0, yOff: 0, zOff: 0, glow: 0,
     legs: [null, null, null, null], stars: state === "stunned",
   };
+  if (bristled && (state === "approach" || state === "lungeRecover")) {
+    bristlePose(p, t);
+    return p;
+  }
   switch (state) {
     case "lungeWindup": {
       const k = lunge ? Math.min(1, t / lunge.windup) : 1;
       Object.assign(p, { headPitch: 0.5 * k, zOff: -0.3 * k, lean: -0.1 * k, tremble: 0.015 * k });
+      // Bristled, its head still tosses as it drops, and it shakes harder: no plain lunge.
+      if (bristled) Object.assign(p, { roll: tossOf(t), rollRate: 20, tremble: 0.03 });
       break;
     }
     case "lunge":
@@ -97,4 +103,18 @@ function gorePose(p: BoarPose, t: number, windup: number): void {
     Object.assign(p, { lean: 0.22, headPitch: 0.75, zOff: -0.15 * k, tremble: 0.05, glow: 1 });
     p.legs[0] = p.legs[1] = 0.35;
   }
+}
+
+/** How far (rad) and how fast (rad/s) a bristled boar tosses its head side to side. */
+const TOSS = { rad: 0.14, rate: 11 };
+const tossOf = (t: number): number => Math.sin(t * TOSS.rate) * TOSS.rad;
+
+/**
+ * Bristled against a string of swings (shared behaviors/wary.ts): it plants its feet wide, throws its head up to bare
+ * its tusks and tosses it side to side, shaking, snorting (audio/danger.ts). Not the rush's pawing hoof and glow, nor
+ * the gore's rearing: head up and feet planted, tusks to the blade.
+ */
+function bristlePose(p: BoarPose, t: number): void {
+  Object.assign(p, { headPitch: -0.45, lean: -0.08, roll: tossOf(t), rollRate: 20, tremble: 0.02, zOff: -0.1 });
+  p.legs = [-0.25, -0.25, 0.2, 0.2];
 }

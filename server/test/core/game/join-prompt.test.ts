@@ -12,6 +12,7 @@ import { getRegion } from "../../../src/core/world/index.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { awake, TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -23,7 +24,7 @@ async function players(count: number) {
   ACCOUNTS.slice(0, count).forEach((account, i) => {
     store.saved.set(account.id, { ...newPlayer(), character: { ...TEST_CHARACTER, name: `P${i}` }, pad: REGION.id });
   });
-  const online = new OnlinePlayers(store, true, 50);
+  const online = new OnlinePlayers(store, true, 50, testRandom());
   const all: { link: FakeLink; session: GameSession }[] = [];
   for (const account of ACCOUNTS.slice(0, count)) {
     const link = new FakeLink();

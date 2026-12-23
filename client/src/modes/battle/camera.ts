@@ -7,7 +7,12 @@ import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
 import { SIDESTEP, sidestepNeed } from "./sidestep.js";
 import { GIANT_HEIGHT_M, giantFraming } from "./giantView.js";
-import { besideEye, besideLook, followEye, followFoe, followFov, followLook, newWallEdge, wallEdgeShare } from "./wallEdge.js";
+import { keepInFrame } from "./inFrame.js";
+import { besideLook } from "./besideLook.js";
+import { foeOutline } from "./foeShape.js";
+import {
+  besideEye, blendRound, EDGE_FRAMING, followEye, followFoe, followFov, followLook, newWallEdge, wallEdgeShare,
+} from "./wallEdge.js";
 
 /** A view nearer than this is first person's: a dodge zooms it out to the close view's, if the wall leaves this room. */
 const FIRST_PERSON_UNDER_M = 1;
@@ -46,6 +51,8 @@ const NEAR_FOE = { fullM: 2, noneM: 5 } as const;
 export const PRESSED_FOE = { fullM: 1.5, noneM: 3.2 } as const;
 /** How much of nearTurnRad a locked foe this far off (on the ground) takes. */
 export const pressedShare = (reachM: number): number => 1 - smoothstep(PRESSED_FOE.fullM, PRESSED_FOE.noneM, reachM);
+/** Your head's top and shoulders over your feet (m), the shoulders this far each side: kept on the frame (inFrame.ts). */
+const SELF_FRAMED = { headM: 1.4, shouldersM: 1.1, shoulderM: 0.22, fullShare: 0.25, easeTime: 0.5 } as const;
 /** Drawing a bow or chanting, the view eases into its aim framing over this long (and back out), smoothstepped. */
 const AIM_BLEND_TIME = 0.25;
 /**
@@ -316,6 +323,8 @@ export function arenaCamera(
   let sidestepM = 0;
   /** How far the locked view trails its goal, lead included, the way that brings the foe in behind your head (radians, right). */
   let turnLag = 0;
+  /** How far the keep-in-frame look is back after an aim (0 to 1, before smoothstepping). */
+  let framedTime = 0;
   /** Last frame's room behind you before the wall (m): a first person dodge zooms out only where it fits. */
   let roomBehindM = Infinity;
   /** How far a first person dodge has zoomed out (0 to 1, before smoothstepping). */
@@ -409,7 +418,8 @@ export function arenaCamera(
       const goal = toFoe === null ? null : toFoe - tuning.nearTurnRad * pressed + lead;
       if (goal !== null) {
         const step = rampedTurn(clamp(wrapAngle(goal - view.yaw) * turn, -most, most), turnSpeed, dt);
-        turnSpeed = step / dt;
+        // A frame that takes no time (two on one clock tick) turns nothing and keeps the speed: 0 / 0 would be NaN.
+        if (dt > 0) turnSpeed = step / dt;
         turnLag = wrapAngle(view.yaw + step - goal);
         view.yaw = wrapAngle(view.yaw + step);
         // The look toward the target turns round with the view, so a big turn doesn't swing it across first.
@@ -505,30 +515,49 @@ export function arenaCamera(
     at.y += lift * (WALL_LIFT.lookShare + (1 - WALL_LIFT.lookShare) * aimShare);
     // Backed to the wall with a foe locked: the eye steps out beside you along the wall and looks across at you both.
     const foeHeightM = lock === null ? 0 : world.get(lock, Fighter)?.heightM ?? 0;
-    const edgeMay = lockAt !== null && tuning.wallLiftM > 0 && foeHeightM <= GIANT_HEIGHT_M && !aiming;
+    const edgeMay = lockAt !== null && tuning.wallLiftM > 0 && !aiming;
     const edgeShare = wallEdgeShare(wallEdge, edgeMay, roomBehindM, fresh, dt);
     let fovRad = tuning.fovRad;
     if (edgeShare > 0 && lockAt) {
       const foeSeen = followFoe(wallEdge, lockAt, fresh, dt), floorY = p.y - row[2].centerHeight;
       const lockBody = world.get(lock!, Body), foeFloorY = foeSeen.y - (lockBody?.centerHeight ?? 0);
-      const eye = followEye(wallEdge, p, besideEye(wallEdge, p, foeSeen, lockAt, view.yaw, floorY, marginM), marginM, fresh, dt);
-      const look = besideLook(eye, p, floorY, foeSeen, foeFloorY, foeHeightM, tuning.fovRad);
+      const goal = besideEye(wallEdge, p, foeSeen, lockAt, view.yaw, floorY, marginM, foeHeightM > GIANT_HEIGHT_M);
+      const eye = followEye(wallEdge, p, foeSeen, goal, marginM, fresh, dt,
+        { floorY, foeTopY: foeFloorY + Math.max(EDGE_FRAMING.foeTopM, foeHeightM) });
+      // Its outline, and over it an armed foe's blade raised overhead.
+      const foeParts = [...foeOutline(world, lock!, foeSeen, foeFloorY, p),
+        { x: foeSeen.x, y: foeFloorY + Math.max(EDGE_FRAMING.foeTopM, foeHeightM), z: foeSeen.z }];
+      const look = besideLook(eye, p, floorY, foeSeen, foeParts, tuning.fovRad);
       const beside = { at: followLook(wallEdge, eye, look.at, fresh, dt), fovRad: look.fovRad };
-      const flatFrom = (q: Vec3) => Math.hypot(q.x - p.x, q.z - p.z), wasFlat = flatFrom(view.eye);
-      for (const axis of ["x", "y", "z"] as const) {
-        view.eye[axis] += (eye[axis] - view.eye[axis]) * edgeShare;
-        at[axis] += (beside.at[axis] - at[axis]) * edgeShare;
-      }
-      // Halfway between an eye behind you and one beside you, the straight blend cuts in by your head: it keeps at
-      // least the two's blended distance from you (inside the wall's margin).
-      const mustFlat = Math.min(wasFlat + (flatFrom(eye) - wasFlat) * edgeShare, marginM), nowFlat = flatFrom(view.eye);
-      if (nowFlat > 1e-6 && nowFlat < mustFlat) {
-        const k = mustFlat / nowFlat;
-        Object.assign(view.eye, { x: p.x + (view.eye.x - p.x) * k, z: p.z + (view.eye.z - p.z) * k });
-        const out = Math.hypot(view.eye.x, view.eye.z);
-        if (out > marginM) Object.assign(view.eye, { x: (view.eye.x * marginM) / out, z: (view.eye.z * marginM) / out });
-      }
+      // Round you from the eye behind you to the one beside you, not straight across: two on either side of you would
+      // blend through your head.
+      Object.assign(view.eye, blendRound(p, view.eye, eye, foeSeen, edgeShare, marginM));
+      for (const axis of ["x", "y", "z"] as const) at[axis] += (beside.at[axis] - at[axis]) * edgeShare;
       fovRad += (followFov(wallEdge, beside.fovRad, fresh, dt) - fovRad) * edgeShare;
+    }
+    // Backed to the arena's edge, whatever the framing (beside you, craned over you, blending between), your head and
+    // shoulders stay on the frame, and the foe where it fits: locked, not aiming (the crosshair is the aim's) and not
+    // in first person (all of it once the beside view or the lift is `fullShare` in, eased in and out with them and the
+    // aim). Out in the open the framing keeps them in on its own.
+    // Let go of an aim, it comes back on a slower clock than the aim's own, so the look never snaps.
+    const unaimed = aimShare > 0 ? 0 : 1;
+    const framedMost = dt / SELF_FRAMED.easeTime;
+    framedTime = fresh ? unaimed : framedTime + clamp(unaimed - framedTime, -framedMost, framedMost);
+    const framedShare = tuning.wallLiftM > 0 && tuning.distanceM >= FIRST_PERSON_UNDER_M
+      ? smoothstep(0, 1, framedTime) * smoothstep(0, SELF_FRAMED.fullShare, Math.max(edgeShare, liftShare)) : 0;
+    if (lockAt && framedShare > 0) {
+      // Your shoulders square to the foe, as you stand locked on.
+      const floorY = p.y - row[2].centerHeight, y = floorY + SELF_FRAMED.shouldersM;
+      const tx = lockAt.x - p.x, tz = lockAt.z - p.z, tl = Math.hypot(tx, tz) || 1;
+      const rx = (tz / tl) * SELF_FRAMED.shoulderM, rz = (-tx / tl) * SELF_FRAMED.shoulderM;
+      const mine = [
+        { x: p.x, y: floorY + SELF_FRAMED.headM, z: p.z },
+        { x: p.x - rx, y, z: p.z - rz }, { x: p.x + rx, y, z: p.z + rz },
+      ];
+      const foeFloorY = lockAt.y - (world.get(lock!, Body)?.centerHeight ?? 0);
+      const theirs = foeOutline(world, lock!, lockAt, foeFloorY, p);
+      const kept = keepInFrame(view.eye, at, fovRad, mine, theirs);
+      for (const axis of ["x", "y", "z"] as const) at[axis] += (kept[axis] - at[axis]) * framedShare;
     }
     Object.assign(view.at, at);
     view.fovRad = fovRad;

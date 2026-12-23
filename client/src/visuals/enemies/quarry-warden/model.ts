@@ -2,16 +2,17 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { CreateBoxVertexData } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { EnemyDef, Entity } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
-import { enemyMaterial } from "../shape.js";
+import { FIGHTER_RAMPS, type FighterRampName } from "../../toon/palette.js";
+import { bevelBoxData } from "../bevel.js";
+import { enemyMaterial, rampMaterial } from "../shape.js";
 
 /**
- * The Quarry Warden: cut pad stone, chunky blocks and nothing finer, warm quarry stone with seams that glow where the
- * soul shows. About 5.6 m tall. Faces +z; its pivots match pose.ts (arms and legs hang down from them).
+ * The Quarry Warden: cut pad stone, chunky dressed blocks (bevelled) and nothing finer, cool slate with warm seams
+ * that glow where the soul shows. About 5.6 m tall. Faces +z; its pivots match pose.ts (arms and legs hang down from them).
  */
 export interface WardenModel {
   root: TransformNode;
@@ -39,6 +40,9 @@ export function disposeWarden(v: WardenModel): void {
   for (const m of v.materials) m.dispose();
 }
 
+/** How far each block's edges are cut back, at most: enough to catch a highlight at the giant's size. */
+const BEVEL = 0.12;
+
 export const GLOW_BASE = new Color3(0.55, 0.32, 0.08);
 export const CORE_BASE = new Color3(0.9, 0.55, 0.15);
 
@@ -46,13 +50,14 @@ export function buildWarden(ctx: ArenaScene, e: Entity, parent: TransformNode, d
   const { scene, sky } = ctx;
   const materials: StandardMaterial[] = [];
   const mat = (name: string, hex: string): StandardMaterial => {
-    const m = enemyMaterial(scene, name, hex, 0.04);
+    const m = hex.startsWith("#") ? enemyMaterial(scene, name, hex, 0.04)
+      : rampMaterial(scene, name, FIGHTER_RAMPS[hex as FighterRampName], 0.04);
     materials.push(m);
     return m;
   };
-  const stone = mat("warden-stone", "#b3a385");
-  const pale = mat("warden-pale", "#cdbf9f");
-  const dark = mat("warden-dark", "#7a6d58");
+  const stone = mat("warden-stone", "wardenStone");
+  const pale = mat("warden-pale", "wardenPale");
+  const dark = mat("warden-dark", "wardenDark");
   const glow = mat("warden-glow", "#ffcf7a");
   glow.emissiveColor = GLOW_BASE.clone();
   const core = mat("warden-core", "#ffd58a");
@@ -74,7 +79,7 @@ export function buildWarden(ctx: ArenaScene, e: Entity, parent: TransformNode, d
     ...boxes: (readonly [w: number, h: number, d: number, x: number, y: number, z: number])[]
   ): Mesh => {
     const data = boxes.map(([w, h, d, x, y, z]) => {
-      const v = CreateBoxVertexData({ width: w, height: h, depth: d });
+      const v = bevelBoxData(w, h, d, Math.min(BEVEL, Math.min(w, h, d) * 0.15));
       v.transform(Matrix.Translation(x, y, z));
       return v;
     });
@@ -97,7 +102,7 @@ export function buildWarden(ctx: ArenaScene, e: Entity, parent: TransformNode, d
   block("w-pelvis", hips, dark, 2.5, 0.8, 1.5, 0, 0, 0);
 
   const legs = ([-1, 1] as const).map((s) => {
-    const legStone = s < 0 ? stone : mat("warden-stone-r", "#b3a385");
+    const legStone = s < 0 ? stone : mat("warden-stone-r", "wardenStone");
     const hip = node("w-hip", hips, s * 0.95, -0.2, 0.3);
     block("w-thigh", hip, legStone, 1.05, 1.15, 1.1, 0, -0.55, 0);
     const knee = node("w-knee", hip, 0, -1.05, 0);

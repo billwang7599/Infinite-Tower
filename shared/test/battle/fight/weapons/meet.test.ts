@@ -101,6 +101,64 @@ describe("a cut meets a monster's lunge", () => {
     assert.ok(!stabbed.some((e) => e.type === "meet"));
   });
 
+  test("a cut still driving at it as the lunge lands meets it: the window spans the cut's drive, a learnable beat", () => {
+    const met: number[] = [];
+    for (let lead = -16; lead <= 20; lead++) {
+      const fight = fightWith(MEETING_BOAR);
+      if (play(fight, 200, cutAt(MEETING_BOAR, lead)).some((e) => e.type === "meet")) met.push(lead);
+    }
+    assert.ok(met.length >= toSteps(0.33), `met at ${met.length} steps of timing (${met.join(",")})`);
+    assert.ok(met.some((lead) => lead <= -toSteps(0.15)), "a cut going live 0.15 s after it lands still meets it");
+  });
+
+  test("mashing opens no window: a cut chained straight off another never meets, however it's timed", () => {
+    // It lunges a while in, so there's time for a string first.
+    const later: EnemyDef = { ...MEETING_BOAR, attacks: { lunge: { ...MEETING_BOAR.attacks.lunge!, firstDelay: 2 } } };
+    const { lands } = firstLanding(later), probe = fightWith(STILL);
+    play(probe, 1, () => ({ attack: "light", way: "rl" }));
+    const first = probe.world.require(probe.players[0]!, Wielder).swing!;
+    for (let press = lands - 50; press <= lands; press += 2) {
+      // The one before it ends a step before this one is pressed: a string, no rest between.
+      const before = press - first.endAt - 1, fight = fightWith(later);
+      const events = play(fight, 200, (s) => ({ way: s === before ? "rl" : "lr", attack: s === before || s === press ? "light" : null }));
+      assert.ok(!events.some((e) => e.type === "meet"), `pressed at ${press}, landing at ${lands}`);
+    }
+    // A control: the same cut on its own, rested, does meet at some of these timings.
+    const alone = [...Array(26).keys()].map((k) => lands - 50 + 2 * k).filter((press) => {
+      const fight = fightWith(later);
+      return play(fight, 200, (s) => ({ way: "lr", attack: s === press ? "light" : null })).some((e) => e.type === "meet");
+    });
+    assert.ok(alone.length > 0, "rested, it meets");
+  });
+
+  test("a mashed cut that would have met is beaten aside: one beatenAside event, the attack still lands, nothing else changes", () => {
+    const later: EnemyDef = { ...MEETING_BOAR, attacks: { lunge: { ...MEETING_BOAR.attacks.lunge!, firstDelay: 2 } } };
+    const { lands } = firstLanding(later), probe = fightWith(STILL);
+    play(probe, 1, () => ({ attack: "light", way: "rl" }));
+    const first = probe.world.require(probe.players[0]!, Wielder).swing!;
+    // Rested timings that meet, then the same cuts pressed straight off another.
+    const meetsAlone = [...Array(26).keys()].map((k) => lands - 50 + 2 * k).filter((press) =>
+      play(fightWith(later), 200, (s) => ({ way: "lr", attack: s === press ? "light" : null })).some((e) => e.type === "meet"));
+    let beaten = 0;
+    for (const press of meetsAlone) {
+      const before = press - first.endAt - 1, plan: Plan = (s) => ({ way: s === before ? "rl" : "lr", attack: s === before || s === press ? "light" : null });
+      const fight = fightWith(later), events = play(fight, 200, plan);
+      const aside = events.filter((e) => e.type === "beatenAside");
+      if (aside.length === 0) continue;
+      beaten++;
+      assert.equal(aside.length, 1, `pressed at ${press}: once`);
+      assert.deepEqual(aside[0], { type: "beatenAside", by: fight.players[0], target: fight.enemies[0] });
+      assert.ok(!events.some((e) => e.type === "meet"), "never also a meet");
+      assert.ok(beastHit(fight, events), `pressed at ${press}: the attack still lands`);
+      // The cue is only a cue: the same fight, events left out, plays out the same.
+      const twin = fightWith(later);
+      play(twin, 200, plan);
+      assert.equal(twin.world.require(twin.players[0]!, Health).hp, fight.world.require(fight.players[0]!, Health).hp);
+      assert.equal(twin.world.require(twin.enemies[0]!, Health).hp, fight.world.require(fight.enemies[0]!, Health).hp);
+    }
+    assert.ok(beaten > 0, `some mashed cut was beaten aside (of ${meetsAlone.length} meeting timings)`);
+  });
+
   test("a beast without meet data is never met (a control: it trades as before)", () => {
     const plain: EnemyDef = { ...MEETING_BOAR, attacks: { lunge: { ...BOAR.attacks.lunge! } } };
     for (let lead = 0; lead <= 12; lead += 2) {

@@ -1,11 +1,13 @@
 import {
-  stowedCounts, type DialogueOffer, type EnemyId, type NpcId, type Stowed, type WorldLayout,
+  carriedCounts, emptyEquipment, itemDef, stow, stowedCounts, type Bag, type DialogueOffer, type EnemyId,
+  type Equipment, type ItemCounts, type ItemId, type NpcId, type Stowed, type WorldLayout,
 } from "@infinite-tower/shared";
 import { QUESTS, type Quests } from "../content/quests.js";
 import { SHOPS, type ShopId } from "../content/shops.js";
 import { ENEMIES } from "../enemies/index.js";
-import { NPCS, type Npc, type Stop, type Talk, type Trace } from "../npcs/index.js";
+import { NPCS, type Hands, type Npc, type Stop, type Talk, type Trace } from "../npcs/index.js";
 import type { GameSession } from "./session.js";
+import { DUMMY_SPOTS } from "./training.js";
 import { holds, progressStory, stepOn, type Story } from "./story.js";
 
 export interface Placed {
@@ -38,17 +40,46 @@ export function placeFor(session: GameSession): Pick<WorldLayout, "npcs" | "trac
   };
 }
 
+/** What a talk looks at: the story, and what the player carries and holds. */
+type Held = Stowed & { equipment?: Equipment; cloth?: Bag };
+
+const isWeapon = (item: ItemId | null): boolean => item !== null && itemDef(item).weapon !== undefined;
+
+/** "empty" here means a weapon carried, but none in hand. */
+function handsOf({ equipment = emptyEquipment(), ...stowed }: Held): Hands {
+  if (isWeapon(equipment.rightHand) || isWeapon(equipment.leftHand)) return "armed";
+  const carried = Object.keys(carriedCounts({ ...stowed, equipment })) as ItemId[];
+  return carried.some(isWeapon) ? "empty" : "weaponless";
+}
+
+function handsHold(hands: Hands | undefined, held: Held): boolean {
+  if (hands === undefined) return true;
+  const now = handsOf(held);
+  return hands === "empty" ? now !== "armed" : hands === now;
+}
+
+const saidNow = (talk: readonly Talk[], story: Story, held: Held, quests: Quests = QUESTS): Talk | undefined =>
+  talk.find((t) => holds(t.when, story, quests) && handsHold(t.hands, held));
+
 export function dialogueOf(
-  talk: readonly Talk[], story: Story, stowed: Stowed, quests: Quests = QUESTS,
-): { lines: readonly string[]; offer: DialogueOffer | null } | null {
-  const said = talk.find((t) => holds(t.when, story, quests));
-  return said ? { lines: said.lines, offer: offerOf(said.offer, story, stowed, quests) } : null;
+  talk: readonly Talk[], story: Story, held: Held, quests: Quests = QUESTS,
+): { lines: readonly string[]; offer: DialogueOffer | null; gives?: ItemCounts } | null {
+  const said = saidNow(talk, story, held, quests);
+  if (!said) return null;
+  const gives = said.gives ? { gives: said.gives } : {};
+  return { lines: said.lines, offer: offerOf(said.offer, story, held, quests), ...gives };
+}
+
+/** Dummies are set up in a row, so the offer counts them ("3 Training dummies"). */
+function foeNamed(foe: EnemyId): string {
+  const { name, dummy } = ENEMIES[foe].def;
+  return dummy ? `${DUMMY_SPOTS.length} ${name.replace(/y$/, "ies")}` : name;
 }
 
 function offerOf(offer: Talk["offer"], story: Story, stowed: Stowed, quests: Quests): DialogueOffer | null {
   if (!offer) return null;
   if ("shop" in offer) return { kind: "shop", name: SHOPS[offer.shop].name };
-  if ("train" in offer) return { kind: "train", foe: ENEMIES[offer.train].def.name };
+  if ("train" in offer) return { kind: "train", foe: foeNamed(offer.train) };
   if ("start" in offer) {
     const quest = quests[offer.start], first = quest?.steps[0];
     if (!quest || !first || !holds({ canStart: offer.start }, story, quests)) return null;
@@ -73,7 +104,7 @@ function facing(session: GameSession): Faced | null {
 
 function rawOfferInView(session: GameSession): Talk["offer"] {
   const faced = facing(session);
-  return faced && "stop" in faced ? faced.stop.talk.find((t) => holds(t.when, session.story))?.offer : undefined;
+  return faced && "stop" in faced ? saidNow(faced.stop.talk, session.story, session.gear)?.offer : undefined;
 }
 
 export function shopInView(session: GameSession): ShopId | null {
@@ -104,9 +135,26 @@ export function talkTo(session: GameSession): void {
     return task?.kind === "talk" && task.to === faced.npc;
   });
   progressStory(session, talked.map((id) => ({ advance: id })));
+  if (said.gives) handOut(session, said.gives);
   const next = talked.length > 0 ? offeredNext(faced.stop.talk, said, session) : null;
-  const told = next ? { lines: [...said.lines, ...next.lines], offer: next.offer } : said;
+  const { lines, offer } = said;
+  const told = next ? { lines: [...lines, ...next.lines], offer: next.offer } : { lines, offer };
   session.link.send({ t: "dialogue", npc: faced.npc, trace: false, ...told });
+}
+
+/** Into the bag; what doesn't fit is dropped at their feet. */
+function handOut(session: GameSession, items: ItemCounts): void {
+  let gear = session.gear;
+  const dropped: ItemCounts = {};
+  for (const [item, count] of Object.entries(items) as [ItemId, number][]) {
+    const packed = stow(gear, item, count);
+    gear = packed.gear;
+    if (packed.left > 0) dropped[item] = packed.left;
+  }
+  session.gear = gear;
+  if (Object.keys(dropped).length > 0) session.overworld.dropPile(session.overworld.playerPos(session.me), dropped);
+  session.save();
+  session.link.send({ t: "gear", gear: session.gear });
 }
 
 /**

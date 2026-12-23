@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { Mesh, NullEngine, Scene } from "@babylonjs/core";
+import { Mesh, MeshBuilder, NullEngine, Scene, TransformNode } from "@babylonjs/core";
 import { StandardMaterial } from "@babylonjs/core";
-import { headDrawn, headFadePart, headPartSeen, headSeenGoal, SELF_HEAD_FADE } from "../../../src/visuals/battle/selfFade.js";
+import { drawnHeightM, headDrawn, headFadePart, headPartSeen, headSeenGoal, SELF_HEAD_FADE } from "../../../src/visuals/battle/selfFade.js";
 
 // The close view: your head between the eye and a foe at sword's reach goes see-through while it covers the foe.
 
@@ -63,6 +63,18 @@ describe("only within the foe's reach", () => {
   });
 });
 
+describe("the foe's height as drawn", () => {
+  test("from the floor to the top of everything under its node, wherever it stands", () => {
+    const scene = new Scene(new NullEngine()), node = new TransformNode("boar", scene);
+    const body = MeshBuilder.CreateBox("body", { width: 0.8, height: 0.7, depth: 1.6 }, scene);
+    body.parent = node;
+    body.position.y = 0.55;
+    node.position.set(4, 0.3, -2);
+    assert.ok(Math.abs(drawnHeightM(node, 0.3)! - 0.9) < 1e-6);
+    scene.dispose();
+  });
+});
+
 describe("what fades with your head", () => {
   test("each part with what hangs on it (its outline hull, made after the model), so no inner part is left whole", () => {
     const scene = new Scene(new NullEngine()), skull = new Mesh("skull", scene), hair = new Mesh("hair", scene);
@@ -79,6 +91,10 @@ describe("the fade eases from neck to crown", () => {
     assert.ok(headPartSeen("face", seen) > headPartSeen("hair", seen));
     assert.equal(headPartSeen("face", seen), seen);
     for (const part of ["neck", "face", "hair"] as const) assert.equal(headPartSeen(part, 1), 1);
+  });
+
+  test("faded all the way, every part is still at least half drawn: your head seen through, never a missing head", () => {
+    for (const part of ["neck", "face", "hair"] as const) assert.ok(headPartSeen(part, SELF_HEAD_FADE.alpha) >= 0.5, part);
   });
 
   test("as the head fades in, every part follows it, never a jump", () => {

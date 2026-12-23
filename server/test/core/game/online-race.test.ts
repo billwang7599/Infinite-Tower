@@ -9,6 +9,7 @@ import type { PlayerId, PlayerSave } from "../../../src/core/ports.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -49,7 +50,7 @@ function spillingSave(store: MemoryPlayerStore): void {
 
 describe("two logins on one account at the same moment", () => {
   test("the second waits for the first, so an old save's spilled pile drops once", async () => {
-    const store = new GatedStore(), online = new OnlinePlayers(store, false, 50);
+    const store = new GatedStore(), online = new OnlinePlayers(store, false, 50, testRandom());
     spillingSave(store);
     const { spilled } = keptSave(store.saved.get(ACCOUNT.id)!);
     const firstLink = new FakeLink(), secondLink = new FakeLink();
@@ -69,7 +70,7 @@ describe("two logins on one account at the same moment", () => {
 
   test("a first login whose load fails doesn't stop the second", async (t) => {
     t.mock.method(console, "error", () => {});
-    const store = new GatedStore(), online = new OnlinePlayers(store, false, 50);
+    const store = new GatedStore(), online = new OnlinePlayers(store, false, 50, testRandom());
     store.saved.set(ACCOUNT.id, { ...newPlayer(), character: TEST_CHARACTER });
     store.failNext = new Error("database hiccup");
     const firstLink = new FakeLink(), secondLink = new FakeLink();
@@ -84,7 +85,7 @@ describe("two logins on one account at the same moment", () => {
   });
 
   test("a first login whose tab closes while loading doesn't stop the second", async () => {
-    const store = new GatedStore(), online = new OnlinePlayers(store, false, 50);
+    const store = new GatedStore(), online = new OnlinePlayers(store, false, 50, testRandom());
     store.saved.set(ACCOUNT.id, { ...newPlayer(), character: TEST_CHARACTER });
     const firstLink = new FakeLink(), secondLink = new FakeLink();
     const first = online.join(firstLink, ACCOUNT);
@@ -98,7 +99,7 @@ describe("two logins on one account at the same moment", () => {
   });
 
   test("once both have settled, a later login loads at once, with nothing left waiting", async () => {
-    const store = new GatedStore(), online = new OnlinePlayers(store, false, 50);
+    const store = new GatedStore(), online = new OnlinePlayers(store, false, 50, testRandom());
     store.saved.set(ACCOUNT.id, { ...newPlayer(), character: TEST_CHARACTER });
     const a = online.join(new FakeLink(), ACCOUNT), b = online.join(new FakeLink(), ACCOUNT);
     await flush();

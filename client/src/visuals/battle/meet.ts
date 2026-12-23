@@ -1,6 +1,7 @@
 /**
  * A cut meeting a monster's attack (shared fight/weapons/meet.ts): the beast's head or limb knocked back and aside,
- * the cut held a beat on contact (local hit-stop, drawing only), a crack of bone and hide where they met.
+ * the cut held a beat on contact (local hit-stop, drawing only), a crack of bone and hide where they met. A mashed cut
+ * beaten aside instead only glances: a few grey flecks off the blade.
  */
 import { Body, type Entity, type World } from "@infinite-tower/shared";
 import { fxNow } from "./fx/tier.js";
@@ -25,4 +26,14 @@ export function metBeast(scene: ArenaScene, world: World, cutter: Entity, beast:
   const at = meeting(c, b);
   if (fxNow().contact) scene.skills.fx.contact("meet", { ...at, y: at.y + 0.2 }, { x: bx, y: 0.4, z: bz });
   else scene.skills.bursts.sparks(at);
+}
+
+/** A mashed cut beaten aside by `beast`'s attack: a small grey glance where the blade met it, no hold, no knock. */
+export function glancedOff(scene: ArenaScene, world: World, cutter: Entity, beast: Entity): void {
+  if (!fxNow().contact) return;
+  const c = world.require(cutter, Body).pos, b = world.require(beast, Body).pos;
+  const dx = b.x - c.x, dz = b.z - c.z, len = Math.hypot(dx, dz) || 1;
+  const at = meeting(c, b);
+  // Thrown back toward the cutter and up: the beast's attack drove through it.
+  scene.skills.fx.contact("deflect", { ...at, y: at.y + 0.2 }, { x: -dx / len, y: 0.5, z: -dz / len });
 }

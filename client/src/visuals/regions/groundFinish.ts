@@ -5,7 +5,8 @@ import { PX_PER_TILE } from "../../gfx/grid.js";
  * A chunk's painted ground, finished once when it's built (nothing to pay while playing):
  * - soft edges: where two soft grounds meet (grass, earth, gravel, stone), each frays a few pixels into the other in a
  *   dither, instead of a ruled line;
- * - ambient occlusion: darker at the foot of walls, rocks, trees and stalls, fading out within a tile;
+ * - no ambient occlusion: a tile-wide square of shade round anything solid doubled the real shadow, so the contact
+ *   shade is the light's alone (post/ao.ts, and the sun's shadow);
  * - bounce: stone and earth beside a lawn take a faint green from it.
  */
 export const FINISH = {
@@ -13,7 +14,7 @@ export const FINISH = {
   /** Share of pixels taken from the neighbour right at the edge. */
   blendAtEdge: 0.5,
   aoReachTiles: 0.7,
-  aoStrength: 0.34,
+  aoStrength: 0,
   bounceReachTiles: 0.6,
   bounce: [0.985, 1.035, 0.965] as const,
 };

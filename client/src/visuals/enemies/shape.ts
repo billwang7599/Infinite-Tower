@@ -9,18 +9,30 @@ import { placeBetween } from "../battle/arm.js";
 import { fxNow } from "../battle/fx/tier.js";
 import { loft } from "../battle/person/loft.js";
 import { colorMaterial } from "../materials.js";
+import { markToon } from "../toon/marks.js";
+import type { FighterRamp } from "../toon/palette.js";
 
 /** A cross-section across a body lying along z: half-width w, half-height h, its middle dy up and dx aside. */
 export interface Rib { z: number; w: number; h: number; dy?: number; dx?: number }
 
-/** Light every part keeps facing away from the sun, × its own colour, cooled as if from the sky. */
+/** Light every part keeps facing away from the sun, × its own colour, a little cooled as if from the sky. Only a little:
+ * it's unlit, so it's there whatever the light, and a strong blue (it was 0.85, 0.95, 1.2) turned the grey wolf's shaded
+ * side and the slate Warden at night blue; the cel shading's shade tint and the sky light cool the shade already. */
 export const ENEMY_FILL = 0.22;
-export const ENEMY_SHADE_TINT = new Color3(0.85, 0.95, 1.2);
+export const ENEMY_SHADE_TINT = new Color3(0.96, 0.99, 1.06);
 
 export function enemyMaterial(scene: Scene, name: string, hex: string, specular = 0.05): StandardMaterial {
   const color = Color3.FromHexString(hex);
   const m = colorMaterial(scene, name, color, new Color3(specular, specular, specular));
   m.emissiveColor = color.multiply(ENEMY_SHADE_TINT).scale(ENEMY_FILL);
+  return m;
+}
+
+/** A fighter's material from its ramp (toon/palette.ts): the mid as its colour, the shade as its shade side's hue. */
+export function rampMaterial(scene: Scene, name: string, ramp: FighterRamp, specular = 0.05): StandardMaterial {
+  const m = enemyMaterial(scene, name, ramp.mid, specular);
+  const tone = (hex: string) => Color3.FromHexString(hex);
+  markToon(m, { base: tone(ramp.mid), shadow: tone(ramp.shade) });
   return m;
 }
 

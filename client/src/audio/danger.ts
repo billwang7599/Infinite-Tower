@@ -2,7 +2,7 @@
  * What a danger move sounds like, over its wind-up's own sounds: a foe's cry as it starts one (a boar's shriek, a
  * Kobold's roar, a lurker's deep bellow), and for anyone's charged swing a deep ring the moment it's charged. Sound and pose only, no marker.
  */
-import { ChargeAttack, Enemy, FIXED_DT, SlamAttack, type Entity, type SwingData, type World } from "@infinite-tower/shared";
+import { ChargeAttack, Enemy, FIXED_DT, LungeAttack, SlamAttack, type Entity, type SwingData, type World } from "@infinite-tower/shared";
 import type { SoundName } from "./sounds.js";
 
 type Once = (what: string, beganAt: number, sound: SoundName) => void;
@@ -23,6 +23,11 @@ export function hearDanger(world: World, e: Entity, swing: SwingData | null, ste
   const slam = world.get(e, SlamAttack);
   if (enemy && slam?.danger && enemy.state === "slamWindup") {
     once("surge", steps - Math.round(enemy.stateTime / FIXED_DT), "lurker-surge");
+  }
+  // Not a danger move, but its own tell all the same: a boar bristling at a masher snorts as it does.
+  const lunge = world.get(e, LungeAttack), bristle = lunge?.def.bristle;
+  if (bristle && lunge!.wary >= bristle.reactTime) {
+    once("bristle", steps - Math.round((lunge!.wary - bristle.reactTime) / FIXED_DT), "boar-snort");
   }
   const rush = world.get(e, ChargeAttack);
   if (enemy && rush?.danger && enemy.state === "chargeWindup") {

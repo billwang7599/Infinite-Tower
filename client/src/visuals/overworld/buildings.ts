@@ -5,13 +5,16 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import { pixelCanvas } from "../sprites.js";
+import { BASIN } from "../water/looks.js";
+import { setWater, waterMaterial, type WaterPoint } from "../water/water.js";
 import type { Pen } from "./props.js";
 import { castleTopAt, type Ledge } from "./scenery.js";
-import { RAMPS } from "../regions/palette.js";
 import { smoothAtlas, smoothCellUV } from "./paint/atlas.js";
 import { townCells, townGlowCells } from "./paint/townCells.js";
 import { SMOOTH_ON } from "./smooth.js";
 import { crenelsOf, sideOut, SIGNS, type House, type RoofKind, type Side, type WallKind } from "./town.js";
+
+const STILL_BASIN: WaterPoint = { flowX: 0, flowZ: 0, shore: 0.6, column: 0.9 };
 
 export type V = readonly [number, number, number];
 
@@ -637,22 +640,8 @@ export function townArt(scene: Scene): TownArt {
   material.specularColor = Color3.Black();
   material.ambientColor = new Color3(SHADE_FILL, SHADE_FILL, SHADE_FILL);
   material.backFaceCulling = false;
-  const waterMat = new StandardMaterial("town-water", scene);
-  if (SMOOTH_ON) {
-    // The palette's water: deep teal in the basin, a little of its own colour kept in shade so it never goes black.
-    // Under the noon sun the mid tone glares cyan, so the basin takes the deep end of the ramp.
-    // Painted in the town's atlas (its water and jet cells): soft ripples in the deep end of the ramp.
-    waterMat.diffuseTexture = material.diffuseTexture;
-    waterMat.diffuseColor = Color3.White();
-    waterMat.emissiveColor = Color3.FromHexString(RAMPS.water.shade).scale(0.1);
-    waterMat.specularColor = new Color3(0.45, 0.45, 0.42);
-  } else {
-    waterMat.diffuseColor = Color3.FromHexString("#1d4a58");
-    waterMat.emissiveColor = Color3.FromHexString("#0a2028");
-    waterMat.specularColor = new Color3(0.9, 0.9, 0.85);
-  }
-  waterMat.specularPower = 48;
-  waterMat.alpha = 0.85;
+  // The world's one water (water/looks.ts), still and shallow.
+  const waterMat = waterMaterial(scene, "town-water", BASIN);
   waterMat.backFaceCulling = false;
   return {
     build(map, ledge, name) {
@@ -665,7 +654,9 @@ export function townArt(scene: Scene): TownArt {
       else if (ledge.look === "fountain") {
         const water = new Geo();
         buildFountain(g, water, ledge);
-        return [g.mesh(`fountain-${name}`, scene, material), water.mesh(`fountain-water-${name}`, scene, waterMat)];
+        const pool = water.mesh(`fountain-water-${name}`, scene, waterMat);
+        setWater(pool, () => STILL_BASIN);
+        return [g.mesh(`fountain-${name}`, scene, material), pool];
       } else return null;
       return [g.mesh(`building-${name}`, scene, material)];
     },

@@ -13,15 +13,15 @@ describe("the forest clearing's props", () => {
     for (const { name, spot } of layout) assert.ok(Math.hypot(spot.x, spot.z) >= RADIUS + 0.5, `${name} inside`);
   });
 
-  test("its ring is the Blender ring stones, round the whole clearing", () => {
-    const ring = layout.filter((p) => p.name.startsWith("ring-"));
-    assert.ok(ring.length >= 24, `${ring.length} stones`);
+  test("its ring is standing stones, round the whole clearing", () => {
+    const ring = layout.filter((p) => p.name.startsWith("arena-menhir"));
+    assert.ok(ring.length >= 20, `${ring.length} stones`);
     assert.ok(new Set(ring.map((p) => p.name)).size >= 2, "one stone over and over");
     for (const p of ring) assert.ok(Math.hypot(p.spot.x, p.spot.z) < RADIUS + 1.5);
   });
 
   test("the ring opens before the forge and anvil, so they're seen from inside it", () => {
-    const ring = layout.filter((p) => p.name.startsWith("ring-"));
+    const ring = layout.filter((p) => p.name.startsWith("arena-menhir"));
     for (const piece of ["forge", "anvil"] as const) {
       const at = layout.find((p) => p.name === piece)!.spot;
       for (const p of ring) {

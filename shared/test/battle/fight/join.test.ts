@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
-import { Body, Health, Player } from "@infinite-tower/shared";
+import { Body, Health, Player, type Skill } from "@infinite-tower/shared";
 import { Fight, initPhysics, joinStart, playerResult, type FightSetup } from "@infinite-tower/shared/fight";
-import { ARENA, BOAR, enemy, input, player, run, STATUE } from "./fixtures.js";
+import { ARENA, BOAR, CASTER, casts, enemy, input, player, run, STATUE } from "./fixtures.js";
 
 before(() => initPhysics());
 
@@ -42,6 +42,27 @@ describe("a player joining a fight under way", () => {
     for (let i = 0; i < 30; i++) {
       fight.step([input({ moveX: 1 }), input({ moveZ: -1 })]);
       copy.step([input({ moveX: 1 }), input({ moveZ: -1 })]);
+    }
+    assert.deepEqual(copy.save(), fight.save());
+  });
+
+  test("a copy built from the setup with its joiners runs on as the joined fight does, both casting at once", () => {
+    // The warlock and the joiner release on the same step: their shots must come out in the server's order.
+    const bolt: Skill = { segments: [{ form: "bolt", elements: ["fire"], modifiers: [] }] };
+    const book = [bolt, null, null, null];
+    const warlock = { ...CASTER, walkSpeed: 0, keepAway: undefined, attacks: { skill: casts({ cooldown: 0.5 }) } };
+    const host = player({ x: -3, y: 0.05, z: 0 }, { book });
+    const setup: FightSetup = { arena: ARENA, players: [host], enemies: [enemy(warlock, { x: 0, y: 0.05, z: 4 })] };
+    const fight = new Fight(setup);
+    run(fight, 0.2);
+    const joining = player({ x: 0, y: 0.05, z: 0 }, { book });
+    fight.join(joining);
+    const copy = new Fight({ ...setup, players: [host, joining], joiners: 1 });
+    copy.load(JSON.parse(JSON.stringify(fight.save())));
+    for (let i = 0; i < 150; i++) {
+      const inputs = [input({ locked: 0 }), input({ locked: 0, cast: i === 89 ? bolt : null })];
+      fight.step(inputs);
+      copy.step(inputs);
     }
     assert.deepEqual(copy.save(), fight.save());
   });

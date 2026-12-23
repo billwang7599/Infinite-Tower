@@ -13,12 +13,14 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { fogFragmentDeclaration } from "@babylonjs/core/Shaders/ShadersInclude/fogFragmentDeclaration.js";
-import { moonAt, sunAt, type Vec3 } from "@infinite-tower/shared";
+import type { Vec3 } from "@infinite-tower/shared";
+import { moonLightAt as moonAt, sunLightAt as sunAt } from "./bodies.js";
 import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
 import { dayFractionAt, daylightAt, directLightAt } from "./daylight.js";
 import { farSideCasting } from "./backFaceCasters.js";
 import { createHeavens } from "./heavens.js";
-import { lightsAt } from "./lights.js";
+import { lightsAt, skyColorAt } from "./lights.js";
+import { sunFrameAt } from "./sunFrame.js";
 import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, type Grade } from "../mood/grade.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
@@ -30,8 +32,10 @@ export interface SkyLook {
   skyLight: { color: Color3; ground: Color3; intensity: number };
   sun: { color: Color3; intensity: number };
   /** `nightFill`: × the sky light and ambient once the sun is down. `skyTint`: × the sky light's colour once the sun is
-   * down, white for the world's moonlit blue (a pale-stone city takes a greyer night, or its paving glows blue). */
-  moon: { color: Color3; intensity: number; nightFill: number; skyTint: Color3 };
+   * down, white for the world's moonlit blue (a pale-stone city takes a greyer night, or its paving glows blue).
+   * `airTint`: × the sky's (and so the fog's) colour once the sun is down, white for the day sky simply darkened.
+   * `nightLift`: an arena's × on its region's moon (pale stone drawn dark loses the fighters). */
+  moon: { color: Color3; intensity: number; nightFill: number; skyTint: Color3; airTint: Color3; nightLift?: number };
   grade: Grade;
   /** The colour of most of the ground in view (an arena's floor), so the evening's light is lifted to draw it as bright
    * as at midnight (lights.ts). */
@@ -89,7 +93,8 @@ export interface Sky {
   castShadows(mesh: AbstractMesh, only?: "direct" | MapLight): void;
   clearShadows(): void;
   dropShadows(meshes: readonly AbstractMesh[]): void;
-  frame(nowMs: number, camera: Vec3): void;
+  /** `focus`: what the camera looks at, to fit the sun's shadows round the view (sunFrame.ts); else round every caster. */
+  frame(nowMs: number, camera: Vec3, focus?: Vec3): void;
   tintAt(at: Vec3, out: Color3): Color3;
   blobs(material: Material, lengthM: number, widthM: number): Blobs;
   cardYaw(): number;
@@ -223,7 +228,7 @@ export function createSky(scene: Scene): Sky {
       for (const { shadows } of [{ shadows: bodyShadows }, ...lamps]) shadows.getShadowMap()!.renderList!.length = 0;
     },
 
-    frame(nowMs, camera) {
+    frame(nowMs, camera, focus) {
       if (scene.materials.length !== materialCount) {
         materialCount = scene.materials.length;
         for (const m of scene.materials as Material[]) {
@@ -237,11 +242,22 @@ export function createSky(scene: Scene): Sky {
       const day = daylightAt(fraction);
       const { toLight } = direct;
       body.direction.set(-toLight.x, -toLight.y, -toLight.z);
-      body.position.set(toLight.x * BODY_DISTANCE_M, toLight.y * BODY_DISTANCE_M, toLight.z * BODY_DISTANCE_M);
+      if (focus) {
+        const map = bodyShadows.getShadowMap(), px = map?.getSize().width ?? 2048;
+        const fit = sunFrameAt(toLight, focus, Math.hypot(camera.x - focus.x, camera.y - focus.y, camera.z - focus.z), px);
+        body.autoUpdateExtends = false;
+        body.position.set(fit.position.x, fit.position.y, fit.position.z);
+        body.orthoLeft = body.orthoBottom = -fit.radiusM;
+        body.orthoRight = body.orthoTop = fit.radiusM;
+        body.shadowMinZ = fit.minZ;
+        body.shadowMaxZ = fit.maxZ;
+      } else {
+        body.position.set(toLight.x * BODY_DISTANCE_M, toLight.y * BODY_DISTANCE_M, toLight.z * BODY_DISTANCE_M);
+      }
       const sun = sunAt(fraction), moon = moonAt(fraction);
       glow.toSun = sun;
       if (place) {
-        const sky = place.sky.multiply(day.sky);
+        const sky = skyColorAt(place, fraction);
         scene.clearColor = new Color4(sky.r, sky.g, sky.b, 1);
         scene.fogColor = sky;
         scene.fogDensity = place.fogDensity;

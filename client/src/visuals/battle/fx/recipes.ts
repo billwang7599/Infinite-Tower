@@ -42,7 +42,7 @@ export interface ContactLook { cards: CardBurst[]; sparks: SparkBurst | null; pu
 
 export type ContactKind =
   | "hit" | "heavyHit" | "stabHit" | "dangerHit" | "hurt" | "block" | "perfect" | "parry" | "clash" | "guardBreak" | "poiseBreak" | "kill"
-  | "meet";
+  | "meet" | "deflect";
 
 // Colours above 1 bloom.
 const HOT: Rgb = [2.2, 1.35, 0.7];
@@ -56,6 +56,7 @@ const AMBER: Rgb = [2.2, 1.1, 0.15];
 const KILL: Rgb = [2.6, 2.3, 1.7];
 const BONE: Rgb = [1.9, 1.7, 1.25];
 const HIDE: Rgb = [0.5, 0.42, 0.33];
+const IRON: Rgb = [0.82, 0.8, 0.76];
 
 export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
   // A cut knocking a claw, tooth or snout aside (meet.ts): a warm crack, chips of bone and a puff of hide and dust,
@@ -69,6 +70,18 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     sparks: null,
     punchRad: 0.009,
     holdMs: 55,
+  },
+  // A mashed cut beaten aside by a beast's attack (meet.ts): a dull glance off the blade, a couple of grey flecks and a
+  // small one-sided spray, nothing that blooms or rings, so it reads as "that cut was wasted" and never as a read.
+  // The grey glance streak is what still shows past the beast's own hit landing in the same moment.
+  deflect: {
+    cards: [
+      { shape: "streak", colour: IRON, fromM: 0.3, toM: 0.4, lifeS: 0.1, count: 1, stretch: 4 },
+      { shape: "dot", colour: IRON, fromM: 0.09, toM: 0.03, lifeS: 0.22, count: 5, speedMps: 2.4, gravityMps2: -9 },
+    ],
+    sparks: { count: 5, colour: IRON, speedMps: 2.4, spreadRad: 0.5, lifeS: 0.12 },
+    punchRad: 0.001,
+    holdMs: 0,
   },
   hit: {
     cards: [

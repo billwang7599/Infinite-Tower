@@ -7,6 +7,7 @@ import { IDLE_KICK_MS, OnlinePlayers } from "../../../src/core/game/online.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -14,7 +15,7 @@ async function joined(t: TestContext) {
   t.mock.timers.enable({ apis: ["Date"], now: 0 });
   const store = new MemoryPlayerStore();
   store.saved.set(ACCOUNT.id, { ...newPlayer(), character: TEST_CHARACTER });
-  const online = new OnlinePlayers(store, true, 50);
+  const online = new OnlinePlayers(store, true, 50, testRandom());
   const link = new FakeLink();
   const session = await online.join(link, ACCOUNT);
   assert.ok(session);

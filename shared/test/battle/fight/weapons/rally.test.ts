@@ -7,7 +7,7 @@ import {
 } from "@infinite-tower/shared";
 import { Fight, initPhysics, RALLY, rallyRecoilTime, WEAR, type FightEvent } from "@infinite-tower/shared/fight";
 import {
-  ARENA, BITER, bodyOf, enemy, FULL_HP, FULL_STAMINA, input, player, STATS, swings, SWORDSMAN, armed,
+  ARENA, BITER, bodyOf, CASTER, casts, enemy, FULL_HP, FULL_STAMINA, input, player, STATS, swings, SWORDSMAN, armed,
 } from "../fixtures.js";
 
 await initPhysics();
@@ -154,6 +154,30 @@ describe("wear fades slowly", () => {
     for (let s = 0; s < toSteps(15); s++) stepBoth(fight, [{}, {}]);
     assert.equal(health.wear, 0);
     assert.equal(stamina.value, FULL_STAMINA);
+  });
+});
+
+describe("a monster's wear fades by its poise regain only", () => {
+  /** How much wear `def` sheds in one step, its poise down and worn, far from the player. */
+  function fadedInAStep(def: EnemyDef): number {
+    const fight = new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: -6 })], enemies: [enemy(def, { x: 0, y: 0.05, z: 6 })],
+    });
+    const it = fight.enemies[0]!, health = fight.world.require(it, Health);
+    fight.world.require(it, Enemy).poise = def.poise / 4;
+    Object.assign(health, { wear: def.poise / 2, wearDelay: 0 });
+    fight.step([input({})]);
+    return def.poise / 2 - health.wear;
+  }
+
+  test("a caster, the one monster with stamina, sheds it at the same rule as any other", () => {
+    const caster: EnemyDef = { ...CASTER, poise: 40, poiseRegen: 100, attacks: { skill: casts({ firstDelay: 999 }) } };
+    const other: EnemyDef = { ...caster, attacks: {} };
+    const rule = WEAR.fadeShare * caster.poise * FIXED_DT;
+    for (const def of [other, caster]) {
+      const faded = fadedInAStep(def);
+      assert.ok(Math.abs(faded - rule) < 1e-9, `${def.attacks.skill ? "caster" : "other"}: ${faded} vs ${rule}`);
+    }
   });
 });
 

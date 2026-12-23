@@ -5,7 +5,7 @@
  */
 import { defineComponent } from "../core/ecs.js";
 import type { Vec2 } from "../core/math.js";
-import type { EnemyData, EnemyState } from "./components.js";
+import type { EnemyData } from "./components.js";
 
 /** When a part can be struck: always, only while the giant is down, or only in the opening after the move named. */
 export type PartOpen = "always" | "down" | { after: string };
@@ -89,8 +89,6 @@ export interface GiantData {
   struck: number[];
 }
 export const Giant = defineComponent<GiantData>("Giant");
-
-export const GIANT_STATES: readonly EnemyState[] = ["giantWindup", "giantStrike", "giantRecover", "giantDown"];
 
 export function newGiant(def: GiantDef): GiantData {
   return {

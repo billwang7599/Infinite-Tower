@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, describe, test } from "node:test";
-import { NullEngine, Scene, type DirectionalLight, type HemisphericLight } from "@babylonjs/core";
-import { moonAt } from "@infinite-tower/shared";
+import { Color3, NullEngine, Scene, type DirectionalLight, type HemisphericLight } from "@babylonjs/core";
+import { moonLightAt as moonAt } from "../../../src/visuals/sky/bodies.js";
 import { directLightAt, setDayClock } from "../../../src/visuals/sky/daylight.js";
 import { createSky, type SkyLook } from "../../../src/visuals/sky/sky.js";
 import { lightsAt } from "../../../src/visuals/sky/lights.js";
@@ -66,6 +66,17 @@ function seenOn(floor: Rgb, light: Rgb, exposure: number): number {
   return lum({ r: Math.max(0, c.r - offset), g: Math.max(0, c.g - offset), b: Math.max(0, c.b - offset) });
 }
 
+// Where lifting the sky light up to midnight's would draw the shade too near the lit floor under the material's clamp,
+// so no shadow showed (the ruins and the quarry at 0.1 and 0.85), the shadows win: the lift stops at that cap.
+const SHADE_SHOWS = 0.78;
+const clampedLum = (c: Color3) => lum(c.clampToRef(0, 1, new Color3()));
+function atShadowCap(look: SkyLook, fraction: number): boolean {
+  const l = lightsAt(look, fraction), up = (v: { y: number }, sign: number) => Math.max(0, sign * v.y);
+  const shade = l.skyLight.diffuse.scale(l.skyLight.intensity + l.fill.intensity * up(l.fill.direction, -1));
+  const lit = shade.add(l.body.diffuse.scale(l.body.intensity * up(l.body.toLight, 1)));
+  return clampedLum(shade) >= (SHADE_SHOWS - 0.005) * clampedLum(lit);
+}
+
 describe("twilight", () => {
   // The Mistwood at dusk went darker than at midnight (59–71% of the screen near-black, against 32–42%): the sun had
   // gone and the moon was still low. Night may be a mood's darkest time, but the evening never dips below it.
@@ -74,7 +85,7 @@ describe("twilight", () => {
       const midnight = groundLightAt(MOODS[name], 0);
       for (let i = 1; i < 200; i++) {
         const f = i / 200, light = groundLightAt(MOODS[name], f);
-        assert.ok(light >= midnight - 1e-6, `${name} at ${f}: ${light.toFixed(3)} under midnight's ${midnight.toFixed(3)}`);
+        assert.ok(light >= midnight - 1e-6 || atShadowCap(MOODS[name], f), `${name} at ${f}: ${light.toFixed(3)} under midnight's ${midnight.toFixed(3)}`);
       }
     }
   });
@@ -95,7 +106,7 @@ describe("twilight", () => {
           const midnight = seenOn(floor, groundRgbAt(sky, 0), exposure);
           for (let i = 1; i < 200; i++) {
             const f = i / 200, seen = seenOn(floor, groundRgbAt(sky, f, 0.5), exposure);
-            assert.ok(seen >= midnight * (1 - 1e-6), `${look} (${theme}) at ${f}, ${share} of the light: `
+            assert.ok(seen >= midnight * (1 - 1e-6) || atShadowCap(sky, f), `${look} (${theme}) at ${f}, ${share} of the light: `
               + `${seen.toExponential(3)} under midnight's ${midnight.toExponential(3)}`);
           }
         }

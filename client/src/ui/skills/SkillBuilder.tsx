@@ -1,11 +1,11 @@
-import { releaseTime, skillCost, skillOf, wordKind, type Word } from "@infinite-tower/shared";
+import { releaseTime, skillOf, wordKind, type Word } from "@infinite-tower/shared";
 import { type ReactNode, useRef, useState } from "react";
 import type { Actions } from "../../core/actions.js";
 import { NO_FOCUS } from "../components/noFocus.js";
 import { TEXT_INPUT } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
 import {
-  addWord, back, choices, KINDS, kindOpen, numbered, openKind, pickNumber, wordTitle, type ChantState,
+  addWord, back, choices, costText, KINDS, kindOpen, numbered, openKind, pickNumber, wordTitle, type ChantState,
 } from "./chant.js";
 import { CHIP, COLUMNS, GAP_PX, KIND_LOOK, KIND_NAME, PICKS, TILE, WHY } from "./builderLook.js";
 import { BOOK_SIZES, wordsHeight } from "./bookLayout.js";
@@ -68,7 +68,7 @@ export function SkillBuilder({ chant, known, input, change, busy = false, compac
       id="skill-cost"
       className={`font-normal text-bone/60 tabular-nums ${compact ? "w-20 shrink-0 text-[10px] leading-3" : "text-xs"}`}
     >
-      {skill ? `${skillCost(skill)} stamina${compact ? "" : " · "}` : "Pick a Form"}
+      {skill ? `${costText(skill)}${compact ? "" : " · "}` : "Pick a Form"}
       {skill && compact && <br />}
       {skill && `${releaseTime(skill).toFixed(1)} s to release`}
     </p>

@@ -59,7 +59,7 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     const dist = floorReach(CAMERA.pivotTiles, back.y, 0, distanceTiles, FLOOR_MARGIN_TILES);
     camera.position.set(target.x + back.x * dist, target.y + back.y * dist, target.z + back.z * dist);
     camera.setTarget(target);
-    view.sky.frame(Date.now(), camera.position);
+    view.sky.frame(Date.now(), camera.position, target);
     feet.x = target.x;
     feet.z = target.z;
     world.frame(dt, camera.position, feet);

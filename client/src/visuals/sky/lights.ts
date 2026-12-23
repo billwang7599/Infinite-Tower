@@ -18,6 +18,19 @@ export interface SkyLights {
 const WHITE = new Color3(1, 1, 1);
 const luminance = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
+/** The sun's weakest channel is kept at least this share of its strongest. A fighter's toon light shows the light's hue
+ * unclamped, and a low sun near three times as red as blue drew the green Kobold yellow and blue cloth brown. */
+export const SUN_LEAST_SHARE = 0.6;
+
+/** `c` moved toward the grey of its own luminance until its weakest channel is `least` of its strongest. */
+function withLeastShare(c: Color3, least: number): Color3 {
+  const hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b), grey = luminance(c);
+  if (hi <= 0 || lo >= least * hi) return c;
+  // (grey + k(lo - grey)) = least × (grey + k(hi - grey)), solved for k.
+  const k = (grey * (least - 1)) / (lo - grey - least * (hi - grey));
+  return new Color3(grey + k * (c.r - grey), grey + k * (c.g - grey), grey + k * (c.b - grey));
+}
+
 function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   const direct = directLightAt(fraction), day = daylightAt(fraction), { toLight } = direct;
   const fill = 1 + (look.moon.nightFill - 1) * day.night;
@@ -32,11 +45,17 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
       diffuse: look.skyLight.color.multiply(day.skyLight).multiplyInPlace(tint), ground: look.skyLight.ground.multiply(day.skyLight),
       intensity: look.skyLight.intensity * day.skyLightScale * fill,
     },
-    body: { toLight, diffuse: sunLit ? look.sun.color.multiply(day.sunTint) : look.moon.color.clone(),
+    body: { toLight, diffuse: sunLit ? withLeastShare(look.sun.color.multiply(day.sunTint), SUN_LEAST_SHARE) : look.moon.color.clone(),
       intensity: bodyIntensity, sun: sunLit },
     fill: { direction: { x: toLight.x * level, y: -Math.sin(FILL.elevationRad), z: toLight.z * level },
       intensity: FILL.share * bodyIntensity },
   };
+}
+
+/** The sky's colour at the horizon (and the fog's) at a time of day: the look's, by the day's, and its night tint. */
+export function skyColorAt(look: SkyLook, fraction: number): Color3 {
+  const day = daylightAt(fraction);
+  return look.sky.multiply(day.sky).multiplyInPlace(Color3.Lerp(WHITE, look.moon.airTint, day.night));
 }
 
 /** How steeply a light lower than the midnight moon counts less on the ground (groundLight), as a power: the moon's
@@ -86,6 +105,34 @@ function seenLift(floor: Color3, exposure: number, lights: SkyLights, midnight: 
   return high;
 }
 
+/** The shade is drawn at most this share of the floor its sun or moon lights (a material clamps light at 1 before its
+ * texture, so a sky light lifted past that draws shade and light alike, and no shadow shows). Under the test's 0.8. */
+const SHADE_SHOWS = 0.78;
+/** A sun or moon fainter than this on flat ground (its luminance there) casts no shadow worth keeping: at the handover
+ * at dawn and dusk the evening's lift wins, so it's never darker than midnight. */
+export const CASTS_SHADOW = 0.2;
+const clamped = (c: Color3) => luminance(c.clampToRef(0, 1, new Color3()));
+
+/** The most the sky light may be lifted and still leave the sun's or moon's shadows showing on flat ground; never under
+ * 1 (no lift), so a sun or moon too faint to cast a shadow (the handover at dawn and dusk) changes nothing. */
+function shadowedLift(l: SkyLights): number {
+  const body = l.body.diffuse.scale(l.body.intensity * height(l.body.toLight));
+  const fill = l.fill.intensity * height({ ...l.fill.direction, y: -l.fill.direction.y });
+  const shows = (lift: number) => {
+    const shade = l.skyLight.diffuse.scale(l.skyLight.intensity * lift + fill);
+    return clamped(shade) <= SHADE_SHOWS * clamped(shade.add(body));
+  };
+  if (luminance(body) < CASTS_SHADOW || shows(64)) return 64;
+  if (!shows(1)) return 1;
+  let low = 1, high = 64;
+  for (let i = 0; i < SEEN_LIFT_STEPS; i++) {
+    const mid = (low + high) / 2;
+    if (shows(mid)) low = mid;
+    else high = mid;
+  }
+  return low;
+}
+
 /**
  * The lights for a look at a time of day. Between the sun's going and the moon's climbing the ground would dip below
  * its midnight light (the Mistwood went darkest at dusk), so the sky light is lifted to make that up, and the ambient
@@ -105,6 +152,7 @@ export function lightsAt(look: SkyLook, fraction: number): SkyLights {
       lift = seenLift(look.floor, look.grade.exposure * share, lights, atMidnight, moonHeight, lift);
     }
   }
+  lift = Math.min(lift, shadowedLift(lights));
   if (lift > 1) {
     lights.ambient.scaleInPlace(lift);
     lights.skyLight.intensity *= lift;

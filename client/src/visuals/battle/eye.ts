@@ -7,6 +7,7 @@ import type { Stun } from "../../modes/battle/stun.js";
 export interface EyeTurn { pitchRad: number; yawRad: number; rollRad: number }
 
 const lookAt = new Vector3();
+const isPlace = (v: Vec3) => Number.isFinite(v.x + v.y + v.z);
 
 /**
  * The turn this frame: a hit-stop's kick and the shake always; a stun's kick and wobble only in first person, where
@@ -24,6 +25,9 @@ export function eyeTurn(
 
 /** The fight's camera at `eye`, looking at `at`, then turned by `turn`; level (no roll) unless `turn` rolls it. */
 export function placeEye(camera: TargetCamera, eye: Vec3, at: Vec3, turn: EyeTurn): void {
+  // A view that isn't a place keeps last frame's: setTarget scales the camera's own reference point by the distance
+  // to the target, so a single NaN would stay in it, and the arena would draw white from then on, fight after fight.
+  if (!isPlace(eye) || !isPlace(at) || !Number.isFinite(turn.pitchRad + turn.yawRad + turn.rollRad)) return;
   // Babylon only re-aims the camera's up when rotation.z changes, then keeps it: after a stun's roll ends at 0 the up
   // stays tipped forward by that frame's pitch, and once the view turns, that tip is sideways and slants the picture.
   // Taking the up from the rotation every frame keeps it level whenever the roll is 0.

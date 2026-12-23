@@ -5,7 +5,8 @@
  * head goes with it, never a stump. Nearness is to the part's world-axis box, except in a head marked `tapered` (a
  * long thin snout, the Kobold's) and its neck: there it is to the part's own box, then its real surface (nearest.ts), so
  * a turned snout doesn't take its head off a step early. A broad head (the boar's) keeps the box, which fades it while
- * it covers the view, as it should. Only drawing changes.
+ * it covers the view, as it should. Every other part goes by its own (oriented) box, so a long tilted limb fades only
+ * where it is. Only drawing changes.
  */
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { Node } from "@babylonjs/core/node.js";
@@ -18,6 +19,11 @@ import { smoothstep } from "@infinite-tower/shared";
 const whole = new WeakSet<Node>();
 /** Heads whose nearness is their real surface: long, thin, tapered snouts, whose boxes are far looser than they are. */
 const exact = new WeakSet<Node>();
+/**
+ * Held weapons: all their parts go at once and never half (whole, or gone while any part is inside the band). A long
+ * blade is one mesh, so a dithered blade sweeping past the eye lays a grey screen-door haze over much of the view.
+ */
+const snapped = new WeakMap<Node, Node>();
 /** A part outside a head (a neck) that fades with it, so a faded head never leaves a stump. */
 const joined = new WeakMap<Node, Node>();
 
@@ -26,6 +32,15 @@ export function fadesWith<T extends Node>(part: T, head: Node): T {
   joined.set(part, head);
   return part;
 }
+
+/** Marks a held weapon's parts (`weapon` names the one they make up): whole or not at all at the lens, as one. */
+export function fadesSnapped<T extends Node>(parts: readonly T[], weapon: Node): readonly T[] {
+  for (const p of parts) snapped.set(p, weapon);
+  return parts;
+}
+
+/** The held weapon `mesh` is part of, if any. */
+const snappedOver = (mesh: AbstractMesh): Node | null => snapped.get(mesh) ?? null;
 
 /**
  * How far the eye is from the nearest point of the part's own (oriented) box, not the world-axis box around it: a long
@@ -78,17 +93,26 @@ export function lensFade(root: Node, eye: Vec3): Map<AbstractMesh, number> {
     // Where its part is this frame: the pose was just set, the render hasn't placed it yet.
     mesh.computeWorldMatrix(true);
     const g = wholeOver(mesh, root), box = mesh.getBoundingInfo().boundingBox;
+    // A broad head keeps its world box (it fades while it covers the view); any other part goes by its own box, so a
+    // long limb swung across (a giant's arm) isn't measured by the far larger world box around it.
     const s = g && exact.has(g) ? smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toPart(eye, mesh))
-      : lensShown(eye, box.minimumWorld, box.maximumWorld);
+      : g ? lensShown(eye, box.minimumWorld, box.maximumWorld)
+      : smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toOrientedBox(eye, box));
     own.set(mesh, s);
     if (g && mesh.isEnabled()) {
       groupOf.set(mesh, g);
       group.set(g, Math.min(group.get(g) ?? 1, s));
     }
   }
+  const weapon = new Map<Node, number>();
+  for (const [mesh, s] of own) {
+    const w = mesh.isEnabled() ? snappedOver(mesh) : null;
+    if (w) weapon.set(w, Math.min(weapon.get(w) ?? 1, s));
+  }
   const shown = new Map<AbstractMesh, number>();
   for (const [mesh, s] of own) {
-    const g = groupOf.get(mesh), at = g ? Math.min(s, group.get(g)!) : s;
+    const g = groupOf.get(mesh), w = snappedOver(mesh);
+    const at = w ? ((weapon.get(w) ?? 1) < 1 ? 0 : 1) : g ? Math.min(s, group.get(g)!) : s;
     if (at < 1) shown.set(mesh, at);
   }
   return shown;

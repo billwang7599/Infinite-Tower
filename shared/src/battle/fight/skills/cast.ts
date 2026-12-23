@@ -262,7 +262,8 @@ function imbueHit(ctx: FightContext, by: Entity, target: Entity): void {
   const [e, o] = imbue, segment = o.skill.segments[o.segment]!;
   const from = world.require(by, Body).pos, at = world.require(target, Body).pos;
   const share = SKILL_EFFECTS.imbue.share * shotOf(segment).damageFactor;
-  strike(world, ctx.events, by, target, segment.elements, from, share);
+  // A sword hit that killed leaves nobody for the elements to strike; the hit still counts.
+  if (world.require(target, Health).hp > 0) strike(world, ctx.events, by, target, segment.elements, from, share);
   if (--o.hitsLeft > 0) return;
   world.destroy(e);
   const dx = at.x - from.x, dz = at.z - from.z, len = Math.hypot(dx, dz) || 1;

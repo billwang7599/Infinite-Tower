@@ -1,4 +1,4 @@
-import type { EnemyId, Heading, NpcId, Vec2 } from "@infinite-tower/shared";
+import type { EnemyId, Heading, ItemCounts, NpcId, Vec2 } from "@infinite-tower/shared";
 import type { Quests } from "../content/quests.js";
 import type { ShopId } from "../content/shops.js";
 import type { When } from "../game/story.js";
@@ -28,10 +28,17 @@ import { SMITH } from "./smith.js";
 import { TAMSIN } from "./tamsin.js";
 import { TOBIN } from "./tobin.js";
 
+/** What the player's hands hold: a weapon in either, none in either, or no weapon carried anywhere at all. */
+export type Hands = "armed" | "empty" | "weaponless";
+
 export interface Talk {
   when?: When;
+  /** Said only when the player's hands are so ("empty" holds for the weaponless too). */
+  hands?: Hands;
   lines: readonly string[];
   offer?: { start: string } | { deliver: string } | { shop: ShopId } | { train: EnemyId };
+  /** Handed over whenever this is said. */
+  gives?: ItemCounts;
 }
 
 export interface Trace {

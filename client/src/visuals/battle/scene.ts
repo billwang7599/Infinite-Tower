@@ -11,6 +11,7 @@ import { battleViews, type CameraTuning } from "../../modes/battle/camera.js";
 import type { BattleContext } from "../../modes/battle/context.js";
 import type { PlayerLook } from "../characters.js";
 import { preloadModels } from "../models/load.js";
+import { antialias } from "../post/antialias.js";
 import { atmosphere } from "../post/atmosphere.js";
 import { quality, tierRank } from "../quality.js";
 import { ARENA_AIR } from "../post/places.js";
@@ -82,8 +83,11 @@ export function createBattleScene(engine: AbstractEngine, battle: BattleContext)
 function postProcess(scene: Scene, camera: Camera, pixel: PixelFlags, sky: Sky): void {
   const pipeline = new DefaultRenderingPipeline("post", true, scene, [camera]);
   // Pixel art takes MSAA, at its low resolution: FXAA would smear the textures' pixels too.
-  pipeline.samples = pixel.aa && pixel.scale !== null ? 4 : 1;
-  pipeline.fxaaEnabled = pixel.aa && pixel.scale === null;
+  if (pixel.scale === null && pixel.aa) antialias(pipeline);
+  else {
+    pipeline.samples = pixel.aa ? 4 : 1;
+    pipeline.fxaaEnabled = false;
+  }
   // Only what's brighter than lit white blooms: the sun, fire, glints and skill light, never a lit wall.
   pipeline.bloomEnabled = true;
   pipeline.bloomThreshold = 0.95;

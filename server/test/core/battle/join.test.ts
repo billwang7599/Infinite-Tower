@@ -42,6 +42,7 @@ describe("joining a battle under way", () => {
     assert.equal(room.fight.players.length, 2);
     assert.deepEqual(room.setup.players[1]!.at, joinStart(room.fight.arena, 1));
     assert.equal(room.setup.players[1]!.who?.name, "Joiner");
+    assert.equal(room.setup.joiners, 1, "a copy built from it puts the joiner after the enemies, as the server's is");
   });
 
   test("the players already in it are told who joined, then get the fight with them in it", () => {
@@ -61,6 +62,22 @@ describe("joining a battle under way", () => {
     room.input(1, room.fight.steps + 1, [{ step: room.fight.steps + 1, ...IDLE_MOVE }]);
     tick(1);
     assert.deepEqual(links[0]!.last("battleInputs").inputs.map((i) => i.seat), [1]);
+  });
+
+  test("the joiner gets only the others' inputs from after they joined, not the ones played alone", () => {
+    const { room, links, join, tick } = shared();
+    for (let i = 0; i < 6; i++) {
+      const step = room.fight.steps + 1;
+      room.input(0, step, [{ step, ...IDLE_INPUT, moveX: i % 2 }]);
+      room.tick();
+    }
+    const joinedAt = room.fight.steps;
+    join();
+    const step = joinedAt + 1;
+    room.input(0, step, [{ step, ...IDLE_INPUT, moveZ: 1 }]);
+    tick(1);
+    const steps = links[1]!.all("battleInputs").flatMap((m) => m.inputs.flatMap((i) => i.changes.map((c) => c.step)));
+    assert.deepEqual(steps, [step]);
   });
 
   test(`up to ${MAX_BATTLE_PLAYERS} players a battle`, () => {

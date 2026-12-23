@@ -1,5 +1,5 @@
 import {
-  NEXT_WORDS, skillOf, validateWord, wordKind, WORDS, type Form, type Rejection, type Skill, type Word, type WordKind,
+  NEXT_WORDS, skillCost, skillOf, validateWord, wordKind, WORDS, type Form, type Rejection, type Skill, type Word, type WordKind,
 } from "@infinite-tower/shared";
 
 export interface ChantState {
@@ -68,3 +68,6 @@ export const wordTitle = (word: Word): string => word[0]!.toUpperCase() + word.s
 
 export const skillText = (skill: Skill): string =>
   skill.segments.map((s) => [s.form, ...s.elements, ...s.modifiers].map(wordTitle).join(" ")).join(" → ");
+
+// Rounded up to a tenth, so it never reads as less than it costs.
+export const costText = (skill: Skill): string => `${Math.ceil(skillCost(skill) * 10 - 1e-6) / 10} stamina`;

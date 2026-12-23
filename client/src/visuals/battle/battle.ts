@@ -1,6 +1,4 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 import {
@@ -16,9 +14,12 @@ import { eyeTurn, placeEye } from "./eye.js";
 import { followCalm } from "./fx/tier.js";
 import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js";
 import { lensFade } from "./lens.js";
+import { createPileSacks } from "./pile.js";
 import { easeSeen, LENS_FADE, seenGoal } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
+
+const ARENA_CENTRE = { x: 0, y: 0, z: 0 } as const;
 
 /** Corrections bigger than this (m), like a hit's knockback, are shown as they are rather than eased. */
 const MAX_EASED_CORRECTION = 1;
@@ -27,7 +28,6 @@ const CORRECTION_EASE_RATE = 15;
 /** Shake decays by e every 1/9 s; below the cutoff it stops. */
 const SHAKE_DECAY_PER_SEC = 9;
 const SHAKE_CUTOFF = 0.005;
-const PILE_SIZE_M = 1.3;
 /** A pile's floor is looked for from this high up. */
 const FLOOR_PROBE_M = 5;
 /** A dead enemy lies still this long, then crumbles to ash over DISSOLVE_TIME, sinking as it goes. */
@@ -105,7 +105,7 @@ export function fighter<S>(name: string, own: {
       placeContact(f.ctx, e, under, body.centerHeight, radiusOf(world, e), 1 - gone);
       f.ctx.skills.fx.watch(world, e, pos, f.ctx.battle.fight?.arena.look, dt);
       const skilled = world.require(e, Skilled);
-      f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node);
+      f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node, chantNear(f.ctx, world, e, pos));
       const statuses = world.get(e, Statuses);
       if (!statuses) return;
       if (f.cooldowns) {
@@ -161,6 +161,14 @@ function seenOf(ctx: ArenaScene, world: World, e: Entity): number {
   });
 }
 
+/** Your own chant seen in first person: the eye and the flat way it looks (chantLook.ts); otherwise null. */
+function chantNear(ctx: ArenaScene, world: World, e: Entity, pos: Vec3): { eye: Vec3; ahead: { x: number; z: number } } | null {
+  if (!world.has(e, LocalPlayer)) return null;
+  const { eye, at } = ctx.battle.view;
+  if (!insideSelf(eye, pos)) return null;
+  return { eye, ahead: { x: at.x - eye.x, z: at.z - eye.z } };
+}
+
 /** In first person, the eye another fighter's parts fade near (occlusion.ts' LENS_FADE); null if none could. */
 function lensEye(ctx: ArenaScene, world: World, e: Entity): Vec3 | null {
   const me = world.first(LocalPlayer, Body);
@@ -208,27 +216,16 @@ export function arenaStage(ctx: ArenaScene): {
   followCalm(ctx.battle.settings.camera);
   let shakeTime = 0;
   let arena: { id: string; theme: Theme; root: TransformNode } | null = null;
-  const piles = new Map<number, Mesh>();
+  const piles = createPileSacks(ctx.scene, {
+    toon: ctx.toon, castShadows: (mesh) => ctx.sky.castShadows(mesh), glint: ctx.skills.fx.cards,
+  });
 
-  const drawPiles = () => {
+  const drawPiles = (me: Vec3 | null) => {
     const { drops, fight } = ctx.battle;
-    for (const [id, mesh] of piles) {
-      if (drops.some((d) => d.id === id)) continue;
-      mesh.dispose();
-      piles.delete(id);
-    }
-    for (const { id, x, z } of drops) {
-      let mesh = piles.get(id);
-      if (!mesh) {
-        mesh = MeshBuilder.CreatePlane(`pile-${id}`, { size: PILE_SIZE_M }, ctx.scene);
-        mesh.billboardMode = Mesh.BILLBOARDMODE_Y;
-        mesh.material = ctx.materials.pile;
-        mesh.isPickable = false;
-        piles.set(id, mesh);
-      }
+    piles.sync(drops.map(({ id, x, z }) => {
       const drop = fight?.physics.floorBelow(x, FLOOR_PROBE_M, z, 2 * FLOOR_PROBE_M) ?? FLOOR_PROBE_M;
-      mesh.position.set(x, FLOOR_PROBE_M - drop + PILE_SIZE_M / 2, z);
-    }
+      return { id, x, y: FLOOR_PROBE_M - drop, z };
+    }), me);
   };
 
   return {
@@ -238,6 +235,8 @@ export function arenaStage(ctx: ArenaScene): {
         arena = { id: fight.arena.id, theme, root: showArena(ctx, fight.arena, theme) };
       }
       ctx.shake = 0;
+      // The last fight's piles go with it (their glints went with its effects).
+      piles.sync([], null);
       ctx.impacts.clear();
       ctx.hitStops.clear();
     },
@@ -253,8 +252,9 @@ export function arenaStage(ctx: ArenaScene): {
       // Near enough for your own hands in first person; behind you, a little further for depth precision.
       ctx.camera.minZ = firstPerson ? NEAR_CLIP_FIRST_PERSON_M : NEAR_CLIP_M;
       ctx.camera.fov = ctx.battle.view.fovRad;
-      ctx.sky.frame(Date.now(), ctx.camera.position);
-      drawPiles();
+      // The sun's shadows fit a still square round the arena, not round every far caster: crisp fighters' shadows.
+      ctx.sky.frame(Date.now(), ctx.camera.position, ARENA_CENTRE);
+      drawPiles(me?.[2].pos ?? null);
     },
   };
 }

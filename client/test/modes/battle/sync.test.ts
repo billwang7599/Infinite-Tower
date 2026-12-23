@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
   addItem, BASE_STATS, Body, BOW, dodgeCost, emptyBag, emptyEquipment, packFor, FIXED_DT, HASH_EVERY_STEPS, Health,
-  IDLE_INPUT, maxHpOf, newCore, Player, Projectile, quantizeInput, Stamina, staminaMaxOf, type ClientMsg, type EnemyDef,
-  type PlayerInputData, type ServerMsgOf, type StepInput,
+  IDLE_INPUT, maxHpOf, newCore, Player, Projectile, quantizeInput, skillCost, SkillObject, Stamina, staminaMaxOf,
+  type ClientMsg, type EnemyDef, type Form, type Modifier, type PlayerInputData, type Segment, type ServerMsgOf,
+  type Skill, type SkillElement, type StepInput,
 } from "@infinite-tower/shared";
 import { ENEMY_START_YAW, Fight, initPhysics, type FightSetup } from "@infinite-tower/shared/fight";
 import { resultShown } from "../../../src/modes/battle/context.js";
@@ -323,6 +324,67 @@ describe("arrows on both sides", () => {
     for (let i = 51; i <= 110; i++) step(shooting(i));
     server.receive(net);
     server.run(fight.steps);
+    assert.deepEqual(fight.save(), server.fight.save());
+  });
+});
+
+describe("skills on both sides", () => {
+  const seg = (form: Form, elements: SkillElement[], modifiers: Modifier[] = []): Segment =>
+    ({ form, elements, modifiers });
+  const SKILLS: Skill[] = [
+    { segments: [seg("bolt", ["fire"], ["split", "follow"])] },
+    { segments: [seg("beam", ["lightning"], ["extend"])] },
+    { segments: [seg("nova", ["water"], ["delay"]), seg("bolt", ["darkness"])] },
+    { segments: [seg("imbue", ["light"]), seg("self", ["earth"])] },
+  ];
+  /** Up close to a foe that stands, each page cast in turn (the Beam held), and a cut with the Imbue on. */
+  const CASTER: FightSetup = {
+    ...SETUP,
+    players: [{ ...SETUP.players[0]!, at: { x: 0, y: 0.05, z: 0 }, book: SKILLS }],
+    enemies: [{ def: { ...WALKER, walkSpeed: 0, maxHp: 5000 }, at: { x: 0, y: 0.05, z: 2.5 }, yaw: ENEMY_START_YAW }],
+  };
+  const casting = (step: number) => input({
+    locked: 0, cast: step % 300 === 60 ? SKILLS[Math.floor(step / 300)]! : null,
+    castHeld: step % 300 > 60 && step % 300 < 200, attack: step === 300 * 3 + 260 ? "light" : null, way: "tb",
+  });
+  const live = (fight: Fight) => [...fight.world.query(SkillObject)].length;
+
+  test("every Form, chained, delayed, split and homing, plays the same on the server's copy, paid once", () => {
+    const { fight, net, sync, step, server } = setup(CASTER);
+    const drops: number[] = [];
+    for (let i = 1; i <= 300 * SKILLS.length; i++) {
+      const stamina = () => server.fight.world.require(server.fight.players[0]!, Stamina).value;
+      const before = stamina();
+      step(casting(i));
+      server.receive(net);
+      // The server 4 steps behind, as if its inputs took that long to get there.
+      for (const hash of server.run(Math.max(0, i - 4))) sync.onHash(hash);
+      if (stamina() < before) drops.push(before - stamina());
+    }
+    server.run(fight.steps);
+    assert.equal(sync.stats.mismatches, 0);
+    assert.deepEqual(fight.save(), server.fight.save());
+    for (const skill of SKILLS.filter((k) => k.segments[0].form !== "beam")) {
+      const paid = drops.filter((d) => Math.abs(d - skillCost(skill)) < 1e-9);
+      assert.equal(paid.length, 1, `${skillCost(skill)} paid once, at release (paid: ${drops.filter((d) => d > 1)})`);
+    }
+    assert.ok(server.fight.world.require(server.fight.enemies[0]!, Health).hp < 4900, "the skills landed");
+  });
+
+  test("a cast still out when the server's fight is loaded goes on as the server's does", () => {
+    const { fight, net, sync, step, server } = setup(CASTER);
+    let loaded = 0;
+    for (let i = 1; i <= 800; i++) {
+      step(casting(i));
+      server.receive(net);
+      server.run();
+      if (i % 25 === 0 && live(server.fight) > 0) {
+        sync.onSync(server.sync());
+        loaded++;
+      }
+    }
+    server.run(fight.steps);
+    assert.ok(loaded > 3, `loaded ${loaded} times with a skill out`);
     assert.deepEqual(fight.save(), server.fight.save());
   });
 });
