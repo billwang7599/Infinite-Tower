@@ -1,14 +1,15 @@
 # Sword combat (spec v2)
 
-Status: **partly built**. The user's spec (Nov 2026) and every combat decision since; the user's decisions override
-the spec where they differ. The one-line summary is AGENTS.md's "Combat"; the formulas are in FORMULAS.md and the
-numbers in `shared/src/weapons/hybrid.ts`, `weapons.ts` and `shared/src/battle/player.ts`.
+Status: **partly built**. Bill's spec (Nov 2026) and every combat decision since; his later decisions override the spec
+where they differ. The overview is in [vision.md](vision.md); the formulas are in FORMULAS.md and the numbers in
+`shared/src/weapons/hybrid.ts`, `weapons.ts` and `shared/src/battle/player.ts`.
 
 ## Goal
 
 One modular melee system, played from close over the shoulder, the sword driven by the mouse: a light, a heavy and a
-stab, a held block with a perfect block, a swing parry and a dodge. Stamina is the only resource. A weapon is a few numbers (weight,
-reach, damage type), and a loadout is what sits in each hand; identity comes from those, not per-weapon rules.
+stab, a held block with a perfect block, a swing parry and a dodge. Stamina is the only resource. A weapon is a few
+numbers (weight, reach, damage type), and a loadout is what sits in each hand; identity comes from those, not per-weapon
+rules.
 
 ## Pillars
 
@@ -23,18 +24,18 @@ reach, damage type), and a loadout is what sits in each hand; identity comes fro
 The feel: a committed, weighty guessing game, not a flurry of clicks. Impact must land physically (hit-stop, sound,
 weight on contact); feel is found by hand and matters more than any number. After a fight, the player wants another.
 
-## Decided by the user (built)
+## Decided by Bill (built)
 
 Swinging:
 
 - One sword system, the Hybrid, kept from five tried, then made simpler (Souls and Sekiro: simple to learn, deep to
   master). Guard stances, the combat style setting and the Posture, One Strike and Master Cuts styles are gone.
 - Left click a light, right click (on release, if it didn't drag) a heavy, the mouse's back side button or K a stab.
-- A quick mouse flick aims one of four ways, snapped to the nearest (the user: simpler combat, fewer animations):
-  the overhead chop, the rising cut from below, and across both ways; no diagonals, no aim keys. Enemies swing the
-  same four. Overhead and rising are each other's reverse, as left and right are; vertical and horizontal are
-  perpendicular. Locked on, attacks go where you face. Every swing reaches as far (arm reach plus the blade), the stab
-  further.
+- A quick mouse flick aims one of four ways, snapped to the nearest (Bill: "also change combat to just 4. left up right
+  down. this way we need less animations? and combat is a bit simpler?"): the overhead chop, the rising cut from below,
+  and across both ways; no diagonals, no aim keys. Enemies swing the same four. Overhead and rising are each other's
+  reverse, as left and right are; vertical and horizontal are perpendicular. Locked on, attacks go where you face. Every
+  swing reaches as far (arm reach plus the blade), the stab further.
 - Every wind-up has a hard floor, the reactability guarantee, for players and enemies alike; base times keep their
   spread above it rather than flattening to it. Lights wind up readably, a heavy longer; a heavy has no hyperarmor.
 - Momentum pays in damage only, built most by varying the line; a stab cashes it in. A gap, a block, a dodge or a hit
@@ -42,47 +43,54 @@ Swinging:
   and a hand switch never cuts a recovery short.
 - The body commits: you walk slowly while attacking, a live blade carries you forward, a whiff overextends you
   (carried further, a longer recovery), and a live blade's turn is capped (a drag for timing, never a spin).
-- Weapons belong to classes (the user: "we have dagger, shortsword, longsword... all weapons so far will have their
+- Weapons belong to classes (Bill: "we have dagger, shortsword, longsword... all weapons so far will have their
   own name, but tagged with what kind of weapon they are"; "label + base table. each weapon can adjust them, but all
-  weapons stemming from classes build from that class"): shortsword, longsword, greatsword (the user: "greatsword is
+  weapons stemming from classes build from that class"): shortsword, longsword, greatsword (Bill: "greatsword is
   the greatsword class") and bow, each a base table; a weapon is its class's table with the fields that set it apart
   changed, and its tooltip names its class beside its rarity. The dagger waits until there's one. The shortsword is
   the reference; the longsword reaches and stabs best at about its damage a second; the greatsword hits about twice
-  as hard a swing and more a second, slow and dear (the user: "greatsword seems to be weak right now... each weapon
+  as hard a swing and more a second, slow and dear (Bill: "greatsword seems to be weak right now... each weapon
   should have a distinction of playstyle and stats").
-- Each weapon is a table of its own stats, read as they are (the user: "do we need heft anymore? im thinking every
+- Each weapon is a table of its own stats, read as they are (Bill: "do we need heft anymore? im thinking every
   weapon has just now a table of stats to read from"): per strike (light, heavy, stab) its wind-up, live time,
   recovery, stamina cost, typed damage and poise damage; then its whiff and feint recovery, guard raise time, parry
   weight, length and minimum strength. A shield's table is its length and raise time; a bow's its draw times, draw
   cost, arrow damage and power. The chain kinds stay shared, as multipliers on a swing's opening wind-up (reverse
   quickest, perpendicular slowest); a stab's wind-up is its own in any chain. The floor comes last. Carry weight is
   separate. A weapon's reach is the wielder's arm reach plus its length.
-- Strength over a weapon's minimum quickens every one of its times a little, up to a cap (the user: "and maybe
+- Strength over a weapon's minimum quickens every one of its times a little, up to a cap (Bill: "and maybe
   strength (over minimum required) slightly increases speed, but only up to 5-10%"), never past the wind-up floor;
-  the reason timing stays mostly fixed (the user: "if things get too quick, they lose uniqueness and its
+  the reason timing stays mostly fixed (Bill: "if things get too quick, they lose uniqueness and its
   unbalanced"). A shield has no minimum and is never quickened. Otherwise strength adds damage; a two-handed grip
   adds strength, so a little speed only through that.
-- Each weapon has a minimum strength (the user: "lets just have a simple they cant wield it if they dont have
+- Each weapon has a minimum strength (Bill: "lets just have a simple they cant wield it if they dont have
   sufficient strenght"). Under it at your grip strength the server won't put it in a hand; the two-handed grip's
   1.5× counts. If your strength later falls under it, it moves to the bag (a pile at your feet if there's no room),
   and nothing goes into the other hand that would leave a lone blade under its minimum.
-- Stamina per strike is the weapon's table cost, made cheaper by strength over the weapon's minimum (the user:
+- Stamina per strike is the weapon's table cost, made cheaper by strength over the weapon's minimum (Bill:
   "like maybe any strength over the minimum is 1-2% cheaper? capped at 50%?"), never dearer than the base.
-- Better weapons keep their weight (the user: "higher tier weapons would be around the same weight wise, it would just
+- Better weapons keep their weight (Bill: "higher tier weapons would be around the same weight wise, it would just
   have increase like sharpness or whatever"): a tier raises only quality, so damage, never its table.
 - A lone melee weapon is held in both hands, putting 1.5× the strength in, through the same math; anything in the
   other hand makes it one-handed. The Kobolds stay one-handed. No toggle.
 - Weapon damage is typed: slash, stab and blunt, each strike's its table's own. A swing deals slash and blunt, a stab
   only stab. Sword stabs stay weak; rapiers and spears will be the stab weapons. The Wooden sword, Bram's, only
-  bludgeons, and barely (the user: "wooden sword has abysmal damage").
-- Enemies swing by the player's rule, from their weapon's table and their strength. A swordsman's def keeps only
-  pacing (cooldowns, chain lengths, chances); balance goes through its weapon and stats. Beasts keep their own attack timings.
+  bludgeons, and barely (Bill: "wooden sword has abysmal damage").
+- **The pace is Brisk**, for players and enemies alike (Bill said yes to it over the slower first tables): quick
+  enough that fights move, every wind-up still above the floor.
+- **Spamming lights should lose to a good enemy.** The Kobold Swordsman answers a spammer with something you can see
+  coming and defend against, so fights are won by reads, not by clicking (Bill said yes; the aim is that spam wins
+  only a minority of fights).
+- Balance is judged by playtesting, not bot fights (Bill: "i dont think that really factors in any skill + weapon
+  differences"); tests check mechanics, never who wins.
+- Enemies swing by the player's rule, from their weapon's table and their strength. A swordsman's def keeps only pacing
+  (cooldowns, chain lengths, chances); balance goes through its weapon and stats. Beasts keep their own attack timings.
 
 Defending:
 
 - Defence is one button (Sekiro's): holding block stops any hit from the front, letting a chip through. Pressed just
   before a hit, a perfect block: nothing taken, the attacker loses stamina and recoils (a beast's lunge, charge or
-  pounce too: it recoils where it met the guard, agents' pick). Mashing opens no window. No tap parry.
+  pounce too: it recoils where it met the guard, a draft). Mashing opens no window. No tap parry.
 - Blocking is the safe defence and the swing parry the risky one. Your swing meeting theirs parries it (the exact
   reverse a full parry: the same way across, a rising cut against an overhead), in a window wider than the perfect
   block's. Parries deflect, they
@@ -111,14 +119,14 @@ Hits and pushback:
 - A dodge never cancels an attack: a dodge or attack pressed during one waits and starts when it lets go.
 - Fighters are moved by code, not forces: an enemy shoves a player, a player can't push an enemy, and a dead player
   passes through everyone; a rush, a swing's carry, a walk or a packmate's shove still stops at a staggered player's
-  body (agents' pick). A dodging or staggered player passes through allies and anything coming at them, but their own
-  dodge or knockback stops at an enemy's body (agents' picks). Allies (foe and foe, player and player) can't overlap and shove
-  each other apart (the user: "they can knock each other back, block each other, etc. but they don't friendly fire").
-- A swing sweeping through an ally passes through it, harmless and without pushing it (agents' pick, delegated by the
-  user: "swing through ally i think, or whatever you think will make teamplay/raids fun").
+  body (a draft). A dodging or staggered player passes through allies and anything coming at them, but their own
+  dodge or knockback stops at an enemy's body (drafts). Allies (foe and foe, player and player) can't overlap and
+  shove each other apart (Bill: "they can knock each other back, block each other, etc. but they don't friendly fire").
+- A swing sweeping through an ally passes through it, harmless and without pushing it (a draft; Bill: "swing
+  through ally i think, or whatever you think will make teamplay/raids fun").
 
-Group fights (agents' picks, delegated by the user: "use your best judgement for what would make raids
-fun/semi-realistic"):
+Group fights (drafts; Bill: "use your best judgement for what would make raids fun/semi-realistic", "maybe you're up
+against like 3 enemies"):
 
 - Foes take turns on each player, as attack tokens do in Souls games: only so many may be attacking one player at
   once, and a foe can't start its wind-up while another's wind-up (or combo) on that player is still running, so every
@@ -136,7 +144,8 @@ Reading the other side:
 - Attack tells come from sound and animation only: big wind-ups, the blade drawn back on the side the swing comes from
   (further for a heavy), a glint before it goes live, its trail and whoosh. No warning marker; the lock-on diamond
   stays.
-- Your own aim shows as a ring of seven wedges at the bottom centre, as HUD, the same in every view; only you see it.
+- Your own aim shows as a ring with a wedge per way at the bottom centre, as HUD, the same in every view; only you see
+  it.
 - Being stunned shows: a Stunned status tile, stars circling the view, darkened edges and a camera sway.
 - The guard looks real: aimed, the edge faces the foe and the blade lies in the plane its cut sweeps through. One blade
   blocks across the body, the other hand under it; two cross in an X (SAO-style); a shield is raised in front. Every
@@ -144,16 +153,15 @@ Reading the other side:
 
 Camera and aim:
 
-- Fights are seen in third person, from close behind you (the user's call after A/B testing, replacing first person
-  only), framed like For Honor (the user's call): you near the middle, nudged a little left, the eye just over your
-  right shoulder, so your whole body, its swings, guards and dodges are in view, and the locked foe stands past
-  your shoulder, centre-right; with the foe at sword's reach the view slides a little further out so your head
-  doesn't hide it.
-  Backed to the arena's wall, the view never goes out among the stones: as the wall pulls it in, it rises over your
-  head and looks down past it at the foe, easing with your steps, instead of coming into first person. A setting (Battle view, saved with the account) picks first person instead (the user's
-  call); it switches at once, easing, mid-fight too; a dodge in first person still eases out to the close view's framing. The
-  dev flag `?cam=` overrides the setting. The view never rolls: a stun's wobble is first person's; from behind, the
-  body shows it, with stars circling over your head.
+- Fights are seen in third person, from close behind you (Bill's call after A/B testing, replacing first person only),
+  framed like For Honor (Bill's call): you near the middle, nudged a little left, the eye just over your right shoulder,
+  so your whole body, its swings, guards and dodges are in view, and the locked foe stands past your shoulder,
+  centre-right; with the foe at sword's reach the view slides a little further out so your head doesn't hide it. Backed
+  to the arena's wall, the view never goes out among the stones: as the wall pulls it in, it rises over your head and
+  looks down past it at the foe, easing with your steps; a close foe with a weapon, or aiming, drops it into first
+  person. A setting (Battle view, saved with the account) picks first person instead (Bill's call); it switches at once,
+  easing, mid-fight too. The dev flag `?cam=` overrides the setting. The view never rolls: a stun's wobble is first
+  person's; from behind, the body shows it, with stars circling over your head.
 - Always locked on: a fight starts on the closest enemy, Right Shift switches to the closest, nothing lets go. A right
   or middle drag (or the arrows) pans by hand; while panned you walk by the camera and attack where it looks; let go,
   it eases to the enemy in view nearest the middle. A dead target passes the lock the same way.
@@ -173,7 +181,7 @@ the aim and the draw, with Minecraft-like drop.
   ignores armour). Armour itself.
 - More weapons as points in the stat space: dagger, mace, rapier, spear.
 - Latency budgets for parry and perfect-block windows in PvP (plan/server-fights.md).
-- Swing steering (plan/ideas.md); how wide each line's arc should be (the agent's pick).
+- Swing steering (an idea in [vision.md](vision.md)); how wide each line's arc should be (a draft).
 
 ## What to avoid
 
