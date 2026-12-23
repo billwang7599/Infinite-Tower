@@ -41,7 +41,7 @@ function fragment(skin: PixelSkin): string {
 }
 
 class PixelSkinPlugin extends MaterialPluginBase {
-  constructor(material: StandardMaterial, private readonly skin: PixelSkin) {
+  constructor(material: StandardMaterial) {
     // Before the crown's sway (215), so the texels are taken where the vertex stood.
     super(material, "PixelSkin", 205, undefined, true, true);
   }
@@ -56,7 +56,9 @@ class PixelSkinPlugin extends MaterialPluginBase {
 
   override getCustomCode(shaderType: string): Record<string, string> | null {
     if (shaderType === "vertex") return { CUSTOM_VERTEX_DEFINITIONS: VERTEX_DEFS, CUSTOM_VERTEX_UPDATE_WORLDPOS: VERTEX };
-    return { CUSTOM_FRAGMENT_DEFINITIONS: fragmentDefs(), CUSTOM_FRAGMENT_UPDATE_DIFFUSE: fragment(this.skin) };
+    // By the material's name, not a field: Babylon asks for the code inside super(), before a field could be set.
+    const skin = pixelSkinOf(this._material.name);
+    return skin && { CUSTOM_FRAGMENT_DEFINITIONS: fragmentDefs(), CUSTOM_FRAGMENT_UPDATE_DIFFUSE: fragment(skin) };
   }
 }
 
@@ -65,8 +67,7 @@ const done = new WeakSet<StandardMaterial>();
 /** Gives an overworld model's material its pixels, once; glows and unknown parts stay plain. */
 export function pixelSkinIn(material: StandardMaterial): void {
   if (done.has(material) || material.disableLighting) return;
-  const skin = pixelSkinOf(material.name);
-  if (!skin) return;
+  if (!pixelSkinOf(material.name)) return;
   done.add(material);
-  new PixelSkinPlugin(material, skin);
+  new PixelSkinPlugin(material);
 }
