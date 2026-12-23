@@ -81,7 +81,7 @@ describe("powers against beasts, next to a sword", () => {
 
   // The sword here is naive (it walks in and swings, never blocks or dodges), so this only keeps a caster from pulling
   // clearly ahead of it; the fair comparison, both at their best, is shared's fair.test.ts.
-  test("a caster gets no more than a naive sword does on either", () => {
+  test("a caster pulls no more than a fifth ahead of a naive sword on either", () => {
     for (const [name, r] of Object.entries(results)) {
       assert.ok(r.bolt.dealt <= r.sword.dealt * 1.2, `${name}: ${r.bolt.dealt} vs ${r.sword.dealt}`);
       assert.ok(r.stacked.dealt <= r.sword.dealt * 1.2, `${name}: ${r.stacked.dealt} vs ${r.sword.dealt}`);
