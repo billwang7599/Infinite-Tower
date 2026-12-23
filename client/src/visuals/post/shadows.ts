@@ -20,8 +20,8 @@ interface SunShadowCost {
 const SUN_SHADOWS: ByTier<SunShadowCost> = {
   low: { filter: ShadowGenerator.QUALITY_MEDIUM, mapPx: null, softness: 0 },
   medium: { filter: ShadowGenerator.QUALITY_MEDIUM, mapPx: null, softness: 0 },
-  high: { filter: ShadowGenerator.QUALITY_MEDIUM, mapPx: null, softness: 0.035 },
-  ultra: { filter: ShadowGenerator.QUALITY_HIGH, mapPx: 4096, softness: 0.035 },
+  high: { filter: ShadowGenerator.QUALITY_MEDIUM, mapPx: null, softness: 0.014 },
+  ultra: { filter: ShadowGenerator.QUALITY_HIGH, mapPx: 4096, softness: 0.014 },
 };
 
 export function sunShadowsFor(scene: Scene, tier: QualityTier): void {
