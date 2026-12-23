@@ -1,13 +1,26 @@
 import { Constants } from "@babylonjs/core/Engines/constants.js";
 import { Effect } from "@babylonjs/core/Materials/effect.js";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial.js";
+import type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture.js";
 import type { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Matrix, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
+import { RICH_DOME_FRAGMENT, RICH_DOME_VERTEX } from "./domeShader.js";
 
 export interface DomeColors { horizon: Color3; zenith: Color3; toSun: Vec3; glow: Color3; night: number }
+
+/** What only the rich dome draws: the moon, the discs' strength, the stars' turn, and the cloud pass's picture. */
+export interface DomeExtras {
+  toMoon: Vec3;
+  sunDisc: number;
+  moonDisc: number;
+  timeSec: number;
+  starTurn: Matrix;
+  clouds: BaseTexture | null;
+  cloudMap: BaseTexture;
+}
 
 // Inside the overworld camera's far plane (120 m); the shader puts it at the far plane anyway.
 const RADIUS_M = 100;
@@ -49,23 +62,50 @@ void main(void) {
   gl_FragColor = vec4(c, 1.0);
 }`;
 
-export function createDome(scene: Scene): (colors: DomeColors) => void {
+Effect.ShadersStore["skyDomeRichVertexShader"] = RICH_DOME_VERTEX;
+Effect.ShadersStore["skyDomeRichFragmentShader"] = RICH_DOME_FRAGMENT;
+
+export interface Dome {
+  paint(colors: DomeColors, extras?: DomeExtras): void;
+  dispose(): void;
+}
+
+/** `rich`: the medium-and-up sky (domeShader.ts); else today's plain one, as cheap as it was. */
+export function createDome(scene: Scene, rich: boolean): Dome {
   const dome = MeshBuilder.CreateSphere("sky-dome", { diameter: RADIUS_M * 2, segments: 16 }, scene);
-  const m = new ShaderMaterial("sky-dome", scene, "skyDome", {
-    attributes: ["position"], uniforms: ["world", "viewProjection", "horizon", "zenith", "toSun", "glow", "night"],
-  });
+  const m = rich
+    ? new ShaderMaterial("sky-dome", scene, "skyDomeRich", {
+      attributes: ["position"], samplers: ["clouds", "cloudMap"],
+      uniforms: ["world", "viewProjection", "horizon", "zenith", "toSun", "glow", "toMoon", "bodies", "time", "starTurn"],
+    })
+    : new ShaderMaterial("sky-dome", scene, "skyDome", {
+      attributes: ["position"], uniforms: ["world", "viewProjection", "horizon", "zenith", "toSun", "glow", "night"],
+    });
   m.backFaceCulling = false;
   m.disableDepthWrite = true;
   m.depthFunction = Constants.LEQUAL;
   dome.material = m;
   dome.infiniteDistance = true;
   dome.isPickable = false;
-  const sun = new Vector3();
-  return ({ horizon, zenith, toSun, glow, night }) => {
-    m.setColor3("horizon", horizon);
-    m.setColor3("zenith", zenith);
-    m.setVector3("toSun", sun.set(toSun.x, toSun.y, toSun.z));
-    m.setColor3("glow", glow);
-    m.setFloat("night", night);
+  const sun = new Vector3(), moon = new Vector3(), bodies = new Vector4();
+  return {
+    paint({ horizon, zenith, toSun, glow, night }, extras) {
+      m.setColor3("horizon", horizon);
+      m.setColor3("zenith", zenith);
+      m.setVector3("toSun", sun.set(toSun.x, toSun.y, toSun.z));
+      m.setColor3("glow", glow);
+      if (!rich || !extras) return m.setFloat("night", night) as unknown as void;
+      const { toMoon, clouds } = extras;
+      m.setVector3("toMoon", moon.set(toMoon.x, toMoon.y, toMoon.z));
+      m.setVector4("bodies", bodies.set(extras.sunDisc, extras.moonDisc, night, clouds ? 1 : 0));
+      m.setFloat("time", extras.timeSec);
+      m.setMatrix("starTurn", extras.starTurn);
+      m.setTexture("clouds", clouds ?? extras.cloudMap);
+      m.setTexture("cloudMap", extras.cloudMap);
+    },
+    dispose() {
+      dome.dispose();
+      m.dispose();
+    },
   };
 }
