@@ -15,8 +15,6 @@ const STEPS_PER_TILE = 4;
 const WET_SHADE = 0.3;
 /** Near a soft bank, the shore distance the shader sees (foam, calm) grows this fast with the water's depth. */
 const SHORE_PER_COLUMN = 4;
-/** Ground this little under the surface still shows the land's look, not the bed's (the water there is clear). */
-const SHALLOW_PAINT = 0.18;
 /** A wall by a bridge is the deck's edge pixels run down to the bed, this much darker at its foot. */
 const WALL_SHADE = { top: 0.75, foot: 0.3 };
 const WALL_INSET_TILES = 1.5 / PX_PER_TILE;
@@ -74,28 +72,8 @@ export function* chunkWater(
     return k;
   };
   const surfaceY = -WATER_DEPTH_TILES.surface;
-  // Ground left above the water on a water tile, or only just under it (its corners, where the bank rounds off),
-  // takes the look of the land beside it, so the bed's pixels never show at the waterline.
-  const paintAt = (x: number, z: number): [number, number] => {
-    if (-depthAt(x, z) < surfaceY - SHALLOW_PAINT) return fieldUV(x, z);
-    let best: [number, number] | null = null, bestGap = Infinity;
-    for (let i = Math.floor(x) - 1; i <= Math.floor(x); i++) {
-      for (let j = Math.floor(z) - 1; j <= Math.floor(z); j++) {
-        // Tiles touching the point: if one is dry, the point already shows land.
-        if (x >= i && x <= i + 1 && z >= j && z <= j + 1 && !isWet(i, j)) return fieldUV(x, z);
-      }
-    }
-    for (let i = Math.floor(x) - 1; i <= Math.floor(x) + 1; i++) {
-      for (let j = Math.floor(z) - 1; j <= Math.floor(z) + 1; j++) {
-        if (isWet(i, j)) continue;
-        const px = Math.min(i + 1 - WALL_INSET_TILES, Math.max(i + WALL_INSET_TILES, x));
-        const pz = Math.min(j + 1 - WALL_INSET_TILES, Math.max(j + WALL_INSET_TILES, z));
-        const gap = Math.hypot(px - x, pz - z);
-        if (gap < bestGap) { bestGap = gap; best = [px, pz]; }
-      }
-    }
-    return best ? fieldUV(best[0], best[1]) : fieldUV(x, z);
-  };
+  // Each point keeps its own paint: the banks are shaped so the bed's (a water tile's) is always under the water, and
+  // any remapping toward the land would have to wrap round a corner, which a triangle can't, leaving dark fins.
   let wetCells = 0;
   for (let tz = chunk.z; tz < chunk.z + chunk.h; tz++) {
     for (let tx = chunk.x; tx < east; tx++) {
@@ -106,7 +84,7 @@ export function* chunkWater(
           const cell = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as const;
           ground.quad(cell.map(([a, b]) => shared(bed, a, b, (x, z) => {
             const d = depthAt(x, z);
-            return ground.vertex({ x, y: -d, z }, paintAt(x, z), 1 - WET_SHADE * Math.min(1, d / WATER_DEPTH_TILES.bank));
+            return ground.vertex({ x, y: -d, z }, fieldUV(x, z), 1 - WET_SHADE * Math.min(1, d / WATER_DEPTH_TILES.bank));
           })), up);
           // Water only where the ground dips under it somewhere in the cell; elsewhere the land hides it anyway.
           if (!cell.some(([a, b]) => -depthAt(a * step, b * step) < surfaceY + 0.01)) continue;
@@ -142,9 +120,11 @@ export function* chunkWater(
   if (wetCells === 0) return { ground: groundMesh, surface: null };
   const surfaceMesh = surface.build(scene, `water-${name}`);
   surfaceMesh.parent = parent;
-  // The column is what lies over the sunk ground, so the water thins to nothing at its soft edge.
+  // The column is what lies over the sunk ground, so the water thins to nothing at its soft edge. It's signed (under 0
+  // where the ground stands above the water) and the surface shares the ground's triangles, so it runs linearly to
+  // the true waterline in every triangle; the shader clamps it per pixel.
   setWater(surfaceMesh, (x, z) => {
-    const p = map.at(x, z), column = Math.max(0, depthAt(x, z) + surfaceY);
+    const p = map.at(x, z), column = depthAt(x, z) + surfaceY;
     return { ...p, shore: Math.min(p.shore, column * SHORE_PER_COLUMN), column };
   });
   surfaceMesh.material = material;

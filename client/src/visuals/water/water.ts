@@ -100,11 +100,11 @@ const VERTEX = {
   CUSTOM_VERTEX_DEFINITIONS: `attribute vec2 waterFlow;
 attribute vec2 waterShore;
 varying vec2 vWaterFlow;
-varying vec2 vWaterShore;
+varying vec2 vWaterShoreSigned;
 ${WAVE}`,
   CUSTOM_VERTEX_UPDATE_WORLDPOS: `worldPos.y += waterLook.z * waterCalm(waterShore.x) * waterWave(worldPos.xz, waterTime).x;
 vWaterFlow = waterFlow;
-vWaterShore = waterShore;`,
+vWaterShoreSigned = waterShore;`,
 };
 
 // Two-phase flow mapping: each phase slides the ripples along the current and fades out as it jumps back, shifted
@@ -114,7 +114,9 @@ const FRAGMENT = {
   CUSTOM_FRAGMENT_DEFINITIONS: `uniform sampler2D waterRipples;
 ${DETAIL_FRAGMENT_DEFINITIONS}
 varying vec2 vWaterFlow;
-varying vec2 vWaterShore;
+varying vec2 vWaterShoreSigned;
+// The bank's distance and the column, signed per vertex so they run true to the waterline, clamped per pixel.
+vec2 vWaterShore;
 ${WAVE}
 vec3 waterLayers(vec2 p, vec2 shift) {
   const mat2 turn = mat2(${TURN_COS}, ${TURN_SIN}, -${TURN_SIN}, ${TURN_COS});
@@ -158,7 +160,8 @@ vec2 waterRingSlope(vec2 p, float t, float shore) {
   }
   return slope;
 }`,
-  CUSTOM_FRAGMENT_BEFORE_LIGHTS: `float waterCalmHere = waterCalm(vWaterShore.x);
+  CUSTOM_FRAGMENT_BEFORE_LIGHTS: `vWaterShore = max(vWaterShoreSigned, vec2(0.0));
+float waterCalmHere = waterCalm(vWaterShore.x);
 vec3 waterR = waterRipple(vPositionW.xz, vWaterFlow, waterTime);
 vec2 waterSlope = waterR.xy * waterLook.w + waterLook.z * waterCalmHere * waterWave(vPositionW.xz, waterTime).yz;
 if (vWaterFlow == vec2(0.0)) waterSlope += waterRingSlope(vPositionW.xz, waterTime, vWaterShore.x);

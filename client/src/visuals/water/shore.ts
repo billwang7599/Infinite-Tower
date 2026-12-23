@@ -1,13 +1,15 @@
 /**
- * Soft banks: the ground by water sinks by how wet the tiles round it are, blurred over a tile, so a bank is a slope
- * whose waterline follows the tiles' edge on a straight run and rounds off at every corner, with no step.
+ * Soft banks: the ground by water sinks by how wet the tiles round it are, blurred, so a bank is a slope whose
+ * waterline runs a little outside the tiles' edge and rounds off at every corner, with no step. Every water tile lies
+ * wholly under the surface, its own corners too, so the bed's paint never shows above the water.
  */
 
 /** Half the blur's width, in tiles. */
-const BLUR_TILES = 0.5;
-/** The wetness over which the ground goes from dry land to the full bed. */
-const SINK_FROM = 0.22;
-const SINK_TO = 0.78;
+const BLUR_TILES = 0.35;
+/** The wetness over which the ground goes from dry land to the full bed: a water tile's corner (a quarter wet) is
+ * already half sunk, deep enough to be under the surface. */
+const SINK_FROM = 0;
+const SINK_TO = 0.5;
 
 /** The share of the square round (x, z) that lies on water tiles; `wet` takes a tile's south-west corner. */
 export function wetness(wet: (tileX: number, tileZ: number) => boolean, x: number, z: number): number {
@@ -21,7 +23,7 @@ export function wetness(wet: (tileX: number, tileZ: number) => boolean, x: numbe
       if (along > 0 && wet(i, j)) sum += across * along;
     }
   }
-  return sum / (4 * r * r);
+  return Math.min(1, sum / (4 * r * r));
 }
 
 /** 0 on dry land to 1 at the bed's full depth, eased at both ends. */

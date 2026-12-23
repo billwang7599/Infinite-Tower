@@ -23,17 +23,17 @@ describe("how wet the ground is, blurred over the tiles round it", () => {
     let last = wetness(quarter, -1, -1);
     for (let k = 1; k <= 40; k++) {
       const w = wetness(quarter, -1 + k * 0.05, -1 + k * 0.05);
-      assert.ok(Math.abs(w - last) <= 0.1 + 1e-9, `jump at ${k}`);
+      assert.ok(Math.abs(w - last) <= 0.15 + 1e-9, `jump at ${k}`);
       last = w;
     }
   });
 });
 
 describe("how far the ground sinks toward the bed", () => {
-  test("none on dry land, all of it in open water, the waterline at the tile's edge", () => {
+  test("none on dry land, all of it at a water tile's edge, half at its corner (a quarter wet)", () => {
     assert.equal(sink(0), 0);
+    assert.equal(sink(0.5), 1);
     assert.equal(sink(1), 1);
-    const edge = sink(0.5);
-    assert.ok(edge > 0.3 && edge < 0.7);
+    assert.ok(Math.abs(sink(0.25) - 0.5) < 1e-9);
   });
 });
