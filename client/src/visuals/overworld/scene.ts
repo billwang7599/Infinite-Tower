@@ -17,6 +17,9 @@ import type { ChibiFacing } from "../../gfx/look/look.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import { drawAlert, drawCrossedSwords } from "../characters.js";
 import { byEnemy } from "../enemies/index.js";
+import { atmosphere } from "../post/atmosphere.js";
+import { OVERWORLD_AIR } from "../post/places.js";
+import { sceneDepth } from "../post/depth.js";
 import { createSky, type Sky } from "../sky/sky.js";
 import { spriteMaterial, type SpriteDraw } from "../sprites.js";
 import { blobTexture } from "../textures.js";
@@ -165,6 +168,7 @@ function postProcess(camera: UniversalCamera): void {
   // Tone mapping and the grade are the place's mood (mood/), set on the scene's image processing by the sky.
   post.imageProcessingEnabled = true;
   tiltShift(camera);
+  atmosphere(scene, camera, OVERWORLD_AIR, sceneDepth(scene, camera));
 }
 
 Effect.ShadersStore["tiltShiftFragmentShader"] = `
