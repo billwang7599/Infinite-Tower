@@ -591,3 +591,5 @@ Decided by the user since (the agent's picks within them):
   corner with no tile step; only a bridge's deck keeps a wall. Ground left near the waterline wears the land's look.
 - No water tier draws the scene twice: a planar mirror measured several ms a frame, so water reflects a sky gradient by
   direction (one shader function, ready for the shared sky colour). Medium and up add the detail; low is as before.
+- Your own hit flash peaks at half strength (a white wash your colours read through, not flat white), and the Reduce
+  flashes and shake setting scales both yours and the enemies' hit flash by its flash share; off, the enemies' is as it was.
