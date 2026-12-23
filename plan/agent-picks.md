@@ -608,3 +608,4 @@ Decided by the user since (the agent's picks within them):
   below the edge; open ground is fine). Tipping the look down onto it was tried and read worse (top-down, all hide); the
   failing case stays as a test to-do until a framing is picked (first person with the look tipped down, or the eye
   stepped to the side along the wall).
+- A low sun counts against the evening lift by its height (falloff power 1), a low moon steeply as before (power 4): the sun's own shadows are drawn, so Grass Field's bright moon no longer lifts the shadowless sky light at sunset and washes the shadows out; on screen the floor at dusk and dawn stays brighter than midnight.

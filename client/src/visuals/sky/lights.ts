@@ -10,7 +10,7 @@ export const FILL = { share: 0.22, elevationRad: 0.35 };
 export interface SkyLights {
   ambient: Color3;
   skyLight: { diffuse: Color3; ground: Color3; intensity: number };
-  body: { toLight: Vec3; diffuse: Color3; intensity: number };
+  body: { toLight: Vec3; diffuse: Color3; intensity: number; sun: boolean };
   /** `direction`: the way its light travels, from the side away from the sun or moon, down. */
   fill: { direction: Vec3; intensity: number };
 }
@@ -31,14 +31,16 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
       intensity: look.skyLight.intensity * day.skyLightScale * fill,
     },
     body: { toLight, diffuse: sunLit ? look.sun.color.multiply(day.sunTint) : look.moon.color.clone(),
-      intensity: bodyIntensity },
+      intensity: bodyIntensity, sun: sunLit },
     fill: { direction: { x: toLight.x * level, y: -Math.sin(FILL.elevationRad), z: toLight.z * level },
       intensity: FILL.share * bodyIntensity },
   };
 }
 
-/** How steeply a light lower than the midnight moon counts less on the ground (groundLight), as a power. */
-const LOW_LIGHT_FALLOFF = 4;
+/** How steeply a light lower than the midnight moon counts less on the ground (groundLight), as a power: the moon's
+ * steeply, the sun's gently, since a low sun is still the day's light and its own long shadows are drawn (the sky light
+ * lifted under it washed them out at sunset). The sun fades out before the moon comes in, so the handover is smooth. */
+const LOW_LIGHT_FALLOFF = { moon: 4, sun: 1 };
 /** How finely the lift that keeps a floor's look up to midnight's is worked out, as halvings (seenLift). */
 const SEEN_LIFT_STEPS = 16;
 /** The shares of the light a floor is weighed under (seenLift): full, and a frame's vignetted corners or the floor's
@@ -52,11 +54,12 @@ const height = (v: Vec3) => Math.max(0, v.y / Math.max(Math.hypot(v.x, v.y, v.z)
  * they stand. The scene's ambient isn't counted: it lands only on a material with an ambient colour of its own (the
  * town's walls), and the ground's (the terrain, an arena's floor) is Babylon's black. A light lower than `fullHeight`
  * (a sine) also leaves more of a wood, or of an arena's floor inside its ring of stumps and trees, in its long shadows,
- * so it counts less again, steeply (LOW_LIGHT_FALLOFF), by how much lower: a moon at half the height lands under what
+ * so it counts less again (LOW_LIGHT_FALLOFF, steeply for the moon), by how much lower: a moon at half the height lands under what
  * its shade lets through. `skyScale`: × the sky light.
  */
 function groundLight(l: SkyLights, fullHeight: number, skyScale = 1): Color3 {
-  const h = height(l.body.toLight), lit = h * Math.min(1, h / Math.max(fullHeight, 1e-6)) ** LOW_LIGHT_FALLOFF;
+  const h = height(l.body.toLight), falloff = l.body.sun ? LOW_LIGHT_FALLOFF.sun : LOW_LIGHT_FALLOFF.moon;
+  const lit = h * Math.min(1, h / Math.max(fullHeight, 1e-6)) ** falloff;
   const fill = l.fill.intensity * height({ ...l.fill.direction, y: -l.fill.direction.y });
   return l.skyLight.diffuse.scale(l.skyLight.intensity * skyScale + fill)
     .addInPlace(l.body.diffuse.scale(l.body.intensity * lit));
