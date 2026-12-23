@@ -22,8 +22,8 @@ character levels.
 - **Readable, committed fights.** Simple to learn, deep to master (Souls, Sekiro, For Honor). A player who loses an
   exchange knows why; fights are won by reads and stamina, never stunlocks. Feel beats numbers.
 - **One shared world**, with duels, and fights others can walk into and join.
-- **Progression without levels.** The core, a soul grown with monster essence, is the only character progression.
-  Nothing reads like XP.
+- **Progression without levels.** The core, a soul grown with monster essence, is how a character grows; mastery is how
+  they get better with what they use. Neither is a character level.
 - **A story that knows it's a game.** Players are souls from our world, summoned into avatars.
 
 ## The world
@@ -80,6 +80,13 @@ world in levels, as games are.
 - **No classes, no set roles.** Anyone can learn anything, and switching costs time. A healer, a tank or a mage is what
   a player's choices add up to: what they learn, wear and practise. Armour can strengthen a kind of power, so gear is
   one of those choices.
+- **What makes a build yours** is mostly what you bring (your gear and what you have ready) and what you've mastered,
+  with the player's own skill on top.
+- **Mastery comes from use.** Bill: "we can gain mastery like in the real world. ie the more we use a spell, the more we
+  use a weapon, the more efficient we are with it (less stamina drain, faster swing speed, more damage, etc or
+  whatnot). but its a data driven thing." Using a weapon grows mastery of that weapon and, slightly, of its family.
+  Using a spell grows mastery of its words, of that combination of words and of their family (fire, say). Mastery
+  rewards use, whatever the mix; it never locks anything out. Not built yet.
 
 ## Fights ([combat-v2.md](combat-v2.md))
 
@@ -174,6 +181,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 ## What comes next
 
+- Mastery of weapons and words through use.
 - The Tower: floors opened per player by beating their guardian; what's on the floors above Highmere.
 - 3D props on the overworld (statues, fences, carts, shacks, cranes, ruins) under the built-or-solid rule.
 - NPC friendships and routines; Hollis's story on.
@@ -183,6 +191,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 ## Undecided
 
+- Mastery: how far it goes, how it's shown, and what death does to it.
 - The Tower: how many floors, what a guardian fight is, how friends climb together when one hasn't opened a floor.
 - Party size for co-op, and how far PvP goes beyond duels.
 - How words are learned; how faith is earned and lost; what backing a god gives.
