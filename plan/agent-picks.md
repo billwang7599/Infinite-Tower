@@ -593,3 +593,4 @@ Decided by the user since (the agent's picks within them):
 - No water tier draws the scene twice: a planar mirror measured several ms a frame, so water reflects a sky gradient by
   direction (one shader function, ready for the shared sky colour). Medium and up add the detail; low is as before.
 - A statue fades with its plinth (same rate, same see-through), also when only the figure above the plinth hides the walker; each statue gets its own cutout material that blends only while faded.
+- The mire's glowing caps are small unlit mushrooms (domed cap dark on top, glowing rim and gills, pale stem, varied sizes), painted under 1 so they stay dimmer than the foe and the aim ring.
