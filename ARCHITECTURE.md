@@ -263,5 +263,3 @@ check that ids are real and places reachable.
 - **Something the game says.** A `GameEvent` case and its words in `EVENT_MESSAGES` (and a sound if it has one).
 - **A sound or music.** A CC0 file only, its row in SOUNDS.md, and its row in `SOUNDS` or `TRACKS`/`MUSIC`
   (`client/src/audio/`); its cue comes from the fight's or the overworld's state.
-
-Changing a number that decides how the game plays changes the game: ask first (AGENTS.md).

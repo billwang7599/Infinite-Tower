@@ -4,7 +4,7 @@ Status: **mostly built**. Progression without levels, like the Murim manhwas and
 the sphere, the stats chart, inscriptions and a first pass of blessings are in the game; the formulas are in
 FORMULAS.md, "The core".
 
-## Decided by the user (built)
+## Decided by Bill (built)
 
 - **Five realms of three steps**: Yan, Sol, Lux, Ling and Tian (fiery to ethereal), each Early, Middle and Peak
   ("Middle Yan"). A full step breaks through on its own.
@@ -14,14 +14,15 @@ FORMULAS.md, "The core".
   hidden toughness, stamina recovery, health regen and steadiness. Every step raises every stat and gives free points,
   placed anywhere and always takeable back for some effort. No mana: one stamina pool, growing with the core.
 - **Death** loses the step's fill, or with none a whole step.
-- **Scaling** (the user: "leveling up should be exponentially harder per stage", "scaling should feel rewarding"):
+- **Scaling** (Bill: "just make sure things scale properly", "leveling up should be exponentially harder per stage", "scaling should feel rewarding"):
   each step takes exponentially more kills of its own realm's foes; each step is a clear power jump; enemies are grown
   by a fixed number of core steps per area (their realms not shown), and a higher realm's foe gives more essence;
   equal realms take as many hits at every step; buffs stop at a cap. Weapon tiers keep their weight and raise only
   damage; strength lightens a weapon only a little.
-- **One avatar**: every player wears the same look; a character is a name and boy or girl (words NPCs use), and
-  players tell each other apart by name and the gear and armour they wear (the user: it makes modelling easier).
-- **The look**: your portrait sits bottom left and a click flips it to your core, a sphere with light growing from its
+- **One avatar**: every player wears the same default body; a character is a name and boy or girl (words NPCs
+  use), told apart by name and the gear and armour they wear (Bill: it makes modelling easier). The profile picture
+  is one anonymous image, never the avatar.
+- **The look**: your profile picture sits bottom left and a click flips it to your core, a sphere with light growing from its
   centre, its colour changing by realm; inside a step only the light breathing and sparks near a breakthrough, which
   gets a moment. The character panel shows the stats as a polygon chart with + and −, the hidden ones hidden, with an
   Advanced view of the fight's own numbers for your gear; a Core tab with the rings, and a Relationships tab with
@@ -35,15 +36,43 @@ FORMULAS.md, "The core".
 
 ## Decided, not built
 
-- Other ways to fill the core: meditating, elixirs, using skills. A breakthrough as a small minigame, maybe.
+- Other ways to fill the core: meditating, elixirs, using skills.
+- **Breaking into a new realm** is a trial (one hard fight), then a choice of gifts that shape your build. Bill leans to
+  a failed trial needing essence again before another try, and wants it to take focus that others can interrupt, so
+  you do it in a no-PK zone or with friends guarding you (his words are in vision.md). Steps inside a realm still
+  finish on their own.
+- **Monster cores** are rare drops on top of essence (Bill's choice over cores replacing it; "cores should be rare
+  drops"): every kill still gives a little essence, and once in a while a monster drops its whole core, an item worth
+  many kills. It can be absorbed, sold, traded or wagered on a duel. Until it's absorbed it's an item in the bag like
+  any other, so dying drops it (Bill: "you can still drop cores if you have them in your inventory"). A player's own
+  core is never an item.
+- **Absorbing a monster core**: a core has a realm and a rarity. Absorbing one is a short game, such as meditating,
+  and how well you do decides what share of it you take in. Cores of your own realm or below are the normal case,
+  maybe one realm up too; Bill: "too high up in realm is possible, but risky", and "if the realm is too high up, then
+  the game is harder". A core you bought or were given works the same.
+- **The absorbing game is breathing** (Bill's choice over holding the essence steady or fighting the monster's spirit):
+  the core's light swells and fades, and you hold and release the mouse to breathe with it. Each monster has its own
+  rhythm (a boar's slow and heavy, a wolf's quick and restless); a higher realm beats faster and changes rhythm
+  without warning.
+- **Rushing the core has a natural cost.** Bill: "i like clash of clans natural punishement for "rushing", ie maxing out
+  town hall". A core pushed far ahead of the rest of a build (gear, mastery, words) is allowed, and leaves you badly
+  prepared for what your realm brings; catching up is always possible.
 - Common inscriptions from crafting (no crafting yet); sigils from quest rewards and from learning legendary words.
 - Maybe a super rare item that keeps a removed inscription.
 
 ## Open
 
+- Monster cores: which monsters drop them and how often, how many kills one is worth, and what its rarity changes.
+- The absorbing game: what a too-high core risks, whether one realm up already counts as risky, and
+  whether an attack breaks it. A kill's ordinary essence is assumed to need no game.
+- Rushing: what brings the cost. As planned so far a higher core only makes you stronger, since enemies grow by area.
+  Suggested: no stat penalty; weaker foes give a higher core next to nothing, and trials and ranked duels go by realm.
+- Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
+  world; an attack on the body breaks the focus; failing or being interrupted costs a quarter of the last step's
+  essence; the gift can be changed later for some effort; dying costs steps but never a realm.
 - Elemental affinity.
 - More inscriptions at every tier; whether other orders carve their own; whether rings show on other players.
 - How faith is really earned and lost, and the other gods' blessings (plan/lore.md).
-- For the user to review: losing a step on death can take you back a realm; taking a point back costs only being by
+- Drafts for Bill to change: losing a step on death can take you back a realm; taking a point back costs only being by
   a campfire; every number of the core, the stats and the inscriptions, to tune in play.
 - Which areas sit at which growth once the test world gives way to real regions; higher-tier weapons (quality).

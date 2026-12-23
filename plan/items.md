@@ -1,10 +1,10 @@
 # Items, drops and money
 
 Status: **mostly built**. The grid bag and backpack, weight, gear slots and cosmetics, the bag screen, drops as piles,
-death drops, rarity, treasure, unique things, coins and shops are in the game. AGENTS.md has the one-line summaries;
-FORMULAS.md the calculations.
+death drops, rarity, treasure, unique things, coins and shops are in the game. [vision.md](vision.md) has the
+overview, FORMULAS.md the calculations.
 
-## Decided by the user (built)
+## Decided by Bill (built)
 
 - **The bag** is an extraction shooter's grid: every item a rectangle of cells, turnable 90°, small items stacking in
   a cell. A tiny base bag, plus a backpack (a wearable item) whose grid is its own, never joined to the bag. No stash.
@@ -27,7 +27,8 @@ FORMULAS.md the calculations.
   An unpicked overworld pile vanishes after about 10 minutes; time in the arena doesn't count. A dead enemy's body
   crumbles and stops blocking at once; a player who leaves early fades out for the others.
 - **Death drops** everything you carry (bag, slots, backpack) as a pile where you fell; in the arena the others there
-  get first pick. A disconnect mid-fight counts as a death. A duel drops nothing.
+  get first pick. A disconnect mid-fight counts as a death. A duel drops nothing;
+  only what was wagered changes hands.
 - **Rarity and uniques**: every item has a rarity; a unique thing exists once in the world, held by one player at a
   time, goes back to the world after its holder's 7 days away or when its death pile vanishes, and can be traded.
 - **Money**: gold, silver and copper coins (100 of one to the next) carried as bag items, so lost on death. Earned by
@@ -35,13 +36,16 @@ FORMULAS.md the calculations.
   changed at any shop or a money changer. Shops take any coins and give change in the fewest; what doesn't fit lands
   on the cloth. Prices go by place (the capital is pricier), and a first purchase at each shop is cheaper; prices by
   how an NPC likes you come later.
+- **Duel wagers** (not built; that players can wager is Bill's, the rest is a draft): each puts up items or coins
+  they carry, monster cores (core.md) included. Both see the whole stake and accept it, and any change needs
+  accepting again. The server holds the stakes during the duel and the winner gets both; leaving is a loss, and with
+  no winner each gets their own back.
 - A trade system, when it comes, must keep unique things tradable.
 
 ## Next
 
 - Getting the new gear: the backpack, caps, belts, rings and bracelets come only from the admin panel so far.
-- Drawing what's worn on the chibi and the portrait (the arena's 3D people already wear it).
-- OptChat's drafts: a glow on piles holding rare things, a notice for big drops, the world told when a unique thing
+- Drafts: a glow on piles holding rare things, a notice for big drops, the world told when a unique thing
   drops, changes hands or goes back; unique things never kept in a stash or bank (carrying one is the risk); rare
   things from quests, crafting, bosses and hidden places.
 
@@ -49,7 +53,7 @@ FORMULAS.md the calculations.
 
 - Armour; stats on rings, belts or caps (a mechanic to ask about); bigger backpacks; taking off a full backpack.
 - Splitting stacks, dropping items on the overworld, sorting the bag; a weight bar instead of the line of text.
-- How a unique thing is lost (needs balancing); whether a duel's death ever drops anything.
+- How a unique thing is lost (needs balancing).
 - Whether others may take from a death's pile mid-fight; whether things can be dropped onto a pile; whether the
   overworld's facing for piles should follow the exact step.
-- The rarity colours and drop chances (the agent's picks, untuned).
+- The rarity colours and drop chances (drafts, untuned).

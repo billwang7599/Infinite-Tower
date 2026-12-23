@@ -1,5 +1,5 @@
 /**
- * Each weapon class's base table (agent picks, plan/agent-picks.md): times in s, costs in stamina at the minimum
+ * Each weapon class's base table (agents' picks): times in s, costs in stamina at the minimum
  * strength, damage before strength, momentum and quality. A weapon of a class spreads its base and overrides fields.
  */
 import type { Guard, MeleeWeapon, RangedWeapon, StrikeStats, WeaponClass } from "./weapons.js";

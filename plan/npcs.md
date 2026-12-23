@@ -8,7 +8,7 @@ the story, and traces are built.
 The story of AdventureQuest Worlds (quest chains, a cast that turns up again across the map) with the immersion of
 Stardew Valley's villagers (routines, dialogue that knows you, friendships).
 
-## Decided by the user (built)
+## Decided by Bill (built)
 
 - Quests come from NPCs, offered at the end of what they say: Accept or Not now, no other dialogue choices. A step
   asks you to gather, deliver, go somewhere, talk to someone or kill some of an enemy kind. Rewards are items, story
@@ -32,4 +32,4 @@ Stardew Valley's villagers (routines, dialogue that knows you, friendships).
 - A sleeping NPC: can you wake them, and do quests wait until morning.
 - Whether a trace ever goes away, and whether locals mention who moved on.
 - Hollis's story past his first Mistwood quest.
-- The agent's draft: everyday NPCs stay put so a place never goes quiet; routines are spans of the shared day clock.
+- A draft: everyday NPCs stay put so a place never goes quiet; routines are spans of the shared day clock.

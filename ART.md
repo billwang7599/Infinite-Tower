@@ -8,15 +8,17 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
 
 ## Direction
 
-- **Stylized 3D, anime cel-shaded people in a stylized-PBR world** (the user's pick, with Arknights' taste: think
+- **Stylized 3D, anime cel-shaded people in a stylized-PBR world** (Bill's pick, with Arknights' taste: think
   Arknights: Endfield and Genshin). Clean anime faces, big eyes, tiny noses and mouths, bodies athletic, never heavy;
   clothes muted with one accent; the eyes the brightest thing on a character. The world is lit, not painted: real
-  light and shadow, fog for depth, a colour grade on top. The overworld's people stay pixel sprites; the portraits
-  and HUD cards stay pixel art for now.
-- **Never one tone.** The world mixes bright fantasy and worn dark fantasy: a sunlit meadow or a pale city in warm
-  light sits beside a drowned wood under grey cloud. Each place picks a **mood** (`client/src/visuals/mood/`): its sky,
-  sun, fill, fog and colour grade together. A new floor or place picks the mood it needs, or adds one; moods blend as
-  you walk between places, never pop.
+  light and shadow, fog for depth, a colour grade on top.
+- **The overworld is HD-2D.** Its people stay pixel sprites for good (Bill's call after a 3D test). Anything built or
+  solid (houses, walls, statues, carts, fences, ruins) is 3D with pixel-art textures; people and small plants stay
+  2D.
+- **Never one tone** (Bill: "we can have a bright-fantasy world too. just a mixure of both so we're no locked in"): a
+  sunlit meadow or a pale city in warm light sits beside a drowned wood under grey cloud. Each place picks a **mood**
+  (`client/src/visuals/mood/`): its sky, sun, fill, fog and colour grade together. A new floor or place picks the mood
+  it needs, or adds one; moods blend as you walk between places, never pop.
 - **One light everywhere**: a warm key (the sun, or a fire) over a cool fill (the sky), so light and shade read as
   two clear shapes, warm on cool. Shade is the sky's colour, never black. Far things fade into the mood's own air.
 - **Restrained post**: one tone mapper for every place, bloom only on what's brighter than lit white (the sun, fire,
@@ -25,8 +27,10 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
   outline hull in each material's darkest tone; metal is worn or clean, never chrome.
 - **Outlines** stay: the darkest tone of their own colour in pixel art and on 3D fighters, a thin depth-and-crease
   line on the rest of the arena.
-- **Portraits are three-quarter views**, never front-facing; that's what makes a small face look alive.
-- **Feel over looks in the arena** (AGENTS.md): the 3D people's work goes into the skeleton, motion and physics.
+- **Feel over looks in the arena** ([plan/vision.md](plan/vision.md)): the 3D people's work goes into the skeleton,
+  motion and physics, not heads, faces or hats; the one default body must still look decent.
+- **Graphics tiers**: one Graphics setting (Auto, Low to Ultra). Low looks and costs like the game before the tiers;
+  anything heavy goes on a higher tier, and nothing may cost the fight its frame rate.
 - **Over the shoulder**: the fight is tuned to read from close behind your shoulder, your whole body in view; first
   person (a setting) must read too, but the shoulder view comes first.
 
@@ -35,7 +39,8 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
 Every character is one look drawn several ways. Players all wear the same one (`PLAYER_LOOK`), with worn gear drawn
 over it; only NPCs have looks of their own.
 
-- **Portrait**: a head-and-shoulders bust for dialogue, creation, the character panel and the HUD's card.
+- **Profile picture**: one anonymous cameo (a bust in a stone medallion) for every player and for NPCs in dialogue;
+  the pixel portrait lives only in the art lab.
 - **Chibi**: the overworld sprite, about 1.7 heads tall, facing front, back or side (mirrored for the other side).
 - **Battle sprite**: the arena's 2D figure from behind or the front, in a few poses.
 - **3D person**: in the arena, players and people are simple 3D models built from the look's colours and the battle
@@ -68,7 +73,7 @@ Characters tab, from the front too.
 ## Other art
 
 - **Title screen**: a low-poly glowing white and gold tower in a dark-fantasy night, drawn on a 2D canvas.
-- **HUD and menus**: "Inscribed" (the user's pick): inscriptions cut into stone, sharp over the world. Carved bars
+- **HUD and menus**: "Inscribed" (Bill's pick): inscriptions cut into stone, sharp over the world. Carved bars
   with pointed ends, cut corners, Gill Sans capitals, bone text and a cinnabar accent, the foe's bar red. The tokens
   are in `client/src/ui/styles.css`.
 - **The overworld**: 3D ground under the place's mood. Anything built or solid is a 3D volume, its depth from
@@ -107,12 +112,13 @@ nothing is kept in the browser, so save drawings as files.
 
 ## Motion clips (Blender)
 
-Swings can be authored in Blender as motion only, never meshes: `art-lab/blender/swing_clips.py` (run headless; how
-is in its header) keys them on a rig of the game's own skeleton, from the keys in `swing_keys.py` (plain Python, or a
-scene edited in Blender), and bakes them to a data file the client plays on the bodies it already builds. A clip only shapes a swing's motion: the client stretches each of its phases to the swing's
-own timings, so tells stay true at every heft and strength. Clips are the default; `?motion=code` plays the swings made
-in code instead, for comparing. One blade held in both hands plays two-handed cuts of its own, made from the same keys
-(the hilt where both arms reach it). Which swings have clips is in `client/src/visuals/battle/clips/`.
+Swings can be authored in Blender as motion only, never meshes: `art-lab/blender/swing_clips.py` (run headless; how is
+in its header) keys them on a rig of the game's own skeleton, from the keys in `swing_keys.py` (plain Python, or a scene
+edited in Blender), and bakes them to a data file the client plays on the bodies it already builds. A clip only shapes a
+swing's motion: the client stretches each of its phases to the swing's own timings, so tells stay true at every weapon
+and strength. Clips are the default (Bill kept them over motion made in code); `?motion=code` plays the swings made in
+code instead, for comparing. One blade held in both hands plays two-handed cuts of its own, made from the same keys (the
+hilt where both arms reach it). Which swings have clips is in `client/src/visuals/battle/clips/`.
 
 Held and interrupted motions (the block, the dodge, a stagger, a daze, a guard's reactions) are made the same way by
 `art-lab/blender/held_clips.py` from `held_keys.py`: a clip moves the body and carries what's held as one, and is

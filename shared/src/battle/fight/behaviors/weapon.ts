@@ -55,7 +55,7 @@ function windUp(
 /**
  * Its wind-up (before strength) at the fight's pace. DEV SWITCH ONLY: a pace may hold an opener (a chain's first
  * swing or stab) to a floor of its own, which breaks "enemies swing by the player's math"; it can't ship without the
- * user's OK (plan/agent-picks.md). At brisk (the game's) and classic there is none.
+ * user's OK. At brisk (the game's) and classic there is none.
  */
 function paced(
   world: World, e: Entity, weapon: MeleeWeapon, strike: Strike, kind: ChainKind, opener: boolean,
