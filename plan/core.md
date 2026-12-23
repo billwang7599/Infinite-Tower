@@ -36,12 +36,19 @@ FORMULAS.md, "The core".
 
 ## Decided, not built
 
-- Other ways to fill the core: meditating, elixirs, using skills. A breakthrough as a small minigame, maybe.
+- Other ways to fill the core: meditating, elixirs, using skills.
+- **Breaking into a new realm** is a trial (one hard fight), then a choice of gifts that shape your build. Bill leans to
+  a failed trial needing essence again before another try, and wants it to take focus that others can interrupt, so
+  you do it in a no-PK zone or with friends guarding you (his words are in vision.md). Steps inside a realm still
+  finish on their own.
 - Common inscriptions from crafting (no crafting yet); sigils from quest rewards and from learning legendary words.
 - Maybe a super rare item that keeps a removed inscription.
 
 ## Open
 
+- Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
+  world; an attack on the body breaks the focus; failing or being interrupted costs a quarter of the last step's
+  essence; the gift can be changed later for some effort; dying costs steps but never a realm.
 - Elemental affinity.
 - More inscriptions at every tier; whether other orders carve their own; whether rings show on other players.
 - How faith is really earned and lost, and the other gods' blessings (plan/lore.md).

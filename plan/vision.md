@@ -139,6 +139,10 @@ player knows no words; how words are learned is open.
   progression is boring", and "unless a player is super duper high level and super overgeared, a super duper skilled
   player can still win". So a skilled player can win, and climb, well above their own power; only a huge gap in core
   and gear together is out of reach.
+- **Breaking into a new realm** is a trial, one hard fight, then a gift you choose that shapes your build. Bill: "maybe
+  you cant try again immediately? ie you need to get exp again?", and "i do like the cultivation manwhas where you have
+  to focus/can't get interrupted by pkers, so do it in a no pk zone or have friends protect you or something". Not
+  built yet; the details are in [core.md](core.md).
 - Inscriptions are permanent passives carved into the core, shown as rings, capped by its growth, kept on every
   death, costly to remove. Blessings come from faith with a god, separately, with no cap.
 - **Dying is hardcore**: everything you carry drops where you fell, and the core loses its fill (or a step). Words,
@@ -203,10 +207,10 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 ## Undecided
 
 - How the core is spread over the first hundred or so floors. Suggested, not decided: small steps inside a realm and
-  one big jump at each breakthrough, each realm lasting more floors than the last; and what a breakthrough is.
+  one big jump at each breakthrough, each realm lasting more floors than the last.
 - Mastery: its exact ceiling, how it's shown, and what death does to it.
 - The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
-- Party size for co-op, and how far PvP goes beyond duels.
+- Party size for co-op, and where players may attack each other outside duels (Bill speaks of PKers and no-PK zones).
 - How words are learned; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
 - Armour, and stats on rings, belts and caps.
