@@ -39,13 +39,13 @@ function ease(from: Vec3, to: Vec3, rate: number, most: number, dt: number): Vec
 
 /** The beast's feet as the beside view looks at them. */
 export function followFoe(s: WallBeastState, foe: Vec3, fresh: boolean, dt: number): Vec3 {
-  if (fresh || s.foe === null || s.time === 0) return (s.foe = { ...foe });
+  if (fresh || s.foe === null) return (s.foe = { ...foe });
   return ease(s.foe, foe, FOLLOW.rate, FOLLOW.mostMPerSec * dt, dt);
 }
 
 /** The beside view's eye, eased toward where it goes; it starts where it goes, as the view only then starts to blend in. */
 export function followEye(s: WallBeastState, goal: Vec3, fresh: boolean, dt: number): Vec3 {
-  if (fresh || s.eye === null || s.time === 0) return (s.eye = { ...goal });
+  if (fresh || s.eye === null) return (s.eye = { ...goal });
   return ease(s.eye, goal, FOLLOW.eyeRate, FOLLOW.eyeMostMPerSec * dt, dt);
 }
 
@@ -57,6 +57,8 @@ export function wallBeastShare(s: WallBeastState, beast: boolean, reachM: number
   if (!may || s.outTime >= WALL_BEAST.outTime) s.on = false;
   else if (reachM! < WALL_BEAST.inM) s.on = true;
   s.time = fresh ? (s.on ? 1 : 0) : clamp(s.time + (s.on ? dt : -dt) / WALL_BEAST.easeTime, 0, 1);
+  // All the way out, it forgets where its eye and look were: back in, they start from where they go, by you now.
+  if (s.time === 0) s.foe = s.eye = null;
   return smoothstep(0, 1, s.time);
 }
 

@@ -44,7 +44,13 @@ function pinnedBoar(a: number, boarM: number) {
   const place = (m: number) => Object.assign(boar, out(PINNED_M - m, BOAR_CENTER_M));
   const run = (frames: number) => { for (let i = 0; i < frames; i++) camera(fight, FRAME_TIME); };
   const head = (y: number) => { const m = Math.hypot(boar.x, boar.z) + BOAR_HEAD_AHEAD_M; return out(m, y); };
-  return { view, run, place, head, me: world.require(self, Body).pos };
+  const me = world.require(self, Body).pos;
+  /** You at `a2` round the wall, the boar `m` in front of you there (in place: moved, not respawned). */
+  const stand = (a2: number, m: number) => {
+    Object.assign(me, { x: Math.sin(a2) * PINNED_M, z: Math.cos(a2) * PINNED_M });
+    Object.assign(boar, { x: Math.sin(a2) * (PINNED_M - m), z: Math.cos(a2) * (PINNED_M - m) });
+  };
+  return { view, run, place, head, me, stand };
 }
 
 /** Up the frame as a share of the half height (-1 the bottom edge). */
@@ -127,6 +133,29 @@ describe("backed to the wall, a boar pressed in close", () => {
     s.place(4);
     s.run(120);
     assert.ok(s.view.eye.y > s.me.y + ME_CENTER_M + 0.9, `lifted again: ${s.view.eye.y}`);
+  });
+
+  test("walking along the wall with the boar away, then it comes in again: the eye starts beside you, no glide across", () => {
+    // The beside view kept where its eye and its look last were till a frame where its share was already 0, which never
+    // came: back in, the eye glided over from its old spot, once 18 m off, and the look turned 55-96° off the lock.
+    const s = pinnedBoar(0.7, 1.24);
+    s.run(240);
+    let most = 0, was = { ...s.view.eye };
+    const step = () => {
+      s.run(1);
+      most = Math.max(most, Math.hypot(s.view.eye.x - was.x, s.view.eye.y - was.y, s.view.eye.z - was.z));
+      was = { ...s.view.eye };
+    };
+    s.place(6);
+    for (let i = 0; i < 120; i++) step();
+    most = 0;
+    // 12.5 m along the wall at about 4 m a second, the boar 6 m in front, then it steps in to 1.24 m.
+    for (let i = 0; i <= 180; i++) { s.stand(0.7 + (0.8 * i) / 180, 6); step(); }
+    for (let i = 0; i <= 18; i++) { s.stand(1.5, 6 - (4.76 * i) / 18); step(); }
+    for (let i = 0; i < 120; i++) step();
+    assert.ok(most <= 0.2, `the eye moved ${most.toFixed(2)} m in a frame`);
+    const flat = Math.hypot(s.view.eye.x - s.me.x, s.view.eye.z - s.me.z);
+    assert.ok(flat < 1.6 && s.view.eye.y < 2.1, `the eye ${flat.toFixed(2)} m from you, ${s.view.eye.y.toFixed(2)} m up`);
   });
 
   test("a boar charging in and backing off: the look never turns past the cap, never bobs", () => {
