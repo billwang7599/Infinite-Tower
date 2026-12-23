@@ -172,7 +172,6 @@ function chantNear(ctx: ArenaScene, world: World, e: Entity, pos: Vec3): { eye: 
 }
 
 /** In first person, the eye another fighter's parts fade near (occlusion.ts' LENS_FADE); null if none could. */
-
 function lensEye(ctx: ArenaScene, world: World, e: Entity): Vec3 | null {
   const me = world.first(LocalPlayer, Body);
   if (me === undefined || me[0] === e) return null;
