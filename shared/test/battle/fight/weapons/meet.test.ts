@@ -121,7 +121,7 @@ describe("the exchange always ends", () => {
       const beast = fight.world.require(it, Enemy);
       // Pressed so the cut goes live as the lunge comes out.
       const left = windupSteps - Math.round(beast.stateTime / FIXED_DT);
-      const press = beast.state === "lungeWindup" && left === liveIn(fight, me, "lr") && !pressed;
+      const press: boolean = beast.state === "lungeWindup" && left === liveIn(fight, me, "lr") && !pressed;
       pressed = beast.state === "lungeWindup" && (pressed || press);
       const events = play(fight, 1, () => ({ way: "lr", attack: press ? "light" : null }));
       for (const e of events) {
