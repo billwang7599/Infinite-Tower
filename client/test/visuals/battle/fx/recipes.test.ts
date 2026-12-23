@@ -63,6 +63,13 @@ describe("contact looks", () => {
     assert.ok(lookLifeS(deflect) <= 0.3, "short");
   });
 
+  test("a cut beaten aside still shows past the beast's hit landing at the same moment: a grey glance, not only specks", () => {
+    const deflect = CONTACT_LOOKS.deflect;
+    assert.ok(lead(deflect).fromM >= 0.25, "a glance big enough to see");
+    assert.ok(Math.max(...lead(deflect).colour) <= 1, "and still dull");
+    assert.ok(deflect.cards.reduce((n, c) => n + c.count, 0) >= 5, "more than a couple of specks");
+  });
+
   test("dust is lumpy puffs, never a flat disc", () => {
     assert.ok(CONTACT_LOOKS.block.cards.every((c) => c.shape === "puff"));
   });
