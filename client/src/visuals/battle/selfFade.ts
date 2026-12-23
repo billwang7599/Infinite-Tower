@@ -50,6 +50,25 @@ export function headSeenGoal(eye: Vec3, head: Vec3, headRadiusM: number, foe: Fo
   return alpha + (1 - alpha) * smoothstep(fullM, clearM, nearest);
 }
 
+/**
+ * How the fade eases from neck to crown, as shares of the head's own fade: the neck keeps most of itself, so the head
+ * stays joined to the shoulders rather than floating; the hair, seen from behind a dark round mass, goes further than
+ * the face, so a dithered head never reads as a dark dotted ball. Hair (and its outline) by its material's name.
+ */
+export const HEAD_FADE_SHARES = { neck: 0.45, face: 1, hair: 1.25 } as const;
+export type HeadFadePart = keyof typeof HEAD_FADE_SHARES;
+
+/** Which band of the fade a drawn part takes: under the neck (not the head), the hair, or the rest of the head. */
+export function headFadePart(mesh: AbstractMesh, neck: readonly AbstractMesh[]): HeadFadePart {
+  if (neck.some((n) => mesh === n || mesh.isDescendantOf(n))) return "neck";
+  return mesh.material?.name.includes("hair") ? "hair" : "face";
+}
+
+/** How whole a part of this band is drawn while the head is drawn at `seen` (1 whole; never under nothing). */
+export function headPartSeen(part: HeadFadePart, seen: number): number {
+  return seen >= 1 ? 1 : Math.min(1, Math.max(0.05, 1 - (1 - seen) * HEAD_FADE_SHARES[part]));
+}
+
 /** Your head's parts (its face, ears and hair: all under the head joint), without what hangs on them. */
 export const headMeshes = (meshes: readonly AbstractMesh[], joints: Joints): AbstractMesh[] =>
   meshes.filter((m) => m.isDescendantOf(joints.head));

@@ -5,7 +5,7 @@ import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
 import {
-  arenaCamera, CAMERA_VIEWS, CAMERA_SWING, insideSelf, type ArenaView, type CameraTuning,
+  arenaCamera, CAMERA_VIEWS, CAMERA_SWING, pressedShare, insideSelf, type ArenaView, type CameraTuning,
 } from "../../../src/modes/battle/camera.js";
 import { playerDoing } from "../../fixtures/players.js";
 
@@ -105,7 +105,9 @@ describe("a big change of where the lock points eases round at a capped rate", (
     for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
     ctx.lock = foeIds[1]!;
     let most = { turned: 0, swing: 0 }, frames = 0;
-    while (Math.abs(wrap(view.yaw - 160 * DEG)) > 1 * DEG && frames < 120) {
+    // At this reach the close turn (pressedShare) takes a little of nearTurnRad: it comes round to there.
+    const there = 160 * DEG - CLOSE.nearTurnRad * pressedShare(2.5);
+    while (Math.abs(wrap(view.yaw - there)) > 1 * DEG && frames < 120) {
       const s = step();
       most = { turned: Math.max(most.turned, s.turned), swing: Math.max(most.swing, s.swing) };
       frames++;
@@ -309,7 +311,8 @@ describe("the close-foe turn and a close aim's release are under the same caps",
     }
     assert.ok(most.swing <= swingCap + 0.02, `the eye swung ${most.swing} m in a frame`);
     const turnedOff = Math.abs(wrap(view.yaw - before));
-    assert.ok(Math.abs(turnedOff - CLOSE.nearTurnRad) < 1 * DEG, `settled ${turnedOff / DEG}° off the foe`);
+    const more = CLOSE.nearTurnRad * (pressedShare(0.8) - pressedShare(2));
+    assert.ok(Math.abs(turnedOff - more) < 1 * DEG, `settled ${turnedOff / DEG}° further off the foe, not ${more / DEG}°`);
   });
 
   test("letting go of an aim at a foe 0.8 m off (the view about 37° off it): capped, gentle, and back on the lock", () => {
