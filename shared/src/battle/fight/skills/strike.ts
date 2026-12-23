@@ -8,6 +8,7 @@ import { HIT_FLASH_TIME, knock, knockbackOf } from "../combat.js";
 import type { FightEvent } from "../context.js";
 import { stun } from "../behaviors/common.js";
 import { heal, hurt, lifesteal } from "../health.js";
+import { afterBlow, blowFactor } from "../weapons/wear.js";
 import { applyStatus, endStatus, maxStacksOf, modsOf, stacksOf, statusOn, timeLeft } from "../../statuses.js";
 
 const E = SKILL_EFFECTS.elements, R = SKILL_EFFECTS.reactions;
@@ -30,11 +31,12 @@ export function foesNear(world: World, caster: Entity, at: Vec3, range: number, 
 const resisted = (world: World, e: Entity, element: SkillElement): number =>
   1 - (world.get(e, Enemy)?.def.resist?.[element] ?? 0);
 
-function damage(world: World, events: FightEvent[], caster: Entity, target: Entity, amount: number): number {
-  const dealt = hurt(world, target, amount, "skill");
+/** `blow`: × a broken guard's big blow (wear.ts), 1 for none. */
+function damage(world: World, events: FightEvent[], caster: Entity, target: Entity, amount: number, blow = 1): number {
+  const dealt = hurt(world, target, amount * blow, "skill");
   world.require(target, Health).flash = HIT_FLASH_TIME;
   const team = world.require(target, Fighter).team;
-  events.push({ type: "hit", by: caster, target, team, damage: dealt, weapon: false });
+  events.push({ type: "hit", by: caster, target, team, damage: dealt, weapon: false, ...(blow > 1 && { blow: true }) });
   lifesteal(world, caster, dealt);
   return dealt;
 }
@@ -48,15 +50,20 @@ export function skillHitDamage(
   return elements.reduce((sum, element) => sum + E[element].damage * d * resisted(world, target, element), 0);
 }
 
-// `factor` scales the hit (its damage, poise damage and knockback), not the statuses.
+/**
+ * `factor` scales the hit (its damage, poise damage and knockback), not the statuses. `blow`: a whole blow (a Bolt's
+ * or a Nova's, never a tick, an arc or a burn), which on a broken guard is its one big blow, as a sword's is: the same
+ * factor on its own damage, and it ends the break.
+ */
 export function strike(
   world: World, events: FightEvent[], caster: Entity, target: Entity, elements: readonly SkillElement[], from: Vec3,
-  factor = 1,
+  factor = 1, blow = false,
 ): void {
   const s = world.require(target, Statuses), body = world.require(target, Body), enemy = world.get(target, Enemy);
-  const d = skillPower(world, caster);
+  const d = skillPower(world, caster), big = blow ? blowFactor(world, target) : 1;
   if (elements.length === 0) {
-    damage(world, events, caster, target, SKILL_EFFECTS.plain.damage * d * factor);
+    damage(world, events, caster, target, SKILL_EFFECTS.plain.damage * d * factor, big);
+    if (blow) afterBlow(world, target, caster);
     return;
   }
   const has = (element: SkillElement) => elements.includes(element);
@@ -107,7 +114,8 @@ export function strike(
 
   const shareOf = (element: SkillElement) =>
     E[element].damage * d * factor * (element === "lightning" ? lightningFactor : 1) * resisted(world, target, element);
-  damage(world, events, caster, target, elements.reduce((sum, element) => sum + shareOf(element), 0));
+  damage(world, events, caster, target, elements.reduce((sum, element) => sum + shareOf(element), 0), big);
+  if (blow) afterBlow(world, target, caster);
   if (has("darkness")) heal(world, caster, shareOf("darkness") * E.darkness.healShare);
   if (has("lightning")) {
     const arc = E.lightning.damage * d * factor * lightningFactor * arcs.share;

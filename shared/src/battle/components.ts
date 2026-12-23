@@ -2,7 +2,7 @@
 import { defineComponent, type Entity } from "../core/ecs.js";
 import type { Vec2, Vec3 } from "../core/math.js";
 import type {
-  ChargeDef, ChargedSwing, EnemyDef, LungeDef, PounceDef, SidestepDef, SkillAttackDef, SlamDef, WeaponAttackDef,
+  ChargeDef, ChargedSwing, EnemyDef, LungeDef, MeetFrom, PounceDef, SidestepDef, SkillAttackDef, SlamDef, WeaponAttackDef,
 } from "./defs.js";
 import type { SwingDir, Strike, Way } from "../weapons/hybrid.js";
 import { DEFAULT_PACE, type PaceName } from "../weapons/pace.js";
@@ -230,6 +230,8 @@ export interface ActiveHitData {
   poiseDamage: number;
   /** A danger move's: nothing but a dodge or reach stops it. */
   danger: boolean;
+  /** A monster's attack a cut can meet, and how (defs.ts MeetFrom); null: never met. */
+  meet: MeetFrom | null;
   alreadyHit: Set<Entity>;
 }
 export const ActiveHit = defineComponent<ActiveHitData>("ActiveHit");
