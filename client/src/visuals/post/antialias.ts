@@ -1,7 +1,8 @@
 /**
  * Smooth edges by quality tier, for a scene's post pipeline (which draws into its own target, so the canvas's own
  * antialiasing never reaches it): low smooths with FXAA, cheap but soft; medium and up take 4× MSAA, which keeps
- * textures' pixels crisp and only smooths the edges of shapes. Kept in step when the tier changes.
+ * textures' pixels crisp and only smooths the edges of shapes. Kept in step when the tier changes, until the
+ * pipeline's scene is disposed (each fight makes a new one, which a kept listener would hold on to).
  */
 import type { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 import { quality, type ByTier, type QualityTier } from "../quality.js";
@@ -22,5 +23,7 @@ export function antialias(pipeline: DefaultRenderingPipeline, tier: () => Qualit
     if (pipeline.fxaaEnabled !== want.fxaa) pipeline.fxaaEnabled = want.fxaa;
   };
   fit();
-  return quality.onChange(fit);
+  const off = quality.onChange(fit);
+  pipeline.scene.onDisposeObservable.addOnce(off);
+  return off;
 }
