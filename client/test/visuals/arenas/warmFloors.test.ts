@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { ColorCurves } from "@babylonjs/core/Materials/colorCurves.js";
 import { plaza, slabs, type FloorColor } from "../../../src/visuals/arenas/floors.js";
+import { tone } from "../../../src/visuals/arenas/ramps.js";
 import { MOODS } from "../../../src/visuals/mood/moods.js";
 import { neutralToe } from "../../../src/visuals/mood/toe.js";
 
@@ -67,6 +68,17 @@ describe("the dust arenas' floors at noon", () => {
     test(`the ${name} floor draws warm, not olive`, () => {
       const drawn = drawnAtNoon(average(floor)), h = hue(drawn);
       assert.ok(h >= 24 && h <= 36, `${name} draws at hue ${h.toFixed(1)}°, ${drawn.map((c) => Math.round(c * 255))}`);
+    });
+  }
+});
+
+describe("the quarry's models at noon", () => {
+  // The cut steps, the shelf's stacks and the crane's load are baked from quarryStone (art-lab/blender/arena_quarry.py,
+  // cut_stone: tones about 0.75 to 1.05, dust toward 0.4) and fill most of the picture, so they must read warm too.
+  for (const at of [0.4, 0.75, 0.9, 1.05]) {
+    test(`quarryStone at ${at} draws warm sandstone, not khaki`, () => {
+      const drawn = drawnAtNoon(tone("quarryStone", at).asArray() as Rgb), h = hue(drawn);
+      assert.ok(h >= 24 && h <= 36, `draws at hue ${h.toFixed(1)}°, ${drawn.map((c) => Math.round(c * 255))}`);
     });
   }
 });
