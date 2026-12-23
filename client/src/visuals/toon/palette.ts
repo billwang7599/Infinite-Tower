@@ -30,12 +30,14 @@ export const FIGHTER_RAMPS = {
   shieldBlue: ramp("#5b7fae", "#3f5d8a", "#2c4166"),
 
   // Beasts.
-  boarHide: ramp("#8a6a4e", "#674b38", "#46342c"),
+  boarHide: ramp("#7c6452", "#5a4636", "#3d312c"),
   boarBristle: ramp("#5a4436", "#3f302a", "#2a2222"),
-  boarSnout: ramp("#c08a78", "#9a6a5c", "#6e4a46"),
+  boarBelly: ramp("#93786a", "#715a4c", "#4e3f38"),
+  boarSnout: ramp("#b08478", "#8c665c", "#634846"),
   boarTusk: ramp("#f0e6cc", "#d8caa6", "#a4967c"),
-  wolfCoat: ramp("#a9a7a2", "#83817f", "#5c5c64"),
-  wolfPale: ramp("#dcd6ca", "#bdb6a8", "#8e8a86"),
+  wolfCoat: ramp("#8f949e", "#686d78", "#4a4f5c"),
+  wolfPale: ramp("#d2cec6", "#b0aca4", "#828088"),
+  wolfSaddle: ramp("#6c6e76", "#50525c", "#383a46"),
   wolfDark: ramp("#5a5658", "#403e44", "#2c2c34"),
   wolfAccent: ramp("#e6c06c", "#c4953f", "#8d672f"),
 } as const satisfies Record<string, FighterRamp>;
