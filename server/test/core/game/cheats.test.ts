@@ -95,7 +95,8 @@ describe("encounter", () => {
   });
 
   test("the most foes of the biggest kind all start apart from each other, inside the arena", () => {
-    const biggest = ENEMY_IDS.reduce((a, b) => (ENEMIES[b].def.radius > ENEMIES[a].def.radius ? b : a));
+    const kinds = ENEMY_IDS.filter((id) => !ENEMIES[id].def.attacks.giant);
+    const biggest = kinds.reduce((a, b) => (ENEMIES[b].def.radius > ENEMIES[a].def.radius ? b : a));
     const { session, link } = startSession({ cheats: true });
     session.cheat({ kind: "encounter", enemy: biggest, count: MAX_ENCOUNTER_FOES });
     const { enemies, arena } = link.last("encounter").setup;
@@ -104,6 +105,12 @@ describe("encounter", () => {
       assert.ok(Math.hypot(a.at.x, a.at.z) < arena.radius - radius, `foe ${i} inside the wall`);
       for (const b of enemies.slice(i + 1)) assert.ok(Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) > 2 * radius);
     }
+  });
+
+  test("a giant fights alone, however many are asked for", () => {
+    const { session, link } = startSession({ cheats: true });
+    session.cheat({ kind: "encounter", enemy: "quarry-warden", count: MAX_ENCOUNTER_FOES });
+    assert.equal(link.last("encounter").setup.enemies.length, 1);
   });
 
   test("does nothing mid-battle, or before the player is in the world", () => {
