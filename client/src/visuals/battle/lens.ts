@@ -40,7 +40,7 @@ export function fadesSnapped<T extends Node>(parts: readonly T[], weapon: Node):
 }
 
 /** The held weapon `mesh` is part of, if any. */
-const snappedOver = (mesh: AbstractMesh, _root: Node): Node | null => snapped.get(mesh) ?? null;
+const snappedOver = (mesh: AbstractMesh): Node | null => snapped.get(mesh) ?? null;
 
 /**
  * How far the eye is from the nearest point of the part's own (oriented) box, not the world-axis box around it: a long
@@ -106,12 +106,12 @@ export function lensFade(root: Node, eye: Vec3): Map<AbstractMesh, number> {
   }
   const weapon = new Map<Node, number>();
   for (const [mesh, s] of own) {
-    const w = mesh.isEnabled() ? snappedOver(mesh, root) : null;
+    const w = mesh.isEnabled() ? snappedOver(mesh) : null;
     if (w) weapon.set(w, Math.min(weapon.get(w) ?? 1, s));
   }
   const shown = new Map<AbstractMesh, number>();
   for (const [mesh, s] of own) {
-    const g = groupOf.get(mesh), w = snappedOver(mesh, root);
+    const g = groupOf.get(mesh), w = snappedOver(mesh);
     const at = w ? ((weapon.get(w) ?? 1) < 1 ? 0 : 1) : g ? Math.min(s, group.get(g)!) : s;
     if (at < 1) shown.set(mesh, at);
   }
