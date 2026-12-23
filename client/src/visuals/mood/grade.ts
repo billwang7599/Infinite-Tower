@@ -6,6 +6,8 @@
 import { ColorCurves } from "@babylonjs/core/Materials/colorCurves.js";
 import { ImageProcessingConfiguration } from "@babylonjs/core/Materials/imageProcessingConfiguration.js";
 import type { Color3 } from "@babylonjs/core/Maths/math.color.js";
+// Our hue-keeping toe for the tone mapper, patched into its shader before any compiles.
+import "./toe.js";
 
 /** Hue in degrees; density and saturation from -100 to 100, as Babylon's ColorCurves take them. */
 export interface Tone { hue: number; density: number; saturation: number }
