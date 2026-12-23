@@ -29,7 +29,11 @@ export class OnlinePlayers {
   readonly uniques: Uniques;
   private readonly others: Others;
 
-  constructor(private readonly store: PlayerStore, private readonly cheats: boolean, readonly maxPlayers: number) {
+  /** `rng` is the overworld's chance; tests pass a seeded one. */
+  constructor(
+    private readonly store: PlayerStore, private readonly cheats: boolean, readonly maxPlayers: number,
+    private readonly rng?: () => number,
+  ) {
     this.uniques = new Uniques(store, () => this.inPlay());
     this.others = {
       online: this.online, duels: new Duels(this.online), chat: new Chat(this.online), uniques: this.uniques,
@@ -120,7 +124,7 @@ export class OnlinePlayers {
   }
 
   private get overworld(): Overworld {
-    return this.world ??= new Overworld(WORLD);
+    return this.world ??= new Overworld(WORLD, this.rng);
   }
 
   /** A player already on (in another tab) is never refused: they'd only take their own place. */

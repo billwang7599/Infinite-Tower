@@ -23,6 +23,7 @@ import type { Account, PlayerSave } from "../../../src/core/ports.js";
 import { getRegion, WORLD } from "../../../src/core/world/index.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { armed } from "../../fixtures/fight.js";
+import { testRandom } from "../../fixtures/random.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 
 export const ACCOUNT: Account = { id: "player-1", username: "tester" };
@@ -38,7 +39,7 @@ export function startSession(opts: { cheats?: boolean; saved?: Partial<PlayerSav
     quiver: packFor(null), knownWords: [...WORDS], ...opts.saved,
   };
   let overworld: Overworld | null = null;
-  const overworldOf = () => overworld ??= new Overworld(WORLD);
+  const overworldOf = () => overworld ??= new Overworld(WORLD, testRandom());
   const persist = (data: PlayerSave) => saves.push(structuredClone(data));
   const online = () => [session];
   const session = new GameSession(

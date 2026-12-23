@@ -12,13 +12,14 @@ import type { PlayerSave } from "../../../src/core/ports.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT, pileAt } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
 function setup(opts: { withCharacter?: boolean; cheats?: boolean; maxPlayers?: number } = {}) {
   const store = new MemoryPlayerStore();
   if (opts.withCharacter) store.saved.set(ACCOUNT.id, { ...newPlayer(), character: TEST_CHARACTER });
-  return { store, online: new OnlinePlayers(store, opts.cheats ?? false, opts.maxPlayers ?? 50) };
+  return { store, online: new OnlinePlayers(store, opts.cheats ?? false, opts.maxPlayers ?? 50, testRandom()) };
 }
 
 async function joinNew(online: OnlinePlayers) {

@@ -10,6 +10,7 @@ import type { Account, PlayerSave } from "../../../src/core/ports.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -116,7 +117,7 @@ describe("unique things among the players online", () => {
     const store = new MemoryPlayerStore();
     for (const [account, save] of saves) await store.save(account.id, save);
     if (holder) await store.holdUnique(UNIQUE, holder.id);
-    const players = new OnlinePlayers(store, true, 50);
+    const players = new OnlinePlayers(store, true, 50, testRandom());
     const join = async (account: Account) => {
       const session = await players.join(new FakeLink(), account);
       assert.ok(session);

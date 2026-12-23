@@ -16,6 +16,7 @@ import { MemoryPlayerStore } from "../fixtures/fakes.js";
 import { TEST_CHARACTER } from "../fixtures/world.js";
 import { FakeSocket } from "./fake-socket.js";
 import { armed } from "../fixtures/fight.js";
+import { testRandom } from "../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -35,7 +36,7 @@ const settle = () => new Promise(setImmediate);
 
 function setup(ping: PingOptions = { dev: false, pingMs: 0 }, cheats = false) {
   const store = new MemoryPlayerStore();
-  const sockets = gameSockets(new OnlinePlayers(store, cheats, 50), ping);
+  const sockets = gameSockets(new OnlinePlayers(store, cheats, 50, testRandom()), ping);
   const connect = async (account: Account | null = ACCOUNT, requestedPing?: string) => {
     const socket = new FakeSocket();
     sockets.accept(socket.ws, account, requestedPing);

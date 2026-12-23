@@ -5,6 +5,7 @@ import { Overworld } from "../../../src/core/overworld/overworld.js";
 import type { WorldDef } from "../../../src/core/world/world.js";
 import { TEST_CHARACTER, TEST_REGION, TEST_WORLD, testWorld } from "../../fixtures/world.js";
 import { actors } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 /** No actors, so nothing can start a fight while the player walks. */
 const EMPTY_WORLD: WorldDef = testWorld({ spawns: [] });
@@ -214,5 +215,20 @@ describe("Overworld players", () => {
     overworld.place(me, { x: 3, z: -4 });
     assert.deepEqual(overworld.playerPos(me), { x: 3, z: -4 });
     assert.equal(overworld.playerData(me).ack, 0);
+  });
+});
+
+describe("Overworld chance", () => {
+  test("rolls with the random source it's given, Math.random by default", () => {
+    const given = () => 0.25;
+    assert.equal(new Overworld(EMPTY_WORLD, given).rng, given);
+    assert.equal(new Overworld(EMPTY_WORLD).rng, Math.random);
+  });
+
+  test("the tests' seeded source repeats itself, and gives way to a mocked Math.random", (t) => {
+    const a = testRandom(7), b = testRandom(7);
+    assert.deepEqual([a(), a(), a()], [b(), b(), b()]);
+    t.mock.method(Math, "random", () => 0.5);
+    assert.equal(a(), 0.5);
   });
 });

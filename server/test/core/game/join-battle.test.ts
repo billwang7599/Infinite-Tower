@@ -17,6 +17,7 @@ import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { awake, TEST_CHARACTER } from "../../fixtures/world.js";
 import { OverworldActor, OverworldPos } from "../../../src/core/overworld/components.js";
 import { ACCOUNT, findBoar, pileAt } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -32,7 +33,7 @@ async function players(count = 2) {
   ACCOUNTS.slice(0, count).forEach((account, i) => {
     store.saved.set(account.id, { ...newPlayer(), character: characterOf(i), bag: BAG, pad: REGION.id });
   });
-  const online = new OnlinePlayers(store, true, 50);
+  const online = new OnlinePlayers(store, true, 50, testRandom());
   const all: { link: FakeLink; session: GameSession }[] = [];
   for (const account of ACCOUNTS.slice(0, count)) {
     const link = new FakeLink();

@@ -16,6 +16,7 @@ import type { Account } from "../../../src/core/ports.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT, pileAt, startSession, tick } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -209,7 +210,7 @@ async function together(t: TestContext) {
   ACCOUNTS.forEach((account, i) => {
     store.saved.set(account.id, { ...newPlayer(), character: { ...TEST_CHARACTER, name: `P${i}` }, bag: BAG });
   });
-  const online = new OnlinePlayers(store, true, 50);
+  const online = new OnlinePlayers(store, true, 50, testRandom());
   const links: FakeLink[] = [], sessions: GameSession[] = [];
   for (const account of ACCOUNTS.slice(0, 2)) {
     const link = new FakeLink(), session = await online.join(link, account);
@@ -320,7 +321,7 @@ describe("a duel", () => {
   test("is a spar: the one down drops nothing", async (t) => {
     t.mock.method(Math, "random", () => 0);
     const store = new MemoryPlayerStore();
-    const online = new OnlinePlayers(store, true, 50);
+    const online = new OnlinePlayers(store, true, 50, testRandom());
     const sessions: GameSession[] = [];
     for (const [i, account] of ACCOUNTS.slice(0, 2).entries()) {
       store.saved.set(account.id, { ...newPlayer(), character: { ...TEST_CHARACTER, name: `P${i}` }, bag: BAG });
