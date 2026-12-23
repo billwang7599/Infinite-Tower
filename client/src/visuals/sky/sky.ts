@@ -27,8 +27,9 @@ export interface SkyLook {
   ambient: Color3;
   skyLight: { color: Color3; ground: Color3; intensity: number };
   sun: { color: Color3; intensity: number };
-  /** `nightFill`: × the sky light and ambient once the sun is down. */
-  moon: { color: Color3; intensity: number; nightFill: number };
+  /** `nightFill`: × the sky light and ambient once the sun is down. `skyTint`: × the sky light's colour once the sun is
+   * down, white for the world's moonlit blue (a pale-stone city takes a greyer night, or its paving glows blue). */
+  moon: { color: Color3; intensity: number; nightFill: number; skyTint: Color3 };
   grade: Grade;
   /** The colour of most of the ground in view (an arena's floor), so the evening's light is lifted to draw it as bright
    * as at midnight (lights.ts). */

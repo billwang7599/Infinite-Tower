@@ -15,11 +15,13 @@ export interface SkyLights {
   fill: { direction: Vec3; intensity: number };
 }
 
+const WHITE = new Color3(1, 1, 1);
 const luminance = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   const direct = directLightAt(fraction), day = daylightAt(fraction), { toLight } = direct;
   const fill = 1 + (look.moon.nightFill - 1) * day.night;
+  const tint = Color3.Lerp(WHITE, look.moon.skyTint, day.night);
   const sunLit = direct.body === "sun";
   const bodyIntensity = direct.strength * (sunLit ? look.sun.intensity * day.sunScale : look.moon.intensity);
   const flat = Math.max(Math.hypot(toLight.x, toLight.z), 1e-6);
@@ -27,7 +29,7 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   return {
     ambient: look.ambient.multiply(day.skyLight).scaleInPlace(fill),
     skyLight: {
-      diffuse: look.skyLight.color.multiply(day.skyLight), ground: look.skyLight.ground.multiply(day.skyLight),
+      diffuse: look.skyLight.color.multiply(day.skyLight).multiplyInPlace(tint), ground: look.skyLight.ground.multiply(day.skyLight),
       intensity: look.skyLight.intensity * day.skyLightScale * fill,
     },
     body: { toLight, diffuse: sunLit ? look.sun.color.multiply(day.sunTint) : look.moon.color.clone(),
