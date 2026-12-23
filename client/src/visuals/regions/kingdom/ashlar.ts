@@ -1,15 +1,15 @@
 import type { GroundPaint } from "../tiles.js";
 
 /**
- * Highmere's paving: pale hand-cut stone laid in courses of slightly differing height, each stone its own length and
+ * Highmere's paving: pale hand-cut stone (mid-pale, so the moon doesn't make it glow) laid in courses of slightly differing height, each stone its own length and
  * shade, with a lit top edge, a shaded foot, thin mortar, a few chips and the odd worn hollow. Courses and joints are
  * reckoned from the chunk's corner, not the tile's, so stones run across tile edges instead of repeating per tile.
  */
 const COURSES = [5, 5, 6] as const;
 const PERIOD = COURSES.reduce((a, b) => a + b, 0);
 const STONE = { minPx: 8, spanPx: 13 };
-const TONES = ["#d3cab6", "#cbc2ad", "#dad1bd", "#c2b9a3", "#d0c6b0", "#c9c1b0", "#d6cfc0", "#c8bda4", "#bfb8a8"] as const;
-const LIT = "#e0d9c7", SHADE = "#b4aa95", MORTAR = "#968c7a", CHIP = "#b7ad98", WORN = "#beb49f", MOSS = "#8f9a6a";
+const TONES = ["#b3ac9b", "#ada593", "#b9b2a1", "#a59d8b", "#b1a896", "#aba496", "#b6b0a3", "#aaa18b", "#a29c8f"] as const;
+const LIT = "#beb8a9", SHADE = "#99917f", MORTAR = "#807768", CHIP = "#9c9381", WORN = "#a29987", MOSS = "#8f9a6a";
 
 const hash = (a: number, b: number) => {
   let h = (a * 374761393 + b * 668265263) | 0;

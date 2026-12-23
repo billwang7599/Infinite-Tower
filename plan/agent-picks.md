@@ -585,7 +585,7 @@ Decided by the user since (the agent's picks within them):
   bridges, tall grass, carpet or marble), occlusion at the feet of walls, rocks, trees and stalls, a faint green bounce
   from lawns onto stone and earth. On High up a ground shader adds land-wide colour patches, bumps from the picture's
   light and dark plus a gentle roll, and damp hollows with a sheen in the Mistwood and the mire arena.
-- Highmere's paving is pale hand-cut ashlar laid in courses that run across tile edges; its cobbles are paler.
+- Highmere's paving is mid-pale hand-cut ashlar laid in courses that run across tile edges, with soft row contrast and a gentle ground bump so the moon doesn't light its joints up as blue lines; its cobbles stay darker than the slabs.
 - Tree crowns (Medium up): shaded underside, sun through the edges looking toward it, a lean of a few centimetres in
   the wind, kept small so the still shadow under it doesn't show.
 - Arenas take the same ground shader and grass round the outside (forest clearing and ruins), sedge round the mire,

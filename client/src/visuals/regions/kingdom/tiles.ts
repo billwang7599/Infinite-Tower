@@ -38,16 +38,16 @@ const carpet: GroundPaint = (pen, x, y, rand, same) => {
 };
 
 const cobbles: GroundPaint = (pen, x, y, rand) => {
-  pen.rect(x, y, T, T, "#6e675d");
+  pen.rect(x, y, T, T, "#5a544c");
   for (let row = 0; row < 4; row++) {
     const shift = row % 2 ? 2 : 0;
     for (let col = -1; col < 4; col++) {
       const sx = x + col * 4 + shift, sy = y + row * 4;
       const left = Math.max(sx, x), right = Math.min(sx + 3, x + T);
       if (right <= left) continue;
-      pen.rect(left, sy, right - left, 3, ["#a49b8a", "#9a917f", "#aea593", "#948b7a"][Math.floor(rand() * 4)]!);
-      pen.rect(left, sy, right - left, 1, "#c2b9a6");
-      pen.rect(left, sy + 2, right - left, 1, "#857c6c");
+      pen.rect(left, sy, right - left, 3, ["#867f71", "#7e7768", "#8f8779", "#797264"][Math.floor(rand() * 4)]!);
+      pen.rect(left, sy, right - left, 1, "#9f9888");
+      pen.rect(left, sy + 2, right - left, 1, "#6d6659");
     }
   }
 };
