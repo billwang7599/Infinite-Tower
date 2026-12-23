@@ -138,7 +138,10 @@ float shadeOf(vec2 c, float s) {
   for (int i = 0; i < 4; i++) {
     vec2 t = c + around[i] * s;
     float d = depthAt(t);
-    farther = max(farther, d - depth);
+    // How much farther than the opposite neighbour's step: a flat floor seen edge-on deepens about evenly from pixel to
+    // pixel, so far ground no longer outlines itself into a black band along the horizon; a real silhouette still jumps.
+    float back = depthAt(c - around[i] * s);
+    farther = max(farther, d - depth - max(depth - back, 0.0));
     // Only the nearer side of a crease darkens, so it stays one pixel wide.
     if (d > depth - 0.05 * depth && d < SKY) crease = max(crease, 1.0 - dot(normal, normalAt(t)));
   }
