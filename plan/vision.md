@@ -129,7 +129,12 @@ fights only; anyone may chant word by word, and others see the words. The skillb
 
 A new player knows no words. Bill wants them "discovered and learnt like in books, movies, manwhas", and chose how:
 "find them, buy them, etc. overhearing doesnt make much sense". So words are found in the world (ruins, old books),
-bought, or taught by someone who knows them. Hearing an enemy chant a word never teaches it.
+bought, or taught by the world's characters. Hearing an enemy chant a word never teaches it.
+
+A found word is an item, such as an old book or page. Reading it teaches the word and uses the book up, or it can be
+sold or given away unread. A player who reaches **absolute mastery** of a word can write it into a new book for another
+player, at a cost in money or materials. The rarest words are **exclusive**: nobody can write them, so they only ever
+come from the world. ("Unique" already means a thing that exists once.) Not built yet.
 
 ## Progression ([core.md](core.md))
 
@@ -221,7 +226,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 - The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
 - Party size for co-op.
 - Danger zones: where they are and what the better rewards are.
-- Which words are found, bought or taught, and where; how faith is earned and lost; what backing a god gives.
+- Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
 - Armour, and stats on rings, belts and caps.
 

@@ -49,7 +49,11 @@ formulas in FORMULAS.md, "Skills"; the words for talking about skills in AGENTS.
   Writing a page in a fight is like chanting (standing still, a stagger cancels it, it takes time). Pages and words
   are saved and checked by the server, and kept on death.
 - **Words** are learned per player and saved. A new player knows none. Words are found (ruins, old
-  books), bought or taught, never picked up by hearing someone chant them. Not built yet.
+  books), bought or taught by characters, never picked up by hearing someone chant them. Not built yet.
+- **Word books** (not built): a found word is an item. Reading it teaches the word and uses it up; unread, it can be
+  sold, given or wagered, and drops on death like anything carried. With absolute mastery of a word (its mastery
+  ceiling) a player can write it into a new book, at a cost in money or materials. **Exclusive** words, the rarest,
+  can never be written; that their found books can still be traded unread is a draft.
 
 ## Drafts (the agents', changeable)
 
@@ -65,7 +69,7 @@ formulas in FORMULAS.md, "Skills"; the words for talking about skills in AGENTS.
 
 ## Open
 
-- Which words are found, bought or taught, and where.
+- Which words are found, bought or taught, and where; which are exclusive; what writing one costs.
 - How much repeated modifiers cost more.
 - Clouds: Bill said they last until the fight ends; the game has them fade after a while (a draft).
 - Whether a cast should block the next until its last effect ends.
