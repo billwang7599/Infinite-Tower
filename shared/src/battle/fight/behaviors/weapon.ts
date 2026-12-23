@@ -208,6 +208,8 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
             break;
           }
           if (ready && guardBroken(world, target) && sense.dist < def.triggerDist) {
+            // The one big blow ends its string: it recovers and waits its cooldown, never chaining on.
+            Object.assign(attack, { swingsLeft: 0, riposte: false });
             windUp(world, e, enemy, attack, weapon, false, null, null, "heavy");
             break;
           }

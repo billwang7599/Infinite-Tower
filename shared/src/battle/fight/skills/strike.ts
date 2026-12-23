@@ -63,7 +63,7 @@ export function strike(
   const d = skillPower(world, caster), big = blow ? blowFactor(world, target) : 1;
   if (elements.length === 0) {
     damage(world, events, caster, target, SKILL_EFFECTS.plain.damage * d * factor, big);
-    if (blow) afterBlow(world, target);
+    if (blow) afterBlow(world, target, caster);
     return;
   }
   const has = (element: SkillElement) => elements.includes(element);
@@ -115,7 +115,7 @@ export function strike(
   const shareOf = (element: SkillElement) =>
     E[element].damage * d * factor * (element === "lightning" ? lightningFactor : 1) * resisted(world, target, element);
   damage(world, events, caster, target, elements.reduce((sum, element) => sum + shareOf(element), 0), big);
-  if (blow) afterBlow(world, target);
+  if (blow) afterBlow(world, target, caster);
   if (has("darkness")) heal(world, caster, shareOf("darkness") * E.darkness.healShare);
   if (has("lightning")) {
     const arc = E.lightning.damage * d * factor * lightningFactor * arcs.share;

@@ -176,7 +176,7 @@ function hurtBy(
   lifesteal(world, attacker, damage, weapon);
   burnOnHit(world, attacker, target, hit);
   events.push({ type: "hit", by: attacker, target, team, damage, weapon, byType, ...(at && { at }), ...(broken > 1 && { blow: true }) });
-  afterBlow(world, target);
+  afterBlow(world, target, attacker);
 }
 
 function hitPlayer(

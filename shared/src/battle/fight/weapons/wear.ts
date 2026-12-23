@@ -6,7 +6,7 @@
  * recover with the bar back. Nobody is ever held: the break ends at its time whether a blow came or not.
  */
 import type { Entity, System, World } from "../../../core/ecs.js";
-import { Enemy, Health, Player, Stamina, type HealthData } from "../../components.js";
+import { Enemy, Health, Player, Stamina, WeaponAttack, type HealthData } from "../../components.js";
 import { enter } from "../behaviors/common.js";
 import { spend, stagger } from "../combat.js";
 import type { FightEvent } from "../context.js";
@@ -74,9 +74,18 @@ export function recover(world: World, e: Entity): void {
 export const blowFactor = (world: World, target: Entity): number =>
   (world.get(target, Health)?.guardBroken ?? 0) > 0 ? WEAR.blowFactor : 1;
 
-/** After a hit has landed: the blow ends the break. */
-export function afterBlow(world: World, target: Entity): void {
-  if ((world.get(target, Health)?.guardBroken ?? 0) > 0) recover(world, target);
+/**
+ * After a hit has landed: the blow ends the break. A foe that dealt it ends its string there and waits out its
+ * cooldown before its next swing, so the one big blow is never chained straight into another.
+ */
+export function afterBlow(world: World, target: Entity, by?: Entity): void {
+  if ((world.get(target, Health)?.guardBroken ?? 0) <= 0) return;
+  recover(world, target);
+  const attack = by === undefined ? undefined : world.get(by, WeaponAttack);
+  if (attack) {
+    Object.assign(attack, { swingsLeft: 0, riposte: false, rallyIn: 0, feintInto: false });
+    attack.cooldown = Math.max(attack.cooldown, attack.def.cooldown);
+  }
 }
 
 /**
