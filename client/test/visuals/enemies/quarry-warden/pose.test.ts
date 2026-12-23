@@ -17,8 +17,9 @@ describe("the Quarry Warden's pose", () => {
     const stomp = wardenPose(at({ state: "giantWindup", move: "stomp", stateTime: 0.5, windup: 1.4 }));
     assert.ok(hammer.rightArm < -2.4, "the fist raised high");
     assert.ok(sweep.leftSwing > 1, "the long arm drawn across");
-    assert.ok(stomp.leftLeg < -0.8 && stomp.leftArm < -1.8 && stomp.rightArm < -1.8, "reared up, both arms high");
-    // Only the hammer raises the right arm that high; only the stomp lifts a leg.
+    assert.ok(stomp.leftLeg < -1.2 && stomp.lean < -0.3, "the knee drawn up high, leaning back");
+    assert.ok(stomp.leftArm > 0.2 && stomp.rightArm > 0.2, "both arms low, thrown back: nothing like the hammer's raised fist");
+    // Only the hammer raises an arm high; only the stomp lifts a leg.
     assert.ok(sweep.rightArm > -1 && hammer.leftLeg === 0 && sweep.leftLeg === 0);
   });
 
