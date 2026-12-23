@@ -69,8 +69,8 @@ character levels.
   (the Castle Ward's platform), no campfires and no enemies but the butcher's chickens.
 - **The start is linear.** New players wake on Highmere's platform with nothing but a starter backpack (no words,
   empty hands). The herald greets them and names the controls only in what he says; then Bram's training yard (he
-  gives a wooden sword), then the butcher's chickens, which teach tall grass. Wenna's and Tamsin's quests are open
-  from the start.
+  gives a wooden sword, and another to anyone carrying no weapon at all; no shop buys them), then the butcher's
+  chickens, which teach tall grass. Wenna's and Tamsin's quests are open from the start.
 - **Summoning pads** are respawn points: Interact by any pad binds you, free; logging in and dying wake you there.
   Only the pad is saved, not where you stood. Waking on a pad, nothing hunts you until you first move or act.
 - **What looks in the way blocks** (trees, rocks, the forge); overworld monsters step round it.
