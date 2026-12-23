@@ -1,0 +1,131 @@
+/**
+ * The air on every StandardMaterial: a ground-hugging height fog, lit by the sky and glowing toward the sun (or moon)
+ * through scatter.ts's phase, worked out per pixel from where the pixel is, so it needs no depth pass. Registered for
+ * every material made after this module loads (both scenes import it before they make any). Each scene sets its air
+ * through `setAir`; at strength 0 (the low tier, or no air set) a material draws exactly as before, and changing the
+ * tier only changes uniforms, so it never recompiles a shader mid-fight.
+ */
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
+import { RegisterMaterialPlugin } from "@babylonjs/core/Materials/materialPluginManager.js";
+import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import { PHASE } from "./scatter.js";
+
+/** One scene's air this frame. */
+export interface AirState {
+  /** 0: off (the game as before); 1: full. */
+  strength: number;
+  eye: Vector3;
+  toLight: Vector3;
+  /** The sun's or moon's light, × its intensity. */
+  light: Color3;
+  haze: Color3;
+  density: number;
+  falloffM: number;
+  baseY: number;
+  sunGain: number;
+  /** How much of what the fog hides it dims. */
+  dim: number;
+}
+
+export const airState = (): AirState => ({
+  strength: 0, eye: new Vector3(), toLight: new Vector3(0, 1, 0), light: new Color3(), haze: new Color3(),
+  density: 0, falloffM: 1, baseY: 0, sunGain: 0, dim: 0,
+});
+
+const airs = new WeakMap<Scene, AirState>();
+
+export function setAir(scene: Scene, air: AirState): void {
+  airs.set(scene, air);
+}
+
+const f = (n: number) => n.toFixed(4);
+
+/** GLSL shared with the shaft pass (atmosphereShader.ts), so both see the same air. */
+export const AIR_GLSL = `
+float airHg(float mu, float g) {
+  float d = 1.0 + g * g - 2.0 * g * mu;
+  return (1.0 - g * g) / (12.5663706 * d * sqrt(d));
+}
+float airPhase(float mu) {
+  return ${f(PHASE.forwardShare)} * airHg(mu, ${f(PHASE.forward)}) + ${f(1 - PHASE.forwardShare)} * airHg(mu, ${f(PHASE.wide)});
+}
+// scatter.ts heightFogDepth: the fog's optical depth from height y0 along dirY over dist.
+float airDepth(vec4 air, float y0, float dirY, float dist) {
+  float start = air.x * exp(-(y0 - air.z) / air.y);
+  float k = dirY / air.y;
+  return abs(k * dist) < 1e-5 ? start * dist : start * (1.0 - exp(-k * dist)) / k;
+}`;
+
+const UNIFORMS = `uniform vec4 airEye;
+uniform vec4 airToLight;
+uniform vec3 airLight;
+uniform vec3 airHaze;
+uniform vec4 airParams;`;
+
+// airEye.w: strength; airToLight.w: dim; airParams: density, falloff, base height, sun gain.
+const FRAGMENT = {
+  CUSTOM_FRAGMENT_DEFINITIONS: AIR_GLSL,
+  CUSTOM_FRAGMENT_BEFORE_FOG: `
+#ifdef FOG
+if (airEye.w > 0.0) {
+  vec3 airRay = vPositionW - airEye.xyz;
+  float airDist = length(airRay);
+  vec3 airDir = airRay / max(airDist, 1e-4);
+  float airKeep = exp(-airDepth(airParams, airEye.y, airDir.y, airDist));
+  vec3 airGlow = airLight * airPhase(dot(airDir, airToLight.xyz)) * airParams.w + airHaze;
+  color.rgb = color.rgb * mix(1.0, airKeep, airToLight.w * airEye.w) + airGlow * (1.0 - airKeep) * airEye.w;
+}
+#endif
+`,
+};
+
+class AirPlugin extends MaterialPluginBase {
+  constructor(material: Material) {
+    super(material, "Air", 300, undefined, true, true);
+  }
+
+  override getClassName(): string {
+    return "AirPlugin";
+  }
+
+  override isCompatible(language: ShaderLanguage): boolean {
+    return language === ShaderLanguage.GLSL;
+  }
+
+  override getUniforms() {
+    return {
+      ubo: [
+        { name: "airEye", size: 4, type: "vec4" }, { name: "airToLight", size: 4, type: "vec4" },
+        { name: "airLight", size: 3, type: "vec3" }, { name: "airHaze", size: 3, type: "vec3" },
+        { name: "airParams", size: 4, type: "vec4" },
+      ],
+      fragment: UNIFORMS,
+    };
+  }
+
+  override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {
+    const air = airs.get(scene);
+    const strength = air?.strength ?? 0;
+    if (!air || strength <= 0) {
+      ubo.updateFloat4("airEye", 0, 0, 0, 0);
+      return;
+    }
+    ubo.updateFloat4("airEye", air.eye.x, air.eye.y, air.eye.z, strength);
+    ubo.updateFloat4("airToLight", air.toLight.x, air.toLight.y, air.toLight.z, air.dim);
+    ubo.updateColor3("airLight", air.light);
+    ubo.updateColor3("airHaze", air.haze);
+    ubo.updateFloat4("airParams", air.density, air.falloffM, air.baseY, air.sunGain);
+  }
+
+  override getCustomCode(shaderType: string): Record<string, string> | null {
+    return shaderType === "fragment" ? FRAGMENT : null;
+  }
+}
+
+RegisterMaterialPlugin("Air", (material) => material instanceof StandardMaterial ? new AirPlugin(material) : null);

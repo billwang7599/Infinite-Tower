@@ -11,6 +11,9 @@ import { battleViews, type CameraTuning } from "../../modes/battle/camera.js";
 import type { BattleContext } from "../../modes/battle/context.js";
 import type { PlayerLook } from "../characters.js";
 import { preloadModels } from "../models/load.js";
+import { atmosphere } from "../post/atmosphere.js";
+import { ARENA_AIR } from "../post/places.js";
+import { sceneDepth } from "../post/depth.js";
 import { createSky, type Sky } from "../sky/sky.js";
 import type { HeldBow } from "./bow.js";
 import type { HitStop, Impact } from "./impact.js";
@@ -85,4 +88,5 @@ function postProcess(scene: Scene, camera: Camera, pixel: PixelFlags, sky: Sky):
   // Tone mapping and the grade are the place's mood (mood/), set on the scene's image processing by the sky.
   pipeline.imageProcessingEnabled = true;
   pixelPost(scene, camera, pixel, sky);
+  atmosphere(scene, camera, ARENA_AIR, sceneDepth(scene, camera));
 }

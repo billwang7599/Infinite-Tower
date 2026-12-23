@@ -34,6 +34,12 @@ export const dayFractionAt = (nowMs: number) => dayFraction(clock, nowMs);
 
 const altitudeDeg = (v: Vec3) => (Math.asin(clamp(v.y, -1, 1)) * 180) / Math.PI;
 
+/** The sun's height in degrees, and how far into the night it is (0 day, 1 night), without daylightAt's colours. */
+export function sunHeightAt(fraction: number): { altDeg: number; night: number } {
+  const altDeg = altitudeDeg(sunAt(fraction));
+  return { altDeg, night: 1 - smoothstep(...DUSK_FADE_DEG, altDeg) };
+}
+
 export function directLightAt(fraction: number): DirectLight {
   const sun = sunAt(fraction), sunAlt = altitudeDeg(sun);
   const sunUp = smoothstep(...SUN_FADE_DEG, sunAlt);
