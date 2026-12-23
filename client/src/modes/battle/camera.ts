@@ -8,7 +8,9 @@ import { lockYaw } from "./lock.js";
 import { SIDESTEP, sidestepNeed } from "./sidestep.js";
 import { GIANT_HEIGHT_M, giantFraming } from "./giantView.js";
 import { keepInFrame } from "./inFrame.js";
-import { besideEye, blendRound, EDGE_FRAMING, besideLook, followEye, followFoe, followFov, followLook, newWallEdge, wallEdgeShare } from "./wallEdge.js";
+import {
+  besideEye, besideLook, blendRound, EDGE_FRAMING, followEye, followFoe, followFov, followLook, newWallEdge, wallEdgeShare,
+} from "./wallEdge.js";
 
 /** A view nearer than this is first person's: a dodge zooms it out to the close view's, if the wall leaves this room. */
 const FIRST_PERSON_UNDER_M = 1;
@@ -516,7 +518,8 @@ export function arenaCamera(
     if (edgeShare > 0 && lockAt) {
       const foeSeen = followFoe(wallEdge, lockAt, fresh, dt), floorY = p.y - row[2].centerHeight;
       const lockBody = world.get(lock!, Body), foeFloorY = foeSeen.y - (lockBody?.centerHeight ?? 0);
-      const eye = followEye(wallEdge, p, foeSeen, besideEye(wallEdge, p, foeSeen, lockAt, view.yaw, floorY, marginM), marginM, fresh, dt,
+      const goal = besideEye(wallEdge, p, foeSeen, lockAt, view.yaw, floorY, marginM);
+      const eye = followEye(wallEdge, p, foeSeen, goal, marginM, fresh, dt,
         { floorY, foeTopY: foeFloorY + Math.max(EDGE_FRAMING.foeTopM, foeHeightM) });
       const look = besideLook(eye, p, floorY, foeSeen, foeFloorY, foeHeightM, tuning.fovRad);
       const beside = { at: followLook(wallEdge, eye, look.at, fresh, dt), fovRad: look.fovRad };
@@ -532,7 +535,8 @@ export function arenaCamera(
     // aim). Out in the open the framing keeps them in on its own.
     // Let go of an aim, it comes back on a slower clock than the aim's own, so the look never snaps.
     const unaimed = aimShare > 0 ? 0 : 1;
-    framedTime = fresh ? unaimed : framedTime + clamp(unaimed - framedTime, -dt / SELF_FRAMED.easeTime, dt / SELF_FRAMED.easeTime);
+    const framedMost = dt / SELF_FRAMED.easeTime;
+    framedTime = fresh ? unaimed : framedTime + clamp(unaimed - framedTime, -framedMost, framedMost);
     const framedShare = tuning.wallLiftM > 0 && tuning.distanceM >= FIRST_PERSON_UNDER_M
       ? smoothstep(0, 1, framedTime) * smoothstep(0, SELF_FRAMED.fullShare, Math.max(edgeShare, liftShare)) : 0;
     if (lockAt && framedShare > 0) {
@@ -541,7 +545,8 @@ export function arenaCamera(
       const tx = lockAt.x - p.x, tz = lockAt.z - p.z, tl = Math.hypot(tx, tz) || 1;
       const rx = (tz / tl) * SELF_FRAMED.shoulderM, rz = (-tx / tl) * SELF_FRAMED.shoulderM;
       const mine = [
-        { x: p.x, y: floorY + SELF_FRAMED.headM, z: p.z }, { x: p.x - rx, y, z: p.z - rz }, { x: p.x + rx, y, z: p.z + rz },
+        { x: p.x, y: floorY + SELF_FRAMED.headM, z: p.z },
+        { x: p.x - rx, y, z: p.z - rz }, { x: p.x + rx, y, z: p.z + rz },
       ];
       const foeFloorY = lockAt.y - (world.get(lock!, Body)?.centerHeight ?? 0);
       const theirs = [{ ...lockAt, y: foeFloorY }, { ...lockAt, y: foeFloorY + foeHeightM }];

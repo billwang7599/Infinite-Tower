@@ -9,7 +9,9 @@ import { clamp, type Vec3 } from "@infinite-tower/shared";
  */
 export const IN_FRAME = {
   /** Kept this far (radians) in from the frame's edges. */
-  marginRad: 6 * (Math.PI / 180),
+  marginRad: 8 * (Math.PI / 180),
+  /** Never tilted further up or down than this (radians): straight down, which way the frame faces means nothing. */
+  mostPitchRad: 86 * (Math.PI / 180),
   /** The widest a screen sees. */
   aspect: 16 / 9,
 } as const;
@@ -22,7 +24,7 @@ function anglesOf(eye: Vec3, points: readonly Vec3[], yaw: number, pitch: number
   return points.map((p) => {
     const x = p.x - eye.x, y = p.y - eye.y, z = p.z - eye.z;
     const right = x * cy - z * sy, flatAhead = x * sy + z * cy;
-    const ahead = Math.max(1e-3, flatAhead * cp + y * sp), up = y * cp - flatAhead * sp;
+    const ahead = flatAhead * cp + y * sp, up = y * cp - flatAhead * sp;
     return { across: Math.atan2(right, ahead), tilt: Math.atan2(up, ahead) };
   });
 }
@@ -64,7 +66,7 @@ export function keepInFrame(eye: Vec3, at: Vec3, fovRad: number, mine: readonly 
     const tilt = shiftFor(own.map((a) => a.tilt), foe.map((a) => a.tilt), halfUp);
     if (Math.abs(turn) < 1e-6 && Math.abs(tilt) < 1e-6) break;
     yaw += turn;
-    pitch = clamp(pitch + tilt, -1.5, 1.5);
+    pitch = clamp(pitch + tilt, -IN_FRAME.mostPitchRad, IN_FRAME.mostPitchRad);
     moved = true;
   }
   if (!moved) return at;
