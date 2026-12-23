@@ -3,20 +3,19 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Look, Vec3 } from "@infinite-tower/shared";
-import { render, type Picture } from "../../../gfx/look/art.js";
-import { chibiSketch, colorsOf } from "../../../gfx/look/look.js";
+import type { Picture } from "../../../gfx/look/art.js";
 import type { Ramp } from "../../../gfx/look/palette.js";
 import { BASE, DEEP, LIGHT, SHADOW } from "../../../gfx/look/pixels.js";
 import { sweepRings } from "../../enemies/form.js";
 import { ringSurface } from "../../toon/rings.js";
 import { loft, type Section } from "./loft.js";
-import { scale2x, soften } from "./upscale.js";
+import { drawFace } from "./face.js";
 import type { Kit } from "./model.js";
 import { M_PER_PX, restAt } from "./skeleton.js";
 
-/** The chibi's face (32x32, facing front, drawn 4× by Scale2x twice so its curves are smooth) is painted on: its middle column, the head's middle row, half-sizes. */
+const FACE_SCALE = 4;
+/** The chibi's face (on a 32 grid, facing front, drawn 4× as smooth shapes: face.ts) is painted on: its middle column, the head's middle row, half-sizes. */
 export const FACE = { size: 32, middleX: 16, middleY: 11.4, halfWidth: 8.2, halfHeight: 8 } as const;
-const NOSE = { x: 16, y: 15 }, BLUSH = [{ x: 11, y: 15 }, { x: 20, y: 15 }] as const;
 
 /** Sprite pixels: the head's middle above the head joint, and its half-sizes. */
 export const HEAD = { middlePx: 8.5, x: 9.7, y: 9.5, z: 9.4 } as const;
@@ -29,17 +28,7 @@ const hex = (h: string): [number, number, number] =>
   [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 export function faceTexels(look: Look): Picture {
-  const { size } = FACE, ramps = colorsOf(look);
-  const features = render(chibiSketch(look, "front"), ["eyes", "mouth"]);
-  const rgba = new Uint8ClampedArray(size * size * 4);
-  const put = (x: number, y: number, color: string) => rgba.set([...hex(color), 255], (y * size + x) * 4);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) put(x, y, ramps.skin![BASE]);
-  put(NOSE.x, NOSE.y, ramps.skin![SHADOW]);
-  for (const b of BLUSH) put(b.x, b.y, ramps.blush![SHADOW]);
-  for (let i = 0; i < size * size; i++) {
-    if (features.rgba[i * 4 + 3]) rgba.set(features.rgba.subarray(i * 4, i * 4 + 4), i * 4);
-  }
-  return soften(scale2x(scale2x({ width: size, height: size, rgba })));
+  return drawFace(look, FACE.size, FACE_SCALE);
 }
 
 export const HAIR_TEXELS = { width: 1, height: 16 } as const;

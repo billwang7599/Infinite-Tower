@@ -12,7 +12,7 @@ import type { Picture } from "../../../gfx/look/art.js";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
 import { colorsOf } from "../../../gfx/look/look.js";
 import type { Ramp } from "../../../gfx/look/palette.js";
-import { BASE, SHADOW } from "../../../gfx/look/pixels.js";
+import { BASE, DEEP, SHADOW } from "../../../gfx/look/pixels.js";
 import { colorMaterial } from "../../materials.js";
 import { TOON_ON } from "../../toon/flag.js";
 import { markToon } from "../../toon/marks.js";
@@ -97,7 +97,7 @@ function pictureTexture(scene: Scene, name: string, pic: Picture, smooth: boolea
   return tex;
 }
 
-const ACCENT_DEPTH = 0.35;
+const ACCENT_DEPTH = 0.4;
 
 function flatPicture(c: Color3): Picture {
   return { width: 1, height: 1, rgba: new Uint8ClampedArray([c.r * 255, c.g * 255, c.b * 255, 255]) };
@@ -129,16 +129,18 @@ export function buildPerson(
       // Its brightness as a grey material and its hue as a one-texel picture: as a plain colour, bright light clipped
       // each channel to 1 before the colour was applied, so pale skin (hands, ears, neck) burned to white beside the
       // peach face. Split, it's lit as bright as before and clips to its own hue.
-      // The accent (a sash, cuffs) is drawn a third of the way to its shadow: a rich trim, never a neon stripe.
+      // The accent (a sash, cuffs) is drawn part way to its deepest tone: a rich trim, never a neon stripe.
       const base = Color3.FromHexString(ramps[key]![BASE]);
-      const color = key === "accent" ? Color3.Lerp(base, Color3.FromHexString(ramps[key]![SHADOW]), ACCENT_DEPTH) : base;
+      const color = key === "accent" ? Color3.Lerp(base, Color3.FromHexString(ramps[key]![DEEP]), ACCENT_DEPTH) : base;
       const bright = Math.max(color.r, color.g, color.b, 1e-3);
       m = personMaterial(scene, `person-${key}`, new Color3(bright, bright, bright));
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, flatPicture(color.scale(1 / bright)), false);
     }
     // The palette's own tones: the outline's colour, and the shade side's hue (a skin's shadow leans pink).
     const ramp = ramps[key === "face" ? "skin" : key]!;
-    markToon(m, { base: Color3.FromHexString(ramp[BASE]), shadow: Color3.FromHexString(ramp[SHADOW]) });
+    const lit = Color3.FromHexString(ramp[BASE]);
+    markToon(m, { base: key === "accent" ? Color3.Lerp(lit, Color3.FromHexString(ramp[DEEP]), ACCENT_DEPTH) : lit,
+      shadow: Color3.FromHexString(ramp[SHADOW]) });
     materials.set(key, m);
     return m;
   };
