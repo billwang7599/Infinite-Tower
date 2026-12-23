@@ -39,6 +39,12 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   };
 }
 
+/** The sky's colour at the horizon (and the fog's) at a time of day: the look's, by the day's, and its night tint. */
+export function skyColorAt(look: SkyLook, fraction: number): Color3 {
+  const day = daylightAt(fraction);
+  return look.sky.multiply(day.sky).multiplyInPlace(Color3.Lerp(WHITE, look.moon.airTint, day.night));
+}
+
 /** How steeply a light lower than the midnight moon counts less on the ground (groundLight), as a power: the moon's
  * steeply, the sun's gently, since a low sun is still the day's light and its own long shadows are drawn (the sky light
  * lifted under it washed them out at sunset). The sun fades out before the moon comes in, so the handover is smooth. */

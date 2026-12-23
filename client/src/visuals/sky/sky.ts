@@ -19,7 +19,7 @@ import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
 import { dayFractionAt, daylightAt, directLightAt } from "./daylight.js";
 import { farSideCasting } from "./backFaceCasters.js";
 import { createHeavens } from "./heavens.js";
-import { lightsAt } from "./lights.js";
+import { lightsAt, skyColorAt } from "./lights.js";
 import { sunFrameAt } from "./sunFrame.js";
 import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, type Grade } from "../mood/grade.js";
@@ -32,8 +32,9 @@ export interface SkyLook {
   skyLight: { color: Color3; ground: Color3; intensity: number };
   sun: { color: Color3; intensity: number };
   /** `nightFill`: × the sky light and ambient once the sun is down. `skyTint`: × the sky light's colour once the sun is
-   * down, white for the world's moonlit blue (a pale-stone city takes a greyer night, or its paving glows blue). */
-  moon: { color: Color3; intensity: number; nightFill: number; skyTint: Color3 };
+   * down, white for the world's moonlit blue (a pale-stone city takes a greyer night, or its paving glows blue).
+   * `airTint`: × the sky's (and so the fog's) colour once the sun is down, white for the day sky simply darkened. */
+  moon: { color: Color3; intensity: number; nightFill: number; skyTint: Color3; airTint: Color3 };
   grade: Grade;
   /** The colour of most of the ground in view (an arena's floor), so the evening's light is lifted to draw it as bright
    * as at midnight (lights.ts). */
@@ -255,7 +256,7 @@ export function createSky(scene: Scene): Sky {
       const sun = sunAt(fraction), moon = moonAt(fraction);
       glow.toSun = sun;
       if (place) {
-        const sky = place.sky.multiply(day.sky);
+        const sky = skyColorAt(place, fraction);
         scene.clearColor = new Color4(sky.r, sky.g, sky.b, 1);
         scene.fogColor = sky;
         scene.fogDensity = place.fogDensity;

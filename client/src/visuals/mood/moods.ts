@@ -20,7 +20,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     ambient: rgb(0.25, 0.28, 0.35),
     skyLight: { color: rgb(0.6, 0.72, 1), ground: rgb(0.36, 0.31, 0.22), intensity: 0.56 },
     sun: { color: rgb(1, 0.92, 0.78), intensity: 2.15 },
-    moon: { color: rgb(0.62, 0.72, 1), intensity: 1.2, nightFill: 1.8, skyTint: WHITE() },
+    moon: { color: rgb(0.62, 0.72, 1), intensity: 1.2, nightFill: 1.8, skyTint: WHITE(), airTint: WHITE() },
     grade: {
       exposure: 1.14, contrast: 1.12,
       global: { hue: 45, density: 3, saturation: 10 },
@@ -38,7 +38,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     // Near white at noon: a gold noon sun made the pale marble olive and the grass muddy; the gold is the low sun's.
     sun: { color: rgb(1, 0.94, 0.85), intensity: 1.95 },
     // A greyer night than the wilds': under the world's blue moonlight its pale paving glowed royal blue.
-    moon: { color: rgb(0.74, 0.79, 0.94), intensity: 0.9, nightFill: 1.15, skyTint: rgb(1.27, 1.15, 0.86) },
+    moon: { color: rgb(0.74, 0.79, 0.94), intensity: 0.9, nightFill: 1.15, skyTint: rgb(1.27, 1.15, 0.86), airTint: WHITE() },
     grade: {
       exposure: 1.04, contrast: 1.12,
       global: { hue: 40, density: 3, saturation: 6 },
@@ -55,7 +55,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     ambient: rgb(0.2, 0.24, 0.25),
     skyLight: { color: rgb(0.42, 0.58, 0.62), ground: rgb(0.16, 0.17, 0.13), intensity: 0.6 },
     sun: { color: rgb(0.86, 0.8, 0.68), intensity: 1.1 },
-    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.85, nightFill: 1.1, skyTint: WHITE() },
+    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.85, nightFill: 1.1, skyTint: WHITE(), airTint: WHITE() },
     grade: {
       exposure: 1.12, contrast: 1.12,
       global: { hue: 170, density: 10, saturation: -24 },
@@ -71,8 +71,10 @@ export const MOODS: Record<MoodName, SkyLook> = {
     ambient: rgb(0.3, 0.29, 0.29),
     skyLight: { color: rgb(0.7, 0.7, 0.78), ground: rgb(0.46, 0.4, 0.31), intensity: 0.52 },
     sun: { color: rgb(1, 0.84, 0.64), intensity: 1.85 },
-    // A grey-blue moon: with no warm grade over everything any more, the wilds' blue moon and sky light turned the stone royal blue.
-    moon: { color: rgb(0.72, 0.77, 0.92), intensity: 0.95, nightFill: 1.3, skyTint: rgb(1.18, 1.1, 0.88) },
+    // A grey-blue moon and night sky: with no warm grade over everything any more, the wilds' blue moon and the pale day
+    // sky darkened by the night's blue turned the stone, the ruins and the air royal blue.
+    moon: { color: rgb(0.72, 0.77, 0.92), intensity: 0.95, nightFill: 1.3, skyTint: rgb(1.18, 1.1, 0.88),
+      airTint: rgb(1.15, 1, 0.64) },
     grade: {
       exposure: 1, contrast: 1.16,
       global: { hue: 38, density: 5, saturation: 2 },

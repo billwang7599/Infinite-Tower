@@ -3,7 +3,9 @@ import { describe, test } from "node:test";
 import { Color3 } from "@babylonjs/core";
 import { copyLook } from "../../../src/visuals/mood/look.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
-import { lightsAt } from "../../../src/visuals/sky/lights.js";
+import { arenaSky } from "../../../src/visuals/arenas/index.js";
+import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
+import { lightsAt, skyColorAt } from "../../../src/visuals/sky/lights.js";
 
 // What lands on flat ground facing up: the sky light in full, and the moon by how high it stands.
 const onFloor = (l: ReturnType<typeof lightsAt>) => {
@@ -24,13 +26,35 @@ describe("a place's night sky light", () => {
     assert.ok(light.b / light.r < 1.6, `blue over red ${(light.b / light.r).toFixed(2)}`);
   });
 
-  test("by day the night tint changes nothing", () => {
+  test("a fight in the ruins takes the arena's night colours and the region's night brightness", () => {
+    const sky = arenaSky("stone-ruins", "grass-field"), region = REGION_LOOKS["grass-field"].env.moon;
+    assert.ok(sky.moon.color.equals(MOODS.dust.moon.color) && sky.moon.skyTint.equals(MOODS.dust.moon.skyTint));
+    assert.ok(sky.moon.airTint.equals(MOODS.dust.moon.airTint));
+    assert.equal(sky.moon.intensity, region.intensity);
+    assert.equal(sky.moon.nightFill, region.nightFill);
+  });
+
+  test("the ruins' fight is lit a cool grey at midnight, not saturated blue (the stone, the ruins and the jacket read royal blue)", () => {
+    const light = onFloor(lightsAt(arenaSky("stone-ruins", "grass-field"), 0));
+    assert.ok(light.b > light.r, `still cool: ${light}`);
+    assert.ok(light.b / light.r < 1.4, `blue over red ${(light.b / light.r).toFixed(2)}`);
+  });
+
+  test("the ruins' night sky (and so its fog) is a grey blue, not the pale day sky darkened to royal blue", () => {
+    const sky = skyColorAt(arenaSky("stone-ruins", "grass-field"), 0);
+    assert.ok(sky.b > sky.r, `still cool: ${sky}`);
+    assert.ok(sky.b / sky.r < 1.6, `blue over red ${(sky.b / sky.r).toFixed(2)}`);
+  });
+
+  test("by day the night tints change nothing", () => {
     for (const name of MOOD_NAMES) {
       const plain = copyLook(MOODS[name]);
       plain.moon.skyTint = new Color3(1, 1, 1);
+      plain.moon.airTint = new Color3(1, 1, 1);
       for (const f of [0.3, 0.5, 0.65]) {
         const [a, b] = [lightsAt(MOODS[name], f), lightsAt(plain, f)];
         assert.ok(a.skyLight.diffuse.equalsWithEpsilon(b.skyLight.diffuse, 1e-9), `${name} at ${f}`);
+        assert.ok(skyColorAt(MOODS[name], f).equalsWithEpsilon(skyColorAt(plain, f), 1e-9), `${name}'s sky at ${f}`);
       }
     }
   });
@@ -38,6 +62,7 @@ describe("a place's night sky light", () => {
   test("only the city and the arenas' pale stone have a tint of their own: the wilds keep the world's moonlit blue", () => {
     for (const name of MOOD_NAMES.filter((n) => n !== "hearth" && n !== "dust")) {
       assert.ok(MOODS[name].moon.skyTint.equals(new Color3(1, 1, 1)), name);
+      assert.ok(MOODS[name].moon.airTint.equals(new Color3(1, 1, 1)), name);
     }
   });
 });
