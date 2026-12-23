@@ -39,7 +39,7 @@ export function updateAir(scene: Scene, camera: Camera, body: DirectionalLight, 
   out.baseY = s.baseY;
   out.sunGain = s.sunGain;
   out.dim = s.dim;
-  const target = s.clearPastTargetM === undefined ? null : (camera as Partial<TargetCamera>).getTarget?.() ?? null;
+  const target = s.clearPastTargetM === undefined ? null : (camera as unknown as Partial<TargetCamera>).getTarget?.() ?? null;
   out.clearM = target ? Math.max(s.clearM, Vector3.Distance(camera.globalPosition, target) + s.clearPastTargetM!) : s.clearM;
   scene.fogColor.scaleToRef(s.haze, out.haze);
   out.eye.copyFrom(camera.globalPosition);
