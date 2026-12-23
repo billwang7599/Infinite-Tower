@@ -22,6 +22,17 @@ describe("the boar's pose", () => {
     assert.ok(!("telegraph" in late), "enemy tells are sound and animation only");
   });
 
+  test("bristled at a masher it throws its head up and tosses it, feet planted: no pawing, no glow, no rearing", () => {
+    const calm = boarPose("approach", 0.3), bristled = boarPose("approach", 0.3, LUNGE, CHARGE, false, false, true);
+    assert.equal(calm.headPitch, 0);
+    assert.ok(bristled.headPitch < -0.3, "head up, tusks bared");
+    assert.ok(bristled.legs.every((leg) => leg !== null) && bristled.glow === 0 && bristled.lean > -0.3);
+    const tosses = [0, 0.14, 0.28, 0.42].map((t) => boarPose("approach", t, LUNGE, CHARGE, false, false, true).roll);
+    assert.ok(Math.max(...tosses) - Math.min(...tosses) > 0.12, "its head tosses side to side");
+    const windup = boarPose("lungeWindup", 0.2, LUNGE, CHARGE, false, false, true);
+    assert.ok(windup.headPitch > 0 && windup.tremble > boarPose("lungeWindup", 0.2, LUNGE).tremble, "a lunge still drops it");
+  });
+
   test("knocked aside it rears its head back; its guard broken it's down on its side, dazed, legs kicking", () => {
     const aside = boarPose("staggered", 0.1), down = boarPose("staggered", 0.1, undefined, undefined, false, true);
     assert.ok(aside.headPitch < 0 && Math.abs(aside.roll) < 0.4);
