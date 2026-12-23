@@ -24,11 +24,11 @@ function outlet(storage = new MemoryStorage()) {
 }
 
 describe("the dev sword pace in the browser", () => {
-  test("is current with nothing saved and nothing in the address, or anything unknown in either", () => {
-    assert.equal(chosenPace(new MemoryStorage(), ""), "current");
+  test("is brisk, the game's pace, with nothing saved and nothing in the address, or anything unknown in either", () => {
+    assert.equal(chosenPace(new MemoryStorage(), ""), "brisk");
     const storage = new MemoryStorage();
     storage.setItem(PACE_KEY, "warp");
-    assert.equal(chosenPace(storage, "?pace=warp"), "current");
+    assert.equal(chosenPace(storage, "?pace=warp"), "brisk");
   });
 
   test("is remembered, and ?pace= in the address wins and is remembered too", () => {
@@ -46,9 +46,9 @@ describe("the dev sword pace in the browser", () => {
     assert.deepEqual(sent, [{ kind: "pace", pace: "front-loaded" }]);
   });
 
-  test("the panel shows the server's answer, current until it comes", () => {
+  test("the panel shows the server's answer, brisk until it comes", () => {
     const admin = new UiState().admin;
-    assert.equal(admin.get().pace, "current");
+    assert.equal(admin.get().pace, "brisk");
   });
 });
 
@@ -58,9 +58,9 @@ describe("the character panel's numbers", () => {
   };
   const core = newCore(), strength = appliedStrength(gear.equipment, coreStats(core).strength);
 
-  test("are today's without a pace, and the fight's at one", () => {
-    assert.deepEqual(combatNumbers(gear, core, {}), combatNumbers(gear, core, {}, "current"));
-    const now = combatNumbers(gear, core, {}).held[0]!.strikes!.heavy;
+  test("are brisk's without a pace, and the fight's at one", () => {
+    assert.deepEqual(combatNumbers(gear, core, {}), combatNumbers(gear, core, {}, "brisk"));
+    const now = combatNumbers(gear, core, {}, "classic").held[0]!.strikes!.heavy;
     const snappy = combatNumbers(gear, core, {}, "snappy").held[0]!.strikes!.heavy;
     const steps = wayStepsAfter(WEAPONS.greatsword, "heavy", windupTime(WEAPONS.greatsword, "heavy", "opening", "snappy"),
       strength, "snappy");

@@ -55,7 +55,7 @@ export interface PlayerSetup {
 }
 /** `at`: the feet. `seed`: its random numbers' (the server picks it). */
 export interface EnemySetup { def: EnemyDef; at: Vec3; yaw: number; seed?: number }
-/** `pace`: its sword pace, a dev switch (weapons/pace.ts); none is "current". */
+/** `pace`: its sword pace, a dev switch (weapons/pace.ts); none is brisk, the game's. */
 export interface FightSetup {
   arena: ArenaDef; players: PlayerSetup[]; enemies: EnemySetup[]; duel?: boolean; yieldAt?: number; pace?: PaceName;
 }

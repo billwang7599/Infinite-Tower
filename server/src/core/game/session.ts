@@ -73,7 +73,7 @@ export class GameSession {
   faith: Faith;
   invulnerable = false;
   keepInventory = false;
-  /** The sword pace of fights this player starts: a dev cheat, so "current" unless cheats are on. */
+  /** The sword pace of fights this player starts: brisk, the game's, unless they chose another with cheats on. */
   pace: PaceName = DEFAULT_PACE;
   private held: Gear;
   private soul: CoreState;

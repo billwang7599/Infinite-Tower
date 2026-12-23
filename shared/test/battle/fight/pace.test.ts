@@ -43,13 +43,13 @@ function koboldWindups(pace: PaceName | undefined, seconds = 4): { liveAt: numbe
 }
 
 describe("a fight's sword pace", () => {
-  test("is current unless its setup says otherwise", () => {
-    assert.equal(new Fight(setup()).pace, "current");
+  test("is brisk, the game's pace, unless its setup says otherwise", () => {
+    assert.equal(new Fight(setup()).pace, "brisk");
     assert.equal(new Fight(setup("snappy")).pace, "snappy");
   });
 
   test("times a player's swing and charges its stamina by the fight's pace", () => {
-    for (const pace of ["current", "brisk", "front-loaded", "snappy"] as const) {
+    for (const pace of ["classic", "brisk", "front-loaded", "snappy"] as const) {
       const { swing, cost } = mySwing(new Fight(setup(pace)));
       const want = wayStepsAfter(WEAPONS.sword, "light", windupTime(WEAPONS.sword, "light", "opening", pace),
         MY_STRENGTH, pace);
@@ -61,10 +61,10 @@ describe("a fight's sword pace", () => {
   });
 
   test("two fights at once keep their own paces", () => {
-    const slow = new Fight(setup("current")), fast = new Fight(setup("snappy"));
+    const slow = new Fight(setup("classic")), fast = new Fight(setup("snappy"));
     const a = mySwing(slow), b = mySwing(fast);
     assert.ok(b.swing.liveAt < a.swing.liveAt, `${b.swing.liveAt} < ${a.swing.liveAt}`);
-    assert.equal(mySwing(new Fight(setup("current"))).swing.liveAt, a.swing.liveAt);
+    assert.equal(mySwing(new Fight(setup("classic"))).swing.liveAt, a.swing.liveAt);
   });
 
   test("a joiner swings at the fight's pace", () => {
@@ -94,10 +94,11 @@ describe("a fight's sword pace", () => {
 });
 
 describe("an enemy swordsman's pace", () => {
-  test("current: exactly today's opener and chain", () => {
-    const swings_ = koboldWindups(undefined);
+  test("classic: exactly the old opener and chain", () => {
+    const swings_ = koboldWindups("classic");
     assert.ok(swings_.length >= 3);
-    const opener = wayStepsAfter(WEAPONS.sword, "light", windupTime(WEAPONS.sword, "light", "opening"), SWORDSMAN_STRENGTH);
+    const opener = wayStepsAfter(WEAPONS.sword, "light", windupTime(WEAPONS.sword, "light", "opening", "classic"),
+      SWORDSMAN_STRENGTH, "classic");
     assert.equal(swings_[0]!.liveAt, opener.liveAt);
   });
 
@@ -105,6 +106,8 @@ describe("an enemy swordsman's pace", () => {
     const want = wayStepsAfter(WEAPONS.sword, "light", windupTime(WEAPONS.sword, "light", "opening", "brisk"),
       SWORDSMAN_STRENGTH, "brisk");
     assert.equal(koboldWindups("brisk")[0]!.liveAt, want.liveAt);
+    assert.equal(koboldWindups(undefined)[0]!.liveAt, want.liveAt, "the default is brisk");
+    assert.ok(want.liveAt >= toSteps(CHAIN.minWindupTime), "and still over the hard floor");
   });
 
   for (const pace of ["front-loaded", "snappy"] as const) {
@@ -130,7 +133,7 @@ describe("beasts keep their own timings", () => {
         for (let i = 0; i < 4 / FIXED_DT; i++) fight.step([IDLE]);
         return fight.hash();
       };
-      const want = run("current");
+      const want = run("classic");
       for (const pace of ["brisk", "front-loaded", "snappy"] as const) assert.equal(run(pace), want, pace);
     });
   }

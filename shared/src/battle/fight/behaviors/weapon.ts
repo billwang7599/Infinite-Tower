@@ -25,7 +25,8 @@ const MIN_FACING_DOT = 0.8;
 const WINDUP_TURN_RAD_PER_SEC = 2.5;
 const SWINGING = new Set(["weaponWindup", "weapon", "weaponRecover"]);
 // Its parrying blade goes live this long before the player's: past a clash, inside the window.
-const PARRY_LEAD_STEPS = toSteps(HYBRID.parry.clashTime) + 2;
+const CLASH_STEPS = toSteps(HYBRID.parry.clashTime);
+const PARRY_LEAD_STEPS = CLASH_STEPS + 2;
 
 const facing = (enemy: EnemyData) => ({ x: Math.sin(enemy.yaw), z: Math.cos(enemy.yaw) });
 
@@ -53,7 +54,7 @@ function windUp(
 /**
  * Its wind-up (before strength) at the fight's pace. DEV SWITCH ONLY: a pace may hold an opener (a chain's first
  * swing or stab) to a floor of its own, which breaks "enemies swing by the player's math"; it can't ship without the
- * user's OK (plan/agent-picks.md). At "current" there is none.
+ * user's OK (plan/agent-picks.md). At brisk (the game's) and classic there is none.
  */
 function paced(
   world: World, e: Entity, weapon: MeleeWeapon, strike: Strike, kind: ChainKind, opener: boolean,
@@ -73,8 +74,9 @@ function swingStarts(world: World, enemy: EnemyData, target: Entity): boolean {
 function parry(
   world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackData, weapon: MeleeWeapon, theirs: SwingData,
 ): boolean {
-  const liveIn = theirs.liveAt - PARRY_LEAD_STEPS;
-  if (!isSwing(theirs.way) || liveIn < toSteps(CHAIN.minWindupTime)) return false;
+  // As far ahead as it can be, but never under the wind-up floor; past a clash, or it can't parry this one.
+  const liveIn = Math.max(theirs.liveAt - PARRY_LEAD_STEPS, toSteps(CHAIN.minWindupTime));
+  if (!isSwing(theirs.way) || theirs.liveAt - liveIn <= CLASH_STEPS) return false;
   attack.swingsLeft = 0;
   // Unquickened, so its blade goes live at `liveIn` once its strength has quickened it.
   const quick = strengthTimeFactor(weapon, strengthIn(world, e));

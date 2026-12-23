@@ -60,9 +60,9 @@ describe("the sword's ways", () => {
     for (const weapon of MELEE) {
       for (const kind of KINDS) {
         for (const strike of ["light", "heavy"] as const) {
-          close(windupTime(weapon, strike, kind), weapon.strikes[strike].windupTime * CHAIN.windupShare[kind], kind);
+          close(windupTime(weapon, strike, kind, "classic"), weapon.strikes[strike].windupTime * CHAIN.windupShare[kind], kind);
         }
-        assert.equal(windupTime(weapon, "stab", kind), weapon.strikes.stab.windupTime);
+        assert.equal(windupTime(weapon, "stab", kind, "classic"), weapon.strikes.stab.windupTime);
       }
     }
   });
@@ -111,10 +111,10 @@ describe("the sword's ways", () => {
     for (const weapon of MELEE) {
       for (const strike of STRIKES) {
         const base = weapon.strikes[strike].cost, over = weapon.minStrength + 10;
-        close(strikeCost(weapon, strike, weapon.minStrength), base, strike);
-        close(strikeCost(weapon, strike, over), base * strengthDiscount(weapon, over), strike);
-        assert.ok(strikeCost(weapon, strike, over) < base, strike);
-        close(strikeCost(weapon, strike, 1e6), base / 2, strike);
+        close(strikeCost(weapon, strike, weapon.minStrength, "classic"), base, strike);
+        close(strikeCost(weapon, strike, over, "classic"), base * strengthDiscount(weapon, over), strike);
+        assert.ok(strikeCost(weapon, strike, over, "classic") < base, strike);
+        close(strikeCost(weapon, strike, 1e6, "classic"), base / 2, strike);
       }
     }
   });

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  CHAIN, FIXED_DT, MAX_CHAIN_SHARE, PACE_NAMES, PACES, STRIKES, strengthDiscount, strengthTimeFactor, strikeCost,
+  CHAIN, DEFAULT_PACE, FIXED_DT, MAX_CHAIN_SHARE, PACE_NAMES, PACES, STRIKES, strengthDiscount, strengthTimeFactor, strikeCost,
   toSteps, wayStepsAfter, weaponTime, WEAPONS, windupTime, type ChainKind, type MeleeWeapon, type PaceName,
   type Strike,
 } from "@infinite-tower/shared";
@@ -15,7 +15,7 @@ const STRENGTHS = [0, 8, 10, 12, 15, 20, 30];
 const NEW_GRIP = 15;
 const ms = (steps: number) => Math.round(steps * FIXED_DT * 1000);
 
-/** Today's formulas, written out as they were before the pace switch. */
+/** The formulas as they were before the pace switch: classic keeps them. */
 const today = {
   windup: (w: MeleeWeapon, s: Strike, k: ChainKind) => w.strikes[s].windupTime * (s === "stab" ? 1 : CHAIN.windupShare[k]),
   steps(w: MeleeWeapon, s: Strike, windup: number, strength: number) {
@@ -27,31 +27,33 @@ const today = {
   cost: (w: MeleeWeapon, s: Strike, strength: number) => w.strikes[s].cost * strengthDiscount(w, strength),
 };
 
-describe("sword pace: current", () => {
+describe("sword pace: classic", () => {
   test("is exactly today's wind-ups, steps, recoveries and costs, for every weapon, strike, chain and strength", () => {
     for (const w of MELEE) for (const s of STRIKES) for (const k of KINDS) for (const strength of STRENGTHS) {
-      const windup = windupTime(w, s, k, "current");
+      const windup = windupTime(w, s, k, "classic");
       assert.equal(windup, today.windup(w, s, k));
-      assert.deepEqual(wayStepsAfter(w, s, windup, strength, "current"), today.steps(w, s, windup, strength));
-      assert.equal(strikeCost(w, s, strength, "current"), today.cost(w, s, strength));
+      assert.deepEqual(wayStepsAfter(w, s, windup, strength, "classic"), today.steps(w, s, windup, strength));
+      assert.equal(strikeCost(w, s, strength, "classic"), today.cost(w, s, strength));
       for (const time of ["whiffRecoverTime", "feintRecoverTime"] as const) {
-        assert.equal(weaponTime(w, time, strength, "current"), w[time] * strengthTimeFactor(w, strength));
+        assert.equal(weaponTime(w, time, strength, "classic"), w[time] * strengthTimeFactor(w, strength));
       }
     }
   });
 
-  test("is the default", () => {
+  test("is not the default: brisk is", () => {
     const w = WEAPONS.greatsword;
-    assert.equal(windupTime(w, "heavy", "reverse"), windupTime(w, "heavy", "reverse", "current"));
-    assert.deepEqual(wayStepsAfter(w, "light", 1, 15), wayStepsAfter(w, "light", 1, 15, "current"));
-    assert.equal(strikeCost(w, "light", 15), strikeCost(w, "light", 15, "current"));
+    assert.equal(DEFAULT_PACE, "brisk");
+    assert.equal(windupTime(w, "heavy", "reverse"), windupTime(w, "heavy", "reverse", "brisk"));
+    assert.deepEqual(wayStepsAfter(w, "light", 1, 15), wayStepsAfter(w, "light", 1, 15, "brisk"));
+    assert.equal(strikeCost(w, "light", 15), strikeCost(w, "light", 15, "brisk"));
+    assert.notEqual(windupTime(w, "heavy", "opening"), windupTime(w, "heavy", "opening", "classic"));
   });
 });
 
 // research/pace-and-3d-report.md §1.6, recomputed: opening wind-up / reverse-chain wind-up / recovery / whole
 // cycle, in ms, and swings per full bar of 100, for a new two-handed player.
 const TABLE: Record<PaceName, Record<string, [number, number, number, number, number]>> = {
-  current: {
+  classic: {
     "sword light": [650, 467, 100, 883, 8.6], "sword heavy": [1067, 767, 250, 1467, 5.3],
     "greatsword light": [1200, 850, 183, 1600, 2.6], "greatsword heavy": [2033, 1450, 450, 2717, 1.7],
   },
@@ -84,14 +86,14 @@ describe("sword pace presets", () => {
     });
   }
 
-  test("only multiplies: every preset is current scaled by its factors, the live time untouched", () => {
+  test("only multiplies: every preset is classic scaled by its factors, the live time untouched", () => {
     for (const pace of PACE_NAMES) for (const w of MELEE) for (const s of STRIKES) {
       const p = PACES[pace];
       assert.ok(Math.abs(windupTime(w, s, "opening", pace) - w.strikes[s].windupTime * p.windupFactor) < 1e-12);
-      assert.ok(Math.abs(strikeCost(w, s, 10, pace) - strikeCost(w, s, 10) * p.costFactor) < 1e-12);
-      assert.ok(Math.abs(weaponTime(w, "whiffRecoverTime", 10, pace) - weaponTime(w, "whiffRecoverTime", 10) * p.recoverFactor) < 1e-12);
-      assert.ok(Math.abs(weaponTime(w, "feintRecoverTime", 10, pace) - weaponTime(w, "feintRecoverTime", 10) * p.recoverFactor) < 1e-12);
-      const a = wayStepsAfter(w, s, 1, 10), b = wayStepsAfter(w, s, 1, 10, pace);
+      assert.ok(Math.abs(strikeCost(w, s, 10, pace) - strikeCost(w, s, 10, "classic") * p.costFactor) < 1e-12);
+      assert.ok(Math.abs(weaponTime(w, "whiffRecoverTime", 10, pace) - weaponTime(w, "whiffRecoverTime", 10, "classic") * p.recoverFactor) < 1e-12);
+      assert.ok(Math.abs(weaponTime(w, "feintRecoverTime", 10, pace) - weaponTime(w, "feintRecoverTime", 10, "classic") * p.recoverFactor) < 1e-12);
+      const a = wayStepsAfter(w, s, 1, 10, "classic"), b = wayStepsAfter(w, s, 1, 10, pace);
       assert.equal(b.liveUntil - b.liveAt, a.liveUntil - a.liveAt, "live time");
     }
   });
@@ -115,7 +117,7 @@ describe("sword pace presets", () => {
   });
 
   test("only the two presets that need it hold enemy openers to 500 ms", () => {
-    assert.equal(PACES.current.enemyOpenerMinTime, null);
+    assert.equal(PACES.classic.enemyOpenerMinTime, null);
     assert.equal(PACES.brisk.enemyOpenerMinTime, null);
     assert.equal(PACES["front-loaded"].enemyOpenerMinTime, 0.5);
     assert.equal(PACES.snappy.enemyOpenerMinTime, 0.5);

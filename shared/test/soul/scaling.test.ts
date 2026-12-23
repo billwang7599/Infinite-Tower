@@ -94,7 +94,7 @@ describe("strength quickens a swing only a little, and makes it cheaper, by half
 
   for (const item of ["sword", "longsword", "greatsword"] as const) {
     test(`at the strongest grip, a ${item} costs at least half its base and is at most 8% quicker`, () => {
-      const weapon = WEAPONS[item], base = weapon.strikes.light.cost;
+      const weapon = WEAPONS[item], base = strikeCost(weapon, "light", weapon.minStrength);
       assert.ok(strikeCost(weapon, "light", strongest) >= base / 2 - 1e-9, item);
       const at = (strike: "light" | "heavy", strength: number) =>
         wayStepsAfter(weapon, strike, windupTime(weapon, strike, "opening"), strength);
