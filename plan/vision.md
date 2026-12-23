@@ -57,6 +57,11 @@ character levels.
   attacks; its body has parts (legs, tail, head) worth going for, since hurting one changes the fight; and you can climb
   it to reach weak spots. Suggested, not decided: every giant has the first two, and climbing opens up where its body
   allows it or once it's brought down, so each giant leans its own way.
+- **Each kind of fight has its own player cap**: 4 in a normal fight, and 8 against a guardian or another giant, so two
+  parties can join up (Bill's choice). Later content can set its own: "we can do different caps for future, ie a dungeon
+  raid or something can have 16". Suggested, not decided: a guardian can be beaten alone by a good enough player, and
+  grows tougher with more players, but never so much that bringing a friend hurts. Parties and the bigger caps aren't
+  built yet.
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
   monsters may chase across borders. Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry)
   are on it. Bill: "the starter stuff is just to test things": test regions, items and numbers can change freely.
@@ -90,7 +95,12 @@ world in levels, as games are.
   moves on with the story and leaves a trace pointing the way, so nobody gets stuck.
 - The questbook holds only what your character has found out, with hints as told. No map markers, no minimap.
 - Names go the medieval way: city surnames from old trades, country bynames, noble houses.
-- Next: Stardew-style friendships and day-and-night routines.
+- **Friendship with an NPC gives story, and with some of them something useful.** It grows Stardew-style. Everyone you
+  can befriend opens up: secrets, and quests of their own. Only some, the ones with a trade (a cook, a smith, a fighting
+  master), also give one special thing that fits it, like a dish, a better blade or a movement art. Bill: "A for
+  everyone. B for some NPCs, but not all ... if its all, i think it might be too overloaded?" Suggested: it shows from
+  the start who has a trade to share, and friendship grows by quests and time together, never a daily gift chore. A
+  friend fighting beside you may come later, for a few big story moments. Not built yet, nor are day-and-night routines.
 
 ## Builds: three systems, any mix
 
@@ -302,8 +312,6 @@ The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
 1. The look: what "right" means to him, after the fights.
 2. Gathering and crafting, once the lore says what they are.
-3. What friendship with an NPC gives.
-4. How many people can be in a party.
 
 In more detail:
 
@@ -318,7 +326,9 @@ In more detail:
 - Movement arts: which come first, who teaches them, what each costs, and how an enemy or another player answers them.
 - Sharing essence in a group fight, by what each did. Suggested: damage dealt, healing that landed, hits taken for others,
   and a buff's extra damage counted for whoever cast the buff; plus a small equal share for everyone who fought.
-- Party size for co-op.
+- Co-op: how a party is made and two are joined; how much tougher a guardian gets per player; whether 8 in one fight runs
+  smoothly and stays readable (needs testing).
+- Friendship: which NPCs have a trade to share and what each gives; how friendship grows, and whether it can cool.
 - Danger zones: how much richer the loot is; how often a spot flares up; whether to count the range in steps, since
   one realm apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes
   their range and how soon it takes effect.
