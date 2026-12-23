@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { NullEngine, Scene, type Mesh } from "@babylonjs/core";
+import { NullEngine, Scene, type AbstractMesh, type Mesh } from "@babylonjs/core";
+import type { Sky } from "../../../src/visuals/sky/sky.js";
+import { holeOpenOf } from "../../../src/visuals/overworld/holePlugin.js";
 import type { ModelName } from "../../../src/visuals/models/catalog.js";
 import { loadModels, modelFrom } from "../../../src/visuals/models/load.js";
 import { MODEL_PROPS } from "../../../src/visuals/overworld/sceneryModels.js";
@@ -70,3 +72,73 @@ describe("a chunk's scenery models", () => {
     scene.dispose();
   });
 });
+
+describe("a building in the way of the walker", () => {
+  // A city wall across the chunk (z -2..-1), a statue on its plinth to the side; the camera up and behind (+z).
+  const tiles = ["........", "........", "........", "...S....", "........", "WWWWWWWW", "........", "........"];
+  const eye = { x: 0.5, y: 8, z: 10 }, behind = { x: 0.5, y: 0, z: -3 }, clear = { x: 0.5, y: 0, z: 2 };
+
+  function chunk() {
+    const scene = new Scene(new NullEngine()), map = testMap(tiles, "kingdom");
+    const job = buildChunk(scene, map, waterMap(map), map.bounds, terrainArt(scene), []);
+    let step = job.next();
+    while (!step.done) step = job.next();
+    return { scene, drawing: step.value };
+  }
+  const midZ = (m: AbstractMesh) => m.getBoundingInfo().boundingBox.centerWorld.z;
+  const walls = (meshes: readonly AbstractMesh[]) =>
+    meshes.filter((m) => m.name.startsWith("building-") && midZ(m) > -2.1 && midZ(m) < -0.9);
+  const run = (frame: (dt: number) => void, seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) frame(1 / 60); };
+
+  test("opens a hole round them, and stays opaque: drawn whole, never blended", () => {
+    const { scene, drawing } = chunk();
+    const sky = skyStub();
+    run((dt) => drawing.frame(dt, eye, behind, sky), 1);
+    assert.ok(walls(drawing.meshes).length > 0);
+    for (const m of walls(drawing.meshes)) assert.equal(holeOpenOf(m), 1, m.name);
+    for (const m of drawing.meshes.filter((m) => !walls(drawing.meshes).includes(m))) {
+      assert.equal(holeOpenOf(m), 0, `${m.name}, not in the way, opened`);
+    }
+    for (const m of drawing.meshes) {
+      assert.equal(m.visibility, 1, `${m.name} faded`);
+      assert.equal(m.material?.needAlphaBlendingForMesh(m) ?? false, m.material?.needAlphaBlending() ?? false,
+        `${m.name} moved to the see-through pass`);
+    }
+    scene.dispose();
+  });
+
+  test("shuts all the way once they're clear, leaving every part exactly as it was", () => {
+    const { scene, drawing } = chunk();
+    const sky = skyStub();
+    const blendedBefore = drawing.meshes.map((m) => m.material?.needAlphaBlendingForMesh(m) ?? false);
+    run((dt) => drawing.frame(dt, eye, behind, sky), 1);
+    run((dt) => drawing.frame(dt, eye, clear, sky), 2);
+    for (const m of drawing.meshes) {
+      assert.equal(holeOpenOf(m), 0, m.name);
+      assert.equal(m.visibility, 1, `${m.name} left at ${m.visibility}`);
+    }
+    assert.deepEqual(drawing.meshes.map((m) => m.material?.needAlphaBlendingForMesh(m) ?? false), blendedBefore);
+    scene.dispose();
+  });
+
+  test("nothing opens while they're in plain sight", () => {
+    const { scene, drawing } = chunk();
+    run((dt) => drawing.frame(dt, eye, clear, skyStub()), 1);
+    for (const m of drawing.meshes) assert.equal(holeOpenOf(m), 0, m.name);
+    scene.dispose();
+  });
+
+  test("the statue opens with its plinth when it hides them", () => {
+    const { scene, drawing } = chunk();
+    // The statue at about (-0.5, 0.5): the walker just past it from the camera.
+    run((dt) => drawing.frame(dt, { x: -0.5, y: 6, z: 9 }, { x: -0.5, y: 0, z: -0.5 }, skyStub()), 1);
+    const statue = drawing.meshes.filter((m) => /statue/.test(m.name));
+    assert.ok(statue.length > 0, "no statue drawn");
+    for (const m of statue) assert.equal(holeOpenOf(m), 1, m.name);
+    scene.dispose();
+  });
+});
+
+function skyStub(): Sky {
+  return { tintAt: (_: unknown, out: { r: number; g: number; b: number }) => { out.r = out.g = out.b = 1; }, cardYaw: () => 0 } as unknown as Sky;
+}
