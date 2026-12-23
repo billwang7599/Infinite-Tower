@@ -11,6 +11,7 @@ import {
 } from "../../battle/blade.js";
 import { fighter } from "../../battle/battle.js";
 import { grippedClipPose } from "../../battle/clips/clip.js";
+import { FLINCH, flinchOf, NO_FLINCH, type Flinch } from "../../battle/flinch.js";
 import { heldSwing, swingHeld, type Swung } from "../../battle/impact.js";
 import { GUARD_SHIFT, guardShiftTime, holdHilt } from "../../battle/person/animation.js";
 import { drawnStep, easeGrip } from "../../battle/person/pose.js";
@@ -56,6 +57,8 @@ type KoboldNodes = KoboldModel & {
   /** How long its guard has been up (s). */
   guardTime: number;
   shield: HeldShield | null;
+  /** The flinch laid over the chest's bend last frame, taken off before it eases (flinch.ts). */
+  flinch: Flinch;
 };
 
 export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy", {
@@ -69,7 +72,7 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
       ...model, ctx, clock: 0, blade: new Quaternion(), handAt: null,
       motion: motionOf(held), look,
       cue: look ? cueBlade(ctx.scene, model.swordArm.hand, look) : null, offOnGrip: null,
-      slash: buildSlash(ctx.scene, `${e}`, ctx.materials.slashFx), drawnSwing: null, clipFrom: null, guardRaised: 0, guardTime: 0,
+      slash: buildSlash(ctx.scene, `${e}`, ctx.materials.slashFx), drawnSwing: null, clipFrom: null, guardRaised: 0, guardTime: 0, flinch: NO_FLINCH,
       shield: shield ? holdShield(ctx, model.offArm.hand, shield) : null,
     };
   },
@@ -125,8 +128,14 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
     });
     nodes.hips.rotation.y = damp(nodes.hips.rotation.y, pose.hipTwist, 14, poseDt);
     nodes.chest.rotation.y = damp(nodes.chest.rotation.y, pose.twist, 14, poseDt);
-    nodes.chest.rotation.x = damp(nodes.chest.rotation.x, pose.bend, 12, poseDt);
+    // Struck, the chest gives away from the blow and the head snaps a little further, over its own pose.
+    const flinch = health.hp > 0 ? flinchOf(nodes.ctx.impacts?.get(e), nodes.visualYaw) : NO_FLINCH;
+    nodes.chest.rotation.x = damp(nodes.chest.rotation.x + nodes.flinch.backRad, pose.bend, 12, poseDt) - flinch.backRad;
+    nodes.chest.rotation.z = -flinch.rollRad;
+    nodes.flinch = flinch;
     nodes.head.rotation.y = -nodes.chest.rotation.y * HEAD_COUNTER;
+    nodes.head.rotation.x = -flinch.backRad * FLINCH.headShare;
+    nodes.head.rotation.z = -flinch.rollRad * FLINCH.headShare;
     nodes.clock += dt;
     nodes.tail.rotation.y = -nodes.hips.rotation.y * TAIL_TRAIL + Math.sin(nodes.gait) * amp * 0.4
       + breathOf(nodes.clock, IDLE.tailTime) * IDLE.tailRad;

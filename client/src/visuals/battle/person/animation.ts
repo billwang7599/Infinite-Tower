@@ -22,6 +22,7 @@ import { ROUNDNESS, type Section } from "./loft.js";
 import { buildPerson, disposePerson, personBuild, toMetres, type PersonBuild, type PersonModel } from "./model.js";
 import { flashPerson } from "./flash.js";
 import { reactionAt } from "../clips/reactions.js";
+import { FLINCH, flinchOf, type Flinch } from "../flinch.js";
 import { overlayDanger } from "../danger.js";
 import { STILL_HAIR, strideOf, swayHair, type Sway } from "./motion.js";
 import { drawnStep, easeGrip, LANDING, OFF_GRIP_M, personPose, POSED_JOINTS, type PersonPose } from "./pose.js";
@@ -327,6 +328,8 @@ export function framePerson(
   const shiftTime = shiftTimeOf(p);
   p.offOnGrip = easeGrip(p.offOnGrip ?? +pose.gripped, pose.gripped, shownDt, shiftTime);
 
+  // Struck, the chest gives away from the blow and the neck a little further, over the pose (flinch.ts).
+  if (alive) layFlinch(pose, flinchOf(ctx.impacts?.get(e), p.yaw));
   const { joints } = model, jointDt = swingHeld(stop) ? 0 : shownDt;
   for (const name of POSED_JOINTS) {
     const exact = pose.legsExact && LEGS.has(name);
@@ -349,6 +352,17 @@ export function framePerson(
     held: offHeld }, alive ? held : null, pose.grip);
   if (p.blade?.bow) pullString(p.blade.bow, p.bow.string, drawing?.nocked ?? false);
   swing(p, joints, shownDt);
+}
+
+/** The flinch's bend and roll on the chest and neck, their signs as the skeleton's joints turn. */
+export const FLINCH_SIGN = { back: -1, roll: -1 } as const;
+
+function layFlinch(pose: PersonPose, flinch: Flinch): void {
+  for (const [joint, share] of [["chest", 1], ["neck", FLINCH.headShare]] as const) {
+    const r = pose.joints[joint];
+    r.x += FLINCH_SIGN.back * flinch.backRad * share;
+    r.z += FLINCH_SIGN.roll * flinch.rollRad * share;
+  }
 }
 
 export const ARM_POLE: Vec3 = { x: 0.5, y: -0.8, z: -0.45 };
