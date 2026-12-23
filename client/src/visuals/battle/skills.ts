@@ -160,7 +160,7 @@ function skillObject(
       d.pool?.place({ x: at.x, y: floorY + 0.03, z: at.z }, d.o.kind === "beam" ? POOL_MIN_M * 1.5 : sizeM, POOL_ALPHA * near);
       if (d.o.kind === "bolt" && (d.wakeS -= dtS) <= 0) {
         d.wakeS = WAKE.everyS;
-        d.ctx.skills.fx.skills.wake(lookOf(d.elements), at, Math.max(0.08, d.o.reachM * 0.5));
+        d.ctx.skills.fx.skills.wake(lookOf(d.elements), at, Math.max(0.06, d.o.reachM * 0.35));
       }
     },
     dispose(d) {

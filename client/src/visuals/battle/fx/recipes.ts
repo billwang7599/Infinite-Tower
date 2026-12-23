@@ -105,7 +105,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
   guardBreak: {
     cards: [
       { shape: "star", colour: BREAK_RED, fromM: 0.6, toM: 0.95, lifeS: 0.14, count: 1 },
-      { shape: "shard", colour: BREAK_RED, fromM: 0.2, toM: 0.1, lifeS: 0.5, count: 9, speedMps: 3.6, gravityMps2: -8 },
+      { shape: "shard", colour: BREAK_RED, fromM: 0.28, toM: 0.14, lifeS: 0.5, count: 10, speedMps: 3.6, gravityMps2: -8 },
     ],
     sparks: { count: 16, colour: BREAK_RED, speedMps: 4, spreadRad: 1.5, lifeS: 0.3 },
     punchRad: 0.012,

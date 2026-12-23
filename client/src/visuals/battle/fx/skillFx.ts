@@ -58,7 +58,7 @@ export const ELEMENT_HITS: Record<Look, CardBurst[]> = {
 /** A bolt leaves a dot this often (s), each living this long. */
 export const WAKE = { everyS: 0.025, lifeS: 0.28 };
 /** The chant draws a mote in this often (s), from this far out (m), each taking this long to arrive. */
-export const GATHER = { everyS: 0.05, fromM: 1.4, lifeS: 0.55, sizeM: 0.07 };
+export const GATHER = { everyS: 0.05, fromM: 0.8, lifeS: 0.5, sizeM: 0.05 };
 
 export interface SkillFx {
   /** A light pool on the floor, kept until dropped; null when the tier draws none. */
