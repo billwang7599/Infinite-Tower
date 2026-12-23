@@ -1,4 +1,4 @@
-import { type BattleView, Body, clamp, damp, dampFactor, Player, smoothstep, wrapAngle, type Vec3 } from "@infinite-tower/shared";
+import { type BattleView, Body, clamp, damp, dampFactor, Player, smoothstep, Wielder, wrapAngle, type Vec3 } from "@infinite-tower/shared";
 import type { Entity } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../components.js";
@@ -52,7 +52,7 @@ const AIM_BLEND_TIME = 0.25;
  */
 const WALL_LIFT = { from: 0, mustFrom: 0.9, rate: 30, lookShare: 0.5 } as const;
 /**
- * Lifted by the wall, a locked foe nearer than `inM` sits under the frame: the lift drops (into first person, as aiming
+ * Lifted by the wall, a locked foe with a weapon nearer than `inM` sits under the frame: the lift drops (into first person, as aiming
  * does) over `easeTime`, smoothstepped, once the wall has lifted the view past `liftFrom`. It rises again only after
  * the foe has stood past `outM` for `outTime`, so a foe's footwork in and out never bobs the camera.
  */
@@ -496,7 +496,10 @@ export function arenaCamera(
     const liftGoal = smoothstep(WALL_LIFT.from, 1, squeeze), liftMust = smoothstep(WALL_LIFT.mustFrom, 1, squeeze);
     liftShare = fresh ? liftGoal : Math.max(liftMust, damp(liftShare, liftGoal, WALL_LIFT.rate, dt));
     // A close locked foe under the lifted view: the lift drops, held down until the foe has stood back a while.
-    const closeNow = lockReach !== null && lockAt !== null && liftShare > WALL_CLOSE.liftFrom && tuning.wallLiftM > 0;
+    // Only a foe with a weapon: its wind-up is its arms and blade, at your height. A beast (a boar, a wolf) is low and
+    // long, and reads better seen from over your head than as a wall of hide in first person.
+    const closeNow = lockReach !== null && lockAt !== null && lock !== null && world.has(lock, Wielder)
+      && liftShare > WALL_CLOSE.liftFrom && tuning.wallLiftM > 0;
     wallCloseOutTime = closeNow && lockReach! > WALL_CLOSE.outM ? wallCloseOutTime + dt : 0;
     if (!closeNow || wallCloseOutTime >= WALL_CLOSE.outTime) wallClose = false;
     else if (lockReach! < WALL_CLOSE.inM) wallClose = true;

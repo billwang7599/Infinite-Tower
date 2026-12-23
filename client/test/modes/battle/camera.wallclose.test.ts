@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { Body, World, type Entity, type Vec3 } from "@infinite-tower/shared";
+import { Body, newWielder, Wielder, World, type Entity, type Vec3 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
@@ -28,7 +28,8 @@ const FOES_M = [0.8, 0.9, 1.0, 1.2, 1.5, 2.0];
  */
 const LOWEST_READABLE = -0.5;
 
-function arena(me: Vec3, foe: Vec3) {
+/** A Kobold Swordsman holds a blade; a beast (a boar, a wolf) holds none. */
+function arena(me: Vec3, foe: Vec3, armed = true) {
   const world = new World();
   const add = (pos: Vec3, centerHeight: number): Entity => {
     const e = world.spawn();
@@ -38,6 +39,7 @@ function arena(me: Vec3, foe: Vec3) {
   const self = add(me, ME_CENTER_M);
   world.add(self, LocalPlayer, true);
   const lock = add(foe, FOE_CENTER_M);
+  if (armed) world.add(lock, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
   const view: ArenaView = {
     yaw: 0, pitch: CLOSE.lockPitchRad, fovRad: CLOSE.fovRad, eye: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 },
   };
@@ -73,10 +75,10 @@ function onFrame(view: ArenaView, p: Vec3): { across: number; up: number } {
 }
 
 /** Pinned to the wall at angle `a` round the arena, a foe `foeM` in front, settled locked on. */
-function pinned(a: number, foeM: number, frames = 240) {
+function pinned(a: number, foeM: number, frames = 240, armed = true) {
   const me = { x: Math.sin(a) * PINNED_M, y: ME_CENTER_M, z: Math.cos(a) * PINNED_M };
   const foe = { x: Math.sin(a) * (PINNED_M - foeM), y: FOE_CENTER_M, z: Math.cos(a) * (PINNED_M - foeM) };
-  const set = arena(me, foe);
+  const set = arena(me, foe, armed);
   for (let i = 0; i < frames; i++) set.camera(set.fight, FRAME_TIME);
   return set;
 }
@@ -147,6 +149,11 @@ describe("backed to the wall and not aiming, a close foe stays readable", () => 
     for (let i = 0; i < 180; i++) step();
     assert.ok(most < 0.15, `the eye jumped ${most.toFixed(3)} m in a frame`);
     assert.ok(mostTurn <= CAMERA_SWING.maxTurnRadPerSec * FRAME_TIME + 1e-6, `the look turned ${(mostTurn / DEG).toFixed(2)}° in a frame`);
+  });
+
+  test("a beast pressed in close keeps the lifted view: low and long, it reads better from over your head", () => {
+    const s = pinned(0.7, 1.2, 240, false);
+    assert.ok(s.view.eye.y > s.me.y + ME_CENTER_M + 0.9, `still lifted: ${s.view.eye.y}`);
   });
 
   test("in the open, a foe pressed in close changes nothing: the eye stays out over your shoulder", () => {
