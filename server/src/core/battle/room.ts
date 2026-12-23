@@ -67,9 +67,9 @@ export class BattleRoom {
     this.seats = seats.map((seat) => seated(seat));
   }
 
-  /** Everyone who has been in it, gone or not, in seat order. */
+  /** Everyone who has been in it, gone or not, in seat order; those who joined it under way are its `joiners`. */
   get setup(): FightSetup {
-    return { ...this.start, players: [...this.players] };
+    return { ...this.start, players: [...this.players], joiners: this.players.length - this.start.players.length };
   }
 
   get refusal(): "duel" | "spar" | "full" | null {

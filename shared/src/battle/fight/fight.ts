@@ -106,11 +106,15 @@ export class Fight {
     this.physics = new ArenaPhysics(this.arena.radius);
     this.duel = setup.duel ?? false;
     this.pace = setup.pace ?? DEFAULT_PACE;
-    this.seated = setup.players.map((p, i) => spawnPlayer(this.world, this.physics, p, this.duel ? i : 0, this.pace));
+    const started = setup.players.length - (setup.joiners ?? 0);
+    this.seated = setup.players.slice(0, started)
+      .map((p, i) => spawnPlayer(this.world, this.physics, p, this.duel ? i : 0, this.pace));
     this.enemies = setup.enemies.map((e) => spawnEnemy(this.world, this.physics, e, this.pace));
     this.targets = this.duel ? this.players : this.enemies;
     this.yieldAt = setup.yieldAt ?? 0;
     for (const e of [...this.seated, ...this.enemies]) this.setFloor(e);
+    // Built in the order the fight was: the entities' order is the order systems run them in.
+    for (const p of setup.players.slice(started)) this.join(p);
     const ctx: FightContext = {
       world: this.world, physics: this.physics, arena: this.arena, players: this.seated, enemies: this.enemies,
       events: this.events, outcome: this.outcome,
