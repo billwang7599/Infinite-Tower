@@ -13,7 +13,7 @@ FORMULAS.md, "The core".
 - **Stats**: strength, agility, stamina, skillpower, vitality (HP comes only from it), defense and special defense;
   hidden toughness, stamina recovery, health regen and steadiness. Every step raises every stat and gives free points,
   placed anywhere and always takeable back for some effort. No mana: one stamina pool, growing with the core.
-- **Death** loses the step's fill, or with none a whole step.
+- **Death** loses the step's fill, or with none a whole step (to be replaced by the cracking core, below).
 - **Scaling** (Bill: "just make sure things scale properly", "leveling up should be exponentially harder per stage", "scaling should feel rewarding"):
   each step takes exponentially more kills of its own realm's foes; each step is a clear power jump; enemies are grown
   by a fixed number of core steps per area (their realms not shown), and a higher realm's foe gives more essence;
@@ -41,6 +41,14 @@ FORMULAS.md, "The core".
   a failed trial needing essence again before another try, and wants it to take focus that others can interrupt, so
   you do it in a no-PK zone or with friends guarding you (his words are in vision.md). Steps inside a realm still
   finish on their own.
+- **Death cracks the core, and can cost a step or even a realm.** Bill, on losing them: "maybe enough failures/deahts in
+  a row without gaining any exp? or if you go negative enough?", then "yes realms too? it might take a lot more, but the
+  gameplay loop could be that you gain and lose these as you play, but the more you play the more skills you should get
+  anyway. we prio skill > pure power (cores, etc)". Each death costs a fixed share of a step and can take the fill below
+  zero. Below zero the core is cracked, shown on the sphere: you keep the step and its power, and essence repairs the
+  cracks first. Far enough below and the step is lost, landing partway through the one below, so the next death can't
+  take another. At the first step of a realm it takes far more to fall, and then the realm is lost. What you've learned
+  stays: words, skillbook pages, inscriptions and the story.
 - **Monster cores** are rare drops on top of essence (Bill's choice over cores replacing it; "cores should be rare
   drops"): every kill still gives a little essence, and once in a while a monster drops its whole core, an item worth
   many kills. It can be absorbed, sold, traded or wagered on a duel. Until it's absorbed it's an item in the bag like
@@ -67,6 +75,13 @@ FORMULAS.md, "The core".
 
 ## Open
 
+- The cracking core's numbers. Suggested to start: a death costs half a step; a step is lost past half a step below
+  zero, landing halfway through the one below; a realm is lost past two whole steps below zero (from an empty first
+  step, the fifth death in a row with nothing gained), landing halfway through the last realm's Peak. The very first
+  step can't be lost.
+- Losing a realm, suggested: its gift goes with it, and winning the trial again lets you pick any gift; the danger-zone
+  range goes by the highest realm you've reached, so nobody dies on purpose to hunt weaker players; opened floors and
+  mastery are kept. No core from a realm above can be tried while yours is cracked.
 - Monster cores: which monsters drop them and how often, how many kills one is worth, and what its rarity changes.
 - The absorbing game: how much fill a failed core costs, and whether an attack breaks the game. Assumed: a bad game
   with a core of your own realm or below only means you take in less, and a kill's ordinary essence needs no game.
@@ -75,10 +90,10 @@ FORMULAS.md, "The core".
   every step with the same weapon, so falling behind on gear costs nothing yet.
 - Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
   world; an attack on the body breaks the focus; failing or being interrupted costs a quarter of the last step's
-  essence; the gift can be changed later for some effort; dying costs steps but never a realm.
+  essence; the gift can be changed later for some effort.
 - Elemental affinity.
 - More inscriptions at every tier; whether other orders carve their own; whether rings show on other players.
 - How faith is really earned and lost, and the other gods' blessings (plan/lore.md).
-- Drafts for Bill to change: losing a step on death can take you back a realm; taking a point back costs only being by
+- Drafts for Bill to change: taking a point back costs only being by
   a campfire; every number of the core, the stats and the inscriptions, to tune in play.
 - Which areas sit at which growth once the test world gives way to real regions; higher-tier weapons (quality).

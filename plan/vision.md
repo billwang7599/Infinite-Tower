@@ -146,7 +146,7 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
 - **Growth is never an even climb, and skill can beat it.** Bill: "i dont like linear scaling though. linear
   progression is boring", and "unless a player is super duper high level and super overgeared, a super duper skilled
   player can still win". So a skilled player can win, and climb, well above their own power; only a huge gap in core
-  and gear together is out of reach.
+  and gear together is out of reach. Skill comes before power everywhere: "we prio skill > pure power (cores, etc)".
 - **Monster cores** are the rare big drop: every kill gives a little essence, and once in a while a monster drops its
   whole core, worth many kills, to absorb, sell, trade or wager. Cores have a realm and a rarity. Absorbing one is a
   short breathing game (hold and release in time with the core's light) that decides how much of it you take in; a
@@ -161,7 +161,11 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   built yet; the details are in [core.md](core.md).
 - Inscriptions are permanent passives carved into the core, shown as rings, capped by its growth, kept on every
   death, costly to remove. Blessings come from faith with a god, separately, with no cap.
-- **Dying is hardcore**: everything you carry drops where you fell, and the core loses its fill (or a step). Words,
+- **Steps and realms are won and lost as you play.** Bill: "the gameplay loop could be that you gain and lose these as
+  you play, but the more you play the more skills you should get anyway". Deaths take fill, below zero the core cracks,
+  and enough deaths without earning essence cost a step; a realm can go too, but takes a lot more. Not built yet; the
+  details are in [core.md](core.md).
+- **Dying is hardcore**: everything you carry drops where you fell, and today the core loses its fill (or a step). Words,
   skillbook pages, the story and inscriptions are kept. HP and stamina carry over between fights and logins.
 - A character is a name and boy or girl (words NPCs use, never a look), classless. Everyone wears one default body
   for now, told apart by name and gear, with one anonymous profile picture. A second body may come later on the same
@@ -233,7 +237,8 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 - How the core is spread over the first hundred or so floors. Suggested, not decided: small steps inside a realm and
   one big jump at each breakthrough, each realm lasting more floors than the last.
-- Mastery: its exact ceiling, how it's shown, and what death does to it.
+- Mastery: its exact ceiling, how it's shown, and what death does to it (suggested: nothing).
+- What losing a realm does to its gift, and to the players you can fight in danger zones.
 - The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
 - Party size for co-op.
 - Danger zones: where they are and what the better rewards are; whether to count the range in steps, since one realm
