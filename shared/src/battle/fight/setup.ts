@@ -131,7 +131,7 @@ export const ATTACKS = {
     component: WeaponAttack, system: (ctx) => weaponAttackSystem(ctx.events, ctx.physics),
     start: (def: WeaponAttackDef): WeaponAttackData => ({
       def, cooldown: def.firstDelay, swingsLeft: 0, perfectBlockRead: false, riposte: false, feint: false, way: "tb",
-      seen: 0, sinceSeen: 0, stringTime: 0, readAt: 0, reading: false,
+      seen: 0, sinceSeen: 0, stringTime: 0, readAt: 0, reading: false, lastSeen: "",
     }),
   }),
   skill: row({

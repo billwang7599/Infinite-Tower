@@ -296,6 +296,8 @@ export interface WeaponAttackData extends AttackState<WeaponAttackDef> {
   readAt: number;
   /** It has read the string under way. */
   reading: boolean;
+  /** The last swing of the string: its kind and line (read.ts), "" with none. */
+  lastSeen: string;
 }
 
 export interface SkillAttackData extends AttackState<SkillAttackDef> {

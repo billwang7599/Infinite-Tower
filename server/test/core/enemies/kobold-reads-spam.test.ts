@@ -39,6 +39,22 @@ function spammer(fight: Fight): PlayerInputData {
   return input;
 }
 
+/** As fast as the keys go too, but every swing changes its line (side to side, then up and down) or its kind. */
+function varier(change: "line" | "kind"): (fight: Fight) => PlayerInputData {
+  let last: { attack: string; way: Way } = { attack: "heavy", way: "tb" };
+  return (fight) => {
+    const { input, near } = closeIn(fight), mine = fight.world.require(fight.players[0]!, Wielder).swing;
+    if (mine) last = mine;
+    const side = last.way === "lr" || last.way === "rl";
+    if (near && fight.steps % 2 === 0) {
+      Object.assign(input, change === "line"
+        ? { attack: "light", way: side ? "tb" : "lr" }
+        : { attack: last.attack === "light" ? "heavy" : "light", way: "lr" });
+    }
+    return input;
+  };
+}
+
 /** Guards its blade as it comes, punishes an opening with at most two mixed swings, never a long string. */
 function reader(): (fight: Fight) => PlayerInputData {
   let string = 0, idle = 0, next = 0;
@@ -115,6 +131,12 @@ describe("the Kobold Swordsman reads a string of swings", () => {
 
   test("it never reads a player who rests between short strings", () => {
     for (const seed of SEEDS.slice(0, 8)) assert.ok(!play(KOBOLD, seed, pauser, 30).read, `seed ${seed}`);
+  });
+
+  test("a string is spam only while it repeats: one that changes its line or its kind every swing is never read", () => {
+    for (const change of ["line", "kind"] as const) {
+      for (const seed of SEEDS.slice(0, 8)) assert.ok(!play(KOBOLD, seed, varier(change), 30).read, `${change}, seed ${seed}`);
+    }
   });
 
   test("only the Swordsman reads: the Shieldbearer and the Kobold Greatsword don't", () => {
