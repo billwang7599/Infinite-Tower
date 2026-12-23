@@ -98,6 +98,8 @@ const SWALLOW = new Set([
 
 export class Actions {
   readonly pointer = new Store<{ locked: boolean }>({ locked: false });
+  /** The layer on top, for screens that show what a key would do (the Interact prompt). */
+  readonly layer = new Store<{ top: Layer }>({ top: "title" });
   private layers: readonly Layer[] = ["title"];
   private escapedAtMs = -Infinity;
   private readonly handlers = new Set<{ action: ActionName; handle: Handler }>();
@@ -144,6 +146,7 @@ export class Actions {
   setLayers(layers: readonly Layer[]): void {
     if (layers.length === this.layers.length && layers.every((l, i) => l === this.layers[i])) return;
     this.layers = layers;
+    this.layer.set({ top: this.top });
     for (const d of this.devices) d.clearPressed();
     this.flicks = [];
     this.look = { dx: 0, dy: 0 };
@@ -154,6 +157,16 @@ export class Actions {
     this.mouse.setLockable(
       this.top === "battle", this.mouseSettings.get().autoLock, this.keyboard.held.has("Escape"),
     );
+  }
+
+  /**
+   * Whether the action's keys reach the world (the overworld or the fight) now: false while a screen over it (the bag,
+   * a dialogue, the settings…) takes or swallows them. The same rule `keydown` goes by.
+   */
+  worldHears(action: ActionName): boolean {
+    const layer = this.top;
+    if (!WORLD.includes(layer) || !(KEPT[layer]?.includes(action) ?? true)) return false;
+    return ["general" as const, ...(GROUPS_OF[layer] ?? [])].some((g) => actionsOf(g).some((r) => r.action === action));
   }
 
   on(action: ActionName, handle: Handler): () => void {

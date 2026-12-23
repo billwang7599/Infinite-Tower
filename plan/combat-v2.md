@@ -176,11 +176,11 @@ Bows (placeholders, every number the agent's): hold the light attack to draw, le
 the aim ring; two-handed; a quiver at the hip stacks arrows and nocks quicker; the flight comes from the bow's power,
 the aim and the draw, with Minecraft-like drop.
 
-## Decided, not built: burst, clash, break away
+## Decided, being built: burst, clash, break away
 
 Bill wants fights "dynamic, both in movement and fight. but also simple yet high skill ceiling": burst in from range,
-clash up close, break away, go again. He chose each of these from options, one at a time; nothing gets built until he
-has OK'd them together. Where one differs from the rules above, it replaces them.
+clash up close, break away, go again. He chose each of these from options, one at a time, then OK'd the whole plan
+(Bill: "go with your best judgement"). Where one differs from the rules above, it replaces them.
 
 - **Bursting in**: a dash or a run carries its speed into the strike. One key: tap it to dash, hold it to keep running.
   A dash strike lunges, or cuts as you slide past; a running strike is a bigger leaping blow, slower and easier to see
@@ -200,11 +200,11 @@ has OK'd them together. Where one differs from the rules above, it replaces them
   regular monsters have regular ones; Bill: "bosses can have less punish window and bigger damage". The warning is a
   pose and a sound, never an icon.
 
-Suggested, for Bill to OK with the rest:
+Suggested by agents, and OK'd with the rest:
 
 - Two heavies meeting grind for a split second, then both slide back a step, in place of both staggering.
 - Danger moves are physical techniques learned from a master, a boss or a manual and then equipped (Bill: "something
-  they can learn/equip? not too sure"), with no words needed. The first is a charged heavy: hold a heavy past its normal
+  they can learn/equip? not too sure"), with no words needed. The first, which everyone has, is a charged heavy: hold a heavy past its normal
   wind-up; once charged it can't be faked. Powers can be added on top (Imbue), and have big slow casts of their own.
 - A missed danger move leaves room for one full heavy or a couple of lights.
 - Blocks and dodges work against powers, and each repeated Amplify costs much more, so powers don't out-damage melee.

@@ -37,7 +37,10 @@ character levels.
   harder ai or something". Each floor is a semi-open sandbox land. Each player opens the next floor for themselves by beating its
   guardian, alone or in a group. Friends who are further up come down to your floor and help you beat your guardian,
   which opens the next one for you (Bill's choice over guest visits to a floor you haven't opened, or a party sharing
-  its floors). Gathering and crafting (felling trees, blacksmithing) are wanted, but "lore first":
+  its floors). A stronger friend is never weakened to match the floor: "i dont think we should debuff higher floor
+  players. cause if a player floor rushes, its just impossible for them to play". What each player gains goes by what
+  they did instead (Bill: "proportional damage/buff/heal exp gain, or something"), so being carried opens a floor but
+  leaves you behind in essence. Gathering and crafting (felling trees, blacksmithing) are wanted, but "lore first":
   they wait until the story says what they are. Why the world is in floors is in [lore.md](lore.md) (draft).
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
   monsters may chase across borders. Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry)
@@ -121,8 +124,8 @@ world in levels, as games are.
   take turns on a player, only a few attacking at once and never two winding up together, the rest holding back in
   view.
 - **Next: burst in, clash, break away, go again.** Dash and running strikes, parry rallies that wear a fighter down to
-  one big blow, a chase when someone backs off, and danger moves that can only be dodged. Bill's choices are in
-  [combat-v2.md](combat-v2.md); not built yet.
+  one big blow, a chase when someone backs off, and danger moves that can only be dodged. Bill OK'd the whole plan in
+  [combat-v2.md](combat-v2.md); being built.
 - **Bows** are placeholders. Bows and skills share one aim, which frees the camera and shows a crosshair.
 - Leaving a fight mid-way is a loss; so is a fight that runs too long.
 
@@ -245,16 +248,15 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
-1. His OK on the whole fight plan (combat-v2.md's "burst, clash, break away"), its suggestions included.
-2. The look: what "right" means to him, after the fights.
-3. What a guardian fight is, and what makes each endless floor feel new.
-4. Danger zones: where they are and what their better rewards are.
-5. What armour does.
-6. Gathering and crafting, once the lore says what they are.
-7. The gods: how faith is earned, and what backing one gives.
-8. What a seat on the leaderboard gives, and how it's won.
-9. What friendship with an NPC gives.
-10. How many people can be in a party.
+1. The look: what "right" means to him, after the fights.
+2. What a guardian fight is, and what makes each endless floor feel new.
+3. Danger zones: where they are and what their better rewards are.
+4. What armour does.
+5. Gathering and crafting, once the lore says what they are.
+6. The gods: how faith is earned, and what backing one gives.
+7. What a seat on the leaderboard gives, and how it's won.
+8. What friendship with an NPC gives.
+9. How many people can be in a party.
 
 In more detail:
 
@@ -263,8 +265,9 @@ In more detail:
 - Mastery: its exact ceiling, how it's shown, and what death does to it (suggested: nothing).
 - The list of gifts, and whether a breakthrough gives one of each kind (suggested) or one in all; how losing a realm
   changes who you can fight in danger zones.
-- The Tower: how endless floors get made; what a guardian fight is; whether a much stronger friend is toned down to the
-  floor they help on (suggested: yes, so they help and don't win it for you).
+- The Tower: how endless floors get made; what a guardian fight is.
+- Sharing essence in a group fight, by what each did. Suggested: damage dealt, healing that landed, hits taken for others,
+  and a buff's extra damage counted for whoever cast the buff; plus a small equal share for everyone who fought.
 - Party size for co-op.
 - Danger zones: where they are and what the better rewards are; whether to count the range in steps, since one realm
   apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes their range
