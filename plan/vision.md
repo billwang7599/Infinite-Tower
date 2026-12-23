@@ -27,6 +27,10 @@ character levels.
 - **Plenty to work towards.** Bill wants "enough for people to play for a long time/have things to work towards".
   Mastery and the core both have a ceiling, so the long game comes from more than bigger numbers: endless floors,
   harder rematches with guardians (new moves, not just more health) and rivalry (ranked duels, a leaderboard).
+  **The leaderboard is twelve seats, one per god** (the Transcendents, [lore.md](lore.md)), and a seat is won by beating
+  its holder in a ranked duel (Bill's choice). A holder has to take the challenges for their seat, and one who is gone
+  for about two days gives it up, so it's open again: "we penalize afk players". What a player does for the god counts
+  too, mixed in. Not built yet.
   Seasonal events, like Christmas, come later.
 - **A story that knows it's a game.** Players are souls from our world, summoned into avatars.
 
@@ -298,9 +302,8 @@ The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
 1. The look: what "right" means to him, after the fights.
 2. Gathering and crafting, once the lore says what they are.
-3. What a seat on the leaderboard gives, and how it's won.
-4. What friendship with an NPC gives.
-5. How many people can be in a party.
+3. What friendship with an NPC gives.
+4. How many people can be in a party.
 
 In more detail:
 
@@ -323,7 +326,9 @@ In more detail:
   where the outlaw camp is, and where a red player bound to a city pad wakes.
 - Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; which deeds each god likes, who is whose
   rival; how far a backed god's blessing grows; the neutral perk.
-- What the Transcendents' seats (the leaderboard) give and how they're earned.
+- The Transcendents' seats: how a god's deeds mix in (suggested: they earn the right to challenge, and an empty seat goes to
+  a duel between the top few); how many challenges a holder must take a day and how long they have to answer; how soon
+  a loser may try again. What a seat gives (suggested: honour only, a title, a look and a statue, never power).
 - Armour: the first sets and which style each leans towards; how much heavy armour slows a dodge (suggested: every
   movement art still works in it, at a higher stamina cost). Stats on rings, belts and caps.
 

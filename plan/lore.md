@@ -119,7 +119,8 @@ its pitch with "Tweak it" and left the rest to the agents).
   gods are rivals (how faith is earned is decided: [vision.md](vision.md)); the other gods' blessings.
 - Backing a god in play: when, and what switching costs (what it gives is decided: [vision.md](vision.md)); when and
   why a god walks the world.
-- The Transcendents' seats: what earns one, what it gives, whether it's lost; whether a neutral player can hold one.
+- The Transcendents' seats: what one gives; whether a neutral player can hold one (how it's won and lost is decided:
+  [vision.md](vision.md)).
 - Crossover avatars; factions beyond the orders; what Seraphel's firmer hand means in play; what Temple Hill and the
   Lower Town hold; whether the realm names stay.
 - The Tower: how many floors and what's on the second; how a seal looks (a stair, a gate); who carved the pads above the first floor.
