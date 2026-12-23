@@ -51,7 +51,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
   hit: {
     cards: [
       { shape: "star", colour: HOT, fromM: 0.5, toM: 0.2, lifeS: 0.09, count: 1 },
-      { shape: "streak", colour: BLOOD_RED, fromM: 0.75, toM: 0.95, lifeS: 0.16, count: 1, stretch: 5 },
+      { shape: "streak", colour: BLOOD_RED, fromM: 0.55, toM: 0.75, lifeS: 0.16, count: 1, stretch: 8 },
     ],
     sparks: { count: 12, colour: HOT, speedMps: 5, spreadRad: 0.5, lifeS: 0.22 },
     punchRad: 0.005,
@@ -59,7 +59,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
   heavyHit: {
     cards: [
       { shape: "star", colour: HOT, fromM: 0.85, toM: 0.3, lifeS: 0.12, count: 1 },
-      { shape: "streak", colour: BLOOD_RED, fromM: 1, toM: 1.3, lifeS: 0.2, count: 1, stretch: 4 },
+      { shape: "streak", colour: BLOOD_RED, fromM: 0.75, toM: 1.05, lifeS: 0.2, count: 1, stretch: 6 },
       { shape: "dot", colour: HOT, fromM: 0.09, toM: 0.02, lifeS: 0.35, count: 6, speedMps: 3, gravityMps2: -7 },
     ],
     sparks: { count: 24, colour: HOT, speedMps: 6.5, spreadRad: 0.6, lifeS: 0.28 },
@@ -68,7 +68,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
   stabHit: {
     cards: [
       { shape: "star", colour: HOT, fromM: 0.4, toM: 0.15, lifeS: 0.08, count: 1 },
-      { shape: "streak", colour: BLOOD_RED, fromM: 0.3, toM: 0.42, lifeS: 0.14, count: 1, stretch: 2.2 },
+      { shape: "streak", colour: BLOOD_RED, fromM: 0.25, toM: 0.35, lifeS: 0.14, count: 1, stretch: 3 },
     ],
     sparks: { count: 9, colour: HOT, speedMps: 5.5, spreadRad: 0.3, lifeS: 0.2 },
     punchRad: 0.005,
@@ -82,17 +82,17 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
   },
   perfect: {
     cards: [
-      { shape: "star", colour: GOLD, fromM: 0.4, toM: 1.4, lifeS: 0.18, count: 1 },
-      { shape: "ring", colour: GOLD, fromM: 0.2, toM: 1.6, lifeS: 0.3, count: 1 },
+      { shape: "star", colour: GOLD, fromM: 0.35, toM: 1, lifeS: 0.16, count: 1 },
+      { shape: "ring", colour: GOLD, fromM: 0.2, toM: 1.25, lifeS: 0.26, count: 1 },
     ],
     sparks: { count: 40, colour: GOLD, speedMps: 6, spreadRad: 1.4, lifeS: 0.42 },
     punchRad: 0.008,
   },
   parry: {
     cards: [
-      { shape: "star", colour: ICE, fromM: 0.35, toM: 1.2, lifeS: 0.16, count: 1 },
-      { shape: "ring", colour: ICE, fromM: 0.15, toM: 1.5, lifeS: 0.26, count: 1 },
-      { shape: "ring", colour: WHITE, fromM: 0.1, toM: 0.8, lifeS: 0.34, count: 1 },
+      { shape: "star", colour: ICE, fromM: 0.3, toM: 0.9, lifeS: 0.14, count: 1 },
+      { shape: "ring", colour: ICE, fromM: 0.15, toM: 1.15, lifeS: 0.24, count: 1 },
+      { shape: "ring", colour: WHITE, fromM: 0.1, toM: 0.65, lifeS: 0.3, count: 1 },
     ],
     sparks: { count: 34, colour: ICE, speedMps: 6.5, spreadRad: 1.2, lifeS: 0.35 },
     punchRad: 0.008,
@@ -120,7 +120,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
   },
   kill: {
     cards: [
-      { shape: "star", colour: KILL, fromM: 0.6, toM: 1.8, lifeS: 0.22, count: 1 },
+      { shape: "star", colour: KILL, fromM: 0.5, toM: 1.3, lifeS: 0.2, count: 1 },
       { shape: "ring", colour: KILL, fromM: 0.3, toM: 2, lifeS: 0.4, count: 1, flat: true },
     ],
     sparks: { count: 30, colour: KILL, speedMps: 5, spreadRad: 1.6, lifeS: 0.4 },

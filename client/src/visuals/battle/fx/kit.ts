@@ -133,6 +133,8 @@ export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
     }
   };
 
+  // Dev: `window.fx.kit.contact("perfect", at, null)` shows any contact on cue; `window.fx.setFx({ tier })`.
+  if (import.meta.env.DEV) Object.assign(window, { fx: { kit, setFx, fxNow } });
   cards.warm();
   sparks.burst({ count: 1, colour: [0, 0, 0], speedMps: 0, spreadRad: 0, lifeS: 0.05 }, { x: 0, y: -500, z: 0 }, null, 1);
   return kit;

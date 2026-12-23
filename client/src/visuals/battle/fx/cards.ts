@@ -39,7 +39,8 @@ void main() {
   }
   float c = cos(spin), s = sin(spin);
   vec2 p = vec2(c * position.x - s * position.y, s * position.x + c * position.y);
-  vec3 wpos = center + (ax * p.x * max(1.0, stretch) + ay * p.y) * size;
+  // A streak is size long each way and a stretch-th of that thick.
+  vec3 wpos = center + (ax * p.x + ay * p.y / max(1.0, stretch)) * size;
   vUv = position.xy;
   gl_Position = viewProjection * vec4(wpos, 1.0);
 }`;
@@ -56,7 +57,7 @@ void main() {
   if (shape < 0.5) {
     float rays = max(1.0 - abs(u.x) * 9.0 - abs(u.y), 0.0) + max(1.0 - abs(u.y) * 9.0 - abs(u.x), 0.0);
     float core = 1.0 - smoothstep(0.08, 0.32, r);
-    t = max(core, rays) + 0.35 * (1.0 - smoothstep(0.0, 1.0, r)) * (1.0 - smoothstep(0.0, 1.0, r));
+    t = max(core, rays) + 0.12 * (1.0 - smoothstep(0.0, 1.0, r)) * (1.0 - smoothstep(0.0, 1.0, r));
     hot = core;
   } else if (shape < 1.5) {
     float d = 0.07 - abs(r - 0.88);
@@ -72,7 +73,11 @@ void main() {
     t = edge(d);
     hot = edge(d - 0.2) * 0.4;
   } else {
+#ifdef MATTE
+    t = edge(0.9 - r) * (0.7 + 0.3 * (1.0 - r));
+#else
     t = 1.0 - smoothstep(0.55, 1.0, r);
+#endif
     hot = 1.0 - smoothstep(0.0, 0.45, r);
   }
   t = clamp(t, 0.0, 1.0);

@@ -12,7 +12,7 @@ import type { SparkBurst } from "./recipes.js";
  */
 const POOL = 6;
 const CAPACITY = 80;
-const SPARK_SIZE_M: [number, number] = [0.025, 0.055];
+const SPARK_SIZE_M: [number, number] = [0.035, 0.07];
 
 export interface Sparks {
   burst(spec: SparkBurst, at: Vec3, way: Vec3 | null, share: number): void;
