@@ -56,7 +56,10 @@ FORMULAS.md, "The core".
   without warning.
 - **Rushing the core has a natural cost.** Bill: "i like clash of clans natural punishement for "rushing", ie maxing out
   town hall". A core pushed far ahead of the rest of a build (gear, mastery, words) is allowed, and leaves you badly
-  prepared for what your realm brings; catching up is always possible.
+  prepared for what your realm brings; catching up is always possible. The cost comes from the world, never from a cut
+  to your stats (Bill: "A is what naturally happens anyway right"): weak foes already fill a high core next to nothing,
+  because each step needs exponentially more essence, so you must hunt foes of your realm; trials, ranked duels and
+  who can attack you in a danger zone go by realm too.
 - Common inscriptions from crafting (no crafting yet); sigils from quest rewards and from learning legendary words.
 - Maybe a super rare item that keeps a removed inscription.
 
@@ -65,8 +68,8 @@ FORMULAS.md, "The core".
 - Monster cores: which monsters drop them and how often, how many kills one is worth, and what its rarity changes.
 - The absorbing game: what a too-high core risks, whether one realm up already counts as risky, and
   whether an attack breaks it. A kill's ordinary essence is assumed to need no game.
-- Rushing: what brings the cost. As planned so far a higher core only makes you stronger, since enemies grow by area.
-  Suggested: no stat penalty; weaker foes give a higher core next to nothing, and trials and ranked duels go by realm.
+- Rushing: foes of a higher realm have to expect better gear and mastery. Today equal realms take as many hits at
+  every step with the same weapon, so falling behind on gear costs nothing yet.
 - Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
   world; an attack on the body breaks the focus; failing or being interrupted costs a quarter of the last step's
   essence; the gift can be changed later for some effort; dying costs steps but never a realm.
