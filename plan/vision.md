@@ -147,6 +147,8 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   progression is boring", and "unless a player is super duper high level and super overgeared, a super duper skilled
   player can still win". So a skilled player can win, and climb, well above their own power; only a huge gap in core
   and gear together is out of reach.
+- **Monster cores** are the rare big drop: every kill gives a little essence, and once in a while a monster drops its
+  whole core, worth many kills, to absorb, sell, trade or wager. Not built yet.
 - **Breaking into a new realm** is a trial, one hard fight, then a gift you choose that shapes your build. Bill: "maybe
   you cant try again immediately? ie you need to get exp again?", and "i do like the cultivation manwhas where you have
   to focus/can't get interrupted by pkers, so do it in a no pk zone or have friends protect you or something". Not

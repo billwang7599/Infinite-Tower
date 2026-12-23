@@ -41,14 +41,16 @@ FORMULAS.md, "The core".
   a failed trial needing essence again before another try, and wants it to take focus that others can interrupt, so
   you do it in a no-PK zone or with friends guarding you (his words are in vision.md). Steps inside a realm still
   finish on their own.
+- **Monster cores** are rare drops on top of essence (Bill's choice over cores replacing it; "cores should be rare
+  drops"): every kill still gives a little essence, and once in a while a monster drops its whole core, an item worth
+  many kills. It can be absorbed, sold, traded or wagered on a duel. A player's own core is never an item.
 - Common inscriptions from crafting (no crafting yet); sigils from quest rewards and from learning legendary words.
 - Maybe a super rare item that keeps a removed inscription.
 
 ## Open
 
-- **Cores as rare drops** (Bill, on duel wagers: "cores are ok i would say. but cores should be rare drops"). Today
-  every kill drops essence and there is no core item. Not decided: whether cores come on top of that essence or
-  replace it.
+- Monster cores: which monsters drop them and how often, how many kills one is worth, and whether anything limits
+  growing on cores you bought or were given.
 - Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
   world; an attack on the body breaks the focus; failing or being interrupted costs a quarter of the last step's
   essence; the gift can be changed later for some effort; dying costs steps but never a realm.
