@@ -9,7 +9,7 @@ import { puffTexture } from "../../textures.js";
 import type { ArenaLookDef } from "../index.js";
 import { placeArenaModels } from "../models.js";
 import { lookRoot, settle } from "../parts.js";
-import { patchy, rimmed, slabs } from "../floors.js";
+import { patchy, rimmed, slabs, warmed } from "../floors.js";
 import { tone } from "../ramps.js";
 import { farHills, GROUND_TILE_M, raisedGround, stage } from "../stage.js";
 import { MOODS } from "../../mood/moods.js";
@@ -45,7 +45,8 @@ function dust(scene: Scene, root: TransformNode, radius: number): void {
  */
 function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "quarry");
-  const ground = patchy("quarryStone", 1.45, 1.75, 13, 3, GROUND_TILE_M / 3);
+  // Turned toward orange like the slabs, so the floor's rim melts into ground of the same warmth.
+  const sand = patchy("quarryStone", 1.45, 1.75, 13, 3, GROUND_TILE_M / 3), ground = (x: number, z: number) => warmed(sand(x, z));
   const groundMat = stage(ctx, root, own, radius, { floor: rimmed(radius, slabs(radius), ground, 14), ground });
   const scale = radius / TERRACE.modelRadius, topY = TERRACE.steps * TERRACE.riseM * scale;
   raisedGround(ctx, root, groundMat, topY);

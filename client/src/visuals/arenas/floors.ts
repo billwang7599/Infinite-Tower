@@ -27,7 +27,7 @@ export const jointShare = (d: number) => 1 - smoothstep(0, JOINT_SOFT_M, d);
  */
 export const WARM_STONE_HUE = 28;
 /** The ruins: a grey stone, so its little colour is turned further for the drawn floor to read warm. */
-const RUIN_STONE_HUE = 18;
+const RUIN_STONE_HUE = 24;
 export function warmed(c: Rgb, hueDeg = WARM_STONE_HUE): Rgb {
   const [r, g, b] = c;
   if (!(r >= g && g >= b) || r === b) return c;
