@@ -63,12 +63,6 @@ export const WALL_CLOSE = { inM: 1.6, outM: 2.2, outTime: 0.75, liftFrom: 0.5, e
  */
 const WALL_CLOSE_VIEW = { orbitHeightM: EYE_HEIGHT_M, lookHeightM: EYE_HEIGHT_M, fovRad: 75 * (Math.PI / 180) } as const;
 const WALL_CLOSE_KEYS = ["orbitHeightM", "lookHeightM", "fovRad"] as const;
-/**
- * Lifted by the wall, a locked beast (no weapon: a boar, a wolf) nearer than `noneM` is low and long, so its head and
- * wind-up sat under the frame while its back filled it. The eye stays over your head; the look tips down onto the
- * beast's middle, all of it from `fullM` in, moving at most `perSec` of the way a second, so a charge never whips it.
- */
-const WALL_BEAST_LOOK = { fullM: 1.6, noneM: 2.2, perSec: 3 } as const;
 /** The look lifts this much (radians) over the view's own tilt: the pitch itself stays, for an aim to start from. */
 const WALL_CLOSE_LOOK_UP_RAD = 10 * (Math.PI / 180);
 /**
@@ -321,8 +315,6 @@ export function arenaCamera(
   let liftShare = 0;
   /** Whether a close foe holds the lift down, how long it has stood back out, and how far down (0 to 1, unsmoothed). */
   let wallClose = false, wallCloseOutTime = 0, wallCloseTime = 0;
-  /** How far the lifted look has tipped down onto a close beast (0 to 1). */
-  let beastLook = 0;
   /** How much of the view's distance the wall has taken: it takes more at once, but gives it back at a capped pace. */
   let wallTakenM = 0;
   /** Circling: how fast (smoothed, radians a second, left) the way to the locked foe turns, and last frame's way. */
@@ -537,15 +529,6 @@ export function arenaCamera(
     const lift = tuning.wallLiftM * liftShare * (1 - aimShare) * (1 - closeShare);
     view.eye.y += lift;
     at.y += lift * (WALL_LIFT.lookShare + (1 - WALL_LIFT.lookShare) * aimShare);
-    // A close beast under the lifted view: the look tips down onto it, so its head stays above the frame's bottom.
-    const beastGoal = lockAt && lock !== null && !world.has(lock, Wielder)
-      ? (1 - smoothstep(WALL_BEAST_LOOK.fullM, WALL_BEAST_LOOK.noneM, lockReach!)) * smoothstep(0, 1, liftShare) * (1 - aimShare) : 0;
-    beastLook = fresh ? beastGoal : beastLook + clamp(beastGoal - beastLook, -WALL_BEAST_LOOK.perSec * dt, WALL_BEAST_LOOK.perSec * dt);
-    if (beastLook > 0 && lockAt) {
-      at.x += (lockAt.x - at.x) * beastLook;
-      at.y += (lockAt.y - at.y) * beastLook;
-      at.z += (lockAt.z - at.z) * beastLook;
-    }
     // A close foe at the wall levels the look, so it fits from its chest to its blade raised overhead.
     if (closeBefore > 0) at.y += Math.hypot(at.x - view.eye.x, at.z - view.eye.z) * Math.tan(WALL_CLOSE_LOOK_UP_RAD * closeBefore);
     Object.assign(view.at, at);

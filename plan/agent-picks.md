@@ -601,3 +601,7 @@ Decided by the user since (the agent's picks within them):
   blooms into a round orb that could read as a firefly or a pickup.
 - Your own hit flash peaks at half strength (a white wash your colours read through, not flat white), and the Reduce
   flashes and shake setting scales both yours and the enemies' hit flash by its flash share; off, the enemies' is as it was.
+- Backed to the wall, a boar pressed in close still sits under the lifted view (its back fills the lower frame, its head
+  below the edge; open ground is fine). Tipping the look down onto it was tried and read worse (top-down, all hide); the
+  failing case stays as a test to-do until a framing is picked (first person with the look tipped down, or the eye
+  stepped to the side along the wall).
