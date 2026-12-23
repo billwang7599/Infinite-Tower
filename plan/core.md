@@ -46,13 +46,18 @@ FORMULAS.md, "The core".
   many kills. It can be absorbed, sold, traded or wagered on a duel. Until it's absorbed it's an item in the bag like
   any other, so dying drops it (Bill: "you can still drop cores if you have them in your inventory"). A player's own
   core is never an item.
+- **Absorbing a monster core**: a core has a realm and a rarity. Absorbing one is a short game, such as meditating,
+  and how well you do decides what share of it you take in. Cores of your own realm or below are the normal case,
+  maybe one realm up too; Bill: "too high up in realm is possible, but risky", and "if the realm is too high up, then
+  the game is harder". A core you bought or were given works the same.
 - Common inscriptions from crafting (no crafting yet); sigils from quest rewards and from learning legendary words.
 - Maybe a super rare item that keeps a removed inscription.
 
 ## Open
 
-- Monster cores: which monsters drop them and how often, how many kills one is worth, and whether anything limits
-  growing on cores you bought or were given.
+- Monster cores: which monsters drop them and how often, how many kills one is worth, and what its rarity changes.
+- The absorbing game: how it plays, what a too-high core risks, whether one realm up already counts as risky, and
+  whether an attack breaks it. A kill's ordinary essence is assumed to need no game.
 - Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
   world; an attack on the body breaks the focus; failing or being interrupted costs a quarter of the last step's
   essence; the gift can be changed later for some effort; dying costs steps but never a realm.
