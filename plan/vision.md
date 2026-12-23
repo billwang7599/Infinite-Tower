@@ -88,17 +88,23 @@ world in levels, as games are.
 - Names go the medieval way: city surnames from old trades, country bynames, noble houses.
 - Next: Stardew-style friendships and day-and-night routines.
 
-## Builds: two systems, any mix
+## Builds: three systems, any mix
 
-- **The physical system** is how you move and handle weapons. **The power system** is "the more mystical stuff, non
+- **The physical system** is how you fight with your body and weapons. **The power system** is "the more mystical stuff, non
   physical but can interact with physical world": learned words that cover everything from fire to healing and
   strengthening yourself or a teammate.
-- Bill: "these two systems interact with each other, intertwining at various steps, however the player sees fit. this
+- **The movement system** is the third (Bill's choice over realms and gifts giving movement: "have a 3rd system for just
+  movement, and we can build movement arts/combos or skills"). Movement arts (an air dash, a wall run, a leap, a falling
+  strike) are learned from masters, bosses or manuals, chained into combos, paid in stamina and better with use. They
+  mix with the other two: an art can lead into a strike or carry a power. Everyone keeps the basics (walk, dodge, dash);
+  a gift adds at most a small extra. No art is ever needed to finish a floor: anyone can climb a giant that's down, and
+  arts open more ways up. It starts small, with three or four arts, and grows if chaining them is fun. Not built yet.
+- Bill, on the first two: "these two systems interact with each other, intertwining at various steps, however the player sees fit. this
   way they have complete freedom. they can go pure one, or the other, if they want".
 - **Any playstyle.** Bill: "the most efficient path is what the player wants to commit to, their own playstyle. i want
   to encompass any playstyle the user wants. roles are built off of the users playstyles and things they build". The
-  game gives no bonus for specializing and no penalty for mixing: pure physical, pure power and any mix are equal
-  paths, and power never overshadows melee in damage.
+  game gives no bonus for specializing and no penalty for mixing: pure physical, pure power, pure movement and any
+  mix are equal paths, and power never overshadows melee in damage.
 - **No classes, no set roles.** Anyone can learn anything, and switching costs time. A healer, a tank or a mage is what
   a player's choices add up to: what they learn, wear and practise. Armour can strengthen a kind of power, so gear is
   one of those choices.
@@ -248,6 +254,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 ## What comes next
 
 - Mastery of weapons and words through use.
+- The first few movement arts, on top of the dash and running strikes.
 - The Tower: floors opened per player by beating their guardian; what's on the floors above Highmere.
 - 3D props on the overworld (statues, fences, carts, shacks, cranes, ruins) under the built-or-solid rule.
 - NPC friendships and routines; Hollis's story on.
@@ -260,14 +267,13 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
 1. The look: what "right" means to him, after the fights.
-2. Where movement comes from: a third system of its own, or realms and gifts.
-3. Danger zones: where they are and what their better rewards are.
-4. What armour does.
-5. Gathering and crafting, once the lore says what they are.
-6. The gods: how faith is earned, and what backing one gives.
-7. What a seat on the leaderboard gives, and how it's won.
-8. What friendship with an NPC gives.
-9. How many people can be in a party.
+2. Danger zones: where they are and what their better rewards are.
+3. What armour does.
+4. Gathering and crafting, once the lore says what they are.
+5. The gods: how faith is earned, and what backing one gives.
+6. What a seat on the leaderboard gives, and how it's won.
+7. What friendship with an NPC gives.
+8. How many people can be in a party.
 
 In more detail:
 
@@ -279,11 +285,7 @@ In more detail:
 - The Tower: how many handmade floors to start with, and the endless climb's rules (what gets combined, how it gets
   harder, what its count is worth). Giants: how big they get, how climbing plays (holding on, being shaken off,
   what it costs), how lock-on picks a part, and what the camera does up close and while climbing.
-- Movement as a third system, beside physical and power (Bill's idea, not decided: "maybe gifts later on/realms/levels or
-  stages can give player movement, or have a 3rd system for just movement, and we can build movement arts/combos or
-  skills"). It would take moving out of the physical system. Suggested: movement arts anyone can learn, chained into
-  combos, better with use and paid in stamina; gifts add at most a small extra, since they mustn't make a build and a
-  realm can be lost; everyone can climb a giant that's down, and arts open more ways up.
+- Movement arts: which come first, who teaches them, what each costs, and how an enemy or another player answers them.
 - Sharing essence in a group fight, by what each did. Suggested: damage dealt, healing that landed, hits taken for others,
   and a buff's extra damage counted for whoever cast the buff; plus a small equal share for everyone who fought.
 - Party size for co-op.
