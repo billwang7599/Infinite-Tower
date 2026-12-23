@@ -23,12 +23,15 @@ export interface AoLook {
   floor: number;
 }
 
-/** Null: none (low and medium pay nothing). */
+/**
+ * Null: none (low and medium pay nothing). A contact shade only: tight round a foot or a corner, never a wide smudge
+ * under a prop on top of its real shadow, and never darker than about a third off.
+ */
 export const AO: ByTier<AoLook | null> = {
   low: null,
   medium: null,
-  high: { radiusM: 0.9, strength: 0.9, fadeM: [35, 60], floor: 0.42 },
-  ultra: { radiusM: 0.9, strength: 0.9, fadeM: [45, 80], floor: 0.42 },
+  high: { radiusM: 0.5, strength: 0.75, fadeM: [30, 55], floor: 0.66 },
+  ultra: { radiusM: 0.5, strength: 0.75, fadeM: [40, 75], floor: 0.66 },
 };
 
 /** How far (m per m of depth) a point must stand off a pixel's surface to shade it: flat roofs and stone seen at a
