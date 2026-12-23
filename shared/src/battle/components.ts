@@ -316,7 +316,9 @@ export interface SkillAttackData extends AttackState<SkillAttackDef> {
 export const LungeAttack = defineComponent<AttackState<LungeDef>>("LungeAttack");
 export const ChargeAttack = defineComponent<ChargeAttackData>("ChargeAttack");
 export const PounceAttack = defineComponent<PounceAttackData>("PounceAttack");
-export const SlamAttack = defineComponent<AttackState<SlamDef>>("SlamAttack");
+/** `danger`: this slam is its danger move; `dangerCooldown`: seconds until it may be again. */
+export interface SlamAttackData extends AttackState<SlamDef> { danger: boolean; dangerCooldown: number }
+export const SlamAttack = defineComponent<SlamAttackData>("SlamAttack");
 export const WeaponAttack = defineComponent<WeaponAttackData>("WeaponAttack");
 export const SkillAttack = defineComponent<SkillAttackData>("SkillAttack");
 export interface SidestepData { def: SidestepDef; dir: Vec2 }

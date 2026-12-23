@@ -10,7 +10,7 @@ import type { System } from "../../../core/ecs.js";
 import { turnToward } from "../../../core/math.js";
 import { Body, ChargeAttack, Enemy } from "../../components.js";
 import type { FightContext } from "../context.js";
-import { mayDanger, rushMissOpen } from "../weapons/danger.js";
+import { mayDanger, missOpen } from "../weapons/danger.js";
 import { addHitAhead, enter, stun } from "./common.js";
 import { mayStart } from "./group.js";
 
@@ -65,7 +65,7 @@ export function chargeAttackSystem(ctx: Pick<FightContext, "arena" | "events">):
             move.speed = 0; move.halt = true;
             ctx.events.push({ type: "slam", enemy: e });
           } else if (enemy.stateTime >= def.maxChargeTime) {
-            const open = rushMissOpen(world, e, charge);
+            const open = missOpen(world, e, charge);
             enter(world, e, enemy, "chargeRecover", def.recover + open);
             charge.cooldown = def.recover + open + def.cooldown;
           }

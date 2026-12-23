@@ -69,8 +69,8 @@ export interface DangerUse {
 /** A weapon enemy's danger move: a charged heavy along its own `way`. */
 export interface WeaponDangerDef extends ChargedSwing, DangerUse { way: "tb" | "bt" | "lr" | "rl" }
 
-/** A rush done as a danger move, with a longer `windup` of its own. */
-export interface RushDangerDef extends DangerMove, DangerUse { windup: number }
+/** A beast's attack done as a danger move (a rush, a slam), with a longer `windup` of its own. */
+export interface WindupDangerDef extends DangerMove, DangerUse { windup: number }
 
 /** A long straight rush. Slamming into the arena wall stuns the attacker: the punish window. */
 export interface ChargeDef extends AttackDef {
@@ -83,7 +83,7 @@ export interface ChargeDef extends AttackDef {
   maxChargeTime: number;
   /** Stunned this long after slamming into the wall. */
   stunTime: number;
-  danger?: RushDangerDef;
+  danger?: WindupDangerDef;
 }
 
 /** `cooldown` (counted once it's back to circling) and `firstDelay` each get up to `cooldownSpread` more, seeded. */
@@ -110,6 +110,7 @@ export interface SlamDef extends AttackDef {
   lockAt: number;
   active: number;
   sweep: SweepDef;
+  danger?: WindupDangerDef;
 }
 
 /** Starts when the target is within `range` and further off its facing than `belowDot` (a cosine). */

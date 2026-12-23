@@ -7,10 +7,10 @@ import type { Entity, World } from "../../../core/ecs.js";
 import { FIXED_DT, toSteps } from "../../../core/time.js";
 import { scaleDamage } from "../../../weapons/weapons.js";
 import {
-  ActiveHit, ChargeAttack, Enemy, Health, Player, Wielder, type ChargeAttackData, type ActiveHitData, type EnemyData,
+  ActiveHit, ChargeAttack, Enemy, Health, Player, SlamAttack, Wielder, type ActiveHitData, type EnemyData,
   type SwingData,
 } from "../../components.js";
-import type { ChargedSwing, DangerUse } from "../../defs.js";
+import type { ChargedSwing, DangerMove, DangerUse } from "../../defs.js";
 import { PlayerInput } from "../../input.js";
 import { roll } from "../behaviors/common.js";
 
@@ -63,24 +63,23 @@ function charged(swing: SwingData, move: ChargedSwing): void {
 export const missOpenSteps = (swing: SwingData): number =>
   swing.danger && swing.move ? toSteps(swing.move.missOpenTime) : 0;
 
-/** A danger rush that hit no one is open this much longer as it pulls up. */
-export function rushMissOpen(world: World, e: Entity, rush: ChargeAttackData): number {
-  return rush.danger && (world.get(e, ActiveHit)?.alreadyHit.size ?? 0) === 0 ? rush.def.danger!.missOpenTime : 0;
+/** A beast's danger move (a rush, a slam) that hit no one is open this much longer. */
+export function missOpen(world: World, e: Entity, attack: { danger: boolean; def: { danger?: DangerMove } }): number {
+  return attack.danger && (world.get(e, ActiveHit)?.alreadyHit.size ?? 0) === 0 ? attack.def.danger!.missOpenTime : 0;
 }
 
 /** An enemy's danger swing stops turning once charged: through its drive, so a dodge sideways gets out of its way. */
 export const tracks = (swing: SwingData): boolean => !(swing.move !== null && swing.step >= holdStep(swing));
 
-/** A foe's danger move under way in this fight: a planned or charged swing, or a danger rush. */
-function underway(world: World, except: Entity): boolean {
-  for (const [e, , wielder] of world.query(Enemy, Wielder)) {
-    if (e !== except && wielder.swing?.move) return true;
-  }
-  for (const [e, rush, enemy] of world.query(ChargeAttack, Enemy)) {
-    if (e !== except && rush.danger && enemy.state.startsWith("charge")) return true;
-  }
-  return false;
+/** Whether a foe's danger move is under way: a planned or charged swing, a danger rush or slam. */
+function doing(world: World, e: Entity, enemy: EnemyData): boolean {
+  const rush = world.get(e, ChargeAttack), slam = world.get(e, SlamAttack);
+  return !!world.get(e, Wielder)?.swing?.move || (!!rush?.danger && enemy.state.startsWith("charge"))
+    || (!!slam?.danger && enemy.state.startsWith("slam"));
 }
+
+const underway = (world: World, except: Entity): boolean =>
+  [...world.query(Enemy)].some(([e, enemy]) => e !== except && doing(world, e, enemy));
 
 /** A target staggered or reeling gets no danger move as an answer. */
 function stuck(world: World, target: Entity): boolean {

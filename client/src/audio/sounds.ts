@@ -41,6 +41,7 @@ export const SOUNDS = {
   // Danger moves (audio/danger.ts): a boar's shriek, a Kobold's roar, a swing's deep ring once charged.
   "boar-gore": { variants: 1, stem: "boar-death", volume: 1, rate: 1.5 },
   "danger-roar": { variants: 1, stem: "kobold-death", volume: 1, rate: 0.7 },
+  "lurker-surge": { variants: 1, stem: "boar-death", volume: 1, rate: 0.45 },
   charged: { variants: 2, stem: "parry", volume: 0.9, rate: 0.45 },
   "kobold-hurt": { variants: 5, volume: 0.8, rate: 1.1, spread: 0.08 },
   "kobold-death": { variants: 1, volume: 0.9 },

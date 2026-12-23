@@ -2,10 +2,10 @@ import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
   Body, Enemy, FIXED_DT, Health, Player, Wielder, type EnemyDef, type WeaponDangerDef,
-  type RushDangerDef,
+  type WindupDangerDef,
 } from "@infinite-tower/shared";
 import { Fight, initPhysics, type FightEvent } from "@infinite-tower/shared/fight";
-import { ARENA, BOAR, enemy, input, player, STATS, swings, SWORDSMAN } from "../fixtures.js";
+import { ARENA, BOAR, enemy, input, LURKER, player, slam, STATS, swings, SWORDSMAN } from "../fixtures.js";
 
 before(() => initPhysics());
 
@@ -108,8 +108,8 @@ describe("an enemy's danger swing", () => {
   });
 });
 
-const GORE: RushDangerDef = { windup: 1.4, damageFactor: 1.6, missOpenTime: 0.9, chance: 1, cooldown: 99, firstDelay: 0 };
-const goring = (over: Partial<RushDangerDef> = {}): EnemyDef => ({
+const GORE: WindupDangerDef = { windup: 1.4, damageFactor: 1.6, missOpenTime: 0.9, chance: 1, cooldown: 99, firstDelay: 0 };
+const goring = (over: Partial<WindupDangerDef> = {}): EnemyDef => ({
   ...BOAR, maxHp: 10_000, attacks: { charge: { ...BOAR.attacks.charge!, firstDelay: 0, danger: { ...GORE, ...over } } },
 });
 
@@ -154,5 +154,50 @@ describe("the boar's danger rush", () => {
       const open = (openUntil - passedAt) * FIXED_DT;
       assert.ok(passedAt > 0 && open >= 1.1, `arena ${arena.radius}: open ${open.toFixed(2)} s`);
     }
+  });
+});
+
+describe("the lurker's danger slam", () => {
+  const SLAM_DANGER: WindupDangerDef = {
+    windup: 1.7, damageFactor: 1.5, missOpenTime: 0.8, chance: 1, cooldown: 99, firstDelay: 0,
+  };
+  const crushing: EnemyDef = { ...LURKER, maxHp: 10_000, attacks: { slam: slam({ firstDelay: 0, danger: SLAM_DANGER }) } };
+  const lurkerFight = (def: EnemyDef) => new Fight({
+    arena: ARENA, players: [player({ x: 0, y: 0.05, z: 0 }, { stats: { ...STATS, maxHp: 100_000 } as never })],
+    enemies: [enemy(def, { x: 0, y: 0.05, z: 2.2 })],
+  });
+
+  test("its longer wind-up, and no block stops it (a plain slam is blocked: a control)", () => {
+    for (const [def, blocked] of [[crushing, false], [{ ...LURKER, attacks: { slam: slam({ firstDelay: 0 }) } }, true]] as const) {
+      const fight = lurkerFight(def), events: FightEvent[] = [];
+      let wound = 0;
+      for (let i = 0; i < 60 * 3; i++) {
+        fight.step([input({ block: true, aimZ: 1, locked: 0 })]);
+        events.push(...fight.events);
+        if (fight.world.require(fight.enemies[0]!, Enemy).state === "slamWindup") wound++;
+      }
+      assert.equal(events.some((e) => e.type === "block"), blocked);
+      if (!blocked) {
+        assert.ok(events.some((e) => e.type === "hit" && e.by === fight.enemies[0]));
+        assert.ok(wound * FIXED_DT >= SLAM_DANGER.windup - 0.05, `${wound * FIXED_DT}`);
+      }
+    }
+  });
+
+  test("a miss leaves it open longer than a plain slam's miss", () => {
+    const openAfterMiss = (def: EnemyDef) => {
+      const fight = lurkerFight(def), lurker = fight.world.require(fight.enemies[0]!, Enemy);
+      let open = 0;
+      for (let i = 0; i < 60 * 5; i++) {
+        // Back off out of reach once it winds up.
+        fight.step([input({ moveZ: lurker.state === "slamWindup" ? -1 : 0, aimZ: 1, locked: 0 })]);
+        if (lurker.state === "slamRecover") open++;
+        if (open > 0 && lurker.state !== "slamRecover") break;
+      }
+      return open * FIXED_DT;
+    };
+    const plain = openAfterMiss({ ...LURKER, attacks: { slam: slam({ firstDelay: 0 }) } });
+    const danger = openAfterMiss(crushing);
+    assert.ok(danger >= plain + SLAM_DANGER.missOpenTime - 0.05, `${danger} vs ${plain}`);
   });
 });

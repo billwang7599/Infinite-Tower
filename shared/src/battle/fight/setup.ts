@@ -127,7 +127,8 @@ export const ATTACKS = {
     },
   }),
   slam: row({
-    component: SlamAttack, system: slamAttackSystem, start: (def: SlamDef) => ({ def, cooldown: def.firstDelay }),
+    component: SlamAttack, system: slamAttackSystem,
+    start: (def: SlamDef) => ({ def, cooldown: def.firstDelay, danger: false, dangerCooldown: def.danger?.firstDelay ?? 0 }),
   }),
   weapon: row({
     component: WeaponAttack, system: (ctx) => weaponAttackSystem(ctx.events, ctx.physics),
