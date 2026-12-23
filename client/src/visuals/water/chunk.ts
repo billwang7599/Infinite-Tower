@@ -21,6 +21,8 @@ const WATERLINE_OUT_TILES = 0.25;
 /** A wall by a bridge is the deck's edge pixels run down to the bed, this much darker at its foot. */
 const WALL_SHADE = { top: 0.75, foot: 0.3 };
 const WALL_INSET_TILES = 1.5 / PX_PER_TILE;
+/** A ground tile's painted border, about, on a side where its neighbour looks different. */
+const BORDER_TILES = 2 / PX_PER_TILE;
 
 interface Point { x: number; y: number; z: number }
 
@@ -98,7 +100,14 @@ export function* chunkWater(
     for (let tx = chunk.x; tx < east; tx++) {
       if (!soft(tx, tz)) continue;
       const bedPaint = bedOf(tx, tz), own = bedPaint ? paintOf!(tx, tz) : null;
-      const store = bedPaint ? new Map<string, number>() : bed;
+      // A bed tile beside land draws its painted border on that side: its paint is taken from a little way in, so the
+      // border's thin dark line doesn't show through the water either.
+      const shoreSide = isWet(tx, tz) && paintOf ? landSides(isWet, tx, tz) : null;
+      const store = bedPaint || shoreSide ? new Map<string, number>() : bed;
+      const uvAt = (x: number, z: number) => fieldUV(
+        shoreSide ? Math.min(Math.max(x, tx + shoreSide.w), tx + 1 - shoreSide.e) : x,
+        shoreSide ? Math.min(Math.max(z, tz + shoreSide.s), tz + 1 - shoreSide.n) : z,
+      );
       const i0 = tx * STEPS_PER_TILE, j0 = tz * STEPS_PER_TILE;
       for (let i = i0; i < i0 + STEPS_PER_TILE; i++) {
         for (let j = j0; j < j0 + STEPS_PER_TILE; j++) {
@@ -106,7 +115,7 @@ export function* chunkWater(
           ground.quad(cell.map(([a, b]) => shared(store, a, b, (x, z) => {
             const d = depthAt(x, z), wet = 1 - WET_SHADE * Math.min(1, d / WATER_DEPTH_TILES.bank);
             const tint = bedPaint ? drownedTint(own!, bedPaint, d) : [1, 1, 1];
-            return ground.vertex({ x, y: -d, z }, fieldUV(x, z), tint.map((t) => t * wet) as unknown as RGB);
+            return ground.vertex({ x, y: -d, z }, uvAt(x, z), tint.map((t) => t * wet) as unknown as RGB);
           })), up);
           // Water only where the ground dips under it somewhere in the cell; elsewhere the land hides it anyway.
           if (!cell.some(([a, b]) => -depthAt(a * step, b * step) < surfaceY + 0.01)) continue;
@@ -151,6 +160,13 @@ export function* chunkWater(
   });
   surfaceMesh.material = material;
   return { ground: groundMesh, surface: surfaceMesh };
+}
+
+/** How far in from each side of a water tile its paint is taken: the border's width where land is beside it. */
+function landSides(isWet: (i: number, j: number) => boolean, tx: number, tz: number) {
+  const inset = (dx: number, dz: number) => (isWet(tx + dx, tz + dz) ? 0 : BORDER_TILES);
+  const sides = { w: inset(-1, 0), e: inset(1, 0), s: inset(0, -1), n: inset(0, 1) };
+  return sides.w || sides.e || sides.s || sides.n ? sides : null;
 }
 
 class Builder {
