@@ -28,8 +28,21 @@ describe("the goblin's pose", () => {
     assert.ok(Math.abs(jab.staffPitch - Math.PI / 2) < 0.3);
   });
 
+  test("its two tells differ by shape: the chant holds the staff up high, the poke levels it low in both hands", () => {
+    const chant = goblinPose("skillChant", 0.4, 1), poke = goblinPose("lungeWindup", 0.3, 0);
+    assert.ok(poke.staffPitch - chant.staffPitch > 1.2, "level, not upright");
+    assert.ok(poke.lean < -0.1 && poke.yOff < 0 && chant.lean === 0, "hunched back");
+    assert.ok(poke.offHand.z > 0.25 && poke.offHand.y < chant.offHand.y, "its free hand on the shaft");
+  });
+
+  test("after its poke the staff's tip drops and it straightens up by the end", () => {
+    assert.ok(goblinPose("lungeRecover", 0.1, 0).staffPitch > Math.PI / 2);
+    assert.ok(Math.abs(goblinPose("lungeRecover", 0.5, 0).staffPitch - 0.9) < 1e-9);
+  });
+
   test("dead it falls over; staggered it reels and sees stars", () => {
-    assert.equal(goblinPose("dead", 0, 0).roll, Math.PI / 2);
+    assert.ok(goblinPose("dead", 0.03, 0).roll < 0.1);
+    assert.ok(Math.abs(goblinPose("dead", 1, 0).roll - Math.PI / 2) < 1e-9);
     const reeling = goblinPose("staggered", 0.1, 0);
     assert.equal(reeling.stars, true);
     assert.ok(reeling.lean < 0);
