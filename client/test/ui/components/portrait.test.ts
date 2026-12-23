@@ -3,7 +3,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { BUST_PATH, BUST_VIEW, NECK_GAP } from "../../../src/ui/components/anonymousBust.js";
+import { BUST_PATH, BUST_VIEW, HEADROOM, NECK_GAP } from "../../../src/ui/components/anonymousBust.js";
 
 const UI = fileURLToPath(new URL("../../../src/ui/", import.meta.url));
 
@@ -26,4 +26,8 @@ test("the anonymous bust stays inside its square, with the head apart from the s
   // Absolute coordinates only (the head's arcs are relative, but end where they start).
   for (const n of numbers) assert.ok(n >= -BUST_VIEW && n <= BUST_VIEW, `${n} out of the square`);
   assert.ok(NECK_GAP > 1 && NECK_GAP < 8, `neck gap ${NECK_GAP}`);
+});
+
+test("the head sits inside the medallion with room above it", () => {
+  assert.ok(HEADROOM > 2, `headroom ${HEADROOM}`);
 });

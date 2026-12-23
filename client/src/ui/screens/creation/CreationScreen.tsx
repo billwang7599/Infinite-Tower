@@ -145,7 +145,7 @@ function Creation() {
         >
           <div className="flex w-[min(540px,46vw)] flex-col items-center gap-10">
             <figure className="relative flex animate-rise items-end gap-[3vw] motion-reduce:animate-none">
-              <AnonymousPicture className={`${PORTRAIT_SIZE} cut-14 clip-cut`} />
+              <AnonymousPicture paper className={PORTRAIT_SIZE} />
               <div className="flex flex-col items-center">
                 <LookPicture look={PLAYER_LOOK} className={`relative ${CHIBI_SIZE}`} />
                 <span className="-mt-2 h-3 w-[70%] rounded-[50%] bg-ink/15 blur-[2px]" />
