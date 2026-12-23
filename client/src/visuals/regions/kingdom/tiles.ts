@@ -2,6 +2,7 @@ import { shortBlades, tallBlades } from "../blades.js";
 import { groundPainters, type GroundPalette } from "../ground.js";
 import type { GroundPaint, TileLooks } from "../tiles.js";
 import { ashlar } from "./ashlar.js";
+import { marble } from "./marble.js";
 
 const KINGDOM_PALETTE: GroundPalette = {
   grass: { base: "#4c6439", light: "#58713f", dark: "#40572f", blade: "#647b40", tip: "#839352" },
@@ -17,18 +18,6 @@ const KINGDOM_PALETTE: GroundPalette = {
 const PAINT = groundPainters(KINGDOM_PALETTE);
 
 const T = 16;
-
-const marble: GroundPaint = (pen, x, y, rand) => {
-  pen.rect(x, y, T, T, "#a39c8f");
-  for (const [sx, sy] of [[0, 0], [8, 0], [0, 8], [8, 8]] as const) {
-    pen.rect(x + sx, y + sy, 7, 7, (sx + sy) % 16 ? "#b8b0a2" : "#c7c0b2");
-  }
-  for (let i = 0; i < 3; i++) {
-    const vx = x + Math.floor(rand() * 13), vy = y + Math.floor(rand() * 13);
-    pen.rect(vx, vy, 3, 1, "#9a9284");
-    pen.rect(vx + 2, vy + 1, 2, 1, "#9a9284");
-  }
-};
 
 const carpet: GroundPaint = (pen, x, y, rand, same) => {
   pen.rect(x, y, T, T, "#7a1f24");
