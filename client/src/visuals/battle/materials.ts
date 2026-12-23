@@ -5,7 +5,6 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { BATTLE_FACINGS, type BattleFacing } from "../../gfx/look/art.js";
 import type { Pose, SwordPose } from "../../gfx/look/battle.js";
 import { BATTLE_FRAMES } from "../characters.js";
-import { drawPile } from "../overworld/scene.js";
 import { spriteMaterial } from "../sprites.js";
 import { blobTexture } from "../textures.js";
 
@@ -17,7 +16,6 @@ export interface Materials {
   player: PlayerFrames;
   slashFx: StandardMaterial;
   arrowTrail: StandardMaterial;
-  pile: StandardMaterial;
 }
 
 export function createMaterials(scene: Scene): Materials {
@@ -41,10 +39,7 @@ export function createMaterials(scene: Scene): Materials {
   // The fog would grey it out across the arena, where it's most needed.
   arrowTrail.fogEnabled = false;
 
-  return {
-    blobShadow, player: playerFrames(scene, "player"), slashFx, arrowTrail,
-    pile: spriteMaterial(scene, "arena-pile", drawPile),
-  };
+  return { blobShadow, player: playerFrames(scene, "player"), slashFx, arrowTrail };
 }
 
 export function playerFrames(scene: Scene, who: string): PlayerFrames {
