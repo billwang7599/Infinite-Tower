@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  NullEngine, Scene, TransformNode, type AbstractMesh, type Mesh, type StandardMaterial,
+  type Color3, NullEngine, Scene, TransformNode, type AbstractMesh, type Mesh, type StandardMaterial,
 } from "@babylonjs/core";
 import {
   PLAYER_LOOK, emptyEquipment, itemDef, LOOK_OPTIONS, type Equipment, type ItemId, type Look,
@@ -16,6 +16,7 @@ import {
   buildPerson, disposePerson, FILL_EMISSIVE, FILL_LIGHT, personBuild,
 } from "../../../../src/visuals/battle/person/model.js";
 import type { Sky } from "../../../../src/visuals/sky/sky.js";
+import { toonMarkOf } from "../../../../src/visuals/toon/marks.js";
 import { TOON } from "../../../../src/visuals/toon/tone.js";
 
 function built(look: Look, wear?: Readonly<Record<string, PersonWear>>) {
@@ -25,7 +26,8 @@ function built(look: Look, wear?: Readonly<Record<string, PersonWear>>) {
   const meshes = scene.meshes as Mesh[];
   return { scene, model, cast, meshes };
 }
-const colorOf = (m: Mesh) => (m.material as StandardMaterial).diffuseColor.toHexString();
+// The colour a part stands for (its toon mark's base): the material itself is white over a one-texel picture.
+const colorOf = (m: Mesh) => (toonMarkOf(m.material as StandardMaterial).base as Color3).toHexString();
 const lowest = (meshes: Mesh[], name: string) => Math.min(...meshes.filter((m) => m.name === name).map((m) => {
   m.computeWorldMatrix(true);
   m.refreshBoundingInfo();
@@ -158,6 +160,18 @@ describe("the 3D person's model", () => {
     model.joints["upper_arm.R"].computeWorldMatrix(true);
     assert.ok(ribs.getBoundingInfo().boundingBox.maximumWorld.x < model.joints["upper_arm.R"].getAbsolutePosition().x);
     assert.ok(meshes.some((m) => m.name === "person-shoulder" && m.parent === model.joints["upper_arm.L"]));
+    scene.dispose();
+  });
+
+  test("each part's colour is a picture under a white material, as the face's is, so bright light can't burn pale skin white", () => {
+    const { scene, model } = built({ ...PLAYER_LOOK, skin: "porcelain" });
+    for (const m of model.materials) {
+      // Light × the material's colour is clipped to 1 before the picture's colour multiplies it: a plain colour there
+      // clipped each channel of pale skin to 1 (white hands beside a peach face); white clips evenly, then takes the hue.
+      const d = m.diffuseColor;
+      assert.ok(Math.abs(d.r - d.g) < 1e-6 && Math.abs(d.g - d.b) < 1e-6, m.name);
+      assert.ok(m.diffuseTexture, m.name);
+    }
     scene.dispose();
   });
 

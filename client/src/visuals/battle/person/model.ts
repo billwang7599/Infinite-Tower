@@ -94,6 +94,11 @@ function pictureTexture(scene: Scene, name: string, pic: Picture, wrap: boolean)
   return tex;
 }
 
+function flatPicture(hex: string): Picture {
+  const c = Color3.FromHexString(hex);
+  return { width: 1, height: 1, rgba: new Uint8ClampedArray([c.r * 255, c.g * 255, c.b * 255, 255]) };
+}
+
 function personMaterial(scene: Scene, name: string, color: Color3): StandardMaterial {
   const m = colorMaterial(scene, name, color.scale(DIFFUSE_SHARE));
   m.linkEmissiveWithDiffuse = true;
@@ -117,7 +122,10 @@ export function buildPerson(
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, key === "hair");
       if (key === "hair") m.backFaceCulling = false;
     } else {
-      m = personMaterial(scene, `person-${key}`, Color3.FromHexString(ramps[key]![BASE]));
+      // Its colour as a one-texel picture, as the face's is: as a plain colour, bright light clipped each channel to
+      // 1 before the colour was applied, so pale skin (hands, ears, neck) burned to white beside the peach face.
+      m = personMaterial(scene, `person-${key}`, Color3.White());
+      m.diffuseTexture = pictureTexture(scene, `person-${key}`, flatPicture(ramps[key]![BASE]), false);
     }
     // The palette's own tones: the outline's colour, and the shade side's hue (a skin's shadow leans pink).
     const ramp = ramps[key === "face" ? "skin" : key]!;
