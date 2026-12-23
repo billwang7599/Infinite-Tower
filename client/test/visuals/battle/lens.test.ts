@@ -28,16 +28,25 @@ const MODELS: [string, (scene: Scene, node: TransformNode) => Built][] = [
 
 const boxOf = (m: AbstractMesh) => m.getBoundingInfo().boundingBox;
 
-/** The model, and an eye just in front of its face: as far ahead as its head reaches, at the head's middle height. */
+/** The model, and an eye just in front of its face: `gapM` straight ahead of the tip of its head. */
 function atTheLens(build: (scene: Scene, node: TransformNode) => Built, gapM: number) {
   const scene = new Scene(new NullEngine()), node = new TransformNode("fighter", scene);
   const { head } = build(scene, node);
   const all = node.getChildMeshes().filter((m) => m.isEnabled());
   for (const m of all) m.computeWorldMatrix(true);
   const heads = head.getChildMeshes().filter((m) => m.isEnabled());
-  const front = Math.max(...heads.map((m) => boxOf(m).maximumWorld.z));
-  const ys = heads.map((m) => boxOf(m).centerWorld.y);
-  const eye: Vec3 = { x: 0, y: (Math.min(...ys) + Math.max(...ys)) / 2, z: front + gapM };
+  // The head's frontmost real point (a snout's tip), not its box's: the eye `gapM` straight ahead of it.
+  let tip = { x: 0, y: 0, z: -Infinity };
+  for (const m of heads) {
+    const pos = m.getVerticesData("position")!, w = m.getWorldMatrix().m;
+    for (let i = 0; i < pos.length; i += 3) {
+      const [x, y, z] = [pos[i]!, pos[i + 1]!, pos[i + 2]!];
+      const at = { x: x * w[0]! + y * w[4]! + z * w[8]! + w[12]!, y: x * w[1]! + y * w[5]! + z * w[9]! + w[13]!,
+        z: x * w[2]! + y * w[6]! + z * w[10]! + w[14]! };
+      if (at.z > tip.z) tip = at;
+    }
+  }
+  const eye: Vec3 = { x: tip.x, y: tip.y, z: tip.z + gapM };
   return { scene, node, all, heads, eye };
 }
 
@@ -79,6 +88,59 @@ describe("in first person, every part of a head at the lens fades with it: the e
         last = now;
         scene.dispose();
       }
+    }
+  });
+});
+
+describe("a locked Kobold pressed close in first person keeps its head (the night 2 stump)", () => {
+  /** A Kobold at the origin turned `yawDeg`, the eye `d` m ahead of it at its head node's height. */
+  function kobold(yawDeg: number, d: number) {
+    const scene = new Scene(new NullEngine()), node = new TransformNode("fighter", scene);
+    const { head } = MODELS[2]![1](scene, node);
+    node.rotation.y = (yawDeg * Math.PI) / 180;
+    for (const m of node.getChildMeshes()) m.computeWorldMatrix(true);
+    const eye: Vec3 = { x: 0, y: head.getAbsolutePosition().y, z: d };
+    const shown = lensFade(node, eye);
+    const of = (m: AbstractMesh) => shown.get(m) ?? 1;
+    const headShown = Math.min(...head.getChildMeshes().map(of));
+    const neck = node.getChildMeshes().find((m) => m.name === "k-neck")!;
+    return { scene, headShown, neckShown: of(neck) };
+  }
+
+  test("turned 30° at 0.9 m, its snout ~0.4 m from the eye: the head is drawn whole (a loose world box faded it to 0.2)", () => {
+    const { scene, headShown } = kobold(30, 0.9);
+    assert.ok(headShown > 0.95, `head shown ${headShown}`);
+    scene.dispose();
+  });
+
+  test("whenever its head fades at the lens, its neck fades with it: never a stump", () => {
+    for (const yaw of [0, 15, 30, 45, 90, 180]) {
+      for (let d = 0.5; d <= 1.3; d += 0.05) {
+        const { scene, headShown, neckShown } = kobold(yaw, d);
+        assert.ok(neckShown <= headShown + 1e-9, `yaw ${yaw} d ${d.toFixed(2)}: neck ${neckShown} over head ${headShown}`);
+        scene.dispose();
+      }
+    }
+  });
+});
+
+describe("a Wild Boar pressed close in first person still fades at the lens (night 2: it went solid over your hands)", () => {
+  /** A boar at the origin turned `yawDeg`, the eye `d` m ahead of it and `eyeY` m up, above and behind its snout. */
+  function boar(yawDeg: number, d: number, eyeY: number) {
+    const scene = new Scene(new NullEngine()), node = new TransformNode("fighter", scene);
+    const { head } = MODELS[0]![1](scene, node);
+    node.rotation.y = (yawDeg * Math.PI) / 180;
+    for (const m of node.getChildMeshes()) m.computeWorldMatrix(true);
+    const shown = lensFade(node, { x: 0, y: eyeY, z: d });
+    const headShown = Math.min(...head.getChildMeshes().map((m) => shown.get(m as AbstractMesh) ?? 1));
+    scene.dispose();
+    return headShown;
+  }
+
+  test("pressed at 0.9 m with the eye over its broad head: the head is mostly see-through, as before night 2", () => {
+    for (const yaw of [0, 30]) {
+      const s = boar(yaw, 0.9, 1.25);
+      assert.ok(s < 0.35, `yaw ${yaw}: head shown ${s}`);
     }
   });
 });

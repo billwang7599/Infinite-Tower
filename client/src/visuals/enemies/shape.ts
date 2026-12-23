@@ -6,6 +6,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { clamp, damp, type Vec3 } from "@infinite-tower/shared";
 import { HIT_FLASH_TIME } from "@infinite-tower/shared/fight";
 import { placeBetween } from "../battle/arm.js";
+import { fxNow } from "../battle/fx/tier.js";
 import { loft } from "../battle/person/loft.js";
 import { colorMaterial } from "../materials.js";
 
@@ -70,8 +71,8 @@ export function holdLeg(h: LegHold, held: number | null | undefined, walk: numbe
 
 export const HIT_FLASH_COLOR = new Color3(0.9, 0.9, 0.9);
 
-/** `flash`: seconds of the fight's hit flash left. */
-export const flashShare = (flash: number): number => clamp(flash / HIT_FLASH_TIME, 0, 1);
+/** `flash`: seconds of the fight's hit flash left; dimmed by the Reduce flashes setting (fx/tier.ts), 1 with it off. */
+export const flashShare = (flash: number): number => clamp(flash / HIT_FLASH_TIME, 0, 1) * fxNow().flashShare;
 
 export function flashOver(color: Color3, flash: number): void {
   Color3.LerpToRef(color, HIT_FLASH_COLOR, flashShare(flash), color);
