@@ -12,12 +12,13 @@ import {
 } from "@infinite-tower/shared";
 import type { WaterMap } from "../../modes/overworld/water.js";
 import { FLICKER_ORDER, FLICKER_TIME, tileLooksOf } from "../regions/index.js";
-import { paintGround, tileProps } from "../regions/tiles.js";
+import { finishChunkGround, paintGround, tileProps } from "../regions/tiles.js";
 import { cardYawRad, type MapLight, type Sky } from "../sky/sky.js";
 import { chunkWater } from "../water/chunk.js";
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import { pixelCanvas } from "../sprites.js";
 import { buildGrass } from "./grassChunk.js";
+import { GROUND_LOOKS, groundIn } from "./groundMaterial.js";
 import { landCost } from "./landTier.js";
 import { Pen } from "./props.js";
 import { standingQuad } from "./scene.js";
@@ -61,9 +62,12 @@ export function* buildChunk(
   }
   yield;
   const canvas = pixelCanvas(scene, `chunk-${name}`, chunk.w * PX_PER_TILE, chunk.h * PX_PER_TILE, () => {}, false);
-  yield* paintGround(new Pen(canvas.getContext() as CanvasRenderingContext2D), map, chunk, looksAt);
+  const ctx = canvas.getContext() as CanvasRenderingContext2D;
+  yield* paintGround(new Pen(ctx), map, chunk, looksAt);
+  if (landCost().groundDetail) yield* finishChunkGround(ctx, map, chunk, looksAt);
   canvas.update();
   const field = lit(scene, `chunk-field-${name}`, canvas);
+  if (landCost().groundDetail) groundIn(field, GROUND_LOOKS[mainTheme(map, chunk)], 1 / (chunk.w * PX_PER_TILE));
   const carved = yield* chunkWater(scene, map, water, chunk, art.water(mainTheme(map, chunk)), root);
 
   const standing: { ledge: Ledge; parts: Mesh[] }[] = [];

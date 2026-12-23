@@ -3,6 +3,7 @@ import { PX_PER_TILE } from "../../gfx/grid.js";
 import type { Pen } from "../overworld/props.js";
 import type { Prop, PropKind } from "../overworld/scenery.js";
 import type { BladeLook } from "./blades.js";
+import { finishGround, finishTile } from "./groundFinish.js";
 
 /** `same(dx, dy)`: the neighbour that way (+dy is south) looks the same. */
 export type GroundPaint = (
@@ -87,4 +88,19 @@ export function tileProps(map: WorldMap, chunk: Rect, looksAt: LooksAt): Prop[] 
     }
   });
   return props;
+}
+
+/** The painted chunk finished (groundFinish.ts): soft edges, ambient occlusion and bounce, read back off the canvas. */
+export function* finishChunkGround(
+  ctx: CanvasRenderingContext2D, map: WorldMap, chunk: Rect, looksAt: LooksAt,
+): Generator<void, void> {
+  const w = chunk.w * PX_PER_TILE, h = chunk.h * PX_PER_TILE, north = chunk.z + chunk.h;
+  const image = ctx.getImageData(0, 0, w, h);
+  const tile = (i: number, j: number) => {
+    const x = chunk.x + i, z = north - 1 - j, kind = groundKind(map, x, z);
+    const look = kind ? looksAt(x, z)[kind] : null;
+    return finishTile(tileAt(map, x + 0.5, z + 0.5), look?.ground ?? null, !!look?.blades && !look.blades.tall);
+  };
+  yield* finishGround(image.data, chunk.w, chunk.h, tile, { x: chunk.x * PX_PER_TILE, y: -north * PX_PER_TILE });
+  ctx.putImageData(image, 0, 0);
 }
