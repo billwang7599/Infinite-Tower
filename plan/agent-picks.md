@@ -258,6 +258,8 @@ Decided by the user since (the agent's picks within them):
   mapper's toe, as bright as at midnight, so its floor at dusk and dawn is never darker than at midnight either.
 - Khronos PBR Neutral tone mapping over ACES, for every place: ACES greyed the bright moods and crushed the dark ones'
   shadows; each mood's grade does its own (de)saturation.
+- Its toe keeps hue in the darks (mood/toe.ts): Babylon's took blue first as a colour darkened, so soft shadow edges on
+  warm floors drew a yellow-brown rim; ours stops at the share it takes from a sunlit floor, drawn just as bright.
 - Shade keeps only the sky's cool light (the sun's shadow nearly full, the side fill weaker), so light and shadow read
   as two shapes, warm on cool.
 - The arena renders smooth with its outline by default; the pixel-art render is `?pixel=3` (or `fixed`, `auto`).
