@@ -8,6 +8,7 @@ import { tileAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import { WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
 import { setWater } from "./water.js";
+import { drownedTint, type RGB } from "./bedTint.js";
 import { sink, wetness } from "./shore.js";
 
 const STEPS_PER_TILE = 4;
@@ -27,6 +28,7 @@ const inChunk = (c: Rect, x: number, z: number) => x >= c.x && x < c.x + c.w && 
 
 export function* chunkWater(
   scene: Scene, world: WorldMap, map: WaterMap, chunk: Rect, material: Material, parent: TransformNode,
+  paintOf?: (tileX: number, tileZ: number) => RGB,
 ): Generator<void, { ground: Mesh; surface: Mesh | null }> {
   const ground = new Builder(), surface = new Builder();
   const fieldUV = (x: number, z: number): [number, number] => [(x - chunk.x) / chunk.w, (z - chunk.z) / chunk.h];
@@ -74,19 +76,37 @@ export function* chunkWater(
     return k;
   };
   const surfaceY = -WATER_DEPTH_TILES.surface;
+  // Sunk land takes on the bed's colour (the paint of the water beside it) by depth, so the bed's square edge doesn't
+  // show through the water. Its points are its tile's own, since the paint on either side of a tile's edge differs.
+  const bedOf = (tx: number, tz: number): RGB | null => {
+    if (!paintOf || isWet(tx, tz)) return null;
+    const sum = [0, 0, 0];
+    let n = 0;
+    for (let di = -1; di <= 1; di++) {
+      for (let dj = -1; dj <= 1; dj++) {
+        if (!isWet(tx + di, tz + dj) || !inChunk(chunk, tx + di, tz + dj)) continue;
+        paintOf(tx + di, tz + dj).forEach((c, k) => { sum[k]! += c; });
+        n++;
+      }
+    }
+    return n ? [sum[0]! / n, sum[1]! / n, sum[2]! / n] : null;
+  };
   // Each point keeps its own paint: the banks are shaped so the bed's (a water tile's) is always under the water, and
   // any remapping toward the land would have to wrap round a corner, which a triangle can't, leaving dark fins.
   let wetCells = 0;
   for (let tz = chunk.z; tz < chunk.z + chunk.h; tz++) {
     for (let tx = chunk.x; tx < east; tx++) {
       if (!soft(tx, tz)) continue;
+      const bedPaint = bedOf(tx, tz), own = bedPaint ? paintOf!(tx, tz) : null;
+      const store = bedPaint ? new Map<string, number>() : bed;
       const i0 = tx * STEPS_PER_TILE, j0 = tz * STEPS_PER_TILE;
       for (let i = i0; i < i0 + STEPS_PER_TILE; i++) {
         for (let j = j0; j < j0 + STEPS_PER_TILE; j++) {
           const cell = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]] as const;
-          ground.quad(cell.map(([a, b]) => shared(bed, a, b, (x, z) => {
-            const d = depthAt(x, z);
-            return ground.vertex({ x, y: -d, z }, fieldUV(x, z), 1 - WET_SHADE * Math.min(1, d / WATER_DEPTH_TILES.bank));
+          ground.quad(cell.map(([a, b]) => shared(store, a, b, (x, z) => {
+            const d = depthAt(x, z), wet = 1 - WET_SHADE * Math.min(1, d / WATER_DEPTH_TILES.bank);
+            const tint = bedPaint ? drownedTint(own!, bedPaint, d) : [1, 1, 1];
+            return ground.vertex({ x, y: -d, z }, fieldUV(x, z), tint.map((t) => t * wet) as unknown as RGB);
           })), up);
           // Water only where the ground dips under it somewhere in the cell; elsewhere the land hides it anyway.
           if (!cell.some(([a, b]) => -depthAt(a * step, b * step) < surfaceY + 0.01)) continue;
@@ -139,10 +159,11 @@ class Builder {
   private readonly colors: number[] = [];
   private readonly indices: number[] = [];
 
-  vertex(p: Point, [u, v]: [number, number], shade: number): number {
+  vertex(p: Point, [u, v]: [number, number], shade: number | RGB): number {
     this.positions.push(p.x, p.y, p.z);
     this.uvs.push(u, v);
-    this.colors.push(shade, shade, shade, 1);
+    const [r, g, b] = typeof shade === "number" ? [shade, shade, shade] : shade;
+    this.colors.push(r, g, b, 1);
     return this.positions.length / 3 - 1;
   }
 
@@ -162,10 +183,29 @@ class Builder {
   build(scene: Scene, name: string): Mesh {
     const data = new VertexData(), normals: number[] = [];
     VertexData.ComputeNormals(this.positions, this.indices, normals);
+    smoothSeams(this.positions, normals);
     Object.assign(data, { positions: this.positions, indices: this.indices, normals, uvs: this.uvs });
     const mesh = new Mesh(name, scene);
     data.applyToMesh(mesh);
     mesh.setVerticesData(VertexBuffer.ColorKind, this.colors, false, 4);
     return mesh;
+  }
+}
+
+/** Ground points at one place (a tile's own, either side of its edge) share one normal, so the light shows no seam. */
+function smoothSeams(positions: number[], normals: number[]): void {
+  const at = new Map<string, number[]>();
+  for (let v = 0; v < positions.length / 3; v++) {
+    if (normals[v * 3 + 1]! < 0.5) continue; // walls keep their own
+    const key = `${positions[v * 3]!.toFixed(4)},${positions[v * 3 + 1]!.toFixed(4)},${positions[v * 3 + 2]!.toFixed(4)}`;
+    const list = at.get(key);
+    if (list) list.push(v); else at.set(key, [v]);
+  }
+  for (const list of at.values()) {
+    if (list.length < 2) continue;
+    const n = [0, 0, 0];
+    for (const v of list) for (let k = 0; k < 3; k++) n[k]! += normals[v * 3 + k]!;
+    const len = Math.hypot(n[0]!, n[1]!, n[2]!) || 1;
+    for (const v of list) for (let k = 0; k < 3; k++) normals[v * 3 + k] = n[k]! / len;
   }
 }

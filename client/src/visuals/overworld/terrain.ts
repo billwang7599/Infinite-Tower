@@ -14,6 +14,7 @@ import { WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js
 import { FLICKER_ORDER, FLICKER_TIME, tileLooksOf } from "../regions/index.js";
 import { paintGround, tileProps } from "../regions/tiles.js";
 import { cardYawRad, type MapLight, type Sky } from "../sky/sky.js";
+import { tilePaint } from "../water/bedTint.js";
 import { chunkWater } from "../water/chunk.js";
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import { pixelCanvas } from "../sprites.js";
@@ -60,7 +61,9 @@ export function* buildChunk(
   yield* paintGround(new Pen(canvas.getContext() as CanvasRenderingContext2D), map, chunk, looksAt);
   canvas.update();
   const field = lit(scene, `chunk-field-${name}`, canvas);
-  const carved = yield* chunkWater(scene, map, water, chunk, art.water(mainTheme(map, chunk)), root);
+  const carved = yield* chunkWater(scene, map, water, chunk, art.water(mainTheme(map, chunk)), root,
+    tilePaint(() => canvas.getContext().getImageData(0, 0, canvas.getSize().width, canvas.getSize().height).data,
+      chunk.w * PX_PER_TILE, PX_PER_TILE, chunk));
 
   const standing: { ledge: Ledge; parts: Mesh[] }[] = [];
   const settle = (m: Mesh) => {

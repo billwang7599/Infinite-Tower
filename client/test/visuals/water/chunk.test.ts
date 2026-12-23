@@ -7,6 +7,7 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { tileAt, type WorldMap } from "@infinite-tower/shared";
 import { WATER_DEPTH_TILES, waterMap } from "../../../src/modes/overworld/water.js";
+import { drownedTint, TINT_TO, type RGB } from "../../../src/visuals/water/bedTint.js";
 import { chunkWater } from "../../../src/visuals/water/chunk.js";
 
 // A staircase pool (convex and concave corners, a one-tile notch) with a bridge across its east arm.
@@ -33,15 +34,20 @@ const CHUNK = { x: 0, z: 0, w: 16, h: 16 };
 const wet = (x: number, z: number) => tileAt(MAP, x, z) === "water";
 const surfaceY = -WATER_DEPTH_TILES.surface;
 
-function build() {
+const LAND: RGB = [0.85, 0.8, 0.65], BED: RGB = [0.3, 0.4, 0.38];
+const paintOf = (x: number, z: number): RGB => (wet(x + 0.5, z + 0.5) ? BED : LAND);
+
+function build(paint?: typeof paintOf) {
   const scene = new Scene(new NullEngine());
-  const run = chunkWater(scene, MAP, waterMap(MAP), CHUNK, null as unknown as Material, new TransformNode("root", scene));
+  const run = chunkWater(
+    scene, MAP, waterMap(MAP), CHUNK, null as unknown as Material, new TransformNode("root", scene), paint,
+  );
   let step = run.next();
   while (!step.done) step = run.next();
   const g = step.value.ground;
   return {
     pos: g.getVerticesData(VertexBuffer.PositionKind)!, uv: g.getVerticesData(VertexBuffer.UVKind)!,
-    idx: g.getIndices()!,
+    idx: g.getIndices()!, col: g.getVerticesData(VertexBuffer.ColorKind)!,
   };
 }
 
@@ -88,5 +94,45 @@ describe("the sunk ground by water", () => {
         && Math.min(...ys) < -WATER_DEPTH_TILES.bank) wall++;
     }
     assert.ok(wall >= 4, `bridge walls: ${wall} triangles`);
+  });
+});
+
+describe("sunk land takes the bed's colour", () => {
+  test("dry, a point keeps its paint; sunk past the edge, it reads as the bed", () => {
+    assert.deepEqual(drownedTint(LAND, BED, 0), [1, 1, 1]);
+    const t = drownedTint(LAND, BED, TINT_TO);
+    t.forEach((m, c) => assert.ok(Math.abs(LAND[c]! * m - BED[c]!) < 1e-9));
+  });
+
+  test("the colour changes smoothly with depth", () => {
+    for (let d = 0; d < 0.3; d += 0.005) {
+      const a = drownedTint(LAND, BED, d), b = drownedTint(LAND, BED, d + 0.005);
+      a.forEach((m, c) => assert.ok(Math.abs(LAND[c]! * (m - b[c]!)) < 0.05, `step at ${d.toFixed(3)}`));
+    }
+  });
+
+  test("under the water, no colour step where the land's paint meets the bed's", () => {
+    const { pos, uv, idx, col } = build(paintOf);
+    const seen = new Map<string, number[][]>();
+    for (let k = 0; k < idx.length; k += 3) {
+      const vs = [idx[k]!, idx[k + 1]!, idx[k + 2]!];
+      // A bridge's wall is meant to be dark at its foot.
+      if (new Set(vs.map((v) => pos[v * 3]!)).size === 1 || new Set(vs.map((v) => pos[v * 3 + 2]!)).size === 1) continue;
+      const cu = vs.reduce((s, v) => s + uv[v * 2]!, 0) / 3 * CHUNK.w, cv = vs.reduce((s, v) => s + uv[v * 2 + 1]!, 0) / 3 * CHUNK.h;
+      const paint = paintOf(Math.floor(cu), Math.floor(cv));
+      for (const v of vs) {
+        if (pos[v * 3 + 1]! >= surfaceY) continue;
+        const key = `${pos[v * 3]!.toFixed(3)},${pos[v * 3 + 2]!.toFixed(3)}`;
+        const list = seen.get(key) ?? [];
+        list.push(paint.map((p, c) => p * col[v * 4 + c]!));
+        seen.set(key, list);
+      }
+    }
+    let worst = 0, where = "";
+    for (const [key, list] of seen) for (const a of list) for (const b of list) {
+      const d = Math.max(...a.map((x, c) => Math.abs(x - b[c]!)));
+      if (d > worst) { worst = d; where = key; }
+    }
+    assert.ok(worst < 0.04, `colour step ${worst.toFixed(3)} at ${where}`);
   });
 });
