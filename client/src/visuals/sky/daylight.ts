@@ -25,7 +25,7 @@ const DAYLIGHT = [
   { altDeg: 24, sky: [1.06, 0.98, 0.9], zenith: [0.8, 0.95, 1.45], skyLight: [1.02, 0.99, 0.96], skyLightScale: 1.15,
     sunTint: [1.22, 0.94, 0.68], sunScale: 1.35, glow: 0.8 },
   { altDeg: 45, sky: [1.03, 1, 0.97], zenith: [0.8, 0.95, 1.5], skyLight: [1.03, 1, 0.95], skyLightScale: 1.05,
-    sunTint: [1.1, 1.03, 0.88], sunScale: 1.08, glow: 0.55 },
+    sunTint: [1.06, 1.01, 0.92], sunScale: 1.1, glow: 0.55 },
 ] as const;
 
 let clock: DayClock = WALL_CLOCK;
