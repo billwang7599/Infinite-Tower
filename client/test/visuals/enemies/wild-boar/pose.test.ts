@@ -14,12 +14,12 @@ describe("the boar's pose", () => {
     assert.ok(boarPose("lunge", 0, LUNGE).headPitch < 0);
   });
 
-  test("a charge's wind-up paws the ground, glows and shows the line, brighter as it nears", () => {
+  test("a charge's wind-up paws the ground and glows brighter as it nears; no line on the ground, only the pose", () => {
     const early = boarPose("chargeWindup", 0.1, undefined, CHARGE);
     const late = boarPose("chargeWindup", 0.6, undefined, CHARGE);
     assert.notEqual(early.legs[1], null);
-    assert.ok(late.glow > early.glow && late.telegraph! > early.telegraph!);
-    assert.equal(boarPose("approach", 0).telegraph, null);
+    assert.ok(late.glow > early.glow);
+    assert.ok(!("telegraph" in late), "enemy tells are sound and animation only");
   });
 
   test("stunned it sees stars; dead it lies on its side, legs out", () => {

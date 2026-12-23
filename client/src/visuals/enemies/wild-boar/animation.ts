@@ -54,8 +54,6 @@ export const boarVisual = fighter<BoarModel>("enemy", {
 
     nodes.stars.setEnabled(pose.stars);
     if (pose.stars) nodes.stars.rotation.y += dt * 5;
-    nodes.telegraph.setEnabled(pose.telegraph !== null);
-    if (pose.telegraph !== null) nodes.telegraph.visibility = pose.telegraph;
 
     flashMaterials(nodes.materials, nodes.baseEmissive, health.flash);
     const { glow } = pose, { eyes } = nodes;

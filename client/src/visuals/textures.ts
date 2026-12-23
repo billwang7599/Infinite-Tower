@@ -86,26 +86,6 @@ export function blobTexture(scene: Scene): DynamicTexture {
   });
 }
 
-/** Attack telegraph: a red stripe that fades out along its length (v = 0 at the attacker). */
-export function telegraphTexture(scene: Scene): DynamicTexture {
-  const width = 32, height = 256;
-  return drawnTexture(scene, "telegraph", { width, height, alpha: true }, (ctx) => {
-    const g = ctx.createLinearGradient(0, height, 0, 0);
-    g.addColorStop(0, "rgba(255,60,30,0.9)");
-    g.addColorStop(1, "rgba(255,60,30,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, width, height);
-    ctx.globalCompositeOperation = "destination-in";
-    const edge = ctx.createLinearGradient(0, 0, width, 0);
-    edge.addColorStop(0, "rgba(0,0,0,0)");
-    edge.addColorStop(0.3, "rgba(0,0,0,1)");
-    edge.addColorStop(0.7, "rgba(0,0,0,1)");
-    edge.addColorStop(1, "rgba(0,0,0,0)");
-    ctx.fillStyle = edge;
-    ctx.fillRect(0, 0, width, height);
-  });
-}
-
 export function glowTexture(scene: Scene): DynamicTexture {
   const size = 64;
   return drawnTexture(scene, "glow", { width: size, alpha: true }, (ctx) => {
