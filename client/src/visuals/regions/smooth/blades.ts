@@ -11,11 +11,11 @@ const toneHex = (r: Ramp, t: number) => hexOf(wildTone(r, t));
  * with pale gold heads, so it's never mistaken for the lawn.
  */
 /** Short grass is sparser than the pixel look's: the painted ground carries the lawn, the blades only stir it. */
-const SHORT_SHARE = 0.5;
+const SHORT_SHARE = 0.35;
 
 export function smoothShortBlades(density = 1): BladeLook {
   return {
-    root: toneHex(RAMPS.grass, -0.05), tip: toneHex(RAMPS.grass, 0.3), patch: toneHex(RAMPS.grass, 0.5),
+    root: toneHex(RAMPS.grass, 0.3), tip: toneHex(RAMPS.grass, 0.75), patch: toneHex(RAMPS.grass, 0.95),
     heightTiles: SHORT_GRASS_TILES * 0.8, density: density * SHORT_SHARE, tall: false, soft: true,
   };
 }
