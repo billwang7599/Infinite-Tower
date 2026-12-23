@@ -41,6 +41,15 @@ describe("warm lights by the hour", () => {
     }
   });
 
+  test("lamps come on with the sunset glow, before night: off at noon, lit when the sun is down", async () => {
+    const { daylightAt } = await import("../../../../src/visuals/sky/daylight.js");
+    const at = (f: number) => lampOn(daylightAt(f).night, daylightAt(f).glow);
+    assert.equal(at(0.5), 0);
+    assert.ok(at(0.735) > 0.05 && at(0.735) < 0.5, `dusk ${at(0.735)}`);
+    assert.ok(at(0.8) > 0.9, `sundown ${at(0.8)}`);
+    assert.ok(at(0.9) > 0.99);
+  });
+
   test("a campfire's pool is faint by day but there; the town's windows glow more by night", () => {
     assert.ok(firePool(0) > 0 && firePool(0) < 0.4);
     assert.equal(firePool(1), 1);

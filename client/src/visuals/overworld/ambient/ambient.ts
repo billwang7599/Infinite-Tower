@@ -51,7 +51,7 @@ export function createAmbient(view: OverworldScene): Ambient {
   const forward = new Vector3(), flameUp = new Vector3(), tint = new Color3();
   let parts: Parts | null = null, map: WorldLayout | null = null, emitters: Emitters | null = null;
   let smokeFrom: Vec3[] = [], lampFloor: Vec3[] = [];
-  let devOff = false, refresh = 0, night = 0, light = 1, town: StandardMaterial | null = null;
+  let devOff = false, refresh = 0, night = 0, glow = 0, light = 1, town: StandardMaterial | null = null;
   const order: number[] = [], airNow = blendAir(airAt("kingdom", 0), airAt("kingdom", 0), 0), airWant = { ...airNow };
   const lastPlayer = { x: 0, z: 0 };
   let seen = false;
@@ -117,6 +117,7 @@ export function createAmbient(view: OverworldScene): Ambient {
   const slow = (p: Parts) => {
     const day = daylightAt(dayFractionAt(Date.now()));
     night = day.night;
+    glow = day.glow;
     view.sky.tintAt(f.focus, tint);
     light = Math.min(1, 0.12 + 0.9 * Math.max(tint.r, tint.g, tint.b));
     const e = emitters!, n = p.budget.nearestEmitters;
@@ -138,7 +139,7 @@ export function createAmbient(view: OverworldScene): Ambient {
     const { near: a, next: b, nextShare } = skyBlendAt(map!, f.focus.x, f.focus.z);
     blendAir(airAt(a.theme, night), airAt(b.theme, night), nextShare, airWant);
     town ??= scene.getMaterialByName("town") as StandardMaterial | null;
-    if (town?.emissiveTexture) town.emissiveTexture.level = townGlow(night);
+    if (town?.emissiveTexture) town.emissiveTexture.level = townGlow(night, glow);
   };
 
   const wake = (p: Parts, player: Vec2 | null) => {
@@ -178,7 +179,7 @@ export function createAmbient(view: OverworldScene): Ambient {
       wake(p, player);
       const k = dampFactor(AIR_RATE, dt);
       for (const kind of AIR_KINDS) airNow[kind] += (airWant[kind] - airNow[kind]) * k;
-      const lamp = lampOn(night);
+      const lamp = lampOn(night, glow);
       p.flames.frame(f, flameUp);
       p.firePools.frame(f, firePool(night));
       p.embers.frame(f, 1);
