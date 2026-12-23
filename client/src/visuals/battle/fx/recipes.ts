@@ -73,9 +73,11 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
   },
   // A mashed cut beaten aside by a beast's attack (meet.ts): a dull glance off the blade, a couple of grey flecks and a
   // small one-sided spray, nothing that blooms or rings, so it reads as "that cut was wasted" and never as a read.
+  // The grey glance streak is what still shows past the beast's own hit landing in the same moment.
   deflect: {
     cards: [
-      { shape: "dot", colour: IRON, fromM: 0.07, toM: 0.03, lifeS: 0.18, count: 3, speedMps: 2.2, gravityMps2: -9 },
+      { shape: "streak", colour: IRON, fromM: 0.3, toM: 0.4, lifeS: 0.1, count: 1, stretch: 4 },
+      { shape: "dot", colour: IRON, fromM: 0.09, toM: 0.03, lifeS: 0.22, count: 5, speedMps: 2.4, gravityMps2: -9 },
     ],
     sparks: { count: 5, colour: IRON, speedMps: 2.4, spreadRad: 0.5, lifeS: 0.12 },
     punchRad: 0.001,
