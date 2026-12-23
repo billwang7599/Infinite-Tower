@@ -19,6 +19,17 @@ const tileRandom = (x: number, z: number) => seededRandom(9 + x * 7919 + z * 104
  * blade look. Seeded by tile, so a chunk built again grows the same grass.
  */
 export function bladeSpots(map: WorldMap, chunk: Rect, looksAt: LooksAt, cost: LandCost): Map<BladeLook, Float32Array> {
+  const job = growBlades(map, chunk, looksAt, cost);
+  for (;;) {
+    const step = job.next();
+    if (step.done) return step.value;
+  }
+}
+
+/** bladeSpots a few columns at a time, yielding between, so building a chunk never holds a frame. */
+export function* growBlades(
+  map: WorldMap, chunk: Rect, looksAt: LooksAt, cost: LandCost,
+): Generator<void, Map<BladeLook, Float32Array>> {
   const lists = new Map<BladeLook, number[]>();
   if (cost.tuftsPerTile <= 0) return new Map();
   const bladesAt = (x: number, z: number): BladeLook | undefined => {
@@ -42,6 +53,7 @@ export function bladeSpots(map: WorldMap, chunk: Rect, looksAt: LooksAt, cost: L
         pushMatrix(list, x + fx, 0, z + fz, yaw, look.tall ? 1.3 : 1, height);
       }
     }
+    if ((x - chunk.x) % 4 === 3) yield;
   }
   const out = new Map<BladeLook, Float32Array>();
   for (const [look, list] of lists) if (list.length) out.set(look, Float32Array.from(list));

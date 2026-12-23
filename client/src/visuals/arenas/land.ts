@@ -18,7 +18,7 @@ const NO_FEET: number[] = [];
 
 /** The arena's ground and floor take the overworld's surface (groundMaterial.ts), where the tier draws it. */
 export function arenaGround(materials: StandardMaterial[], look: GroundLook = GROUND_LOOKS.arena): void {
-  if (!landCost().groundDetail) return;
+  if (!landCost().groundShader) return;
   for (const m of materials) {
     const tex = m.diffuseTexture as Texture | null, size = tex?.getSize().width || 64;
     groundIn(m, look, 1 / size);

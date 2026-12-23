@@ -56,52 +56,71 @@ export function* finishGround(
   for (let j = -1; j <= hTiles; j++) for (let i = -1; i <= wTiles; i++) tiles.push(tile(i, j));
   const at = (i: number, j: number) => tiles[(j + 1) * stride + i + 1]!;
   const src = px.slice();
-  for (let y = 0; y < H; y++) {
-    const j = Math.floor(y / T), fy = (y % T + 0.5) / T;
-    for (let x = 0; x < W; x++) {
-      const i = Math.floor(x / T), fx = (x % T + 0.5) / T, here = at(i, j);
-      const o = (y * W + x) * 4;
-      let from = -1;
-      if (here.soft) {
-        // The nearest side whose neighbour is another soft ground.
-        const sides: [number, number, number][] = [[fx * T, -1, 0], [(1 - fx) * T, 1, 0], [fy * T, 0, -1], [(1 - fy) * T, 0, 1]];
-        let best = Infinity, bi = 0, bj = 0;
-        for (const [d, di, dj] of sides) {
-          const n = at(i + di, j + dj);
-          if (d < best && d < FINISH.blendPx && n.soft && n.ground !== here.ground) { best = d; bi = di; bj = dj; }
-        }
-        if (best < Infinity) {
-          const share = FINISH.blendAtEdge * (1 - best / FINISH.blendPx) ** 1.5;
-          if (hash(worldPx.x + x, worldPx.y + y) < share) {
-            // The pixel mirrored across the edge, inside the neighbour (always inside this chunk's canvas, or kept).
-            const mx = bi === 0 ? x : bi < 0 ? 2 * i * T - 1 - x : 2 * (i + 1) * T - 1 - x;
-            const my = bj === 0 ? y : bj < 0 ? 2 * j * T - 1 - y : 2 * (j + 1) * T - 1 - y;
-            if (mx >= 0 && mx < W && my >= 0 && my < H) from = (my * W + mx) * 4;
-          }
-        }
-      }
-      let r = src[from >= 0 ? from : o]!, g = src[(from >= 0 ? from : o) + 1]!, b = src[(from >= 0 ? from : o) + 2]!;
-      let occluded = Infinity, lawn = Infinity;
+  const blendTo = new Array<FinishTile | null>(4);
+  for (let j = 0; j < hTiles; j++) {
+    for (let i = 0; i < wTiles; i++) {
+      const here = at(i, j);
+      // What touches this tile: neighbours that occlude, lawns beside a bare tile, other soft grounds to fray into.
+      let occluders = 0, lawns = 0, blends = 0;
       for (let dj = -1; dj <= 1; dj++) {
         for (let di = -1; di <= 1; di++) {
           const n = at(i + di, j + dj);
-          if (!n.occludes && !n.lawn) continue;
-          const dx = di < 0 ? fx : di > 0 ? 1 - fx : 0, dy = dj < 0 ? fy : dj > 0 ? 1 - fy : 0;
-          const d = Math.hypot(dx, dy);
-          if (n.occludes) occluded = Math.min(occluded, d);
-          if (n.lawn) lawn = Math.min(lawn, d);
+          if (n.occludes) occluders++;
+          if (n.lawn && !here.lawn) lawns++;
         }
       }
-      if (occluded < FINISH.aoReachTiles) {
-        const t = occluded / FINISH.aoReachTiles, k = 1 - FINISH.aoStrength * (1 - t * t * (3 - 2 * t));
-        r *= k; g *= k; b *= k;
+      const sides = [at(i - 1, j), at(i + 1, j), at(i, j - 1), at(i, j + 1)] as const;
+      for (let k = 0; k < 4; k++) {
+        const n = sides[k]!;
+        blendTo[k] = here.soft && n.soft && n.ground !== here.ground ? n : null;
+        if (blendTo[k]) blends++;
       }
-      if (!here.lawn && lawn < FINISH.bounceReachTiles) {
-        const k = 1 - lawn / FINISH.bounceReachTiles;
-        r *= 1 + (FINISH.bounce[0] - 1) * k; g *= 1 + (FINISH.bounce[1] - 1) * k; b *= 1 + (FINISH.bounce[2] - 1) * k;
+      if (!occluders && !lawns && !blends) continue;
+      for (let y = j * T; y < (j + 1) * T; y++) {
+        const fy = (y - j * T + 0.5) / T;
+        for (let x = i * T; x < (i + 1) * T; x++) {
+          const fx = (x - i * T + 0.5) / T, o = (y * W + x) * 4;
+          let from = o;
+          if (blends) {
+            const d0 = fx * T, d1 = (1 - fx) * T, d2 = fy * T, d3 = (1 - fy) * T;
+            let best = FINISH.blendPx, side = -1;
+            if (blendTo[0] && d0 < best) { best = d0; side = 0; }
+            if (blendTo[1] && d1 < best) { best = d1; side = 1; }
+            if (blendTo[2] && d2 < best) { best = d2; side = 2; }
+            if (blendTo[3] && d3 < best) { best = d3; side = 3; }
+            if (side >= 0 && hash(worldPx.x + x, worldPx.y + y) < FINISH.blendAtEdge * (1 - best / FINISH.blendPx) ** 1.5) {
+              // The pixel mirrored across the edge, inside the neighbour (kept as is past the canvas).
+              const mx = side === 0 ? 2 * i * T - 1 - x : side === 1 ? 2 * (i + 1) * T - 1 - x : x;
+              const my = side === 2 ? 2 * j * T - 1 - y : side === 3 ? 2 * (j + 1) * T - 1 - y : y;
+              if (mx >= 0 && mx < W && my >= 0 && my < H) from = (my * W + mx) * 4;
+            }
+          }
+          let r = src[from]!, g = src[from + 1]!, b = src[from + 2]!;
+          if (occluders || lawns) {
+            let occluded = 9, lawn = 9;
+            for (let dj = -1; dj <= 1; dj++) {
+              const dy = dj < 0 ? fy : dj > 0 ? 1 - fy : 0;
+              for (let di = -1; di <= 1; di++) {
+                const n = at(i + di, j + dj);
+                if (!n.occludes && !(n.lawn && lawns)) continue;
+                const dx = di < 0 ? fx : di > 0 ? 1 - fx : 0, d2 = dx * dx + dy * dy;
+                if (n.occludes && d2 < occluded) occluded = d2;
+                if (n.lawn && d2 < lawn) lawn = d2;
+              }
+            }
+            if (occluded < FINISH.aoReachTiles ** 2) {
+              const t = Math.sqrt(occluded) / FINISH.aoReachTiles, k = 1 - FINISH.aoStrength * (1 - t * t * (3 - 2 * t));
+              r *= k; g *= k; b *= k;
+            }
+            if (lawns && lawn < FINISH.bounceReachTiles ** 2) {
+              const k = 1 - Math.sqrt(lawn) / FINISH.bounceReachTiles;
+              r *= 1 + (FINISH.bounce[0] - 1) * k; g *= 1 + (FINISH.bounce[1] - 1) * k; b *= 1 + (FINISH.bounce[2] - 1) * k;
+            }
+          }
+          px[o] = r; px[o + 1] = g; px[o + 2] = b;
+        }
       }
-      px[o] = r; px[o + 1] = g; px[o + 2] = b;
     }
-    if (y % 32 === 31) yield;
+    yield;
   }
 }

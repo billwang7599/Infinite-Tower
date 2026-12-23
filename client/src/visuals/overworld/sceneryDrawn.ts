@@ -26,7 +26,7 @@ const NAMES: readonly ModelName[] = [
 
 export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
   const parts = await loadModels(scene, NAMES, LOAD_TIMEOUT_MS);
-  if (landCost().groundDetail) {
+  if (landCost().crowns) {
     for (const model of parts.values()) for (const part of model) if (part.material) crownIn(part.material as StandardMaterial);
   }
   return { parts, toon: TOON_ON ? makeToon(scene, () => 1) : null };

@@ -8,7 +8,7 @@ import { OverworldActor, OverworldPos, type OverworldState } from "../../modes/o
 import type { LooksAt } from "../regions/tiles.js";
 import { bladeMaterial } from "./bladeMaterial.js";
 import { tuftGeometry } from "./bladeLook.js";
-import { bladeSpots, MATRIX_FLOATS } from "./blades.js";
+import { growBlades, MATRIX_FLOATS } from "./blades.js";
 import type { LandCost } from "./landTier.js";
 
 const ROOM_LOW = new Vector3(-0.5, 0, -0.5), ROOM_HIGH = new Vector3(0.5, 0.2, 0.5);
@@ -18,11 +18,11 @@ let tuft: VertexData | null = null;
  * A chunk's grass: one mesh of thin-instanced tufts per blade look (a draw call each), under `root`. Nothing on a tier
  * that draws no blades.
  */
-export function buildGrass(
+export function* buildGrass(
   scene: Scene, map: WorldMap, chunk: Rect, looksAt: LooksAt, cost: LandCost, root: TransformNode,
-): Mesh[] {
+): Generator<void, Mesh[]> {
   const meshes: Mesh[] = [];
-  for (const [look, matrices] of bladeSpots(map, chunk, looksAt, cost)) {
+  for (const [look, matrices] of yield* growBlades(map, chunk, looksAt, cost)) {
     const mesh = new Mesh(`grass-${chunk.x},${chunk.z}-${look.heightTiles}`, scene);
     (tuft ??= tuftGeometry()).applyToMesh(mesh, false);
     mesh.material = bladeMaterial(scene, look);

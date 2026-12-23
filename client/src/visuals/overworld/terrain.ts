@@ -64,10 +64,10 @@ export function* buildChunk(
   const canvas = pixelCanvas(scene, `chunk-${name}`, chunk.w * PX_PER_TILE, chunk.h * PX_PER_TILE, () => {}, false);
   const ctx = canvas.getContext() as CanvasRenderingContext2D;
   yield* paintGround(new Pen(ctx), map, chunk, looksAt);
-  if (landCost().groundDetail) yield* finishChunkGround(ctx, map, chunk, looksAt);
+  if (landCost().groundBake) yield* finishChunkGround(ctx, map, chunk, looksAt);
   canvas.update();
   const field = lit(scene, `chunk-field-${name}`, canvas);
-  if (landCost().groundDetail) groundIn(field, GROUND_LOOKS[mainTheme(map, chunk)], 1 / (chunk.w * PX_PER_TILE));
+  if (landCost().groundShader) groundIn(field, GROUND_LOOKS[mainTheme(map, chunk)], 1 / (chunk.w * PX_PER_TILE));
   const carved = yield* chunkWater(scene, map, water, chunk, art.water(mainTheme(map, chunk)), root);
 
   const standing: { ledge: Ledge; parts: Mesh[] }[] = [];
@@ -101,7 +101,7 @@ export function* buildChunk(
   const sprites = landCost().tuftsPerTile > 0 ? drawn.sprites.filter((p) => p.kind !== "tuft") : drawn.sprites;
   const props = yield* placeProps(art, sprites, lights, root, casters);
   // Short grass never casts: dense blades in the shadow map cost too much for what they'd show.
-  const grass = buildGrass(scene, map, chunk, looksAt, landCost(), root);
+  const grass = yield* buildGrass(scene, map, chunk, looksAt, landCost(), root);
   receivers.push(...grass);
   yield;
   const campfires = buildCampfires(scene, art.fire, map, chunk, root);
