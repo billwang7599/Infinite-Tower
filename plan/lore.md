@@ -117,7 +117,8 @@ its pitch with "Tweak it" and left the rest to the agents).
 - Whether the soul cycle shows in play (mechanics, so asked first).
 - Joining and leaving the orders (Bill's lean: join one, leave freely); which deeds each god likes and which
   gods are rivals (how faith is earned is decided: [vision.md](vision.md)); the other gods' blessings.
-- Backing a god in play: when, what it gives, what switching costs; when and why a god walks the world.
+- Backing a god in play: when, and what switching costs (what it gives is decided: [vision.md](vision.md)); when and
+  why a god walks the world.
 - The Transcendents' seats: what earns one, what it gives, whether it's lost; whether a neutral player can hold one.
 - Crossover avatars; factions beyond the orders; what Seraphel's firmer hand means in play; what Temple Hill and the
   Lower Town hold; whether the realm names stay.

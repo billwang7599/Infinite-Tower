@@ -100,7 +100,8 @@ FORMULAS.md, "The core".
   weapon, word or way of playing.
 - Elemental affinity.
 - More inscriptions at every tier; whether other orders carve their own; whether rings show on other players.
-- Which deeds each god likes, how much a rival cools, and the other gods' blessings (plan/lore.md).
+- Which deeds each god likes, how much a rival cools, how far the blessing of the god you back grows, what the neutral
+  perk is, and the other gods' blessings (plan/lore.md).
 - Drafts for Bill to change: taking a point back costs only being by
   a campfire; every number of the core, the stats and the inscriptions, to tune in play.
 - Which areas sit at which growth once the test world gives way to real regions; higher-tier weapons (quality).
