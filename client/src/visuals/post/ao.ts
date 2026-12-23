@@ -31,6 +31,10 @@ export const AO: ByTier<AoLook | null> = {
   ultra: { radiusM: 0.9, strength: 0.9, fadeM: [45, 80], floor: 0.42 },
 };
 
+/** How far (m per m of depth) a point must stand off a pixel's surface to shade it: flat roofs and stone seen at a
+ * slant otherwise shaded themselves in bands. */
+const PLANE_BIAS = 0.006;
+
 export interface AoPass { dispose(): void }
 
 export function buildAo(scene: Scene, camera: Camera, tier: () => QualityTier, depthOf: DepthSource,
@@ -60,7 +64,7 @@ export function buildAo(scene: Scene, camera: Camera, tier: () => QualityTier, d
     fx.setTexture("depthSampler", depth);
     fx.setFloat2("depthSize", d.width, d.height);
     fx.setFloat2("frustum", tanHalf * aspect, tanHalf);
-    fx.setFloat4("ao", look.radiusM * scale, look.strength, 0.002, look.fadeM[1]);
+    fx.setFloat4("ao", look.radiusM * scale, look.strength, PLANE_BIAS, look.fadeM[1]);
   });
   const draw = () => {
     drawn = false;
