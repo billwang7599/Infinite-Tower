@@ -1,7 +1,8 @@
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import {
-  clamp, dayFraction, moonAt, retimeDay, smoothstep, sunAt, WALL_CLOCK, type DayChange, type DayClock, type Vec3,
+  clamp, dayFraction, retimeDay, smoothstep, WALL_CLOCK, type DayChange, type DayClock, type Vec3,
 } from "@infinite-tower/shared";
+import { moonLightAt as moonAt, sunLightAt as sunAt } from "./bodies.js";
 
 interface DirectLight { body: "sun" | "moon"; toLight: Vec3; strength: number }
 

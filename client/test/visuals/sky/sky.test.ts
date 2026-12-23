@@ -4,7 +4,8 @@ import {
   Color3, DirectionalLight, MeshBuilder, NullEngine, PointLight, Scene, ShaderStore, ShadowGenerator, StandardMaterial,
 } from "@babylonjs/core";
 import { fogFragmentDeclaration } from "@babylonjs/core/Shaders/ShadersInclude/fogFragmentDeclaration.js";
-import { sunAt, type Vec3 } from "@infinite-tower/shared";
+import type { Vec3 } from "@infinite-tower/shared";
+import { sunLightAt as sunAt } from "../../../src/visuals/sky/bodies.js";
 import { daylightAt, directLightAt, setDayClock } from "../../../src/visuals/sky/daylight.js";
 import {
   cardYawRad, createSky, FILL, MAX_MAP_LIGHTS, nearestLights, SHADOW_MAP_LIGHTS, SHADOW_SWAP_MARGIN_M,
