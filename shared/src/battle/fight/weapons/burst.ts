@@ -7,7 +7,7 @@
 import type { Entity, World } from "../../../core/ecs.js";
 import { FIXED_DT } from "../../../core/time.js";
 import { HYBRID } from "../../../weapons/hybrid.js";
-import type { Vec2 } from "../../../core/math.js";
+import { turnToward, type Vec2 } from "../../../core/math.js";
 import { Body, Fighter, Health, type SwingData } from "../../components.js";
 import { PLAYER } from "../../player.js";
 import { FighterStats, moveSpeed } from "../../stats.js";
@@ -117,9 +117,21 @@ function slideCap(world: World, e: Entity, way: Vec2): number {
   return cap;
 }
 
-/** A slide's cut keeps facing the aim (the lock) through its wind-up, as it passes the foe. */
-export function steerSlide(swing: SwingData, aim: Vec2): void {
-  if (swing.burst?.slide && swing.step < swing.liveAt) swing.dir = { x: aim.x, z: aim.z };
+/**
+ * Through a burst's wind-up: a slide's cut keeps facing the aim (the lock) as it passes the foe; a lunge turns toward
+ * the aim no faster than a live blade does, so it follows a foe that moves without homing in on one that dodges.
+ */
+export function steerBurst(swing: SwingData, aim: Vec2, dt: number): void {
+  const burst = swing.burst;
+  if (!burst || swing.step >= swing.liveAt) return;
+  if (burst.slide) {
+    swing.dir = { x: aim.x, z: aim.z };
+    return;
+  }
+  const yaw = turnToward(Math.atan2(burst.x, burst.z), Math.atan2(aim.x, aim.z),
+    HYBRID.swinging.liveTurnRadPerSec * dt);
+  burst.x = Math.sin(yaw);
+  burst.z = Math.cos(yaw);
 }
 
 /** Where and how fast a burst swing carries its wielder this step, stopping short of a foe's body; null when not. */

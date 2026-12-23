@@ -19,7 +19,7 @@ import { approachSpeed, STOP_DIST } from "./brain.js";
 import { enter, roll } from "./common.js";
 import { mayStart } from "./group.js";
 import { readString } from "./read.js";
-import { burstCarry, burstPower, burstWindup, enemyBurst, withBurst, type BurstKind } from "../weapons/burst.js";
+import { burstCarry, steerBurst, burstPower, burstWindup, enemyBurst, withBurst, type BurstKind } from "../weapons/burst.js";
 import { chaseBurstNow } from "./burst.js";
 
 /** Starts only when facing the target this squarely (cos of the angle). */
@@ -164,6 +164,7 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
           if (swing && swing.step < swing.liveAt) {
             enemy.yaw = turnToward(enemy.yaw, sense.toYaw, WINDUP_TURN_RAD_PER_SEC * dt);
             swing.dir = facing(enemy);
+            steerBurst(swing, swing.dir, dt);
             break;
           }
           if (enemy.state === "weaponWindup") Object.assign(enemy, { state: "weapon", stateTime: 0 });

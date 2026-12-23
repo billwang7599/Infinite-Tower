@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
-  CHAIN, FIXED_DT, Health, Player, PLAYER, Stamina, toSteps, Wielder, type Burden, type PlayerInputData,
+  CHAIN, FIXED_DT, Health, HYBRID, Player, PLAYER, Stamina, toSteps, Wielder, type Burden, type PlayerInputData,
 } from "@infinite-tower/shared";
 import { BURST, Fight, initPhysics, type FightSnapshot } from "@infinite-tower/shared/fight";
 import {
@@ -167,6 +167,17 @@ describe("a dash strike", () => {
     assert.ok(p.x - x0 > 3, `slid ${p.x - x0} m sideways`);
     assert.ok(Math.abs(p.z + 2) < 1, `kept its line: z ${p.z}`);
     void swing;
+  });
+
+  test("a lunge turns toward the lock through its wind-up, but no faster than a live blade", () => {
+    const fight = fightWith();
+    fight.step([DASH]);
+    for (let i = 0; i < 30 && swingOf(fight) === null; i++) fight.step([input({ ...FORWARD, attack: "light" })]);
+    const n = 10;
+    steps(fight, n, input({ ...FORWARD, aimX: 1, aimZ: 0 }));
+    const burst = swingOf(fight)!.burst!, turned = Math.atan2(burst.x, burst.z);
+    assert.ok(turned > 0.1, `turned ${turned} rad`);
+    assert.ok(turned <= HYBRID.swinging.liveTurnRadPerSec * n * FIXED_DT + 1e-9, `turned ${turned} rad`);
   });
 
   test("an attack pressed in the dash still costs a light's stamina", () => {
