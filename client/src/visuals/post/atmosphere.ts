@@ -26,11 +26,6 @@ import { sunShadowsFor } from "./shadows.js";
 /** Where the camera's depth comes from: view-space z in metres, 0 where nothing was drawn (the sky). */
 export type DepthSource = () => ThinTexture | null;
 
-/** Dev: `?air=0` turns the air off whatever the tier, for before and after pictures and timings. */
-const AIR_OFF = typeof location !== "undefined" && new URLSearchParams(location.search).get("air") === "0";
-
-const DBG = typeof location !== "undefined" ? new URLSearchParams(location.search).get("airdbg") : null;
-
 interface Shafts { dispose(): void }
 
 export function atmosphere(scene: Scene, camera: Camera, settings: AirSettings, depth: (on: boolean) => DepthSource):
@@ -41,7 +36,7 @@ void {
   let shafts: Shafts | null = null;
   const fit = (next: QualityTier) => {
     tier = next;
-    const wantShafts = !AIR_OFF && ATMOSPHERE[next].shaftSteps > 0;
+    const wantShafts = ATMOSPHERE[next].shaftSteps > 0;
     if (wantShafts && !shafts) shafts = buildShafts(scene, camera, air, settings, () => tier, depth(true));
     else if (!wantShafts && shafts) {
       shafts.dispose();
@@ -54,7 +49,7 @@ void {
   const off = quality.onChange(fit);
   const observer = scene.onBeforeRenderObservable.add(() => {
     const body = scene.getLightByName("sky-body") as DirectionalLight | null;
-    air.strength = !AIR_OFF && body && ATMOSPHERE[tier].on && scene.activeCamera === camera ? 1 : 0;
+    air.strength = body && ATMOSPHERE[tier].on && scene.activeCamera === camera ? 1 : 0;
     if (air.strength > 0) updateAir(scene, camera, body!, settings, air);
   });
   scene.onDisposeObservable.addOnce(() => {
@@ -138,7 +133,7 @@ function buildShafts(scene: Scene, camera: Camera, air: AirState, settings: AirS
   };
   // After the shadow map and depth are drawn, before the scene is.
   const observer = scene.onAfterRenderTargetsRenderObservable.add(() => {
-    if (scene.activeCamera === camera && DBG !== "nodraw") draw();
+    if (scene.activeCamera === camera) draw();
   });
 
   const composite = new PostProcess(
@@ -147,7 +142,7 @@ function buildShafts(scene: Scene, camera: Camera, air: AirState, settings: AirS
   );
   // First on the camera, where the pipeline's rebuilds can't move it: the scene is drawn into its input in HDR, and
   // bloom and the grade come after.
-  if (DBG !== "nocomp") camera.attachPostProcess(composite, 0);
+  camera.attachPostProcess(composite, 0);
   composite.onApply = (fx) => {
     fx.setTexture("shaftSampler", target);
     fx.setFloat2("shaftTexel", 1 / width, 1 / height);

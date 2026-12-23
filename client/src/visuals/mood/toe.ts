@@ -42,8 +42,6 @@ const NEW_TOE = `float offset=x<0.08 ? x-6.25*x*x : 0.04;float keptToe=min(offse
   + "color=lumKept>0.0 ? kept*(lumOld/lumKept) : color-offset;}";
 
 if (!imageProcessingFunctions.shader.includes(OLD_TOE)) throw new Error("Babylon's tone mapping shader changed");
-// A dev flag (?toe=0) keeps Babylon's, for before/after pictures.
-const keepOld = typeof location !== "undefined" && new URLSearchParams(location.search).get("toe") === "0";
 // Shaders load lazily and keep an include already in the store, so this stands for every material and post process.
-if (!keepOld) ShaderStore.IncludesShadersStore[imageProcessingFunctions.name] =
+ShaderStore.IncludesShadersStore[imageProcessingFunctions.name] =
   imageProcessingFunctions.shader.replace(OLD_TOE, NEW_TOE);

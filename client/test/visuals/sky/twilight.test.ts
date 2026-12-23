@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { after, describe, test } from "node:test";
 import { NullEngine, Scene, type DirectionalLight, type HemisphericLight } from "@babylonjs/core";
 import { moonAt } from "@infinite-tower/shared";
 import { directLightAt, setDayClock } from "../../../src/visuals/sky/daylight.js";
@@ -20,8 +20,7 @@ const lum = (c: Rgb) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
  * each is; a light lower than the midnight moon counts less again, as its long shadows cover more of a wood.
  */
 function groundRgbAt(look: SkyLook, fraction: number, shadedBelow = 0): Rgb {
-  const scene = new Scene(new NullEngine());
-  const sky = createSky(scene);
+  const { scene, sky } = shared ??= sharedSky();
   sky.look(look, []);
   setDayClock({ fraction, speed: 0 });
   sky.frame(0, { x: 0, y: 5, z: -5 });
@@ -38,9 +37,19 @@ function groundRgbAt(look: SkyLook, fraction: number, shadedBelow = 0): Rgb {
     + body!.intensity * body!.diffuse[c] * lit(body!) + fill!.intensity * fill!.diffuse[c] * down(fill!);
   const light = { r: channel("r"), g: channel("g"), b: channel("b") };
   setDayClock({ speed: 1 });
-  scene.dispose();
   return light;
 }
+
+/**
+ * One sky for every case (building one per reading made this file the suite's slowest). Each reading sets the look and
+ * the clock, and every light read here is set afresh from those by `frame`, so no case depends on another's.
+ */
+let shared: { scene: Scene; sky: ReturnType<typeof createSky> } | null = null;
+function sharedSky() {
+  const scene = new Scene(new NullEngine());
+  return { scene, sky: createSky(scene) };
+}
+after(() => shared?.scene.dispose());
 
 const groundLightAt = (look: SkyLook, fraction: number) => lum(groundRgbAt(look, fraction));
 

@@ -22,6 +22,8 @@ const playerDriven = (msg: ClientMsg) =>
 export class OnlinePlayers {
   private readonly byAccount = new Map<PlayerId, GameSession>();
   private readonly activeAtMs = new WeakMap<GameSession, number>();
+  /** Each account's latest join, settled either way: a login made while another is loading waits for it. */
+  private readonly joining = new Map<PlayerId, Promise<void>>();
   private world: Overworld | null = null;
   private readonly online = () => this.byAccount.values();
   readonly uniques: Uniques;
@@ -42,11 +44,18 @@ export class OnlinePlayers {
   join(link: PlayerLink, account: Account): Promise<GameSession | null> {
     if (this.refusedAsFull(link, account.id)) return Promise.resolve(null);
     this.replace(account.id);
-    return this.start(link, account).catch((err: unknown) => {
-      console.error(`[store] loading ${account.username} failed`, err);
-      link.close(CLOSE_CODES.loadFailed, "couldn't load your save");
-      return null;
+    const id = account.id, before = this.joining.get(id);
+    const started = (before ? before.then(() => this.start(link, account)) : this.start(link, account))
+      .catch((err: unknown) => {
+        console.error(`[store] loading ${account.username} failed`, err);
+        link.close(CLOSE_CODES.loadFailed, "couldn't load your save");
+        return null;
+      });
+    const settled = started.then(() => {
+      if (this.joining.get(id) === settled) this.joining.delete(id);
     });
+    this.joining.set(id, settled);
+    return started;
   }
 
   /** Once, however many times it's called (a replaced session's link also reports closing). */
@@ -83,7 +92,11 @@ export class OnlinePlayers {
 
   private async start(link: PlayerLink, account: Account): Promise<GameSession | null> {
     const id = account.id;
-    // Loads and saves for one player land in order, so this load comes after the replaced session's save.
+    if (!link.open) return null;
+    // A login that waited for another takes over from it before loading (joining a moment apart could load one save
+    // twice and drop an old save's spilled pile twice). Loads and saves for one player land in order, so this load
+    // comes after the replaced session's save.
+    this.replace(id);
     const stored = await this.store.load(id);
     const { save: loaded, spilled } = stored ? keptSave(stored) : { save: newPlayer(), spilled: {} };
     await this.uniques.ready;

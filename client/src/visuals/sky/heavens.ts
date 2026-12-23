@@ -59,8 +59,9 @@ const coverOverride = (() => {
   return Number.isFinite(v) ? v : null;
 })();
 
-const tierNow = (): SkyTier =>
-  skyTierFrom(typeof location === "undefined" ? "" : location.search, quality.tier() as QualityTier);
+/** Dev servers only: `?sky=<tier>` overrides the game's tier for pictures. */
+const devSearch = typeof location === "undefined" || !import.meta.env?.DEV ? "" : location.search;
+const tierNow = (): SkyTier => skyTierFrom(devSearch, quality.tier() as QualityTier);
 
 export function createHeavens(scene: Scene): Heavens {
   const built = tierNow();
