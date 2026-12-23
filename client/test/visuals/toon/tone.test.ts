@@ -187,3 +187,13 @@ describe("steel's mirror", () => {
     assert.ok(MIRROR.ground >= 0.4);
   });
 });
+
+describe("a fighter's light", () => {
+  test("rolls off in bright sun, so the noon sun draws the ramps' own colours, not all of them up at the cap", async () => {
+    const { fighterGain } = await import("../../../src/visuals/toon/tone.js");
+    const lit = (full: number) => full * fighterGain(full);
+    assert.ok(lit(2.7) > 1.2 && lit(2.7) < 1.7, `noon ${lit(2.7)}`);
+    assert.ok(lit(0.3) > 0.27, "dim light is left nearly as it is");
+    for (const f of steps(0, 4, 40).slice(1)) assert.ok(lit(f + 0.1) > lit(f), "brighter light still draws brighter");
+  });
+});

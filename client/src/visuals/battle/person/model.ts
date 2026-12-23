@@ -88,11 +88,12 @@ export function disposePerson(m: PersonModel): void {
   for (const material of m.materials) material.dispose(false, true);
 }
 
-function pictureTexture(scene: Scene, name: string, pic: Picture, wrap: boolean): RawTexture {
+/** `smooth`: sampled smooth (the hair's shine and shade), else as crisp pixels (the face). */
+function pictureTexture(scene: Scene, name: string, pic: Picture, smooth: boolean): RawTexture {
   const tex = RawTexture.CreateRGBATexture(new Uint8Array(pic.rgba.buffer), pic.width, pic.height, scene, false, false,
-    Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
+    smooth ? Texture.BILINEAR_SAMPLINGMODE : Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
   tex.name = name;
-  tex.wrapU = tex.wrapV = wrap ? Texture.WRAP_ADDRESSMODE : Texture.CLAMP_ADDRESSMODE;
+  tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
   return tex;
 }
 

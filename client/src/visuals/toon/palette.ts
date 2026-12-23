@@ -1,0 +1,43 @@
+/**
+ * Every fighter's colours, as ramps (light / mid / shade) before lighting, after the style sheet's: muted and rich,
+ * one family. A fighter's material takes the mid as its colour and the shade as its shade side's tint; its outline is
+ * its own darkest tone (tone.ts). Each foe has one accent; the overworld sprites take these same ramps.
+ */
+export interface FighterRamp { light: string; mid: string; shade: string }
+
+const ramp = (light: string, mid: string, shade: string): FighterRamp => ({ light, mid, shade });
+
+export const FIGHTER_RAMPS = {
+  // Shared by everyone.
+  leather: ramp("#9a6e4c", "#74513a", "#4f3a30"),
+  darkLeather: ramp("#6e5244", "#4f3b33", "#352a28"),
+  iron: ramp("#9a9aa0", "#74767f", "#50525e"),
+  brass: ramp("#d9b46a", "#b48a43", "#7c5e33"),
+  bone: ramp("#e8dcbc", "#cbbb96", "#9a8a72"),
+  horn: ramp("#857158", "#5f5040", "#3f3530"),
+  eye: ramp("#ffe08a", "#f2c84a", "#b98a2a"),
+  pupil: ramp("#2a1d16", "#1a120e", "#0f0a08"),
+  mouth: ramp("#8a4a44", "#6a3434", "#4a2428"),
+
+  // Kobolds: earthy scales, an ochre belly, one cloth accent each.
+  koboldScales: ramp("#8f9a6c", "#68724c", "#465440"),
+  koboldBelly: ramp("#dcc38c", "#bea36e", "#8c7656"),
+  koboldRidge: ramp("#6f6a45", "#525236", "#383d2e"),
+  koboldRed: ramp("#a94a44", "#843238", "#5c2530"),
+  greatswordScales: ramp("#a8946a", "#7f6d4a", "#57493a"),
+  greatswordAccent: ramp("#7a5a7e", "#5a4060", "#3c2c45"),
+  shieldScales: ramp("#7f9686", "#5c7465", "#41554d"),
+  shieldBlue: ramp("#5b7fae", "#3f5d8a", "#2c4166"),
+
+  // Beasts.
+  boarHide: ramp("#8a6a4e", "#674b38", "#46342c"),
+  boarBristle: ramp("#5a4436", "#3f302a", "#2a2222"),
+  boarSnout: ramp("#c08a78", "#9a6a5c", "#6e4a46"),
+  boarTusk: ramp("#f0e6cc", "#d8caa6", "#a4967c"),
+  wolfCoat: ramp("#a9a7a2", "#83817f", "#5c5c64"),
+  wolfPale: ramp("#dcd6ca", "#bdb6a8", "#8e8a86"),
+  wolfDark: ramp("#5a5658", "#403e44", "#2c2c34"),
+  wolfAccent: ramp("#e6c06c", "#c4953f", "#8d672f"),
+} as const satisfies Record<string, FighterRamp>;
+
+export type FighterRampName = keyof typeof FIGHTER_RAMPS;

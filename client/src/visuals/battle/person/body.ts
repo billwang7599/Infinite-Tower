@@ -134,8 +134,10 @@ export const STARTER_WEAR: Readonly<Record<string, PersonWear>> = {
         { y: 0.9, x: b.hip + 1, z: (b.hip + 1) * 0.78 }, { y: 3.4, x: b.hip + 0.3, z: b.hip * 0.72 },
         { y: 5.6, x: b.waist + 0.4, z: (b.waist + 0.4) * 0.74 },
       ] },
-      { on: "pelvis", ramp: "accent", sections: (b) => [
-        { y: 0.7, x: b.hip + 1.2, z: (b.hip + 1.2) * 0.78 }, { y: 1.4, x: b.hip + 1.1, z: (b.hip + 1.1) * 0.78 },
+      // The hem, rolled: a lip with some thickness, not a painted stripe.
+      { on: "pelvis", ramp: "accent", roundness: 2, sections: (b) => [
+        { y: 0.45, x: b.hip + 1.15, z: (b.hip + 1.15) * 0.78 }, { y: 0.75, x: b.hip + 1.42, z: (b.hip + 1.42) * 0.79 },
+        { y: 1.15, x: b.hip + 1.4, z: (b.hip + 1.4) * 0.79 }, { y: 1.5, x: b.hip + 1.05, z: (b.hip + 1.05) * 0.78 },
       ] },
       { on: "belly", ramp: "leather", band: { from: -0.5, to: 1, grow: 0.4 } },
       { on: "ribs", ramp: "linen", band: { from: 4.9, to: 5.7, grow: 0.35 } },
@@ -144,7 +146,7 @@ export const STARTER_WEAR: Readonly<Record<string, PersonWear>> = {
         { y: -1.2, x: b.neck + 0.9, z: b.neck + 0.9 }, { y: 0.6, x: b.neck + 0.6, z: b.neck + 0.6 },
         { y: 0.9, x: b.neck + 0.45, z: b.neck + 0.45 },
       ] },
-      { on: "forearm", ramp: "accent", band: { from: -FORE + 0.6, to: -FORE + 1.3, grow: 0.25 } },
+      { on: "forearm", ramp: "accent", band: { from: -FORE + 0.5, to: -FORE + 1.5, grow: 0.38 } },
     ],
   },
 };
@@ -192,12 +194,13 @@ export const WORN: Partial<Record<ItemId, PersonWear>> = {
     ] },
   ] },
   "canvas-backpack": { covers: {}, extras: [
-    { on: "back", ramp: "canvas", roundness: 3.5, sections: (b) => [
-      { y: -9, x: 5.2, z: 2.6 }, { y: -8, x: 5.9, z: SACK_DEPTH }, { y: 1.5, x: 5.9, z: SACK_DEPTH },
-      { y: 3.2, x: 5.2, z: 2.6 },
+    { on: "back", ramp: "canvas", roundness: 2.7, sections: (b) => [
+      { y: -9.2, x: 4.6, z: 2.2 }, { y: -8.4, x: 5.7, z: SACK_DEPTH }, { y: -3, x: 6.1, z: SACK_DEPTH + 0.2 },
+      { y: 1.5, x: 5.8, z: SACK_DEPTH }, { y: 3, x: 5.1, z: 2.5 }, { y: 3.5, x: 4, z: 1.8 },
     ].map((s) => ({ ...s, dz: sackAt(b) })) },
-    { on: "back", ramp: "canvas", roundness: 3.5, sections: (b) => [
-      { y: -1.5, x: 6.2, z: SACK_DEPTH + 0.25 }, { y: 3.6, x: 5.4, z: SACK_DEPTH - 0.15 },
+    { on: "back", ramp: "canvas", roundness: 2.7, sections: (b) => [
+      { y: -2, x: 6.25, z: SACK_DEPTH + 0.45 }, { y: -1.3, x: 6.45, z: SACK_DEPTH + 0.55 },
+      { y: 2.6, x: 5.9, z: SACK_DEPTH + 0.35 }, { y: 3.8, x: 4.6, z: SACK_DEPTH - 0.4 },
     ].map((s) => ({ ...s, dz: sackAt(b) })) },
     backStrap(-2.8), backStrap(2.8), shoulderStrap(-3.2), shoulderStrap(3.2),
   ] },

@@ -1,0 +1,26 @@
+import type { Picture } from "../../../gfx/look/art.js";
+
+/**
+ * Scale2x (EPX): each pixel becomes four, a corner taking its neighbours' colour where two of them agree, so pixel
+ * art's diagonals and curves come out smooth and its colours stay exactly its own (no blur, no new tones).
+ */
+export function scale2x(pic: Picture): Picture {
+  const { width: w, height: h, rgba } = pic, out = new Uint8ClampedArray(w * h * 16);
+  const id = (x: number, y: number) => {
+    const i = (Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))) * 4;
+    return (rgba[i]! << 24 | rgba[i + 1]! << 16 | rgba[i + 2]! << 8 | rgba[i + 3]!) >>> 0;
+  };
+  const put = (x: number, y: number, from: [number, number]) => {
+    const i = (Math.min(h - 1, Math.max(0, from[1])) * w + Math.min(w - 1, Math.max(0, from[0]))) * 4;
+    out.set(rgba.subarray(i, i + 4), (y * w * 2 + x) * 4);
+  };
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const a = id(x, y - 1), b = id(x + 1, y), c = id(x - 1, y), d = id(x, y + 1);
+    const self: [number, number] = [x, y];
+    put(2 * x, 2 * y, c === a && c !== d && a !== b ? [x - 1, y] : self);
+    put(2 * x + 1, 2 * y, a === b && a !== c && b !== d ? [x + 1, y] : self);
+    put(2 * x, 2 * y + 1, d === c && d !== b && c !== a ? [x - 1, y] : self);
+    put(2 * x + 1, 2 * y + 1, b === d && b !== a && d !== c ? [x + 1, y] : self);
+  }
+  return { width: w * 2, height: h * 2, rgba: out };
+}

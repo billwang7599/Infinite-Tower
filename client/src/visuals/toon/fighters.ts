@@ -33,7 +33,10 @@ export function toonFighters(scene: Scene, nodes: ReadonlyMap<Entity, TransformN
     if (pending.length === 0) return;
     const roots = [...nodes.values()];
     for (const mesh of pending.splice(0)) {
-      if (!mesh.isDisposed() && !hulls.has(mesh) && roots.some((root) => mesh.isDescendantOf(root))) toon(mesh);
+      if (mesh.isDisposed() || hulls.has(mesh) || !roots.some((root) => mesh.isDescendantOf(root))) continue;
+      toon(mesh);
+      const plugin = mesh.material?.pluginManager?.getPlugin<ToonPlugin>(ToonPlugin.NAME);
+      if (plugin) plugin.fighter = true;
     }
   });
 }
