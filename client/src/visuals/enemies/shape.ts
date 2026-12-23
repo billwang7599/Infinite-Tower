@@ -69,10 +69,14 @@ export function holdLeg(h: LegHold, held: number | null | undefined, walk: numbe
   return walk + (h.angle - walk) * h.share;
 }
 
-export const HIT_FLASH_COLOR = new Color3(0.9, 0.9, 0.9);
+// A warm glow lifted over the body's own colours, never a white cut-out: the pose reads through it.
+export const HIT_FLASH_COLOR = new Color3(0.62, 0.56, 0.5);
 
-/** `flash`: seconds of the fight's hit flash left; dimmed by the Reduce flashes setting (fx/tier.ts), 1 with it off. */
-export const flashShare = (flash: number): number => clamp(flash / HIT_FLASH_TIME, 0, 1) * fxNow().flashShare;
+/**
+ * `flash`: seconds of the fight's hit flash left; dimmed by the Reduce flashes setting (fx/tier.ts), 1 with it off.
+ * Falls off fast (squared): a pop on the contact, mostly gone by the hit-stop's end.
+ */
+export const flashShare = (flash: number): number => clamp(flash / HIT_FLASH_TIME, 0, 1) ** 2 * fxNow().flashShare;
 
 export function flashOver(color: Color3, flash: number): void {
   Color3.LerpToRef(color, HIT_FLASH_COLOR, flashShare(flash), color);
