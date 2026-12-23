@@ -45,7 +45,7 @@ function dust(scene: Scene, root: TransformNode, radius: number): void {
  */
 function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "quarry");
-  const ground = patchy("paleStone", 1.45, 1.75, 13, 3, GROUND_TILE_M / 3);
+  const ground = patchy("quarryStone", 1.45, 1.75, 13, 3, GROUND_TILE_M / 3);
   const groundMat = stage(ctx, root, own, radius, { floor: rimmed(radius, slabs(radius), ground, 14), ground });
   const scale = radius / TERRACE.modelRadius, topY = TERRACE.steps * TERRACE.riseM * scale;
   raisedGround(ctx, root, groundMat, topY);
@@ -65,7 +65,7 @@ function lights(radius: number): MapLight[] {
 
 export const QUARRY: ArenaLookDef = {
   env: MOODS.dust,
-  floor: tone("paleStone", 1.3),
+  floor: tone("quarryStone", 1.3),
   lights,
   build,
 };

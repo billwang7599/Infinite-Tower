@@ -24,6 +24,10 @@ export const RAMPS = {
   moss: ["#8fa35a", "#6b8048", "#4a5e3c"],
   deadwood: ["#9a8f80", "#776d63", "#544d4a"],
   // The mire's mushrooms glow: drawn unlit, so these are their light, not a surface's.
+  // The clearing's meadow: the style's grass, calmed toward moss, so it doesn't glare at night under the meadow's moon.
+  meadow: ["#98a76a", "#738651", "#536648"],
+  // The quarry's cut stone: cool grey, so the giant's warm sandstone and the ochre light stand off it.
+  quarryStone: ["#bdbdb5", "#999b98", "#6f747a"],
   bogGlow: ["#9cffd8", "#5fd4b0", "#2f6e5e"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 

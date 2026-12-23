@@ -13,8 +13,8 @@ TERRACE = {"from": 4.0, "step": 2.6, "rise": 1.9, "steps": 6}
 SEGMENT_RAD = math.pi / 6
 
 
-def cut_stone(obj, rand, t=0.9, ramp="wildStone", dust=0.0):
-    over = ("paleStone", 1.0, lambda co, n: dust * max(0.0, n.z)) if dust else None
+def cut_stone(obj, rand, t=0.9, ramp="quarryStone", dust=0.0):
+    over = ("quarryStone", 0.4, lambda co, n: dust * max(0.0, n.z)) if dust else None
     return paint(obj, ramp, t, rand, jitter=0.13, up=0.4, foot=0.3, foot_h=0.35, over=over)
 
 

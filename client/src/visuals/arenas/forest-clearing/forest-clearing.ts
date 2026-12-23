@@ -10,11 +10,11 @@ import { farHills, GROUND_TILE_M, stage } from "../stage.js";
 import { clearingLayout } from "./layout.js";
 
 const SHORT = {
-  root: toneHex("grass", 1.5), tip: toneHex("grass", 0.5), patch: toneHex("grass", 1.2), heightTiles: 0.34, density: 1,
+  root: toneHex("meadow", 1.5), tip: toneHex("meadow", 0.5), patch: toneHex("meadow", 1.2), heightTiles: 0.34, density: 1,
   tall: false,
 };
 const TALL = {
-  root: toneHex("grass", 1.7), tip: toneHex("grass", 0.4), patch: toneHex("autumn", 0.6), heightTiles: 0.9, density: 1,
+  root: toneHex("meadow", 1.7), tip: toneHex("meadow", 0.4), patch: toneHex("autumn", 0.6), heightTiles: 0.9, density: 1,
   tall: true,
 };
 
@@ -24,7 +24,7 @@ const TALL = {
  */
 function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "forest-clearing");
-  const ground = patchy("grass", 1.0, 1.3, 7, 4, GROUND_TILE_M / 4);
+  const ground = patchy("meadow", 1.15, 1.4, 7, 4, GROUND_TILE_M / 4);
   stage(ctx, root, own, radius, { floor: rimmed(radius, clearing(radius), ground, 8), ground });
   arenaGrass(ctx, root, [
     { look: SHORT, from: radius + 0.9, to: radius + 14, density: 0.8, seed: 11 },

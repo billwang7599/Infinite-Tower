@@ -61,14 +61,14 @@ export function plaza(radius: number): FloorColor {
 
 /** The quarry: long cut slabs in staggered rows, pale dust worn into the middle. */
 export function slabs(radius: number): FloorColor {
-  const rowM = 1.7, joint = t("paleStone", 1.75), dust = t("paleStone", 0.55);
+  const rowM = 1.7, joint = t("quarryStone", 1.75), dust = t("quarryStone", 0.45);
   return (x, z) => {
     const row = Math.floor(z / rowM), inRow = z - row * rowM;
     const shift = hash(row, 0, 5) * 3, lengthM = 2.4 + hash(row, 1, 5) * 1.2;
     const along = x + shift, id = Math.floor(along / lengthM), inSlab = along - id * lengthM;
     const d = Math.min(inRow, rowM - inRow, inSlab, lengthM - inSlab), h = hash(row, id, 6);
     const r = Math.hypot(x, z), worn = smoothstep(radius * 0.9, 0, r) * softNoise(x * 0.2, z * 0.2, 7);
-    const slab = t("paleStone", 1.2 + 0.25 * h + 0.06 * (softNoise(x * 0.7, z * 0.7, 3) - 0.5));
+    const slab = t("quarryStone", 1.2 + 0.25 * h + 0.06 * (softNoise(x * 0.7, z * 0.7, 3) - 0.5));
     const dusty = lerpRgb(slab, dust, 0.35 * worn);
     return lerpRgb(dusty, joint, jointShare(d) * (1 - 0.6 * worn));
   };
@@ -76,7 +76,7 @@ export function slabs(radius: number): FloorColor {
 
 /** The clearing: a trodden meadow, grass worn thin to earth in a few soft patches where fighters tread most. */
 export function clearing(radius: number): FloorColor {
-  const grass = patchy("grass", 1.15, 1.35, 21, 4), earth = t("earth", 1.15);
+  const grass = patchy("meadow", 1.25, 1.45, 21, 4), earth = t("earth", 1.15);
   return (x, z) => {
     const r = Math.hypot(x, z);
     const worn = smoothstep(radius * 0.85, radius * 0.2, r) * smoothstep(0.42, 0.62, softNoise(x / 3.2, z / 3.2, 22));
