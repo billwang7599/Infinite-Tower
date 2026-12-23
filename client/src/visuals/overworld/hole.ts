@@ -11,10 +11,10 @@ export const HOLE = {
   /** The hole's middle over the walker's feet (half the chibi's height). */
   aboveFeetTiles: 0.65,
   /** Half its width and height round the walker, at the walker. */
-  halfWidthTiles: 0.75,
-  halfHeightTiles: 1.0,
+  halfWidthTiles: 0.85,
+  halfHeightTiles: 1.15,
   /** Out from the middle (as a share of the edge) where the cut starts thinning. */
-  softFrom: 0.55,
+  softFrom: 0.6,
   /** Nothing this close in front of the walker is cut (a wall they lean on), and the cut fades in over the next. */
   clearTiles: 0.35,
   fadeTiles: 0.6,
