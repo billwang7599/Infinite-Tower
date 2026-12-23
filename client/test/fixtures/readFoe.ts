@@ -49,7 +49,7 @@ export function koboldSwing(weaponId: "kobold-blade" | "kobold-greatsword", atta
   return {
     attack, way, dir: { x: 0, z: -1 }, step: 0, ...steps,
     damage: strikeDamage(weapon, strike, 1, { ...BASE_STATS, strength: KOBOLD_STRENGTH }), poiseDamage: weapon.strikes[strike].poiseDamage,
-    whiffed: false, hand: "rightHand",
+    whiffed: false, hand: "rightHand", move: null, charge: 0, danger: false,
   };
 }
 
@@ -152,7 +152,8 @@ export function watchWindup(
   const world = new World(), e = world.spawn(), { visual, weapon } = KOBOLDS[kind];
   world.add(e, Body, { pos: { x: 0, y: KOBOLD_CENTER_M, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: KOBOLD_CENTER_M,
     collider: 0 });
-  world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+  world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+    wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
   world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
   world.add(e, FighterStats, { ...BASE_STATS, strength: KOBOLD_STRENGTH });
   const enemy = world.add(e, Enemy, { def: { radius: 0.5 }, state: "approach", stateTime: 0, duration: 0, yaw: Math.PI } as
