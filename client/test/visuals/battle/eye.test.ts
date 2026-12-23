@@ -74,6 +74,21 @@ describe("the fight's camera stays level: the only roll is a deliberate one, and
   });
 });
 
+describe("a view that isn't a place", () => {
+  test("is never handed to the camera: one NaN would leave it NaN, the arena white, for good", () => {
+    const cam = new UniversalCamera("camera", new Vector3(0, 4, -16), new Scene(new NullEngine()));
+    circle(cam, 0.3);
+    const before = cam.position.clone();
+    placeEye(cam, { x: NaN, y: NaN, z: NaN }, { x: 0, y: 1, z: 0 }, LEVEL);
+    placeEye(cam, { x: 0, y: 1.6, z: -3 }, { x: NaN, y: 1, z: 0 }, LEVEL);
+    placeEye(cam, { x: 0, y: 1.6, z: -3 }, { x: 0, y: 1, z: 0 }, { pitchRad: NaN, yawRad: 0, rollRad: 0 });
+    assert.ok(cam.position.equals(before), `kept where it was: ${cam.position}`);
+    circle(cam, 1.1);
+    assert.ok(cam.getViewMatrix(true).m.every(Number.isFinite), "the next good view draws");
+    assert.ok(Math.abs(rollOf(cam)) < 1e-6, "and level");
+  });
+});
+
 describe("the turn on top of the view", () => {
   const dazed = () => {
     const stun = noStun();
