@@ -2,6 +2,7 @@ import { seededRandom, tileAt, TILES, type Rect, type TileKind, type WorldMap } 
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import type { Pen } from "../overworld/props.js";
 import type { Prop, PropKind } from "../overworld/scenery.js";
+import type { BladeLook } from "./blades.js";
 
 /** `same(dx, dy)`: the neighbour that way (+dy is south) looks the same. */
 export type GroundPaint = (
@@ -12,6 +13,8 @@ export interface TileLook {
   ground: GroundPaint;
   /** `count` a tile (under 1: the chance of one), each `scale` give or take 15%. */
   props?: { kinds: PropKind[]; count: number; scale: number };
+  /** Standing grass blades (on tiers that draw them). */
+  blades?: BladeLook;
 }
 
 export type TileLooks = Record<TileKind, TileLook>;

@@ -1,7 +1,8 @@
-import { groundPainters } from "../ground.js";
+import { shortBlades, tallBlades } from "../blades.js";
+import { groundPainters, type GroundPalette } from "../ground.js";
 import type { GroundPaint, TileLooks } from "../tiles.js";
 
-const PAINT = groundPainters({
+const KINGDOM_PALETTE: GroundPalette = {
   grass: { base: "#4c6439", light: "#58713f", dark: "#40572f", blade: "#647b40", tip: "#839352" },
   tall: { base: "#2f4a2b", dark: "#253c23", mid: "#40613a", light: "#58784a", tip: "#86935a" },
   dirt: { base: "#6f5a43", dark: "#5c4a38", light: "#82694d", pebble: "#958673", edge: "#4c3d2f" },
@@ -10,7 +11,9 @@ const PAINT = groundPainters({
   stone: { base: "#6f6c68", dark: "#4e4c49", light: "#86827b", moss: "#5b6a46" },
   pad: { base: "#b4ab98", dark: "#7a7262", light: "#cfc6b1", rune: "#f2d27a" },
   petals: ["#e8dcc0", "#d6b45a", "#c0392b", "#9ab8f2"],
-});
+};
+
+const PAINT = groundPainters(KINGDOM_PALETTE);
 
 const T = 16;
 
@@ -59,13 +62,13 @@ const paving: GroundPaint = (pen, x, y, rand) => {
 };
 
 export const KINGDOM_TILES: TileLooks = {
-  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.2, scale: 0.6 } },
-  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 0.7 } },
+  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.2, scale: 0.6 }, blades: shortBlades(KINGDOM_PALETTE) },
+  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 0.7 }, blades: shortBlades(KINGDOM_PALETTE, 0.6) },
   path: { ground: PAINT.dirt },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 0.8 } },
-  tree: { ground: PAINT.grass, props: { kinds: ["tree"], count: 1, scale: 0.55 } },
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 0.8 }, blades: tallBlades(KINGDOM_PALETTE) },
+  tree: { ground: PAINT.grass, props: { kinds: ["tree"], count: 1, scale: 0.55 }, blades: shortBlades(KINGDOM_PALETTE, 0.5) },
   rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 } },
   water: { ground: PAINT.riverbed },
   ruinWall: { ground: PAINT.flagstones, props: { kinds: ["ruin"], count: 1, scale: 1 } },

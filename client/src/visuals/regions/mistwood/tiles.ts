@@ -1,3 +1,4 @@
+import { shortBlades, tallBlades } from "../blades.js";
 import { groundPainters, type GroundPalette } from "../ground.js";
 import { TOWN_TILES } from "../kingdom/tiles.js";
 import { QUARRY_WORKINGS } from "../quarry/tiles.js";
@@ -17,13 +18,13 @@ export const MISTWOOD_PALETTE: GroundPalette = {
 const PAINT = groundPainters(MISTWOOD_PALETTE);
 
 export const MISTWOOD_TILES: TileLooks = {
-  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.25, scale: 0.6 } },
-  flowers: { ground: PAINT.flowers, props: { kinds: ["mushrooms"], count: 2, scale: 0.7 } },
+  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.25, scale: 0.6 }, blades: shortBlades(MISTWOOD_PALETTE) },
+  flowers: { ground: PAINT.flowers, props: { kinds: ["mushrooms"], count: 2, scale: 0.7 }, blades: shortBlades(MISTWOOD_PALETTE, 0.6) },
   path: { ground: PAINT.dirt },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["reeds"], count: 3, scale: 0.85 } },
-  tree: { ground: PAINT.grass, props: { kinds: ["pine", "pine", "deadTree"], count: 1, scale: 0.65 } },
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["reeds"], count: 3, scale: 0.85 }, blades: tallBlades(MISTWOOD_PALETTE) },
+  tree: { ground: PAINT.grass, props: { kinds: ["pine", "pine", "deadTree"], count: 1, scale: 0.65 }, blades: shortBlades(MISTWOOD_PALETTE, 0.5) },
   rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 } },
   water: { ground: PAINT.riverbed },
   ruinWall: { ground: PAINT.flagstones, props: { kinds: ["ruin"], count: 1, scale: 1 } },
