@@ -15,6 +15,7 @@ import { followCalm } from "./fx/tier.js";
 import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js";
 import { lensFade } from "./lens.js";
 import { createPileSacks } from "./pile.js";
+import { aimLensCut } from "./lensCut.js";
 import { easeSeen, LENS_FADE, seenGoal } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
@@ -247,6 +248,7 @@ export function arenaStage(ctx: ArenaScene): {
       const me = ctx.battle.fight?.world.first(LocalPlayer, Body);
       const stop = me === undefined ? undefined : ctx.hitStops.get(me[0]);
       placeEye(ctx.camera, eye, at, eyeTurn(hitStopKickRad(stop), shake));
+      aimLensCut(me !== undefined && eyeInHead(eye, me[2].pos) ? eye : null);
       ctx.camera.minZ = NEAR_CLIP_M;
       ctx.camera.fov = ctx.battle.view.fovRad;
       // The sun's shadows fit a still square round the arena, not round every far caster: crisp fighters' shadows.
