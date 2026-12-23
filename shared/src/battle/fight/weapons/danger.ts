@@ -27,9 +27,12 @@ export const DANGER_LIVE_TIME = 0.2;
 
 export const dangerous = (hit: ActiveHitData | SwingData | null | undefined): boolean => hit?.danger === true;
 
-/** Charging: a swing with a move, held at its drawn-back step (driveAt). */
+/** The step a charging swing holds at: the last of its draw, so its drive (driveAt) starts only once it goes on. */
+export const holdStep = (swing: SwingData): number => swing.driveAt - 1;
+
+/** Charging: a swing with a move, held drawn back. */
 export const charging = (swing: SwingData): boolean => swing.move !== null && swing.charge > 0
-  && swing.step === swing.driveAt;
+  && swing.step === holdStep(swing);
 
 /**
  * Whether the swing holds drawn back this step instead of going on (the weapon system's call, before its step).
@@ -38,7 +41,7 @@ export const charging = (swing: SwingData): boolean => swing.move !== null && sw
  */
 export function holdsCharge(world: World, e: Entity, swing: SwingData): boolean {
   const move = swing.move;
-  if (!move || swing.step !== swing.driveAt) return false;
+  if (!move || swing.step !== holdStep(swing)) return false;
   const need = toSteps(move.chargeTime), player = world.has(e, Player);
   const want = player ? world.get(e, PlayerInput)?.heavyHeld === true : swing.charge < need;
   if (!want || swing.charge >= need + (player ? toSteps(move.holdTime) : 0)) return false;
@@ -66,7 +69,7 @@ export function rushMissOpen(world: World, e: Entity, rush: ChargeAttackData): n
 }
 
 /** An enemy's danger swing stops turning once charged: through its drive, so a dodge sideways gets out of its way. */
-export const tracks = (swing: SwingData): boolean => !(swing.move !== null && swing.step >= swing.driveAt);
+export const tracks = (swing: SwingData): boolean => !(swing.move !== null && swing.step >= holdStep(swing));
 
 /** A foe's danger move under way in this fight: a planned or charged swing, or a danger rush. */
 function underway(world: World, except: Entity): boolean {

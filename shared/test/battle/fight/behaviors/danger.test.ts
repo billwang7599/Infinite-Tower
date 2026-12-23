@@ -37,7 +37,7 @@ describe("an enemy's danger swing", () => {
       assert.equal(s.attack, "heavy");
       assert.equal(s.way, "tb");
       if (s.danger && charged < 0) charged = fight.steps;
-      if (charged > 0 && wentOn < 0 && s.step > s.driveAt) wentOn = fight.steps;
+      if (charged > 0 && wentOn < 0 && s.step >= s.driveAt) wentOn = fight.steps;
       if (s.step > s.liveAt) liveAt = fight.steps;
     }
     assert.ok(charged > 0 && wentOn - charged <= 1, `charged ${charged}, went on ${wentOn}`);
