@@ -24,6 +24,16 @@ export const TOON = {
 } as const;
 
 /**
+ * How a fighter takes the scene's full light: rolled off (f / (1 + f / `rollOffAt`)), so the noon sun (about 2.7× a
+ * plain light) draws a fighter's colours about as bright as the ramps say, not all pushed up to the cap, where a dark
+ * hide and a pale one looked alike; dim light (dusk, night) is left nearly as it is.
+ */
+export const FIGHTER_LIGHT = { rollOffAt: 3.2 } as const;
+
+/** × a fighter's light for the scene's full light `full`. */
+export const fighterGain = (full: number): number => 1 / (1 + Math.max(0, full) / FIGHTER_LIGHT.rollOffAt);
+
+/**
  * The outline: `widthPxAt720` screen pixels on a 720-line canvas (never under one pixel block), full width up to
  * `fullUntilM` from the eye, then thinner as 1 / depth down to `farShare`; pixelated, at least `blockShare` of a block. Its value is `minValue` plus `valueShare`
  * of the colour's own (at most `maxValue`); a near-grey (saturation under `greyBelow`) takes the cool `ink` hue.

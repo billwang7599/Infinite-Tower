@@ -1,10 +1,10 @@
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
+import { blob, tubeY } from "../enemies/form.js";
 import { sectionAt, type Section } from "./person/loft.js";
 
 export { JOINT_LIMITS, reachArm, wristPole, type ArmBones } from "./armBend.js";
@@ -259,6 +259,8 @@ export interface ArmLook {
   shoulder: Vec3;
   reachM: number;
   thicknessM: number;
+  /** Drawn thicker than `thicknessM` (which keeps the arm clear of the body and so sets the motion); default the same. */
+  drawnThicknessM?: number;
   upper: StandardMaterial;
   fore: StandardMaterial;
   fist: StandardMaterial;
@@ -283,20 +285,21 @@ export interface Arm {
 export function buildArm(
   scene: Scene, part: Part, model: TransformNode, chest: TransformNode | null, look: ArmLook,
 ): Arm {
-  const bones = { upperM: look.reachM / 2, foreM: look.reachM / 2 }, t = look.thicknessM;
-  const upper = part(MeshBuilder.CreateCylinder("arm-upper", {
-    height: bones.upperM, diameterTop: t, diameterBottom: t * 0.85, tessellation: 8,
-  }, scene), model, look.upper);
-  const fore = part(MeshBuilder.CreateCylinder("arm-fore", {
-    height: bones.foreM, diameterTop: t * 0.85, diameterBottom: t * 0.7, tessellation: 8,
-  }, scene), model, look.fore);
-  const elbow = part(MeshBuilder.CreateSphere("arm-elbow", { diameter: t * 0.9, segments: 6 }, scene), model,
-    look.upper);
+  const bones = { upperM: look.reachM / 2, foreM: look.reachM / 2 }, t = look.drawnThicknessM ?? look.thicknessM;
+  // Tapered, with a muscle's swell, round at the ends: they flow into the elbow and the fist (enemies/form.ts).
+  const upper = part(tubeY(scene, "arm-upper", bones.upperM, t * 0.5, t * 0.4, { belly: 0.08, bellyAt: 0.45 }),
+    model, look.upper);
+  const fore = part(tubeY(scene, "arm-fore", bones.foreM, t * 0.4, t * 0.29, { belly: 0.06, bellyAt: 0.25 }),
+    model, look.fore);
+  const elbow = part(blob(scene, "arm-elbow", { x: 0, y: 0, z: 0 }, { x: t * 0.42, y: t * 0.42, z: t * 0.42 }, 14),
+    model, look.upper);
   const hand = new TransformNode("arm-hand", scene);
   hand.parent = model;
-  part(MeshBuilder.CreateSphere("arm-fist", { diameter: t * FIST_SHARE, segments: 6 }, scene), hand, look.fist);
+  const fist = (t * FIST_SHARE) / 2;
+  part(blob(scene, "arm-fist", { x: 0, y: 0, z: 0 }, { x: fist * 0.95, y: fist, z: fist * 0.9 }, 14), hand, look.fist);
   const clearance: Clearance | null = look.body ? {
-    body: look.body.parts, upperM: t / 2, foreM: (t * 0.85) / 2, handM: (t * FIST_SHARE) / 2,
+    body: look.body.parts, upperM: look.thicknessM / 2, foreM: (look.thicknessM * 0.85) / 2,
+    handM: (look.thicknessM * FIST_SHARE) / 2,
     upperFrom: look.body.jointShare,
   } : null;
   return {

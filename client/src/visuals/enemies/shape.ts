@@ -9,6 +9,8 @@ import { placeBetween } from "../battle/arm.js";
 import { fxNow } from "../battle/fx/tier.js";
 import { loft } from "../battle/person/loft.js";
 import { colorMaterial } from "../materials.js";
+import { markToon } from "../toon/marks.js";
+import type { FighterRamp } from "../toon/palette.js";
 
 /** A cross-section across a body lying along z: half-width w, half-height h, its middle dy up and dx aside. */
 export interface Rib { z: number; w: number; h: number; dy?: number; dx?: number }
@@ -21,6 +23,14 @@ export function enemyMaterial(scene: Scene, name: string, hex: string, specular 
   const color = Color3.FromHexString(hex);
   const m = colorMaterial(scene, name, color, new Color3(specular, specular, specular));
   m.emissiveColor = color.multiply(ENEMY_SHADE_TINT).scale(ENEMY_FILL);
+  return m;
+}
+
+/** A fighter's material from its ramp (toon/palette.ts): the mid as its colour, the shade as its shade side's hue. */
+export function rampMaterial(scene: Scene, name: string, ramp: FighterRamp, specular = 0.05): StandardMaterial {
+  const m = enemyMaterial(scene, name, ramp.mid, specular);
+  const tone = (hex: string) => Color3.FromHexString(hex);
+  markToon(m, { base: tone(ramp.mid), shadow: tone(ramp.shade) });
   return m;
 }
 
