@@ -6,7 +6,7 @@ import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
 import type { ArenaLook, Theme } from "@infinite-tower/shared";
 import { ARENA_LOOKS, arenaSky } from "../../../src/visuals/arenas/index.js";
 import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
-import { lightsAt, skyColorAt } from "../../../src/visuals/sky/lights.js";
+import { CASTS_SHADOW, lightsAt, skyColorAt } from "../../../src/visuals/sky/lights.js";
 
 const lum = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 // A standard material clamps its summed light at 1 per channel before its texture: what's drawn of that light.
@@ -54,11 +54,14 @@ describe("a place's night sky light", () => {
     assert.ok(lum(onFloor(lightsAt(arenaSky("stone-ruins", "mistwood"), 0))) < lum(onFloor(lightsAt(ruins, 0))), "the Mistwood stays darker");
   });
 
-  test("a fight's moon shadows show at midnight: the shade's own light stays under the material's clamp (the ruins' lifted sky light drew shade and moonlight the same)", () => {
-    for (const look of Object.keys(ARENA_LOOKS) as ArenaLook[]) for (const theme of THEMES) {
-      const l = lightsAt(arenaSky(look, theme), 0);
+  test("a fight's shadows show at every hour with a sun or moon to cast them: the shade's own light stays under the material's clamp (the ruins' lifted sky light drew shade and moonlight the same, at midnight and again before dawn and after dusk)", () => {
+    for (const look of Object.keys(ARENA_LOOKS) as ArenaLook[]) for (const theme of THEMES) for (let t = 0; t < 1; t += 0.01) {
+      const l = lightsAt(arenaSky(look, theme), t);
+      const body = lum(l.body.diffuse.scale(l.body.intensity * Math.max(0, l.body.toLight.y)));
+      if (body < CASTS_SHADOW) continue;
       const shade = inShade(l), lit = onFloor(l).add(fillOf(l));
-      assert.ok(drawn(shade) / drawn(lit) <= SHADE_SHOWS, `${look} in ${theme}: shade drawn ${(drawn(shade) / drawn(lit)).toFixed(2)} of moonlight`);
+      assert.ok(drawn(shade) / drawn(lit) <= SHADE_SHOWS,
+        `${look} in ${theme} at ${t.toFixed(2)}: shade drawn ${(drawn(shade) / drawn(lit)).toFixed(2)} of the lit floor`);
     }
   });
 
@@ -87,10 +90,19 @@ describe("a place's night sky light", () => {
     }
   });
 
-  test("only the city and the arenas' pale stone have a tint of their own: the wilds keep the world's moonlit blue", () => {
-    for (const name of MOOD_NAMES.filter((n) => n !== "hearth" && n !== "dust")) {
-      assert.ok(MOODS[name].moon.skyTint.equals(new Color3(1, 1, 1)), name);
-      assert.ok(MOODS[name].moon.airTint.equals(new Color3(1, 1, 1)), name);
-    }
+  test("Grass Field's night is a cool grey-blue on its rocks and bark, not royal blue, and no brighter than it was", () => {
+    const plain = copyLook(MOODS.meadow);
+    plain.moon.skyTint = new Color3(1, 1, 1);
+    plain.moon.color = new Color3(0.62, 0.72, 1);
+    const light = onFloor(lightsAt(MOODS.meadow, 0)), before = onFloor(lightsAt(plain, 0));
+    assert.ok(light.b > light.g && light.g > light.r, `still cool: ${light}`);
+    assert.ok(light.b / light.r < 1.4, `blue over red ${(light.b / light.r).toFixed(2)}`);
+    assert.ok(lum(light) <= lum(before) && light.g <= before.g, `grass no brighter: ${light} against ${before}`);
+  });
+
+  test("only the Mistwood keeps the world's moonlit blue: the city, the meadows and the arenas' stone have a night tint of their own", () => {
+    assert.ok(MOODS.gloam.moon.skyTint.equals(new Color3(1, 1, 1)));
+    assert.ok(MOODS.gloam.moon.airTint.equals(new Color3(1, 1, 1)));
+    for (const name of ["meadow", "hearth", "dust"] as const) assert.ok(!MOODS[name].moon.skyTint.equals(new Color3(1, 1, 1)), name);
   });
 });
