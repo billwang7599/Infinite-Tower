@@ -56,7 +56,15 @@ const WALL_LIFT = { from: 0, mustFrom: 0.9, rate: 30, lookShare: 0.5 } as const;
  * does) over `easeTime`, smoothstepped, once the wall has lifted the view past `liftFrom`. It rises again only after
  * the foe has stood past `outM` for `outTime`, so a foe's footwork in and out never bobs the camera.
  */
-export const WALL_CLOSE = { inM: 1.4, outM: 1.9, outTime: 0.75, liftFrom: 0.5, easeTime: 0.35 } as const;
+export const WALL_CLOSE = { inM: 1.6, outM: 2.2, outTime: 0.75, liftFrom: 0.5, easeTime: 0.25 } as const;
+/**
+ * Brought down by a close foe, the view takes first person's eye height and width, so a foe pressed in fits and
+ * isn't faded at the lens.
+ */
+const WALL_CLOSE_VIEW = { orbitHeightM: EYE_HEIGHT_M, lookHeightM: EYE_HEIGHT_M, fovRad: 75 * (Math.PI / 180) } as const;
+const WALL_CLOSE_KEYS = ["orbitHeightM", "lookHeightM", "fovRad"] as const;
+/** The look lifts this much (radians) over the view's own tilt: the pitch itself stays, for an aim to start from. */
+const WALL_CLOSE_LOOK_UP_RAD = 10 * (Math.PI / 180);
 /**
  * The most the camera may swing in a second, so a big change of where the lock points (a dodge through the foe, the
  * lock moving on after a kill) eases round instead of whipping; both are well above circling a foe at a full run. The
@@ -382,6 +390,12 @@ export function arenaCamera(
       for (const key of EASED) tuning[key] += (DODGE_OUT[key] - tuning[key]) * dodgeShare;
     }
     const aimShare = smoothstep(0, 1, aimTime);
+    // A close foe at the wall (last frame's share) takes first person's eye and width; an aim takes them back, so
+    // aiming frames as it always has.
+    const closeBefore = smoothstep(0, 1, wallCloseTime) * (1 - aimShare);
+    if (closeBefore > 0) {
+      for (const key of WALL_CLOSE_KEYS) tuning[key] += (WALL_CLOSE_VIEW[key] - tuning[key]) * closeBefore;
+    }
     if (aiming && aimShare > shareBefore) view.yaw = wrapAngle(view.yaw - aimParallax * (aimShare - shareBefore));
     if (aimNow && aimShare > 0) {
       for (const key of AIM_KEYS) tuning[key] += (aimNow[key] - tuning[key]) * aimShare;
@@ -512,6 +526,8 @@ export function arenaCamera(
     const lift = tuning.wallLiftM * liftShare * (1 - aimShare) * (1 - closeShare);
     view.eye.y += lift;
     at.y += lift * (WALL_LIFT.lookShare + (1 - WALL_LIFT.lookShare) * aimShare);
+    // A close foe at the wall levels the look, so it fits from its chest to its blade raised overhead.
+    if (closeBefore > 0) at.y += Math.hypot(at.x - view.eye.x, at.z - view.eye.z) * Math.tan(WALL_CLOSE_LOOK_UP_RAD * closeBefore);
     Object.assign(view.at, at);
     view.fovRad = tuning.fovRad;
     // Next frame's sidestep, from where the foe sits now. A dodge passes the foe by on its own and an aim has its own

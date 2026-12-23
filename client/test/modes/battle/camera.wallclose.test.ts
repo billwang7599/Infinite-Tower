@@ -24,9 +24,9 @@ const CLOSE = CAMERA_VIEWS.close;
 const FOES_M = [0.8, 0.9, 1.0, 1.2, 1.5, 2.0];
 /**
  * Readable: the chest and head stand between this far down the frame (a share of the half height, -1 its bottom edge),
- * well above the foe's bar (about -0.87), and the top edge; the blade overhead at least on screen.
+ * its upper three quarters, well above the foe's bar (about -0.87), and the top edge; the raised blade on screen.
  */
-const LOWEST_READABLE = -0.62;
+const LOWEST_READABLE = -0.5;
 
 function arena(me: Vec3, foe: Vec3) {
   const world = new World();
