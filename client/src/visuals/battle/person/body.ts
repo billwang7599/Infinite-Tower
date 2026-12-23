@@ -139,6 +139,11 @@ export const STARTER_WEAR: Readonly<Record<string, PersonWear>> = {
       ] },
       { on: "belly", ramp: "leather", band: { from: -0.5, to: 1, grow: 0.4 } },
       { on: "ribs", ramp: "linen", band: { from: 4.9, to: 5.7, grow: 0.35 } },
+      // The shirt's collar stands up round the neck, so only a little of it shows under the chin.
+      { on: "neck", ramp: "linen", roundness: 2, sections: (b) => [
+        { y: -1.2, x: b.neck + 0.9, z: b.neck + 0.9 }, { y: 0.6, x: b.neck + 0.6, z: b.neck + 0.6 },
+        { y: 0.9, x: b.neck + 0.45, z: b.neck + 0.45 },
+      ] },
       { on: "forearm", ramp: "accent", band: { from: -FORE + 0.6, to: -FORE + 1.3, grow: 0.25 } },
     ],
   },
