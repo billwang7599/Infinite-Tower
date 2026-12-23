@@ -10,6 +10,7 @@ import {
   type SkillObjectData, type Vec3,
 } from "@infinite-tower/shared";
 import type { Visual } from "../visuals.js";
+import { chantSpots } from "./chantLook.js";
 import type { HeldCard } from "./fx/cards.js";
 import { createFx, type FxKit } from "./fx/kit.js";
 import { GATHER, WAKE } from "./fx/skillFx.js";
@@ -20,14 +21,13 @@ import {
 } from "./skillLooks.js";
 
 const CHANT_RADIUS_M = 1.3;
+const CHANT_WISPS_PER_S = 20;
 const CLOUD_ALPHA = 0.3;
 const PULSE_TIME_S = 0.35;
 // Where the sword sits on the battle sprite, from its body's centre, along the camera's right.
 const SWORD_SIDE_M = 0.45;
 const SWORD_UP_M = 0.25;
 const SHARD_COUNT = 7;
-/** Where the chant's light gathers, up from the body's centre (m): the chest. */
-const GATHER_UP_M = 0.25;
 /** A skill's light pool on the floor, as a share of its reach, and how bright. */
 const POOL_SHARE = 2.2;
 const POOL_MIN_M = 0.6;
@@ -88,8 +88,10 @@ export function createSkillKit(
 /** `gatherS`: until the next mote of light is drawn in (fx/skillFx.ts). */
 export interface ChantCircle { look: LookKey; disc: Mesh; motes: ParticleSystem; gatherS: number }
 
+/** `near`: the eye and the flat way it looks, for your own chant seen in first person (chantLook.ts); else null. */
 export function drawChantCircle(
   kit: SkillKit, c: ChantCircle | null, skilled: SkilledData, body: BodyData, node: TransformNode,
+  near: { eye: Vec3; ahead: { x: number; z: number } } | null = null,
 ): ChantCircle | null {
   const skill = skilled.casting;
   if (!skilled.chanting && !skill) return dropChantCircle(kit, c);
@@ -97,7 +99,7 @@ export function drawChantCircle(
   if (c && c.look !== look) c = dropChantCircle(kit, c);
   if (!c) {
     const key = skill ? particleKeysOf(skill.segments[0]!.elements)[0]! : "none";
-    const motes = kit.particles.stream(key, 20, CHANT_RADIUS_M * 0.8);
+    const motes = kit.particles.stream(key, CHANT_WISPS_PER_S, CHANT_RADIUS_M * 0.8);
     c = { look, disc: kit.shaders.take("disc", "circle", look), motes, gatherS: 0 };
   }
   const feetY = node.position.y - body.centerHeight + 0.04;
@@ -106,10 +108,12 @@ export function drawChantCircle(
   c.disc.scaling.setAll(skill ? 0.7 + 0.3 * progress : CHANT_RADIUS_M);
   c.disc.visibility = skill ? 0.3 + 0.7 * progress : 0.85;
   (c.motes.emitter as Vector3).set(node.position.x, feetY + 0.2, node.position.z);
+  const spots = chantSpots(node.position, near);
+  c.motes.emitRate = spots.wisps ? CHANT_WISPS_PER_S : 0;
   c.gatherS -= kit.fx.dtS;
   if (c.gatherS <= 0) {
     c.gatherS = GATHER.everyS;
-    kit.fx.skills.gather(look, { x: node.position.x, y: node.position.y + GATHER_UP_M, z: node.position.z });
+    kit.fx.skills.gather(look, spots.gatherTo, spots.gatherNear);
   }
   return c;
 }
