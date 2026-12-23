@@ -601,3 +601,4 @@ Decided by the user since (the agent's picks within them):
   blooms into a round orb that could read as a firefly or a pickup.
 - Your own hit flash peaks at half strength (a white wash your colours read through, not flat white), and the Reduce
   flashes and shake setting scales both yours and the enemies' hit flash by its flash share; off, the enemies' is as it was.
+- **Hair stripes (n2-hair):** the hair shell takes its stripe u from Babylon's sphere u (× 6 + 4.5, the same layout as before) rather than atan2, so no triangle wraps; `?hairseam=old` brings the wrap back for before/after pictures.

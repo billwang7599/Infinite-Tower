@@ -138,6 +138,8 @@ export const HAIR_STYLES: Record<Look["hair"], HairStyle> = {
 
 /** Stripe repeats around the head; the sphere's own u (seam vertices doubled) keeps every triangle inside one wrap. */
 const HAIR_REPEATS = 6, HAIR_PHASE = 4.5;
+// A dev flag (?hairseam=old) brings back the atan2 u that wrapped, for before/after pictures.
+const oldSeam = typeof location !== "undefined" && new URLSearchParams(location.search).get("hairseam") === "old";
 
 /** The hair shell's geometry: the unit sphere's triangles the style covers, pushed out to the shell. */
 export function hairShellGeometry(style: HairStyle): { positions: number[]; indices: number[]; uvs: number[] } {
@@ -150,7 +152,8 @@ export function hairShellGeometry(style: HairStyle): { positions: number[]; indi
     const u = unit(i), out = HAIR_SHELL * (1 + style.flare * Math.max(0, -u.y));
     const p = inHead({ x: u.x * out, y: u.y * HAIR_SHELL, z: u.z * out });
     positions.push(p.x, p.y, p.z);
-    uvs.push(own[i * 2]! * HAIR_REPEATS + HAIR_PHASE, (1 - u.y) / 2);
+    uvs.push(oldSeam ? (Math.atan2(u.x, u.z) / (2 * Math.PI) + 0.5) * HAIR_REPEATS
+      : own[i * 2]! * HAIR_REPEATS + HAIR_PHASE, (1 - u.y) / 2);
     kept.set(i, kept.size);
     return kept.size - 1;
   };
