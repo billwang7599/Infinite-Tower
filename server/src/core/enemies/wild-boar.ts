@@ -29,6 +29,8 @@ export const WILD_BOAR: Enemy = {
         windup: 1.1, lockAt: 0.3, speed: 17, maxChargeTime: 1.6, recover: 0.9, stunTime: 2.2,
         damage: 30, knockback: 15,
         cooldown: 4.5, firstDelay: 2.0,
+        // Now and then the rush is its danger move (the gore): a longer wind-up, no block stops it, a long opening.
+        danger: { windup: 1.5, damageFactor: 1.6, missOpenTime: 0.9, chance: 0.35, cooldown: 9, firstDelay: 5 },
       },
     },
   },

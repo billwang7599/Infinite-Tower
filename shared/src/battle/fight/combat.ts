@@ -33,12 +33,14 @@ export interface HitSpec extends HitShape {
   poiseDamage?: number;
   attack?: AttackKind | null;
   way?: Way | null;
+  danger?: boolean;
 }
 
 export function addHit(world: World, e: Entity, dirX: number, dirZ: number, attack: HitSpec): void {
   world.add(e, ActiveHit, {
     dirX, dirZ, range: attack.range, minDot: attack.minDot, damage: attack.damage, knockback: attack.knockback ?? 0,
-    poiseDamage: attack.poiseDamage ?? 0, attack: attack.attack ?? null, way: attack.way ?? null, alreadyHit: new Set(),
+    poiseDamage: attack.poiseDamage ?? 0, attack: attack.attack ?? null, way: attack.way ?? null, danger: attack.danger ?? false,
+    alreadyHit: new Set(),
   });
 }
 

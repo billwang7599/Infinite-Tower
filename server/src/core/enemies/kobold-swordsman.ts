@@ -22,6 +22,11 @@ export const KOBOLD_SWORDSMAN: Enemy = {
         triggerDist: 2.6, minChain: 2, maxChain: 3, heavyShare: 0.3, heavyFeintShare: 0.2, cooldown: 1.2,
         firstDelay: 1.5, blockReactTime: 0.3, perfectBlockChance: 0.3, parryChance: 0.15,
         read: { after: 2, minTime: 0.9, gapTime: 0.4, chance: 0.85, reactTime: 0.25 },
+        // Now and then a chain is its danger move: a charged overhead cleave.
+        danger: {
+          way: "tb", chargeTime: 0.35, holdTime: 0, damageFactor: 1.8, poiseFactor: 1.5, missOpenTime: 0.75,
+          chance: 0.2, cooldown: 10, firstDelay: 6,
+        },
         burst: { minM: 3.2, maxM: 7, awaySpeed: 1.5 },
       },
     },

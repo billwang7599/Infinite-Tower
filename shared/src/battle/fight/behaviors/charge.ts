@@ -10,6 +10,7 @@ import type { System } from "../../../core/ecs.js";
 import { turnToward } from "../../../core/math.js";
 import { Body, ChargeAttack, Enemy } from "../../components.js";
 import type { FightContext } from "../context.js";
+import { mayDanger, missOpen } from "../weapons/danger.js";
 import { addHitAhead, enter, stun } from "./common.js";
 import { mayStart } from "./group.js";
 
@@ -29,23 +30,28 @@ export function chargeAttackSystem(ctx: Pick<FightContext, "arena" | "events">):
     for (const [e, charge, enemy, body] of world.query(ChargeAttack, Enemy, Body)) {
       const def = charge.def, sense = enemy.sense, move = enemy.move;
       charge.cooldown -= dt;
+      charge.dangerCooldown -= dt;
+      const windup = charge.danger ? def.danger!.windup : def.windup;
       switch (enemy.state) {
         case "approach": {
           const inRange = sense.dist >= def.minDist && sense.dist <= def.maxDist;
           if (sense.targetAlive && charge.cooldown <= 0 && inRange && sense.facingDot > MIN_FACING_DOT
             && mayStart(world, e, enemy)) {
+            charge.danger = mayDanger(world, e, enemy, def.danger, charge.dangerCooldown);
+            if (charge.danger) charge.dangerCooldown = def.danger!.cooldown;
             enter(world, e, enemy, "chargeWindup");
           }
           break;
         }
         case "chargeWindup":
-          if (enemy.stateTime < def.windup - def.lockAt) {
+          if (enemy.stateTime < windup - def.lockAt) {
             enemy.yaw = turnToward(enemy.yaw, sense.toYaw, WINDUP_TURN_RAD_PER_SEC * dt);
           }
-          if (enemy.stateTime >= def.windup) {
+          if (enemy.stateTime >= windup) {
             enter(world, e, enemy, "charge");
             charge.dir = { x: Math.sin(enemy.yaw), z: Math.cos(enemy.yaw) };
-            addHitAhead(world, e, enemy, def);
+            addHitAhead(world, e, enemy, charge.danger
+              ? { ...def, damage: def.damage * def.danger!.damageFactor, danger: true } : { ...def, danger: false });
           }
           break;
         case "charge": {
@@ -59,14 +65,18 @@ export function chargeAttackSystem(ctx: Pick<FightContext, "arena" | "events">):
             move.speed = 0; move.halt = true;
             ctx.events.push({ type: "slam", enemy: e });
           } else if (enemy.stateTime >= def.maxChargeTime) {
-            enter(world, e, enemy, "chargeRecover");
-            charge.cooldown = def.recover + def.cooldown;
+            const open = missOpen(world, e, charge);
+            enter(world, e, enemy, "chargeRecover", def.recover + open);
+            charge.cooldown = def.recover + open + def.cooldown;
           }
           break;
         }
         case "chargeRecover":
           move.accel = RECOVER_ACCEL; move.stopShort = true;
-          if (enemy.stateTime >= def.recover) enter(world, e, enemy, "approach");
+          if (enemy.stateTime >= Math.max(def.recover, enemy.duration)) {
+            charge.danger = false;
+            enter(world, e, enemy, "approach");
+          }
           break;
       }
     }

@@ -347,3 +347,34 @@ describe("the arena's ears", () => {
     assert.equal(hear({ ...ctx, fight: null }), null);
   });
 });
+
+describe("danger moves heard", () => {
+  test("a charged heavy: one draw, one deep ring once charged, one swing, however long it's held", () => {
+    const { run } = arena();
+    const heard: string[] = [];
+    heard.push(...sounds(run(1, { attack: "heavy", heavyHeld: true, way: "tb" })));
+    for (let i = 0; i < 120; i++) heard.push(...sounds(run(1, { heavyHeld: true, way: "tb" })));
+    for (let i = 0; i < 60; i++) heard.push(...sounds(run(1)));
+    const count = (s: string) => heard.filter((h) => h === s).length;
+    assert.deepEqual([count("draw-blade"), count("charged"), count("swing")], [1, 1, 1], heard.join(" "));
+  });
+
+  test("a heavy let go early: no ring", () => {
+    const { run } = arena();
+    const heard = sounds(run(1, { attack: "heavy", heavyHeld: true, way: "tb" }));
+    for (let i = 0; i < 120; i++) heard.push(...sounds(run(1)));
+    assert.ok(!heard.includes("charged"));
+    assert.equal(heard.filter((h) => h === "swing").length, 1);
+  });
+
+  test("a foe's danger swing starts with its roar", () => {
+    const def: EnemyDef = { ...SWORDED, attacks: { weapon: { ...SWORDED.attacks.weapon!, triggerDist: 99, firstDelay: 0.2,
+      danger: { way: "tb", chargeTime: 0.35, holdTime: 0, damageFactor: 1.8, poiseFactor: 1.5, missOpenTime: 0.75,
+        chance: 1, cooldown: 99, firstDelay: 0 } } } };
+    const { run } = arena(undefined, def);
+    const heard: string[] = [];
+    for (let i = 0; i < 150; i++) heard.push(...sounds(run(1)));
+    assert.equal(heard.filter((h) => h === "danger-roar").length, 1, heard.join(" "));
+    assert.equal(heard.filter((h) => h === "charged").length, 1);
+  });
+});

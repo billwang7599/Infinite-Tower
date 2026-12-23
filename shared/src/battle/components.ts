@@ -2,7 +2,7 @@
 import { defineComponent, type Entity } from "../core/ecs.js";
 import type { Vec2, Vec3 } from "../core/math.js";
 import type {
-  ChargeDef, EnemyDef, LungeDef, PounceDef, SidestepDef, SkillAttackDef, SlamDef, WeaponAttackDef,
+  ChargeDef, ChargedSwing, EnemyDef, LungeDef, PounceDef, SidestepDef, SkillAttackDef, SlamDef, WeaponAttackDef,
 } from "./defs.js";
 import type { SwingDir, Strike, Way } from "../weapons/hybrid.js";
 import { DEFAULT_PACE, type PaceName } from "../weapons/pace.js";
@@ -94,6 +94,10 @@ export interface SwingData {
   poiseDamage: number;
   whiffed: boolean;
   hand: Hand;
+  /** A heavy's danger move, if it can be charged (fight/weapons/danger.ts); steps held drawn back; charged. */
+  move: ChargedSwing | null;
+  charge: number;
+  danger: boolean;
   /** Started in a dash or a run (fight/weapons/burst.ts): its wind-up carries that speed. */
   burst?: SwingBurst;
 }
@@ -215,6 +219,8 @@ export interface ActiveHitData {
   damage: Damage;
   knockback: number;
   poiseDamage: number;
+  /** A danger move's: nothing but a dodge or reach stops it. */
+  danger: boolean;
   alreadyHit: Set<Entity>;
 }
 export const ActiveHit = defineComponent<ActiveHitData>("ActiveHit");
@@ -282,7 +288,8 @@ export interface AttackState<D> {
   /** Seconds until usable again. */
   cooldown: number;
 }
-export interface ChargeAttackData extends AttackState<ChargeDef> { dir: Vec2 }
+/** `danger`: this rush is its danger move; `dangerCooldown`: seconds until it may be again. */
+export interface ChargeAttackData extends AttackState<ChargeDef> { dir: Vec2; danger: boolean; dangerCooldown: number }
 /** `side`: which way round it circles, 1 or -1. `dir`: the leap's or the hop's line. */
 export interface PounceAttackData extends AttackState<PounceDef> { side: number; dir: Vec2 }
 
@@ -302,6 +309,8 @@ export interface WeaponAttackData extends AttackState<WeaponAttackDef> {
   reading: boolean;
   /** The last swing of the string: its kind and line (read.ts), "" with none. */
   lastSeen: string;
+  /** Seconds until its danger move may come again. */
+  dangerCooldown: number;
 }
 
 export interface SkillAttackData extends AttackState<SkillAttackDef> {
@@ -311,7 +320,9 @@ export interface SkillAttackData extends AttackState<SkillAttackDef> {
 export const LungeAttack = defineComponent<AttackState<LungeDef>>("LungeAttack");
 export const ChargeAttack = defineComponent<ChargeAttackData>("ChargeAttack");
 export const PounceAttack = defineComponent<PounceAttackData>("PounceAttack");
-export const SlamAttack = defineComponent<AttackState<SlamDef>>("SlamAttack");
+/** `danger`: this slam is its danger move; `dangerCooldown`: seconds until it may be again. */
+export interface SlamAttackData extends AttackState<SlamDef> { danger: boolean; dangerCooldown: number }
+export const SlamAttack = defineComponent<SlamAttackData>("SlamAttack");
 export const WeaponAttack = defineComponent<WeaponAttackData>("WeaponAttack");
 export const SkillAttack = defineComponent<SkillAttackData>("SkillAttack");
 export interface SidestepData { def: SidestepDef; dir: Vec2 }

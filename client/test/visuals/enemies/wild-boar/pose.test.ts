@@ -28,4 +28,15 @@ describe("the boar's pose", () => {
     assert.equal(dead.roll, Math.PI / 2);
     assert.ok(dead.legs.every((leg) => leg !== null));
   });
+
+  test("its gore (the danger rush) rears up tossing its head by 0.2 s, then crashes down low; never the paw", () => {
+    const GORE = { ...CHARGE, danger: { windup: 1.5, damageFactor: 1.6, missOpenTime: 0.9, chance: 1, cooldown: 9,
+      firstDelay: 0 } } as ChargeDef;
+    const at = (t: number) => boarPose("chargeWindup", t, undefined, GORE, true);
+    const plain = boarPose("chargeWindup", 0.2, undefined, GORE, false);
+    assert.ok(at(0.2).lean < -0.2 && plain.lean > 0, "front up, where the rush leans down");
+    assert.ok(at(0.2).legs[0]! < -0.5 && at(0.2).legs[1]! < -0.5, "both front legs up");
+    assert.ok(at(1.4).headPitch > plain.headPitch && at(1.4).lean > 0, "down low at the end");
+    assert.equal(at(1.4).legs[0], at(1.4).legs[1], "on both front hooves, not pawing");
+  });
 });

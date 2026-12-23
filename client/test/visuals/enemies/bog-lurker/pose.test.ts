@@ -33,4 +33,13 @@ describe("the bog lurker's pose", () => {
     assert.equal(dead.roll, Math.PI / 2);
     assert.ok(dead.sink > lurkerPose("approach", 0).sink);
   });
+
+  test("its surge (the danger slam) first sinks under, eyes dark, then rises higher than a plain slam, arms higher", () => {
+    const SLAM = { windup: 1.3, lockAt: 0.35, danger: { windup: 1.8, damageFactor: 1.4, missOpenTime: 0.7, chance: 1,
+      cooldown: 9, firstDelay: 0 } } as unknown as SlamDef;
+    const plain = lurkerPose("slamWindup", 0.2, SLAM), under = lurkerPose("slamWindup", 0.2, SLAM, true);
+    assert.ok(under.sink > plain.sink && under.glow === 0, "under the bog");
+    const up = lurkerPose("slamWindup", 1.5, SLAM, true), plainUp = lurkerPose("slamWindup", 1.0, SLAM);
+    assert.ok(up.sink < plainUp.sink && up.arms > plainUp.arms, "taller, arms higher");
+  });
 });

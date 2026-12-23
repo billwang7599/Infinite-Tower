@@ -111,7 +111,9 @@ export type AttackKind = keyof EnemyAttacks;
 export const ATTACKS = {
   charge: row({
     component: ChargeAttack, system: chargeAttackSystem,
-    start: (def: ChargeDef) => ({ def, cooldown: def.firstDelay, dir: { x: 0, z: 1 } }),
+    start: (def: ChargeDef) => ({
+      def, cooldown: def.firstDelay, dir: { x: 0, z: 1 }, danger: false, dangerCooldown: def.danger?.firstDelay ?? 0,
+    }),
   }),
   lunge: row({
     component: LungeAttack, system: lungeAttackSystem, start: (def: LungeDef) => ({ def, cooldown: def.firstDelay }),
@@ -125,13 +127,15 @@ export const ATTACKS = {
     },
   }),
   slam: row({
-    component: SlamAttack, system: slamAttackSystem, start: (def: SlamDef) => ({ def, cooldown: def.firstDelay }),
+    component: SlamAttack, system: slamAttackSystem,
+    start: (def: SlamDef) => ({ def, cooldown: def.firstDelay, danger: false, dangerCooldown: def.danger?.firstDelay ?? 0 }),
   }),
   weapon: row({
     component: WeaponAttack, system: (ctx) => weaponAttackSystem(ctx.events, ctx.physics),
     start: (def: WeaponAttackDef): WeaponAttackData => ({
       def, cooldown: def.firstDelay, swingsLeft: 0, perfectBlockRead: false, riposte: false, feint: false, way: "tb",
       seen: 0, sinceSeen: 0, stringTime: 0, readAt: 0, reading: false, lastSeen: "",
+      dangerCooldown: def.danger?.firstDelay ?? 0,
     }),
   }),
   skill: row({

@@ -8,6 +8,7 @@ import type { BattleContext } from "../modes/battle/context.js";
 import { FiredEffects } from "../modes/battle/fired.js";
 import type { FightSync } from "../modes/battle/sync.js";
 import type { Ears, Hearing } from "./mix.js";
+import { hearDanger, swingBegan } from "./danger.js";
 import { ARENA_AMBIENCE, ELEMENT_SOUNDS, ENEMY_SOUNDS, STEP_SOUNDS, type SoundName } from "./sounds.js";
 
 export interface Cue { sound: SoundName; at: Vec2 | null; rate?: number; gain?: number }
@@ -108,8 +109,9 @@ function hearFighters(fight: Fight, fighters: Map<Entity, Fighter>, begun: Map<s
       });
     }
     if (player && swing?.attack === "heavy" && swing.step < swing.liveAt) {
-      once("heavy", steps - swing.step, "draw-blade", swingVoice(massKg, "heavy"));
+      once("heavy", swingBegan(steps, swing), "draw-blade", swingVoice(massKg, "heavy"));
     }
+    hearDanger(world, e, swing, steps, once);
     if (enemy) {
       const { windup, death } = ENEMY_SOUNDS[enemy.def.id];
       if (windup && WINDUPS.includes(enemy.state)) {

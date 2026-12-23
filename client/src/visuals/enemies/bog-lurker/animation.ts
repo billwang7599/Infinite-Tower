@@ -21,7 +21,8 @@ export const lurkerVisual = fighter<LurkerModel>("enemy", {
     nodes.root.rotation.y = nodes.visualYaw;
 
     const state = health.hp > 0 ? enemy.state : "dead";
-    const pose = lurkerPose(state, enemy.stateTime, world.get(e, SlamAttack)?.def);
+    const slam = world.get(e, SlamAttack);
+    const pose = lurkerPose(state, enemy.stateTime, slam?.def, slam?.danger);
     nodes.gait += dt * speed * 2.4;
     const amp = Math.min(0.6, speed * 0.3);
     nodes.arms.forEach((arm, i) => {

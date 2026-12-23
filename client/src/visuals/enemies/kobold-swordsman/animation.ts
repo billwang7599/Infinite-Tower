@@ -26,7 +26,14 @@ import { koboldFromClip } from "./clip.js";
 import { koboldHeld } from "./held.js";
 import { reactionAt } from "../../battle/clips/reactions.js";
 import { koboldPose } from "./pose.js";
+import { DANGER_LOOK, overlayDanger } from "../../battle/danger.js";
 import { burstLook } from "../../battle/burstLook.js";
+
+/** Its free hand's reach at you as it means a danger swing: out ahead at its snout's height. */
+const KOBOLD_DANGER_REACH = { x: -0.34, y: 1.0, z: 0.5 };
+/** Its legs splay this far (rad) out to the sides as it means a danger swing: a wide stance, plain from the front. */
+const DANGER_SPLAY_RAD = 0.38;
+const DANGER_SINK_M = 0.04;
 import { breathOf, easePace, flashMaterials } from "../shape.js";
 
 const HEAD_COUNTER = 0.6;
@@ -102,6 +109,16 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
       state, t, k, guard: guardShare, shield: guard?.kind === "shield", guardTime: nodes.guardTime,
       guardShiftTime: guard ? guardShiftTime(guard.guard) : GUARD_SHIFT.time,
       onGrip, reaction: reactionAt(nodes.ctx, e, poseDt),
+    });
+    // Its danger swing: the blade far back and shaking, its free hand out at you, leaning back (battle/danger.ts).
+    const danger = overlayDanger(pose, drawn, true, nodes.clock, KOBOLD_DANGER_REACH, onGrip > 0.5);
+    // Splayed, its feet would lift: it sinks as far.
+    if (danger > 0) {
+      Object.assign(pose, { bladeExact: false, lean: pose.lean - DANGER_LOOK.leanRad * danger,
+        yOff: pose.yOff - DANGER_SINK_M * danger });
+    }
+    nodes.legs.forEach((leg, i) => {
+      leg.rotation.z = damp(leg.rotation.z, (i ? 1 : -1) * DANGER_SPLAY_RAD * danger, 12, poseDt);
     });
     nodes.hips.rotation.y = damp(nodes.hips.rotation.y, pose.hipTwist, 14, poseDt);
     nodes.chest.rotation.y = damp(nodes.chest.rotation.y, pose.twist, 14, poseDt);
