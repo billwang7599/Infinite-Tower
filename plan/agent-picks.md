@@ -486,6 +486,8 @@ Decided by the user since (the agent's picks within them):
   default split, since one Babylon chunk would also swallow the shaders and loaders it loads only on demand. Babylon
   is imported by subpath, its side-effect-only modules gathered in `client/src/visuals/babylonSideEffects.ts`.
 - Water banks are soft slopes (the ground sinks by how wet the tiles round it are), so shores round off at every
-  corner with no tile step; only a bridge's deck keeps a wall. Ground left near the waterline wears the land's look.
+  corner with no tile step; only a bridge's deck keeps a wall. The waterline sits a little outside the water tiles
+  (every water tile is wholly under the surface), so the ground keeps its own paint and the bed's never shows above
+  the water. Where you can walk is unchanged.
 - No water tier draws the scene twice: a planar mirror measured several ms a frame, so water reflects a sky gradient by
   direction (one shader function, ready for the shared sky colour). Medium and up add the detail; low is as before.
