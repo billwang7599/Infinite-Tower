@@ -77,4 +77,14 @@ describe("a chunk's solid props", () => {
     assert.ok(figure.visibility > 0.95, `figure ${figure.visibility}`);
     scene.dispose();
   });
+  test("fences, ruins, carts, cranes, shacks and rubble are one mesh a chunk however many there are", () => {
+    const one = drawn(withRow(3, "...|...."));
+    const many = drawn(OPEN.map((r, k) => (k === 1 ? ".|||.##." : k === 3 ? "...|...." : k === 5 ? ".|...|.." : r)));
+    const solid = (d: ReturnType<typeof drawn>) => d.meshes.filter((m) => m.name.startsWith("solids-"));
+    assert.equal(solid(one).length, 1);
+    assert.equal(solid(many).length, 1);
+    assert.equal(many.meshes.some((m) => /^props-prop-(fence|ruin)/.test(m.name)), false, "a fence or ruin still a picture");
+    one.scene.dispose();
+    many.scene.dispose();
+  });
 });

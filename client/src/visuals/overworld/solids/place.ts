@@ -4,7 +4,7 @@ import type { Placing } from "./geo.js";
 import type { Ways } from "./shapes.js";
 
 /** The props drawn as 3D shapes (anything built or solid); every other prop stays a sprite. */
-export const SOLID_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["statue", "fence", "cart", "crane", "shack"]);
+export const SOLID_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["statue", "fence", "cart", "crane", "shack", "ruin"]);
 
 /** `?solids=0` draws them as the old sprites again, to compare looks and frame times. */
 const SPRITES_ONLY = typeof location !== "undefined" && new URLSearchParams(location.search).get("solids") === "0";
