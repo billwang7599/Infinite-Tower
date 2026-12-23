@@ -36,6 +36,8 @@ export interface ContactShadows {
   /** `floor`: the floor's point under the fighter; `fade`: how whole the body is drawn (0 gone, 1 whole). */
   place(key: number, floor: Vec3, radiusM: number, heightM: number, fade: number): void;
   drop(key: number): void;
+  /** Whether the tier draws them now: the old sprite blob stays off while they do. */
+  on(): boolean;
 }
 
 /** `on`: whether the tier draws them (Medium and up). */
@@ -80,6 +82,7 @@ export function contactShadows(scene: Scene, on: () => boolean): ContactShadows 
       placed.get(key)?.dispose();
       placed.delete(key);
     },
+    on,
   };
 }
 

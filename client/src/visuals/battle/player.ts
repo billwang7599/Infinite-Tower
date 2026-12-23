@@ -230,7 +230,8 @@ function drawSprite(
   if (sprite.blade?.bow) pullString(sprite.blade.bow, drawing?.drawn ?? 0, alive && (drawing?.nocked ?? false));
 
 
-  const below = ctx.battle.fight?.physics.floorBelow(p.x, p.y, p.z, SHADOW_REACH) ?? null;
+  // The old sprite-days blob, stretched along the sun: only where the contact patch isn't drawn (Low).
+  const below = ctx.contact?.on() ? null : ctx.battle.fight?.physics.floorBelow(p.x, p.y, p.z, SHADOW_REACH) ?? null;
   if (below !== null) {
     const floorY = p.y - below;
     const height = p.y - body.centerHeight - floorY;
