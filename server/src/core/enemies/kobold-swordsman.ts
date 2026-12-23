@@ -32,7 +32,11 @@ export const KOBOLD_SWORDSMAN: Enemy = {
       },
     },
     wielder: { hands: { rightHand: "kobold-blade", oneHanded: true }, armReachM: 0.8 },
-    sidestep: { chance: 0.6, reactTime: 0.25, leadTime: 0.1, speed: 8, stepTime: 0.3 },
+    sidestep: {
+      chance: 0.6, reactTime: 0.25, leadTime: 0.1, speed: 8, stepTime: 0.3,
+      // Now and then it reads a charged heavy and steps out of its way.
+      danger: { chance: 0.3, reactTime: 0.3 },
+    },
   },
   // Its own blade never drops.
   drops: [{ item: "kobold-swordsman-essence", chance: 1, count: 1 }],

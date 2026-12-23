@@ -238,7 +238,8 @@ function pulse(
   ctx: FightContext, caster: Entity, segment: Segment, at: Vec3, radiusM: number, factor: number, guards = false,
 ): void {
   for (const target of foesNear(ctx.world, caster, at, radiusM)) {
-    if (guards) strikeGuarded(ctx, caster, target, segment.elements, at, ctx.world.require(target, Body).pos, factor);
+    // A Nova's burst is a whole blow; a cloud's tick never is.
+    if (guards) strikeGuarded(ctx, caster, target, segment.elements, at, ctx.world.require(target, Body).pos, factor, true);
     else strike(ctx.world, ctx.events, caster, target, segment.elements, at, factor);
   }
 }
@@ -378,7 +379,7 @@ function fly(ctx: FightContext, e: Entity, o: SkillObjectData): void {
   o.flownM += travel;
   if (hit === null && !done) return;
   const back = { x: pos.x - dir.x, y: pos.y, z: pos.z - dir.z };
-  const landed = hit !== null && strikeGuarded(ctx, o.caster, hit, segment.elements, back, { ...pos }, shot.damageFactor);
+  const landed = hit !== null && strikeGuarded(ctx, o.caster, hit, segment.elements, back, { ...pos }, shot.damageFactor, true);
   // A guard stops it; only a hit that landed flies on through (Pierce).
   if (landed && o.hitsLeft > 0 && !done) {
     o.hitsLeft--;

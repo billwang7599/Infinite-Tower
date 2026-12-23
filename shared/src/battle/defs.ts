@@ -7,6 +7,7 @@ import type { ItemId } from "../items/items.js";
 import type { Modifier, Segment, SkillElement } from "../skills/skill.js";
 import type { Stats } from "./stats.js";
 import type { Hands } from "../weapons/weapons.js";
+import type { SwingDir } from "../weapons/hybrid.js";
 
 /** Damage is at strength 10. */
 export interface AttackDef {
@@ -22,7 +23,16 @@ export interface AttackDef {
   cooldown: number;
   /** From the fight's start to the first use. */
   firstDelay: number;
+  /**
+   * A cut can meet it (fight/weapons/meet.ts): "front" for one straight at you, met by any well-timed cut; a way for a
+   * swipe from one side, met from that side as a swing of that way would be parried. Unset: never met, only blocked or
+   * dodged (rushes, slams and danger moves).
+   */
+  meet?: MeetFrom;
 }
+
+/** How a monster's attack is met: "front" straight at you, or the way it sweeps across (as a swing's). */
+export type MeetFrom = "front" | SwingDir;
 
 /** A short-range lunge with a sweeping hit. */
 export interface LungeDef extends AttackDef {
@@ -186,6 +196,11 @@ export interface SidestepDef {
   leadTime: number;
   speed: number;
   stepTime: number;
+  /**
+   * Now and then it steps out of a charged heavy (a danger blow) aimed at it: `chance` of a charged heavy, once its
+   * charge has been held `reactTime` seconds (fight/behaviors/evade.ts). Never sooner: never an instant answer.
+   */
+  danger?: { chance: number; reactTime: number };
 }
 
 export interface SkillAttackDef {

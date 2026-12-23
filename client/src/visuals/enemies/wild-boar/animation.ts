@@ -23,7 +23,9 @@ export const boarVisual = fighter<BoarModel>("enemy", {
     nodes.root.rotation.y = nodes.visualYaw;
 
     const lunge = world.get(e, LungeAttack)?.def, rush = world.get(e, ChargeAttack);
-    const pose = boarPose(health.hp > 0 ? enemy.state : "dead", enemy.stateTime, lunge, rush?.def, rush?.danger);
+    const pose = boarPose(
+      health.hp > 0 ? enemy.state : "dead", enemy.stateTime, lunge, rush?.def, rush?.danger, health.guardBroken > 0,
+    );
     // Someone right in front: the model stands back so its snout stops at their body (snoutRoom.ts), and its legs
     // don't walk on the spot while it does.
     const zEase = damp(nodes.model.position.z + nodes.room, pose.zOff, 14, dt);
@@ -54,8 +56,6 @@ export const boarVisual = fighter<BoarModel>("enemy", {
 
     nodes.stars.setEnabled(pose.stars);
     if (pose.stars) nodes.stars.rotation.y += dt * 5;
-    nodes.telegraph.setEnabled(pose.telegraph !== null);
-    if (pose.telegraph !== null) nodes.telegraph.visibility = pose.telegraph;
 
     flashMaterials(nodes.materials, nodes.baseEmissive, health.flash);
     const { glow } = pose, { eyes } = nodes;
