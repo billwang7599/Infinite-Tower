@@ -11,7 +11,7 @@ export type Kick = "kick" | "land" | "charge";
 export interface FloorStyle { puff: CardBurst; bits: CardBurst | null; ripple: CardBurst | null }
 
 const puff = (colour: Rgb, count: number): CardBurst => ({
-  shape: "dot", colour, fromM: 0.14, toM: 0.32, lifeS: 0.5, count, matte: true, speedMps: 1.3, gravityMps2: 0.3,
+  shape: "puff", colour, fromM: 0.1, toM: 0.26, lifeS: 0.55, count, matte: true, speedMps: 1.3, gravityMps2: 0.3,
 });
 
 export const FLOOR_STYLES: Record<ArenaLook, FloorStyle> = {

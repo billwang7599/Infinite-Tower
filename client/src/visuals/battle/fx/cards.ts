@@ -11,9 +11,10 @@ import type { CardShape, Rgb } from "./recipes.js";
 /**
  * Pooled cards: one quad each, turned to the camera (or laid flat, or stretched along a way) in the vertex shader, and
  * shaped in the fragment shader, clean-edged for the cel look: a four-point star, a thin ring, a streak, a shard, a
- * soft dot. Glow cards add light; matte ones (dust) cover what's behind. Both shaders are compiled at load.
+ * soft dot, a lumpy dust puff. Every shape is nothing at its quad's edge, so no halo is ever cut off square. Glow
+ * cards add light; matte ones (dust) cover what's behind. Both shaders are compiled at load.
  */
-const SHAPE_ID: Record<CardShape, number> = { star: 0, ring: 1, streak: 2, shard: 3, dot: 4 };
+const SHAPE_ID: Record<CardShape, number> = { star: 0, ring: 1, streak: 2, shard: 3, dot: 4, puff: 5 };
 
 const VERTEX = `
 precision highp float;
@@ -28,6 +29,7 @@ uniform mat4 viewProjection;
 varying vec2 vUv;
 varying vec4 vColour;
 varying float vShape;
+varying vec2 vUp;
 void main() {
   vec3 center = card0.xyz, along = card1.xyz;
   float size = card0.w, stretch = card1.w, spin = card3.y;
@@ -45,6 +47,8 @@ void main() {
   // A streak is size long each way and a stretch-th of that thick.
   vec3 wpos = center + (ax * p.x + ay * p.y / max(1.0, stretch)) * size;
   vUv = position.xy;
+  // The card's own up, in its spun coordinates: a puff is lit from above whichever way it's turned.
+  vUp = vec2(s, c);
   vColour = card2;
   vShape = card3.z;
   gl_Position = viewProjection * vec4(wpos, 1.0);
@@ -55,6 +59,7 @@ precision highp float;
 varying vec2 vUv;
 varying vec4 vColour;
 varying float vShape;
+varying vec2 vUp;
 float edge(float d) { return smoothstep(0.0, fwidth(d) * 1.5 + 0.002, d); }
 void main() {
   vec2 u = vUv; float r = length(u), t = 0.0, hot = 0.0, shape = vShape, alpha = vColour.a;
@@ -65,9 +70,9 @@ void main() {
     t = max(core, rays) + 0.12 * (1.0 - smoothstep(0.0, 1.0, r)) * (1.0 - smoothstep(0.0, 1.0, r));
     hot = core;
   } else if (shape < 1.5) {
-    float d = 0.07 - abs(r - 0.88);
-    t = edge(d) + 0.25 * (1.0 - smoothstep(0.0, 0.2, abs(r - 0.88)));
-    hot = edge(d - 0.035);
+    float d = 0.045 - abs(r - 0.8);
+    t = edge(d) + 0.22 * (1.0 - smoothstep(0.0, 0.14, abs(r - 0.8)));
+    hot = edge(d - 0.025);
   } else if (shape < 2.5) {
     float hw = 0.42 * (1.0 - u.x * u.x);
     float d = hw - abs(u.y);
@@ -77,6 +82,14 @@ void main() {
     float d = min(u.y + 0.55, (1.0 - u.y) * 0.5 - abs(u.x));
     t = edge(d);
     hot = edge(d - 0.2) * 0.4;
+  } else if (shape > 4.5) {
+    // A dust puff: a lumpy blob, lit on top and shaded under, that breaks into holes as it fades.
+    float a = atan(u.y, u.x), lit = dot(u, vUp);
+    float rim = 0.72 + 0.1 * sin(5.0 * a + 1.3) + 0.06 * sin(9.0 * a + 4.1);
+    float holes = 0.5 + 0.25 * sin(u.x * 11.0 + 2.0) * sin(u.y * 13.0 + 0.7) + 0.25 * sin((u.x + u.y) * 7.0);
+    t = edge(rim - r) * step(1.0 - alpha, holes + 0.15);
+    hot = smoothstep(-0.1, 0.45, lit) - 0.6 * (1.0 - smoothstep(-0.55, 0.0, lit));
+    alpha = min(1.0, alpha * 1.6);
   } else {
 #ifdef MATTE
     t = edge(0.9 - r) * (0.7 + 0.3 * (1.0 - r));
@@ -85,9 +98,10 @@ void main() {
 #endif
     hot = 1.0 - smoothstep(0.0, 0.45, r);
   }
-  t = clamp(t, 0.0, 1.0);
+  t = clamp(t, 0.0, 1.0) * (1.0 - smoothstep(0.9, 1.0, max(abs(u.x), abs(u.y))));
 #ifdef MATTE
-  gl_FragColor = vec4(colour * (0.85 + 0.15 * hot), t * alpha);
+  vec3 shaded = shape > 4.5 ? colour * (0.78 + 0.34 * hot) : colour * (0.85 + 0.15 * hot);
+  gl_FragColor = vec4(shaded, t * alpha);
 #else
   vec3 c = mix(colour, vec3(max(colour.r, max(colour.g, colour.b))), hot * 0.6);
   gl_FragColor = vec4(c * t * alpha, t * alpha);

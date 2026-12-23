@@ -58,7 +58,7 @@ export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
         fromM: b.fromM * scale * (0.8 + 0.4 * rand()), toM: b.toM * scale, lifeS: b.lifeS * (flying ? 0.7 + 0.5 * rand() : 1),
         along: way ?? undefined, stretch: b.stretch, alpha: glowing ? flash : 1,
         vel: d && { x: d.x * speed, y: d.y * speed, z: d.z * speed }, gravityMps2: b.gravityMps2,
-        spin: b.shape === "shard" || b.shape === "star" ? rand() * Math.PI : 0,
+        spin: b.shape === "shard" || b.shape === "star" || b.shape === "puff" ? rand() * Math.PI * 2 : 0,
         floorY: flying ? floorY(at) + 0.02 : null,
       });
     }
