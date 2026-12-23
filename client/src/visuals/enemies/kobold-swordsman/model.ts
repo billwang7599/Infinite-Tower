@@ -14,6 +14,7 @@ import { blob, horn, mergeStill, sweep, tube } from "../form.js";
 import type { WeaponLook } from "../../battle/weapons.js";
 import { fadesWhole, fadesWith } from "../../battle/lens.js";
 import { buildCuirass } from "./cuirass.js";
+import { strapKnots, type Body } from "./strap.js";
 
 /** `bulk` widens the body, not its height or arms (they're the fight's reach). Colours are ramps (toon/palette.ts). */
 export interface KoboldBuild { bulk: number; scales: FighterRampName; cloth: FighterRampName; plated: boolean }
@@ -66,7 +67,7 @@ export const bellySections = (b: number): Section[] => [
   { y: 0.4, x: 0.14 * b, z: 0.08 * b, dz: 0.15 * b },
 ];
 /** The drawn torso: a lizard's barrel chest over a narrow waist, sloping into the neck, within the body above. */
-const drawnTorso = (b: number): Section[] => [
+export const drawnTorso = (b: number): Section[] => [
   { y: -0.1, x: 0.15 * b, z: 0.125 * b, dz: 0 }, { y: 0.02, x: 0.16 * b, z: 0.13 * b, dz: 0.01 },
   { y: 0.14, x: 0.18 * b, z: 0.145 * b, dz: 0.025 }, { y: 0.26, x: 0.21 * b, z: 0.165 * b, dz: 0.05 },
   { y: 0.36, x: 0.225 * b, z: 0.165 * b, dz: 0.07 }, { y: 0.44, x: 0.215 * b, z: 0.15 * b, dz: 0.085 },
@@ -74,14 +75,19 @@ const drawnTorso = (b: number): Section[] => [
   { y: 0.585, x: 0.095 * b, z: 0.09 * b, dz: 0.115 },
 ];
 /** Its pale front: plates from the throat to the belt, laid on the torso. */
-const drawnBelly = (b: number): Section[] => [
+export const drawnBelly = (b: number): Section[] => [
   { y: -0.06, x: 0.1 * b, z: 0.07 * b, dz: 0.075 * b }, { y: 0.08, x: 0.125 * b, z: 0.085 * b, dz: 0.09 * b },
   { y: 0.22, x: 0.145 * b, z: 0.09 * b, dz: 0.125 * b }, { y: 0.36, x: 0.14 * b, z: 0.08 * b, dz: 0.165 * b },
   { y: 0.46, x: 0.105 * b, z: 0.06 * b, dz: 0.18 * b }, { y: 0.53, x: 0.06 * b, z: 0.035 * b, dz: 0.185 * b },
 ];
 /** The share of the upper arm, from the shoulder, sunk in the torso as its joint. */
 const SHOULDER_JOINT_SHARE = 0.3;
-const SMOOTH = 2;
+export const SMOOTH = 2;
+/** What the baldric lies on: the drawn torso, its pale front and the off shoulder's ball. */
+export const strapBodies = (b: number): Body[] => [
+  { sections: drawnTorso(b), roundness: SMOOTH }, { sections: drawnBelly(b), roundness: SMOOTH },
+  { at: v(-0.235 * b, 0.47, 0.095), half: v(0.085 * b, 0.08, 0.085 * b) },
+];
 
 export function buildKobold(
   ctx: ArenaScene, e: Entity, parent: TransformNode, def: EnemyDef, yaw: number, weapon: WeaponLook | null,
@@ -135,11 +141,8 @@ export function buildKobold(
   for (const s of [-1, 1]) ball("k-shoulder", chest, scales, v(s * 0.235 * b, 0.47, 0.095), v(0.085 * b, 0.08, 0.085 * b));
   // A baldric from the sword hip over the off shoulder, lying on the chest; a plate would bury all but a stub of it.
   if (!build.plated) {
-    part(sweep(scene, "k-strap", [
-      { at: v(0.2 * b, 0.02, 0.16 * b), r: 0.022, wide: 1.8, flat: 0.5 },
-      { at: v(0.02 * b, 0.24, 0.215 * b), r: 0.022, wide: 1.8, flat: 0.5 },
-      { at: v(-0.17 * b, 0.46, 0.17), r: 0.022, wide: 1.8, flat: 0.5 },
-    ], { smooth: 4, sides: 10, side: v(0.6, 0.8, 0) }), chest, leather);
+    part(sweep(scene, "k-strap", strapKnots(strapBodies(b), b), { smooth: 4, sides: 10, side: v(0.6, 0.8, 0) }),
+      chest, leather);
   } else {
     // A cuirass that wraps the chest close, with a rim, a ridge and lames (cuirass.ts), over the pale front.
     const front = drawnBelly(b), top = front.at(-1)!.y;
