@@ -2,18 +2,22 @@
  * First person's lens fade (occlusion.ts' LENS_FADE): how whole each part of another fighter is drawn with the eye
  * where it is. Each part goes by its own nearness, but a node marked `fadesWhole` (a head) fades as one, by its part
  * nearest the eye: its eyes, ears and jaw go with the snout, never left floating solid; a neck marked `fadesWith` its
- * head goes with it, never a stump. Nearness is to the part's own box, then its real surface (nearest.ts), never a
- * world-axis box, so a turned snout doesn't take its head off a step early. Only drawing changes.
+ * head goes with it, never a stump. Nearness is to the part's world-axis box, except in a head marked `tapered` (a
+ * long thin snout, the Kobold's) and its neck: there it is to the part's own box, then its real surface (nearest.ts), so
+ * a turned snout doesn't take its head off a step early. A broad head (the boar's) keeps the box, which fades it while
+ * it covers the view, as it should. Only drawing changes.
  */
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { Node } from "@babylonjs/core/node.js";
 import type { Vec3 } from "@infinite-tower/shared";
 import type { BoundingBox } from "@babylonjs/core/Culling/boundingBox.js";
 import { toSurface } from "./nearest.js";
-import { LENS_FADE } from "./occlusion.js";
+import { LENS_FADE, lensShown } from "./occlusion.js";
 import { smoothstep } from "@infinite-tower/shared";
 
 const whole = new WeakSet<Node>();
+/** Heads whose nearness is their real surface: long, thin, tapered snouts, whose boxes are far looser than they are. */
+const exact = new WeakSet<Node>();
 /** A part outside a head (a neck) that fades with it, so a faded head never leaves a stump. */
 const joined = new WeakMap<Node, Node>();
 
@@ -39,9 +43,13 @@ export function toOrientedBox(eye: Vec3, box: BoundingBox): number {
   return Math.sqrt(sum);
 }
 
-/** Marks a node whose parts (all of them, however deep) fade at the lens as one: a head. */
-export function fadesWhole<T extends Node>(node: T): T {
+/**
+ * Marks a node whose parts (all of them, however deep) fade at the lens as one: a head. `tapered` for a long thin snout,
+ * measured to its real surface rather than its box.
+ */
+export function fadesWhole<T extends Node>(node: T, { tapered = false } = {}): T {
   whole.add(node);
+  if (tapered) exact.add(node);
   return node;
 }
 
@@ -69,9 +77,10 @@ export function lensFade(root: Node, eye: Vec3): Map<AbstractMesh, number> {
   for (const mesh of root.getChildMeshes()) {
     // Where its part is this frame: the pose was just set, the render hasn't placed it yet.
     mesh.computeWorldMatrix(true);
-    const s = smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toPart(eye, mesh));
+    const g = wholeOver(mesh, root), box = mesh.getBoundingInfo().boundingBox;
+    const s = g && exact.has(g) ? smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toPart(eye, mesh))
+      : lensShown(eye, box.minimumWorld, box.maximumWorld);
     own.set(mesh, s);
-    const g = wholeOver(mesh, root);
     if (g && mesh.isEnabled()) {
       groupOf.set(mesh, g);
       group.set(g, Math.min(group.get(g) ?? 1, s));

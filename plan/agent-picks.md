@@ -173,8 +173,9 @@ Decided by the user since (the agent's picks within them):
   part, so the rest of the body stays whole and the view never fills with a model's inside. Drawing only.
 - A head fades at the lens as one piece (`visuals/battle/lens.ts`), by its part nearest the eye: the eyes, ears, jaw,
   hair and hat go with the snout or face, never left floating solid; the rest of the body still goes part by part.
-- The lens measures each part's nearness to its own turned box, then its real surface, never a world-axis box (which
-  took a turned Kobold's whole head off a step early, a stump on a full body); the Kobold's neck fades with its head.
+- The lens measures a part's nearness by its world-axis box, except in a head marked tapered (the Kobold's long snout):
+  there, its own turned box, then its real surface (the world box took a turned Kobold's head off early, a stump); the
+  Kobold's neck fades with its head. A broad head (the boar's) keeps the box, so pressed close it fades off your hands.
 - In first person an ally (another player, never a foe) goes see-through by the same rule as the close view's (the
   line to the locked foe, or near the lens), so one standing before you never hides the foe; foes keep only the lens fade.
 - A faded fighter is drawn screen-door, not see-through (`visuals/toon/dither.ts`): opaque, leaving out pixels in a 4x4

@@ -133,7 +133,7 @@ export function buildKobold(
     spike(chest, ridge, v(0, y, z), v(0, 0.45, -0.9), 0.1, 0.07);
   }
 
-  const head = fadesWhole(node("k-head", chest, 0, 0.68, 0.26));
+  const head = fadesWhole(node("k-head", chest, 0, 0.68, 0.26), { tapered: true });
   fadesWith(neck, head);
   part(lengthwise(scene, "k-skull", [
     { z: -0.18, w: 0.13, h: 0.12, dy: 0.01 }, { z: -0.02, w: 0.17, h: 0.15, dy: 0.01 },

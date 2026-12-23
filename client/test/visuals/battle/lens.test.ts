@@ -123,3 +123,24 @@ describe("a locked Kobold pressed close in first person keeps its head (the nigh
     }
   });
 });
+
+describe("a Wild Boar pressed close in first person still fades at the lens (night 2: it went solid over your hands)", () => {
+  /** A boar at the origin turned `yawDeg`, the eye `d` m ahead of it and `eyeY` m up, above and behind its snout. */
+  function boar(yawDeg: number, d: number, eyeY: number) {
+    const scene = new Scene(new NullEngine()), node = new TransformNode("fighter", scene);
+    const { head } = MODELS[0]![1](scene, node);
+    node.rotation.y = (yawDeg * Math.PI) / 180;
+    for (const m of node.getChildMeshes()) m.computeWorldMatrix(true);
+    const shown = lensFade(node, { x: 0, y: eyeY, z: d });
+    const headShown = Math.min(...head.getChildMeshes().map((m) => shown.get(m as AbstractMesh) ?? 1));
+    scene.dispose();
+    return headShown;
+  }
+
+  test("pressed at 0.9 m with the eye over its broad head: the head is mostly see-through, as before night 2", () => {
+    for (const yaw of [0, 30]) {
+      const s = boar(yaw, 0.9, 1.25);
+      assert.ok(s < 0.35, `yaw ${yaw}: head shown ${s}`);
+    }
+  });
+});
