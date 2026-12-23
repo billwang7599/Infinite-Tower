@@ -5,6 +5,7 @@ import { waterMap } from "../../../src/modes/overworld/water.js";
 import type { Prop } from "../../../src/visuals/overworld/scenery.js";
 import { solidSpots } from "../../../src/visuals/overworld/solids/place.js";
 import { buildChunk } from "../../../src/visuals/overworld/terrain.js";
+import { holeOpenOf } from "../../../src/visuals/overworld/holePlugin.js";
 import { terrainArt } from "../../../src/visuals/overworld/terrainArt.js";
 import { stubCanvas } from "../../fixtures/canvas.js";
 import { testMap } from "../../fixtures/map.js";
@@ -67,7 +68,7 @@ function drawn(tiles: string[]) {
 const SKY = { tintAt: () => {}, cardYaw: () => 0 } as never;
 
 describe("a chunk's solid props", () => {
-  test("a statue's figure is 3D, not a picture, and fades in one piece with its plinth", () => {
+  test("a statue's figure is 3D, not a picture, and opens in one piece with its plinth", () => {
     const tiles = OPEN.map((r, k) => (k === 3 || k === 4 ? "...SS..." : r));
     const { scene, drawing, meshes } = drawn(tiles);
     assert.equal(meshes.some((m) => m.name.startsWith("props-prop-statue")), false, "the statue is still a picture");
@@ -77,10 +78,12 @@ describe("a chunk's solid props", () => {
     const plinth = meshes.find((m) => m.name.startsWith("building-"))!;
     // The camera south of the statue, the walker hidden just north of it.
     for (let i = 0; i < 60; i++) drawing.frame(1 / 30, { x: 0, y: 6, z: -8 }, { x: 0, y: 0, z: 1.6 }, SKY);
-    assert.ok(figure.visibility < 0.3, `figure ${figure.visibility}`);
-    assert.equal(figure.visibility, plinth.visibility);
+    assert.equal(holeOpenOf(figure), 1);
+    assert.equal(holeOpenOf(plinth), 1);
+    assert.equal(figure.visibility, 1, "the rest of it stays solid");
     for (let i = 0; i < 60; i++) drawing.frame(1 / 30, { x: 0, y: 6, z: -8 }, { x: 0, y: 0, z: -3 }, SKY);
-    assert.ok(figure.visibility > 0.95, `figure ${figure.visibility}`);
+    assert.equal(holeOpenOf(figure), 0);
+    assert.equal(holeOpenOf(plinth), 0);
     scene.dispose();
   });
   test("fences, ruins, carts, cranes, shacks and rubble are one mesh a chunk however many there are", () => {
