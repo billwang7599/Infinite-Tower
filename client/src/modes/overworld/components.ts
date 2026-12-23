@@ -22,7 +22,10 @@ interface PeerData {
   character: Character;
   /** What they wear, as last sent. */
   gear: WornGear;
+  /** In a battle (or looting after one): the crossed swords over their head. */
   fighting: boolean;
+  /** Their battle would take you now, as far as the server knows: the JOIN THE FIGHT prompt. */
+  joinable: boolean;
 }
 export const Peer = defineComponent<PeerData>("Peer");
 

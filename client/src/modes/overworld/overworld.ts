@@ -88,7 +88,7 @@ export function createOverworld({ world, actions, hud, you, camera }: OverworldO
   const playerPos = () => world.require(player, OverworldPos);
   const interaction = (): Interaction | null => {
     if (!prediction || inBattle || !state.map) return null;
-    const fights = [...world.query(Peer, OverworldPos)].flatMap(([, peer, pos]) => (peer.fighting ? [pos] : []));
+    const fights = [...world.query(Peer, OverworldPos)].flatMap(([, peer, pos]) => (peer.joinable ? [pos] : []));
     const piles = [...world.query(OverworldActor, OverworldPos)]
       .flatMap(([, actor, pos]) => (actor.kind === "pile" ? [pos] : []));
     return interactionAt(state.map, playerPos(), world.require(player, OverworldActor).heading, fights, piles);

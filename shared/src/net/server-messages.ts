@@ -43,7 +43,10 @@ export interface PlayerSnap {
   z: number;
   vx: number;
   vz: number;
+  /** In a battle, or in its arena after winning it: frozen on the overworld. */
   fighting: boolean;
+  /** In an undecided battle that would take another player: what the JOIN THE FIGHT prompt shows for. */
+  joinable: boolean;
   character?: Character;
   gear?: WornGear;
 }

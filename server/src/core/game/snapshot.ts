@@ -17,8 +17,11 @@ export const VIEW_RADIUS_TILES = 20;
 /** For each player this client has been sent, the gear it was last sent them wearing. */
 export type Introduced = Map<Entity, WornGear>;
 
+const NO_ONE: ReadonlySet<Entity> = new Set();
+
+/** `joinable`: the players whose battle would take another player now (the overworld alone can't know). */
 export function stateMsg(
-  overworld: Overworld, player: Entity, introduced: Introduced,
+  overworld: Overworld, player: Entity, introduced: Introduced, joinable: ReadonlySet<Entity> = NO_ONE,
 ): Omit<ServerMsgOf<"state">, "hp"> {
   const me = overworld.playerPos(player);
   const actors: ActorSnap[] = [];
@@ -34,6 +37,7 @@ export function stateMsg(
     if (id === player || distXZ(p, me) > VIEW_RADIUS_TILES) continue;
     const snap: PlayerSnap = {
       id, x: forWire(p.x), z: forWire(p.z), vx: forWire(walk.vx), vz: forWire(walk.vz), fighting: walk.fighting,
+      joinable: joinable.has(id),
     };
     const sent = introduced.get(id);
     if (!sent) snap.character = walk.character;
