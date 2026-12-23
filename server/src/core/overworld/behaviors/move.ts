@@ -2,6 +2,7 @@
 import { moveWalker, type Entity, type System, type Vec2, type WorldMap } from "@infinite-tower/shared";
 import { OverworldActor, OverworldPos, type OverworldActorData } from "../components.js";
 import type { OverworldContext } from "../context.js";
+import { nearestPad, PAD_RING, padDist, padsIn } from "../padRing.js";
 import { Asleep } from "../sleep.js";
 
 /** Set the actor walking along (dx, dz), `dist` long, at `speed` tiles/s. */
@@ -39,12 +40,36 @@ function walk(map: WorldMap, pos: Vec2, dx: number, dz: number, held: number): n
   return 0;
 }
 
+/**
+ * `walk`, kept out of the pads' rings: a step that would end nearer a pad, inside its ring, keeps only its part
+ * round the ring (so a chaser slides round it rather than pressing on its edge), else it stands. One already inside
+ * may still walk out.
+ */
+function walkOutsideRings(map: WorldMap, pads: readonly Vec2[], pos: Vec2, dx: number, dz: number, held: number) {
+  const fromX = pos.x, fromZ = pos.z, before = padDist(pads, pos);
+  const side = walk(map, pos, dx, dz, held);
+  const after = padDist(pads, pos);
+  if (after >= PAD_RING || after >= before) return side;
+  pos.x = fromX;
+  pos.z = fromZ;
+  const pad = nearestPad(pads, pos)!;
+  const ox = fromX - pad.x, oz = fromZ - pad.z, out = Math.hypot(ox, oz);
+  if (out < 1e-9) return 0;
+  const along = (dx * -oz + dz * ox) / out; // the part of the step round the ring
+  const tx = (-oz / out) * along, tz = (ox / out) * along;
+  walk(map, pos, tx, tz, 0);
+  const round = padDist(pads, pos);
+  if (round < PAD_RING && round < before) { pos.x = fromX; pos.z = fromZ; }
+  return 0;
+}
+
 export function moveSystem(ctx: OverworldContext): System {
   const detours = new Map<Entity, number>();
   return (world, dt) => {
+    const pads = padsIn(world);
     for (const [e, pos, actor] of world.query(OverworldPos, OverworldActor)) {
       if (world.has(e, Asleep)) continue;
-      const side = walk(ctx.map.layout, pos, actor.vx * dt, actor.vz * dt, detours.get(e) ?? 0);
+      const side = walkOutsideRings(ctx.map.layout, pads, pos, actor.vx * dt, actor.vz * dt, detours.get(e) ?? 0);
       if (side) detours.set(e, side);
       else detours.delete(e);
       faceToward(actor, actor.vx);

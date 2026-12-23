@@ -8,8 +8,8 @@ export const WORLD_MARGIN_TILES = 16;
 export const VOID_TILE = " ";
 const PLAYER_SPEED = 5;
 const SAFE_TIME = 2;
-/** The title's entering sequence alone takes about 6 s after the world arrives; this leaves a few seconds after it. */
-const WAKE_TIME = 10;
+/** The most a waking grace lasts: it ends sooner, at the player's first step or deed. */
+const WAKE_TIME = 60;
 
 export interface Patch { rect: Rect; char: string }
 
@@ -20,7 +20,7 @@ export interface WorldDef {
   spawns: Spawn[];
   /** No encounters for this long after a fight. */
   safeTime: number;
-  /** No encounters for this long after logging in or waking on a pad. */
+  /** No encounters after logging in or waking on a pad, until the first step or deed, for at most this long. */
   wakeTime: number;
 }
 

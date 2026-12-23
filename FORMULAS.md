@@ -211,8 +211,9 @@ their timing from their weapon and strength (Weapon attacks); beasts keep their 
 ## Encounters and drops
 
 - **Tall grass**: every `stepDist` walked in it, a `chance` roll; the enemy picked by weight from the region's
-  `grass` table (`server/src/core/world/regions/`); none for `safeTime` after a fight, or the longer `wakeTime`
-  after logging in or waking on a pad (`server/src/core/world/world.ts`), when no monster hunts you either.
+  `grass` table (`server/src/core/world/regions/`); none for `safeTime` after a fight, or after logging in or waking
+  on a pad until the first step or deed, at most `wakeTime` (`server/src/core/world/world.ts`), when no monster
+  hunts you either.
 - **Respawn** `respawnTime` after the enemy's fight is over (its file).
 - **Drops** (`rollDrops`, `server/src/core/enemies/index.ts`): each row rolled on its own, once per fallen enemy for
   the whole fight; essence always.

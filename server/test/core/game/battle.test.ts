@@ -508,14 +508,30 @@ describe("the overworld after a battle", () => {
 });
 
 describe("the grace on entering the world", () => {
-  test("logging in, nothing can start a fight until the world's wake time has run out", () => {
+  test("logging in and standing still, nothing can start a fight, even well past 15 s", () => {
     const { session, link } = startSession({ grace: true });
-    const ticks = Math.floor(WORLD.wakeTime / FIXED_DT) - 1;
+    const ticks = Math.round(20 / FIXED_DT);
     for (let i = 0; i < ticks; i++) {
       session.overworld.place(session.me, findBoar(session).pos);
       tick(session);
     }
     assert.equal(link.all("encounter").length, 0);
+  });
+
+  test("a still input, chat, settings or closing the bag don't end the grace after logging in", () => {
+    const { session } = startSession({ grace: true });
+    tick(session);
+    session.input(1, 0, 0);
+    session.chat("hello");
+    session.closeBag();
+    for (let i = 0; i < 4; i++) tick(session);
+    assert.ok(session.overworld.playerData(session.me).safeTime > WORLD.wakeTime - 1);
+  });
+
+  test("the grace after logging in ends at the first thing they do", () => {
+    const { session, link } = startSession({ grace: true });
+    tick(session);
+    session.talk();
     for (let i = 0; i < 5 && !session.battle; i++) {
       session.overworld.place(session.me, findBoar(session).pos);
       tick(session);
@@ -530,6 +546,7 @@ describe("the grace on entering the world", () => {
     lose(lost.session);
     lost.session.leaveBattle();
     assert.equal(lost.session.overworld.playerData(lost.session.me).safeTime, WORLD.wakeTime);
+    assert.equal(lost.session.overworld.playerData(lost.session.me).waking, true);
 
     const won = startSession();
     won.session.overworld.place(won.session.me, findBoar(won.session).pos);

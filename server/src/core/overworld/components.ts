@@ -34,6 +34,8 @@ export interface OverworldPlayerData {
   grassDist: number;
   /** Seconds left without encounters. */
   safeTime: number;
+  /** Just logged in or woke on a pad: the grace (`safeTime`) ends at their first step or deed, not only with time. */
+  waking: boolean;
   /** Share of normal walking speed, from the bag's weight. */
   pace: number;
   vx: number;
