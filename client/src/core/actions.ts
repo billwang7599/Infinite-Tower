@@ -45,8 +45,9 @@ const AXES = {
 // Held this far (a camera drag button), the mouse turns the camera instead. A drag button on another action too (the
 // right one) does that as it's let go, and only if it never went this far: a click stays a click.
 // One held still for `holdPolls` polls (ticks) that starts a hold (the heavy, which charges while held) starts it then,
-// while still down, and from then on that press is the hold, never a drag.
-export const DRAG = { startPx: 6, holdPolls: 12 } as const;
+// while still down, and from then on that press is the hold, never a drag. A tenth of a second: a heavy held a little
+// longer than a click shows at once rather than a fifth of a second late, and a drag still moves before it.
+export const DRAG = { startPx: 6, holdPolls: 6 } as const;
 const HOLD_STARTS: readonly string[] = ["heavyAttack"];
 const dragButtons = (group: "overworld" | "battle") =>
   (actionDef({ group, action: "dragCamera" }).mouse ?? []).map((b) => `Mouse${b}`);
