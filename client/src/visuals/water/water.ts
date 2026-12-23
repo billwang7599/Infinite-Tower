@@ -188,7 +188,7 @@ export function applyWaterTier(tier: WaterTierName = waterTier()): void {
 }
 
 // Dev: `waterTier("low")` in the console, for before and after from one spot.
-if (import.meta.env.DEV && typeof window !== "undefined") Object.assign(window, { waterTier: applyWaterTier });
+if (import.meta.env?.DEV && typeof window !== "undefined") Object.assign(window, { waterTier: applyWaterTier });
 
 class WaterPlugin extends MaterialPluginBase {
   private tier = WATER_TIERS[waterTier()];
