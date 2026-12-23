@@ -225,11 +225,16 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   "maybe only fight players within +- 1 realm? so giga high players cant just camp?"). A player can widen their own
   range for a challenge, but never narrow it or turn PvP off, so nobody takes the better rewards without the risk; a
   fight outside the normal range needs both players to have widened theirs that far. Not built yet.
-- **Where danger zones are:** marked wild parts of each floor (a ruin, a deep forest) that you walk into or avoid.
-  Bill: "some floors can have massive pk zones. we can also have a pk island or something." So their size is part of
-  a floor's character, and one place, such as an island, is given over to it. Now and then a spot flares up as an
-  event with extra rewards, the whole server told well ahead, so nobody is caught in it by accident. No floor needs
-  you to enter one to climb (suggested). Not built yet.
+- **Where danger zones are:** marked wild parts of each floor (a ruin, a deep forest), on some floors massive, so their
+  size is part of a floor's character. Now and then a spot flares up as an event with extra rewards, the whole server
+  told well ahead, so nobody is caught in it by accident. No PvP island for now. Not built yet.
+- **A danger zone is often the shortcut.** Bill: "the pvp zone is the shortcut, but we can walk around it, it just is
+  the longer/more winded route/more pve things". So there is always a safe way round: longer, more winding, with more
+  monsters and things to do. No floor needs you to enter a danger zone to climb.
+- **What a danger zone pays:** richer loot, mostly as things you have to carry out (whole cores, word books, rare gear),
+  safe only once you leave; die and they drop with the rest. The same things are found elsewhere, more slowly. Only
+  things for show, like titles and looks, are exclusive to danger zones, so nobody needs PvP to be strong. Not built
+  yet.
 - Chat is the whole server's. Spamming or sitting idle disconnects you ("if its spam, then sure disconnect. or if
   theyre afk"). Settings are saved with your account.
 
@@ -272,13 +277,12 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
 1. The look: what "right" means to him, after the fights.
-2. Danger zones: what their better rewards are.
-3. What armour does.
-4. Gathering and crafting, once the lore says what they are.
-5. The gods: how faith is earned, and what backing one gives.
-6. What a seat on the leaderboard gives, and how it's won.
-7. What friendship with an NPC gives.
-8. How many people can be in a party.
+2. What armour does.
+3. Gathering and crafting, once the lore says what they are.
+4. The gods: how faith is earned, and what backing one gives.
+5. What a seat on the leaderboard gives, and how it's won.
+6. What friendship with an NPC gives.
+7. How many people can be in a party.
 
 In more detail:
 
@@ -294,9 +298,9 @@ In more detail:
 - Sharing essence in a group fight, by what each did. Suggested: damage dealt, healing that landed, hits taken for others,
   and a buff's extra damage counted for whoever cast the buff; plus a small equal share for everyone who fought.
 - Party size for co-op.
-- Danger zones: what the better rewards are; where the island is and how you reach it; how often a spot flares up; whether to count the range in steps, since one realm
-  apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes their range
-  and how soon it takes effect.
+- Danger zones: how much richer the loot is; how often a spot flares up; whether to count the range in steps, since
+  one realm apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes
+  their range and how soon it takes effect.
 - Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
 - Armour, and stats on rings, belts and caps.
