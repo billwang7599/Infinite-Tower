@@ -1,4 +1,4 @@
-import { type BattleView, Body, clamp, damp, dampFactor, Player, smoothstep, Wielder, wrapAngle, type Vec3 } from "@infinite-tower/shared";
+import { type BattleView, Body, clamp, damp, dampFactor, Enemy, Player, smoothstep, Wielder, wrapAngle, type Vec3 } from "@infinite-tower/shared";
 import type { Entity } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../components.js";
@@ -6,6 +6,7 @@ import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
 import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
 import { SIDESTEP, sidestepNeed } from "./sidestep.js";
+import { besideView, followFoe, newWallBeast, wallBeastShare } from "./wallBeast.js";
 
 /** A view nearer than this is first person's: a dodge zooms it out to the close view's, if the wall leaves this room. */
 const FIRST_PERSON_UNDER_M = 1;
@@ -315,6 +316,8 @@ export function arenaCamera(
   let liftShare = 0;
   /** Whether a close foe holds the lift down, how long it has stood back out, and how far down (0 to 1, unsmoothed). */
   let wallClose = false, wallCloseOutTime = 0, wallCloseTime = 0;
+  /** Backed to the wall with a beast close in front, how far the eye has stepped out beside you (wallBeast.ts). */
+  const wallBeast = newWallBeast();
   /** How much of the view's distance the wall has taken: it takes more at once, but gives it back at a capped pace. */
   let wallTakenM = 0;
   /** Circling: how fast (smoothed, radians a second, left) the way to the locked foe turns, and last frame's way. */
@@ -531,6 +534,17 @@ export function arenaCamera(
     at.y += lift * (WALL_LIFT.lookShare + (1 - WALL_LIFT.lookShare) * aimShare);
     // A close foe at the wall levels the look, so it fits from its chest to its blade raised overhead.
     if (closeBefore > 0) at.y += Math.hypot(at.x - view.eye.x, at.z - view.eye.z) * Math.tan(WALL_CLOSE_LOOK_UP_RAD * closeBefore);
+    // A beast close in front at the wall: the eye steps out beside you, so its head and wind-up are seen, not its back.
+    const beast = lock !== null && lockAt !== null && world.has(lock, Enemy) && !world.has(lock, Wielder) && tuning.wallLiftM > 0;
+    const besideShare = wallBeastShare(wallBeast, beast, lockReach, liftShare, aimShare > 0, fresh, dt) * (1 - aimShare);
+    const foeSeen = lockAt && followFoe(wallBeast, lockAt, fresh, dt);
+    if (besideShare > 0 && foeSeen) {
+      const beside = besideView(p, foeSeen, view.yaw, p.y - row[2].centerHeight, fight.arena.radius - WALL_CLEAR_M);
+      for (const axis of ["x", "y", "z"] as const) {
+        view.eye[axis] += (beside.eye[axis] - view.eye[axis]) * besideShare;
+        at[axis] += (beside.at[axis] - at[axis]) * besideShare;
+      }
+    }
     Object.assign(view.at, at);
     view.fovRad = tuning.fovRad;
     // Next frame's sidestep, from where the foe sits now. A dodge passes the foe by on its own and an aim has its own

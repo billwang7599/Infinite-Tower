@@ -151,7 +151,8 @@ describe("backed to the wall and not aiming, a close foe stays readable", () => 
     assert.ok(mostTurn <= CAMERA_SWING.maxTurnRadPerSec * FRAME_TIME + 1e-6, `the look turned ${(mostTurn / DEG).toFixed(2)}° in a frame`);
   });
 
-  test("a beast pressed in close keeps the lifted view: low and long, it reads better from over your head", () => {
+  // A beast (an enemy with no weapon) steps the eye out beside you instead: camera.wallbeast.test.ts.
+  test("a foe with no weapon that isn't an enemy (an ally, a sparring player) pressed in close keeps the lifted view", () => {
     const s = pinned(0.7, 1.2, 240, false);
     assert.ok(s.view.eye.y > s.me.y + ME_CENTER_M + 0.9, `still lifted: ${s.view.eye.y}`);
   });

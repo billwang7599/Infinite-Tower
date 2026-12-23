@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { Body, World, type Vec3 } from "@infinite-tower/shared";
+import { Body, Enemy, World, type EnemyData, type Vec3 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
@@ -29,6 +29,8 @@ function pinnedBoar(a: number, boarM: number) {
   const self = add(out(PINNED_M, ME_CENTER_M), ME_CENTER_M);
   world.add(self, LocalPlayer, true);
   const lock = add(out(PINNED_M - boarM, BOAR_CENTER_M), BOAR_CENTER_M);
+  // A beast: an enemy with no weapon (the camera reads only that it is one).
+  world.add(lock, Enemy, {} as EnemyData);
   const close = CAMERA_VIEWS.close;
   const view: ArenaView = { yaw: 0, pitch: close.lockPitchRad, fovRad: close.fovRad, eye: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 } };
   const ctx = {
@@ -58,9 +60,9 @@ function upOnFrame(view: ArenaView, p: Vec3): number {
 }
 
 describe("backed to the wall, a boar pressed in close", () => {
-  // To do: tipping the look down onto the boar (tried, ba6507bc) passed this but in the game looked straight down on its
-  // back, the hide filling the whole frame and no horizon: worse. The fix needs another framing (see plan/agent-picks.md).
-  test("a boar 0.9 to 1.6 m in front, 8 spots round the wall: its snout and brow on screen, over the foe's bar", { todo: "the wall's lifted view hides a close boar's head" }, () => {
+  // The lifted view looked straight down on its back; tipping the look down onto it (tried, ba6507bc) read worse, all
+  // hide. The eye steps out beside you along the wall instead, at shoulder height (wallBeast.ts).
+  test("a boar 0.9 to 1.6 m in front, 8 spots round the wall: its snout and brow on screen, over the foe's bar", () => {
     for (const boarM of [0.9, 1.0, 1.24, 1.4, 1.6]) {
       for (let k = 0; k < 8; k++) {
         const s = pinnedBoar((k / 8) * 2 * Math.PI, boarM);
@@ -73,10 +75,23 @@ describe("backed to the wall, a boar pressed in close", () => {
     }
   });
 
-  test("keeps the lifted view (the eye over your head)", () => {
+  test("the eye steps out beside you, at about shoulder height, inside the arena; not over your head", () => {
+    for (let k = 0; k < 8; k++) {
+      const s = pinnedBoar((k / 8) * 2 * Math.PI, 1.24);
+      s.run(240);
+      const flat = Math.hypot(s.view.eye.x - s.me.x, s.view.eye.z - s.me.z);
+      assert.ok(flat > 0.9, `spot ${k}: ${flat.toFixed(2)} m out beside you`);
+      assert.ok(s.view.eye.y > 1.2 && s.view.eye.y < 1.7, `spot ${k}: eye ${s.view.eye.y.toFixed(2)} m up`);
+      assert.ok(Math.hypot(s.view.eye.x, s.view.eye.z) <= RADIUS_M - 0.15 + 1e-6, `spot ${k}: inside the wall`);
+    }
+  });
+
+  test("the boar standing back past 3.2 m for a while: the lifted view comes back", () => {
     const s = pinnedBoar(0.7, 1.24);
     s.run(240);
-    assert.ok(s.view.eye.y > s.me.y + ME_CENTER_M + 0.9, `still lifted: ${s.view.eye.y}`);
+    s.place(4);
+    s.run(120);
+    assert.ok(s.view.eye.y > s.me.y + ME_CENTER_M + 0.9, `lifted again: ${s.view.eye.y}`);
   });
 
   test("a boar charging in and backing off: the look never turns past the cap, never bobs", () => {
