@@ -5,16 +5,17 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { tone } from "../ramps.js";
 
 /**
  * A small glowing bog mushroom: a pale stem and a domed cap, dark on top and glowing at its rim and gills.
  * Unlit, and kept under 1 so the bloom only just catches the gills: it never outshines a fighter or the aim ring.
  */
 const SHAPE = { capDiameter: 0.32, capHeight: 0.13, stemHeight: 0.13, stemDiameter: 0.055 };
-const TOP = new Color3(0.07, 0.2, 0.16);
-const RIM = new Color3(0.28, 0.8, 0.64);
-const GILLS = new Color3(0.4, 1, 0.82);
-const STEM = new Color3(0.22, 0.34, 0.28);
+const TOP = tone("bogGlow", 2).scale(0.55);
+const RIM = tone("bogGlow", 1.1);
+const GILLS = tone("bogGlow", 0.2);
+const STEM = tone("moss", 1.8);
 
 function paint(mesh: Mesh, color: (y: number) => Color3): void {
   const at = mesh.getVerticesData(VertexBuffer.PositionKind)!;
