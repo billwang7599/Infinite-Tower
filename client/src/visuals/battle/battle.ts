@@ -20,6 +20,8 @@ import { easeSeen, LENS_FADE, seenGoal } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
 
+const ARENA_CENTRE = { x: 0, y: 0, z: 0 } as const;
+
 /** Corrections bigger than this (m), like a hit's knockback, are shown as they are rather than eased. */
 const MAX_EASED_CORRECTION = 1;
 /** How fast a correction's offset eases away (about 1/rate seconds). */
@@ -253,7 +255,8 @@ export function arenaStage(ctx: ArenaScene): {
       // Near enough for your own hands in first person; behind you, a little further for depth precision.
       ctx.camera.minZ = firstPerson ? NEAR_CLIP_FIRST_PERSON_M : NEAR_CLIP_M;
       ctx.camera.fov = ctx.battle.view.fovRad;
-      ctx.sky.frame(Date.now(), ctx.camera.position);
+      // The sun's shadows fit a still square round the arena, not round every far caster: crisp fighters' shadows.
+      ctx.sky.frame(Date.now(), ctx.camera.position, ARENA_CENTRE);
       drawPiles();
     },
   };
