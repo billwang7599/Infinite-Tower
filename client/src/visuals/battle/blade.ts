@@ -210,7 +210,7 @@ export function bladeEdge(hand: TransformNode, look: WeaponLook): { base: Vec3; 
 
 const GLINT_SIZE_M = 0.5;
 
-export interface BladeCue { glint: TransformNode; material: StandardMaterial }
+export interface BladeCue { at: TransformNode; glint: TransformNode; material: StandardMaterial }
 
 export function cueBlade(scene: Scene, hand: TransformNode, look: WeaponLook): BladeCue {
   const material = new StandardMaterial("blade-glint", scene);
@@ -218,9 +218,12 @@ export function cueBlade(scene: Scene, hand: TransformNode, look: WeaponLook): B
   material.diffuseColor = Color3.Black();
   material.emissiveColor = new Color3(2, 1.8, 1.2);
   material.backFaceCulling = false;
+  // A billboard drops its parent's turn, its own offset with it: the tip is a plain node, the glint on it at zero.
+  const at = new TransformNode("blade-tip", scene);
+  at.parent = hand;
+  at.position.y = BLADE_FROM_M + look.blade.lengthM;
   const glint = new TransformNode("blade-glint", scene);
-  glint.parent = hand;
-  glint.position.y = BLADE_FROM_M + look.blade.lengthM;
+  glint.parent = at;
   glint.billboardMode = TransformNode.BILLBOARDMODE_ALL;
   for (const [turn, size] of [[0, 1], [Math.PI / 2, 1], [Math.PI / 4, 0.45], [-Math.PI / 4, 0.45]] as const) {
     const ray = MeshBuilder.CreatePlane("blade-glint-ray", { width: GLINT_SIZE_M * size, height: 0.03 }, scene);
@@ -231,11 +234,11 @@ export function cueBlade(scene: Scene, hand: TransformNode, look: WeaponLook): B
     drawOnTop(ray);
   }
   glint.setEnabled(false);
-  return { glint, material };
+  return { at, glint, material };
 }
 
 export function dropCue(cue: BladeCue | null): void {
-  cue?.glint.dispose();
+  cue?.at.dispose();
   cue?.material.dispose();
 }
 
