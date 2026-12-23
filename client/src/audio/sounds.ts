@@ -118,6 +118,7 @@ export const ENEMY_SOUNDS: Record<EnemyId, EnemySounds> = {
   "training-dummy": { hurt: "hit-body", death: "fall", windup: null },
   bram: { hurt: "hit-body", death: "fall", windup: "draw-blade" },
   chicken: { hurt: "chicken-hurt", death: "chicken-death", windup: null },
+  "quarry-warden": { hurt: "hit-body", death: "slam", windup: "lurker-rise" },
 };
 
 interface ElementSounds { cast: SoundName; loop: SoundName; impact: SoundName; rate: number }

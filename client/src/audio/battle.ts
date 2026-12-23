@@ -1,3 +1,4 @@
+import { hearGiant, PART_BREAK_CUE } from "./giant.js";
 import {
   Body, Enemy, FIXED_DT, Health, isSwing, ITEMS, Player, SCREEN_DIR, Skilled, SkillObject, weaponItemIn, Wielder,
   type AttackKind, type EnemyState, type Entity, type SkillObjectData, type SkillObjectKind, type SwingData,
@@ -31,7 +32,7 @@ const FORGET_STEPS = 180;
 const JUMPED_M = 1.5;
 const CLOUD_GAIN = 0.5;
 const WINDUPS: readonly EnemyState[] = [
-  "weaponWindup", "lungeWindup", "chargeWindup", "pounceWindup", "slamWindup", "sweepWindup",
+  "weaponWindup", "lungeWindup", "chargeWindup", "pounceWindup", "slamWindup", "sweepWindup", "giantWindup",
 ];
 
 const HEAVY_VOICE = { rate: 0.85, gain: 1.25 } as const;
@@ -70,6 +71,7 @@ const EVENT_CUES: EventCues = {
   // A grunt under a hit that didn't kill; the contact itself is contact.ts's.
   hit: (ev, world) => grunt(world, ev.target),
   slam: (ev, world) => [{ sound: "slam", at: posOf(world, ev.enemy) }],
+  partBreak: (ev, world) => [{ ...PART_BREAK_CUE, at: posOf(world, ev.enemy) }],
   // A cut knocking a beast's attack aside: a deep thud on hide and its yelp, no ring of steel.
   meet: (ev, world) => [
     { sound: "hit-body", at: posOf(world, ev.target), rate: 0.7, gain: 1.3 },
@@ -113,6 +115,7 @@ function hearFighters(fight: Fight, fighters: Map<Entity, Fighter>, begun: Map<s
       once("heavy", swingBegan(steps, swing), "draw-blade", swingVoice(massKg, "heavy"));
     }
     hearDanger(world, e, swing, steps, once);
+    hearGiant(world, e, steps, once);
     if (enemy) {
       const { windup, death } = ENEMY_SOUNDS[enemy.def.id];
       if (windup && WINDUPS.includes(enemy.state)) {

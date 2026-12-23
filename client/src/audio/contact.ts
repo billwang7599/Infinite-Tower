@@ -21,6 +21,7 @@ const BODY: Record<Material, Layer[]> = {
   scales: [{ sound: "hit-body", gain: 0.6 }, { sound: "block", rate: 1.7, gain: 0.55 }],
   metal: [{ sound: "parry", rate: 1.6, gain: 0.4 }, { sound: "block", rate: 1.15, gain: 0.6 }],
   wood: [{ sound: "block", rate: 0.72, gain: 1 }],
+  stone: [{ sound: "block", rate: 0.5, gain: 1.1 }, { sound: "hit-body", rate: 0.6, gain: 0.6, lowpassHz: 700 }],
   slime: [{ sound: "impact-water", rate: 0.85, gain: 0.85 }, { sound: "hit-body", gain: 0.5, lowpassHz: 900 }],
 };
 // The blade's cut, muffled by fur and slime.

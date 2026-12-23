@@ -1,13 +1,13 @@
 /**
  * What each fighter's body is made of, and how a blow landed, for what a contact looks and sounds like (audio/contact.ts,
  * visuals/battle/fx): fur puffs tufts and thuds, scales clack and chip, metal rings and sparks, wood knocks and
- * splinters, slime splashes. Players are cloth over flesh.
+ * splinters, slime splashes, stone knocks deep and chips. Players are cloth over flesh.
  */
 import {
   ActiveHit, Enemy, Health, Wielder, type EnemyId, type Entity, type World,
 } from "@infinite-tower/shared";
 
-export type Material = "flesh" | "fur" | "scales" | "metal" | "wood" | "slime";
+export type Material = "flesh" | "fur" | "scales" | "metal" | "wood" | "slime" | "stone";
 
 export const BODY_MATERIAL: Record<EnemyId, Material> = {
   "wild-boar": "fur",
@@ -20,6 +20,7 @@ export const BODY_MATERIAL: Record<EnemyId, Material> = {
   "training-dummy": "wood",
   bram: "flesh",
   "bog-lurker": "slime",
+  "quarry-warden": "stone",
 };
 
 export const materialOf = (world: World, e: Entity): Material => {

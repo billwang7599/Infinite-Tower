@@ -1,6 +1,6 @@
 /**
  * What a blow knocks loose from the body it lands on, in the body's own colour (bodies.ts): fur puffs and tufts, scale
- * chips, splinters, slime splashing, and on metal more sparks instead. Flesh and cloth: nothing more than the cut.
+ * chips, splinters, slime splashing, stone chipping in dust, and on metal more sparks instead. Flesh and cloth: nothing more than the cut.
  */
 import type { Material } from "../../../fight/bodies.js";
 import type { CardBurst, Rgb, SparkBurst } from "./recipes.js";
@@ -35,6 +35,13 @@ export function bitsFor(material: Material, body: Rgb, heavy: boolean): Bits {
         { shape: "puff", colour, fromM: 0.12, toM: 0.22, lifeS: 0.3, count: 1, matte: true },
       ],
       sparks: null,
+    };
+    case "stone": return {
+      cards: [
+        { shape: "shard", colour, fromM: 0.13, toM: 0.07, lifeS: 0.45, count: n(6), matte: true, speedMps: 3.2 * v, gravityMps2: -9 },
+        { shape: "puff", colour, fromM: 0.16, toM: 0.36, lifeS: 0.5, count: n(2), matte: true, speedMps: 0.8 * v, gravityMps2: 0.4 },
+      ],
+      sparks: { count: n(5), colour: METAL_SPARK, speedMps: 4.5 * v, spreadRad: 0.7, lifeS: 0.16 },
     };
     case "metal": return { cards: [], sparks: { count: n(14), colour: METAL_SPARK, speedMps: 6 * v, spreadRad: 0.9, lifeS: 0.22 } };
     case "flesh": return { cards: [], sparks: null };

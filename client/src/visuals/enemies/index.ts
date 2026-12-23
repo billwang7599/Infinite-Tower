@@ -21,6 +21,8 @@ import { trainingDummyVisual } from "./training-dummy/animation.js";
 import { trainingDummySprite } from "./training-dummy/sprite.js";
 import { boarVisual } from "./wild-boar/animation.js";
 import { boarSprite } from "./wild-boar/sprite.js";
+import { wardenVisual } from "./quarry-warden/animation.js";
+import { wardenSprite } from "./quarry-warden/sprite.js";
 
 /** The overworld's picture: a side view facing right. */
 export interface EnemySprite {
@@ -45,6 +47,7 @@ export const ENEMY_LOOKS: Record<EnemyId, EnemyLook> = {
   "training-dummy": { battle: trainingDummyVisual, sprite: trainingDummySprite },
   bram: { battle: personEnemyVisual, sprite: bramSprite, npc: "bram" },
   chicken: { battle: chickenVisual, sprite: chickenSprite },
+  "quarry-warden": { battle: wardenVisual, sprite: wardenSprite },
 };
 
 export function byEnemy<T>(f: (look: EnemyLook, id: EnemyId) => T): Record<EnemyId, T> {

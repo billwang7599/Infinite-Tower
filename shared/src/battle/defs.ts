@@ -5,6 +5,7 @@
 import type { Hand } from "../items/gear.js";
 import type { ItemId } from "../items/items.js";
 import type { Modifier, Segment, SkillElement } from "../skills/skill.js";
+import type { GiantDef } from "./giant.js";
 import type { Stats } from "./stats.js";
 import type { Hands } from "../weapons/weapons.js";
 import type { SwingDir } from "../weapons/hybrid.js";
@@ -227,11 +228,13 @@ export interface EnemyAttacks {
   slam?: SlamDef;
   weapon?: WeaponAttackDef;
   skill?: SkillAttackDef;
+  /** A giant's parts and moves (giant.ts). */
+  giant?: GiantDef;
 }
 
 export const ENEMY_IDS = [
   "wild-boar", "kobold-swordsman", "kobold-greatsword", "kobold-shieldbearer", "goblin-warlock", "training-dummy",
-  "bram", "grey-wolf", "bog-lurker", "chicken",
+  "bram", "grey-wolf", "bog-lurker", "chicken", "quarry-warden",
 ] as const;
 export type EnemyId = (typeof ENEMY_IDS)[number];
 
