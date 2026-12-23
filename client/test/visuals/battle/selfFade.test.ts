@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Mesh, NullEngine, Scene } from "@babylonjs/core";
-import { headDrawn, headSeenGoal, SELF_HEAD_FADE } from "../../../src/visuals/battle/selfFade.js";
+import { StandardMaterial } from "@babylonjs/core";
+import { headDrawn, headFadePart, headPartSeen, headSeenGoal, SELF_HEAD_FADE } from "../../../src/visuals/battle/selfFade.js";
 
 // The close view: your head between the eye and a foe at sword's reach goes see-through while it covers the foe.
 
@@ -36,6 +37,37 @@ describe("what fades with your head", () => {
     const scene = new Scene(new NullEngine()), skull = new Mesh("skull", scene), hair = new Mesh("hair", scene);
     const hull = new Mesh("skull-outline", scene, skull), hairHull = new Mesh("hair-outline", scene, hair);
     assert.deepEqual(new Set(headDrawn([skull, hair])), new Set([skull, hull, hair, hairHull]));
+    scene.dispose();
+  });
+});
+
+describe("the fade eases from neck to crown", () => {
+  test("faded, the neck stays most whole, the hair goes furthest; whole, every part is whole", () => {
+    const seen = SELF_HEAD_FADE.alpha;
+    assert.ok(headPartSeen("neck", seen) > headPartSeen("face", seen));
+    assert.ok(headPartSeen("face", seen) > headPartSeen("hair", seen));
+    assert.equal(headPartSeen("face", seen), seen);
+    for (const part of ["neck", "face", "hair"] as const) assert.equal(headPartSeen(part, 1), 1);
+  });
+
+  test("as the head fades in, every part follows it, never a jump", () => {
+    for (const part of ["neck", "face", "hair"] as const) {
+      let last = headPartSeen(part, SELF_HEAD_FADE.alpha);
+      for (let seen = SELF_HEAD_FADE.alpha; seen <= 1; seen += 0.01) {
+        const now = headPartSeen(part, seen);
+        assert.ok(now >= last - 1e-9 && now - last < 0.05, `${part} at ${seen.toFixed(2)}`);
+        last = now;
+      }
+    }
+  });
+
+  test("the neck's parts (and what hangs on them) take the neck's band, the hair and its outline the hair's", () => {
+    const scene = new Scene(new NullEngine()), neck = new Mesh("neck", scene), collar = new Mesh("collar", scene, neck);
+    const hair = new Mesh("hair", scene), hairHull = new Mesh("hair-outline", scene, hair), face = new Mesh("face", scene);
+    hair.material = new StandardMaterial("person-hair", scene);
+    hairHull.material = new StandardMaterial("person-hair-outline", scene);
+    face.material = new StandardMaterial("person-face", scene);
+    assert.deepEqual([neck, collar, hair, hairHull, face].map((m) => headFadePart(m, [neck])), ["neck", "neck", "hair", "hair", "face"]);
     scene.dispose();
   });
 });
