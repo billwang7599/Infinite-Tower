@@ -21,7 +21,7 @@ import { updateAir, type AirSettings } from "./air.js";
 import { airState, setAir, type AirState } from "./airFog.js";
 import { MAX_SHAFT_STEPS } from "./atmosphereShader.js";
 import { ATMOSPHERE } from "./scatter.js";
-import { lightOff } from "./lightOff.js";
+import { exposeScene, lightOff } from "./lightOff.js";
 import { AO, buildAo, type AoPass } from "./ao.js";
 import { WATER_TIERS } from "../water/tiers.js";
 import { buildSceneCopy, type SceneCopy } from "./sceneCopy.js";
@@ -36,6 +36,7 @@ export function atmosphere(scene: Scene, camera: Camera, settings: AirSettings, 
 void {
   const air = airState();
   setAir(scene, air);
+  exposeScene(scene);
   let tier = quality.tier();
   let shafts: Shafts | null = null;
   let ao: AoPass | null = null;

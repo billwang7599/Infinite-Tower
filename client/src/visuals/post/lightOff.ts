@@ -17,3 +17,10 @@ export const cloudsHeldAt: number | null = (() => {
   const v = new URLSearchParams(location.search).get("cloudsAt");
   return v === null || Number.isNaN(Number(v)) ? null : Number(v);
 })();
+
+/** Dev only: the scenes the atmosphere runs in, as `window.lightScenes`, for probing lights from the console. */
+export function exposeScene(scene: object): void {
+  if (typeof window === "undefined" || !import.meta.env?.DEV) return;
+  const w = window as unknown as { lightScenes?: object[] };
+  (w.lightScenes ??= []).push(scene);
+}
