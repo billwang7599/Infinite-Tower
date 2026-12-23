@@ -54,7 +54,7 @@ export const CLIPS = {
     at: [], joints: {
       "thigh.R": { x: [0.06], y: [0.35], z: [0.12] }, "thigh.L": { x: [-0.4], y: [-0.08], z: [-0.1] },
       "shin.R": { x: [0.371] }, "shin.L": { x: [0.56] }, "foot.R": { x: [-0.431] }, "foot.L": { x: [-0.16] },
-      hips: { y: [0.06], z: [0.025] }, spine: { z: [-0.02] },
+      hips: { z: [0.025] }, spine: { z: [-0.02] },
     },
   },
   /** For a dodge straight ahead: the root's lean is turned toward the way it goes. */
