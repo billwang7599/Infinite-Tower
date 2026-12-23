@@ -1,12 +1,12 @@
 # Skills
 
-Status: **mostly built**. The user's design, condensed (their own doc isn't in the repo). A skill is a chain of words
+Status: **mostly built**. Bill's design, condensed (his own doc isn't in the repo). A skill is a chain of words
 cast in fights. Built: the grammar (`shared/src/skills/skill.ts`), every Form, element, modifier and reaction, the
 words each player knows, chanting, the skillbook's pages and quick-cast, any fighter's skills (`Skilled`), the Goblin
 Warlock that casts, and the effects' looks. The numbers are in `SKILL_EFFECTS` (`shared/src/skills/effects.ts`); the
-formulas in FORMULAS.md, "Skills"; the words for talking about skills in AGENTS.md.
+formulas in FORMULAS.md, "Skills"; the words for talking about skills in AGENTS.md ("Words").
 
-## Decided by the user
+## Decided by Bill
 
 - **Grammar.** A skill is one or more segments, each a Form, then elements, then modifiers. Each segment fires when
   the one before completes. A skill is data, not parsed text. Nothing about skills is magic-only: they make magic,
@@ -50,32 +50,23 @@ formulas in FORMULAS.md, "Skills"; the words for talking about skills in AGENTS.
   are saved and checked by the server, and kept on death.
 - **Words** are learned per player and saved. A new player knows none; how words are learned is open.
 
-## Decided by the agent (changeable)
+## Drafts (the agents', changeable)
 
-- Every number: D, the Bolt's speed and range, the Nova's radius, element hits and statuses, reaction numbers,
-  release time, the modifiers' strengths, the Beam's length, ticks and cost, Imbue's hits, word costs and the chain's
-  growth.
+- Every number, in `SKILL_EFFECTS`.
 - Self per element: Empowered (Fire), cleansing heal (Water), Warded (Earth), Hasted (Air), Charged (Lightning), a
-  Light shield, Siphoning (Darkness). Fused Self buffs for some pairs (the user asked for "buff skills with a timer"):
+  Light shield, Siphoning (Darkness). Fused Self buffs for some pairs (Bill asked for "buff skills with a timer"):
   Frenzy, Renewal, Bulwark, Bloodrage.
-- One status system for statuses, buffs and debuffs: a renewed status keeps the longer time and gains a stack to its
-  cap; a status may be permanent, which is how inscriptions and blessings plug in.
-- Imbue imbues your own sword. A plain hit with no element. A share of a hit scales its damage, poise and knockback;
-  statuses go on in full.
-- The hand-off: each projectile hands off once, where it ends; a later Bolt or Beam keeps the direction before it.
-- Clouds last 8 s (doubled by each further Extend) and are capped per player and per fight; a fight holds at most
-  `MAX_LIVE_SHOTS` skill objects.
-- The chant and writing a page run in the shared fight, so the server decides them; a skill on no page is cast only
-  from an open chant. Outside fights the book opens from the bag and writes a page at once, anywhere.
-- A cast waits behind a buffered dodge and goes before a buffered swing; casting works in the air.
+- One status system for statuses, buffs and debuffs; a status may be permanent, which is how inscriptions and
+  blessings plug in.
+- Imbue imbues your own sword; a share of a hit scales its damage and poise, statuses go on in full.
+- Which modifiers fit which Form beyond Bill's list (Delay fits every Form, Follow only Bolt); a repeated element is
+  refused; Lightning has no opposite.
 
 ## Open
 
-- How words are learned, and the dev cost scale.
+- How words are learned.
 - How much repeated modifiers cost more.
-- The agent's placeholders nobody decided: which modifiers fit which Form beyond the user's list (Delay fits every
-  Form, Follow only Bolt), the chain's growth, a repeated element refused, Lightning with no opposite.
-- Clouds: the user said they last until the fight ends; the agent's 8 s is for the user to decide.
-- Whether a cast should block the next until its last effect ends (only the build and wind-up do for players now).
+- Clouds: Bill said they last until the fight ends; the game has them fade after a while (a draft).
+- Whether a cast should block the next until its last effect ends.
 - Multicast; boss AI that builds chants to suit the situation; statuses from enemies' own attacks.
 - Statuses shown on their targets, and skill sounds.

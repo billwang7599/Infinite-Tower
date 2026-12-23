@@ -1,10 +1,10 @@
 # Items, drops and money
 
 Status: **mostly built**. The grid bag and backpack, weight, gear slots and cosmetics, the bag screen, drops as piles,
-death drops, rarity, treasure, unique things, coins and shops are in the game. AGENTS.md has the one-line summaries;
-FORMULAS.md the calculations.
+death drops, rarity, treasure, unique things, coins and shops are in the game. [vision.md](vision.md) has the
+overview, FORMULAS.md the calculations.
 
-## Decided by the user (built)
+## Decided by Bill (built)
 
 - **The bag** is an extraction shooter's grid: every item a rectangle of cells, turnable 90°, small items stacking in
   a cell. A tiny base bag, plus a backpack (a wearable item) whose grid is its own, never joined to the bag. No stash.
@@ -40,8 +40,7 @@ FORMULAS.md the calculations.
 ## Next
 
 - Getting the new gear: the backpack, caps, belts, rings and bracelets come only from the admin panel so far.
-- Drawing what's worn on the chibi and the portrait (the arena's 3D people already wear it).
-- OptChat's drafts: a glow on piles holding rare things, a notice for big drops, the world told when a unique thing
+- Drafts: a glow on piles holding rare things, a notice for big drops, the world told when a unique thing
   drops, changes hands or goes back; unique things never kept in a stash or bank (carrying one is the risk); rare
   things from quests, crafting, bosses and hidden places.
 
@@ -52,4 +51,4 @@ FORMULAS.md the calculations.
 - How a unique thing is lost (needs balancing); whether a duel's death ever drops anything.
 - Whether others may take from a death's pile mid-fight; whether things can be dropped onto a pile; whether the
   overworld's facing for piles should follow the exact step.
-- The rarity colours and drop chances (the agent's picks, untuned).
+- The rarity colours and drop chances (drafts, untuned).

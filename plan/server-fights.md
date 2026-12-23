@@ -16,4 +16,4 @@ decides while each browser runs its own copy (ARCHITECTURE.md, "The fight" and "
   separate file.
 - **A hidden tab** stops its fight; the server lets go of its keys and it catches up on return.
 - More than one overworld (channels), and parties bigger than a shared battle.
-- Parked (the user asked to note it): geckos.io, game messages over WebRTC, only if latency turns out to matter.
+- Parked (Bill asked to note it): geckos.io, game messages over WebRTC, only if latency turns out to matter.

@@ -4,7 +4,7 @@ Status: **mostly built**. Progression without levels, like the Murim manhwas and
 the sphere, the stats chart, inscriptions and a first pass of blessings are in the game; the formulas are in
 FORMULAS.md, "The core".
 
-## Decided by the user (built)
+## Decided by Bill (built)
 
 - **Five realms of three steps**: Yan, Sol, Lux, Ling and Tian (fiery to ethereal), each Early, Middle and Peak
   ("Middle Yan"). A full step breaks through on its own.
@@ -14,14 +14,15 @@ FORMULAS.md, "The core".
   hidden toughness, stamina recovery, health regen and steadiness. Every step raises every stat and gives free points,
   placed anywhere and always takeable back for some effort. No mana: one stamina pool, growing with the core.
 - **Death** loses the step's fill, or with none a whole step.
-- **Scaling** (the user: "leveling up should be exponentially harder per stage", "scaling should feel rewarding"):
+- **Scaling** (Bill: "just make sure things scale properly", "leveling up should be exponentially harder per stage", "scaling should feel rewarding"):
   each step takes exponentially more kills of its own realm's foes; each step is a clear power jump; enemies are grown
   by a fixed number of core steps per area (their realms not shown), and a higher realm's foe gives more essence;
   equal realms take as many hits at every step; buffs stop at a cap. Weapon tiers keep their weight and raise only
   damage; strength lightens a weapon only a little.
-- **One avatar**: every player wears the same look; a character is a name and boy or girl (words NPCs use), and
-  players tell each other apart by name and the gear and armour they wear (the user: it makes modelling easier).
-- **The look**: your portrait sits bottom left and a click flips it to your core, a sphere with light growing from its
+- **One avatar**: every player wears the same default body; a character is a name and boy or girl (words NPCs
+  use), told apart by name and the gear and armour they wear (Bill: it makes modelling easier). The profile picture
+  is one anonymous image, never the avatar.
+- **The look**: your profile picture sits bottom left and a click flips it to your core, a sphere with light growing from its
   centre, its colour changing by realm; inside a step only the light breathing and sparks near a breakthrough, which
   gets a moment. The character panel shows the stats as a polygon chart with + and −, the hidden ones hidden, with an
   Advanced view of the fight's own numbers for your gear; a Core tab with the rings, and a Relationships tab with
@@ -44,6 +45,6 @@ FORMULAS.md, "The core".
 - Elemental affinity.
 - More inscriptions at every tier; whether other orders carve their own; whether rings show on other players.
 - How faith is really earned and lost, and the other gods' blessings (plan/lore.md).
-- For the user to review: losing a step on death can take you back a realm; taking a point back costs only being by
+- Drafts for Bill to change: losing a step on death can take you back a realm; taking a point back costs only being by
   a campfire; every number of the core, the stats and the inscriptions, to tune in play.
 - Which areas sit at which growth once the test world gives way to real regions; higher-tier weapons (quality).
