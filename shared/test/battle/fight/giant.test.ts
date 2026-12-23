@@ -37,7 +37,7 @@ const DEF: GiantDef = {
       cooldown: 99, firstDelay: 99,
     },
   ],
-  downTime: 4.5, limpFactor: 0.6, rage: { belowHpShare: 0.5, cooldownFactor: 0.75 },
+  restTime: 1.1, downTime: 4.5, limpFactor: 0.6, rage: { belowHpShare: 0.5, cooldownFactor: 0.75 },
 };
 
 type MoveId = "stomp" | "hammer" | "sweep";

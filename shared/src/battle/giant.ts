@@ -64,11 +64,13 @@ export interface GiantDef {
   partReachM: number;
   /** Tried in order each step it's free. */
   moves: GiantMoveDef[];
+  /** After any move's opening, this long before its next (its breath between moves: your turn to hit). */
+  restTime: number;
   /** How long it stays down after a part that downs it breaks, rising included. */
   downTime: number;
   /** Its walk once a part that downs it is broken. */
   limpFactor: number;
-  /** Under `belowHpShare` of its HP (its second phase) its cooldowns are this share. */
+  /** Under `belowHpShare` of its HP (its second phase) its cooldowns and rest are this share. */
   rage: { belowHpShare: number; cooldownFactor: number };
 }
 

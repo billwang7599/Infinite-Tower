@@ -55,7 +55,8 @@ export function giantSystem(ctx: FightContext): System {
       switch (enemy.state) {
         case "approach": {
           if (limping) m.speed *= giant.def.limpFactor;
-          if (!enemy.sense.targetAlive || !mayStart(world, e, enemy)) break;
+          const rest = giant.move < 0 ? 0 : giant.def.restTime * (raging(giant, health) ? giant.def.rage.cooldownFactor : 1);
+          if (!enemy.sense.targetAlive || enemy.stateTime < rest || !mayStart(world, e, enemy)) break;
           const next = pickMove(giant, enemy);
           if (next >= 0) start(world, e, enemy, giant, next);
           break;

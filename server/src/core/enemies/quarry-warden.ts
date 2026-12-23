@@ -9,10 +9,10 @@ import type { Enemy } from "./index.js";
  */
 const WARDEN: GiantDef = {
   parts: [
-    { id: "leftLeg", x: -0.95, z: 0.3, radiusM: 1, hp: 170, damageFactor: 1, open: "always", downs: true },
-    { id: "rightLeg", x: 0.95, z: 0.3, radiusM: 1, hp: 170, damageFactor: 1, open: "always", downs: true },
-    { id: "fist", x: 0.35, z: 2.5, radiusM: 0.9, hp: 130, damageFactor: 1.3, open: { after: "hammer" } },
-    { id: "core", x: 0, z: 1.4, radiusM: 1, hp: 0, damageFactor: 2.5, open: "down" },
+    { id: "leftLeg", x: -0.95, z: 0.3, radiusM: 1, hp: 240, damageFactor: 1, open: "always", downs: true },
+    { id: "rightLeg", x: 0.95, z: 0.3, radiusM: 1, hp: 240, damageFactor: 1, open: "always", downs: true },
+    { id: "fist", x: 0.35, z: 2.5, radiusM: 0.9, hp: 160, damageFactor: 1.3, open: { after: "hammer" } },
+    { id: "core", x: 0, z: 1.4, radiusM: 1, hp: 0, damageFactor: 2, open: "down" },
   ],
   bodyDamageFactor: 0.7,
   partReachM: 1.6,
@@ -36,7 +36,7 @@ const WARDEN: GiantDef = {
       cooldown: 3, firstDelay: 1.5,
     },
   ],
-  downTime: 4.5,
+  restTime: 1.1, downTime: 4.5,
   limpFactor: 0.6,
   rage: { belowHpShare: 0.5, cooldownFactor: 0.75 },
 };
@@ -45,7 +45,7 @@ export const QUARRY_WARDEN: Enemy = {
   def: {
     id: "quarry-warden",
     name: "Quarry Warden",
-    maxHp: 1000,
+    maxHp: 1600,
     stats: { ...BASE_STATS, skillpower: 0, healthRegen: 0 },
     radius: 1.6,
     heightM: 5.6,
