@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { PLAYER_LOOK, LOOK_OPTIONS } from "@infinite-tower/shared";
 import { HAIR, SKIN, EYES } from "../../../../src/gfx/look/palette.js";
 import { BASE, DEEP, LIGHT } from "../../../../src/gfx/look/pixels.js";
-import { FACE, faceTexels, HAIR_TEXELS, hairTexels } from "../../../../src/visuals/battle/person/head.js";
+import { FACE, faceTexels, HAIR_STYLES, HAIR_TEXELS, hairShellGeometry, hairTexels } from "../../../../src/visuals/battle/person/head.js";
 
 const at = (pic: { width: number; rgba: Uint8ClampedArray }, x: number, y: number) => {
   const i = (y * pic.width + x) * 4;
@@ -43,5 +43,30 @@ describe("hair's strands", () => {
     assert.equal(pic.width * pic.height, HAIR_TEXELS.width * HAIR_TEXELS.height);
     for (const tone of [DEEP, BASE, LIGHT] as const) assert.ok(tones.has(HAIR.silver[tone]), `tone ${tone}`);
     for (const c of tones) assert.ok((HAIR.silver as readonly string[]).includes(c), c);
+  });
+});
+
+describe("the hair shell's stripes", () => {
+  // A triangle whose u spans the wrap squeezes every stripe repeat into one thin column: the fine hatching seen on
+  // the back of the head in fights.
+  test("no triangle of any style spans more than one stripe repeat", () => {
+    for (const [name, style] of Object.entries(HAIR_STYLES)) {
+      const { indices, uvs } = hairShellGeometry(style);
+      for (let i = 0; i < indices.length; i += 3) {
+        const us = [0, 1, 2].map((k) => uvs[indices[i + k]! * 2]!);
+        assert.ok(Math.max(...us) - Math.min(...us) < 1, `${name}: triangle ${i / 3} spans ${us.join(", ")}`);
+      }
+    }
+  });
+
+  test("the stripes lie where they did: u is six repeats round the head from the back", () => {
+    const { positions, uvs } = hairShellGeometry(HAIR_STYLES[PLAYER_LOOK.hair]);
+    for (let v = 0; v < positions.length / 3; v++) {
+      const x = positions[v * 3]!, z = positions[v * 3 + 2]!;
+      if (Math.hypot(x, z) < 1e-4) continue;
+      const want = (Math.atan2(x, z) / (2 * Math.PI) + 0.5) * 6, got = uvs[v * 2]!;
+      const off = (((want - got) % 6) + 6) % 6;
+      assert.ok(Math.min(off, 6 - off) < 0.05, `vertex ${v}: u ${got} vs ${want}`);
+    }
   });
 });
