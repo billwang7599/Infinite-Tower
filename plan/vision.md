@@ -241,7 +241,13 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   things for show, like titles and looks, are exclusive to danger zones, so nobody needs PvP to be strong. Not built
   yet.
 - **Killing players is discouraged, even in danger zones**, as in SAO (Bill: "we also want to decentivize people from pk
-  like sao? maybe like a rep thing?"). What form it takes is undecided (below). Not built yet.
+  like sao? maybe like a rep thing?"). A killer wears a mark everyone can see, and it costs them. Hit an unmarked player
+  first and your name turns orange, which fades if you behave; kill them and it turns red. City guards and shops turn
+  red players away and there's a bounty on them. Red is worked off by atonement, longer for each kill, never permanent;
+  meanwhile an outlaw camp gives them a summoning pad and pricier shops, so a villain is playable, just harder. Fighting
+  back, or attacking someone marked, never marks you, and duels never count. A full reputation score that people, prices
+  and quests react to is wanted, but later at most (Bill: "i would like C but that seems like a lot of work"). Not built
+  yet.
 - Chat is the whole server's. Spamming or sitting idle disconnects you ("if its spam, then sure disconnect. or if
   theyre afk"). Settings are saved with your account.
 
@@ -307,9 +313,8 @@ In more detail:
 - Danger zones: how much richer the loot is; how often a spot flares up; whether to count the range in steps, since
   one realm apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes
   their range and how soon it takes effect.
-- Discouraging player killing. Suggested: striking first at an unmarked player marks you, killing them marks you worse;
-  fighting back, or attacking someone marked, never does. The worse mark closes city shops to you and puts a bounty on
-  you, and is worked off through atonement, longer for each kill, never permanent. Duels never count.
+- Player killers: how long orange lasts, what atonement is, who pays a bounty and how friends are kept from farming it,
+  where the outlaw camp is, and where a red player bound to a city pad wakes.
 - Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
 - Armour: the first sets and which style each leans towards; how much heavy armour slows a dodge (suggested: every
