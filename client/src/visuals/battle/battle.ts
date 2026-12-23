@@ -107,7 +107,7 @@ export function fighter<S>(name: string, own: {
       placeContact(f.ctx, e, under, body.centerHeight, radiusOf(world, e), 1 - gone);
       f.ctx.skills.fx.watch(world, e, pos, f.ctx.battle.fight?.arena.look, dt);
       const skilled = world.require(e, Skilled);
-      f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node);
+      f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node, chantNear(f.ctx, world, e, pos));
       const statuses = world.get(e, Statuses);
       if (!statuses) return;
       if (f.cooldowns) {
@@ -164,6 +164,13 @@ function seenOf(ctx: ArenaScene, world: World, e: Entity): number {
 }
 
 /** In first person, the eye another fighter's parts fade near (occlusion.ts' LENS_FADE); null if none could. */
+/** Your own chant seen in first person: the eye and the flat way it looks (chantLook.ts); otherwise null. */
+function chantNear(ctx: ArenaScene, world: World, e: Entity, pos: Vec3): { eye: Vec3; ahead: { x: number; z: number } } | null {
+  const { eye, at } = ctx.battle.view;
+  if (!world.has(e, LocalPlayer) || !insideSelf(eye, pos)) return null;
+  return { eye, ahead: { x: at.x - eye.x, z: at.z - eye.z } };
+}
+
 function lensEye(ctx: ArenaScene, world: World, e: Entity): Vec3 | null {
   const me = world.first(LocalPlayer, Body);
   if (me === undefined || me[0] === e) return null;
