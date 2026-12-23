@@ -24,7 +24,7 @@ export interface GroundLook {
 
 export const GROUND_LOOKS: Record<Theme | "arena", GroundLook> = {
   "grass-field": { pictureBump: 1.6, rollBump: 0.25, patch: 0.09, wet: 0 },
-  kingdom: { pictureBump: 2.2, rollBump: 0.12, patch: 0.06, wet: 0 },
+  kingdom: { pictureBump: 1.4, rollBump: 0.12, patch: 0.06, wet: 0 },
   mistwood: { pictureBump: 1.6, rollBump: 0.3, patch: 0.1, wet: 0.75 },
   quarry: { pictureBump: 2, rollBump: 0.2, patch: 0.07, wet: 0 },
   arena: { pictureBump: 1.4, rollBump: 0.2, patch: 0.07, wet: 0 },
