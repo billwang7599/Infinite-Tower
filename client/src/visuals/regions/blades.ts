@@ -15,6 +15,8 @@ export interface BladeLook {
   /** Share of the tier's tufts a tile gets: 1 is a lawn. */
   density: number;
   tall: boolean;
+  /** Drawn as smooth tapered blades (the smooth look), not one ground pixel wide. */
+  soft?: boolean;
 }
 
 /** Ankle height, under a walker's knees: grass that hides nobody. */

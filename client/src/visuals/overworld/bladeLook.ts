@@ -19,6 +19,14 @@ export const PIXEL_TUFT: TuftShape = {
   blades: 4, segments: 2, rootWidth: 1 / 16, clumpRadius: 0.16, lean: 0.14, taper: 0, pointed: false,
 };
 
+/**
+ * The smooth look's tuft: a few broad, short, softly pointed blades that hardly lean, so a lawn reads as a soft
+ * painted surface with a little life in it rather than fur or scribble.
+ */
+export const SOFT_TUFT: TuftShape = {
+  blades: 5, segments: 2, rootWidth: 0.1, clumpRadius: 0.12, lean: 0.16, taper: 0.9, pointed: true,
+};
+
 export interface TuftShape {
   blades: number;
   segments: number;

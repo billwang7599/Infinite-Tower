@@ -7,6 +7,10 @@ import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/
 import { pixelCanvas } from "../sprites.js";
 import type { Pen } from "./props.js";
 import { castleTopAt, type Ledge } from "./scenery.js";
+import { RAMPS } from "../regions/palette.js";
+import { smoothAtlas, smoothCellUV } from "./paint/atlas.js";
+import { townCells, townGlowCells } from "./paint/townCells.js";
+import { SMOOTH_ON } from "./smooth.js";
 import { crenelsOf, sideOut, SIGNS, type House, type RoofKind, type Side, type WallKind } from "./town.js";
 
 export type V = readonly [number, number, number];
@@ -15,7 +19,7 @@ export type V = readonly [number, number, number];
 const CELL_TILES = 2;
 const CELL_PX = 32;
 const CELLS_ACROSS = 8;
-const CELL = {
+export const CELL = {
   timber: 0, stone: 1, ochre: 2, brick: 3, ashlar: 4, walk: 5, plinth: 6, trim: 7,
   red: 8, slate: 9, brown: 10, green: 11, ridge: 12, chimney: 13, door: 14, doorArched: 15,
   window: 16, shutter: 17, planter: 18, bloom: 19, lantern: 20, banner: 21, shaft: 22, marble: 23,
@@ -35,7 +39,12 @@ const LAMP = { postY: 2.15, lanternY: 2.6 };
 const GATE = { pierW: 1.2, out: 0.35, jambIn: 0.12, lintelY: 1.9 };
 const WALL = { plinthY: 0.5, plinthOut: 0.09, merlonW: 0.55, merlonY: 0.6, parapetY: 0.22, depth: 0.42, bannerEvery: 7 };
 
+/** Sides for a round thing in the smooth look: more for bigger ones, so a fountain's rim reads round, not faceted. */
+const SMOOTH_SIDES = (radius: number) => Math.min(40, Math.max(12, Math.round(radius * 14)));
+
 export class Geo {
+  /** While set, each corner takes its own normal from this (a round thing's sides, shaded smooth). */
+  normalAt: ((p: V) => V) | null = null;
   readonly pos: number[] = [];
   readonly nrm: number[] = [];
   readonly uv: number[] = [];
@@ -73,8 +82,9 @@ export class Geo {
     points.forEach((p, k) => {
       const [s, t] = st[k]!;
       this.pos.push(...p);
-      this.nrm.push(...n);
-      this.uv.push((col + clampIn(s)) / CELLS_ACROSS, 1 - (row + 1 - clampIn(t)) / CELLS_ACROSS);
+      this.nrm.push(...this.normalAt ? this.normalAt(p) : n);
+      if (SMOOTH_ON) this.uv.push(...smoothCellUV(cell, s, t));
+      else this.uv.push((col + clampIn(s)) / CELLS_ACROSS, 1 - (row + 1 - clampIn(t)) / CELLS_ACROSS);
     });
     for (let k = 1; k + 1 < points.length; k++) this.idx.push(base, base + k, base + k + 1);
   }
@@ -96,6 +106,23 @@ export class Geo {
   // Rings and discs take the atlas at its true size (a cell to CELL_TILES), so a column's or a lamp post's pixels are
   // the ground's, not a whole cell squeezed onto every narrow side.
   ring(x: number, z: number, sides: number, r0: number, y0: number, r1: number, y1: number, cell: number, inward = false): void {
+    if (SMOOTH_ON) {
+      // Round, so shaded round: each corner's normal is the cone's own there, not its flat side's.
+      sides = Math.max(sides, SMOOTH_SIDES(Math.max(r0, r1)));
+      const slope = (r0 - r1) / Math.max(1e-3, Math.abs(y1 - y0)), way = inward ? -1 : 1;
+      this.normalAt = (p) => {
+        const dx = p[0] - x, dz = p[2] - z, d = Math.hypot(dx, dz) || 1;
+        return norm([(dx / d) * way, slope * way, (dz / d) * way]);
+      };
+    }
+    try {
+      this.ringFaces(x, z, sides, r0, y0, r1, y1, cell, inward);
+    } finally {
+      this.normalAt = null;
+    }
+  }
+
+  private ringFaces(x: number, z: number, sides: number, r0: number, y0: number, r1: number, y1: number, cell: number, inward: boolean): void {
     const chord = 2 * Math.max(r0, r1) * Math.sin(Math.PI / sides);
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2, mid = (a + b) / 2;
@@ -111,6 +138,7 @@ export class Geo {
   }
 
   disc(x: number, z: number, sides: number, r: number, y: number, cell: number, inner = 0): void {
+    if (SMOOTH_ON) sides = Math.max(sides, SMOOTH_SIDES(r));
     const o: V = [0, y, 0], u: V = [1, 0, 0], v: V = [0, 0, 1];
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
@@ -550,15 +578,27 @@ export interface TownArt {
 
 export function townArt(scene: Scene): TownArt {
   const material = new StandardMaterial("town", scene);
-  material.diffuseTexture = pixelCanvas(scene, "town-atlas", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintAtlas, false);
-  material.emissiveTexture = pixelCanvas(scene, "town-glow", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintGlow, false);
+  material.diffuseTexture = SMOOTH_ON
+    ? smoothAtlas(scene, "town-atlas", townCells(CELL))
+    : pixelCanvas(scene, "town-atlas", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintAtlas, false);
+  material.emissiveTexture = SMOOTH_ON
+    ? smoothAtlas(scene, "town-glow", townGlowCells(CELL))
+    : pixelCanvas(scene, "town-glow", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintGlow, false);
   material.specularColor = Color3.Black();
   material.ambientColor = new Color3(SHADE_FILL, SHADE_FILL, SHADE_FILL);
   material.backFaceCulling = false;
   const waterMat = new StandardMaterial("town-water", scene);
-  waterMat.diffuseColor = Color3.FromHexString("#1d4a58");
-  waterMat.emissiveColor = Color3.FromHexString("#0a2028");
-  waterMat.specularColor = new Color3(0.9, 0.9, 0.85);
+  if (SMOOTH_ON) {
+    // The palette's water: deep teal in the basin, a little of its own colour kept in shade so it never goes black.
+    // Under the noon sun the mid tone glares cyan, so the basin takes the deep end of the ramp.
+    waterMat.diffuseColor = Color3.FromHexString(RAMPS.water.shade).scale(0.8);
+    waterMat.emissiveColor = Color3.FromHexString(RAMPS.water.shade).scale(0.12);
+    waterMat.specularColor = new Color3(0.45, 0.45, 0.42);
+  } else {
+    waterMat.diffuseColor = Color3.FromHexString("#1d4a58");
+    waterMat.emissiveColor = Color3.FromHexString("#0a2028");
+    waterMat.specularColor = new Color3(0.9, 0.9, 0.85);
+  }
   waterMat.specularPower = 48;
   waterMat.alpha = 0.85;
   waterMat.backFaceCulling = false;

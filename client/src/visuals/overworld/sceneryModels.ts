@@ -16,6 +16,19 @@ export const MODEL_PROPS: Partial<Record<PropKind, { models: readonly ModelName[
   rubble: { models: ["rock-c", "rock-a"], tilesPerM: 0.5, nominal: 0.85 },
 };
 
+/** The same props in the smooth look: rounded, painted models with no outline (art-lab/blender/scenery_soft.py). */
+export const SMOOTH_MODEL_PROPS: typeof MODEL_PROPS = {
+  // One autumn crown in eight, as the palette's accent.
+  tree: {
+    models: ["oak-soft-a", "oak-soft-b", "oak-soft-c", "birch-soft-b", "oak-soft-a", "oak-soft-c", "oak-soft-b", "birch-soft-a"],
+    tilesPerM: 0.42, nominal: 0.6,
+  },
+  pine: { models: ["pine-soft-a", "pine-soft-b", "pine-soft-c"], tilesPerM: 0.3, nominal: 0.6 },
+  deadTree: MODEL_PROPS.deadTree,
+  rock: { models: ["rock-soft-a", "rock-soft-b", "rock-soft-c"], tilesPerM: 0.5, nominal: 0.75 },
+  rubble: { models: ["rock-soft-c", "rock-soft-a"], tilesPerM: 0.5, nominal: 0.85 },
+};
+
 /** Props split into the sprites still drawn as pictures and the models' spots. */
 export interface ModelProps { sprites: Prop[]; models: Map<ModelName, PropSpot[]> }
 
@@ -27,10 +40,11 @@ export interface ModelProps { sprites: Prop[]; models: Map<ModelName, PropSpot[]
  */
 export function modelProps(
   props: readonly Prop[], loaded: (name: ModelName) => boolean, solidAt: (x: number, z: number) => boolean,
+  table: typeof MODEL_PROPS = MODEL_PROPS,
 ): ModelProps {
   const sprites: Prop[] = [], models = new Map<ModelName, PropSpot[]>();
   for (const p of props) {
-    const spec = MODEL_PROPS[p.kind];
+    const spec = table[p.kind];
     const choices = spec?.models.filter(loaded) ?? [];
     if (!spec || choices.length === 0 || !solidAt(p.x, p.z)) {
       sprites.push(p);
