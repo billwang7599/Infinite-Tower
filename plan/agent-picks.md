@@ -205,6 +205,11 @@ Decided by the user since (the agent's picks within them):
   the fight is decided (won or lost) the foe's bar fades and the lock marker goes, as the aim ring does.
 - The lock marker is sized in metres over the foe's head but never stands taller than a tenth of the screen, its
   lower tip kept in place: from close up in first person it would otherwise cover the foe's head.
+- A dev-only sword pace switch (cheats only; `?pace=` or the F1 panel, from the next fight its chooser starts;
+  joiners get the fight's): current (the game, and the default), brisk, front-loaded and snappy, from the pace
+  research's presets. Front-loaded and snappy hold an enemy's opening wind-up to at least 500 ms, which breaks
+  "enemies swing by the player's math": that floor can't ship without the user's OK, and changing the default pace
+  is the user's call.
 
 ## Enemies and arenas
 

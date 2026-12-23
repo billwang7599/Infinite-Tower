@@ -87,7 +87,7 @@ function strike(t: SwordTurn, strike: Strike, weapon: MeleeWeapon): void {
     chain.combo = way;
     power = momentumDamage(chain.momentum);
   }
-  let windup = windupTime(weapon, strike, kind);
+  let windup = windupTime(weapon, strike, kind, wielder.pace);
   const imbue = imbueOf(world, e)?.[1];
   if (imbue) windup /= shotOf(imbue.skill.segments[imbue.segment]!).swiftFactor;
   startAction(world, e, player, "attack", input.aimX, input.aimZ);
@@ -100,7 +100,7 @@ export function attackOrBlock(t: SwordTurn): boolean {
   if (ranged && drawBow(t, ranged)) return true;
   const melee = isMelee(weapon) ? weapon : null;
   const cost = melee && player.queued !== null
-    ? strikeCost(melee, player.queued, strengthIn(world, e)) * modsOf(world, e).attackCostFactor
+    ? strikeCost(melee, player.queued, strengthIn(world, e), wielder.pace) * modsOf(world, e).attackCostFactor
     : 0;
   if (t.free && melee && player.attackBuffer > 0 && player.queued !== null && canSwing(wielder)
     && canPayStamina(world, e, stamina, cost)) {

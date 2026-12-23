@@ -25,7 +25,7 @@ export function startWaySwing(
   const stats = world.require(e, FighterStats), wielder = world.require(e, Wielder), strength = strengthIn(world, e);
   wielder.swing = {
     attack: strike === "heavy" ? "heavy" : "light", way, dir, step: 0,
-    ...melee.steps(weapon, strike, windupTime, strength),
+    ...melee.steps(weapon, strike, windupTime, strength, wielder.pace),
     damage: strikeDamage(weapon, strike, power, { ...stats, strength }),
     poiseDamage: weapon.strikes[strike].poiseDamage, whiffed: false,
     hand: weaponHandIn(wielder.hands) ?? "rightHand",

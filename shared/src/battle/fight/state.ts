@@ -22,7 +22,7 @@ interface FighterSnapshot {
   vel: Vec3;
   health: HealthData;
   statuses: StatusData;
-  wielder: Omit<WielderData, "hands" | "armReachM"> & { active: Hand } | null;
+  wielder: Omit<WielderData, "hands" | "armReachM" | "pace"> & { active: Hand } | null;
   skilled: Omit<SkilledData, "target"> & { target: number };
 }
 

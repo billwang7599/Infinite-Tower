@@ -50,6 +50,7 @@ export function hear({ net, welcome }: Joined, ui: UiState): void {
   net.on("giveRefused", ({ to }) => say(ui.notifications, { kind: "giveRefused", to }));
   net.on("invulnerable", (msg) => ui.admin.set({ invulnerable: msg.on }));
   net.on("keepInventory", (msg) => ui.admin.set({ keepInventory: msg.on }));
+  net.on("pace", (msg) => ui.admin.set({ pace: msg.pace }));
   net.on("noQuest", () => say(ui.notifications, { kind: "noQuest" }));
   net.on("skillbook", (msg) => ui.skills.set({ book: msg.skillbook }));
 }

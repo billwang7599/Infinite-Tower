@@ -4,9 +4,9 @@
  * other direction.
  */
 import {
-  blankSkillbook, emptyEquipment, NO_PILE, packFor, type Carried, type Character, type ChatLine, type ClientMsg,
+  blankSkillbook, DEFAULT_PACE, emptyEquipment, NO_PILE, packFor, type Carried, type Character, type ChatLine, type ClientMsg,
   type CoreState, type Credentials, type DayChange, type DialogueOffer, type Faith, type GameServer, type Gear,
-  type Look, type QuestView, type ShopView, type Skill, type Skillbook, type Spot, type Status, type UseSpot, type Word,
+  type Look, type PaceName, type QuestView, type ShopView, type Skill, type Skillbook, type Spot, type Status, type UseSpot, type Word,
 } from "@infinite-tower/shared";
 import type { FightState } from "@infinite-tower/shared/fight";
 import type { Layer } from "../core/actions.js";
@@ -113,6 +113,8 @@ export interface AdminState {
   invulnerable: boolean;
   keepInventory: boolean;
   daySpeed: DaySpeed;
+  /** The dev sword pace the server last confirmed. */
+  pace: PaceName;
 }
 
 export interface PingState {
@@ -196,7 +198,9 @@ export class UiState {
   /** The notices in the corner; game code reaches them through `say`. */
   readonly notifications = new Notifications();
   readonly settingsScreen = new Store<SettingsScreenState>({ open: false });
-  readonly admin = new Store<AdminState>({ open: false, invulnerable: false, keepInventory: false, daySpeed: 1 });
+  readonly admin = new Store<AdminState>({
+    open: false, invulnerable: false, keepInventory: false, daySpeed: 1, pace: DEFAULT_PACE,
+  });
   readonly ping = new Store<PingState>({ ms: null });
   readonly creation = new Store<CreationState>({ open: false });
   readonly panel = new Store<PanelState>({ open: null, widthPx: 0 });

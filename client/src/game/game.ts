@@ -1,4 +1,4 @@
-import { Player, useSteps, type EnemyId, type ServerMsgOf } from "@infinite-tower/shared";
+import { Player, useSteps, type Cheat, type EnemyId, type ServerMsgOf } from "@infinite-tower/shared";
 import { LocalPlayer } from "../modes/components.js";
 import type { Audio } from "../audio/audio.js";
 import type { Battle } from "../modes/battle/battle.js";
@@ -8,6 +8,7 @@ import type { Joined, Net } from "../net/net.js";
 import { restoreSettings, syncSettings, type Settings } from "../settings/settings.js";
 import { say } from "../ui/notifications/say.js";
 import { applySavedCheats } from "../ui/screens/admin/admin.js";
+import { applySavedPace } from "../ui/screens/admin/pace.js";
 import { NO_CHANT } from "../ui/skills/chant.js";
 import { whoHasTheKeys, type GameRequests, type UiState } from "../ui/state.js";
 import { quality, type Drawing } from "../visuals/visuals.js";
@@ -178,10 +179,12 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
       });
       setMode("overworld");
       if (import.meta.env.DEV && joined.welcome.cheats) {
-        applySavedCheats({
-          storage: localStorage, admin: ui.admin, send: (cheat) => joined.net.send({ t: "cheat", cheat }),
+        const to = {
+          storage: localStorage, admin: ui.admin, send: (cheat: Cheat) => joined.net.send({ t: "cheat", cheat }),
           setDayClock: drawing.setDayClock,
-        });
+        };
+        applySavedCheats(to);
+        applySavedPace(to, location.search);
       }
       lastFrameMs = performance.now();
       frameRequest = requestAnimationFrame(loop);

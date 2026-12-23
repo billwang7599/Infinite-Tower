@@ -5,6 +5,7 @@ import type {
   ChargeDef, EnemyDef, LungeDef, PounceDef, SidestepDef, SkillAttackDef, SlamDef, WeaponAttackDef,
 } from "./defs.js";
 import type { SwingDir, Strike, Way } from "../weapons/hybrid.js";
+import { DEFAULT_PACE, type PaceName } from "../weapons/pace.js";
 import type { AttackKind, Damage, Hands, WeaponId } from "../weapons/weapons.js";
 import type { Burden } from "../items/burden.js";
 import type { Carried, Hand } from "../items/gear.js";
@@ -107,11 +108,15 @@ export interface WielderData {
   /** Either hand's next swing chains on while it's above 0. */
   comboTime: number;
   chains: Record<Hand, HandChain>;
+  /** The fight's sword pace (pace.ts), set from its setup: not saved with the fight's state. */
+  pace: PaceName;
 }
 export const Wielder = defineComponent<WielderData>("Wielder");
 const newChain = (): HandChain => ({ combo: null, momentum: 0, recoverSteps: 0 });
-export const newWielder = (hands: WielderData["hands"], armReachM: number): WielderData =>
-  ({ hands, armReachM, swing: null, comboTime: 0, chains: { rightHand: newChain(), leftHand: newChain() } });
+export const newWielder = (
+  hands: WielderData["hands"], armReachM: number, pace: PaceName = DEFAULT_PACE,
+): WielderData =>
+  ({ hands, armReachM, swing: null, comboTime: 0, chains: { rightHand: newChain(), leftHand: newChain() }, pace });
 
 export interface HealthData {
   hp: number;

@@ -4,7 +4,7 @@ import {
   meleeOf, modsFrom, parryWindowTime, passivesOf, perfectBlockTime, rangedOf, scaleDamage, staminaRegenPerSec,
   strengthDiscount, strengthTimeFactor, STRIKES, strikeCost, strikeDamage, WEAPONS, windupTime, type Carried,
   type CoreState, type Damage, type Faith, type Grip, type GuardKind, type Hand, type MeleeMoves, type MeleeWeapon,
-  type Stats, type Strike, type WeaponId,
+  type Stats, type Strike, type WeaponId, DEFAULT_PACE, type PaceName,
 } from "@infinite-tower/shared";
 
 export interface StrikeNumbers {
@@ -44,18 +44,21 @@ const HANDS: readonly Hand[] = ["rightHand", "leftHand"];
 
 // A chain's first strike: later ones wind up by how they follow the last.
 function strikeNumbers(
-  weapon: MeleeWeapon, moves: MeleeMoves, strike: Strike, stats: Stats, dealtFactor: number,
+  weapon: MeleeWeapon, moves: MeleeMoves, strike: Strike, stats: Stats, dealtFactor: number, pace: PaceName,
 ): StrikeNumbers {
-  const { strength } = stats, steps = moves.steps(weapon, strike, windupTime(weapon, strike, "opening"), strength);
+  const { strength } = stats;
+  const steps = moves.steps(weapon, strike, windupTime(weapon, strike, "opening", pace), strength, pace);
   return {
     windupTime: steps.liveAt * FIXED_DT, liveTime: (steps.liveUntil - steps.liveAt) * FIXED_DT,
-    recoverTime: (steps.endAt - steps.liveUntil) * FIXED_DT, stamina: strikeCost(weapon, strike, strength),
+    recoverTime: (steps.endAt - steps.liveUntil) * FIXED_DT, stamina: strikeCost(weapon, strike, strength, pace),
     damage: scaleDamage(strikeDamage(weapon, strike, 1, stats), dealtFactor),
     poiseDamage: weapon.strikes[strike].poiseDamage,
   };
 }
 
-function heldNumbers(hand: Hand, item: WeaponId, grip: Grip, stats: Stats, dealtFactor: number): HeldNumbers {
+function heldNumbers(
+  hand: Hand, item: WeaponId, grip: Grip, stats: Stats, dealtFactor: number, pace: PaceName,
+): HeldNumbers {
   const weapon = WEAPONS[item], melee = meleeOf(weapon), ranged = rangedOf(weapon), { strength } = stats;
   const blade = isMelee(weapon) ? weapon : null, bow = isMelee(weapon) ? null : weapon;
   const fullTime = bow ? drawTime(bow, "fullTime", strength) : 0;
@@ -63,7 +66,7 @@ function heldNumbers(hand: Hand, item: WeaponId, grip: Grip, stats: Stats, dealt
     hand, item, grip, appliedStrength: strength, weight: ITEMS[item].weight, minStrength: weapon.minStrength,
     quicker: 1 - strengthTimeFactor(weapon, strength), cheaper: 1 - strengthDiscount(weapon, strength),
     strikes: melee && blade && Object.fromEntries(
-      STRIKES.map((strike) => [strike, strikeNumbers(blade, melee, strike, stats, dealtFactor)]),
+      STRIKES.map((strike) => [strike, strikeNumbers(blade, melee, strike, stats, dealtFactor, pace)]),
     ) as Record<Strike, StrikeNumbers>,
     parryTime: melee && parryWindowTime(weapon),
     draw: ranged && bow && {
@@ -73,14 +76,15 @@ function heldNumbers(hand: Hand, item: WeaponId, grip: Grip, stats: Stats, dealt
   };
 }
 
-export function combatNumbers(gear: Carried, core: CoreState, faith: Faith): CombatNumbers {
+/** `pace`: the dev sword pace (the F1 panel's), so the numbers match the next fight's. */
+export function combatNumbers(gear: Carried, core: CoreState, faith: Faith, pace: PaceName = DEFAULT_PACE): CombatNumbers {
   const stats = coreStats(core), { equipment } = gear, guarded = guardOf(equipment), grip = gripOf(equipment);
   const mods = modsFrom(passivesOf(core.inscriptions, blessingsOf(faith)));
   const applied = { ...stats, strength: appliedStrength(equipment, stats.strength) };
   return {
     held: HANDS.flatMap((hand) => {
       const item = equipment[hand];
-      return isWeapon(item) && grip ? [heldNumbers(hand, item, grip, applied, mods.damageDealtFactor)] : [];
+      return isWeapon(item) && grip ? [heldNumbers(hand, item, grip, applied, mods.damageDealtFactor, pace)] : [];
     }),
     guard: guarded && grip && {
       kind: guarded.kind, grip, ...GUARDS[guarded.kind], raiseTime: guardRaiseTime(guarded.guard, applied.strength),

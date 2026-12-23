@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { MAX_INPUTS_PER_MESSAGE, type StepInput } from "../battle/input.js";
 import { STRIKES, SWING_DIRS } from "../weapons/hybrid.js";
+import { PACE_NAMES } from "../weapons/pace.js";
 import { SLOTS, type Spot, type UseSpot } from "../items/gear.js";
 import { COINS } from "../items/coins.js";
 import { ITEM_IDS, ITEMS, type ItemId } from "../items/items.js";
@@ -210,6 +211,8 @@ const CheatSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("resetSave") }),
   z.object({ kind: z.literal("faith"), god: z.enum(GODS) }),
   z.object({ kind: z.literal("kill") }),
+  /** The sword pace of the fights its sender starts from now on (weapons/pace.ts). */
+  z.object({ kind: z.literal("pace"), pace: z.enum(PACE_NAMES) }),
 ]);
 export type Cheat = z.infer<typeof CheatSchema>;
 

@@ -7,6 +7,7 @@
 import { World, type Entity, type System } from "../../core/ecs.js";
 import { approach } from "../../core/math.js";
 import { FIXED_DT } from "../../core/time.js";
+import { DEFAULT_PACE, type PaceName } from "../../weapons/pace.js";
 import type { ArenaDef } from "../../world/arena.js";
 import { Body, Enemy, Health, Player, Projectile, SkillObject } from "../components.js";
 import { copyInput, PlayerInput, type PlayerInputData } from "../input.js";
@@ -85,6 +86,8 @@ export class Fight {
   readonly enemies: readonly Entity[];
   readonly duel: boolean;
   readonly yieldAt: number;
+  /** Its sword pace, a dev switch: the server's pick, sent to each client with the setup. */
+  readonly pace: PaceName;
   /** What an input's `locked` indexes: the enemies, or in a duel the players. */
   readonly targets: readonly Entity[];
   readonly outcome: FightOutcome = { state: "fighting", stateTime: 0 };
@@ -100,8 +103,9 @@ export class Fight {
     this.arena = { ...setup.arena };
     this.physics = new ArenaPhysics(this.arena.radius);
     this.duel = setup.duel ?? false;
-    this.seated = setup.players.map((p, i) => spawnPlayer(this.world, this.physics, p, this.duel ? i : 0));
-    this.enemies = setup.enemies.map((e) => spawnEnemy(this.world, this.physics, e));
+    this.pace = setup.pace ?? DEFAULT_PACE;
+    this.seated = setup.players.map((p, i) => spawnPlayer(this.world, this.physics, p, this.duel ? i : 0, this.pace));
+    this.enemies = setup.enemies.map((e) => spawnEnemy(this.world, this.physics, e, this.pace));
     this.targets = this.duel ? this.players : this.enemies;
     this.yieldAt = setup.yieldAt ?? 0;
     for (const e of [...this.seated, ...this.enemies]) this.setFloor(e);
@@ -131,7 +135,7 @@ export class Fight {
   }
 
   join(setup: PlayerSetup): Entity {
-    const e = spawnPlayer(this.world, this.physics, setup);
+    const e = spawnPlayer(this.world, this.physics, setup, 0, this.pace);
     this.setFloor(e);
     this.seated.push(e);
     return e;
