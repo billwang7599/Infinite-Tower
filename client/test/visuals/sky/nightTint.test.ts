@@ -93,9 +93,10 @@ describe("a place's night sky light", () => {
   test("Grass Field's night is a cool grey-blue on its rocks and bark, not royal blue, and no brighter than it was", () => {
     const plain = copyLook(MOODS.meadow);
     plain.moon.skyTint = new Color3(1, 1, 1);
+    plain.moon.color = new Color3(0.62, 0.72, 1);
     const light = onFloor(lightsAt(MOODS.meadow, 0)), before = onFloor(lightsAt(plain, 0));
     assert.ok(light.b > light.g && light.g > light.r, `still cool: ${light}`);
-    assert.ok(light.b / light.r < 1.6, `blue over red ${(light.b / light.r).toFixed(2)}`);
+    assert.ok(light.b / light.r < 1.4, `blue over red ${(light.b / light.r).toFixed(2)}`);
     assert.ok(lum(light) <= lum(before) && light.g <= before.g, `grass no brighter: ${light} against ${before}`);
   });
 
