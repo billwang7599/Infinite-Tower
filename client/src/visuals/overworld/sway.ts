@@ -4,6 +4,7 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import type { PropKind } from "./scenery.js";
+import { WIND, WIND_GLSL, windTime } from "./wind.js";
 
 interface Sway { tipPx: number; ratePerSec: number }
 
@@ -17,17 +18,21 @@ export const SWAY: Partial<Record<PropKind, Sway>> = {
   pine: { tipPx: 0.8, ratePerSec: 0.6 },
 };
 
-const LOOP_SEC = 3600;
 const UNIFORMS = "uniform float swayTime;\nuniform vec4 swayLook;";
 
-// swayLook: picture height (tiles), tip travel (tiles), rate. The phase comes from where each plant stands, so a field
-// ripples instead of nodding together; it leans along the picture's own width, which faces the camera.
+// swayLook: picture height (tiles), tip travel (tiles), rate. Plants lean with the one wind (wind.ts), so a gust
+// crossing a field moves its flowers, reeds and trees together; a quick flutter of their own rides on top, its phase
+// from where each plant stands. The tip goes along the wind on the ground, plus the flutter across the picture.
 const VERTEX = {
+  CUSTOM_VERTEX_DEFINITIONS: WIND_GLSL,
   CUSTOM_VERTEX_UPDATE_WORLDPOS: `{
   vec2 swayAt = finalWorld[3].xz;
+  vec2 swayWind = windAt(swayAt, swayTime);
   float swayPhase = swayTime * swayLook.z + dot(swayAt, vec2(0.35, 0.21));
-  float swayBy = sin(swayPhase) + 0.4 * sin(swayPhase * 2.3 + swayAt.x);
-  worldPos.xyz += normalize(finalWorld[0].xyz) * swayBy * swayLook.y * clamp(position.y / swayLook.x, 0.0, 1.0);
+  float swayUp = clamp(position.y / swayLook.x, 0.0, 1.0);
+  vec3 swayAcross = normalize(finalWorld[0].xyz);
+  worldPos.xz += vec2(${WIND.dirX.toFixed(3)}, ${WIND.dirZ.toFixed(3)}) * (swayWind.x - ${WIND.calm.toFixed(3)}) * 1.6 * swayLook.y * swayUp;
+  worldPos.xyz += swayAcross * (0.6 * sin(swayPhase) + 0.5 * swayWind.y) * swayLook.y * swayUp;
 }`,
 };
 
@@ -52,7 +57,7 @@ class SwayPlugin extends MaterialPluginBase {
   }
 
   override bindForSubMesh(ubo: UniformBuffer): void {
-    ubo.updateFloat("swayTime", (performance.now() / 1000) % LOOP_SEC);
+    ubo.updateFloat("swayTime", windTime(performance.now()));
     ubo.updateFloat4("swayLook", this.heightTiles, this.sway.tipPx / PX_PER_TILE, this.sway.ratePerSec, 0);
   }
 

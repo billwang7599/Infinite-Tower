@@ -1,6 +1,7 @@
 import { shortBlades, tallBlades } from "../blades.js";
 import { groundPainters, type GroundPalette } from "../ground.js";
 import type { GroundPaint, TileLooks } from "../tiles.js";
+import { ashlar } from "./ashlar.js";
 
 const KINGDOM_PALETTE: GroundPalette = {
   grass: { base: "#4c6439", light: "#58713f", dark: "#40572f", blade: "#647b40", tip: "#839352" },
@@ -37,29 +38,20 @@ const carpet: GroundPaint = (pen, x, y, rand, same) => {
 };
 
 const cobbles: GroundPaint = (pen, x, y, rand) => {
-  pen.rect(x, y, T, T, "#4a4744");
+  pen.rect(x, y, T, T, "#6e675d");
   for (let row = 0; row < 4; row++) {
     const shift = row % 2 ? 2 : 0;
     for (let col = -1; col < 4; col++) {
       const sx = x + col * 4 + shift, sy = y + row * 4;
       const left = Math.max(sx, x), right = Math.min(sx + 3, x + T);
       if (right <= left) continue;
-      pen.rect(left, sy, right - left, 3, ["#6b6762", "#625e5a", "#77726c"][Math.floor(rand() * 3)]!);
-      pen.rect(left, sy, right - left, 1, "#837e77");
+      pen.rect(left, sy, right - left, 3, ["#a49b8a", "#9a917f", "#aea593", "#948b7a"][Math.floor(rand() * 4)]!);
+      pen.rect(left, sy, right - left, 1, "#c2b9a6");
+      pen.rect(left, sy + 2, right - left, 1, "#857c6c");
     }
   }
 };
 
-const paving: GroundPaint = (pen, x, y, rand) => {
-  pen.rect(x, y, T, T, "#7d7568");
-  for (const [sx, sy, w, h] of [[0, 0, 9, 7], [9, 0, 7, 7], [0, 7, 6, 9], [6, 7, 10, 9]] as const) {
-    const tone = ["#a59c8b", "#9b9282", "#ada492", "#968d7d"][Math.floor(rand() * 4)]!;
-    pen.rect(x + sx + 1, y + sy + 1, w - 1, h - 1, tone);
-    pen.rect(x + sx + 1, y + sy + 1, w - 1, 1, "#bab19e");
-    pen.rect(x + sx + 1, y + sy + h - 1, w - 1, 1, "#857c6d");
-  }
-  if (rand() < 0.3) pen.rect(x + 2 + Math.floor(rand() * 10), y + 3 + Math.floor(rand() * 10), 2, 1, "#6f7a52");
-};
 
 export const KINGDOM_TILES: TileLooks = {
   grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.2, scale: 0.6 }, blades: shortBlades(KINGDOM_PALETTE) },
@@ -76,9 +68,9 @@ export const KINGDOM_TILES: TileLooks = {
   marble: { ground: marble },
   carpet: { ground: carpet },
   cobbles: { ground: cobbles },
-  paving: { ground: paving },
-  fountain: { ground: paving },
-  statue: { ground: paving },
+  paving: { ground: ashlar },
+  fountain: { ground: ashlar },
+  statue: { ground: ashlar },
   lamp: { ground: cobbles },
   castleWall: { ground: PAINT.flagstones },
   house: { ground: cobbles },
