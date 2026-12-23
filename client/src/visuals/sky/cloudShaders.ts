@@ -81,10 +81,12 @@ void main(void) {
   float t0 = max(0.0, (cloudShape.y - eye.y) / rd.y);
   float t1 = (cloudShape.y + cloudShape.z - eye.y) / rd.y;
   // Fine steps through the layer; a low, long ray takes longer ones and stops after its budget.
-  float dt = max((t1 - t0) / float(${steps}), cloudShape.z / 14.0);
-  // Each pixel of a 2×2 block starts a quarter step further; the dome averages the block, so it's four marches in one.
-  vec2 cell = mod(floor(gl_FragCoord.xy), 2.0);
-  float jitter = (cell.x * 2.0 + cell.y * 3.0 - 4.0 * floor((cell.x * 2.0 + cell.y * 3.0) / 4.0)) / 4.0 + 0.125;
+  float dt = max((t1 - t0) / float(${steps}), cloudShape.z / float(${steps}));
+  // Each pixel starts its march a random share of a step in (white noise: no pattern to line up into hatching or
+  // stripes, as a fixed 2×2 or gradient pattern did), and the dome's soft taps average neighbours into a clean edge.
+  vec3 jp = fract(vec3(gl_FragCoord.xyx) * vec3(0.1031, 0.1030, 0.0973));
+  jp += dot(jp, jp.yzx + 33.33);
+  float jitter = fract((jp.x + jp.y) * jp.z);
   float mu = dot(rd, toLight), ph = phase(mu);
   vec3 lit = vec3(0.0);
   float trans = 1.0, firstT = t1, hf;

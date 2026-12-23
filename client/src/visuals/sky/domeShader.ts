@@ -118,8 +118,9 @@ void main(void) {
   bodiesCol += moonAt(d, bodies.y);
   vec3 sky = c + (bodiesCol + nightCol) * aboveHorizon;
   if (bodies.w > 0.5) {
-    // Four taps at texel corners: the march's 2×2 offsets averaged, edges softened.
-    vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5, px = 0.5 / vec2(textureSize(clouds, 0));
+    // Four taps a texel out, each filtered: a soft 4×4 average that hides the march's per-pixel jitter and leaves
+    // painted, clean edges (the pass is a fraction of the screen's resolution, so this costs four reads per sky pixel).
+    vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5, px = 1.0 / vec2(textureSize(clouds, 0));
     vec4 cl = 0.25 * (texture(clouds, uv + vec2(px.x, px.y)) + texture(clouds, uv + vec2(-px.x, px.y))
       + texture(clouds, uv + vec2(px.x, -px.y)) + texture(clouds, uv - px));
     // A thick cloud's alpha stays a little under one, so what lies behind it fades by steeper curves than the sky:
