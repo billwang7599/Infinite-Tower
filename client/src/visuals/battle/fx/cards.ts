@@ -117,8 +117,15 @@ interface Card extends CardMotion {
   spin: number;
 }
 
+/** A card kept until dropped (a glow pool under a skill), placed each frame. */
+export interface HeldCard {
+  place(at: Vec3, sizeM: number, alpha: number): void;
+  drop(): void;
+}
+
 export interface Cards {
   spawn(c: CardSpawn): void;
+  hold(c: Omit<CardSpawn, "at" | "fromM" | "toM" | "lifeS">): HeldCard | null;
   /** How many are alive. */
   live(): number;
   tick(dtS: number): void;
@@ -176,7 +183,7 @@ export function createCards(scene: Scene, maxCards: () => number): Cards {
     idle.push(card.mesh);
   };
 
-  return {
+  const kit: Cards = {
     spawn(s) {
       if (live.length >= maxCards()) return;
       const mesh = take();
@@ -192,6 +199,26 @@ export function createCards(scene: Scene, maxCards: () => number): Cards {
       };
       mesh.metadata = card;
       live.push(card);
+    },
+    hold(s) {
+      const before = live.length;
+      kit.spawn({ ...s, at: { x: 0, y: -500, z: 0 }, fromM: 0, toM: 0, lifeS: Infinity });
+      if (live.length === before) return null;
+      const card = live[live.length - 1]!;
+      return {
+        place(at, sizeM, alpha) {
+          Object.assign(card.pos, at);
+          card.fromM = card.toM = sizeM;
+          card.alpha = alpha;
+        },
+        drop() {
+          const i = live.indexOf(card);
+          if (i < 0) return;
+          give(card);
+          live[i] = live[live.length - 1]!;
+          live.pop();
+        },
+      };
     },
     live: () => live.length,
     tick(dtS) {
@@ -214,4 +241,5 @@ export function createCards(scene: Scene, maxCards: () => number): Cards {
       idle.push(mesh);
     },
   };
+  return kit;
 }

@@ -7,6 +7,7 @@ import { createCards, type Cards } from "./cards.js";
 import { CHARGE_CLOD_TIME, floorStyle, KICK_SHARE, type Kick } from "./floors.js";
 import { fanOut } from "./motion.js";
 import { CONTACT_LOOKS, type CardBurst, type ContactKind } from "./recipes.js";
+import { createSkillFx, type SkillFx } from "./skillFx.js";
 import { createSparks, type Sparks } from "./sparks.js";
 import { fxFlag, fxNow, setFx } from "./tier.js";
 import { charging, momentsOf, type Seen } from "./watch.js";
@@ -15,6 +16,9 @@ import { charging, momentsOf, type Seen } from "./watch.js";
 export interface FxKit {
   cards: Cards;
   sparks: Sparks;
+  skills: SkillFx;
+  /** The last frame's time step (s), for what's drawn at a rate. */
+  dtS: number;
   /** `way`: the cut's way through the contact (world, unit), for streaks and sparks; null: all round. */
   contact(kind: ContactKind, at: Vec3, way: Vec3 | null): void;
   kick(look: ArenaLook | undefined, kick: Kick, feet: Vec3, way: Vec3 | null): void;
@@ -58,7 +62,7 @@ export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
   };
 
   const kit: FxKit = {
-    cards, sparks,
+    cards, sparks, skills: createSkillFx(cards, rand), dtS: 0,
     contact(kind, at, way) {
       const fx = fxNow();
       if (!fx.contact) return;
@@ -106,6 +110,7 @@ export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
     },
     forget: (e) => void seen.delete(e),
     tick(dtS) {
+      kit.dtS = dtS;
       cards.tick(dtS);
       sparks.tick(dtS);
     },
