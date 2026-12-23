@@ -1,6 +1,7 @@
 import { Material } from "@babylonjs/core/Materials/material.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -57,8 +58,9 @@ interface PlayerSprite {
   person: PersonDrawing | null;
   armsInView: boolean;
   sway: FpSway;
-  /** How whole your own head is drawn (selfFade.ts), eased. */
+  /** How whole your own head is drawn (selfFade.ts), eased, and its parts (found once per model). */
   headSeen: number;
+  head: { of: object; parts: AbstractMesh[] } | null;
 }
 
 interface Stance extends Pick<PlayerData, "action" | "actionTime" | "actionDir" | "way" | "grounded"> {
@@ -104,7 +106,7 @@ function spawn(ctx: ArenaScene, _world: World, e: Entity, node: TransformNode): 
     ctx, node, plane, shadows, slash: buildSlash(scene, `${e}`, materials.slashFx), walkPhase: 0, stretch: 1,
     staggerTime: 0, fading: null, facing: "back",
     sword: materials.slashFx, blade: null, person: ctx.pixel.player3d ? newPerson() : null, armsInView: false, sway: newFpSway(),
-    headSeen: 1,
+    headSeen: 1, head: null,
   };
 }
 
@@ -169,7 +171,8 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
 /** Your own head goes see-through while it covers the locked foe, in a view from behind you (selfFade.ts). */
 function seeOverHead(sprite: PlayerSprite, world: World, hidden: boolean, dt: number): void {
   const { ctx } = sprite, model = sprite.person!.model!, lock = ctx.battle.lock, foe = lock === null ? undefined : world.get(lock, Body);
-  const head = headMeshes(model.meshes, model.joints), ball = !hidden && foe && lock !== null ? headBall(head) : null;
+  if (sprite.head?.of !== model) sprite.head = { of: model, parts: headMeshes(model.meshes, model.joints) };
+  const head = sprite.head.parts, ball = !hidden && foe && lock !== null ? headBall(head) : null;
   let goal = 1;
   if (ball && foe && lock !== null) {
     const at = ctx.battle.blend.pos(world, lock);
