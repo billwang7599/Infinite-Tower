@@ -26,8 +26,9 @@ export const RAMPS = {
   // The mire's mushrooms glow: drawn unlit, so these are their light, not a surface's.
   // The clearing's meadow: the style's grass, calmed toward moss, so it doesn't glare at night under the meadow's moon.
   meadow: ["#98a76a", "#738651", "#536648"],
-  // The quarry's cut stone: cool grey, so the giant's warm sandstone and the ochre light stand off it.
-  quarryStone: ["#bdbdb5", "#999b98", "#6f747a"],
+  // The quarry's cut stone: warm sandstone between the style's pale and wild stone, quiet (never orange or olive), so
+  // the Quarry Warden's cool slate (toon/palette.ts) stands off it by warmth as well as by light.
+  quarryStone: ["#d6c8ab", "#b8a98b", "#8c7e6a"],
   bogGlow: ["#9cffd8", "#5fd4b0", "#2f6e5e"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
