@@ -96,14 +96,20 @@ export const FLICKER_ORDER: readonly CampfireFrame[] = [0, 1, 2, 1, 3, 0, 2, 3, 
 const LOG = "#5a3a1e", LOG_HI = "#7a5230", STONE = "#7c7f86", STONE_DARK = "#5d6067";
 const FLAME = { lean: [0, 1, 0, -1], tip: [0, 1, -1, 1], ember: [[6, 2], [16, 0], [9, 1], [15, 3]] } as const;
 
-/** A ring of stones, two crossed logs and a fire (24x24 pixels, sprites.ts). */
-export function drawCampfire(frame: CampfireFrame): SpriteDraw {
+/**
+ * A ring of stones, two crossed logs and a fire (24x24 pixels, sprites.ts). `part` draws only the stones and logs
+ * ("base") or only the fire ("flame"), so the fire can be drawn as its own light, kept out of the night's fog.
+ */
+export function drawCampfire(frame: CampfireFrame, part: "base" | "flame" | "all" = "all"): SpriteDraw {
   return (px) => {
-    for (const [x, y] of [[4, 17], [8, 19], [13, 19], [17, 17], [3, 13], [18, 13]] as const) {
-      px(x, y, 3, 2, STONE); px(x, y + 1, 3, 1, STONE_DARK);
+    if (part !== "flame") {
+      for (const [x, y] of [[4, 17], [8, 19], [13, 19], [17, 17], [3, 13], [18, 13]] as const) {
+        px(x, y, 3, 2, STONE); px(x, y + 1, 3, 1, STONE_DARK);
+      }
+      px(6, 15, 12, 2, LOG); px(6, 15, 12, 1, LOG_HI);   // logs
+      px(9, 13, 2, 5, LOG); px(13, 13, 2, 5, LOG);
     }
-    px(6, 15, 12, 2, LOG); px(6, 15, 12, 1, LOG_HI);   // logs
-    px(9, 13, 2, 5, LOG); px(13, 13, 2, 5, LOG);
+    if (part === "base") return;
     const lean = FLAME.lean[frame], tip = FLAME.tip[frame], [emberX, emberY] = FLAME.ember[frame];
     px(8, 9, 8, 6, "#e0482a");                         // flames, outside in
     px(9 + lean, 6, 6, 5, "#f07b2a");

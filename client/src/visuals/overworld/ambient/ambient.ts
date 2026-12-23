@@ -104,6 +104,8 @@ export function createAmbient(view: OverworldScene): Ambient {
   const unsubscribe = quality.onChange(() => { drop(); parts = make(); });
   // Dev: `window.ambient(false)` turns it all off and back on, to time a frame with and without it.
   if (typeof window !== "undefined" && typeof location !== "undefined" && location.search.includes("debug")) {
+    // `window.ambientScene` is the overworld's scene, for looking at single meshes and materials.
+    (window as unknown as { ambientScene: unknown }).ambientScene = scene;
     (window as unknown as { ambient: (on: boolean) => void }).ambient = (on) => {
       devOff = !on;
       drop();

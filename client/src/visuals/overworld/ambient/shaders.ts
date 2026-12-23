@@ -135,5 +135,5 @@ void main(void) {
   heat *= smoothstep(0.0, 0.08, y);
   if (heat < 0.2) discard;
   vec3 c = heat > 0.55 ? core : heat > 0.34 ? mid : edge;
-  gl_FragColor = vec4(c * vAlpha, 0.0);
+  gl_FragColor = vec4(c * vAlpha, vAlpha);
 }`;
