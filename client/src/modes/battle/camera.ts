@@ -6,7 +6,7 @@ import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
 import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
 import { SIDESTEP, sidestepNeed } from "./sidestep.js";
-import { giantFraming } from "./giantView.js";
+import { GIANT_HEIGHT_M, giantFraming } from "./giantView.js";
 import { keepInFrame } from "./inFrame.js";
 import { besideLook } from "./besideLook.js";
 import { foeOutline } from "./foeShape.js";
@@ -520,7 +520,7 @@ export function arenaCamera(
     if (edgeShare > 0 && lockAt) {
       const foeSeen = followFoe(wallEdge, lockAt, fresh, dt), floorY = p.y - row[2].centerHeight;
       const lockBody = world.get(lock!, Body), foeFloorY = foeSeen.y - (lockBody?.centerHeight ?? 0);
-      const goal = besideEye(wallEdge, p, foeSeen, lockAt, view.yaw, floorY, marginM);
+      const goal = besideEye(wallEdge, p, foeSeen, lockAt, view.yaw, floorY, marginM, foeHeightM > GIANT_HEIGHT_M);
       const eye = followEye(wallEdge, p, foeSeen, goal, marginM, fresh, dt,
         { floorY, foeTopY: foeFloorY + Math.max(EDGE_FRAMING.foeTopM, foeHeightM) });
       // Its outline, and over it an armed foe's blade raised overhead.

@@ -15,10 +15,11 @@ export const WALL_EDGE = { fromRoomM: 3.6, fullRoomM: 1.6, easeTime: 0.6 } as co
 /**
  * Where the eye goes: `sideM` out to your right along the wall (from `nearSideM` with the foe within `nearM` to
  * `farSideM` from `farM`: the further the foe, the wider apart you and it are seen), `aheadM` toward the foe,
- * `heightM` over the floor. The foe is looked at `lookPastM` past its middle (a beast is long).
+ * `heightM` over the floor. The foe is looked at `lookPastM` past its middle (a beast is long). A giant's whole body,
+ * arms out either side and towering over you, fits beside you only from further out: at least `giantSideM`.
  */
 export const BESIDE = {
-  nearSideM: 1.2, farSideM: 2.4, nearM: 2.4, farM: 10, aheadM: 0.15, heightM: 2.0, lookPastM: 0.6,
+  nearSideM: 1.2, farSideM: 2.4, nearM: 2.4, farM: 10, aheadM: 0.15, heightM: 2.0, lookPastM: 0.6, giantSideM: 4,
 } as const;
 /**
  * How it frames: your head (`meTopM`) and shoulders (`meLowM`) and the foe from its feet to `foeTopM` (its blade raised
@@ -169,12 +170,12 @@ export function wallEdgeShare(s: WallEdgeState, may: boolean, roomM: number, fre
 
 /**
  * The eye's place beside you: `me` your spot, `foe` the foe's, `yaw` the view's way (used only with the two on one spot).
- * `foeNow`: where the foe stands now. It goes out to the lock's right, along the wall; with the foe off along the wall
+ * `foeNow`: where the foe stands now; `giant`: the foe is a giant. It goes out to the lock's right, along the wall; with the foe off along the wall
  * that way, the right runs into the wall, so past `SWAP_RAD` the eye takes the lock's left instead (which faces into the arena), and back only past as
  * far the other way: no flip-flop about straight in.
  */
 export function besideEye(s: WallEdgeState, me: Vec3, foe: Vec3, foeNow: Vec3, yaw: number, floorY: number,
-  clearM: number): Vec3 {
+  clearM: number, giant = false): Vec3 {
   const tx = foe.x - me.x, tz = foe.z - me.z, tl = Math.hypot(tx, tz);
   const fx = tl > 1e-6 ? tx / tl : Math.sin(yaw), fz = tl > 1e-6 ? tz / tl : Math.cos(yaw);
   // The side goes by where the foe stands now (`foeNow`), not the eased spot the view follows, which lags behind it.
@@ -182,7 +183,8 @@ export function besideEye(s: WallEdgeState, me: Vec3, foe: Vec3, foeNow: Vec3, y
   const inward = ml > 1e-6 ? (s.side * (-(nz / nl) * me.x + (nx / nl) * me.z)) / ml : 0;
   if (inward < -Math.sin(SWAP_RAD)) s.side = s.side === 1 ? -1 : 1;
   const rx = fz * s.side, rz = -fx * s.side;
-  const side = BESIDE.nearSideM + (BESIDE.farSideM - BESIDE.nearSideM) * smoothstep(BESIDE.nearM, BESIDE.farM, tl);
+  const near = BESIDE.nearSideM + (BESIDE.farSideM - BESIDE.nearSideM) * smoothstep(BESIDE.nearM, BESIDE.farM, tl);
+  const side = giant ? Math.max(near, BESIDE.giantSideM) : near;
   const eye = { x: me.x + rx * side + fx * BESIDE.aheadM, y: floorY + BESIDE.heightM, z: me.z + rz * side + fz * BESIDE.aheadM };
   const out = Math.hypot(eye.x, eye.z);
   if (out > clearM) Object.assign(eye, { x: (eye.x * clearM) / out, z: (eye.z * clearM) / out });
