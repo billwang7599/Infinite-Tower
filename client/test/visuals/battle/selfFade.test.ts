@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { headSeenGoal, SELF_HEAD_FADE } from "../../../src/visuals/battle/selfFade.js";
+import { Mesh, NullEngine, Scene } from "@babylonjs/core";
+import { headDrawn, headSeenGoal, SELF_HEAD_FADE } from "../../../src/visuals/battle/selfFade.js";
 
 // The close view: your head between the eye and a foe at sword's reach goes see-through while it covers the foe.
 
@@ -27,5 +28,14 @@ describe("your own head over the locked foe", () => {
       last = now;
     }
     assert.ok(most < 0.1, `${most.toFixed(3)} in a centimetre`);
+  });
+});
+
+describe("what fades with your head", () => {
+  test("each part with what hangs on it (its outline hull, made after the model), so no inner part is left whole", () => {
+    const scene = new Scene(new NullEngine()), skull = new Mesh("skull", scene), hair = new Mesh("hair", scene);
+    const hull = new Mesh("skull-outline", scene, skull), hairHull = new Mesh("hair-outline", scene, hair);
+    assert.deepEqual(new Set(headDrawn([skull, hair])), new Set([skull, hull, hair, hairHull]));
+    scene.dispose();
   });
 });
