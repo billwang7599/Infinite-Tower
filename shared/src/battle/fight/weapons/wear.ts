@@ -36,6 +36,8 @@ export function wear(world: World, events: FightEvent[], e: Entity, share: numbe
   let broken: boolean;
   if (enemy) {
     enemy.poise -= amount;
+    // Held as wear too, so its poise comes back only at wear's slow fade (poiseRegain).
+    health.wear = Math.min(enemy.def.poise, health.wear + amount);
     broken = enemy.poise <= 0 && !enemy.armored;
   } else if (stamina && world.has(e, Player)) {
     broken = stamina.value <= amount;
@@ -75,6 +77,17 @@ export const blowFactor = (world: World, target: Entity): number =>
 /** After a hit has landed: the blow ends the break. */
 export function afterBlow(world: World, target: Entity): void {
   if ((world.get(target, Health)?.guardBroken ?? 0) > 0) recover(world, target);
+}
+
+/**
+ * An enemy's poise regained this step: its own regen, but while worn (a rally, a met attack) no faster than wear
+ * fades, so backing off is a breather, not a reset; the wear held shrinks as it comes back.
+ */
+export function poiseRegain(health: HealthData, poise: number, regenPerSec: number, dt: number): number {
+  if (health.wear <= 0) return regenPerSec * dt;
+  const back = Math.min(regenPerSec, WEAR.fadeShare * poise) * dt;
+  health.wear = Math.max(0, health.wear - back);
+  return back;
 }
 
 /** The bar's top a player's stamina may refill to. */

@@ -32,6 +32,8 @@ export type FightEvent =
   | { type: "feint"; by: Entity }
   | { type: "parry"; by: Entity; target: Entity; clash: boolean; grind?: boolean }
   | { type: "guardBreak"; target: Entity }
+  /** A cut met a monster's claw, bite or lunge (weapons/meet.ts): knocked aside, worn; `partial` off by a way. */
+  | { type: "meet"; by: Entity; target: Entity; partial: boolean }
   | { type: "skill"; form: Form; elements: readonly SkillElement[]; at: Vec3; radiusM?: number }
   | { type: "pageWritten"; player: Entity; page: number }
   | { type: "used"; player: Entity; item: ItemId; brokeThrough: boolean };
