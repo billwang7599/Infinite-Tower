@@ -24,6 +24,8 @@ character levels.
 - **One shared world**, with duels, and fights others can walk into and join.
 - **Progression without levels.** The core, a soul grown with monster essence, is how a character grows; mastery is how
   they get better with what they use. Neither is a character level.
+- **Plenty to work towards.** Bill wants "enough for people to play for a long time/have things to work towards".
+  Mastery has a ceiling, so the long game has to come from more than bigger numbers; what it is, is open.
 - **A story that knows it's a game.** Players are souls from our world, summoned into avatars.
 
 ## The world
@@ -86,7 +88,8 @@ world in levels, as games are.
   use a weapon, the more efficient we are with it (less stamina drain, faster swing speed, more damage, etc or
   whatnot). but its a data driven thing." Using a weapon grows mastery of that weapon and, slightly, of its family.
   Using a spell grows mastery of its words, of that combination of words and of their family (fire, say). Mastery
-  rewards use, whatever the mix; it never locks anything out. Not built yet.
+  rewards use, whatever the mix; it never locks anything out. It gives a clear edge with a ceiling: the first gains
+  come fast, then slow and stop, so a newcomer who reads the fight well can still win. Not built yet.
 
 ## Fights ([combat-v2.md](combat-v2.md))
 
@@ -191,7 +194,8 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 ## Undecided
 
-- Mastery: how far it goes, how it's shown, and what death does to it.
+- The long game: what keeps a player going for months once their favourite weapon is mastered.
+- Mastery: its exact ceiling, how it's shown, and what death does to it.
 - The Tower: how many floors, what a guardian fight is, how friends climb together when one hasn't opened a floor.
 - Party size for co-op, and how far PvP goes beyond duels.
 - How words are learned; how faith is earned and lost; what backing a god gives.
