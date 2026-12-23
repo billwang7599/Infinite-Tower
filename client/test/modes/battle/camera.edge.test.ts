@@ -238,7 +238,7 @@ describe("backed to the arena's edge, you and the locked foe stay on screen", ()
             Object.assign(s.foe, foe);
             w.frame();
             const now = framingFaults(s, kind);
-            const crossing = (f: string) => f.startsWith("your") || f.startsWith("the foe's top");
+            const crossing = (f: string) => f.startsWith("your sword hand") || f.startsWith("the foe's top");
             run = now.some(crossing) ? run + 1 : 0;
             longest = Math.max(longest, run);
             faults.push(...now.filter((f) => !crossing(f)).map((f) => `${foeM} m, way ${way}, frame ${i}: ${f}`));

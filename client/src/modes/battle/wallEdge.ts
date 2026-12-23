@@ -31,17 +31,29 @@ export const EDGE_FRAMING = {
 
 /**
  * The beside view follows the foe and its own eye's place eased at `rate` (see dampFactor), at most `mostMPerSec` (the
- * foe) and `eyeMostMPerSec` (the eye's place round you), its look turning at most `lookMostRadPerSec`, so a lunge, a charge or a knock into the wall never whips it.
+ * foe) and `eyeMostMPerSec` (the eye's place round you, swinging round you at most `eyeSwingMostRadPerSec`), its look
+ * turning at most `lookMostRadPerSec`, so a lunge, a charge or a knock into the wall never whips it.
  */
-const FOLLOW = { rate: 10, mostMPerSec: 12, eyeRate: 12, eyeMostMPerSec: 5, lookMostRadPerSec: 300 * (Math.PI / 180) } as const;
+const FOLLOW = {
+  rate: 10, mostMPerSec: 12, eyeRate: 12, eyeMostMPerSec: 5, eyeSwingMostRadPerSec: 200 * (Math.PI / 180),
+  lookMostRadPerSec: 300 * (Math.PI / 180),
+} as const;
 /** The beside view's width changes at most this fast (radians a second), so a foe closing in never zooms it. */
 const FOV_MOST_RAD_PER_SEC = 0.3;
-/** Crossing over you to the other side, the eye rises up to this much (m) as it passes overhead. */
-const CROSS_RISE_M = 0.6;
 
 /** `side`: the eye out to the lock's right (1) or left (-1). */
-export interface WallEdgeState { time: number; foe: Vec3 | null; /** The eye's offset from you. */ eye: Vec3 | null; fovRad: number | null; side: 1 | -1; look: Vec3 | null }
-export const newWallEdge = (): WallEdgeState => ({ time: 0, foe: null, eye: null, fovRad: null, side: 1, look: null });
+export interface WallEdgeState {
+  time: number;
+  /** How far it has risen over you (m). */
+  rise: number;
+  foe: Vec3 | null;
+  /** The eye's offset from you. */
+  eye: Vec3 | null;
+  fovRad: number | null;
+  side: 1 | -1;
+  look: Vec3 | null;
+}
+export const newWallEdge = (): WallEdgeState => ({ time: 0, rise: 0, foe: null, eye: null, fovRad: null, side: 1, look: null });
 
 /** `from` eased toward `to` at `rate`, at most `most` m this frame (in place). */
 function ease(from: Vec3, to: Vec3, rate: number, most: number, dt: number): Vec3 {
@@ -64,20 +76,81 @@ export function followFoe(s: WallEdgeState, foe: Vec3, fresh: boolean, dt: numbe
  * and only its swing round you eases: strafing round a close foe, you never walk out past it. It stays inside
  * `clearM` of the arena's middle, and starts where it goes, as the view only then starts to blend in.
  */
-export function followEye(s: WallEdgeState, me: Vec3, goal: Vec3, clearM: number, fresh: boolean, dt: number): Vec3 {
+export function followEye(
+  s: WallEdgeState, me: Vec3, foe: Vec3, goal: Vec3, clearM: number, fresh: boolean, dt: number,
+  rise: { floorY: number; foeTopY: number } | null = null,
+): Vec3 {
   const off = { x: goal.x - me.x, y: goal.y - me.y, z: goal.z - me.z };
-  s.eye = fresh || s.eye === null ? off : ease(s.eye, off, FOLLOW.eyeRate, FOLLOW.eyeMostMPerSec * dt, dt);
-  // Crossing to the other side it passes over you: it rises as it comes in, clear of your head.
-  const goalFlat = Math.hypot(off.x, off.z), flat = Math.hypot(s.eye.x, s.eye.z);
-  const rise = CROSS_RISE_M * (1 - smoothstep(0, 1, flat / Math.max(1e-6, goalFlat)));
-  const eye = { x: me.x + s.eye.x, y: me.y + s.eye.y + rise, z: me.z + s.eye.z }, out = Math.hypot(eye.x, eye.z);
+  if (fresh || s.eye === null) s.eye = off;
+  else {
+    // Round you, never across you: its way round you and its distance ease apart, so swapping to your other side it
+    // swings round behind you (away from the foe), where the wall squeezes it in over you, instead of cutting across
+    // in front, on the line to the foe, where it could frame neither you nor it.
+    const was = s.eye, wasFlat = Math.hypot(was.x, was.z), goalFlat = Math.hypot(off.x, off.z);
+    const from = Math.atan2(was.x, was.z), to = Math.atan2(off.x, off.z);
+    const turn = roundTurn(from, to, Math.atan2(foe.x - me.x, foe.z - me.z));
+    const k = dampFactor(FOLLOW.eyeRate, dt), mostM = FOLLOW.eyeMostMPerSec * dt;
+    const mostRad = Math.min(mostM / Math.max(0.5, wasFlat, goalFlat), FOLLOW.eyeSwingMostRadPerSec * dt);
+    const way = from + clamp(turn * k, -mostRad, mostRad);
+    const flat = wasFlat + clamp((goalFlat - wasFlat) * k, -mostM, mostM);
+    const y = was.y + clamp((off.y - was.y) * k, -mostM, mostM);
+    s.eye = { x: Math.sin(way) * flat, y, z: Math.cos(way) * flat };
+  }
+  const eye = { x: me.x + s.eye.x, y: me.y + s.eye.y, z: me.z + s.eye.z }, out = Math.hypot(eye.x, eye.z);
+  if (out > clearM) Object.assign(eye, { x: (eye.x * clearM) / out, z: (eye.z * clearM) / out });
+  // Squeezed in by the wall behind you, it's over you: it rises (smoothly, by how squeezed) high enough to look down
+  // at your head and shoulders and the foe's top together (besideLook's overLook).
+  if (rise) {
+    const goalFlat = Math.max(1e-6, Math.hypot(off.x, off.z)), flat = Math.hypot(eye.x - me.x, eye.z - me.z);
+    const left = Math.hypot(off.x - s.eye.x, off.z - s.eye.z) / goalFlat;
+    const squeeze = Math.max(1 - smoothstep(OVER.fromShare, 1, flat / goalFlat),
+      smoothstep(OVER.leftFrom, OVER.leftFull, left));
+    const foeM = Math.hypot(foe.x - me.x, foe.z - me.z);
+    const high = Math.max(rise.floorY + EDGE_FRAMING.meTopM, rise.foeTopY) + OVER.heightPerFoeM * foeM;
+    const goalRise = Math.max(0, (high - eye.y) * squeeze), most = OVER.riseMPerSec * dt;
+    s.rise = fresh ? goalRise : s.rise + clamp(goalRise - s.rise, -most, most);
+    eye.y += s.rise;
+  }
+  return eye;
+}
+
+/**
+ * Over you (swapping to your other side, behind you with no room) it rises to `heightPerFoeM` over the higher of your
+ * head and the foe's top per metre the foe is off: all of it squeezed in to nothing, none from `fromShare` of its
+ * distance out; and as soon as a swap starts, by how far it has left to go round (none under `leftFrom` of its distance
+ * out, all from `leftFull`), so it's up before it's over you. It rises and comes down at most `riseMPerSec`.
+ */
+const OVER = { leftFrom: 0.3, leftFull: 1, fromShare: 0.75, heightPerFoeM: 0.5, riseMPerSec: 4 } as const;
+
+/** The turn (radians) from way `from` to way `to` round you: the short way, unless the way to the foe lies on it. */
+function roundTurn(from: number, to: number, foeWay: number): number {
+  const short = wrapAngle(to - from), toFoe = wrapAngle(foeWay - from);
+  const across = Math.sign(toFoe) === Math.sign(short) && Math.abs(toFoe) < Math.abs(short);
+  return across ? short - Math.sign(short) * 2 * Math.PI : short;
+}
+
+/**
+ * `share` of the way from the eye `a` to the eye `b` round `me`, by way round you (never through the foe's side) and
+ * distance from you, so two on either side of you never blend through your head; inside `clearM` of the middle.
+ */
+export function blendRound(me: Vec3, a: Vec3, b: Vec3, foe: Vec3, share: number, clearM: number): Vec3 {
+  const ax = a.x - me.x, az = a.z - me.z, bx = b.x - me.x, bz = b.z - me.z;
+  const aFlat = Math.hypot(ax, az), bFlat = Math.hypot(bx, bz);
+  const from = Math.atan2(ax, az), turn = roundTurn(from, Math.atan2(bx, bz), Math.atan2(foe.x - me.x, foe.z - me.z));
+  // One right on you (the eye behind you squeezed into your head by the wall) has no way round you of its own worth
+  // going by: the way is the other's, as much as it's in by you.
+  const aOwn = smoothstep(0.05, 0.4, aFlat);
+  const way = from + turn * (1 - (1 - share) * aOwn);
+  const flat = aFlat + (bFlat - aFlat) * share;
+  const eye = { x: me.x + Math.sin(way) * flat, y: a.y + (b.y - a.y) * share, z: me.z + Math.cos(way) * flat };
+  const out = Math.hypot(eye.x, eye.z);
   if (out > clearM) Object.assign(eye, { x: (eye.x * clearM) / out, z: (eye.z * clearM) / out });
   return eye;
 }
 
 /**
- * This frame's share (0 to 1, smoothstepped) of the beside view: `may` false with no lock, aiming, or a giant (its own
- * framing); `roomM` the room behind you now.
+ * This frame's share (0 to 1, smoothstepped) of the beside view: `may` false with no lock or aiming (a giant too: craned
+ * over your head at the wall its view looked down at you, not at it); `roomM` the room behind you now.
  */
 export function wallEdgeShare(s: WallEdgeState, may: boolean, roomM: number, fresh: boolean, dt: number): number {
   const goal = may ? 1 - smoothstep(WALL_EDGE.fullRoomM, WALL_EDGE.fromRoomM, roomM) : 0;
@@ -86,6 +159,7 @@ export function wallEdgeShare(s: WallEdgeState, may: boolean, roomM: number, fre
   // All the way out, it forgets where its eye and look were: back in, they start from where they go, by you now.
   if (s.time === 0) {
     s.foe = s.eye = null;
+    s.rise = 0;
     s.fovRad = null;
     s.look = null;
     s.side = 1;
@@ -172,12 +246,65 @@ export function besideLook(eye: Vec3, me: Vec3, floorY: number, foe: Vec3, foeFl
   const fromMe = wrapAngle(foeYaw - meYaw), meWay = meYaw + Math.sign(fromMe) * Math.min(Math.abs(fromMe), meMost);
   // And never so far toward you that the foe's middle and sides leave the other edge.
   const foeMost = Math.max(0, Math.atan(Math.tan(fov / 2) * f.aspect) - f.marginRad - Math.atan(0.5 / flatTo(foe)));
-  // Right over you (crossing to your other side) the way to you swings round: there it looks at the foe alone.
+  // Right over you (crossing to your other side) the way to you swings round and these angles mean nothing: there it
+  // looks down between your head and shoulders and the foe instead, so neither leaves the frame.
   const meShare = smoothstep(0.35, 0.9, Math.hypot(me.x - eye.x, me.z - eye.z));
-  const yaw = midYaw + meShare * clamp(wrapAngle(meWay - midYaw), -foeMost, foeMost);
-  const reach = flatTo(past), c = Math.cos(pitch);
-  const at = {
-    x: eye.x + Math.sin(yaw) * c * reach, y: eye.y + Math.sin(pitch) * reach, z: eye.z + Math.cos(yaw) * c * reach,
-  };
-  return { at, fovRad: fov };
+  const yaw = midYaw + clamp(wrapAngle(meWay - midYaw), -foeMost, foeMost);
+  const reach = flatTo(past);
+  const points = framed(me, floorY, foe, foeFloorY, Math.max(f.foeTopM, foeHeightM));
+  // Its tilt then puts the four as far from the top as from the bottom, as the frame shows them, not as angles alone.
+  const level = centred(eye, points, yaw, pitch, false);
+  const levelAt = { x: eye.x + level.x * reach, y: eye.y + level.y * reach, z: eye.z + level.z * reach };
+  if (meShare >= 1) return { at: levelAt, fovRad: fov };
+  const over = overLook(eye, points);
+  const way = blendWay(over, level, meShare);
+  return { at: { x: eye.x + way.x * reach, y: eye.y + way.y * reach, z: eye.z + way.z * reach }, fovRad: fov };
+}
+
+const unit = (p: Vec3, from: Vec3): Vec3 => {
+  const x = p.x - from.x, y = p.y - from.y, z = p.z - from.z, n = Math.max(1e-9, Math.hypot(x, y, z));
+  return { x: x / n, y: y / n, z: z / n };
+};
+
+/** `a` turned toward `b` by `share` (unit; a and b never opposite here). */
+function blendWay(a: Vec3, b: Vec3, share: number): Vec3 {
+  const x = a.x + (b.x - a.x) * share, y = a.y + (b.y - a.y) * share, z = a.z + (b.z - a.z) * share;
+  const n = Math.max(1e-9, Math.hypot(x, y, z));
+  return { x: x / n, y: y / n, z: z / n };
+}
+
+/** Your head and shoulders, the foe's feet and its top (`foeTopM` over its floor). */
+const framed = (me: Vec3, floorY: number, foe: Vec3, foeFloorY: number, foeTopM: number): Vec3[] => [
+  { x: me.x, y: floorY + EDGE_FRAMING.meTopM, z: me.z }, { x: me.x, y: floorY + EDGE_FRAMING.meLowM, z: me.z },
+  { x: foe.x, y: foeFloorY, z: foe.z }, { x: foe.x, y: foeFloorY + foeTopM, z: foe.z },
+];
+
+/** From an eye over you: the way that puts all of `points` in the middle of the frame, across and up and down alike. */
+function overLook(eye: Vec3, points: readonly Vec3[]): Vec3 {
+  const sum = points.map((p) => unit(p, eye)).reduce((s, w) => ({ x: s.x + w.x, y: s.y + w.y, z: s.z + w.z }));
+  return centred(eye, points, Math.atan2(sum.x, sum.z), Math.atan2(sum.y, Math.hypot(sum.x, sum.z)), true);
+}
+
+/**
+ * The look from `yaw` and `pitch` turned so `points` spread as far each way from the frame's middle as they're seen
+ * (their angles off the look, from a few passes): up and down, and also across with `across`.
+ */
+function centred(eye: Vec3, points: readonly Vec3[], yaw: number, pitch: number, across: boolean): Vec3 {
+  const ways = points.map((p) => unit(p, eye));
+  for (let pass = 0; pass < 4; pass++) {
+    // Each point in the look's own frame: right, up, ahead.
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    let lo = Infinity, hi = -Infinity, left = Infinity, right = -Infinity;
+    for (const w of ways) {
+      const r = w.x * cy - w.z * sy, flatAhead = w.x * sy + w.z * cy;
+      const ahead = Math.max(1e-3, flatAhead * cp + w.y * sp), up = w.y * cp - flatAhead * sp;
+      lo = Math.min(lo, Math.atan2(up, ahead));
+      hi = Math.max(hi, Math.atan2(up, ahead));
+      left = Math.min(left, Math.atan2(r, ahead));
+      right = Math.max(right, Math.atan2(r, ahead));
+    }
+    if (across) yaw += (left + right) / 2;
+    pitch = clamp(pitch + (lo + hi) / 2, -1.45, 1.45);
+  }
+  return { x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) };
 }

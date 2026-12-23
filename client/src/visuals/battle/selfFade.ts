@@ -1,5 +1,6 @@
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { type EnemyAttacks, smoothstep, type Vec3 } from "@infinite-tower/shared";
 import type { Joints } from "./person/skeleton.js";
 
@@ -10,7 +11,11 @@ import type { Joints } from "./person/skeleton.js";
  * foe it's whole. Only by where things stand, never by what the foe is doing, so it's never a tell. Only drawing.
  */
 export const SELF_HEAD_FADE = {
-  alpha: 0.35,
+  /**
+   * The least it's drawn: dithered at this it still reads as your head seen through, not as no head (under about
+   * half, its dots on a dark arena read as a missing head).
+   */
+  alpha: 0.6,
   /** From the head's edge: the line to the foe this near (m) or nearer takes all the fade, from `clearM` none. */
   fullM: 0.02, clearM: 0.12,
   /** The foe is sampled across its width (its radius each way) and up its height at these shares. */
@@ -22,6 +27,8 @@ export const SELF_HEAD_FADE = {
    * A foe with no reach of its own (another player) takes `reachM`, a sword's.
    */
   reachM: 2.4, outM: 0.6,
+  /** The foe's height is measured as drawn (a boar is far lower than its rule's height) at most this often (s). */
+  measureTime: 0.5,
 } as const;
 
 export interface FoeShape {
@@ -73,6 +80,15 @@ export function headSeenGoal(eye: Vec3, head: Vec3, headRadiusM: number, foe: Fo
  * the face, so a dithered head never reads as a dark dotted ball. Hair (and its outline) by its material's name.
  */
 export const HEAD_FADE_SHARES = { neck: 0.45, face: 1, hair: 1.25 } as const;
+
+/**
+ * How tall a foe is drawn now (m over `floorY`), from everything under its node; a foe the rule makes taller than it's
+ * drawn (a boar, 2 × its radius) would take your head when it only stands beside it, under it.
+ */
+export function drawnHeightM(node: TransformNode, floorY: number): number | null {
+  const { min, max } = node.getHierarchyBoundingVectors(true);
+  return Number.isFinite(max.y) && max.y > min.y ? Math.max(0, max.y - floorY) : null;
+}
 export type HeadFadePart = keyof typeof HEAD_FADE_SHARES;
 
 /** Which band of the fade a drawn part takes: under the neck (not the head), the hair, or the rest of the head. */
