@@ -42,6 +42,9 @@ character levels.
   they did instead (Bill: "proportional damage/buff/heal exp gain, or something"), so being carried opens a floor but
   leaves you behind in essence. Gathering and crafting (felling trees, blacksmithing) are wanted, but "lore first":
   they wait until the story says what they are. Why the world is in floors is in [lore.md](lore.md) (draft).
+- **Most foes are monsters, not people.** Bill: "most monsters are very much just monsters. humanoids sometimes have
+  weapons". Most guardians are giant monsters, and sometimes a duelist. So fights have to be good against claws, teeth
+  and charges first, and against swords as well.
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
   monsters may chase across borders. Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry)
   are on it. Bill: "the starter stuff is just to test things": test regions, items and numbers can change freely.
@@ -249,7 +252,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
 1. The look: what "right" means to him, after the fights.
-2. What a guardian fight is, and what makes each endless floor feel new.
+2. How you fight a giant (most guardians are one), and what makes each endless floor feel new.
 3. Danger zones: where they are and what their better rewards are.
 4. What armour does.
 5. Gathering and crafting, once the lore says what they are.
@@ -265,7 +268,7 @@ In more detail:
 - Mastery: its exact ceiling, how it's shown, and what death does to it (suggested: nothing).
 - The list of gifts, and whether a breakthrough gives one of each kind (suggested) or one in all; how losing a realm
   changes who you can fight in danger zones.
-- The Tower: how endless floors get made; what a guardian fight is.
+- The Tower: how endless floors get made; how a giant is fought (its size, its parts, the camera).
 - Sharing essence in a group fight, by what each did. Suggested: damage dealt, healing that landed, hits taken for others,
   and a buff's extra damage counted for whoever cast the buff; plus a small equal share for everyone who fought.
 - Party size for co-op.

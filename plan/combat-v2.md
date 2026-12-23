@@ -200,6 +200,17 @@ clash up close, break away, go again. He chose each of these from options, one a
   regular monsters have regular ones; Bill: "bosses can have less punish window and bigger damage". The warning is a
   pose and a sound, never an icon.
 
+- **It has to work against monsters, not only swords** (Bill: "the combat system also has to adjust to regular monster
+  fights"). Most foes have no weapon, so the clash can't need one.
+
+How that works against a monster without a weapon (agents' draft, to be judged by playing):
+
+- Your swing meeting a claw, bite or lunge at the right moment knocks it aside, wears the monster down and flows into
+  your next swing. A swipe from one side is met from that side; an attack straight at you by any well-timed cut.
+- A monster doesn't parry back. It answers with its own next attack, so the rhythm is its attack string, not a duel.
+- Worn out, it's knocked down for the one big blow, as a broken guard is.
+- Its rushes and slams are the danger moves: dodged, never met.
+
 Suggested by agents, and OK'd with the rest:
 
 - Two heavies meeting grind for a split second, then both slide back a step, in place of both staggering.
