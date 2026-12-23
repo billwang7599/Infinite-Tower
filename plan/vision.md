@@ -73,9 +73,13 @@ world in levels, as games are.
   strengthening yourself or a teammate.
 - Bill: "these two systems interact with each other, intertwining at various steps, however the player sees fit. this
   way they have complete freedom. they can go pure one, or the other, if they want".
-- **No classes.** Anyone can learn anything; "specializing is obviously more efficient, but they can switch at the cost
-  of time etc". Pure physical, pure power and any mix are equal paths, and power never overshadows melee in damage.
-- Armour can strengthen a kind of power, so gear makes a role (a healer, a mage), never a class.
+- **Any playstyle.** Bill: "the most efficient path is what the player wants to commit to, their own playstyle. i want
+  to encompass any playstyle the user wants. roles are built off of the users playstyles and things they build". The
+  game gives no bonus for specializing and no penalty for mixing: pure physical, pure power and any mix are equal
+  paths, and power never overshadows melee in damage.
+- **No classes, no set roles.** Anyone can learn anything, and switching costs time. A healer, a tank or a mage is what
+  a player's choices add up to: what they learn, wear and practise. Armour can strengthen a kind of power, so gear is
+  one of those choices.
 
 ## Fights ([combat-v2.md](combat-v2.md))
 
