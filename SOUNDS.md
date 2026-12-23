@@ -10,6 +10,20 @@ Ogg Vorbis. The campfire is a 10 s stretch of its recording, its ends crossfaded
 
 A new sound: a CC0 file only, named `<sound>-<n>.ogg`, its row in `SOUNDS`, and its row here.
 
+## Made in code
+
+These have no file: `client/src/audio/synth.ts` makes them when sound unlocks (sines, ringing partials and filtered
+noise), so they're the project's own and CC0 like the rest. They're layers under the fight's contacts
+(`client/src/audio/contact.ts`).
+
+| Sound | What it is |
+|---|---|
+| `thump` | a deep falling sine with a click: the body under a heavy blow |
+| `bell` | bright ringing partials: a perfect block |
+| `crack` | a burst of noise, crackle and a low drop: a guard giving way |
+| `grind` | rattling band of noise over a faint ring: two heavies grinding |
+| `toll` | a deep drop under a low bell: a kill |
+
 ## Packs
 
 | Pack | Author | Page |

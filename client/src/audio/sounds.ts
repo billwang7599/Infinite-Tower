@@ -15,6 +15,8 @@ interface SoundDef {
   loop?: true;
   // Heard this share of the place's hearing distance.
   reach?: number;
+  // Made in code (synth.ts), not a file.
+  synth?: true;
 }
 
 export const SOUNDS = {
@@ -24,6 +26,12 @@ export const SOUNDS = {
   block: { variants: 5, volume: 0.8, spread: 0.06 },
   parry: { variants: 5, volume: 1, spread: 0.05 },
   "guard-break": { variants: 3, volume: 1, rate: 0.85, spread: 0.05 },
+  // Contact layers made in code (synth.ts, contact.ts).
+  thump: { variants: 1, volume: 0.9, spread: 0.06, synth: true },
+  bell: { variants: 1, volume: 0.6, spread: 0.03, synth: true },
+  crack: { variants: 1, volume: 0.85, spread: 0.05, synth: true },
+  grind: { variants: 1, volume: 0.6, spread: 0.04, synth: true },
+  toll: { variants: 1, volume: 0.85, spread: 0.02, synth: true },
   slam: { variants: 2, volume: 1, rate: 0.8, spread: 0.05 },
   "draw-blade": { variants: 3, volume: 0.9, spread: 0.05 },
   dodge: { variants: 4, volume: 0.6, spread: 0.1 },

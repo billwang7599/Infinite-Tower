@@ -7,7 +7,8 @@ import { fightEars, type Cue, type Heard } from "./battle.js";
 import { mixGain, place } from "./mix.js";
 import { MUSIC, musicFor, TRACKS, type TrackName } from "./music.js";
 import { overworldEars, themeHere } from "./overworld.js";
-import { EVENT_SOUNDS, soundDef, take, type SoundName } from "./sounds.js";
+import { EVENT_SOUNDS, fileOf, soundDef, take, type SoundName } from "./sounds.js";
+import { synth, SYNTH_NAMES } from "./synth.js";
 
 const URLS = import.meta.glob<string>("./sounds/*.ogg", { eager: true, query: "?url", import: "default" });
 const MUSIC_URLS = import.meta.glob<string>("./music/*.ogg", { eager: true, query: "?url", import: "default" });
@@ -17,6 +18,9 @@ const LOOP_EASE_TIME = 0.1;
 const LOOP_STOP_TIME = 0.5;
 const MUSIC_FADE_TIME = 1.5;
 const DEBUG_LOG_LENGTH = 50;
+// Under a big contact (contact.ts's duckS), everything else drops to this share, then comes back.
+const DUCK_SHARE = 0.45;
+const DUCK_ATTACK_TIME = 0.01;
 
 export interface Audio {
   // Call on a user gesture: browsers only let sound start after one.
@@ -44,13 +48,20 @@ const decode = (c: AudioContext, url: string): Promise<AudioBuffer> =>
   fetch(url).then((r) => r.arrayBuffer()).then((data) => c.decodeAudioData(data));
 
 export function createAudio({ volumes, notifications, battle, overworld }: AudioParts): Audio {
-  let ctx: AudioContext | null = null, out: AudioNode | null = null;
+  // `out`: where every sound goes, under the duck; `top`: past it, for the contact that ducks.
+  let ctx: AudioContext | null = null, out: AudioNode | null = null, top: AudioNode | null = null;
+  let duck: GainNode | null = null;
   const buffers = new Map<string, AudioBuffer>(), voices = new Map<SoundName, number>();
   const lastVariant = new Map<SoundName, number>(), loops = new Map<string, Voice>(), played: string[] = [];
   const hearFight = fightEars(), hearOverworld = overworldEars();
   let wantedMusic: TrackName | null = MUSIC.title, music: Music | null = null;
 
   const load = (c: AudioContext) => {
+    for (const name of SYNTH_NAMES) {
+      const samples = synth(name, c.sampleRate), buffer = c.createBuffer(1, samples.length, c.sampleRate);
+      buffer.copyToChannel(samples, 0);
+      buffers.set(fileOf(name, 1), buffer);
+    }
     for (const [path, url] of Object.entries(URLS)) {
       const file = path.slice(path.lastIndexOf("/") + 1);
       decode(c, url).then(
@@ -74,7 +85,20 @@ export function createAudio({ volumes, notifications, battle, overworld }: Audio
     const own = t.gain * (cue.gain ?? 1);
     gainNode.gain.value = loop ? 0 : mixGain(volumes.get(), soundDef(cue.sound).bus ?? "effects", own, gain);
     panNode.pan.value = pan;
-    src.connect(gainNode).connect(panNode).connect(out);
+    let head: AudioNode = src;
+    if (cue.lowpassHz) {
+      const filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.value = cue.lowpassHz;
+      head = head.connect(filter);
+    }
+    if (cue.duckS && duck && top) {
+      const g = duck.gain, now = ctx.currentTime;
+      g.cancelScheduledValues(now);
+      g.setTargetAtTime(DUCK_SHARE, now, DUCK_ATTACK_TIME);
+      g.setTargetAtTime(1, now + cue.duckS * 0.4, cue.duckS * 0.3);
+    }
+    head.connect(gainNode).connect(panNode).connect(cue.duckS && top ? top : out);
     voices.set(cue.sound, count + 1);
     src.onended = () => voices.set(cue.sound, (voices.get(cue.sound) ?? 1) - 1);
     src.start(0, loop ? Math.random() * buffer.duration : 0);
@@ -151,7 +175,10 @@ export function createAudio({ volumes, notifications, battle, overworld }: Audio
       limiter.threshold.value = -6;
       limiter.ratio.value = 8;
       limiter.connect(ctx.destination);
-      out = limiter;
+      duck = ctx.createGain();
+      duck.connect(limiter);
+      out = duck;
+      top = limiter;
       load(ctx);
       playMusic(wantedMusic);
     }
