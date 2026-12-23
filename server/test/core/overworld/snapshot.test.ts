@@ -98,12 +98,12 @@ describe("state snapshot", () => {
     const introduced = new Map() as Introduced;
     const [first] = stateMsg(overworld, me, introduced).players;
     assert.deepEqual(first, {
-      id: other, x: 1, z: 2, vx: 0, vz: 0, fighting: false, character: { ...TEST_CHARACTER, name: "Other" },
+      id: other, x: 1, z: 2, vx: 0, vz: 0, fighting: false, joinable: false, character: { ...TEST_CHARACTER, name: "Other" },
       gear: {},
     });
     overworld.startEncounter(other, null, "wild-boar");
     assert.deepEqual(stateMsg(overworld, me, introduced).players, [
-      { id: other, x: 1, z: 2, vx: 0, vz: 0, fighting: true },
+      { id: other, x: 1, z: 2, vx: 0, vz: 0, fighting: true, joinable: false },
     ]);
   });
 

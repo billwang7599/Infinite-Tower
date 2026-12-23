@@ -7,7 +7,7 @@ import { Npc, OverworldActor, OverworldPos, Peer } from "../../../src/modes/over
 import { ActorMirror } from "../../../src/modes/overworld/mirror.js";
 
 const ALICE: Character = { name: "Alice", gender: "girl" };
-const snap = (o: Partial<PlayerSnap> = {}): PlayerSnap => ({ id: 7, x: 1, z: 2, vx: 0, vz: 0, fighting: false, ...o });
+const snap = (o: Partial<PlayerSnap> = {}): PlayerSnap => ({ id: 7, x: 1, z: 2, vx: 0, vz: 0, fighting: false, joinable: false, ...o });
 
 function peers(world: World) {
   return [...world.query(Peer, OverworldActor, OverworldPos)].map(([, peer, actor, pos]) => ({ peer, actor, pos }));
@@ -17,11 +17,11 @@ describe("ActorMirror: other players", () => {
   test("a player is mirrored as a peer with their character, which is kept once it's been sent", () => {
     const world = new World(), mirror = new ActorMirror(world);
     mirror.apply([], [snap({ character: ALICE })], []);
-    mirror.apply([], [snap({ x: 3, fighting: true })], []);
+    mirror.apply([], [snap({ x: 3, fighting: true, joinable: true })], []);
     const [only, ...rest] = peers(world);
     assert.equal(rest.length, 0);
     assert.equal(only!.actor.kind, "peer");
-    assert.deepEqual(only!.peer, { character: ALICE, gear: {}, fighting: true });
+    assert.deepEqual(only!.peer, { character: ALICE, gear: {}, fighting: true, joinable: true });
     assert.equal(only!.pos.x, 3);
   });
 

@@ -58,6 +58,12 @@ export function nearestOtherSession(
   return best?.session ?? null;
 }
 
+/** In an undecided battle that would take another player (the rules are the room's own). */
+const openToJoin = (s: GameSession): boolean => {
+  const battle = s.liveBattle;
+  return battle !== null && battle.room.refusal === null;
+};
+
 export class GameSession {
   battle: Battle | null = null;
   vitals: Vitals;
@@ -234,7 +240,9 @@ export class GameSession {
     this.acted();
     if (!this.inOverworld) return;
     const reach = JOIN_RANGE_TILES + LAG_SLACK_TILES;
-    const host = nearestOtherSession(this, this.others.online(), reach, (s) => s.liveBattle !== null);
+    // An open fight first, so a duel or a full fight beside it doesn't hide it; else the nearest refuses with why.
+    const host = nearestOtherSession(this, this.others.online(), reach, openToJoin)
+      ?? nearestOtherSession(this, this.others.online(), reach, (s) => s.liveBattle !== null);
     if (host) joinBattle(this, host);
     else this.link.send({ t: "joinRefused", reason: "nobodyNear" });
   }
@@ -506,8 +514,18 @@ export class GameSession {
     this.tickStanding();
     if (++this.ticks % STATE_EVERY_TICKS === 0) {
       this.sendChunks(this.overworld.playerPos(this.me));
-      this.link.send({ ...stateMsg(this.overworld, this.me, this.introduced), hp: roundTo(this.vitals.hp, 2) });
+      const state = stateMsg(this.overworld, this.me, this.introduced, this.joinableNear());
+      this.link.send({ ...state, hp: roundTo(this.vitals.hp, 2) });
     }
+  }
+
+  /** Who on this overworld a join would take in now, for the JOIN THE FIGHT prompt. */
+  private joinableNear(): Set<Entity> {
+    const joinable = new Set<Entity>();
+    for (const s of this.others.online()) {
+      if (s !== this && s.inWorld && s.overworld === this.overworld && openToJoin(s)) joinable.add(s.me);
+    }
+    return joinable;
   }
 
   private tickStanding(): void {

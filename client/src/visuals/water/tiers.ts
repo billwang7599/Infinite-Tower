@@ -3,7 +3,9 @@
  * colour); medium and up add the detail, which costs only shader math. No tier draws the scene twice: a planar
  * mirror measured several ms a frame, so the sky is reflected by direction instead.
  */
-export type WaterTierName = "low" | "medium" | "high" | "ultra";
+import { quality, type QualityTier } from "../quality.js";
+
+export type WaterTierName = QualityTier;
 
 export interface WaterTier {
   /** Travelling waves, a sky gradient, sun and moon glitter, caustics, lapping foam, wakes, the bog's scum. */
@@ -20,15 +22,37 @@ export const WATER_TIERS: Record<WaterTierName, WaterTier> = {
 const NAMES = Object.keys(WATER_TIERS) as WaterTierName[];
 const isTier = (v: unknown): v is WaterTierName => NAMES.includes(v as WaterTierName);
 
-let picked: WaterTierName | null = null;
+/** The dev flag `?water=<tier>` overrides the game's quality tier, so a look can be compared side by side. */
+export function waterTierFrom(search: string, tier: QualityTier): WaterTierName {
+  const asked = new URLSearchParams(search).get("water");
+  return isTier(asked) ? asked : tier;
+}
 
-/** Until the game's quality setting lands: `?water=low|medium|high|ultra` picks one (dev), else high. */
+const search = () => (typeof location === "undefined" ? "" : location.search);
+
+/** Dev only: the console's `waterTier("low")` pins one over everything; null follows the game again. */
+let pinned: WaterTierName | null = null;
+const listeners = new Set<(tier: WaterTierName) => void>();
+
+/** The pin, else `?water=`, else the game's quality tier (which `?quality=` may set). */
 export function waterTier(): WaterTierName {
-  if (picked) return picked;
-  const asked = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("water");
-  return isTier(asked) ? asked : "high";
+  return pinned ?? waterTierFrom(search(), quality.tier());
 }
 
-export function setWaterTier(tier: WaterTierName): void {
-  picked = tier;
+export function pinWaterTier(tier: WaterTierName | null): void {
+  pinned = tier;
+  tell();
 }
+
+/** Hears the water's tier on every change of the quality setting or the pin. Returns the unsubscribe. */
+export function followWaterTier(apply: (tier: WaterTierName) => void): () => void {
+  listeners.add(apply);
+  return () => listeners.delete(apply);
+}
+
+function tell(): void {
+  const tier = waterTier();
+  for (const listener of listeners) listener(tier);
+}
+
+quality.onChange(tell);

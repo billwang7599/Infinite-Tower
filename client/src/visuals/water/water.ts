@@ -12,7 +12,7 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { seededRandom } from "@infinite-tower/shared";
 import { DETAIL_COLOUR, DETAIL_FRAGMENT_DEFINITIONS, DETAIL_NORMAL } from "./detail.js";
-import { setWaterTier, WATER_TIERS, waterTier, type WaterTierName } from "./tiers.js";
+import { followWaterTier, pinWaterTier, WATER_TIERS, waterTier, type WaterTierName } from "./tiers.js";
 import { MAX_WADERS, WADERS } from "./waders.js";
 
 export interface WaterLook {
@@ -184,14 +184,13 @@ ${DETAIL_COLOUR}`,
 
 const PLUGINS = new Set<WaterPlugin>();
 
-/** Switches every water's tier at once (the game's quality setting calls this). */
-export function applyWaterTier(tier: WaterTierName = waterTier()): void {
-  setWaterTier(tier);
-  for (const p of PLUGINS) p.setTier(tier);
-}
+// Every water follows the game's quality tier (tiers.ts): uniforms only, so it's safe mid-fight.
+followWaterTier((tier) => { for (const p of PLUGINS) p.setTier(tier); });
 
-// Dev: `waterTier("low")` in the console, for before and after from one spot.
-if (import.meta.env?.DEV && typeof window !== "undefined") Object.assign(window, { waterTier: applyWaterTier });
+// Dev: `waterTier("low")` in the console pins one, for before and after from one spot; `waterTier(null)` unpins.
+if (import.meta.env?.DEV && typeof window !== "undefined") {
+  Object.assign(window, { waterTier: (tier: WaterTierName | null = null) => pinWaterTier(tier) });
+}
 
 class WaterPlugin extends MaterialPluginBase {
   private tier = WATER_TIERS[waterTier()];

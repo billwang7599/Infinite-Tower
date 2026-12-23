@@ -39,7 +39,9 @@ export function interactionAt(
   const reachable: [Interaction, readonly Vec2[], number][] = [
     ["rest", map.campfires, REST_RANGE_TILES], ["joinFight", fights, JOIN_RANGE_TILES],
   ];
-  if (faced) reachable.push([faced.what, [faced], INTERACT_RANGE_M]);
+  // A fight is over in moments, so it beats what you face: its loot pile or pad, often on the same spot, can wait.
+  const fightNear = fights.some((fight) => distXZ(fight, at) <= JOIN_RANGE_TILES);
+  if (faced && !fightNear) reachable.push([faced.what, [faced], INTERACT_RANGE_M]);
   let best: { what: Interaction; dist: number } | null = null;
   for (const [what, spots, rangeTiles] of reachable) {
     for (const spot of spots) {
@@ -88,7 +90,7 @@ export function createOverworld({ world, actions, hud, you, camera }: OverworldO
   const playerPos = () => world.require(player, OverworldPos);
   const interaction = (): Interaction | null => {
     if (!prediction || inBattle || !state.map) return null;
-    const fights = [...world.query(Peer, OverworldPos)].flatMap(([, peer, pos]) => (peer.fighting ? [pos] : []));
+    const fights = [...world.query(Peer, OverworldPos)].flatMap(([, peer, pos]) => (peer.joinable ? [pos] : []));
     const piles = [...world.query(OverworldActor, OverworldPos)]
       .flatMap(([, actor, pos]) => (actor.kind === "pile" ? [pos] : []));
     return interactionAt(state.map, playerPos(), world.require(player, OverworldActor).heading, fights, piles);

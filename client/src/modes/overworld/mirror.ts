@@ -33,7 +33,8 @@ export class ActorMirror {
       seen.add(s.id);
       const e = this.mirror(s.id, s, "peer"), actor = this.world.require(e, OverworldActor);
       Object.assign(actor, { vx: s.vx, vz: s.vz, heading: faceToward(actor.heading, s.vx, s.vz) });
-      this.world.add(e, Peer, { character, gear: this.gear.get(s.id) ?? {}, fighting: s.fighting });
+      const gear = this.gear.get(s.id) ?? {};
+      this.world.add(e, Peer, { character, gear, fighting: s.fighting, joinable: s.joinable });
     }
     for (const [id, e] of this.local) if (!seen.has(id)) this.remove(id, e);
     for (const id of this.characters.keys()) {
