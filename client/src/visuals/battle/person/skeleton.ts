@@ -36,7 +36,7 @@ export interface Joint {
  */
 export const BUILD = {
   headScale: 0.56, hipsPx: 24, spinePx: 5.05, bellyPx: 5.05, neckPx: 2.7,
-  upperArmPx: 9.6, forearmPx: 9.6, thighPx: 11, shinPx: 10.5,
+  upperArmPx: 9.3, forearmPx: 9.3, thighPx: 11, shinPx: 10.5,
 } as const;
 /** Where the ribs end and the neck and shoulders hang from them, from the chest joint (the ribs' own shape). */
 const CHEST = { neckPx: 5.6, shoulderPx: 2.4, shoulderOutPx: 7 } as const;

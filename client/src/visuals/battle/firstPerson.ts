@@ -12,7 +12,8 @@ import {
   type PersonDrawing,
 } from "./person/animation.js";
 import { swingArc } from "./person/pose.js";
-import { restAt } from "./person/skeleton.js";
+import { restAt, restInModel } from "./person/skeleton.js";
+import { swingFrame } from "./person/frame.js";
 import { edgeToward, MOTIONS, wayCut, WEAPON_LOOKS, type BowLook, type WeaponLook } from "./weapons.js";
 
 export interface Arms { hand: Vec3; blade: Vec3; offHand: Vec3 }
@@ -214,11 +215,15 @@ const swayed = new Vector3(), STILL: Vec3 = { x: 0, y: 0, z: 0 };
 const posedTurn = new Quaternion(), seenTurn = new Quaternion(), posedAt = new Vector3(), seenAt = new Vector3();
 
 /** `swayM`: how far the sword arms are moved off their pose, in the eye's frame (fpSway). */
+const FP_DROP_M = swingFrame("medium").shoulderY - restInModel("upper_arm.R", "medium").y;
+
 export function holdInView(p: PersonDrawing, view: ArenaView, share: number, dt: number, swayM: Vec3 = STILL): void {
   const { model } = p;
   if (!model || !p.look) return;
   const { joints, holder } = model, side = p.bladeSide;
   const swordSide = side === 1 ? "R" : "L", offSide = side === 1 ? "L" : "R";
+  // Only the arms are drawn: they hang from where the swing frame has its shoulders, as the view's poses were made.
+  for (const s of ["R", "L"] as const) joints[`upper_arm.${s}`].position.y = restAt(`upper_arm.${s}`, p.look.body).y + FP_DROP_M;
   joints.root.computeWorldMatrix(true).invertToRef(rootInverse);
   Quaternion.InverseToRef(joints.root.absoluteRotationQuaternion, rootTurn);
   holder.computeWorldMatrix(true).multiplyToRef(rootInverse, holderToRoot);

@@ -201,6 +201,21 @@ export function reachSwivel(
   return reachArm(shoulderAt, targetAt, bones, bentPole);
 }
 
+/**
+ * `target` (a hilt held in both hands, in the world) moved the least way that keeps the blade held there out of the
+ * body, as a hand alone is moved round it (`reachRound`); both hands then take the hilt there.
+ */
+export function clearHilt(
+  shoulder: Vector3, target: Vector3, bones: ArmBones, c: Clearance, blade: BladeReach & { way: Vector3 },
+): void {
+  c.body.forEach((p, i) => p.node.getWorldMatrix().invertToRef((toPart[i] ??= new Matrix())));
+  shoulderAt.copyFrom(shoulder);
+  targetAt.copyFrom(target);
+  bladeWay.copyFrom(blade.way);
+  clearBlade(c, bones, blade);
+  target.copyFrom(targetAt);
+}
+
 type Part = (mesh: Mesh, under: TransformNode, material: StandardMaterial) => Mesh;
 const FIST_SHARE = 1.15;
 

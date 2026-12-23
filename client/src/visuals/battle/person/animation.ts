@@ -6,7 +6,7 @@ import {
   type ItemId, type Look, type PlayerData, type SwingData, type Vec2, type Vec3, type WeaponId, type World,
 } from "@infinite-tower/shared";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
-import { reachArm, reachRound, reachSwivel, wristPole, type BladeReach, type Clearance } from "../arm.js";
+import { clearHilt, reachArm, reachRound, reachSwivel, wristPole, type BladeReach, type Clearance } from "../arm.js";
 import {
   BLADE_FROM_M, dropBlade, dropShield, holdBlade, holdingOf, holdShield, showCue, type HeldBlade, type HeldShield,
 } from "../blade.js";
@@ -418,6 +418,7 @@ export function reachBoth(
   }
   const pole = (s: 1 | -1) => ({ x: s * GRIP_ELBOW_POLE.x, y: GRIP_ELBOW_POLE.y, z: GRIP_ELBOW_POLE.z });
   up.applyRotationQuaternionToRef(main.turn, bladeDir).scaleInPlace(OFF_GRIP_M);
+  if (gripClear && main.blade) hiltClear(joints, body, swordSide, main);
   holdHilt(main.at, (at) => {
     reachWith(joints, body, swordSide, at, main.turn, pole(side), main.blade, gripClear, true);
     return inRoot(joints, `hand.${swordSide}`, mainGot);
@@ -432,6 +433,24 @@ export function reachBoth(
     placeArm(joints, s, Vector3.Lerp(freeArms[k]!, elbow!, onGrip), Vector3.Lerp(freeArms[k + 1]!, hand!, onGrip),
       blendTurn);
   }
+}
+
+const hiltAt = new Vector3(), hiltWay = new Vector3(), toRoot = new Matrix();
+/** How deep (m) a blade held in both hands may lie on the body (on a shoulder, along the chest) before the hilt gives way. */
+const HILT_SINK_M = 0.06;
+
+/** The hilt (in the root's frame, into `hiltAt`) moved so the blade held in both hands clears the body. */
+function hiltClear(joints: Joints, body: Look["body"], swordSide: "R" | "L", main: ArmTarget): void {
+  for (const j of ["root", "hips", "spine", "chest"] as const) joints[j].computeWorldMatrix(true);
+  const root = joints.root.getWorldMatrix(), upper = joints[`upper_arm.${swordSide}`];
+  upper.computeWorldMatrix(true);
+  Vector3.TransformCoordinatesToRef(main.at, root, hiltAt);
+  joints.root.absoluteRotationQuaternion.multiplyToRef(main.turn, want);
+  Vector3.Up().applyRotationQuaternionToRef(want, hiltWay);
+  clearHilt(upper.getAbsolutePosition(), hiltAt, { upperM: UPPER_ARM_M, foreM: FOREARM_M }, clearanceOf(joints, body),
+    { ...main.blade!, halfM: main.blade!.halfM - HILT_SINK_M, way: hiltWay });
+  root.invertToRef(toRoot);
+  Vector3.TransformCoordinatesToRef(hiltAt, toRoot, main.at);
 }
 
 const headAt = new Vector3(), headVel = new Vector3(), headTurn = new Quaternion();

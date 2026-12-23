@@ -2,7 +2,6 @@ import type { Look, Vec3 } from "@infinite-tower/shared";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
 import { M_PER_PX, restAt } from "./skeleton.js";
 import { STRIDE, type Stride } from "./motion.js";
-import { JOINT_LIMITS } from "../armBend.js";
 
 /**
  * The swing frame: the body every hand target is placed from (sprite pixels), the toy-like one the fights were made
@@ -79,7 +78,6 @@ function turned(v: Vec3, r: Vec3): Vec3 {
 const add = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
 const px = (y: number): Vec3 => ({ x: 0, y: y * M_PER_PX, z: 0 });
 const ARM_M = F.reachPx * M_PER_PX / 2;
-const NEAREST_M = Math.sqrt(2 * ARM_M * ARM_M * (1 + Math.cos(JOINT_LIMITS.elbowFoldRad)));
 
 /** The frame body's shoulder (`side` 1 the right) in the root's frame, its hips, spine and chest turned as `turns`. */
 export function frameShoulder(turns: Record<"hips" | "spine" | "chest", Vec3>, side: 1 | -1, body: Look["body"]): Vec3 {
@@ -89,11 +87,12 @@ export function frameShoulder(turns: Record<"hips" | "spine" | "chest", Vec3>, s
   return add(px(F.hipsPx), turned(add(px(5), turned(chest, turns.spine)), turns.hips));
 }
 
-/** Where the frame body's arm, from `shoulder`, would put a hand reaching for `target` (both in the root's frame). */
+/** Where the frame body's arm, from `shoulder`, would put a hand reaching for `target` (both in the root's frame): no
+ * further than its arm's length. */
 export function frameReach(shoulder: Vec3, target: Vec3): Vec3 {
   const d = { x: target.x - shoulder.x, y: target.y - shoulder.y, z: target.z - shoulder.z };
   const l = Math.hypot(d.x, d.y, d.z);
   if (l < 1e-9) return target;
-  const k = Math.min(2 * ARM_M, Math.max(NEAREST_M, l)) / l;
+  const k = Math.min(2 * ARM_M, l) / l;
   return k === 1 ? target : { x: shoulder.x + d.x * k, y: shoulder.y + d.y * k, z: shoulder.z + d.z * k };
 }

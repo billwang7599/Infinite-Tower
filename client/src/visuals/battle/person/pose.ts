@@ -406,7 +406,8 @@ export function personPose(
   const reached = (hand: Vec3, s: 1 | -1) =>
     keptInWorld(frameReach(frameShoulder(joints, s, b.look.body), hand), rise, joints.root);
   p.hand = reached(p.hand, side);
-  p.offHand = reached(p.offHand, -side as 1 | -1);
+  // The frame's arm fell short of a drawn bow's string, reaching across the body; this one takes it.
+  p.offHand = o.bow ? keptInWorld(p.offHand, rise, joints.root) : reached(p.offHand, -side as 1 | -1);
   return p;
 }
 
