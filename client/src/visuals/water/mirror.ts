@@ -12,10 +12,12 @@ import { SCREEN } from "../post/screenShare.js";
 /** Steps out along the ray, each `grow` × longer than the last, then halvings to find the meeting point. */
 const MARCH = { steps: 16, firstM: 0.25, grow: 1.28, halvings: 4, thicknessM: 1.2, strength: 0.9 } as const;
 
-export const MIRROR_UNIFORMS = `uniform mat4 waterLastViewProjection;
+export const MIRROR_UNIFORMS = `uniform mat4 waterViewProjection;
+uniform mat4 waterLastViewProjection;
 uniform vec4 waterMirrorOn;`;
 
 export const MIRROR_UBO = [
+  { name: "waterViewProjection", size: 16, type: "mat4" },
   { name: "waterLastViewProjection", size: 16, type: "mat4" },
   { name: "waterMirrorOn", size: 4, type: "vec4" },
 ];
@@ -33,7 +35,7 @@ vec2 waterScreenAt(vec3 p, mat4 m, out float w) {
 }
 bool waterOffScreen(vec2 uv) { return any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))); }
 // The scene's light seen down the mirrored ray, and how much of it to show (0: none met, keep the sky).
-vec4 waterMirrorAt(vec3 from, vec3 dir) {
+vec4 waterMirrorAt(vec3 start, vec3 dir) {
   if (waterMirrorOn.x < 0.5 || dir.y <= 0.0) return vec4(0.0);
   float t = 0.0, last = 0.0, dt = ${MARCH.firstM.toFixed(3)}, w;
   bool met = false;
@@ -42,7 +44,7 @@ vec4 waterMirrorAt(vec3 from, vec3 dir) {
     t += dt;
     dt *= ${MARCH.grow.toFixed(3)};
     if (t > waterMirrorOn.y) break;
-    vec2 uv = waterScreenAt(from + dir * t, viewProjection, w);
+    vec2 uv = waterScreenAt(start + dir * t, waterViewProjection, w);
     if (w <= 0.0 || waterOffScreen(uv)) break;
     float scene = texture2D(waterSceneDepth, uv).r;
     if (scene > 0.0 && w > scene && w - scene < max(waterMirrorOn.z, dt * 1.5)) { met = true; break; }
@@ -51,11 +53,11 @@ vec4 waterMirrorAt(vec3 from, vec3 dir) {
   float lo = last, hi = t;
   for (int i = 0; i < ${MARCH.halvings}; i++) {
     float mid = 0.5 * (lo + hi);
-    vec2 uv = waterScreenAt(from + dir * mid, viewProjection, w);
+    vec2 uv = waterScreenAt(start + dir * mid, waterViewProjection, w);
     float scene = texture2D(waterSceneDepth, uv).r;
     if (scene > 0.0 && w > scene) hi = mid; else lo = mid;
   }
-  vec2 then = waterScreenAt(from + dir * hi, waterLastViewProjection, w);
+  vec2 then = waterScreenAt(start + dir * hi, waterLastViewProjection, w);
   if (w <= 0.0 || waterOffScreen(then)) return vec4(0.0);
   vec2 edge = smoothstep(vec2(0.0), vec2(0.1), then) * smoothstep(vec2(0.0), vec2(0.1), 1.0 - then);
   float fade = edge.x * edge.y * (1.0 - smoothstep(waterMirrorOn.y * 0.55, waterMirrorOn.y, hi));
@@ -68,6 +70,7 @@ export function bindMirror(ubo: UniformBuffer, scene: Scene, stand: ThinTexture,
   const on = depth && SCREEN.colour && tierReachM > 0 && SCREEN.reachM > 0;
   ubo.setTexture("waterSceneDepth", on ? depth : stand);
   ubo.setTexture("waterSceneColour", on ? SCREEN.colour : stand);
+  ubo.updateMatrix("waterViewProjection", scene.getTransformMatrix());
   ubo.updateMatrix("waterLastViewProjection", SCREEN.lastViewProjection);
   ubo.updateFloat4("waterMirrorOn", on ? 1 : 0, Math.min(tierReachM, SCREEN.reachM), MARCH.thicknessM, MARCH.strength);
 }

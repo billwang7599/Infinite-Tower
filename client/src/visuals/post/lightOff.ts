@@ -10,3 +10,10 @@ const asked: ReadonlySet<string> = (() => {
 export function lightOff(effect: string): boolean {
   return asked.has("all") || asked.has(effect);
 }
+
+/** Dev only: `?cloudsAt=<seconds>` holds the clouds where they are that many seconds in, so pictures repeat. */
+export const cloudsHeldAt: number | null = (() => {
+  if (typeof location === "undefined" || !import.meta.env?.DEV) return null;
+  const v = new URLSearchParams(location.search).get("cloudsAt");
+  return v === null || Number.isNaN(Number(v)) ? null : Number(v);
+})();
