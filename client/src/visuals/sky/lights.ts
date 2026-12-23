@@ -105,6 +105,34 @@ function seenLift(floor: Color3, exposure: number, lights: SkyLights, midnight: 
   return high;
 }
 
+/** The shade is drawn at most this share of the floor its sun or moon lights (a material clamps light at 1 before its
+ * texture, so a sky light lifted past that draws shade and light alike, and no shadow shows). Under the test's 0.8. */
+const SHADE_SHOWS = 0.78;
+/** A sun or moon fainter than this on flat ground (its luminance there) casts no shadow worth keeping: at the handover
+ * at dawn and dusk the evening's lift wins, so it's never darker than midnight. */
+export const CASTS_SHADOW = 0.2;
+const clamped = (c: Color3) => luminance(c.clampToRef(0, 1, new Color3()));
+
+/** The most the sky light may be lifted and still leave the sun's or moon's shadows showing on flat ground; never under
+ * 1 (no lift), so a sun or moon too faint to cast a shadow (the handover at dawn and dusk) changes nothing. */
+function shadowedLift(l: SkyLights): number {
+  const body = l.body.diffuse.scale(l.body.intensity * height(l.body.toLight));
+  const fill = l.fill.intensity * height({ ...l.fill.direction, y: -l.fill.direction.y });
+  const shows = (lift: number) => {
+    const shade = l.skyLight.diffuse.scale(l.skyLight.intensity * lift + fill);
+    return clamped(shade) <= SHADE_SHOWS * clamped(shade.add(body));
+  };
+  if (luminance(body) < CASTS_SHADOW || shows(64)) return 64;
+  if (!shows(1)) return 1;
+  let low = 1, high = 64;
+  for (let i = 0; i < SEEN_LIFT_STEPS; i++) {
+    const mid = (low + high) / 2;
+    if (shows(mid)) low = mid;
+    else high = mid;
+  }
+  return low;
+}
+
 /**
  * The lights for a look at a time of day. Between the sun's going and the moon's climbing the ground would dip below
  * its midnight light (the Mistwood went darkest at dusk), so the sky light is lifted to make that up, and the ambient
@@ -124,6 +152,7 @@ export function lightsAt(look: SkyLook, fraction: number): SkyLights {
       lift = seenLift(look.floor, look.grade.exposure * share, lights, atMidnight, moonHeight, lift);
     }
   }
+  lift = Math.min(lift, shadowedLift(lights));
   if (lift > 1) {
     lights.ambient.scaleInPlace(lift);
     lights.skyLight.intensity *= lift;
