@@ -80,7 +80,8 @@ Swinging:
   enough that fights move, every wind-up still above the floor.
 - **Spamming lights should lose to a good enemy.** The Kobold Swordsman answers a spammer with something you can see
   coming and defend against, so fights are won by reads, not by clicking (Bill said yes; the aim is that spam wins
-  only a minority of fights).
+  only a minority of fights). Only repeating the same swing counts as spam: changing its kind
+  or its line starts afresh, so mixing swings is never punished.
 - Balance is judged by playtesting, not bot fights (Bill: "i dont think that really factors in any skill + weapon
   differences"); tests check mechanics, never who wins.
 - Enemies swing by the player's rule, from their weapon's table and their strength. A swordsman's def keeps only pacing
