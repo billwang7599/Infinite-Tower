@@ -323,6 +323,9 @@ Decided by the user since (the agent's picks within them):
   closes), rather than sliding under its edge; a pile of them, as after a hand-in, then shows in full.
 - A knocked-down training dummy falls straight away from the camera's eye (picked as it goes down), so it never
   lies against the lens.
+- The default 3D body keeps the chibi head and is a stylised figure below it: legs about a head long (longer than the
+  sprite's, under an unmoved chest, so arms and blades stay put), tapered limbs closed by a dome at every joint, fists
+  on the hilt, heel-to-toe boots, a standing shirt collar, and a relaxed guard standing (off foot ahead, knees soft).
 
 ## World and people
 
