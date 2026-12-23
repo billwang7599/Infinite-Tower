@@ -7,6 +7,11 @@ import type { EnemyDef, Entity, Vec3 } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb } from "../shape.js";
 import { fadesWhole } from "../../battle/lens.js";
+import type { Muzzle } from "../snoutRoom.js";
+import { newFlinch, type Flinch } from "../flinch.js";
+
+/** The head's pivot and the jaws' front, in the model (see snoutRoom.ts); the skull is the widest part ahead. */
+export const LURKER_MUZZLE: Muzzle = { pivotY: 0.95, pivotZ: 1.05, tipY: 0.95, tipZ: 1.73, halfWidthM: 0.42 };
 
 export interface LurkerModel {
   root: TransformNode;
@@ -24,6 +29,9 @@ export interface LurkerModel {
   visualYaw: number;
   spin: number;
   clock: number;
+  /** How far the model stands back from someone right in front (snoutRoom.ts), m. */
+  room: number;
+  flinch: Flinch;
 }
 
 export function disposeLurker(v: LurkerModel): void {
@@ -145,6 +153,6 @@ export function buildLurker(
   const baseEmissive = materials.map((m) => m.emissiveColor.clone());
   return {
     root, model, trunk, head, jaw, tail, arms: [shoulder(-1), shoulder(1)], materials, baseEmissive, eyes, gait: 0,
-    visualYaw: yaw, spin: 0, clock: 0, pace: 0,
+    visualYaw: yaw, spin: 0, clock: 0, pace: 0, room: 0, flinch: newFlinch(),
   };
 }
