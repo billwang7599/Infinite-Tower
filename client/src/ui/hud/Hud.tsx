@@ -12,7 +12,7 @@ import { useStore } from "../useStore.js";
 import { CharacterPanel } from "./character/CharacterPanel.js";
 import { HudLayer } from "./HudLayer.js";
 import { InventoryPanel } from "./inventory/InventoryPanel.js";
-import { REST_BUTTON_BOTTOM_PX, REST_BUTTON_HEIGHT_PX } from "./layout.js";
+import { REST_BUTTON_BOTTOM_PX, REST_BUTTON_HEIGHT_PX, useStageSize, vitalsWidthPx } from "./layout.js";
 import { Ping } from "./Ping.js";
 import { StatusRow } from "./StatusRow.js";
 
@@ -89,10 +89,11 @@ function Vitals({ hud }: { hud: Store<ModeHudState> }) {
   const hp = useStore(hud, (s) => s.hp);
   const hpMax = useStore(hud, (s) => s.hpMax);
   const statuses = useStore(hud, (s) => s.statuses);
+  const widthPx = vitalsWidthPx(useStageSize().width);
   return (
     <>
       <PlayerBars hpFraction={hpFraction} staminaFraction={staminaFraction} hp={hp} hpMax={hpMax} />
-      {statuses && <StatusRow id="my-statuses" icons={statuses} className="mt-1 w-75" />}
+      {statuses && <StatusRow id="my-statuses" icons={statuses} className="mt-1" style={{ width: widthPx }} />}
     </>
   );
 }

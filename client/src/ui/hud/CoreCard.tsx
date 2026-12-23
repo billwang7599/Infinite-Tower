@@ -1,14 +1,16 @@
-import { coreName, PLAYER_LOOK } from "@infinite-tower/shared";
+import { coreName } from "@infinite-tower/shared";
 import { useEffect, useRef, useState } from "react";
 import { BREAKTHROUGH, CoreSphere, SPHERE_PX } from "../../gfx/core/sphere.js";
 import { EngravedFrame } from "../components/EngravedFrame.js";
-import { LookPicture } from "../components/LookPicture.js";
+import { AnonymousPicture } from "../components/AnonymousPicture.js";
 import { NO_FOCUS } from "../components/noFocus.js";
 import { useGame } from "../context.js";
 import { useStore } from "../useStore.js";
-import { CORE_CARD_LEFT_PX, CORE_CARD_WIDTH_PX } from "./layout.js";
+import { CORE_CARD_LEFT_PX, useStageSize } from "./layout.js";
 import { usePaintedSphere } from "./paintSphere.js";
 import { RealmSeal } from "./RealmSeal.js";
+import { coreGlow } from "./coreGlow.js";
+import { coreCardWidthPx } from "./vitals.js";
 
 const FACE = "col-start-1 row-start-1 backface-hidden";
 const BAND =
@@ -20,7 +22,6 @@ export function CoreCard() {
   const { ui: { screen, you, battle, notifications } } = useGame();
   const said = notifications.said;
   const mode = useStore(screen, (s) => s.mode);
-  const look = useStore(you, (s) => (s.character ? PLAYER_LOOK : undefined));
   const name = useStore(you, (s) => s.character?.name);
   const savedCore = useStore(you, (s) => s.core);
   const battleCore = useStore(battle, (s) => s.core);
@@ -30,6 +31,7 @@ export function CoreCard() {
   const [breakthroughAt, setBreakthroughAt] = useState<number | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const showCore = turned || breakthroughAt !== null;
+  const widthPx = coreCardWidthPx(useStageSize().height);
 
   useEffect(() => {
     if (core) sphere.show(core);
@@ -59,7 +61,7 @@ export function CoreCard() {
         setTurned(!showCore);
         setBreakthroughAt(null);
       }}
-      style={{ left: CORE_CARD_LEFT_PX, width: CORE_CARD_WIDTH_PX }}
+      style={{ left: CORE_CARD_LEFT_PX, width: widthPx }}
       className="group pointer-events-auto absolute bottom-4 cursor-pointer perspective-midrange"
     >
       <div
@@ -69,7 +71,7 @@ export function CoreCard() {
       >
         <div className={FACE}>
           <EngravedFrame className="aspect-square">
-            {look && <LookPicture look={look} view="portrait" className="block size-full" />}
+            <AnonymousPicture className="block size-full" />
           </EngravedFrame>
           <div className={BAND}>
             <RealmSeal core={core} />
@@ -82,6 +84,9 @@ export function CoreCard() {
               ref={canvas} id="core-sphere" width={SPHERE_PX} height={SPHERE_PX} aria-hidden
               className="block aspect-square w-full [image-rendering:pixelated]"
             />
+            {/* Its light on the stone, screened over the picture so it lifts the dark around the sphere. */}
+            <div aria-hidden className="pointer-events-none absolute inset-0 mix-blend-screen"
+              style={{ background: coreGlow(core) }} />
           </EngravedFrame>
           <div className={BAND}>
             <RealmSeal core={core} />

@@ -6,6 +6,7 @@
 import { CHARACTER_NAME_RULES, PLAYER_LOOK, type Character } from "@infinite-tower/shared";
 import { useEffect, useReducer, useState } from "react";
 import type { MenuAction } from "../../../settings/bindings.js";
+import { AnonymousPicture } from "../../components/AnonymousPicture.js";
 import { LookPicture } from "../../components/LookPicture.js";
 import { useAction } from "../../components/useAction.js";
 import { useGame } from "../../context.js";
@@ -144,9 +145,9 @@ function Creation() {
         >
           <div className="flex w-[min(540px,46vw)] flex-col items-center gap-10">
             <figure className="relative flex animate-rise items-end gap-[3vw] motion-reduce:animate-none">
-              <LookPicture look={PLAYER_LOOK} view="portrait" className={PORTRAIT_SIZE} />
+              <AnonymousPicture paper className={PORTRAIT_SIZE} />
               <div className="flex flex-col items-center">
-                <LookPicture look={PLAYER_LOOK} view="chibi" className={`relative ${CHIBI_SIZE}`} />
+                <LookPicture look={PLAYER_LOOK} className={`relative ${CHIBI_SIZE}`} />
                 <span className="-mt-2 h-3 w-[70%] rounded-[50%] bg-ink/15 blur-[2px]" />
               </div>
               <span className={FLOOR_LINE} />

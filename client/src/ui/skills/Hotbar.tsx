@@ -9,6 +9,7 @@ export function Hotbar() {
   const { ui: { skills }, settings: { bindings } } = useGame();
   const book = useStore(skills, (s) => s.book);
   const keys = useStore(bindings, (s) => s.battle);
+  if (!book.some(Boolean)) return null; // nothing written yet: four empty slots would only crowd the fight
   return (
     <ol id="hotbar" className="absolute bottom-65 left-4 flex flex-col gap-1.5">
       {book.map((written, page) => (

@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { COMPASS } from "../../../src/ui/hud/compassMarks.js";
 import {
-  CORE_CARD_LEFT_PX, CORE_CARD_WIDTH_PX, fitCompass, fitPanel, MARGIN_PX, STATUS, stacksGrids, TOP_RIGHT,
+  CORE_CARD_LEFT_PX, CORE_CARD_WIDTH_PX, fitCompass, fitPanel, MARGIN_PX, stacksGrids, statusOf, TOP_RIGHT,
+  vitalsWidthPx,
   type Size,
 } from "../../../src/ui/hud/layout.js";
 
@@ -32,7 +33,8 @@ describe("fitPanel", () => {
         const where = `${panel.width}x${panel.height} on ${view.width}x${view.height}`;
         assert.ok(right >= MARGIN_PX && bottom <= view.height - MARGIN_PX + 1e-9, where);
         assert.ok(left >= CORE_CARD_LEFT_PX + CORE_CARD_WIDTH_PX, where);
-        assert.ok(left >= STATUS.right || top >= STATUS.bottom, where);
+        const status = statusOf(view);
+        assert.ok(left >= status.right || top >= status.bottom, where);
       }
     }
   });
@@ -61,8 +63,16 @@ describe("fitCompass", () => {
       const left = (view.width - COMPASS.widthPx) / 2, right = left + COMPASS.widthPx;
       const where = `${view.width}x${view.height}`;
       assert.ok(left >= MARGIN_PX && top + COMPASS.heightPx <= view.height, where);
-      assert.ok(left >= STATUS.right + MARGIN_PX || top >= STATUS.bottom, where);
+      const status = statusOf(view);
+      assert.ok(left >= status.right + MARGIN_PX || top >= status.bottom, where);
       assert.ok(right <= view.width - MARGIN_PX - TOP_RIGHT.widthPx - MARGIN_PX || top >= TOP_RIGHT.bottom, where);
     }
+  });
+});
+
+describe("vitalsWidthPx", () => {
+  test("the bars widen on wide screens", () => {
+    assert.equal(vitalsWidthPx(1280), 300);
+    assert.ok(vitalsWidthPx(1920) > vitalsWidthPx(1280));
   });
 });

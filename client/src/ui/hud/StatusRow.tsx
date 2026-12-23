@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { StatusIcon } from "../state.js";
 import { STATUS_LOOKS } from "./statusLooks.js";
 
@@ -5,11 +6,12 @@ interface StatusRowProps {
   icons: readonly StatusIcon[];
   id: string;
   className?: string;
+  style?: CSSProperties;
 }
 
-export function StatusRow({ icons, id, className = "" }: StatusRowProps) {
+export function StatusRow({ icons, id, className = "", style }: StatusRowProps) {
   return (
-    <ol id={id} className={`flex flex-wrap gap-1.5 ${className}`}>
+    <ol id={id} style={style} className={`flex flex-wrap gap-1.5 ${className}`}>
       {icons.map((icon) => <StatusTile key={icon.status} icon={icon} />)}
     </ol>
   );
