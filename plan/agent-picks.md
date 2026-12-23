@@ -501,3 +501,9 @@ Decided by the user since (the agent's picks within them):
   allies, foes, beasts), sized to its footprint, fading out as it leaves the ground and going with the body; black and
   the same at every moment, so it's never a tell. One shared instanced mesh. The sun's shadow bias is lower, so its
   shadow starts at the feet without speckling. Far away, the shafts never lift the sky: it stays the horizon's colour.
+- A lit surface's brightest channel bends softly toward a ceiling under the bloom threshold (toon/cap.ts), so a pale
+  colour in full sun keeps its hue and cel bands instead of clipping to white and glowing; fighters by their fully lit
+  colour (bands keep their ratio), scenery per pixel; every tier, Low included, since Low clipped the same way. Only
+  real light (sun, fire, spells, glints) blooms. The arena's old sprite blob shadow shows only on Low, where the contact
+  patch isn't drawn. The overworld's air starts a few metres past the player, so the ground, sprites and fires near
+  them keep their colour; the arena's sun glow and shafts are gentler, so the sunny side at dusk keeps its silhouettes.
