@@ -8,7 +8,7 @@ import { ShaderStore } from "@babylonjs/core/Engines/shaderStore.js";
 import "@babylonjs/core/Shaders/ShadersInclude/lightsFragmentFunctions.js";
 
 /** × the light at its heart, and how fast it falls (the `k` of 1 / (1 + k·x²), x = distance / range). */
-export const POOL = { heart: 1.6, fall: 8 } as const;
+export const POOL = { heart: 3.5, fall: 3 } as const;
 
 /** The share of a point light left at `x` (its distance over its range). */
 export function poolFalloff(x: number): number {
