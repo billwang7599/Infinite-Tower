@@ -48,8 +48,13 @@ character levels.
   its floors). A stronger friend is never weakened to match the floor: "i dont think we should debuff higher floor
   players. cause if a player floor rushes, its just impossible for them to play". What each player gains goes by what
   they did instead (Bill: "proportional damage/buff/heal exp gain, or something"), so being carried opens a floor but
-  leaves you behind in essence. Gathering and crafting (felling trees, blacksmithing) are wanted, but "lore first":
-  they wait until the story says what they are. Why the world is in floors is in [lore.md](lore.md) (draft).
+  leaves you behind in essence. Why the world is in floors is in [lore.md](lore.md) (draft).
+- **You gather and craft everyday things yourself; the best gear is forged with a master** (Bill's choice over doing
+  all of it alone or leaving it all to NPCs). Felling trees, mining, food, basic gear and repairs are your own work. For
+  the best gear you bring rare materials to a master and forge it together, which gives befriending a smith a point.
+  Crafting stays optional: good gear still comes from fights and quests, so nobody has to grind wood to keep up. What
+  crafting is in the story is in [lore.md](lore.md). Suggested: forging is a short game of heat and hammer timing, you
+  get better at a craft by doing it, and the everyday half is built first. Not built yet.
 - **Most foes are monsters, not people.** Bill: "most monsters are very much just monsters. humanoids sometimes have
   weapons". Most guardians are giant monsters, and sometimes a duelist. So fights have to be good against claws, teeth
   and charges first, and against swords as well.
@@ -313,15 +318,12 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 - NPC friendships and routines; Hollis's story on.
 - More weapons as points in the stat space (dagger, mace, rapier, spear), armour's first sets, and how damage types meet guards.
 - Bosses.
-- Gathering and crafting, once the lore says what they are.
+- Gathering and everyday crafting (wood, ore, food, basic gear, repairs), then forging with a master.
 
 ## Undecided
 
-The big ones to ask Bill, one at a time, in this order; agents decide the rest:
-
-1. Gathering and crafting, once the lore says what they are.
-
-In more detail:
+Bill has answered all the big questions so far. Agents decide what's below, and ask only if one turns out to define the
+game:
 
 - How the core is spread over the first hundred or so floors. Suggested, not decided: small steps inside a realm and
   one big jump at each breakthrough, each realm lasting more floors than the last.
