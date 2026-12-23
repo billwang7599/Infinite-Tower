@@ -102,7 +102,7 @@ export function poiseRegain(health: HealthData, poise: number, regenPerSec: numb
 /** The bar's top a player's stamina may refill to. */
 export const staminaCap = (health: HealthData, max: number): number => Math.max(0, max - health.wear);
 
-/** Breaks run out, wear fades. Runs before the controllers, which refill stamina up to `staminaCap`. */
+/** Breaks run out, a player's wear fades. Runs before the controllers, which refill stamina up to `staminaCap`. */
 export function wearSystem(): System {
   return (world, dt) => {
     for (const [e, health] of world.query(Health)) {
@@ -116,7 +116,8 @@ export function wearSystem(): System {
         health.wearDelay = Math.max(0, health.wearDelay - dt);
         continue;
       }
-      if (health.wear <= 0) continue;
+      // An enemy's wear fades with its poise (poiseRegain), even one with stamina for its skills.
+      if (health.wear <= 0 || world.has(e, Enemy)) continue;
       const stamina = world.get(e, Stamina), blocking = world.get(e, Player)?.action === "block";
       const fade = WEAR.fadeShare * (stamina?.max ?? 0) * (blocking ? 0.5 : 1) * dt;
       health.wear = Math.max(0, health.wear - fade);
