@@ -9,20 +9,31 @@ import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb, newLegHold, type LegHold } from "../shape.js";
 import { fadesWhole } from "../../battle/lens.js";
 import type { Muzzle } from "../snoutRoom.js";
+import { newFlinch, type Flinch } from "../flinch.js";
 
 /** The head's pivot and the nose's front, in the model (see snoutRoom.ts). */
 export const WOLF_MUZZLE: Muzzle = { pivotY: 1.0, pivotZ: 0.68, tipY: 1.04, tipZ: 1.405, halfWidthM: 0.1 };
+
+/** The legs: hips' height, and each leg's thigh and lower leg (m); a paw's half-height is `foot`. */
+export const WOLF_LEG = { hipY: 0.62, foot: 0.044, fore: { thigh: 0.3, lower: 0.3 }, hind: { thigh: 0.28, lower: 0.32 } };
+export const WOLF_HIPS: readonly { x: number; z: number }[] = [
+  { x: -0.17, z: 0.45 }, { x: 0.17, z: 0.45 }, { x: -0.17, z: -0.55 }, { x: 0.17, z: -0.55 },
+];
 
 export interface WolfModel {
   root: TransformNode;
   model: TransformNode;
   trunk: Mesh;
+  /** The dark ruff along its back: raised, its hackles. */
+  ruff: Mesh;
   head: TransformNode;
   ears: TransformNode[];
   jaw: TransformNode;
   tail: TransformNode;
   /** Hip pivots: front-left, front-right, back-left, back-right. */
   legs: [TransformNode, TransformNode, TransformNode, TransformNode];
+  /** Each leg's knee, in the same order. */
+  knees: TransformNode[];
   materials: StandardMaterial[];
   baseEmissive: Color3[];
   eyes: StandardMaterial;
@@ -32,6 +43,9 @@ export interface WolfModel {
   ground: number;
   visualYaw: number;
   clock: number;
+  /** Its body turned from its facing toward where it walks (rad): it circles side-on, eyes on you. */
+  turn: number;
+  flinch: Flinch;
   /** How far the model stands back from someone right in front (snoutRoom.ts), m. */
   room: number;
 }
@@ -124,25 +138,27 @@ export function buildWolf(ctx: ArenaScene, e: Entity, parent: TransformNode, def
     { y: 0, x: 0.06, z: 0.06 },
   ], 2), tail, dark);
 
+  const knees: TransformNode[] = [];
   const hip = (x: number, z: number, front: boolean): TransformNode => {
-    const pivot = node("w-hip", model, x, 0.62, z);
-    const knee = front ? v(0, -0.3, 0.02) : v(0, -0.26, 0.08), ankle = front ? v(0, -0.54, 0) : v(0, -0.46, -0.08);
-    part(limb(scene, "w-thigh", v(0, 0.12, 0), knee, front ? 0.2 : 0.27, 0.12), pivot, fur);
-    part(limb(scene, "w-shin", knee, ankle, 0.11, 0.085), pivot, fur);
-    part(limb(scene, "w-pastern", ankle, v(0, -0.58, 0.02), 0.085, 0.085), pivot, fur);
-    const paw = part(MeshBuilder.CreateSphere("w-paw", { diameter: 0.16, segments: 5 }, scene), pivot, dark);
+    const pivot = node("w-hip", model, x, WOLF_LEG.hipY, z);
+    const { thigh: a, lower: b } = front ? WOLF_LEG.fore : WOLF_LEG.hind;
+    part(limb(scene, "w-thigh", v(0, 0.12, 0), v(0, -a, 0), front ? 0.2 : 0.27, 0.12), pivot, fur);
+    const knee = node("w-knee", pivot, 0, -a, 0);
+    part(limb(scene, "w-shin", v(0, 0.02, 0), v(0, -(b - 0.07), 0), 0.11, 0.085), knee, fur);
+    part(limb(scene, "w-pastern", v(0, -(b - 0.08), 0), v(0, -(b - 0.02), 0.02), 0.085, 0.085), knee, fur);
+    const paw = part(MeshBuilder.CreateSphere("w-paw", { diameter: 0.16, segments: 5 }, scene), knee, dark);
     paw.scaling.set(1, 0.55, 1.35);
-    paw.position.set(0, -0.6, 0.04);
+    paw.position.set(0, -b, 0.04);
+    knees.push(knee);
     return pivot;
   };
-  const legs: WolfModel["legs"] = [hip(-0.17, 0.45, true), hip(0.17, 0.45, true), hip(-0.17, -0.55, false),
-    hip(0.17, -0.55, false)];
+  const legs = WOLF_HIPS.map((h, i) => hip(h.x, h.z, i < 2)) as WolfModel["legs"];
 
   for (const p of parts) sky.castShadows(p);
   root.rotation.y = yaw;
   const baseEmissive = materials.map((m) => m.emissiveColor.clone());
   return {
-    root, model, trunk, head, jaw, ears, tail, legs, materials, baseEmissive, eyes, gait: 0, ground: 0, visualYaw: yaw,
-    clock: 0, pace: 0, room: 0, legHolds: legs.map(newLegHold),
+    root, model, trunk, ruff, head, jaw, ears, tail, legs, materials, baseEmissive, eyes, knees, gait: 0, ground: 0, visualYaw: yaw,
+    clock: 0, turn: 0, flinch: newFlinch(), pace: 0, room: 0, legHolds: legs.map(newLegHold),
   };
 }
