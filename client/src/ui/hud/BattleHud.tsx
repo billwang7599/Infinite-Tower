@@ -1,7 +1,6 @@
 import { NO_PILE, type Gear } from "@infinite-tower/shared";
 import { useMemo } from "react";
 import { useGame } from "../context.js";
-import { Bar } from "../components/Bar.js";
 import { Confirm } from "../components/Confirm.js";
 import { useAction } from "../components/useAction.js";
 import { keyName } from "../keyNames.js";
@@ -10,6 +9,7 @@ import { Hotbar } from "../skills/Hotbar.js";
 import { useStore } from "../useStore.js";
 import { Hud, type HudMode } from "./Hud.js";
 import { StatusRow } from "./StatusRow.js";
+import { VitalBar } from "./VitalBar.js";
 
 const NO_CLOTH: Gear["cloth"] = { cols: 0, rows: 0, items: [] };
 
@@ -108,15 +108,21 @@ function BossBar() {
   return (
     <div
       aria-hidden={!alive}
-      className={`absolute bottom-12 left-1/2 w-[min(640px,70%,100%-20rem)] -translate-x-1/2 transition-opacity duration-600 ${
+      className={`absolute bottom-12 left-1/2 isolate w-[min(640px,70%,100%-20rem)] -translate-x-1/2 transition-opacity duration-600 ${
         alive ? "opacity-100" : "opacity-0"
       }`}
     >
+      <div
+        aria-hidden
+        className="pointer-events-none absolute -inset-x-16 -top-3 -bottom-3 -z-10 bg-radial-[closest-side] from-pit/55 to-transparent"
+      />
       <div className="mb-1.5 flex items-end justify-between gap-3">
-        <div id="boss-name" className="text-[15px] tracking-[0.26em] uppercase">{name}</div>
+        <div id="boss-name" className="text-[15px] tracking-[0.26em] uppercase [text-shadow:0_1px_3px_#000,0_0_8px_#000a]">
+          {name}
+        </div>
         <StatusRow id="enemy-statuses" icons={statuses} className="justify-end" />
       </div>
-      <Bar fraction={hpFraction} fill="from-boss to-boss-dark" chip className="h-[7px]" />
+      <VitalBar id="boss-bar" fraction={hpFraction} fill="from-boss to-boss-dark" chip="bg-chip" className="h-2" />
     </div>
   );
 }

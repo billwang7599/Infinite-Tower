@@ -4,6 +4,7 @@ import { TEXT_INPUT } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
 import { keyName } from "../keyNames.js";
 import { useGame } from "../context.js";
+import { chatOpacity, CHAT_FADE } from "../hud/vitals.js";
 import { act, outletOf } from "../screens/admin/admin.js";
 import { useStore } from "../useStore.js";
 import { parseCommand, suggest, type Suggestions } from "./commands.js";
@@ -85,6 +86,14 @@ export function Chat({ commands }: { commands: boolean }) {
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [lines, open]);
+  // Closed, the last lines stay a while after each new one, then fade (they come back with the next).
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    setIdle(false);
+    const timer = setTimeout(() => setIdle(true), CHAT_FADE.holdSec * 1000);
+    return () => clearTimeout(timer);
+  }, [lines, open]);
+  const opacity = chatOpacity(idle ? Infinity : 0, open || focused);
   useEffect(() => {
     pickedRow.current?.scrollIntoView({ block: "nearest" });
   }, [picked]);
@@ -100,7 +109,8 @@ export function Chat({ commands }: { commands: boolean }) {
     >
       {lines.length > first && (
         <ol
-          ref={log}
+          ref={log} data-idle={idle && !open ? "" : undefined}
+          style={{ opacity, transition: `opacity ${opacity < 1 ? CHAT_FADE.fadeSec : 0.2}s ease-out` }}
           className={`px-2 py-1 ${
             open ? "pointer-events-auto max-h-60 overflow-y-auto bg-stone/88" : ""
           }`}

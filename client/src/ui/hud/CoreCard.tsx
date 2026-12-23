@@ -6,9 +6,10 @@ import { AnonymousPicture } from "../components/AnonymousPicture.js";
 import { NO_FOCUS } from "../components/noFocus.js";
 import { useGame } from "../context.js";
 import { useStore } from "../useStore.js";
-import { CORE_CARD_LEFT_PX, CORE_CARD_WIDTH_PX } from "./layout.js";
+import { CORE_CARD_LEFT_PX, useStageSize } from "./layout.js";
 import { usePaintedSphere } from "./paintSphere.js";
 import { RealmSeal } from "./RealmSeal.js";
+import { coreCardWidthPx } from "./vitals.js";
 
 const FACE = "col-start-1 row-start-1 backface-hidden";
 const BAND =
@@ -29,6 +30,7 @@ export function CoreCard() {
   const [breakthroughAt, setBreakthroughAt] = useState<number | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const showCore = turned || breakthroughAt !== null;
+  const widthPx = coreCardWidthPx(useStageSize().height);
 
   useEffect(() => {
     if (core) sphere.show(core);
@@ -58,7 +60,7 @@ export function CoreCard() {
         setTurned(!showCore);
         setBreakthroughAt(null);
       }}
-      style={{ left: CORE_CARD_LEFT_PX, width: CORE_CARD_WIDTH_PX }}
+      style={{ left: CORE_CARD_LEFT_PX, width: widthPx }}
       className="group pointer-events-auto absolute bottom-4 cursor-pointer perspective-midrange"
     >
       <div

@@ -9,6 +9,7 @@ export interface Size {
 export const MARGIN_PX = 16;
 
 export const CORE_CARD_LEFT_PX = 16;
+/** The widest the core card gets (it shrinks on short screens: vitals.ts). */
 export const CORE_CARD_WIDTH_PX = 128;
 
 /** The Rest button, bottom centre, by a campfire (OverworldHud.tsx). */
