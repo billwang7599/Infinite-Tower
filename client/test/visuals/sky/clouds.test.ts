@@ -45,6 +45,20 @@ describe("a place's clouds", () => {
     assert.ok(g.baseM < m.baseM);
   });
 
+  test("at noon a cloud's sunny side reads white, warm at most, never mud; its underside no warmer than the sky", () => {
+    // The meadow's clouds read white; the city's and the quarry's may be a touch warmer, no more.
+    const warmth = (name: "meadow" | "hearth" | "dust") => {
+      const sun = MOODS[name].sun.color, lit = CLOUD_LOOKS[name].lit;
+      return (sun.b * lit[2]) / (sun.r * lit[0]);
+    };
+    for (const name of ["meadow", "hearth", "dust"] as const) {
+      const shade = CLOUD_LOOKS[name].shade;
+      assert.ok(warmth(name) > warmth("meadow") * 0.88, `${name}'s sunny side blue/red ${warmth(name).toFixed(2)}`);
+      const fog = MOODS[name].sky;
+      assert.ok((fog.b * shade[2]) / (fog.r * shade[0]) > 0.95, `${name}'s underside is cool or grey`);
+    }
+  });
+
   test("walking from one place to the next, the clouds pass smoothly between theirs", () => {
     const from = copyLook(MOODS.meadow);
     let last = cloudLookFor(from).cover;
