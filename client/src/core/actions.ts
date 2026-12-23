@@ -275,8 +275,8 @@ export class Actions {
   private dragBy(dx: number, dy: number): void {
     const drag = this.drag;
     drag.travelPx += Math.hypot(dx, dy);
-    const holding = [...this.clicks.values()].some((click) => click.held);
-    if (!drag.turning && !holding && drag.travelPx >= DRAG.startPx) {
+    // The held check last: only a drag far enough to start turning looks through the clicks.
+    if (!drag.turning && drag.travelPx >= DRAG.startPx && ![...this.clicks.values()].some((click) => click.held)) {
       drag.turning = true;
       this.mouse.lockWhileHeld(this.dragButtons());
     }
