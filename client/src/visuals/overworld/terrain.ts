@@ -1,4 +1,6 @@
 import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { Material } from "@babylonjs/core/Materials/material.js";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix, Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
@@ -8,7 +10,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import {
-  dampFactor, regionAt, wrapAngle, type Rect, type Theme, type Vec3, type WorldMap,
+  dampFactor, inRect, regionAt, wrapAngle, type Rect, type Theme, type Vec3, type WorldMap,
 } from "@infinite-tower/shared";
 import { WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
 import { FLICKER_ORDER, FLICKER_TIME, tileLooksOf } from "../regions/index.js";
@@ -22,8 +24,8 @@ import { buildGrass } from "./grassChunk.js";
 import { GROUND_LOOKS, groundIn } from "./groundMaterial.js";
 import { landCost } from "./landTier.js";
 import { Pen } from "./props.js";
-import { standingQuad } from "./scene.js";
-import { chunkScenery, hidesWalker, type Ledge, type Prop } from "./scenery.js";
+import { cutoutMaterial, standingQuad } from "./scene.js";
+import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
 
@@ -32,6 +34,8 @@ const BLOCK_DEPTH = 8;
 const CAMPFIRE_TILES = 1.4;
 const CARD_TURN_STEP_RAD = 0.02;
 const SEE_THROUGH = { visibility: 0.15, rate: 12 };
+/** Marks a cutout picture (a statue) that fades with its plinth. */
+const CUTOUT_FADES = "cutout-fades";
 
 /** `only`: cast by the sun or moon alone, or by that map light alone. */
 export type Caster = [AbstractMesh, ("direct" | MapLight)?];
@@ -73,7 +77,7 @@ export function* buildChunk(
     tilePaint(() => canvas.getContext().getImageData(0, 0, canvas.getSize().width, canvas.getSize().height).data,
       chunk.w * PX_PER_TILE, PX_PER_TILE, chunk));
 
-  const standing: { ledge: Ledge; parts: Mesh[] }[] = [];
+  const standing: { ledge: Ledge; parts: Mesh[]; also?: Ledge }[] = [];
   const settle = (m: Mesh) => {
     m.parent = root;
     m.receiveShadows = true;
@@ -103,6 +107,14 @@ export function* buildChunk(
   // Where blades grow, the old pictured tufts would stand among them: they go.
   const sprites = landCost().tuftsPerTile > 0 ? drawn.sprites.filter((p) => p.kind !== "tuft") : drawn.sprites;
   const props = yield* placeProps(art, sprites, lights, root, casters);
+  // A statue fades with its plinth, and the figure standing above the plinth can hide the walker too.
+  for (const s of standing) {
+    if (s.ledge.look !== "plinth") continue;
+    const statue = props.statues.find((t) => inRect(s.ledge.rect, t.prop.x, t.prop.z));
+    if (!statue) continue;
+    s.parts.push(statue.mesh);
+    s.also = statue.block;
+  }
   // Short grass never casts: dense blades in the shadow map cost too much for what they'd show.
   const grass = yield* buildGrass(scene, map, chunk, looksAt, landCost(), root);
   receivers.push(...grass);
@@ -119,9 +131,16 @@ export function* buildChunk(
     detail: grass,
     frame(dt, eye, feet, sky) {
       const k = dampFactor(SEE_THROUGH.rate, dt);
-      for (const { ledge, parts } of standing) {
-        const want = hidesWalker(ledge, eye, feet) ? SEE_THROUGH.visibility : 1;
-        for (const m of parts) m.visibility += (want - m.visibility) * k;
+      for (const { ledge, parts, also } of standing) {
+        const want = hidesWalker(ledge, eye, feet) || (also && hidesWalker(also, eye, feet)) ? SEE_THROUGH.visibility : 1;
+        for (const m of parts) {
+          m.visibility += (want - m.visibility) * k;
+          if (m.metadata === CUTOUT_FADES) {
+            // A cutout's alpha test ignores visibility: it blends only while faded, so whole it sorts as before.
+            (m.material as StandardMaterial).transparencyMode = m.visibility < 0.995
+              ? Material.MATERIAL_ALPHATESTANDBLEND : Material.MATERIAL_ALPHATEST;
+          }
+        }
       }
       campfires.flicker(dt);
       props.light(sky);
@@ -190,7 +209,12 @@ function scaleUVs(mesh: Mesh, u: number, v: number): void {
   mesh.setVerticesData(VertexBuffer.UVKind, uvs);
 }
 
-interface PlacedProps { face(yawRad: number): void; light(sky: Sky): void }
+interface PlacedProps {
+  face(yawRad: number): void;
+  light(sky: Sky): void;
+  /** Each statue's own picture, apart from the batch, so it can fade with its plinth. */
+  statues: { prop: Prop; mesh: Mesh; block: Ledge }[];
+}
 
 interface Batch { mesh: Mesh; props: Prop[]; matrices: Float32Array; yawRad: (p: Prop) => number }
 
@@ -198,11 +222,13 @@ interface Batch { mesh: Mesh; props: Prop[]; matrices: Float32Array; yawRad: (p:
 function* placeProps(
   art: TerrainArt, props: Prop[], lights: readonly MapLight[], root: TransformNode, casters: Caster[],
 ): Generator<void, PlacedProps> {
-  const byTemplate = new Map<PropTemplate, Prop[]>();
+  const byTemplate = new Map<PropTemplate, Prop[]>(), alone: [PropTemplate, Prop[]][] = [];
   for (const [i, p] of props.entries()) {
     const tpl = art.prop(p.kind, i % 2 === 1);
-    byTemplate.set(tpl, [...byTemplate.get(tpl) ?? [], p]);
+    if (p.kind === "statue") alone.push([tpl, [p]]);
+    else byTemplate.set(tpl, [...byTemplate.get(tpl) ?? [], p]);
   }
+  const statues: PlacedProps["statues"] = [];
   const batch = (source: Mesh, name: string, of: Prop[], yawRad: (p: Prop) => number): Batch => {
     const mesh = source.clone(name, root);
     // Thin instances' buffers live on the geometry, which a clone shares.
@@ -226,8 +252,8 @@ function* placeProps(
     b.mesh.thinInstanceBufferUpdated("matrix");
     b.mesh.thinInstanceRefreshBoundingInfo();
   };
-  for (const [tpl, of] of byTemplate) {
-    const name = `props-${tpl.quad.name}`, quad = batch(tpl.quad, name, of, () => cameraYaw);
+  for (const [n, [tpl, of]] of [...byTemplate, ...alone].entries()) {
+    const name = `props-${tpl.quad.name}${of[0]!.kind === "statue" ? `-${n}` : ""}`, quad = batch(tpl.quad, name, of, () => cameraYaw);
     tiltOf.set(quad.mesh, tpl.quad.rotation.x);
     const colors = new Float32Array(4 * of.length).fill(1);
     quad.mesh.thinInstanceSetBuffer("color", colors, 4, false);
@@ -235,6 +261,16 @@ function* placeProps(
     upright.push(quad);
     place(quad);
     quad.mesh.freezeWorldMatrix();
+    if (of[0]!.kind === "statue") {
+      // Its own cutout over the shared picture (a clone would copy the cloud shadow plugin, which can't be cloned).
+      const own = cutoutMaterial(
+        root.getScene(), `${name}-material`, (tpl.quad.material as StandardMaterial).diffuseTexture as DynamicTexture);
+      quad.mesh.material = own;
+      quad.mesh.metadata = CUTOUT_FADES;
+      quad.mesh.onDisposeObservable.addOnce(() => own.dispose());
+      const widthTiles = tpl.quad.getBoundingInfo().boundingBox.extendSize.x * 2;
+      statues.push({ prop: of[0]!, mesh: quad.mesh, block: statueBlock(of[0]!, widthTiles, tpl.height) });
+    }
     if (tpl.card) {
       const sun = batch(tpl.card, `${name}-card`, of, () => sunYaw);
       sun.mesh.freezeWorldMatrix();
@@ -254,6 +290,7 @@ function* placeProps(
   }
   const tint = new Color3();
   return {
+    statues,
     face(yawRad) {
       cameraYaw = yawRad;
       for (const b of upright) place(b);

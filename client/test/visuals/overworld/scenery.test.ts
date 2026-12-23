@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { isSolid, tileAt, type Rect, type TileKind } from "@infinite-tower/shared";
-import { chunkScenery, groundY, hidesWalker, type Ledge } from "../../../src/visuals/overworld/scenery.js";
+import { chunkScenery, groundY, hidesWalker, statueBlock, type Ledge } from "../../../src/visuals/overworld/scenery.js";
 import { CASTLE_HALLS, crenelsOf, LOT_TILES, type Side } from "../../../src/visuals/overworld/town.js";
 import { testMap } from "../../fixtures/map.js";
 
@@ -324,5 +324,28 @@ describe("hidesWalker", () => {
   test("a stall's awning hides them, even over a counter low enough to see over", () => {
     const counter = { ...wall, topY: 1 };
     assert.equal(hidesWalker({ ...counter, awning: { colors: ["#fff", "#000"], topY: 5 } }, eye, feet), true);
+  });
+});
+
+describe("statueBlock", () => {
+  const plinth = { rect: { x: -1, z: 3, w: 2, h: 2 }, topY: 1.3, look: "plinth" as const };
+  const statue = { kind: "statue" as const, x: 0, y: 1.3, z: 4, scale: 1 };
+  const block = statueBlock(statue, 2, 3.9);
+  const eye = { x: 0, y: 6, z: 14 };
+
+  test("stands on the plinth, as wide as the figure and as tall as plinth and figure together", () => {
+    assert.deepEqual(block.rect, { x: -1, z: 3, w: 2, h: 2 });
+    assert.ok(Math.abs(block.topY - 5.2) < 1e-9);
+  });
+
+  test("the figure hides a walker behind it that the low plinth alone wouldn't", () => {
+    const feet = { x: 0, y: 0, z: 1 };
+    assert.equal(hidesWalker(plinth, { x: 0, y: 30, z: 14 }, feet), false);
+    assert.equal(hidesWalker(block, { x: 0, y: 30, z: 14 }, feet), true);
+  });
+
+  test("a walker beside or in front of the statue isn't hidden", () => {
+    assert.equal(hidesWalker(block, eye, { x: 4, y: 0, z: 1 }), false);
+    assert.equal(hidesWalker(block, eye, { x: 0, y: 0, z: 7 }), false);
   });
 });

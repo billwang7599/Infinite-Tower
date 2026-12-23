@@ -1,4 +1,3 @@
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
@@ -14,12 +13,11 @@ import {
 import { GROUND_LOOKS } from "../../overworld/groundMaterial.js";
 import { arenaGrass, arenaGround } from "../land.js";
 import { MOODS } from "../../mood/moods.js";
+import { bogMushroom } from "./mushroom.js";
 
 const STUMPS = 34;
 const PEAT = "#4a4232";
 const SKY = MOODS.gloam.sky;
-/** Above 1 so the bloom catches the mushrooms' glow. */
-const GLOW = new Color3(0.45, 1.5, 1.15);
 const CLUMPS_RAD = [0.5, 2.1, 3.6, 5.2];
 const CLUMP_CAPS = 7;
 const POOL_DEPTH = 0.5;
@@ -137,18 +135,12 @@ function build(ctx: ArenaScene, radius: number) {
   reed.material = own(colorMaterial(scene, "mire-reed", new Color3(0.32, 0.33, 0.2)));
   scatter(ctx, root, [[reed, 0.7]], ringSpots(rand, 50, radius + 1.6, radius + 12, 0.7, 1.3), false);
 
-  const cap = MeshBuilder.CreateSphere("mire-cap", { diameter: 0.5, segments: 4 }, scene);
-  cap.scaling.y = 0.45;
-  cap.bakeCurrentTransformIntoVertices();
-  const glow = own(new StandardMaterial("mire-glow", scene));
-  glow.disableLighting = true;
-  glow.emissiveColor = GLOW;
-  cap.material = glow;
+  const cap = bogMushroom(scene, own);
   const clumps = lights(radius).flatMap(({ at }) => Array.from({ length: CLUMP_CAPS }, () => {
     const a = rand() * Math.PI * 2, r = rand() * 0.7;
-    return { x: at.x + Math.sin(a) * r, z: at.z + Math.cos(a) * r, scale: 0.9 + rand() * 0.8, yaw: rand() * Math.PI };
+    return { x: at.x + Math.sin(a) * r, z: at.z + Math.cos(a) * r, scale: 0.6 + rand() * 1.1, yaw: rand() * Math.PI };
   }));
-  scatter(ctx, root, [[cap, 0.1]], [...ringSpots(rand, 60, radius + 0.4, radius + 3, 0.6, 1.5), ...clumps], false);
+  scatter(ctx, root, [[cap, 0]], [...ringSpots(rand, 60, radius + 0.4, radius + 3, 0.5, 1.6), ...clumps], false);
 
   hazedRings(ctx, root, own, "mire-far-snag", FAR_SNAG, { color: new Color3(0.14, 0.14, 0.12), sky: SKY },
     { rand, count: 42, near: radius + 30, far: radius + 48 });
