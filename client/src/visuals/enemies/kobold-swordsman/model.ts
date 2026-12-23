@@ -10,7 +10,7 @@ import { loft, ROUNDNESS, type Section } from "../../battle/person/loft.js";
 import type { ArenaScene } from "../../battle/scene.js";
 import { enemyMaterial, lengthwise, limb as limbMesh } from "../shape.js";
 import type { WeaponLook } from "../../battle/weapons.js";
-import { fadesWhole } from "../../battle/lens.js";
+import { fadesWhole, fadesWith } from "../../battle/lens.js";
 
 /** `bulk` widens the body, not its height or arms (they're the fight's reach). */
 export interface KoboldBuild { bulk: number; scales: string; cloth: string; plated: boolean }
@@ -128,12 +128,13 @@ export function buildKobold(
   for (const s of build.plated ? [-1, 1] : [1]) {
     ball("k-pauldron", chest, iron, v(s * 0.27 * b, 0.53, 0.1), v(0.22 * b, 0.13, 0.22 * b));
   }
-  limb("k-neck", chest, scales, v(0, 0.46, 0.08), v(0, 0.64, 0.24), 0.17 * b, 0.13);
+  const neck = limb("k-neck", chest, scales, v(0, 0.46, 0.08), v(0, 0.64, 0.24), 0.17 * b, 0.13);
   for (const [y, z] of [[0.56, -0.02], [0.42, -0.14], [0.26, -0.2], [0.1, -0.2]] as const) {
     spike(chest, ridge, v(0, y, z), v(0, 0.45, -0.9), 0.1, 0.07);
   }
 
   const head = fadesWhole(node("k-head", chest, 0, 0.68, 0.26));
+  fadesWith(neck, head);
   part(lengthwise(scene, "k-skull", [
     { z: -0.18, w: 0.13, h: 0.12, dy: 0.01 }, { z: -0.02, w: 0.17, h: 0.15, dy: 0.01 },
     { z: 0.14, w: 0.15, h: 0.11, dy: -0.03 }, { z: 0.32, w: 0.1, h: 0.07, dy: -0.05 },
