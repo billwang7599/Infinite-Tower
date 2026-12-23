@@ -56,6 +56,15 @@ export function hidesWalker(ledge: Ledge, eye: Vec3, feet: Vec3): boolean {
   })));
 }
 
+/** The box a statue's figure fills, from the ground to its head, to test as a ledge with hidesWalker. */
+export function statueBlock(statue: Prop, widthTiles: number, heightTiles: number): Ledge {
+  const half = (widthTiles * statue.scale) / 2;
+  return {
+    rect: { x: statue.x - half, z: statue.z - half, w: half * 2, h: half * 2 },
+    topY: statue.y + heightTiles * statue.scale,
+  };
+}
+
 function blocksView(rect: Rect, topY: number, from: Vec3, to: Vec3): boolean {
   if (topY <= 0) return false;
   let t0 = 0, t1 = 1;
