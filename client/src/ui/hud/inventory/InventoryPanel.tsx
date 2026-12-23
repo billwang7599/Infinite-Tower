@@ -19,7 +19,8 @@ import { useStore } from "../../useStore.js";
 import { stacksGrids, useStageSize } from "../layout.js";
 import { PanelFrame } from "../PanelFrame.js";
 import { BagDetails, type Carving, type Sale } from "./BagDetails.js";
-import { BagGrid, ItemTooltip, Placed } from "./BagGrid.js";
+import { BagGrid, Placed } from "./BagGrid.js";
+import { ItemTooltip } from "./ItemTooltip.js";
 import {
   cancel, canDrop, doubleClick, hoveredStack, itemToUse, keepUp, NO_MOUSE, pointerDown, pointerMove, pointerUp,
   rightPress, selectedStack, tick, TOOLTIP_DELAY_MS, turnKey, type BagMouse, type NoHands, type Pointer,
@@ -270,7 +271,10 @@ export function InventoryPanel(props: PanelProps) {
           />
         )}
         {hovered && hover?.tooltip && pointer && (
-          <ItemTooltip stack={hovered} at={pointer} panelWidth={panel.current?.clientWidth ?? 0} />
+          <ItemTooltip
+            stack={hovered} at={pointer} panelWidth={panel.current?.clientWidth ?? 0}
+            equipment={hover.stack.in === "slot" ? null : gear.equipment}
+          />
         )}
       </div>
     </PanelFrame>

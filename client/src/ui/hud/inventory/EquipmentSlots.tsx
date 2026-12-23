@@ -2,6 +2,7 @@ import { itemDef, type Gear, type Slot } from "@infinite-tower/shared";
 import type { ReactNode } from "react";
 import { landing, same, type BagMouse } from "./bagMouse.js";
 import { ItemPicture } from "./BagGrid.js";
+import { slotWhileDragging } from "./dropTargets.js";
 import { CELL, SLOT_COLUMNS, SLOT_GAP_PX, SLOT_PX, SMALL_SLOT_GAP_PX, SMALL_SLOT_PX } from "./grid.js";
 
 const HAND = (
@@ -97,7 +98,10 @@ function SlotBox({ gear, mouse, fits, area, shown: { slot, label, outline, mirro
   const landingHere = !!mouse.drag && same(landing(mouse, gear), here);
   const selected = !mouse.drag && same(mouse.selected, here);
   const hovered = !mouse.drag && same(mouse.hover?.stack ?? null, here);
+  const whileDragging = dragged ? null : slotWhileDragging(mouse, slot);
   const state = landingHere ? `border-2 border-dashed bg-pit/65 ${fits ? "border-verdigris" : "border-error"}`
+    : whileDragging === "takes" ? "bg-verdigris/12 inset-ring-2 inset-ring-verdigris/70 shadow-[0_0_12px_#8cc4ae40]"
+    : whileDragging === "refuses" ? "bg-pit/65 inset-ring inset-ring-bone/10 opacity-40"
     : selected ? "bg-pit/65 inset-ring-2 inset-ring-cinnabar"
     : hovered ? "bg-bone/10 inset-ring inset-ring-bone/40"
     : `bg-pit/65 inset-shadow-[0_2px_6px_#000] inset-ring ${item ? "inset-ring-verdigris/60" : "inset-ring-bone/22"}`;
@@ -107,7 +111,7 @@ function SlotBox({ gear, mouse, fits, area, shown: { slot, label, outline, mirro
       <div
         ref={area(slot)} id={`slot-${slot}`} data-slot={slot} data-item={item ?? ""}
         aria-label={item ? `${label}: ${itemDef(item).name}` : `${label}: empty`}
-        className={`relative cut-7 clip-cut ${state}`} style={{ width: px, height: px }}
+        className={`relative cut-7 clip-cut transition-[opacity,background-color] duration-150 ${state}`} style={{ width: px, height: px }}
       >
         {item ? (
           <div className={dragged ? "opacity-25" : ""}>

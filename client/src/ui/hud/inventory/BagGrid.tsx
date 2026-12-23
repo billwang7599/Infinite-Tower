@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react";
 import { drawItem } from "../../../gfx/items/items.js";
 import { hoveredStack, landing, selectedStack, type BagMouse } from "./bagMouse.js";
 import { CELL, GRID_FRAME_PX, SCALE } from "./grid.js";
-import { itemInfo, RARITY_EDGE, RARITY_TEXT } from "./itemInfo.js";
+import { RARITY_EDGE } from "./itemInfo.js";
 
 interface GridProps {
   name: GridName;
@@ -142,32 +142,5 @@ export function ItemPicture({ item, turned, maxPx }: { item: ItemId; turned: boo
         transform: `translate(-50%, -50%)${turned && cols !== rows ? " rotate(90deg)" : ""}`,
       }}
     />
-  );
-}
-
-export function ItemTooltip({ stack, at, panelWidth }: { stack: BagItem; at: Cell; panelWidth: number }) {
-  const info = itemInfo(stack);
-  const side = at.x > panelWidth / 2 ? { right: panelWidth - at.x } : { left: at.x };
-  return (
-    <div
-      id="bag-tooltip" role="tooltip" data-item={stack.item}
-      className={
-        "pointer-events-none absolute z-30 w-max max-w-60 cut-8 engraved px-3.5 py-2.5 text-xs font-normal"
-      }
-      style={{ top: at.y + 20, ...side }}
-    >
-      <div className="mb-1 border-b border-bone/13 pb-1">
-        <div className={`text-sm font-semibold tracking-[0.16em] uppercase ${RARITY_TEXT[info.rarity]}`}>
-          {info.name}
-        </div>
-        <div id="bag-tooltip-rarity" className={`text-[11px] opacity-80 ${RARITY_TEXT[info.rarity]}`}>
-          {info.rarityLine}
-        </div>
-      </div>
-      <div className="text-bone/65 tabular-nums">Size {info.size}</div>
-      <div className="text-bone/65 tabular-nums">Weight {info.weight}</div>
-      {info.damage && <div id="bag-tooltip-damage" className="text-bone tabular-nums">{info.damage}</div>}
-      {info.effect && <div className="text-verdigris">{info.effect}</div>}
-    </div>
   );
 }
