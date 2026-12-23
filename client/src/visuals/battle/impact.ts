@@ -2,7 +2,7 @@ import {
   Body, Health, smoothstep, weaponItemIn, Wielder, type Entity, type SwingData, type Vec3, type World,
 } from "@infinite-tower/shared";
 import { LocalPlayer } from "../../modes/components.js";
-import { dangerBlow } from "./fx/bodies.js";
+import { dangerBlow } from "../../fight/bodies.js";
 import { CONTACT_LOOKS, hitKind, punchOf, type ContactKind } from "./fx/recipes.js";
 import { fxNow } from "./fx/tier.js";
 import { mauled, spray } from "./maul.js";

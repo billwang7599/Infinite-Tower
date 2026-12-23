@@ -1,7 +1,8 @@
 import { Body, Health, type Entity, type Vec3, type World } from "@infinite-tower/shared";
 import { LocalPlayer } from "../../modes/components.js";
 import { bitsFor } from "./fx/bits.js";
-import { bitsOf, dangerBlow, materialOf } from "./fx/bodies.js";
+import { dangerBlow, materialOf } from "../../fight/bodies.js";
+import { bitsOf } from "./fx/bodies.js";
 import { DANGER_JOLT_SHARE, markHurt, JOLT_M, JOLT_MS, levelUnit, SPARK_UP_M } from "./impact.js";
 import type { ArenaScene } from "./scene.js";
 

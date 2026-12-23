@@ -82,7 +82,8 @@ game socket, and runs a fixed 60 Hz clock that ticks the overworld and every ses
   draws or hands state to the drawing.
 - **Sound has one owner, `client/src/audio/`**, built the same way: it hears the mode's state each frame and returns
   plain cues and loops (tested), and only `audio/audio.ts` touches Web Audio. Music is picked the same way, by mode,
-  region and arena. Every file is CC0 (SOUNDS.md).
+  region and arena. Every file is CC0 (SOUNDS.md). What a contact is (the body's material, a danger blow, a
+  rally's heat) lives once in `client/src/fight/`, read by both sound and drawing, since audio never imports visuals.
 - **The UI is React** (`client/src/ui/`) over the canvas. The game writes plain values into stores (`ui/state.ts`)
   and never touches the DOM; components read them with `useStore`. What the game says to the player goes through
   `say` and one table of words per event. The UI asks the game for things through `UiActions`.

@@ -16,7 +16,7 @@ import {
 } from "../modes/overworld/components.js";
 import { arenaStage } from "./battle/battle.js";
 import { arrowVisual } from "./battle/bow.js";
-import { dangerBlow } from "./battle/fx/bodies.js";
+import { dangerBlow } from "../fight/bodies.js";
 import { arrowStopped, clash, guardBroken, parried, strike } from "./battle/impact.js";
 import { mauled } from "./battle/maul.js";
 import { rallyHeat } from "./battle/fx/rally.js";

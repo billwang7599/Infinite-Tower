@@ -7,8 +7,8 @@
  */
 import { Enemy, weaponItemIn, Wielder, type Entity, type Vec2, type World } from "@infinite-tower/shared";
 import type { FightEvent } from "@infinite-tower/shared/fight";
-import { dangerBlow, killed, materialOf, type Material } from "../visuals/battle/fx/bodies.js";
-import { nextRally, type Rally } from "../visuals/battle/fx/rally.js";
+import { dangerBlow, killed, materialOf, type Material } from "../fight/bodies.js";
+import { nextRally, type Rally } from "../fight/rally.js";
 import type { SoundName } from "./sounds.js";
 
 export interface Layer { sound: SoundName; rate?: number; gain?: number; lowpassHz?: number }
@@ -26,7 +26,7 @@ const BODY: Record<Material, Layer[]> = {
 // The blade's cut, muffled by fur and slime.
 const CUT_LOWPASS: Partial<Record<Material, number>> = { fur: 2600, slime: 1800 };
 
-export { nextRally, RALLY_GAP_S, RALLY_MOST_HEAT, type Rally } from "../visuals/battle/fx/rally.js";
+export { nextRally, RALLY_GAP_S, RALLY_MOST_HEAT, type Rally } from "../fight/rally.js";
 
 export type Weight = "light" | "heavy" | "stab";
 

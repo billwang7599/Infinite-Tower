@@ -5,7 +5,7 @@ import {
 } from "../../src/audio/contact.js";
 import { soundDef, SOUNDS, type SoundName } from "../../src/audio/sounds.js";
 import { SYNTH_NAMES } from "../../src/audio/synth.js";
-import type { Material } from "../../src/visuals/battle/fx/bodies.js";
+import type { Material } from "../../src/fight/bodies.js";
 
 const names = (c: Contact) => c.layers.map((l) => l.sound).join(" ");
 // Roughly how loud and how deep a contact is: its layers' gains, the low ones (thump, toll) counted twice.
