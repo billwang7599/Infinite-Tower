@@ -500,4 +500,8 @@ Decided by the user since (the agent's picks within them):
   floor (mire splash, forest leaves, quarry grit, ruins dust). Trails taper to a point with a hot edge. Skills pool
   their element's light on the floor (a cloud's pool stays inside where it hurts), a bolt leaves a wake, each element
   lands its own hit, and the chant draws light in. Low tier draws none of it; "Reduce flashes and shake" dims flashes
-  to under a third and cuts shake and the camera's punch to a quarter.
+  to under a third and cuts shake and the camera's punch to a quarter. A perfect block's and a parry's rings end about
+  a chest's width across and fade within a fifth of a second, so the foe's arm and a neighbour stay readable. A hit on
+  you is a small slanted cut, off to one side of the view in first person and on your near shoulder seen from behind,
+  never on the floor or over the foe. Dust (footwork and a block's thud) is lumpy cel puffs in the floor's colour, lit
+  on top, breaking up as they fade.
