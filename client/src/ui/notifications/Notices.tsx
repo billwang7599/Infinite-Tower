@@ -59,8 +59,8 @@ function NoticeRow({ notice, dismiss, held }: { notice: Notice; dismiss: Dismiss
     <div
       data-notice
       style={{ transitionDuration: `${FADE_MS}ms` }}
-      className={`grid max-w-full transition-all starting:grid-rows-[0fr] starting:opacity-0 ${
-        leaving ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100"
+      className={`grid max-w-full transition-all ease-out starting:grid-rows-[0fr] starting:translate-x-8 starting:opacity-0 ${
+        leaving ? "grid-rows-[0fr] translate-x-4 opacity-0" : "grid-rows-[1fr] translate-x-0 opacity-100"
       }`}
     >
       {/* overflow-hidden for the collapse; the gap above is inside it, so that collapses too */}

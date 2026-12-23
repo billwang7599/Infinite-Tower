@@ -68,7 +68,7 @@
   --animate-vital-pulse: vital-pulse 1.1s ease-in-out infinite;
   @keyframes vital-pulse { 50% { filter: brightness(1.5) saturate(1.2); } }
   --animate-vital-empty: vital-empty 0.9s ease-in-out infinite;
-  @keyframes vital-empty { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.75; } }
+  @keyframes vital-empty { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
   --color-stamina-low: #f0b23c;
   --color-stamina-low-dark: #c7861c;
 }

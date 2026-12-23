@@ -30,7 +30,7 @@ export function VitalBar({ id, fraction, fill, chip, className, fillClassName = 
   }
   return (
     <div id={id} data-emptied={emptied || undefined} className={`bar ${className}`}>
-      {emptied && <div className="bar-layer w-full bg-cinnabar animate-vital-empty motion-reduce:animate-none" />}
+      {emptied && <div className="bar-layer w-full bg-linear-to-b from-cinnabar to-boss-dark animate-vital-empty motion-reduce:animate-none" />}
       {chip && <div className={`bar-layer ${chip}`} style={{ width: percent(fraction), transition: eases.chip }} />}
       <div
         className={`bar-layer bg-linear-to-b transition-colors duration-300 ${fill} ${fillClassName}`}

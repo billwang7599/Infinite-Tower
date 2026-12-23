@@ -9,6 +9,7 @@ import { useStore } from "../useStore.js";
 import { CORE_CARD_LEFT_PX, useStageSize } from "./layout.js";
 import { usePaintedSphere } from "./paintSphere.js";
 import { RealmSeal } from "./RealmSeal.js";
+import { coreGlow } from "./coreGlow.js";
 import { coreCardWidthPx } from "./vitals.js";
 
 const FACE = "col-start-1 row-start-1 backface-hidden";
@@ -83,6 +84,9 @@ export function CoreCard() {
               ref={canvas} id="core-sphere" width={SPHERE_PX} height={SPHERE_PX} aria-hidden
               className="block aspect-square w-full [image-rendering:pixelated]"
             />
+            {/* Its light on the stone, screened over the picture so it lifts the dark around the sphere. */}
+            <div aria-hidden className="pointer-events-none absolute inset-0 mix-blend-screen"
+              style={{ background: coreGlow(core) }} />
           </EngravedFrame>
           <div className={BAND}>
             <RealmSeal core={core} />
