@@ -15,6 +15,7 @@ import { imbueOf } from "../skills/cast.js";
 import { canPayStamina, payStamina, spend } from "../combat.js";
 import { modsOf } from "../../statuses.js";
 import { canSwing, committed, feint } from "../weapons/commit.js";
+import { CHARGED_HEAVY } from "../weapons/danger.js";
 import { endChain, startWaySwing, strengthIn } from "../weapons/swing.js";
 import { drawBow } from "./bow.js";
 import { startAction } from "./controller.js";
@@ -51,7 +52,7 @@ export function readSword(t: SwordTurn): void {
   }
   const blockPressed = input.block && !player.last.block;
   const feinted = blockPressed && !t.stunned && player.action === "attack" && swing?.attack === "heavy"
-    && swing.step <= lastFeintStep(swing.liveAt) && t.stamina.value > 0;
+    && swing.step <= lastFeintStep(swing.liveAt) && !swing.danger && t.stamina.value > 0;
   player.sinceBlockPress += dt;
   if (blockPressed) {
     const rested = toSteps(player.sinceBlockPress) >= toSteps(HYBRID.block.remashTime);
@@ -92,6 +93,7 @@ function strike(t: SwordTurn, strike: Strike, weapon: MeleeWeapon): void {
   if (imbue) windup /= shotOf(imbue.skill.segments[imbue.segment]!).swiftFactor;
   startAction(world, e, player, "attack", input.aimX, input.aimZ);
   startWaySwing(world, e, weapon, strike, way, windup, power, { x: input.aimX, z: input.aimZ });
+  if (strike === "heavy") wielder.swing!.move = CHARGED_HEAVY;
   wielder.comboTime = wielder.swing!.endAt * FIXED_DT + CHAIN.gapTime;
 }
 

@@ -8,6 +8,7 @@ import { Body, Enemy, WeaponAttack, Wielder, type ActiveHitData } from "../../co
 import { enter } from "../behaviors/common.js";
 import { faces, stagger } from "../combat.js";
 import type { FightEvent } from "../context.js";
+import { dangerous } from "./danger.js";
 import { endChain, endSwing, strengthIn } from "./swing.js";
 
 const CLASH_STEPS = toSteps(HYBRID.parry.clashTime);
@@ -39,7 +40,8 @@ function deflected(world: World, events: FightEvent[], parrier: Entity, parried:
 // Whichever blade went live first meets the other; within CLASH_STEPS of each other they clash.
 export function parries(world: World, events: FightEvent[], attacker: Entity, hit: ActiveHitData, target: Entity): boolean {
   const theirs = world.get(attacker, Wielder)?.swing, mine = world.get(target, Wielder)?.swing;
-  if (!theirs || !mine || hit.way === null) return false;
+  // A danger move is neither parried nor parries.
+  if (!theirs || !mine || hit.way === null || dangerous(hit) || dangerous(mine)) return false;
   const kind = parryKind(mine.way, hit.way);
   if (!kind) return false;
   if (!faces(world.require(target, Body).pos, mine.dir, world.require(attacker, Body).pos, HYBRID.block.minDot)) {

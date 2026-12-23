@@ -14,7 +14,7 @@ const character = (name: string, gender: unknown = "boy") => parse({ t: "charact
 /** One step's input: walking forward-right, aiming ahead, nothing pressed. */
 const STEP: StepInput = {
   step: 1, moveX: 0.707, moveZ: 0.707, aimX: 0, aimZ: 1, aimAt: { x: 0, y: 1, z: 8 }, jump: false, attack: null,
-  attackHeld: false, dodge: false, way: null, block: false, switchHand: false, cast: null, castHeld: false,
+  attackHeld: false, heavyHeld: false, dodge: false, way: null, block: false, switchHand: false, cast: null, castHeld: false,
   chant: false,
   chantWords: null, write: null, locked: null, bag: false, gear: null, use: null,
 };

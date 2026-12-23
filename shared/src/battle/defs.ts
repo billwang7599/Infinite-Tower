@@ -33,6 +33,42 @@ export interface LungeDef extends AttackDef {
   speed: number;
 }
 
+/**
+ * A danger move (fight/weapons/danger.ts): no block, perfect block or parry stops it, only a dodge or being out of
+ * reach. A swing's is a heavy held drawn back (charged) for `chargeTime`; once charged it can't be feinted, and it goes
+ * off by itself after `holdTime` more (an enemy's at once). A boss's has a smaller `missOpenTime`, a bigger
+ * `damageFactor`.
+ */
+export interface DangerMove {
+  chargeTime: number;
+  holdTime: number;
+  damageFactor: number;
+  poiseFactor: number;
+  /** A miss leaves its wielder open this much longer than any other missed swing. */
+  missOpenTime: number;
+}
+
+/**
+ * When an enemy uses its danger move: at a chance it gets (a chain's or a rush's start), this share of them, no sooner
+ * than `cooldown` after its last (and `firstDelay` into the fight); never while another foe's is under way, never at a
+ * target who is staggered.
+ */
+export interface DangerUse {
+  chance: number;
+  cooldown: number;
+  firstDelay: number;
+}
+
+/** A weapon enemy's danger move: a charged heavy along its own `way`. */
+export interface WeaponDangerDef extends DangerMove, DangerUse { way: "tb" | "bt" | "lr" | "rl" }
+
+/** A rush done as a danger move: a longer wind-up (its own pose and sound), a harder hit, a long opening on a miss. */
+export interface RushDangerDef extends DangerUse {
+  windup: number;
+  damageFactor: number;
+  missOpenTime: number;
+}
+
 /** A long straight rush. Slamming into the arena wall stuns the attacker: the punish window. */
 export interface ChargeDef extends AttackDef {
   minDist: number;
@@ -44,6 +80,7 @@ export interface ChargeDef extends AttackDef {
   maxChargeTime: number;
   /** Stunned this long after slamming into the wall. */
   stunTime: number;
+  danger?: RushDangerDef;
 }
 
 /** `cooldown` (counted once it's back to circling) and `firstDelay` each get up to `cooldownSpread` more, seeded. */
@@ -93,6 +130,7 @@ export interface WeaponAttackDef {
   parryChance: number;
   /** Reading a string of swings (behaviors/read.ts); none: it never does. */
   read?: ReadDef;
+  danger?: WeaponDangerDef;
 }
 
 /**
