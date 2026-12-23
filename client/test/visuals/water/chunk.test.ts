@@ -136,3 +136,21 @@ describe("sunk land takes the bed's colour", () => {
     assert.ok(worst < 0.04, `colour step ${worst.toFixed(3)} at ${where}`);
   });
 });
+
+describe("the sunk ground's light", () => {
+  test("a bank is lit as flat land, as the ground shader lights it: without it (Low, Medium) a far bank facing the moon caught a pale band; walls keep their own", () => {
+    const scene = new Scene(new NullEngine());
+    const run = chunkWater(scene, MAP, waterMap(MAP), CHUNK, null as unknown as Material, new TransformNode("root", scene));
+    let step = run.next();
+    while (!step.done) step = run.next();
+    const n = step.value.ground.getVerticesData(VertexBuffer.NormalKind)!;
+    let sloped = 0, walls = 0;
+    for (let v = 0; v < n.length / 3; v++) {
+      const y = n[v * 3 + 1]!;
+      if (y < 0.5) walls++;
+      else if (y < 0.9999) sloped++;
+    }
+    assert.ok(walls > 0, "the bridge's walls are still there");
+    assert.equal(sloped, 0);
+  });
+});

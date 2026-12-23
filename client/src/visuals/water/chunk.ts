@@ -199,7 +199,7 @@ class Builder {
   build(scene: Scene, name: string): Mesh {
     const data = new VertexData(), normals: number[] = [];
     VertexData.ComputeNormals(this.positions, this.indices, normals);
-    smoothSeams(this.positions, normals);
+    flatGround(normals);
     Object.assign(data, { positions: this.positions, indices: this.indices, normals, uvs: this.uvs });
     const mesh = new Mesh(name, scene);
     data.applyToMesh(mesh);
@@ -208,20 +208,16 @@ class Builder {
   }
 }
 
-/** Ground points at one place (a tile's own, either side of its edge) share one normal, so the light shows no seam. */
-function smoothSeams(positions: number[], normals: number[]): void {
-  const at = new Map<string, number[]>();
-  for (let v = 0; v < positions.length / 3; v++) {
-    if (normals[v * 3 + 1]! < 0.5) continue; // walls keep their own
-    const key = `${positions[v * 3]!.toFixed(4)},${positions[v * 3 + 1]!.toFixed(4)},${positions[v * 3 + 2]!.toFixed(4)}`;
-    const list = at.get(key);
-    if (list) list.push(v); else at.set(key, [v]);
-  }
-  for (const list of at.values()) {
-    if (list.length < 2) continue;
-    const n = [0, 0, 0];
-    for (const v of list) for (let k = 0; k < 3; k++) n[k]! += normals[v * 3 + k]!;
-    const len = Math.hypot(n[0]!, n[1]!, n[2]!) || 1;
-    for (const v of list) for (let k = 0; k < 3; k++) normals[v * 3 + k] = n[k]! / len;
+/**
+ * The sunk ground is lit as flat land, as the ground shader lights all ground (it sets every normal straight up): on a
+ * tier without that shader a bank's own slope caught more of a low moon, and a far bank facing it showed a pale band.
+ * Walls (a bridge's) keep their own.
+ */
+function flatGround(normals: number[]): void {
+  for (let v = 0; v < normals.length / 3; v++) {
+    if (normals[v * 3 + 1]! < 0.5) continue;
+    normals[v * 3] = 0;
+    normals[v * 3 + 1] = 1;
+    normals[v * 3 + 2] = 0;
   }
 }

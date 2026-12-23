@@ -10,6 +10,7 @@ export const MOOD_NAMES = ["meadow", "hearth", "gloam", "dust"] as const;
 export type MoodName = (typeof MOOD_NAMES)[number];
 
 const rgb = (r: number, g: number, b: number) => new Color3(r, g, b);
+const WHITE = () => rgb(1, 1, 1);
 
 export const MOODS: Record<MoodName, SkyLook> = {
   // Bright: an open summer day, clear air, sunlit greens and a high blue sky.
@@ -19,7 +20,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     ambient: rgb(0.26, 0.29, 0.36),
     skyLight: { color: rgb(0.6, 0.72, 1), ground: rgb(0.36, 0.31, 0.22), intensity: 0.6 },
     sun: { color: rgb(1, 0.85, 0.66), intensity: 1.8 },
-    moon: { color: rgb(0.62, 0.72, 1), intensity: 1.2, nightFill: 1.8 },
+    moon: { color: rgb(0.62, 0.72, 1), intensity: 1.2, nightFill: 1.8, skyTint: WHITE() },
     grade: {
       exposure: 0.98, contrast: 1.18,
       global: { hue: 40, density: 8, saturation: -12 },
@@ -35,7 +36,8 @@ export const MOODS: Record<MoodName, SkyLook> = {
     ambient: rgb(0.38, 0.36, 0.4),
     skyLight: { color: rgb(0.66, 0.72, 0.96), ground: rgb(0.44, 0.36, 0.28), intensity: 0.6 },
     sun: { color: rgb(1, 0.82, 0.6), intensity: 1.9 },
-    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.9, nightFill: 1.3 },
+    // A greyer night than the wilds': under the world's blue moonlight its pale paving glowed royal blue.
+    moon: { color: rgb(0.74, 0.79, 0.94), intensity: 0.9, nightFill: 1.15, skyTint: rgb(1.27, 1.15, 0.86) },
     grade: {
       exposure: 1, contrast: 1.14,
       global: { hue: 38, density: 10, saturation: 8 },
@@ -52,7 +54,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     ambient: rgb(0.2, 0.24, 0.25),
     skyLight: { color: rgb(0.42, 0.58, 0.62), ground: rgb(0.16, 0.17, 0.13), intensity: 0.6 },
     sun: { color: rgb(0.86, 0.8, 0.68), intensity: 1.1 },
-    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.85, nightFill: 1.1 },
+    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.85, nightFill: 1.1, skyTint: WHITE() },
     grade: {
       exposure: 1.12, contrast: 1.12,
       global: { hue: 170, density: 10, saturation: -24 },
@@ -68,7 +70,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     ambient: rgb(0.3, 0.29, 0.29),
     skyLight: { color: rgb(0.7, 0.7, 0.78), ground: rgb(0.46, 0.4, 0.31), intensity: 0.52 },
     sun: { color: rgb(1, 0.82, 0.6), intensity: 1.6 },
-    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.9, nightFill: 1.3 },
+    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.9, nightFill: 1.3, skyTint: WHITE() },
     grade: {
       exposure: 1, contrast: 1.16,
       global: { hue: 35, density: 14, saturation: -8 },

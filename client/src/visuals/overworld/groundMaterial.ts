@@ -30,6 +30,9 @@ export const GROUND_LOOKS: Record<Theme | "arena", GroundLook> = {
   arena: { pictureBump: 1.4, rollBump: 0.2, patch: 0.07, wet: 0 },
 };
 
+/** Sunk this deep (tiles), overworld ground has lost all its bump; the water's surface is lower still. */
+const SUNK_FLAT_TILES = 0.06;
+
 const UNIFORMS = "uniform vec4 groundLook;\nuniform vec4 groundTexel;\nuniform vec4 groundSun;";
 
 const DEFS = `${LAND_NOISE_GLSL}
@@ -45,7 +48,10 @@ const SURFACE = `#ifdef DIFFUSE
   float gU = groundLuma(texture2D(diffuseSampler, gUV + vec2(0.0, groundTexel.y)).rgb);
   vec2 gXZ = vPositionW.xz;
   float gN = landNoise(gXZ * 1.1), gNX = landNoise((gXZ + vec2(0.08, 0.0)) * 1.1), gNZ = landNoise((gXZ + vec2(0.0, 0.08)) * 1.1);
-  vec2 gSlope = vec2(gR - gC, gU - gC) * groundLook.x + vec2(gNX - gN, gNZ - gN) * groundLook.y * 12.0;
+  // Sunk ground (a bank into water) lies flat: its paint turns from land to bed there, and as bump that step caught the
+  // moon along a far bank as a pale line.
+  float gFlat = groundSun.w * smoothstep(0.0, ${SUNK_FLAT_TILES.toFixed(3)}, -vPositionW.y);
+  vec2 gSlope = (vec2(gR - gC, gU - gC) * groundLook.x + vec2(gNX - gN, gNZ - gN) * groundLook.y * 12.0) * (1.0 - gFlat);
   normalW = normalize(vec3(-gSlope.x, 1.0, -gSlope.y));
   baseColor.rgb *= 1.0 + groundLook.z * (2.0 * landPatch(gXZ) - 1.0);
   groundWet = groundLook.w * smoothstep(0.5, 0.72, landNoise(gXZ * 0.23 + 5.0)) * (1.0 - smoothstep(0.55, 0.8, gC));
@@ -64,7 +70,10 @@ const SHEEN = `{
 }`;
 
 class GroundPlugin extends MaterialPluginBase {
-  constructor(material: StandardMaterial, private readonly look: GroundLook, private readonly texelUV: number) {
+  constructor(
+    material: StandardMaterial, private readonly look: GroundLook, private readonly texelUV: number,
+    private readonly flatSunk: boolean,
+  ) {
     super(material, "Ground", 205, undefined, true, true);
   }
 
@@ -90,7 +99,7 @@ class GroundPlugin extends MaterialPluginBase {
     const { pictureBump, rollBump, patch, wet } = this.look, s = bladeFrame.toSun;
     ubo.updateFloat4("groundLook", pictureBump, rollBump, patch, wet);
     ubo.updateFloat4("groundTexel", this.texelUV, this.texelUV, 0, 0);
-    ubo.updateFloat4("groundSun", s[0], s[1], s[2], 0);
+    ubo.updateFloat4("groundSun", s[0], s[1], s[2], this.flatSunk ? 1 : 0);
   }
 
   override getCustomCode(shaderType: string): Record<string, string> | null {
@@ -99,7 +108,7 @@ class GroundPlugin extends MaterialPluginBase {
   }
 }
 
-/** `texelUV`: one texel of the ground's picture, in its UVs. */
-export function groundIn(material: StandardMaterial, look: GroundLook, texelUV: number): void {
-  new GroundPlugin(material, look, texelUV);
+/** `texelUV`: one texel of the ground's picture, in its UVs. `flatSunk`: ground sunk below 0 (a bank) lies flat. */
+export function groundIn(material: StandardMaterial, look: GroundLook, texelUV: number, flatSunk = false): void {
+  new GroundPlugin(material, look, texelUV, flatSunk);
 }
