@@ -93,8 +93,10 @@ describe("backed to the wall, a boar pressed in close", () => {
   });
 
   // Walking and swings follow the lock's way (aim.ts walkYaw): a look turned far from it makes W walk across the screen
-  // and a left swing read as a swing at the lens. The beside view looks no more than 45° off the way to the boar.
-  test("the beside view looks within 45° of the way to the boar, every spot and distance in reach of it", () => {
+  // and a left swing read as a swing at the lens. The beside view looked no more than 45° off the way to the boar, but
+  // left your fighter half off the frame's left edge; to bring your head and shoulders in, it now turns toward you only
+  // as far as it must (wallEdge.ts besideLook), up to about 66° off at 1.2 m.
+  test("the beside view looks within 70° of the way to the boar, every spot and distance in reach of it", () => {
     for (const boarM of [1.2, 1.4, 1.6, 2.0, 2.3]) {
       for (let k = 0; k < 8; k++) {
         const s = pinnedBoar((k / 8) * 2 * Math.PI, boarM);
@@ -103,7 +105,7 @@ describe("backed to the wall, a boar pressed in close", () => {
         const lx = s.view.at.x - s.view.eye.x, lz = s.view.at.z - s.view.eye.z;
         const wx = boar.x - s.me.x, wz = boar.z - s.me.z;
         const off = Math.acos((lx * wx + lz * wz) / Math.hypot(lx, lz) / Math.hypot(wx, wz)) * 180 / Math.PI;
-        assert.ok(off <= 45, `boar ${boarM} m, spot ${k}: the look ${off.toFixed(1)}° off the way to it`);
+        assert.ok(off <= 70, `boar ${boarM} m, spot ${k}: the look ${off.toFixed(1)}° off the way to it`);
       }
     }
   });
@@ -127,12 +129,14 @@ describe("backed to the wall, a boar pressed in close", () => {
     }
   });
 
-  test("the boar standing back past 3.2 m for a while: the lifted view comes back", () => {
+  // The beside view goes by the room the wall leaves behind you, not by the foe's distance (wallEdge.ts).
+  test("the boar standing back past 3.2 m for a while: the eye stays out beside you, no bob back up", () => {
     const s = pinnedBoar(0.7, 1.24);
     s.run(240);
     s.place(4);
     s.run(120);
-    assert.ok(s.view.eye.y > s.me.y + ME_CENTER_M + 0.9, `lifted again: ${s.view.eye.y}`);
+    const flat = Math.hypot(s.view.eye.x - s.me.x, s.view.eye.z - s.me.z);
+    assert.ok(flat > 0.9 && s.view.eye.y < 2.1, `still beside you: ${flat.toFixed(2)} m off, ${s.view.eye.y.toFixed(2)} m up`);
   });
 
   test("walking along the wall with the boar away, then it comes in again: the eye starts beside you, no glide across", () => {

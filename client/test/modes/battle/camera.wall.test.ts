@@ -57,7 +57,8 @@ describe("pinned to the wall, a turn brings the eye in over a few frames", () =>
       const a = arena(me, at(way * 150));
       const camera = arenaCamera(a.ctx, CAMERA_VIEWS.close);
       for (let i = 0; i < 240; i++) camera(a.fight, FRAME_TIME);
-      assert.ok(flatOff(a.view, a.me) > 1.5, `starts out behind you: ${flatOff(a.view, a.me)} m`);
+      // Half toward the wall, the eye has already begun to step out beside you (wallEdge.ts), a little nearer.
+      assert.ok(flatOff(a.view, a.me) > 1.2, `starts out away from you: ${flatOff(a.view, a.me)} m`);
       let mostIn = 0, deg = 150, last = flatOff(a.view, a.me);
       // About the browser's pace: 1.4° a frame, round to along the wall and a little past.
       while (deg > 80) {

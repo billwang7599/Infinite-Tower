@@ -72,7 +72,7 @@ describe("aiming with your back to the wall drops the lift over your head", () =
   test("pinned and aiming: first person, the arms in view, a close foe's body on screen", () => {
     for (let n = 0; n < 8 * FOES_M.length; n++) {
       const k = n % 8, s = pinned((k / 8) * 2 * Math.PI, FOES_M[Math.floor(n / 8)]);
-      assert.ok(s.view.eye.y > s.me.y + CENTER_HEIGHT_M + 0.4, `${k}: locked, the wall view lifts first`);
+      assert.ok(!insideSelf(s.view.eye, s.me), `${k}: locked, the wall view is out of first person first`);
       s.ctx.freeCamera = "aim";
       for (let i = 0; i < 60; i++) {
         s.face();

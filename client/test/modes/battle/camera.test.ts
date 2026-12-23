@@ -457,13 +457,14 @@ describe("the close view over the shoulder", () => {
 
   // The arenas' standing stones stand just past the edge: the eye never goes out among them. Pinned there, it lifts up
   // over your head, looking down past it at the foe (never into your head); with a little room it's still behind you.
-  test("backed to the wall, it stays inside the arena whichever way you face, coming in, not out beside you", () => {
+  // Locked, backed to the wall the eye steps out beside you along it (camera.edge.test.ts): inside, out of your head.
+  test("backed to the wall, it stays inside the arena whichever way you face, out of your head", () => {
     const radiusM = 6;
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * 2 * Math.PI, me = { x: Math.sin(a) * 5.5, y: CENTER_HEIGHT_M, z: Math.cos(a) * 5.5 };
       const view = settle(CLOSE, me, { x: 0, y: CENTER_HEIGHT_M, z: 0 }, radiusM);
       assert.ok(Math.hypot(view.eye.x, view.eye.z) <= radiusM - 0.39, `${k}: eye at ${JSON.stringify(view.eye)}`);
-      assert.ok(Math.hypot(view.eye.x - me.x, view.eye.z - me.z) < 0.5, `${k}: out beside you`);
+      assert.ok(!insideSelf(view.eye, me), `${k}: in your head`);
     }
     const roomy = { x: 0, y: CENTER_HEIGHT_M, z: -2.5 }, view = settle(CLOSE, roomy, null, radiusM);
     assert.ok(!insideSelf(view.eye, roomy), "2.5 m from the wall: still behind you");
@@ -471,7 +472,7 @@ describe("the close view over the shoulder", () => {
   });
 });
 
-describe("backed to the arena's wall, the close view lifts over your head instead of into it", () => {
+describe("backed to the arena's wall, the close view steps out beside you instead of into your head", () => {
   const RADIUS_M = 6, foe = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
   /** Your head's top, and a ball round your head the eye never enters. */
   const headTop = (me: Vec3) => me.y + CENTER_HEIGHT_M;
@@ -488,16 +489,14 @@ describe("backed to the arena's wall, the close view lifts over your head instea
     return flatOff < halfFlat * 0.9 && upOff < halfUp * 0.95;
   };
 
-  test("pinned, the eye is above your head, out of it (your body drawn), and looks down at the whole foe", () => {
-    const open = settle(CLOSE, { x: 0, y: CENTER_HEIGHT_M, z: -2 }, foe, 40);
+  test("pinned, the eye is out beside you, out of your head (your body drawn), and sees the whole foe and the horizon", () => {
     for (let k = 0; k < 8; k++) {
       const a = (k / 8) * 2 * Math.PI, me = { x: Math.sin(a) * 5.6, y: CENTER_HEIGHT_M, z: Math.cos(a) * 5.6 };
       const view = settle(CLOSE, me, { x: me.x * 0.6, y: foe.y, z: me.z * 0.6 }, RADIUS_M);
       const what = `${k}: eye ${JSON.stringify(view.eye)}`;
-      assert.ok(view.eye.y > headTop(me) + 0.4, `${what}: not over your head`);
+      assert.ok(Math.hypot(view.eye.x - me.x, view.eye.z - me.z) > 0.9, `${what}: not out beside you`);
       assert.ok(!insideSelf(view.eye, me), `${what}: in first person`);
       assert.ok(Math.hypot(view.eye.x, view.eye.z) <= RADIUS_M - 0.39, `${what}: out among the stones`);
-      assert.ok(tiltOf(view) > tiltOf(open) + 10 * DEG, `${what}: not looking down over your head`);
       assert.ok(tiltOf(view) < CLOSE.fovRad / 2 - 5 * DEG, `${what}: only the floor in view, no horizon`);
       const foeAt = { x: me.x * 0.6, y: foe.y, z: me.z * 0.6 };
       for (const y of [foe.y - CENTER_HEIGHT_M, foe.y + CENTER_HEIGHT_M]) {
@@ -524,7 +523,6 @@ describe("backed to the arena's wall, the close view lifts over your head instea
       const l = Math.hypot(view.at.x - view.eye.x, view.at.y - view.eye.y, view.at.z - view.eye.z);
       return { x: (view.at.x - view.eye.x) / l, y: (view.at.y - view.eye.y) / l, z: (view.at.z - view.eye.z) / l };
     };
-    let highest = -Infinity;
     const walk = (dz: number, frames: number) => {
       for (let i = 0; i < frames; i++) {
         const eye = { ...view.eye }, look = lookOf();
@@ -539,17 +537,15 @@ describe("backed to the arena's wall, the close view lifts over your head instea
         assert.ok(!inHead(view.eye, body), `frame ${i}: the eye in your head ${JSON.stringify(view.eye)}`);
         // Backing in at a run, the eye comes in quickly but over frames: it may cut into the wall's margin, never past it.
         assert.ok(Math.hypot(view.eye.x, view.eye.z) <= Math.max(RADIUS_M - 0.15, Math.hypot(body.x, body.z)) + 1e-9, `frame ${i}: out among the stones, past you`);
-        highest = Math.max(highest, view.eye.y);
       }
     };
     const openY = view.eye.y;
     walk(-stepM, 120);
     for (let i = 0; i < 120; i++) camera(fight, FRAME_TIME);
-    assert.ok(view.eye.y > headTop(body) + 0.4, "pinned: over your head");
+    assert.ok(Math.hypot(view.eye.x - body.x, view.eye.z - body.z) > 0.9, "pinned: out beside you");
     walk(stepM, 120);
     for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
     near(view.eye.y, openY, "away from the wall: back to the open framing", 1e-3);
-    assert.ok(highest > openY + 0.5, "it lifted");
   });
 
   test("pinned while the foe circles you, the view swings round smoothly, never into your head or the stones", () => {

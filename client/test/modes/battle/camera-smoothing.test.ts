@@ -184,7 +184,7 @@ describe("near the arena's wall the camera pulls in quickly but lets out slowly"
     const { ctx, fight, view, body } = arena(me, [{ x: 0, y: CENTER_HEIGHT_M, z: me.z + 2.5 }], RADIUS_M);
     const camera = arenaCamera(ctx, CLOSE);
     for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
-    const pinnedY = view.eye.y;
+    const pinnedOff = Math.hypot(view.eye.x - body.x, view.eye.z - body.z);
     body.z += 4;
     const foe = fight.world.require(ctx.lock!, Body).pos;
     foe.z += 4;
@@ -194,7 +194,8 @@ describe("near the arena's wall the camera pulls in quickly but lets out slowly"
     for (const axis of ["x", "y", "z"] as const) {
       assert.ok(Math.abs(view.eye[axis] - open.view.eye[axis]) < 1e-3, `eye ${axis}: ${view.eye[axis]} vs ${open.view.eye[axis]}`);
     }
-    assert.ok(pinnedY > view.eye.y + 0.5, "it had lifted");
+    // Pinned, the eye had stepped out beside you along the wall (wallEdge.ts), not behind you.
+    assert.ok(pinnedOff > 0.9, `it had stepped out beside you: ${pinnedOff} m`);
   });
 });
 
