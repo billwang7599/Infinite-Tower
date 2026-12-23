@@ -37,7 +37,7 @@ overview, FORMULAS.md the calculations.
   on the cloth. Prices go by place (the capital is pricier), and a first purchase at each shop is cheaper; prices by
   how an NPC likes you come later.
 - **Duel wagers** (not built; that players can wager is Bill's, the rest is a draft): each puts up items or coins
-  they carry, never essence or core steps. Both see the whole stake and accept it, and any change needs accepting
+  they carry. Bill also allows cores, which "should be rare drops" (core.md, Open). Both see the whole stake and accept it, and any change needs accepting
   again. The server holds the stakes during the duel and the winner gets both; leaving is a loss, and with no winner
   each gets their own back.
 - A trade system, when it comes, must keep unique things tradable.

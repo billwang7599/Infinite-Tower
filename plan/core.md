@@ -46,6 +46,9 @@ FORMULAS.md, "The core".
 
 ## Open
 
+- **Cores as rare drops** (Bill, on duel wagers: "cores are ok i would say. but cores should be rare drops"). Today
+  every kill drops essence and there is no core item. Not decided: whether cores come on top of that essence or
+  replace it.
 - Suggested for the breakthrough, not decided: you fight the trial inside your own core while your body sits in the
   world; an attack on the body breaks the focus; failing or being interrupted costs a quarter of the last step's
   essence; the gift can be changed later for some effort; dying costs steps but never a realm.
