@@ -16,7 +16,7 @@ import { FighterStats, moveSpeed, staminaRegenPerSec, type Stats } from "../../s
 import { nockTime } from "../../../weapons/bow.js";
 import { HYBRID } from "../../../weapons/hybrid.js";
 import { dualWielding, guardOf, rangedOf } from "../../../weapons/kinds.js";
-import { weaponIn } from "../../../weapons/weapons.js";
+import { isMelee, weaponIn } from "../../../weapons/weapons.js";
 import { breakOff, canPayStamina, payStamina, spend } from "../combat.js";
 import type { FightEvent } from "../context.js";
 import type { ArenaPhysics } from "../physics/arena-physics.js";
@@ -119,7 +119,7 @@ function controlPlayer(
     locked, free: false,
   };
   readSword(t);
-  keepBurstBuffer(player);
+  keepBurstBuffer(player, isMelee(t.weapon));
   if (input.dodge && !last.dodge) player.dodgeBuffer = PLAYER.inputBuffer;
   else if (!t.locked) player.dodgeBuffer = Math.max(0, player.dodgeBuffer - dt);
   player.dodgeCooldownSteps = Math.max(0, player.dodgeCooldownSteps - 1);
@@ -191,7 +191,7 @@ function chooseAction(t: Turn): void {
     else { dx /= len; dz /= len; }
     startAction(world, e, player, "dodge", dx, dz);
     payStamina(world, e, stamina, dodgeStamina);
-    player.dodgeBuffer = 0;
+    player.dodgeBuffer = player.attackBuffer = 0;
     endChain(wielder);
   } else if ((free || player.action === "chant") && player.castBuffer > 0 && queuedCast !== null
     && stamina.value >= skillCost(queuedCast)) {

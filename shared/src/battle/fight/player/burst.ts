@@ -24,9 +24,12 @@ export function burstKindOf(player: PlayerData): BurstKind | null {
   return player.action === "dodge" && pastIframes(player) ? "dash" : null;
 }
 
-/** An attack pressed in a dash's i-frames waits for them to end: it stays buffered till then, never sooner. */
-export function keepBurstBuffer(player: PlayerData): void {
-  if (player.action === "dodge" && !pastIframes(player) && player.attackBuffer > 0) {
+/**
+ * A sword's attack pressed in a dash's i-frames waits for them to end: it stays buffered till then, never sooner. (One
+ * pressed before the dash was dropped as it started: the dodge went first.)
+ */
+export function keepBurstBuffer(player: PlayerData, melee: boolean): void {
+  if (melee && player.action === "dodge" && !pastIframes(player) && player.attackBuffer > 0) {
     player.attackBuffer = Math.max(player.attackBuffer, PLAYER.inputBuffer);
   }
 }
