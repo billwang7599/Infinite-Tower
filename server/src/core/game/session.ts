@@ -19,7 +19,7 @@ import type { Overworld } from "../overworld/overworld.js";
 import { getRegion, wakeRegion } from "../world/index.js";
 import { flowOf, regionOf } from "../world/world.js";
 import type { Account, PlayerLink, PlayerSave } from "../ports.js";
-import { arenaPileInView, arenaPiles, joinBattle, startBattle, type Battle } from "./battle.js";
+import { arenaPileInView, arenaPiles, joinBattle, resumeBattle, startBattle, type Battle } from "./battle.js";
 import type { Chat } from "./chat.js";
 import { runCheat } from "./cheats.js";
 import type { Duels } from "./duels.js";
@@ -96,10 +96,12 @@ export class GameSession {
   /** The region they were last in: walking into another places the NPCs again. */
   private regionId: string | null = null;
   private wasReset = false;
+  /** Their connection dropped mid-fight: when their seat stops being held for them, as Date.now(); else null. */
+  private heldUntilMs: number | null = null;
 
   constructor(
     readonly account: Account,
-    readonly link: PlayerLink,
+    private current: PlayerLink,
     private readonly cheats: boolean,
     saved: PlayerSave,
     private readonly persist: (data: PlayerSave) => void,
@@ -126,6 +128,9 @@ export class GameSession {
     };
   }
 
+  /** Their connection: a new one replaces it when they come back to a fight. */
+  get link(): PlayerLink { return this.current; }
+
   /** Its weight sets how fast they walk the overworld. */
   get gear(): Gear { return this.held; }
   set gear(gear: Gear) {
@@ -151,12 +156,49 @@ export class GameSession {
 
   /** Sends `welcome`, then puts the player in the world, unless they have no character yet. */
   start(): void {
+    this.welcome();
+    if (this.character) this.enterWorld();
+  }
+
+  private welcome(): void {
     this.link.send({
       t: "welcome", vitals: this.vitals, core: this.core, settings: this.settings,
       character: this.character, gear: this.gear, knownWords: this.knownWords, skillbook: this.skillbook,
       chat: this.others.chat.recent(), questbook: questbookOf(this.story), cheats: this.cheats, faith: this.faith,
     });
-    if (this.character) this.enterWorld();
+  }
+
+  /** Their connection dropped mid-fight: the fighter stands there, still in it, until `untilMs` (Date.now()). */
+  holdSeat(untilMs: number): void {
+    const battle = this.liveBattle;
+    if (!battle) return;
+    this.heldUntilMs = untilMs;
+    battle.room.away(battle.seat);
+    this.save();
+  }
+
+  get away(): boolean { return this.heldUntilMs !== null; }
+
+  /** Away, and no longer held: the time ran out, or the fight ended without them. */
+  get holdOver(): boolean {
+    return this.heldUntilMs !== null && (Date.now() >= this.heldUntilMs || this.liveBattle === null);
+  }
+
+  /** Can wait for them: in a fight still on, and not closed by a save reset. */
+  get holdable(): boolean { return this.liveBattle !== null && !this.wasReset; }
+
+  /**
+   * Back on a new link (after a drop, or from another tab) while their fight is still on: the game as it is, then the
+   * fight where it stands, and they play their seat again.
+   */
+  resume(link: PlayerLink): void {
+    const battle = this.liveBattle;
+    if (!battle || !this.walking) return;
+    this.current = link;
+    this.heldUntilMs = null;
+    this.welcome();
+    this.sendWorld();
+    resumeBattle(this, battle);
   }
 
   input(seq: number, moveX: number, moveZ: number): void {
@@ -213,8 +255,11 @@ export class GameSession {
     return spawn;
   }
 
-  /** Closed, lost, or taken over by another tab. Mid-fight, outcome.ts's LEAVING_LOSES says what that costs. */
+  /**
+   * Gone for good: closed, kicked, or not back in time. Mid-fight, outcome.ts's LEAVING_LOSES says what that costs.
+   */
   disconnect(): void {
+    this.heldUntilMs = null;
     const battle = this.battle;
     if (battle) battle.room.leave(battle.seat);
     this.walking?.overworld.leave(this.walking.me);
@@ -613,8 +658,14 @@ export class GameSession {
     );
     this.walking = { overworld, me };
     this.regionId = this.region;
-    this.introduced.clear();
     this.gear = this.held;
+    this.sendWorld();
+  }
+
+  /** The world's map and the chunks round them, as to a client that knows nothing yet. */
+  private sendWorld(): void {
+    const { overworld, me } = this;
+    this.introduced.clear();
     const { tiles: _, ...map } = overworld.map.layout, at = overworld.playerPos(me);
     this.link.send({ t: "world", world: { ...map, ...placeFor(this), pads: overworld.pads }, me: at });
     this.sentChunks.clear();

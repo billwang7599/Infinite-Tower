@@ -119,6 +119,16 @@ export function joinBattle(joiner: GameSession, host: GameSession): void {
   });
 }
 
+/** Back in their seat on their new link, sent the fight as it is now (as a joiner is). */
+export function resumeBattle(session: GameSession, battle: Battle): void {
+  const { room, seat } = battle;
+  room.resume(seat, session.link);
+  session.link.send({
+    t: "encounter", source: battle.source, me: session.overworld.playerPos(session.me), seat, setup: room.setup,
+    joined: { host: session.name, step: room.fight.steps, fight: room.fight.save() },
+  });
+}
+
 export function seatInBattle(
   session: GameSession, room: BattleRoom, seat: number, from: Pick<Battle, "source" | "drops">,
   extra: Pick<ServerMsgOf<"encounter">, "joined"> = {},

@@ -27,7 +27,8 @@ overview, FORMULAS.md the calculations.
   An unpicked overworld pile vanishes after about 10 minutes; time in the arena doesn't count. A dead enemy's body
   crumbles and stops blocking at once; a player who leaves early fades out for the others.
 - **Death drops** everything you carry (bag, slots, backpack) as a pile where you fell; in the arena the others there
-  get first pick. A disconnect mid-fight counts as a death. A duel drops nothing;
+  get first pick. Not back within 30 seconds of a dropped connection mid-fight
+  counts as a death. A duel drops nothing;
   only what was wagered changes hands.
 - **Rarity and uniques**: every item has a rarity; a unique thing exists once in the world, held by one player at a
   time, goes back to the world after its holder's 7 days away or when its death pile vanishes, and can be traded.

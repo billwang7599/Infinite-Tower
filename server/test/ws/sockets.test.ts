@@ -142,6 +142,28 @@ describe("game sockets", () => {
     assert.doesNotThrow(() => first.receive({ t: "leaveBattle" }));
   });
 
+  test("a socket lost mid-fight keeps the fight: a new socket comes back to it, sent the fight", async () => {
+    const { store, connect } = setup(undefined, true);
+    store.saved.set(ACCOUNT.id, structuredClone(SAVED));
+    const first = await connect();
+    first.receive({ t: "cheat", cheat: { kind: "encounter", enemy: "wild-boar" } });
+    first.close(1006, "lost");
+    assert.equal(store.saved.get(ACCOUNT.id)?.bag.items.length, 1, "nothing lost yet");
+    const second = await connect();
+    assert.ok(second.messages.some((m) => m.t === "encounter" && m.joined !== undefined));
+    assert.equal(second.closed, null);
+  });
+
+  test("a socket the server closes itself mid-fight (flooding) loses the fight at once", async () => {
+    const { store, connect } = setup(undefined, true);
+    store.saved.set(ACCOUNT.id, structuredClone(SAVED));
+    const socket = await connect();
+    socket.receive({ t: "cheat", cheat: { kind: "encounter", enemy: "wild-boar" } });
+    for (let i = 0; i < 700; i++) socket.receive({ t: "ping", id: i });
+    assert.equal(socket.closed?.code, 1008);
+    assert.equal(store.saved.get(ACCOUNT.id)?.bag.items.length, 0);
+  });
+
   test("a taken-over tab's late messages save nothing over the new tab's", async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const { store, connect } = setup();
