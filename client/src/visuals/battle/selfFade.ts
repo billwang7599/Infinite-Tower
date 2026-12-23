@@ -54,6 +54,10 @@ export function headSeenGoal(eye: Vec3, head: Vec3, headRadiusM: number, foe: Fo
 export const headMeshes = (meshes: readonly AbstractMesh[], joints: Joints): AbstractMesh[] =>
   meshes.filter((m) => m.isDescendantOf(joints.head));
 
+/** Your neck's parts (and the collar round it), not the head's: faded with the head, so no solid stump is left. */
+export const neckMeshes = (meshes: readonly AbstractMesh[], joints: Joints): AbstractMesh[] =>
+  meshes.filter((m) => m.isDescendantOf(joints.neck) && !m.isDescendantOf(joints.head));
+
 /**
  * Everything drawn for these parts: each with what hangs on it, its ink outline hull above all. The hull is made
  * later, as the part is first drawn (toon/fighters.ts), so it isn't among the model's meshes; left whole, its inside
