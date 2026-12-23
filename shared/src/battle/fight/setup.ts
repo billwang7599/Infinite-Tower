@@ -137,7 +137,7 @@ export const ATTACKS = {
       def, cooldown: def.firstDelay, swingsLeft: 0, perfectBlockRead: false, riposte: false, feint: false, way: "tb",
       seen: 0, sinceSeen: 0, stringTime: 0, readAt: 0, reading: false, lastSeen: "",
       rallyIn: 0, feintInto: false, answered: false,
-      dangerCooldown: def.danger?.firstDelay ?? 0,
+      dangerCooldown: def.danger?.firstDelay ?? 0, heaviesSeen: 0,
     }),
   }),
   skill: row({

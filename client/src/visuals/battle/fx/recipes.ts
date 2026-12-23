@@ -37,7 +37,8 @@ export interface SparkBurst { count: number; colour: Rgb; speedMps: number; spre
 export interface ContactLook { cards: CardBurst[]; sparks: SparkBurst | null; punchRad: number }
 
 export type ContactKind =
-  | "hit" | "heavyHit" | "stabHit" | "hurt" | "block" | "perfect" | "parry" | "clash" | "guardBreak" | "poiseBreak" | "kill";
+  | "hit" | "heavyHit" | "stabHit" | "hurt" | "block" | "perfect" | "parry" | "clash" | "guardBreak" | "poiseBreak" | "kill"
+  | "meet";
 
 // Colours above 1 bloom.
 const HOT: Rgb = [2.2, 1.35, 0.7];
@@ -49,8 +50,21 @@ const WHITE: Rgb = [2.2, 2.2, 2.2];
 const BREAK_RED: Rgb = [2.4, 0.3, 0.18];
 const AMBER: Rgb = [2.2, 1.1, 0.15];
 const KILL: Rgb = [2.6, 2.3, 1.7];
+const BONE: Rgb = [1.9, 1.7, 1.25];
+const HIDE: Rgb = [0.5, 0.42, 0.33];
 
 export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
+  // A cut knocking a claw, tooth or snout aside (meet.ts): a warm crack, chips of bone and a puff of hide and dust,
+  // never steel's sparks.
+  meet: {
+    cards: [
+      { shape: "star", colour: BONE, fromM: 0.55, toM: 0.2, lifeS: 0.1, count: 1 },
+      { shape: "shard", colour: BONE, fromM: 0.1, toM: 0.05, lifeS: 0.4, count: 6, speedMps: 3.2, gravityMps2: -9 },
+      { shape: "puff", colour: HIDE, fromM: 0.16, toM: 0.38, lifeS: 0.45, count: 5, matte: true, speedMps: 1.2, gravityMps2: 0.5 },
+    ],
+    sparks: null,
+    punchRad: 0.009,
+  },
   hit: {
     cards: [
       { shape: "star", colour: HOT, fromM: 0.5, toM: 0.2, lifeS: 0.09, count: 1 },

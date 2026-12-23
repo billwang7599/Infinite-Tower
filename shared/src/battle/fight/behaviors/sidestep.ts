@@ -5,6 +5,7 @@ import { Body, Enemy, Fighter, Sidestep, Skilled } from "../../components.js";
 import { aimOf } from "../aim.js";
 import type { FightContext } from "../context.js";
 import { enter, roll } from "./common.js";
+import { evadeDanger } from "./evade.js";
 
 /** The caster's aim counts as at the enemy within this cos of the angle. */
 const AIM_MIN_DOT = 0.9;
@@ -31,6 +32,13 @@ export function sidestepSystem(ctx: Pick<FightContext, "arena">): System {
         if (Math.hypot(end.x, end.z) > ctx.arena.radius - enemy.def.radius) {
           sidestep.dir = { x: -sidestep.dir.x, z: -sidestep.dir.z };
         }
+        enter(world, e, enemy, "sidestep");
+      }
+      const away = evadeDanger(world, e, enemy, sidestep);
+      if (away) {
+        const reachM = def.speed * def.stepTime;
+        const end = { x: body.pos.x + away.x * reachM, z: body.pos.z + away.z * reachM };
+        sidestep.dir = Math.hypot(end.x, end.z) > ctx.arena.radius - enemy.def.radius ? { x: -away.x, z: -away.z } : away;
         enter(world, e, enemy, "sidestep");
       }
       if (enemy.state === "sidestep") {

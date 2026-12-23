@@ -16,9 +16,6 @@ import type { Muzzle } from "../snoutRoom.js";
 /** The head's pivot and the nose disc's front, in the model (see snoutRoom.ts); the nose disc is the widest part ahead. */
 export const BOAR_MUZZLE: Muzzle = { pivotY: 1.05, pivotZ: 0.8, tipY: 0.9, tipZ: 1.825, halfWidthM: 0.17 };
 
-/** The charge telegraph: a stripe this long on the ground, starting just in front of the snout. */
-const TELEGRAPH_LENGTH = 14;
-
 export interface BoarModel {
   /** Under the body's node; rotated to the boar's facing. */
   root: TransformNode;
@@ -31,8 +28,6 @@ export interface BoarModel {
   /** Hip pivots: front-left, front-right, back-left, back-right. */
   legs: [TransformNode, TransformNode, TransformNode, TransformNode];
   stars: TransformNode;
-  /** Ground stripe showing the charge line during the wind-up. */
-  telegraph: Mesh;
   materials: StandardMaterial[];
   /** Each material's own emissive color (same order), to return to after the hit flash. */
   baseEmissive: Color3[];
@@ -47,7 +42,7 @@ export interface BoarModel {
 }
 
 export function disposeBoar(v: BoarModel): void {
-  v.root.dispose(); // and everything under it, the telegraph too
+  v.root.dispose(); // and everything under it
   for (const m of v.materials) m.dispose();
 }
 
@@ -163,19 +158,12 @@ export function buildBoar(ctx: ArenaScene, e: Entity, parent: TransformNode, def
   }
   stars.setEnabled(false);
 
-  const telegraph = MeshBuilder.CreateGround(`boar-telegraph-${e}`, { width: 1.7, height: TELEGRAPH_LENGTH }, scene);
-  telegraph.parent = root;
-  telegraph.position.set(0, 0.04, TELEGRAPH_LENGTH / 2 + 1.2);
-  telegraph.material = ctx.materials.telegraph;
-  telegraph.isPickable = false;
-  telegraph.setEnabled(false);
-
   for (const p of parts) sky.castShadows(p);
 
   root.rotation.y = yaw;
   const baseEmissive = materials.map((m) => m.emissiveColor.clone());
   return {
-    root, model, trunk, head, ears, tail, legs, stars, telegraph, materials, baseEmissive, eyes, gait: 0,
+    root, model, trunk, head, ears, tail, legs, stars, materials, baseEmissive, eyes, gait: 0,
     visualYaw: yaw, clock: 0, pace: 0, room: 0, legHolds: legs.map(newLegHold),
   };
 }
