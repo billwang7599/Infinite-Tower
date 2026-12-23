@@ -5,7 +5,7 @@ import {
 import { holdingOf } from "../../src/visuals/battle/blade.js";
 import { setMotionClips } from "../../src/visuals/battle/clips/clip.js";
 import { overlayDanger } from "../../src/visuals/battle/danger.js";
-import { reachArms } from "../../src/visuals/battle/person/animation.js";
+import { ARM_POLE, bladeReach, reachBoth } from "../../src/visuals/battle/person/animation.js";
 import { buildPerson, personBuild } from "../../src/visuals/battle/person/model.js";
 import { personPose, POSED_JOINTS, type PersonMoment } from "../../src/visuals/battle/person/pose.js";
 import { MOTIONS, WEAPON_LOOKS } from "../../src/visuals/battle/weapons.js";
@@ -73,7 +73,8 @@ function moments(): Moment[] {
 
 const r = (n: number) => Math.round(n * 1000) / 1000;
 
-export function handsAt(): HandsAt[] {
+/** `clear`: the arms go round the body (as drawn); off, each hand goes straight to its target. */
+export function handsAt(clear = true): HandsAt[] {
   setMotionClips(true);
   const scene = new Scene(new NullEngine()), build = personBuild(PLAYER_LOOK);
   const { joints } = buildPerson({ scene, sky }, 1, new TransformNode("player", scene), build);
@@ -93,8 +94,11 @@ export function handsAt(): HandsAt[] {
       joints.root.position.y = p.rootY;
       const turn = holdingOf(p.blade, p.edge, new Quaternion());
       const off = p.off ? holdingOf(p.off.blade, p.off.edge, new Quaternion()) : Quaternion.Identity();
-      reachArms(joints, build.look.body, side, p.hand, turn, { hand: p.offHand, holding: off,
-        held: m.guard === "dual" ? WEAPON_LOOKS["kobold-blade"] : null }, bow ? null : WEAPON_LOOKS.sword, p.gripped ? 1 : 0);
+      const pole = (s: 1 | -1) => ({ x: s * ARM_POLE.x, y: ARM_POLE.y, z: ARM_POLE.z });
+      reachBoth(joints, build.look.body, side, { at: new Vector3(p.hand.x, p.hand.y, p.hand.z), turn, pole: pole(side),
+        blade: bladeReach(bow ? null : WEAPON_LOOKS.sword) }, { at: new Vector3(p.offHand.x, p.offHand.y, p.offHand.z),
+        turn: off, pole: pole(-side as 1 | -1), blade: bladeReach(m.guard === "dual" ? WEAPON_LOOKS["kobold-blade"] : null) },
+      p.gripped ? 1 : 0, clear);
       const at: number[] = [];
       // The sword hand always; the other only when it holds something (a shield, a blade, the hilt, the bow's string).
       const held = [side === 1 ? "R" : "L", ...(m.guard === "dual" || m.guard === "shield" || p.gripped || bow

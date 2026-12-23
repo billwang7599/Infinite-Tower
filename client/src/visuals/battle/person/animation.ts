@@ -25,7 +25,7 @@ import { reactionAt } from "../clips/reactions.js";
 import { overlayDanger } from "../danger.js";
 import { STILL_HAIR, strideOf, swayHair, type Sway } from "./motion.js";
 import { drawnStep, easeGrip, LANDING, OFF_GRIP_M, personPose, POSED_JOINTS, type PersonPose } from "./pose.js";
-import { M_PER_PX, restAt, type JointName, type Joints } from "./skeleton.js";
+import { M_PER_PX, restAt, stretched, type JointName, type Joints } from "./skeleton.js";
 
 export const JOINT_RATE = 30;
 const YAW_RATE = 15;
@@ -196,7 +196,7 @@ const TORSOS = Object.fromEntries(Object.entries(BATTLE_BUILDS).map(([body, b]) 
   const thickest = (part: "upperArm" | "forearm" | "hand") =>
     Math.max(...SHAPES[part].sections(b).flatMap((s) => [s.x, s.z])) * M_PER_PX;
   const parts = TORSO.map((part) => ({
-    joint: SHAPES[part].joints[0]!, sections: SHAPES[part].sections(b).map(toMetres),
+    joint: SHAPES[part].joints[0]!, sections: stretched(SHAPES[part].joints[0]!, SHAPES[part].sections(b).map(toMetres)),
     roundness: SHAPES[part].roundness ?? ROUNDNESS,
   }));
   return [body, { parts, upperM: thickest("upperArm"), foreM: thickest("forearm"), handM: thickest("hand") }];

@@ -14,6 +14,7 @@ import { heldOnPerson } from "../clips/heldPerson.js";
 import type { PersonBuild } from "./model.js";
 import { BREATH, breathOf, plantLegs, strideOf, WALK, walkKey } from "./motion.js";
 import { restAt, type JointName } from "./skeleton.js";
+import { keptInWorld, rootRise } from "./frame.js";
 import { burstLook } from "../burstLook.js";
 
 export const KEY_EASE_TIME = 0.07;
@@ -398,6 +399,12 @@ export function personPose(
   p.rootY = walking ? walkY
     : -Math.min(legDrop(joints["thigh.R"], joints["shin.R"]), legDrop(joints["thigh.L"], joints["shin.L"]))
       + (alive ? 0 : Math.abs(Math.sin(joints.root.z)) * b.shoulderM) + (burst?.leapM ?? 0);
+  // The body's legs aren't the swing frame's: the hands stay where the frame's body would put them (frame.ts).
+  const rise = rootRise({ thighR: joints["thigh.R"], shinR: joints["shin.R"], thighL: joints["thigh.L"],
+    shinL: joints["shin.L"] }, walking ? { s: strideOf(o.walk.speed, Math.abs(o.walk.way.x)), lean: joints.root.x,
+    dip: 1 - Math.cos(landing) } : null);
+  p.hand = keptInWorld(p.hand, rise, joints.root);
+  p.offHand = keptInWorld(p.offHand, rise, joints.root);
   return p;
 }
 
