@@ -14,13 +14,15 @@ interface CameraPrefs {
   sensitivity: number;
   overworldTurns: number;
   battleView: BattleView;
+  /** Fewer flashes and less shake in fights (visuals/battle/fx/tier.ts). */
+  calmFx: boolean;
 }
 
 const BATTLE_VIEW_DEFAULT: BattleView = "shoulder";
 
 export class CameraSettings extends Store<CameraPrefs> {
   constructor() {
-    super({ sensitivity: CAMERA_SENSITIVITY.default, overworldTurns: 0, battleView: BATTLE_VIEW_DEFAULT });
+    super({ sensitivity: CAMERA_SENSITIVITY.default, overworldTurns: 0, battleView: BATTLE_VIEW_DEFAULT, calmFx: false });
   }
 
   /** Anything unreadable or out of range falls back to the default. */
@@ -31,15 +33,20 @@ export class CameraSettings extends Store<CameraPrefs> {
       sensitivity: savedOnSlider(CAMERA_SENSITIVITY, saved?.sensitivity, CAMERA_SENSITIVITY.default),
       overworldTurns: turnsOk ? turns! : 0,
       battleView: BATTLE_VIEWS.find((view) => view === saved?.battleView) ?? BATTLE_VIEW_DEFAULT,
+      calmFx: saved?.calmFx === true,
     });
   }
 
   toSaved(): NonNullable<SavedCamera> {
-    const { sensitivity, overworldTurns, battleView } = this.get();
+    const { sensitivity, overworldTurns, battleView, calmFx } = this.get();
     return {
       ...(this.sensitivityIsDefault() ? {} : { sensitivity }), ...(overworldTurns === 0 ? {} : { overworldTurns }),
-      ...(battleView === BATTLE_VIEW_DEFAULT ? {} : { battleView }),
+      ...(battleView === BATTLE_VIEW_DEFAULT ? {} : { battleView }), ...(calmFx ? { calmFx } : {}),
     };
+  }
+
+  setCalmFx(calmFx: boolean): void {
+    this.set({ calmFx });
   }
 
   setBattleView(battleView: BattleView): void {

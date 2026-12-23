@@ -3,6 +3,7 @@ import type { CameraSettings } from "../../../settings/camera.js";
 import type { MouseSettings } from "../../../settings/mouse.js";
 import { BUTTON } from "../../components/styles.js";
 import { useStore } from "../../useStore.js";
+import { CalmFxRow } from "./CalmFxRow.js";
 import { FOCUS_RING, SECTION_TITLE, SETTING_LABEL, SETTING_ROW } from "./styles.js";
 
 export function CameraSection({ camera, mouse }: { camera: CameraSettings; mouse: MouseSettings }) {
@@ -39,6 +40,7 @@ export function CameraSection({ camera, mouse }: { camera: CameraSettings; mouse
       <BattleViewRow camera={camera} />
       <FlickSensitivityRow mouse={mouse} />
       <AutoLockRow mouse={mouse} />
+      <CalmFxRow camera={camera} />
     </section>
   );
 }

@@ -13,6 +13,7 @@ import { LocalPlayer } from "../../modes/components.js";
 import { showArena } from "../arenas/index.js";
 import type { Visual } from "../visuals.js";
 import { eyeTurn, placeEye } from "./eye.js";
+import { followCalm } from "./fx/tier.js";
 import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js";
 import { lensFade } from "./lens.js";
 import { easeSeen, LENS_FADE, seenGoal } from "./occlusion.js";
@@ -186,6 +187,7 @@ export function arenaStage(ctx: ArenaScene): {
   newFight(fight: Fight, theme: Theme): void;
   frame(dt: number): void;
 } {
+  followCalm(ctx.battle.settings.camera);
   let shakeTime = 0;
   let arena: { id: string; theme: Theme; root: TransformNode } | null = null;
   const piles = new Map<number, Mesh>();

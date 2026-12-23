@@ -125,7 +125,7 @@ describe("CameraSettings", () => {
     const copy = new CameraSettings();
     copy.restore(c.toSaved());
     assert.deepEqual(
-      copy.get(), { sensitivity: 2, overworldTurns: OVERWORLD_CAMERA_ANGLES - 1, battleView: "shoulder" },
+      copy.get(), { sensitivity: 2, overworldTurns: OVERWORLD_CAMERA_ANGLES - 1, battleView: "shoulder", calmFx: false },
     );
   });
 
@@ -150,6 +150,20 @@ describe("CameraSettings", () => {
     assert.equal(c.sensitivityIsDefault(), true);
     assert.equal(c.get().overworldTurns, 1);
     assert.deepEqual(c.toSaved(), { overworldTurns: 1 });
+  });
+
+  test("fewer flashes and less shake starts off, saved only when on; anything else reads as off", () => {
+    const c = new CameraSettings();
+    assert.equal(c.get().calmFx, false);
+    c.setCalmFx(true);
+    assert.deepEqual(c.toSaved(), { calmFx: true });
+    const copy = new CameraSettings();
+    copy.restore(c.toSaved());
+    assert.equal(copy.get().calmFx, true);
+    copy.restore({ calmFx: "yes" } as unknown as Parameters<CameraSettings["restore"]>[0]);
+    assert.equal(copy.get().calmFx, false);
+    c.setCalmFx(false);
+    assert.deepEqual(c.toSaved(), {});
   });
 
   test("the battle view starts over the shoulder, saved only when first person is picked", () => {

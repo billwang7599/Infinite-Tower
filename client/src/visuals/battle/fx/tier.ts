@@ -69,3 +69,9 @@ export function fxFlag(search: string): FxTier | null {
   const v = new URLSearchParams(search).get("fx");
   return v === "low" || v === "medium" || v === "high" || v === "ultra" ? v : null;
 }
+
+/** Keeps the calm setting in step with the player's (settings/camera.ts). */
+export function followCalm(store: { get(): { calmFx: boolean }; subscribe(listener: () => void): unknown }): void {
+  setFx({ calm: store.get().calmFx });
+  store.subscribe(() => setFx({ calm: store.get().calmFx }));
+}

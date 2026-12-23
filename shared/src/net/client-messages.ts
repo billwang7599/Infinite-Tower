@@ -121,6 +121,8 @@ const SavedSettingsSchema = z.object({
     overworldTurns: z.number().min(0).lt(OVERWORLD_CAMERA_ANGLES).optional(),
     /** Left out means over the shoulder. */
     battleView: z.enum(BATTLE_VIEWS).optional(),
+    /** Fewer flashes and less shake in fights; left out means off. */
+    calmFx: z.boolean().optional(),
   }).optional(),
   /** Left out means on: saves from before it existed have no such field. */
   mouse: z.object({
