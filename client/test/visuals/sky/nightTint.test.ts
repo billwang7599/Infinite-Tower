@@ -3,9 +3,20 @@ import { describe, test } from "node:test";
 import { Color3 } from "@babylonjs/core";
 import { copyLook } from "../../../src/visuals/mood/look.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
-import { arenaSky } from "../../../src/visuals/arenas/index.js";
+import type { ArenaLook, Theme } from "@infinite-tower/shared";
+import { ARENA_LOOKS, arenaSky } from "../../../src/visuals/arenas/index.js";
 import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
 import { lightsAt, skyColorAt } from "../../../src/visuals/sky/lights.js";
+
+const lum = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+// A standard material clamps its summed light at 1 per channel before its texture: what's drawn of that light.
+const drawn = (c: Color3) => lum(c.clampToRef(0, 1, new Color3()));
+const THEMES: Theme[] = ["grass-field", "mistwood", "kingdom", "quarry"];
+// The shade is drawn no more than this share of the moonlit floor, so a moon shadow reads.
+const SHADE_SHOWS = 0.8;
+// The fill light (from the side away from the moon, never shadowed) on flat ground.
+const fillOf = (l: ReturnType<typeof lightsAt>) => l.skyLight.diffuse.scale(l.fill.intensity * Math.max(0, -l.fill.direction.y));
+const inShade = (l: ReturnType<typeof lightsAt>) => l.skyLight.diffuse.scale(l.skyLight.intensity).add(fillOf(l));
 
 // What lands on flat ground facing up: the sky light in full, and the moon by how high it stands.
 const onFloor = (l: ReturnType<typeof lightsAt>) => {
@@ -32,16 +43,23 @@ describe("a place's night sky light", () => {
     assert.ok(sky.moon.airTint.equals(MOODS.dust.moon.airTint));
     const lift = MOODS.dust.moon.nightLift ?? 1;
     assert.equal(sky.moon.intensity, region.intensity * lift);
-    assert.equal(sky.moon.nightFill, region.nightFill * lift);
+    assert.equal(sky.moon.nightFill, region.nightFill, "the lift is the moon's alone");
   });
 
-  test("the ruins' floor at midnight is lit brighter than the region's own night (it drew darker than before the redesign)", () => {
-    const lum = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  test("the ruins' moonlit floor at midnight is drawn brighter than the region's own night (it drew darker than before the redesign)", () => {
     const ruins = arenaSky("stone-ruins", "grass-field"), plain = { ...ruins, moon: { ...ruins.moon,
       intensity: REGION_LOOKS["grass-field"].env.moon.intensity, nightFill: REGION_LOOKS["grass-field"].env.moon.nightFill } };
-    const ratio = lum(onFloor(lightsAt(ruins, 0))) / lum(onFloor(lightsAt(plain, 0)));
-    assert.ok(ratio > 1.5, `lifted ${ratio.toFixed(2)}`);
+    const lit = drawn(onFloor(lightsAt(ruins, 0))), before = drawn(onFloor(lightsAt(plain, 0)));
+    assert.ok(lit > before, `lifted ${lit.toFixed(3)} over ${before.toFixed(3)}`);
     assert.ok(lum(onFloor(lightsAt(arenaSky("stone-ruins", "mistwood"), 0))) < lum(onFloor(lightsAt(ruins, 0))), "the Mistwood stays darker");
+  });
+
+  test("a fight's moon shadows show at midnight: the shade's own light stays under the material's clamp (the ruins' lifted sky light drew shade and moonlight the same)", () => {
+    for (const look of Object.keys(ARENA_LOOKS) as ArenaLook[]) for (const theme of THEMES) {
+      const l = lightsAt(arenaSky(look, theme), 0);
+      const shade = inShade(l), lit = onFloor(l).add(fillOf(l));
+      assert.ok(drawn(shade) / drawn(lit) <= SHADE_SHOWS, `${look} in ${theme}: shade drawn ${(drawn(shade) / drawn(lit)).toFixed(2)} of moonlight`);
+    }
   });
 
   test("the ruins' fight is lit a cool grey at midnight, not saturated blue (the stone, the ruins and the jacket read royal blue)", () => {
