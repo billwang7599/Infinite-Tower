@@ -25,7 +25,7 @@ describe("a bevelled box", () => {
   test("fills the same box as an unbevelled one", () => {
     const p = d.positions!;
     for (const [axis, half] of [[0, 1], [1, 0.5], [2, 0.3]] as const) {
-      const vals = p.filter((_, k) => k % 3 === axis);
+      const vals = Array.from(p).filter((_, k) => k % 3 === axis);
       assert.ok(Math.abs(Math.max(...vals) - half) < 1e-9 && Math.abs(Math.min(...vals) + half) < 1e-9);
     }
   });
@@ -43,7 +43,7 @@ describe("a bevelled box", () => {
   });
 
   test("never cuts more than a thin block can spare", () => {
-    const thin = bevelBoxData(1, 0.1, 1, 0.5).positions!;
+    const thin = Array.from(bevelBoxData(1, 0.1, 1, 0.5).positions!);
     const ys = new Set(thin.filter((_, k) => k % 3 === 1).map((y) => y.toFixed(6)));
     assert.equal(ys.size, 4, "top, bottom and the two bevel lines between them");
   });
