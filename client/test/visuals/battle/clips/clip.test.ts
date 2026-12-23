@@ -119,9 +119,10 @@ describe("the baked swings", () => {
     for (const t of [live, (live + until) / 2, until]) assert.ok(sampleClip(clip, t).blade.z > 0.8, `at ${t}`);
   });
 
-  // Seen from the front, a blade pointing straight at you is only its hilt: wound, it stands angled up and out to the
-  // sword side, so it reads as a blade, from early in the wind-up, and straightens into the thrust only in the drive.
-  test("the stab's wind-up angles the blade up and out where it can be seen from the front, early", () => {
+  // Seen from the front, a blade pointing straight at you is only its hilt: wound, it lies level, angled out to the sword
+  // side, so it reads as a blade from early in the wind-up, and never raised like a slash's; it straightens into the
+  // thrust only in the drive.
+  test("the stab's wind-up angles the blade out, level, where it can be seen from the front, early", () => {
     const clip = SWING_CLIPS.stab!, [, drive] = clip.phases as [number, number, number, number, number];
     const across = (t: number) => {
       const b = sampleClip(clip, t).blade;
@@ -129,7 +130,7 @@ describe("the baked swings", () => {
     };
     const half = across(0.5 * drive), wound = across(drive);
     assert.ok(half.side > 0.35, `half way to the drive, ${half.side.toFixed(2)} of it shows across`);
-    assert.ok(wound.side > 0.5 && wound.out > 0.25 && wound.up > 0.3, `wound ${JSON.stringify(wound)}`);
+    assert.ok(wound.side > 0.5 && wound.out > 0.45 && Math.abs(wound.up) < 0.25, `wound ${JSON.stringify(wound)}`);
   });
 });
 
