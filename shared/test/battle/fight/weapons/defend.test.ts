@@ -6,7 +6,7 @@ import {
   strikeDamage, toSteps, TWO_HAND_STRENGTH_FACTOR, WEAPONS, Wielder, type ItemId, type PlayerInputData, type Stats,
   type Weapon,
 } from "@infinite-tower/shared";
-import { blocking, Fight, initPhysics, type FightEvent } from "@infinite-tower/shared/fight";
+import { blocking, Fight, initPhysics, WEAR, type FightEvent } from "@infinite-tower/shared/fight";
 import { ARENA, FULL_HP, FULL_STAMINA, input, player, STATS, armed } from "../fixtures.js";
 
 // Before the describes: they run fights to find when the attacks land.
@@ -87,22 +87,22 @@ describe("the held block", () => {
     assert.equal(action(fight, 1), "block");
   });
 
-  test("running out of stamina breaks it: the blocker staggers", () => {
+  test("running out of stamina breaks it: the blocker's guard is broken for the one blow", () => {
     const hitAt = landsAt(PRESS), fight = pvp(5);
     const events = play(fight, hitAt + 1, (s) => ({ attack: s === PRESS ? "light" : null }), () => ({ block: true }));
     assert.ok(events.some((e) => e.type === "block" && e.broken));
     assert.equal(action(fight, 1), "stagger");
     assert.equal(stamina(fight, 1), 0);
     const hitstun = fight.world.require(fight.players[1]!, Health).hitstun;
-    assert.ok(Math.abs(hitstun - HYBRID.block.brokenTime) < 0.05, `${hitstun}`);
+    assert.ok(Math.abs(hitstun - WEAR.breakTime) < 0.05, `${hitstun}`);
+    assert.ok(events.some((e) => e.type === "guardBreak" && e.target === fight.players[1]));
   });
 
-  test("a guard broken ends the attacker's chain: their next swing is an opening, not a quick follow-up", () => {
+  test("a guard broken leaves the attacker's chain going: its next swing may be the one big blow", () => {
     const hitAt = landsAt(PRESS), fight = pvp(5);
     play(fight, hitAt + 1, (s) => ({ way: "lr", attack: s === PRESS ? "light" : null }), () => ({ block: true }));
     const wielder = fight.world.require(fight.players[0]!, Wielder);
-    assert.equal(wielder.comboTime, 0);
-    assert.ok(Object.values(wielder.chains).every((c) => c.combo === null && c.momentum === 0), "the chain is over");
+    assert.ok(wielder.comboTime > 0, "the chain goes on");
   });
 
   test("held, it drains stamina slowly and stamina doesn't refill", () => {
@@ -126,7 +126,7 @@ describe("the perfect block", () => {
   const hitAt = landsAt(PRESS);
   const perfectSteps = toSteps(perfectBlockTime(WEAPONS.sword));
 
-  test("block pressed just before a weapon lands: no chip, no stamina; the attacker loses stamina and recoils", () => {
+  test("block pressed just before a weapon lands: no chip, no stamina; the attacker is worn and recoils", () => {
     for (const press of [hitAt - RAISE - perfectSteps + 1, hitAt - RAISE]) {
       const fight = pvp();
       const events = play(fight, hitAt - fight.steps, (s) => ({ attack: s === PRESS ? "light" : null }),
@@ -137,7 +137,7 @@ describe("the perfect block", () => {
       const held = HYBRID.block.holdStaminaPerSec * (RAISE + perfectSteps) * FIXED_DT;
       assert.ok(stamina(fight, 1) >= FULL_STAMINA - held - 1e-6, `${stamina(fight, 1)}`);
       const swung = strikeCost(WEAPONS.sword, "light", STATS.strength);
-      close(stamina(fight, 0), FULL_STAMINA - swung - HYBRID.block.perfectDrain, "the attacker's");
+      close(stamina(fight, 0), FULL_STAMINA - swung - WEAR.perfectBlocked * FULL_STAMINA, "the attacker's");
       assert.equal(action(fight, 0), "stagger");
       const recoil = fight.world.require(fight.players[0]!, Health).hitstun;
       assert.ok(Math.abs(recoil - HYBRID.block.perfectRecoilTime) < 0.02, `${recoil}`);

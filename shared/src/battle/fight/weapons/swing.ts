@@ -8,6 +8,7 @@ import { ActiveHit, Wielder, type SwingData, type WielderData } from "../../comp
 import { FighterStats } from "../../stats.js";
 import { addHit } from "../combat.js";
 import { holdsCharge } from "./danger.js";
+import { holdReply } from "./rally.js";
 
 export const handsOf = (equipment: Equipment, active: Hand = "rightHand"): WielderData["hands"] =>
   ({ rightHand: equipment.rightHand, leftHand: equipment.leftHand, active });
@@ -31,6 +32,7 @@ export function startWaySwing(
     poiseDamage: weapon.strikes[strike].poiseDamage, whiffed: false,
     hand: weaponHandIn(wielder.hands) ?? "rightHand", move: null, charge: 0, danger: false,
   };
+  holdReply(world, e, wielder.swing);
 }
 
 export function endChain(wielder: WielderData): void {

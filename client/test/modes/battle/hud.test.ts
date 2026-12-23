@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  applyStatus, Enemy, Health, World, type EnemyData, type HealthData, type StatusOn,
+  applyStatus, Enemy, Health, Stamina, World, type EnemyData, type HealthData, type StatusOn,
 } from "@infinite-tower/shared";
-import { foeBarShown, shownFoe, statusIcons } from "../../../src/modes/battle/hud.js";
+import { foeBarShown, foeWorn, shownFoe, statusIcons } from "../../../src/modes/battle/hud.js";
 import { followStun, noStun } from "../../../src/modes/battle/stun.js";
 
 describe("statusIcons", () => {
@@ -92,5 +92,17 @@ describe("foeBarShown", () => {
     assert.equal(foeBarShown("lost", health(20)), false);
     assert.equal(foeBarShown("won", health(20)), false);
     assert.equal(foeBarShown("won", health(0)), false);
+  });
+});
+
+describe("foeWorn", () => {
+  test("a foe's poise lost, or a rival player's stamina held by wear, as a share of its bar", () => {
+    const world = new World(), foe = world.spawn(), rival = world.spawn();
+    world.add(foe, Enemy, { def: { poise: 80 }, poise: 60 } as EnemyData);
+    world.add(foe, Health, { hp: 10, max: 10 } as HealthData);
+    world.add(rival, Stamina, { value: 50, max: 100, regenDelay: 0 });
+    world.add(rival, Health, { hp: 10, max: 10, wear: 25 } as HealthData);
+    assert.equal(foeWorn(world, foe), 0.25);
+    assert.equal(foeWorn(world, rival), 0.25);
   });
 });

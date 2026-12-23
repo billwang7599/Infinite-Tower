@@ -21,6 +21,9 @@ const PARRY_BOUNCE_M = 0.3;
 export const PARRY_BOUNCE_MS = 220;
 const BROKEN_JOLT_M = 0.35;
 const BROKEN_JOLT_MS = 200;
+/** The big blow on a broken guard: its swing held this much longer, its target jolted this many times as far. */
+const BLOW_HOLD_MS = 70;
+const BLOW_JOLT_SHARE = 1.8;
 
 // A turn of the head, not a move of the eye: moved, the arms half a metre off would leap across the view.
 export const SHAKE_RAD_PER_M = 0.14;
@@ -84,8 +87,11 @@ const levelUnit = (from: Vec3, to: Vec3): Vec3 => {
   return l > 1e-6 ? { x: x / l, y: 0, z: z / l } : { x: 0, y: 0, z: 1 };
 };
 
-/** `shot`: where a projectile struck: only the target is jolted, away from it. */
-export function strike(scene: ArenaScene, world: World, by: Entity, target: Entity, shot?: Vec3): void {
+/**
+ * `shot`: where a projectile struck: only the target is jolted, away from it. `blow`: the one big blow on a broken
+ * guard: held longer, jolted further, with the break's shards.
+ */
+export function strike(scene: ArenaScene, world: World, by: Entity, target: Entity, shot?: Vec3, blow = false): void {
   const hands = world.get(by, Wielder)?.hands;
   if (!hands || !weaponItemIn(hands)) return;
   const { eye, at } = scene.battle.view;
@@ -95,8 +101,10 @@ export function strike(scene: ArenaScene, world: World, by: Entity, target: Enti
   const push = joltOf(cut, away, right);
   const killed = (world.get(target, Health)?.hp ?? 1) <= 0;
   const kind: ContactKind = shot ? "stabHit" : hitKind(swing?.attack ?? null, swing?.way ?? null);
-  if (!shot) hold(scene, by, killed ? "kill" : kind);
-  scene.impacts.set(target, { ageMs: 0, push, pushMs: JOLT_MS });
+  if (!shot) hold(scene, by, killed ? "kill" : kind, blow ? BLOW_HOLD_MS : 0);
+  const k = blow ? BLOW_JOLT_SHARE : 1;
+  scene.impacts.set(target, { ageMs: 0, push: { x: push.x * k, y: push.y * k, z: push.z * k }, pushMs: JOLT_MS * k });
+  if (blow) guardBroken(scene, world, null, target);
   const t = world.require(target, Body).pos;
   if (world.has(target, LocalPlayer)) {
     const mark = hurtMark(eye, at, t, cut);
@@ -141,10 +149,13 @@ export function hurtMark(eye: Vec3, at: Vec3, you: Vec3, cut: Cut | null): { at:
   };
 }
 
-/** Holds a fighter's swing (hit-stop); the camera's punch, if it's yours, by the contact's weight. */
-const hold = (scene: ArenaScene, e: Entity, kind?: ContactKind) => {
+/**
+ * Holds a fighter's swing (hit-stop); the camera's punch, if it's yours, by the contact's weight. `extraMs`: held that
+ * much longer than a plain hit (drawing only: the fight runs on).
+ */
+export const hold = (scene: ArenaScene, e: Entity, kind?: ContactKind, extraMs = 0) => {
   const fx = fxNow();
-  scene.hitStops.set(e, { ageMs: 0, ...(fx.contact && kind ? { kickRad: punchOf(kind, fx.shakeShare) } : {}) });
+  scene.hitStops.set(e, { ageMs: -extraMs, ...(fx.contact && kind ? { kickRad: punchOf(kind, fx.shakeShare) } : {}) });
 };
 
 const unit = (v: Vec3): Vec3 => {
@@ -170,7 +181,7 @@ export function arrowStopped(
   if (broken) scene.skills.bursts.guardBroken(brokenAt);
 }
 
-const meeting = (a: Vec3, b: Vec3): Vec3 =>
+export const meeting = (a: Vec3, b: Vec3): Vec3 =>
   ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + SPARK_UP_M, z: (a.z + b.z) / 2 });
 
 /** `kind`: a swing stopped on a guard ("block": a dull thud) or two blades meeting ("clash": white sparks). */
@@ -200,10 +211,14 @@ export function parried(
   else scene.skills.bursts.parry(meeting(a, p));
 }
 
-export function guardBroken(scene: ArenaScene, world: World, by: Entity, target: Entity): void {
-  const t = world.require(target, Body).pos, away = levelUnit(world.require(by, Body).pos, t);
-  const push = { x: away.x * BROKEN_JOLT_M, y: 0, z: away.z * BROKEN_JOLT_M };
-  scene.impacts.set(target, { ageMs: 0, push, pushMs: BROKEN_JOLT_MS });
+/** `by`: who broke it, the jolt away from them; null: the guard gave to wear (a rally's), no jolt of its own. */
+export function guardBroken(scene: ArenaScene, world: World, by: Entity | null, target: Entity): void {
+  const t = world.require(target, Body).pos;
+  if (by !== null) {
+    const away = levelUnit(world.require(by, Body).pos, t);
+    const push = { x: away.x * BROKEN_JOLT_M, y: 0, z: away.z * BROKEN_JOLT_M };
+    scene.impacts.set(target, { ageMs: 0, push, pushMs: BROKEN_JOLT_MS });
+  }
   const at = { x: t.x, y: t.y + SPARK_UP_M, z: t.z };
   if (fxNow().contact) scene.skills.fx.contact("guardBreak", at, null);
   else scene.skills.bursts.guardBroken(at);

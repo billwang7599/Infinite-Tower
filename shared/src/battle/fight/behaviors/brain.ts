@@ -51,7 +51,8 @@ export function enemyBrainSystem(): System {
     for (const [e, enemy, body, health, stats] of world.query(Enemy, Body, Health, FighterStats)) {
       const def = enemy.def;
       enemy.stateTime += dt;
-      if (enemy.state !== "staggered") enemy.poise = Math.min(def.poise, enemy.poise + def.poiseRegen * dt);
+      // Worn in a rally, its poise waits before it regains (weapons/wear.ts).
+      if (enemy.state !== "staggered" && health.wearDelay <= 0) enemy.poise = Math.min(def.poise, enemy.poise + def.poiseRegen * dt);
 
       if (health.hp <= health.floor) {
         if (enemy.state !== "dead") enter(world, e, enemy, "dead");

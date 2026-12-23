@@ -15,6 +15,7 @@ import { modsOf } from "../../statuses.js";
 import { hurtPhysical } from "../health.js";
 import { dangerous } from "./danger.js";
 import { endChain, endSwing, strengthIn } from "./swing.js";
+import { breakGuard, wear, WEAR } from "./wear.js";
 
 export function facingOf(world: World, e: Entity): Vec2 {
   const player = world.get(e, Player);
@@ -68,13 +69,6 @@ export function defend(
   return true;
 }
 
-/** Ends an attacker's chain, a player's or an enemy's: its next swing is a fresh chain's opening. */
-function endCombo(world: World, attacker: Entity): void {
-  const wielder = world.get(attacker, Wielder), attack = world.get(attacker, WeaponAttack);
-  if (wielder) endChain(wielder);
-  if (attack) attack.swingsLeft = 0;
-}
-
 // A shooter far off doesn't recoil from a perfect block.
 function blockedPerfectly(
   world: World, events: FightEvent[], attacker: Entity, target: Entity, shot: Shot | null,
@@ -83,10 +77,11 @@ function blockedPerfectly(
   if (player) player.perfectBlockLeft = 0;
   if (attack) Object.assign(attack, { perfectBlockRead: false, riposte: true });
   if (!shot) {
-    const wielder = world.get(attacker, Wielder), stamina = world.get(attacker, Stamina);
+    const wielder = world.get(attacker, Wielder);
     if (wielder) endChain(wielder);
-    if (stamina) spend(stamina, HYBRID.block.perfectDrain);
     stagger(world, attacker, attack ? HYBRID.counter.recoilTime : HYBRID.block.perfectRecoilTime);
+    // A timed block wears the attacker a little (a rally's safe answer).
+    wear(world, events, attacker, WEAR.perfectBlocked);
   }
   events.push({ type: "block", by: attacker, target, perfect: true, ...(shot && { at: shot.at }) });
 }
@@ -119,7 +114,6 @@ function blocked(
   } else {
     const enemy = world.require(target, Enemy);
     enemy.poise -= hit.poiseDamage;
-    // The brain staggers it on its next step, as for a hit.
     broken = enemy.poise <= 0;
   }
   const speed = knockbackOf(world, target, hit.knockback) * block.pushbackFactor * guard.pushFactor;
@@ -133,9 +127,8 @@ function blocked(
     const chip = guard.chipFraction * (1 + (block.pinnedChipFactor - 1) * pinned);
     hurtPhysical(world, target, scaleDamage(damage, chip));
     if (!shot) endSwing(world, attacker);
-    // A break costs the blocker time, never a free hit: the attacker must start afresh, its wind-up readable.
-    if (!shot && broken) endCombo(world, attacker);
   }
-  if (broken && player) stagger(world, target, block.brokenTime);
+  // The guard gives: one big blow may follow, its wind-up still readable (wear.ts).
+  if (broken) breakGuard(world, events, target);
   events.push({ type: "block", by: attacker, target, broken, ...(shot && { at: shot.at }) });
 }

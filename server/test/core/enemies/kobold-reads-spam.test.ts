@@ -46,10 +46,12 @@ function varier(change: "line" | "kind"): (fight: Fight) => PlayerInputData {
     const { input, near } = closeIn(fight), mine = fight.world.require(fight.players[0]!, Wielder).swing;
     if (mine) last = mine;
     const side = last.way === "lr" || last.way === "rl";
-    if (near && fight.steps % 2 === 0) {
+    // The way is held every step, so a press buffered behind a blocked swing starts the way it was meant.
+    if (near) {
       Object.assign(input, change === "line"
         ? { attack: "light", way: side ? "tb" : "lr" }
         : { attack: last.attack === "light" ? "heavy" : "light", way: "lr" });
+      if (fight.steps % 2 !== 0) input.attack = null;
     }
     return input;
   };

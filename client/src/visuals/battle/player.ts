@@ -8,7 +8,7 @@ import {
   Body, clamp, damp, Enemy, Health, Player, PLAYER, SkillObject, Skilled, weaponItemIn, Wielder, type Entity,
   type PlayerData, type Vec2, type Vec3, type World,
 } from "@infinite-tower/shared";
-import { blocking } from "@infinite-tower/shared/fight";
+import { blocking, WEAR } from "@infinite-tower/shared/fight";
 import { VIEWS, type BattleFacing } from "../../gfx/look/art.js";
 import { blocksView, insideSelf } from "../../modes/battle/camera.js";
 import { LocalPlayer } from "../../modes/components.js";
@@ -131,7 +131,9 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
   const { ctx } = sprite, health = world.require(e, Health), { swing, hands } = world.require(e, Wielder);
   const weapon = weaponItemIn(hands), motion = weapon && motionOf(weapon);
   sprite.staggerTime = STAGGERED.includes(player.action) ? Math.max(sprite.staggerTime, health.hitstun) : 0;
-  const stagger = { left: health.hitstun, of: sprite.staggerTime };
+  // A broken guard (wear.ts) reels open in a daze of its own until the blow or its time ends it.
+  const broken = health.guardBroken > 0 ? WEAR.breakTime - health.guardBroken : undefined;
+  const stagger = { left: health.hitstun, of: sprite.staggerTime, ...(broken !== undefined && { broken }) };
   const hidden = world.has(e, LocalPlayer) && insideSelf(ctx.battle.view.eye, world.require(e, Body).pos);
   if (sprite.person) {
     if (sprite.armsInView) restShoulders(sprite.person);
@@ -170,7 +172,7 @@ function swayOf(sprite: PlayerSprite, world: World, e: Entity, player: Stance, d
 }
 
 function drawSprite(
-  sprite: PlayerSprite, world: World, e: Entity, dt: number, player: Stance, stagger: { left: number; of: number },
+  sprite: PlayerSprite, world: World, e: Entity, dt: number, player: Stance, stagger: { left: number; of: number; broken?: number },
 ): void {
   const { ctx } = sprite;
   const body = world.require(e, Body), health = world.require(e, Health);

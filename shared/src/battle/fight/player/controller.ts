@@ -24,6 +24,7 @@ import { endCast, startCast } from "../skills/skilled.js";
 import { modsOf, type StatMods } from "../../statuses.js";
 import { carrySpeed, committed, steer } from "../weapons/commit.js";
 import { endChain, endSwing, handsOf } from "../weapons/swing.js";
+import { staminaCap } from "../weapons/wear.js";
 import { attackOrBlock, readSword, type SwordTurn } from "./sword.js";
 import { burstCarry, steerBurst } from "../weapons/burst.js";
 import { keepBurstBuffer, run, runsOn } from "./burst.js";
@@ -191,7 +192,10 @@ function chooseAction(t: Turn): void {
     else { dx /= len; dz /= len; }
     startAction(world, e, player, "dodge", dx, dz);
     payStamina(world, e, stamina, dodgeStamina);
-    player.dodgeBuffer = player.attackBuffer = 0;
+    // An attack pressed before the dash is dropped (the dodge goes first); one pressed as it starts is a dash strike.
+    const pressedNow = input.attack !== null && input.attack !== last.attack;
+    player.dodgeBuffer = 0;
+    if (!pressedNow) player.attackBuffer = 0;
     endChain(wielder);
   } else if ((free || player.action === "chant") && player.castBuffer > 0 && queuedCast !== null
     && stamina.value >= skillCost(queuedCast)) {
@@ -304,11 +308,13 @@ function moveGearInBag({ player, input, wielder, stats }: Turn): void {
   }
 }
 
-function refillStamina({ dt, player, stamina, stats, mods }: Turn): void {
+function refillStamina({ dt, player, stamina, stats, mods, health }: Turn): void {
+  // Wear holds the top of the bar; it fades on its own, slower (weapons/wear.ts).
+  const cap = staminaCap(health, stamina.max);
   if (!STILL.includes(player.action)) stamina.regenDelay = PLAYER.staminaRegenDelay;
   else if (stamina.regenDelay > 0) stamina.regenDelay -= dt;
   else {
     const regenPerSec = staminaRegenPerSec(stats, mods.staminaRegenFactor);
-    stamina.value = Math.min(stamina.max, stamina.value + regenPerSec * dt);
+    stamina.value = Math.max(Math.min(stamina.value, cap), Math.min(cap, stamina.value + regenPerSec * dt));
   }
 }

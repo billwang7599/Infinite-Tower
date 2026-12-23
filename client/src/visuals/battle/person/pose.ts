@@ -201,7 +201,7 @@ export interface PersonMoment {
   alive: boolean;
   /** In the model's frame. */
   dodge: Vec2;
-  stagger: { left: number; of: number };
+  stagger: { left: number; of: number; broken?: number };
   deadTime: number;
   /** Seconds, for breathing. */
   time: number;
@@ -314,7 +314,8 @@ export function personPose(
       }
       case "stagger": {
         const { at, end, joints: keys } = CLIPS.stagger, { left, of } = o.stagger;
-        const made = heldAt("stagger", { share: of > 0 ? 1 - left / of : 1 });
+        const made = o.stagger.broken !== undefined ? heldAt("daze", { t: o.stagger.broken, inTime: 0.15 })
+          : heldAt("stagger", { share: of > 0 ? 1 - left / of : 1 });
         if (made) heldOnPerson(p, made, side);
         else {
           play(joints, { at: at.map((share) => share * of), end: end * of, joints: keys }, of - left,

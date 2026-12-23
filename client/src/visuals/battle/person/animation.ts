@@ -258,7 +258,7 @@ const wanted = { hand: new Vector3(), holding: new Quaternion(), offHand: new Ve
 
 export function framePerson(
   p: PersonDrawing, ctx: ArenaScene, node: TransformNode, world: World, e: Entity, dt: number, stance: PersonStance,
-  stagger: { left: number; of: number },
+  stagger: { left: number; of: number; broken?: number },
 ): void {
   const look = ctx.looks.get(e)?.current ?? null, equipment = world.get(e, Player)?.gear.equipment ?? null;
   const shown = equipment === p.equipment ? p.shown : equipment ? shownGear(equipment) : {};

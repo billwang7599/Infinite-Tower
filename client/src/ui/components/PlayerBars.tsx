@@ -5,6 +5,8 @@ import { hpLow, staminaState } from "../hud/vitals.js";
 interface PlayerBarsProps {
   hpFraction: number;
   staminaFraction: number;
+  /** The bar's top held by wear (0..1), drawn as a cracked, darkened end. */
+  staminaWorn?: number;
   hp?: number;
   hpMax?: number;
 }
@@ -18,7 +20,7 @@ const STAMINA_FILL = {
  * HP over stamina, on a dark plate that fades out to the right, so they read over a bright meadow as over a bog.
  * The plate is drawn outside the box, so the layout (its width: layout.ts) never moves.
  */
-export function PlayerBars({ hpFraction, staminaFraction, hp, hpMax }: PlayerBarsProps) {
+export function PlayerBars({ hpFraction, staminaFraction, staminaWorn = 0, hp, hpMax }: PlayerBarsProps) {
   const stamina = staminaState(staminaFraction);
   const low = hpLow(hpFraction);
   const widthPx = vitalsWidthPx(useStageSize().width);
@@ -38,7 +40,7 @@ export function PlayerBars({ hpFraction, staminaFraction, hp, hpMax }: PlayerBar
       />
       <VitalBar
         id="stamina-bar" fraction={staminaFraction} fill={STAMINA_FILL[stamina]} chip="bg-bone/35"
-        className="h-1.5 [--point:3px]" emptied={stamina === "empty"}
+        className="h-1.5 [--point:3px]" emptied={stamina === "empty"} worn={staminaWorn}
         fillClassName={stamina === "low" ? "animate-vital-pulse motion-reduce:animate-none" : ""}
       />
       {hpMax !== undefined && hpMax > 0 && (

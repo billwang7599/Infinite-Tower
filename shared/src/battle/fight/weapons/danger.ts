@@ -81,10 +81,10 @@ function doing(world: World, e: Entity, enemy: EnemyData): boolean {
 const underway = (world: World, except: Entity): boolean =>
   [...world.query(Enemy)].some(([e, enemy]) => e !== except && doing(world, e, enemy));
 
-/** A target staggered or reeling gets no danger move as an answer. */
+/** A target staggered, reeling or guard-broken gets no danger move as an answer. */
 function stuck(world: World, target: Entity): boolean {
   const player = world.get(target, Player), health = world.get(target, Health);
-  return player?.action === "stagger" || (health?.hitstun ?? 0) > 0
+  return player?.action === "stagger" || (health?.hitstun ?? 0) > 0 || (health?.guardBroken ?? 0) > 0
     || world.get(target, Enemy)?.state === "staggered";
 }
 
