@@ -147,7 +147,7 @@ describe("a hit-stop on a kobold: its blade holds, then goes on with no jump", (
     const wielder = world.add(e, Wielder,
       newWielder({ rightHand: "kobold-blade", leftHand: null, active: "rightHand" }, ARM_REACH_M));
     const hitStops = new Map<Entity, HitStop>(), ctx = {
-      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops, skills: {},
+      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops, skills: { fx: { watch() {}, contact() {} } },
       materials: { slashFx: new StandardMaterial("slash", scene) }, battle: { blend: new Blend(), corrections: [] },
     } as unknown as ArenaScene;
     const drawn = koboldSwordsmanVisual.spawn(ctx, world, e), hand = drawn.drawing.swordArm.hand;
@@ -216,7 +216,7 @@ describe("a kobold raises its guard while its block is up", () => {
     const attack = { def: { blockReactTime: BLOCK_REACT_TIME } } as unknown as WeaponAttackData;
     if (blocks) world.add(e, WeaponAttack, attack);
     const ctx = {
-      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: {},
+      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: { fx: { watch() {}, contact() {} } },
       materials: { slashFx: new StandardMaterial("slash", scene) }, battle: { blend: new Blend(), corrections: [] },
     } as unknown as ArenaScene;
     const drawn = visual.spawn(ctx, world, e), hand = drawn.drawing.swordArm.hand;
@@ -328,7 +328,7 @@ describe("the Kobold Shieldbearer's shield", () => {
       ARM_REACH_M));
     world.add(e, WeaponAttack, { def: { blockReactTime: 0.3 } } as unknown as WeaponAttackData);
     const ctx = {
-      scene: s, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: {},
+      scene: s, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: { fx: { watch() {}, contact() {} } },
       materials: { slashFx: new StandardMaterial("slash", s) }, battle: { blend: new Blend(), corrections: [] },
     } as unknown as ArenaScene;
     const drawn = koboldShieldbearerVisual.spawn(ctx, world, e), hand = drawn.drawing.offArm.hand;
@@ -368,7 +368,7 @@ describe("the kobold rig grips as gripOf says: both hands on a lone blade unless
     const wielder = world.add(e, Wielder,
       newWielder({ rightHand: weapon, leftHand, active: "rightHand", ...(oneHanded && { oneHanded }) }, ARM_REACH_M));
     const ctx = {
-      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: {},
+      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: { fx: { watch() {}, contact() {} } },
       materials: { slashFx: new StandardMaterial("slash", scene) }, battle: { blend: new Blend(), corrections: [] },
     } as unknown as ArenaScene;
     const visual = koboldVisual(build), drawn = visual.spawn(ctx, world, e), m = drawn.drawing;
