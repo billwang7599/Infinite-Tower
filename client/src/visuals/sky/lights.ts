@@ -31,6 +31,15 @@ function withLeastShare(c: Color3, least: number): Color3 {
   return new Color3(grey + k * (c.r - grey), grey + k * (c.g - grey), grey + k * (c.b - grey));
 }
 
+/** `c` with no pink in it, at its own luminance: where its green falls below both red and blue, its red comes down to
+ * its green, leaving the blue. The shade has only the sky light, and a mood's lavender sky by the low sun's mauve
+ * twilight drew the ruins' grey flagstones red-pink in every long shadow; shade is the cool side (moods.ts). */
+export function withoutPink(c: Color3): Color3 {
+  if (c.g >= Math.min(c.r, c.b)) return c;
+  const cool = new Color3(c.g, c.g, c.b), y = luminance(cool);
+  return y > 0 ? cool.scaleInPlace(luminance(c) / y) : cool;
+}
+
 function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   const direct = directLightAt(fraction), day = daylightAt(fraction), { toLight } = direct;
   const fill = 1 + (look.moon.nightFill - 1) * day.night;
@@ -42,7 +51,7 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   return {
     ambient: look.ambient.multiply(day.skyLight).scaleInPlace(fill),
     skyLight: {
-      diffuse: look.skyLight.color.multiply(day.skyLight).multiplyInPlace(tint), ground: look.skyLight.ground.multiply(day.skyLight),
+      diffuse: withoutPink(look.skyLight.color.multiply(day.skyLight).multiplyInPlace(tint)), ground: look.skyLight.ground.multiply(day.skyLight),
       intensity: look.skyLight.intensity * day.skyLightScale * fill,
     },
     body: { toLight, diffuse: sunLit ? withLeastShare(look.sun.color.multiply(day.sunTint), SUN_LEAST_SHARE) : look.moon.color.clone(),
