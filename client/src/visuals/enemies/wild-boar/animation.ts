@@ -22,9 +22,11 @@ export const boarVisual = fighter<BoarModel>("enemy", {
     nodes.visualYaw += wrapAngle(enemy.yaw - nodes.visualYaw) * dampFactor(15, dt);
     nodes.root.rotation.y = nodes.visualYaw;
 
-    const lunge = world.get(e, LungeAttack)?.def, rush = world.get(e, ChargeAttack);
+    const lunging = world.get(e, LungeAttack), lunge = lunging?.def, rush = world.get(e, ChargeAttack);
+    const bristled = lunge?.bristle !== undefined && lunging!.wary >= lunge.bristle.reactTime;
     const pose = boarPose(
       health.hp > 0 ? enemy.state : "dead", enemy.stateTime, lunge, rush?.def, rush?.danger, health.guardBroken > 0,
+      bristled,
     );
     // Someone right in front: the model stands back so its snout stops at their body (snoutRoom.ts), and its legs
     // don't walk on the spot while it does.

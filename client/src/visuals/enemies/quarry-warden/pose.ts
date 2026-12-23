@@ -1,7 +1,8 @@
 /**
  * The Quarry Warden's pose, from its state: each move's wind-up is a silhouette of its own, readable from under it.
  * Hammer: the right fist raised high over its head, leaning back. Sweep: the long left arm drawn far across its body,
- * twisted and crouched. Stomp (its danger move): rearing up on its right leg, both arms high. Down: on its knees,
+ * twisted and crouched. Stomp (its danger move): rearing back on its right leg, the left knee drawn up high, both
+ * arms low and thrown back for balance: from behind, a raised leg and a lean, never an arm up. Down: on its knees,
  * slumped forward, the chest core low. Radians; `hipsY` is meters above the feet.
  */
 import type { EnemyState } from "@infinite-tower/shared";
@@ -86,8 +87,8 @@ function stomp(m: WardenMoment): WardenPose {
   if (m.state === "giantWindup") {
     const k = windupShare(m.stateTime, m.windup);
     return {
-      ...STAND, leftLeg: -1.1 * k, rightLeg: 0.12 * k, lean: -0.3 * k, rightArm: -2.5 * k, leftArm: -2.3 * k,
-      hipsY: 2.2 + 0.25 * k, rate: 8, glow: 0.8 * k,
+      ...STAND, leftLeg: -1.55 * k, rightLeg: 0.15 * k, lean: -0.42 * k, rightArm: -0.12 + 0.62 * k,
+      leftArm: -0.08 + 0.58 * k, hipsY: 2.2 + 0.3 * k, rate: 8, glow: 0.8 * k,
     };
   }
   if (m.state === "giantStrike") return { ...STAND, leftLeg: 0.1, lean: 0.3, rightArm: -0.5, leftArm: -0.5, hipsY: 1.9, rate: 45, glow: 1 };

@@ -48,6 +48,8 @@ export const SOUNDS = {
   "boar-windup": { variants: 2, volume: 0.8, rate: 1.2, spread: 0.06 },
   // Danger moves (audio/danger.ts): a boar's shriek, a Kobold's roar, a swing's deep ring once charged.
   "boar-gore": { variants: 1, stem: "boar-death", volume: 1, rate: 1.5 },
+  // A boar bristling at a masher (shared behaviors/wary.ts): a short, harsh snort.
+  "boar-snort": { variants: 2, stem: "boar-windup", volume: 0.9, rate: 1.7, spread: 0.06 },
   "danger-roar": { variants: 1, stem: "kobold-death", volume: 1, rate: 0.7 },
   "lurker-surge": { variants: 1, stem: "boar-death", volume: 1, rate: 0.45 },
   charged: { variants: 2, stem: "parry", volume: 0.9, rate: 0.45 },

@@ -42,6 +42,22 @@ export interface LungeDef extends AttackDef {
   /** How long the hit is live. */
   active: number;
   speed: number;
+  /** Its answer to a string of swings (behaviors/wary.ts): it bristles. None: it never does. */
+  bristle?: WaryDef;
+}
+
+/**
+ * A beast reading a string of swings, as a player reads a masher (behaviors/wary.ts): its target's swings in a row, each
+ * begun within `gapTime` of the last one's end while near. From the `after`th, each further one may make it wary, by
+ * `chance`; what it does then is its attack's own, and it acts on it only `reactTime` after: never an instant answer.
+ */
+export interface WaryDef {
+  after: number;
+  gapTime: number;
+  /** Wary, it calms only after a pause this long (or at once, at a defence). */
+  calmTime: number;
+  chance: number;
+  reactTime: number;
 }
 
 /**
@@ -112,6 +128,8 @@ export interface PounceDef extends AttackDef {
   missRecover: number;
   hopSpeed: number;
   hopTime: number;
+  /** Its answer to a string of swings (behaviors/wary.ts): it springs back out of them. None: it never does. */
+  wary?: WaryDef;
 }
 
 export interface SlamDef extends AttackDef {
