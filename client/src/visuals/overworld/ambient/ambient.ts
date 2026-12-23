@@ -183,7 +183,8 @@ export function createAmbient(view: OverworldScene): Ambient {
       camera.getDirectionToRef(FORWARD, forward);
       forward.y = 0;
       forward.normalize();
-      flameUp.set(-forward.x * Math.sin(SPRITE_TILT_RAD), Math.cos(SPRITE_TILT_RAD), -forward.z * Math.sin(SPRITE_TILT_RAD));
+      // Leaning back with the sprites (scene.ts rotates their tops away from the camera), so it faces the high camera.
+      flameUp.set(forward.x * Math.sin(SPRITE_TILT_RAD), Math.cos(SPRITE_TILT_RAD), forward.z * Math.sin(SPRITE_TILT_RAD));
       refresh -= dt;
       if (refresh <= 0) { refresh = REFRESH_TIME; slow(p); }
       wake(p, player);

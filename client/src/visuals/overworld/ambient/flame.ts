@@ -24,7 +24,7 @@ const FLAME = { width: 0.7, height: 1.1, baseY: 0.28, toCamera: 0.22, pixels: 11
  * yellow core, an orange body and a red edge. Fire is its own light: kept full bright at any hour, and a little
  * past white in the core so the bloom catches it.
  */
-const COLORS = { core: new Color3(1.12, 0.98, 0.66), mid: new Color3(1.0, 0.56, 0.13), edge: new Color3(0.86, 0.22, 0.06) };
+const COLORS = { core: new Color3(0.98, 0.84, 0.42), mid: new Color3(0.93, 0.44, 0.07), edge: new Color3(0.72, 0.14, 0.03) };
 
 export class Flames {
   readonly mesh: Mesh;

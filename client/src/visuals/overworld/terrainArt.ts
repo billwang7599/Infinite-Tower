@@ -27,7 +27,7 @@ export interface TerrainArt {
   looks: Record<"counter" | "hearth" | "quarry", readonly [StandardMaterial, StandardMaterial]>;
   town: TownArt;
   stalls: StallLooks;
-  /** The campfire's stones and logs, and its flame's frames (its own light: kept out of the fog, drawn just in front). */
+  /** The campfire's stones and logs, and its flame's frames (its own light: kept out of the fog, drawn under the cel flame where one is drawn). */
   fire: { base: StandardMaterial; flame: StandardMaterial[] };
   water(theme: Theme): StandardMaterial;
   prop(kind: PropKind, mirrored: boolean): PropTemplate;
@@ -63,7 +63,6 @@ export function terrainArt(scene: Scene): TerrainArt {
       flame: CAMPFIRE_FRAMES.map((f) => {
         const m = spriteMaterial(scene, `campfire-flame-${f}`, drawCampfire(f, "flame"));
         m.fogEnabled = false;
-        m.zOffset = -2;
         return m;
       }),
     },
