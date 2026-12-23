@@ -315,6 +315,17 @@ describe("hidesWalker", () => {
     assert.equal(hidesWalker({ ...wall, topY: 1 }, eye, feet), false);
   });
 
+  test("a wall they walk right beside, off the line of sight, doesn't: their body can't be inside it", () => {
+    // The camera straight behind; the wall's face 0.2 tiles to their right, running past them toward the camera.
+    const alongside = { rect: { x: 0.2, z: -3, w: 2, h: 10 }, topY: 3 };
+    assert.equal(hidesWalker(alongside, { x: 0, y: 16, z: 14 }, feet), false);
+    assert.equal(hidesWalker(alongside, { x: -0.6, y: 16, z: 14 }, feet), false);
+  });
+
+  test("a ledge they stand on doesn't hide them", () => {
+    assert.equal(hidesWalker({ rect: { x: -2, z: -1, w: 4, h: 4 }, topY: 1.2 }, eye, { ...feet, y: 1.2 }), false);
+  });
+
   test("a ledge under half their height, like the fountain's rim, never hides them, however low the camera", () => {
     const rim = { rect: { x: -2, z: 1.6, w: 4, h: 3 }, topY: 0.6, look: "fountain" as const };
     assert.equal(hidesWalker(rim, { x: 0, y: 2, z: 12 }, feet), false);

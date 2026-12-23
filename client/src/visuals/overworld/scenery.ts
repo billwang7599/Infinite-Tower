@@ -49,11 +49,16 @@ export function hidesWalker(ledge: Ledge, eye: Vec3, feet: Vec3): boolean {
   const away = Math.hypot(feet.x - eye.x, feet.z - eye.z) || 1;
   const rightX = (feet.z - eye.z) / away, rightZ = (eye.x - feet.x) / away;
   const topY = ledge.awning?.topY ?? ledge.topY;
-  return [0, WALKER_VIEW.heightTiles].some((up) => [-1, 0, 1].some((side) => blocksView(ledge.rect, topY, eye, {
-    x: feet.x + rightX * side * WALKER_VIEW.halfWidthTiles,
-    y: feet.y + up,
-    z: feet.z + rightZ * side * WALKER_VIEW.halfWidthTiles,
-  })));
+  return [0, WALKER_VIEW.heightTiles].some((up) => [-1, 0, 1].some((side) => {
+    const at = {
+      x: feet.x + rightX * side * WALKER_VIEW.halfWidthTiles,
+      y: feet.y + up,
+      z: feet.z + rightZ * side * WALKER_VIEW.halfWidthTiles,
+    };
+    // A point of them inside the ledge (a wall at their elbow, the ledge under their feet) isn't them, hidden.
+    if (inRect(ledge.rect, at.x, at.z) && at.y <= topY) return false;
+    return blocksView(ledge.rect, topY, eye, at);
+  }));
 }
 
 /** The box a statue's figure fills, from the ground to its head, to test as a ledge with hidesWalker. */
