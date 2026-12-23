@@ -46,10 +46,15 @@ const crouch = (c: readonly number[]): Clip["joints"] => ({
 
 /** Times in seconds unless a clip says otherwise; written for the right hand, mirrored for the left. */
 export const CLIPS = {
+  /**
+   * A relaxed guard: the off hand's foot a little ahead, the sword hand's back and turned out, both knees soft and
+   * bent alike (each leg rises as much, so both feet stay on the ground), the feet flat.
+   */
   idle: {
     at: [], joints: {
-      "thigh.R": { x: [-0.05], z: [0.07] }, "thigh.L": { x: [-0.12], z: [-0.07] },
-      "shin.R": { x: [0.1] }, "shin.L": { x: [0.3] }, hips: { z: [0.025] }, spine: { z: [-0.02] },
+      "thigh.R": { x: [0.06], y: [0.35], z: [0.12] }, "thigh.L": { x: [-0.4], y: [-0.08], z: [-0.1] },
+      "shin.R": { x: [0.371] }, "shin.L": { x: [0.56] }, "foot.R": { x: [-0.431] }, "foot.L": { x: [-0.16] },
+      hips: { y: [0.06], z: [0.025] }, spine: { z: [-0.02] },
     },
   },
   /** For a dodge straight ahead: the root's lean is turned toward the way it goes. */

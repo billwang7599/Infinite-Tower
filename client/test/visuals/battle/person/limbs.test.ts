@@ -5,6 +5,7 @@ import { BATTLE_BUILDS } from "../../../../src/gfx/look/body.js";
 import { JOINT_LIMITS } from "../../../../src/visuals/battle/armBend.js";
 import { JOINT_RADII, SHAPES, type BodyPart } from "../../../../src/visuals/battle/person/body.js";
 import { HEAD } from "../../../../src/visuals/battle/person/head.js";
+import { CLIPS, legDrop } from "../../../../src/visuals/battle/person/pose.js";
 import { ROUNDNESS, sectionAt } from "../../../../src/visuals/battle/person/loft.js";
 import { M_PER_PX, restAt, restInModel, type JointName } from "../../../../src/visuals/battle/person/skeleton.js";
 
@@ -124,5 +125,28 @@ describe("the person's proportions", () => {
     assert.ok(length / headPx >= 0.3 && length / headPx <= 0.5, `foot ${(length / headPx).toFixed(2)} heads`);
     const ankle = px("foot.R");
     for (const s of sections) assert.ok(Math.abs(s.dz! + s.z - ankle) < 1e-9, "sole on the ground");
+  });
+});
+
+describe("the person's stance", () => {
+  const leg = (side: "R" | "L") => {
+    const j = CLIPS.idle.joints, at = (name: keyof typeof j, axis: "x" | "y" | "z") =>
+      (j[name] as Partial<Record<"x" | "y" | "z", readonly number[]>> | undefined)?.[axis]?.[0] ?? 0;
+    const thigh = { x: at(`thigh.${side}`, "x"), y: at(`thigh.${side}`, "y"), z: at(`thigh.${side}`, "z") };
+    const shin = { x: at(`shin.${side}`, "x"), y: 0, z: 0 };
+    return { thigh, shin, foot: at(`foot.${side}`, "x"),
+      aheadM: -(bone("shin.R") * Math.sin(thigh.x) + bone("foot.R") * Math.sin(thigh.x + shin.x)) * M_PER_PX };
+  };
+
+  test("standing guard: knees soft, both feet down and flat, the off hand's foot ahead of the sword hand's", () => {
+    const right = leg("R"), left = leg("L");
+    // The body sinks by the less-bent leg's rise: alike, neither foot floats.
+    assert.ok(Math.abs(legDrop(right.thigh, right.shin) - legDrop(left.thigh, left.shin)) < 0.001, "feet both down");
+    for (const l of [right, left]) {
+      assert.ok(l.shin.x > 0.25, "knee bent");
+      assert.ok(Math.abs(l.thigh.x + l.shin.x + l.foot) < 0.01, "foot flat");
+    }
+    assert.ok(left.aheadM - right.aheadM > 0.08, "feet apart, the off hand's ahead");
+    assert.ok(right.thigh.z > 0 && left.thigh.z < 0, "feet apart side to side");
   });
 });
