@@ -86,6 +86,41 @@ describe("backed to the wall, a boar pressed in close", () => {
     }
   });
 
+  // Walking and swings follow the lock's way (aim.ts walkYaw): a look turned far from it makes W walk across the screen
+  // and a left swing read as a swing at the lens. The beside view looks no more than 45° off the way to the boar.
+  test("the beside view looks within 45° of the way to the boar, every spot and distance in reach of it", () => {
+    for (const boarM of [1.2, 1.4, 1.6, 2.0, 2.3]) {
+      for (let k = 0; k < 8; k++) {
+        const s = pinnedBoar((k / 8) * 2 * Math.PI, boarM);
+        s.run(240);
+        const boar = s.head(0);
+        const lx = s.view.at.x - s.view.eye.x, lz = s.view.at.z - s.view.eye.z;
+        const wx = boar.x - s.me.x, wz = boar.z - s.me.z;
+        const off = Math.acos((lx * wx + lz * wz) / Math.hypot(lx, lz) / Math.hypot(wx, wz)) * 180 / Math.PI;
+        assert.ok(off <= 45, `boar ${boarM} m, spot ${k}: the look ${off.toFixed(1)}° off the way to it`);
+      }
+    }
+  });
+
+  test("the line from the eye to the boar's snout passes clear of your body: beside it, or over your head", () => {
+    // The fight keeps a boar's middle 1.2 m from yours; pressed in, its drawn snout stops at your body (snoutRoom.ts).
+    for (const boarM of [1.2, 1.4, 1.6]) {
+      for (let k = 0; k < 8; k++) {
+        const s = pinnedBoar((k / 8) * 2 * Math.PI, boarM);
+        s.run(240);
+        const a = (k / 8) * 2 * Math.PI, e = s.view.eye;
+        const snout = { x: Math.sin(a) * (PINNED_M - 0.38), y: BOAR_SNOUT_M, z: Math.cos(a) * (PINNED_M - 0.38) };
+        // Along the line from the eye to within 0.2 m of the snout (pressed in, the snout touches you): never inside your
+        // body (0.35 m round) under your drawn head's top (about 1.75 m up).
+        const dx = snout.x - e.x, dy = snout.y - e.y, dz = snout.z - e.z, n = Math.hypot(dx, dy, dz);
+        for (let t = 0; t <= 1 - 0.2 / n; t += 0.01) {
+          const flat = Math.hypot(e.x + dx * t - s.me.x, e.z + dz * t - s.me.z), up = e.y + dy * t;
+          assert.ok(flat >= 0.35 || up >= 1.8, `boar ${boarM} m, spot ${k}: the line goes through you ${up.toFixed(2)} m up`);
+        }
+      }
+    }
+  });
+
   test("the boar standing back past 3.2 m for a while: the lifted view comes back", () => {
     const s = pinnedBoar(0.7, 1.24);
     s.run(240);

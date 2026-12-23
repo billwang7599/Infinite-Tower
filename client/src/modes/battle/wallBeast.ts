@@ -12,10 +12,11 @@ import { clamp, dampFactor, smoothstep, type Vec3 } from "@infinite-tower/shared
  */
 export const WALL_BEAST = { inM: 2.4, outM: 3.2, outTime: 0.75, easeTime: 0.4, liftFrom: 0.5 } as const;
 /**
- * Where the eye goes: `sideM` out to your right along the wall, `aheadM` toward the beast, `heightM` over the floor.
- * The look goes `lookShare` of the way to the beast, `lookHeightM` over the floor.
+ * Where the eye goes: `sideM` out to your right along the wall, `aheadM` toward the beast (less than 0: back), `heightM`
+ * over the floor. It looks at a point `lookPastM` past the beast, `lookHeightM` over the floor: walking and swings go
+ * the lock's way, so the look stays within about 45° of it and W still reads as "into the frame".
  */
-export const BESIDE = { sideM: 1.7, aheadM: 0.35, heightM: 1.8, lookShare: 0.55, lookHeightM: 0.55 } as const;
+export const BESIDE = { sideM: 1.2, aheadM: 0.15, heightM: 2.0, lookPastM: 0.6, lookHeightM: 0.5 } as const;
 
 /**
  * The beside view follows the beast's feet and its own eye's place eased at `rate` (see dampFactor), at most
@@ -60,18 +61,18 @@ export function wallBeastShare(s: WallBeastState, beast: boolean, reachM: number
 }
 
 /**
- * The beside view's eye and look point: `me` your feet, `foe` the beast's, `yaw` the view's way. The eye stays inside
+ * The beside view's eye and look point: `me` your feet, `foe` the beast's, `yaw` the view's way (used only with the two on one spot). The eye stays inside
  * `clearM` of the arena's middle.
  */
 export function besideView(me: Vec3, foe: Vec3, yaw: number, floorY: number, clearM: number): { eye: Vec3; at: Vec3 } {
-  const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = fz, rz = -fx;
+  // The lock's way (the way you walk and swing), not the view's: the framing turns the view off it to set you aside.
+  const tx = foe.x - me.x, tz = foe.z - me.z, tl = Math.hypot(tx, tz);
+  const fx = tl > 1e-6 ? tx / tl : Math.sin(yaw), fz = tl > 1e-6 ? tz / tl : Math.cos(yaw), rx = fz, rz = -fx;
   const eye = {
     x: me.x + rx * BESIDE.sideM + fx * BESIDE.aheadM, y: floorY + BESIDE.heightM, z: me.z + rz * BESIDE.sideM + fz * BESIDE.aheadM,
   };
   const out = Math.hypot(eye.x, eye.z);
   if (out > clearM) Object.assign(eye, { x: (eye.x * clearM) / out, z: (eye.z * clearM) / out });
-  const at = {
-    x: me.x + (foe.x - me.x) * BESIDE.lookShare, y: floorY + BESIDE.lookHeightM, z: me.z + (foe.z - me.z) * BESIDE.lookShare,
-  };
+  const at = { x: foe.x + fx * BESIDE.lookPastM, y: floorY + BESIDE.lookHeightM, z: foe.z + fz * BESIDE.lookPastM };
   return { eye, at };
 }
