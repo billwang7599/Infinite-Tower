@@ -112,42 +112,39 @@ function project(view: ArenaView, p: Vector3): { x: number; y: number; depth: nu
 }
 
 /**
- * Plays the Kobold's swing in a scene with the player's body between it and the eye (`firstPerson`: no body, as
- * first person hides it) and samples its wind-up, start to going live.
+ * Plays the Kobold's swing in a scene with the player's body between it and the eye and samples its wind-up, start
+ * to going live.
  */
 export function watchWindup(
-  kind: KoboldKind, swing: SwingData, view: ArenaView, gapM: number, firstPerson = false,
+  kind: KoboldKind, swing: SwingData, view: ArenaView, gapM: number,
   trace?: (frame: number, spots: Record<Spot, Vector3>) => void,
 ): WindupLook {
   const scene = new Scene(new NullEngine()), sky = { castShadows: (_m: AbstractMesh) => {} };
   const mine: AbstractMesh[] = [], head: AbstractMesh[] = [];
-  let headSeen = 1;
-  if (!firstPerson) {
-    const node = new TransformNode("me", scene);
-    node.position.set(0, CENTER_M, -gapM);
-    const build = personBuild(PLAYER_LOOK);
-    const me = buildPerson({ scene, sky } as never, 2, node, build, wearOf({ back: "canvas-backpack" } as never));
-    // On guard with a sword in the right hand, as you stand facing the foe.
-    holdBlade({ scene, sky, bows: new Map() } as never, 2 as Entity, me.joints["grip.R"], "sword", 0);
-    const p = personPose(playerDoing("none", 1), { swing: null }, MOTIONS.melee, {
-      build, side: 1, alive: true, dodge: { x: 0, z: 1 }, stagger: { left: 0, of: 0 }, deadTime: 0, time: 0,
-      walk: { phase: 0, speed: 0, way: { x: 0, z: 1 } }, alpha: 1, guard: "one", twoHanded: false,
-      guardShiftTime: 0.1, reaction: null,
-    } as never);
-    for (const name of POSED_JOINTS) me.joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
-    me.joints.root.position.y = p.rootY;
-    const holding = new Quaternion(), offHolding = Quaternion.Identity();
-    holdingOf(p.blade, p.edge, holding);
-    reachArms(me.joints, build.look.body, 1, new Vector3(p.hand.x, p.hand.y, p.hand.z), holding,
-      { hand: new Vector3(p.offHand.x, p.offHand.y, p.offHand.z), holding: offHolding, held: null }, WEAPON_LOOKS.sword, 0);
-    // Your own blade is a few centimetres wide: crossing one sampled point it hides nothing of a wind-up. Your body only,
-    // the head apart.
-    head.push(...headMeshes(me.meshes, me.joints));
-    mine.push(...me.meshes.filter((m) => !head.includes(m)));
-    const ball = headBall(head)!;
-    headSeen = headSeenGoal(view.eye, ball.at, ball.radiusM,
-      { at: { x: 0, y: 0, z: 0 }, heightM: KOBOLD_HEIGHT_M, radiusM: KOBOLD_CENTER_M });
-  }
+  const node = new TransformNode("me", scene);
+  node.position.set(0, CENTER_M, -gapM);
+  const build = personBuild(PLAYER_LOOK);
+  const me = buildPerson({ scene, sky } as never, 2, node, build, wearOf({ back: "canvas-backpack" } as never));
+  // On guard with a sword in the right hand, as you stand facing the foe.
+  holdBlade({ scene, sky, bows: new Map() } as never, 2 as Entity, me.joints["grip.R"], "sword", 0);
+  const p = personPose(playerDoing("none", 1), { swing: null }, MOTIONS.melee, {
+    build, side: 1, alive: true, dodge: { x: 0, z: 1 }, stagger: { left: 0, of: 0 }, deadTime: 0, time: 0,
+    walk: { phase: 0, speed: 0, way: { x: 0, z: 1 } }, alpha: 1, guard: "one", twoHanded: false,
+    guardShiftTime: 0.1, reaction: null,
+  } as never);
+  for (const name of POSED_JOINTS) me.joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
+  me.joints.root.position.y = p.rootY;
+  const holding = new Quaternion(), offHolding = Quaternion.Identity();
+  holdingOf(p.blade, p.edge, holding);
+  reachArms(me.joints, build.look.body, 1, new Vector3(p.hand.x, p.hand.y, p.hand.z), holding,
+    { hand: new Vector3(p.offHand.x, p.offHand.y, p.offHand.z), holding: offHolding, held: null }, WEAPON_LOOKS.sword, 0);
+  // Your own blade is a few centimetres wide: crossing one sampled point it hides nothing of a wind-up. Your body only,
+  // the head apart.
+  head.push(...headMeshes(me.meshes, me.joints));
+  mine.push(...me.meshes.filter((m) => !head.includes(m)));
+  const ball = headBall(head)!;
+  const headSeen = headSeenGoal(view.eye, ball.at, ball.radiusM,
+    { at: { x: 0, y: 0, z: 0 }, heightM: KOBOLD_HEIGHT_M, radiusM: KOBOLD_CENTER_M });
   for (const m of [...mine, ...head]) m.isPickable = true;
   const world = new World(), e = world.spawn(), { visual, weapon } = KOBOLDS[kind];
   world.add(e, Body, { pos: { x: 0, y: KOBOLD_CENTER_M, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: KOBOLD_CENTER_M,
