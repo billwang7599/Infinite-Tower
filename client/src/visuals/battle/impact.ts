@@ -21,7 +21,6 @@ const PARRY_BOUNCE_M = 0.3;
 export const PARRY_BOUNCE_MS = 220;
 const BROKEN_JOLT_M = 0.35;
 const BROKEN_JOLT_MS = 200;
-const HIT_ON_YOU_SCALE = 0.5;
 
 // A turn of the head, not a move of the eye: moved, the arms half a metre off would leap across the view.
 export const SHAKE_RAD_PER_M = 0.14;
@@ -99,11 +98,47 @@ export function strike(scene: ArenaScene, world: World, by: Entity, target: Enti
   if (!shot) hold(scene, by, killed ? "kill" : kind);
   scene.impacts.set(target, { ageMs: 0, push, pushMs: JOLT_MS });
   const t = world.require(target, Body).pos;
-  // A hit on you is marked smaller and further out, towards who struck, so it never covers your view.
-  const onYou = world.has(target, LocalPlayer), out = onYou ? 0.6 : 0.3;
-  const struck = shot ?? { x: t.x - away.x * out, y: t.y + SPARK_UP_M * 0.6, z: t.z - away.z * out };
+  if (world.has(target, LocalPlayer)) {
+    const mark = hurtMark(eye, at, t, cut);
+    scene.skills.fx.contact("hurt", mark.at, mark.way);
+    return;
+  }
+  const struck = shot ?? { x: t.x - away.x * 0.3, y: t.y + SPARK_UP_M * 0.6, z: t.z - away.z * 0.3 };
   const way = cut ? unit({ x: right.x * cut.x, y: cut.y, z: right.z * cut.x }) : away;
-  scene.skills.fx.contact(kind, struck, way, onYou ? HIT_ON_YOU_SCALE : 1);
+  scene.skills.fx.contact(kind, struck, way);
+}
+
+/** Closer than this, the eye is in your own head: first person. */
+const OWN_HEAD_M = 0.45;
+/** First person: the cut is marked this far ahead of the eye (m), off to the side the blade came from and a little up. */
+const HURT_AHEAD_M = 0.9;
+const HURT_SIDE_M = 0.34;
+const HURT_UP_M = 0.08;
+
+/**
+ * Where a hit on you is marked, and its slant. In first person, off to one side of the view, a little above its
+ * middle: never on the floor, never over the locked foe at the centre. Seen from behind, on your own near shoulder.
+ * The cut always lies slanted, so a vertical swing never draws a column over the foe.
+ */
+export function hurtMark(eye: Vec3, at: Vec3, you: Vec3, cut: Cut | null): { at: Vec3; way: Vec3 } {
+  const ahead = levelUnit(eye, at), right = { x: ahead.z, y: 0, z: -ahead.x };
+  const side = cut && Math.abs(cut.x) > 0.2 ? -Math.sign(cut.x) : 1;
+  const way = unit({ x: right.x * side * 0.8, y: -0.6, z: right.z * side * 0.8 });
+  if (Math.hypot(eye.x - you.x, eye.z - you.z) < OWN_HEAD_M) {
+    return {
+      at: {
+        x: eye.x + ahead.x * HURT_AHEAD_M + right.x * side * HURT_SIDE_M,
+        y: eye.y + HURT_UP_M,
+        z: eye.z + ahead.z * HURT_AHEAD_M + right.z * side * HURT_SIDE_M,
+      },
+      way,
+    };
+  }
+  const toEye = levelUnit(you, eye);
+  return {
+    at: { x: you.x + toEye.x * 0.25 - right.x * 0.12, y: you.y + SPARK_UP_M * 0.8, z: you.z + toEye.z * 0.25 - right.z * 0.12 },
+    way,
+  };
 }
 
 /** Holds a fighter's swing (hit-stop); the camera's punch, if it's yours, by the contact's weight. */

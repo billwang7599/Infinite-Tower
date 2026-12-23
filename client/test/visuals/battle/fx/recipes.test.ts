@@ -25,11 +25,33 @@ describe("contact looks", () => {
     assert.ok(far(lead(CONTACT_LOOKS.perfect).colour, lead(CONTACT_LOOKS.parry).colour) > 0.5, "gold vs ice");
   });
 
-  test("a perfect block and a parry are the biggest, a plain block the least", () => {
+  test("a perfect block and a parry stand out without framing the foe; a plain block has no flash", () => {
     const reach = (k: ContactKind) => Math.max(...CONTACT_LOOKS[k].cards.filter((c) => !c.matte).map((c) => c.toM), 0);
-    assert.ok(reach("perfect") > reach("heavyHit") && reach("parry") > reach("heavyHit"));
+    // A ring is drawn at 0.8 of its card's half-width: across, it ends within a chest's width (about 0.7 m).
+    for (const k of ["perfect", "parry"] as const) {
+      for (const ring of CONTACT_LOOKS[k].cards.filter((c) => c.shape === "ring")) {
+        assert.ok(ring.toM * 0.8 * 2 <= 0.7, `${k} ring ${ring.toM}`);
+        assert.ok(ring.lifeS <= 0.2, `${k} ring fades soon`);
+      }
+      assert.ok(CONTACT_LOOKS[k].cards.some((c) => c.shape === "ring"), `${k} keeps its ring`);
+      assert.ok(CONTACT_LOOKS[k].sparks!.count > CONTACT_LOOKS.hit.sparks!.count);
+    }
+    assert.equal(CONTACT_LOOKS.parry.cards.filter((c) => c.shape === "ring").length, 2, "the parry's double ring");
     assert.equal(reach("block"), 0, "no flash on a plain block: it's a thud");
-    assert.ok(CONTACT_LOOKS.perfect.sparks!.count > CONTACT_LOOKS.hit.sparks!.count);
+  });
+
+  test("a hit on you is a small, short cut: smaller and briefer than any hit you land", () => {
+    const hurt = CONTACT_LOOKS.hurt;
+    const size = (l: ContactLook) => Math.max(...l.cards.map((c) => Math.max(c.fromM, c.toM)));
+    for (const k of ["hit", "stabHit", "heavyHit"] as const) {
+      assert.ok(size(hurt) < size(CONTACT_LOOKS[k]) / 2, k);
+      assert.ok(lookLifeS(hurt) <= lookLifeS(CONTACT_LOOKS[k]), k);
+    }
+    assert.ok(hurt.cards.every((c) => !c.flat), "never on the floor");
+  });
+
+  test("dust is lumpy puffs, never a flat disc", () => {
+    assert.ok(CONTACT_LOOKS.block.cards.every((c) => c.shape === "puff"));
   });
 
   test("nothing outlasts half a second, so none sits over the next wind-up", () => {

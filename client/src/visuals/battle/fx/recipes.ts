@@ -6,8 +6,11 @@
  */
 export type Rgb = readonly [number, number, number];
 
-/** A card's shape (cards.ts draws them): a four-point star, a thin ring, a streak, a triangle shard, a soft dot. */
-export type CardShape = "star" | "ring" | "streak" | "shard" | "dot";
+/**
+ * A card's shape (cards.ts draws them): a four-point star, a thin ring, a streak, a triangle shard, a soft dot, a
+ * lumpy dust puff (lit on top, shaded under, breaking up as it fades).
+ */
+export type CardShape = "star" | "ring" | "streak" | "shard" | "dot" | "puff";
 
 export interface CardBurst {
   shape: CardShape;
@@ -34,7 +37,7 @@ export interface SparkBurst { count: number; colour: Rgb; speedMps: number; spre
 export interface ContactLook { cards: CardBurst[]; sparks: SparkBurst | null; punchRad: number }
 
 export type ContactKind =
-  | "hit" | "heavyHit" | "stabHit" | "block" | "perfect" | "parry" | "clash" | "guardBreak" | "poiseBreak" | "kill";
+  | "hit" | "heavyHit" | "stabHit" | "hurt" | "block" | "perfect" | "parry" | "clash" | "guardBreak" | "poiseBreak" | "kill";
 
 // Colours above 1 bloom.
 const HOT: Rgb = [2.2, 1.35, 0.7];
@@ -73,28 +76,37 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     sparks: { count: 9, colour: HOT, speedMps: 5.5, spreadRad: 0.3, lifeS: 0.2 },
     punchRad: 0.005,
   },
+  // A hit on you: a short, small cut that's gone at once, never a bar across the view.
+  hurt: {
+    cards: [
+      { shape: "star", colour: HOT, fromM: 0.07, toM: 0.03, lifeS: 0.07, count: 1 },
+      { shape: "streak", colour: BLOOD_RED, fromM: 0.09, toM: 0.12, lifeS: 0.12, count: 1, stretch: 5 },
+    ],
+    sparks: { count: 6, colour: HOT, speedMps: 2.5, spreadRad: 0.5, lifeS: 0.14 },
+    punchRad: 0.005,
+  },
   block: {
     cards: [
-      { shape: "dot", colour: DULL, fromM: 0.22, toM: 0.5, lifeS: 0.45, count: 5, matte: true, speedMps: 0.9, gravityMps2: 0.6 },
+      { shape: "puff", colour: DULL, fromM: 0.12, toM: 0.26, lifeS: 0.4, count: 4, matte: true, speedMps: 0.9, gravityMps2: 0.6 },
     ],
     sparks: { count: 8, colour: [1.4, 0.75, 0.3], speedMps: 3.5, spreadRad: 0.9, lifeS: 0.16 },
     punchRad: 0.003,
   },
   perfect: {
     cards: [
-      { shape: "star", colour: GOLD, fromM: 0.35, toM: 1, lifeS: 0.16, count: 1 },
-      { shape: "ring", colour: GOLD, fromM: 0.2, toM: 1.25, lifeS: 0.26, count: 1 },
+      { shape: "star", colour: GOLD, fromM: 0.3, toM: 0.6, lifeS: 0.13, count: 1 },
+      { shape: "ring", colour: GOLD, fromM: 0.15, toM: 0.42, lifeS: 0.18, count: 1 },
     ],
-    sparks: { count: 40, colour: GOLD, speedMps: 6, spreadRad: 1.4, lifeS: 0.42 },
+    sparks: { count: 32, colour: GOLD, speedMps: 4.5, spreadRad: 1.4, lifeS: 0.32 },
     punchRad: 0.008,
   },
   parry: {
     cards: [
-      { shape: "star", colour: ICE, fromM: 0.3, toM: 0.9, lifeS: 0.14, count: 1 },
-      { shape: "ring", colour: ICE, fromM: 0.15, toM: 1.15, lifeS: 0.24, count: 1 },
-      { shape: "ring", colour: WHITE, fromM: 0.1, toM: 0.65, lifeS: 0.3, count: 1 },
+      { shape: "star", colour: ICE, fromM: 0.25, toM: 0.5, lifeS: 0.12, count: 1 },
+      { shape: "ring", colour: ICE, fromM: 0.12, toM: 0.4, lifeS: 0.17, count: 1 },
+      { shape: "ring", colour: WHITE, fromM: 0.08, toM: 0.26, lifeS: 0.2, count: 1 },
     ],
-    sparks: { count: 34, colour: ICE, speedMps: 6.5, spreadRad: 1.2, lifeS: 0.35 },
+    sparks: { count: 26, colour: ICE, speedMps: 5, spreadRad: 1.2, lifeS: 0.28 },
     punchRad: 0.008,
   },
   clash: {
