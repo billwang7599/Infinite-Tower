@@ -3,7 +3,7 @@ import { FIXED_DT, toSteps } from "../../../core/time.js";
 import { clamp, nextRandom, wrapAngle, type Vec2, type Vec3 } from "../../../core/math.js";
 import { SKILL_EFFECTS, MAX_LIVE_SHOTS, shotOf } from "../../../skills/effects.js";
 import {
-  releaseTime, SAVE_IN_FIGHT_TIME, SKILL, skillCost, type Segment, type Skill,
+  releaseTime, SAVE_IN_FIGHT_TIME, segmentCost, skillCost, type Segment, type Skill,
 } from "../../../skills/skill.js";
 import {
   Body, Fighter, Health, Player, SkillObject, Skilled, Stamina, Statuses, type SkillObjectData, type SkilledData,
@@ -287,9 +287,7 @@ function stream(ctx: FightContext, e: Entity, o: SkillObjectData, dt: number): v
     o.dir = aimOf(world, o.caster, o.pos).dir;
     if (o.held && (!skilled.held || (stamina && stamina.value <= 0))) o.held = false;
     if (o.held && stamina) {
-      const words = SKILL.cost.form + segment.elements.length * SKILL.cost.element
-        + segment.modifiers.length * SKILL.cost.modifier;
-      stamina.value = Math.max(0, stamina.value - words * SKILL_EFFECTS.beam.heldCostFactor * dt);
+      stamina.value = Math.max(0, stamina.value - segmentCost(segment) * SKILL_EFFECTS.beam.heldCostFactor * dt);
       stamina.regenDelay = PLAYER.staminaRegenDelay;
     }
   }

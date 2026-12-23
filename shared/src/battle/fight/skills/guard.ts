@@ -8,7 +8,7 @@ import { modsOf } from "../../statuses.js";
 import { dodging } from "../combat.js";
 import type { FightContext } from "../context.js";
 import { defend } from "../weapons/defend.js";
-import { strike, strikeDamage } from "./strike.js";
+import { skillHitDamage, strike } from "./strike.js";
 
 /**
  * Powers meet a defence as blows do: a dodge's i-frames and hurt invulnerability let them through untouched, and a
@@ -24,8 +24,8 @@ export function guarded(
 ): boolean {
   if (passesThrough(ctx, target)) return true;
   const { world } = ctx;
-  // defend scales by the caster's damage dealt again; strikeDamage has it already.
-  const amount = strikeDamage(world, caster, target, elements, factor) / modsOf(world, caster).damageDealtFactor;
+  // defend scales by the caster's damage dealt again; skillHitDamage has it already.
+  const amount = skillHitDamage(world, caster, target, elements, factor) / (modsOf(world, caster).damageDealtFactor || 1);
   const dx = at.x - from.x, dz = at.z - from.z, len = Math.hypot(dx, dz) || 1;
   const hit: ActiveHitData = {
     dirX: dx / len, dirZ: dz / len, range: 0, minDot: 1, attack: "heavy", way: null,

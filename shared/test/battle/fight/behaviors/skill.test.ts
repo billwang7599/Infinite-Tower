@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
-  AVERAGE_STAT, BASE_STAMINA, Enemy, FIXED_DT, Health, PLAYER, SkillObject, Skilled, skillCost, Stamina, STAT_POWERS,
+  AVERAGE_STAT, BASE_STAMINA, Enemy, FIXED_DT, Health, PLAYER, releaseTime, SkillObject, Skilled, skillCost, Stamina, STAT_POWERS,
   staminaMaxOf, wordsOf, type EnemyDef, type Skill, type Vec3,
 } from "@infinite-tower/shared";
 import { Fight, initPhysics } from "@infinite-tower/shared/fight";
@@ -89,7 +89,7 @@ describe("casting at the player", () => {
     }
     assert.ok(!chanted);
     assert.equal(stateOf(fight), "skillCast");
-    run(fight, 1);
+    run(fight, releaseTime(skilledOf(fight).casting!) + 0.5);
     assert.ok(lostHp(fight, fight.players[0]!) > 0);
   });
 

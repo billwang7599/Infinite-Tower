@@ -13,7 +13,8 @@ interface Fusion {
 }
 
 export const SKILL_EFFECTS = {
-  damage: 10,
+  // About a heavy's worth for a plain one-element cast (the shares below), at equal stats.
+  damage: 20,
   castMoveFactor: 0.4,
   plain: { damage: 0.6 },
   bolt: {
@@ -28,8 +29,8 @@ export const SKILL_EFFECTS = {
     // Unlocked, Follow homes onto the foe nearest its line within this either side: none behind.
     followLookRad: Math.PI / 2,
   },
-  // Held, a Beam pays its own words' cost times heldCostFactor a second.
-  beam: { rangeM: 10, radiusM: 0.35, time: 1, tickTime: 0.5, tickShare: 0.5, heldCostFactor: 2 },
+  // Held, a Beam pays its own segment's cost times heldCostFactor a second.
+  beam: { rangeM: 10, radiusM: 0.35, time: 0.75, tickTime: 0.5, tickShare: 0.5, heldCostFactor: 1.1 },
   nova: { radius: 3 },
   cloud: { time: 8, tickTime: 1, tickShare: 0.4 },
   imbue: { hits: 3, time: 8, share: 0.5 },
@@ -58,11 +59,11 @@ export const SKILL_EFFECTS = {
   // `shield`, `heal` and `healPerSec` are shares of D.
   self: {
     fire: { status: "empowered", time: 8 },
-    water: { status: null, time: 0, heal: 0.3 },
+    water: { status: null, time: 0, heal: 0.75 },
     earth: { status: "warded", time: 6 },
     air: { status: "hasted", time: 5 },
     lightning: { status: "charged", time: 5 },
-    light: { status: "shielded", time: 6, shield: 1 },
+    light: { status: "shielded", time: 6, shield: 1.25 },
     darkness: { status: "siphoning", time: 8 },
   },
   fusions: [

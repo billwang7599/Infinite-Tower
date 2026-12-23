@@ -151,8 +151,9 @@ stun or stagger ends the attack under way and its attacks wait their whole coold
 
 `PLAYER` in `shared/src/battle/player.ts`. Only earned staggers stun a player: a broken guard, being blocked
 perfectly, a parry's recoil, a clash. After a weapon or body hit, `hurtInvuln`. A dodge's i-frames run from
-`dodge.iframeStart` to `iframeEnd`, counted in steps; the next dodge waits `dodge.cooldown`. Skills hurt through
-i-frames, invulnerability and blocks.
+`dodge.iframeStart` to `iframeEnd`, counted in steps; the next dodge waits `dodge.cooldown`. Skills meet them as
+blows do (`fight/skills/guard.ts`): a Bolt, a Beam's tick or a Nova passes through i-frames and invulnerability, and a
+guard facing where it came from blocks it as an arrow, weighed as a heavy (Blocks); a cloud is ground you walk out of.
 
 ## Stamina
 
@@ -180,8 +181,13 @@ walking × `overloadedPace`).
 
 `SKILL` and `skillCost` in `shared/src/skills/skill.ts`; `SKILL_EFFECTS` and `shotOf` in `shared/src/skills/effects.ts`.
 
-- **Cost** = Σ over segments (form + elements + modifiers at their word costs) × `chainGrowth`^(segments − 1).
-- **Release time** = base + per word.
+- **Weight** of a segment = 1 + Σ over each kind of word past its first (elements together, each modifier on its
+  own) `surcharge` × (1 + `repeatGrowth` + `repeatGrowth`² + ...), one term per extra copy: each repeat adds
+  `repeatGrowth` × the last one's share.
+- **Cost** = Σ over segments (form + elements + modifiers at their word costs) × its weight × `chainGrowth`^(segments
+  − 1). A held Beam pays its segment's cost × `heldCostFactor` a second.
+- **Release time** = (base × the first segment's weight + per word × Σ words × their segment's weight) ×
+  `chainGrowth`^(segments − 1), up to a whole step.
 - **D** (a skill's base damage) = `SKILL_EFFECTS.damage` × skill damage (Stats) × the caster's damage dealt.
 - **A hit** = Σ over its elements share × D × factor (no element: a plain share); factor = the modifiers' product
   (Amplify up, Split down) × the Form's share (a Beam tick, a cloud pulse, an Imbue hit). Statuses go on in full.

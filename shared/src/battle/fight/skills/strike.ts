@@ -40,7 +40,7 @@ function damage(world: World, events: FightEvent[], caster: Entity, target: Enti
 }
 
 /** What a hit of these elements does to `target` before reactions: what a guard weighs it by. */
-export function strikeDamage(
+export function skillHitDamage(
   world: World, caster: Entity, target: Entity, elements: readonly SkillElement[], factor = 1,
 ): number {
   const d = skillPower(world, caster) * factor;
