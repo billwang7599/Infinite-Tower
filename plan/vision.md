@@ -27,6 +27,10 @@ character levels.
 - **Plenty to work towards.** Bill wants "enough for people to play for a long time/have things to work towards".
   Mastery and the core both have a ceiling, so the long game comes from more than bigger numbers: endless floors,
   harder rematches with guardians (new moves, not just more health) and rivalry (ranked duels, a leaderboard).
+  **The leaderboard is twelve seats, one per god** (the Transcendents, [lore.md](lore.md)), and a seat is won by beating
+  its holder in a ranked duel (Bill's choice). A holder has to take the challenges for their seat, and one who is gone
+  for about two days gives it up, so it's open again: "we penalize afk players". What a player does for the god counts
+  too, mixed in. Not built yet.
   Seasonal events, like Christmas, come later.
 - **A story that knows it's a game.** Players are souls from our world, summoned into avatars.
 
@@ -34,7 +38,11 @@ character levels.
 
 - **Floors never run out.** Bill: "there are infinite floors, so more content". His leaning for the far end: "maybe like
   floor 100+, everyone would be around the same end core, or just super duper skilled. and the monsters would just have
-  harder ai or something". Each floor is a semi-open sandbox land. Each player opens the next floor for themselves by beating its
+  harder ai or something". **The main Tower is all handmade**: every floor is special, starting with a few great ones,
+  and a new one opening is an event for the whole server. **Above the top handmade floor is an endless climb** the game
+  puts together from the lands, monsters and guardians already made, for the best players while they wait (Bill's
+  choice). It keeps its own count, so a new handmade floor never moves anyone's progress. Harder monsters and
+  leaderboards fit there. Neither is built yet. Each floor is a semi-open sandbox land. Each player opens the next floor for themselves by beating its
   guardian, alone or in a group. Friends who are further up come down to your floor and help you beat your guardian,
   which opens the next one for you (Bill's choice over guest visits to a floor you haven't opened, or a party sharing
   its floors). A stronger friend is never weakened to match the floor: "i dont think we should debuff higher floor
@@ -42,6 +50,13 @@ character levels.
   they did instead (Bill: "proportional damage/buff/heal exp gain, or something"), so being carried opens a floor but
   leaves you behind in essence. Gathering and crafting (felling trees, blacksmithing) are wanted, but "lore first":
   they wait until the story says what they are. Why the world is in floors is in [lore.md](lore.md) (draft).
+- **Most foes are monsters, not people.** Bill: "most monsters are very much just monsters. humanoids sometimes have
+  weapons". Most guardians are giant monsters, and sometimes a duelist. So fights have to be good against claws, teeth
+  and charges first, and against swords as well.
+- **A giant is fought in three ways at once** (Bill took all three): you can hit it anywhere and win by reading its huge
+  attacks; its body has parts (legs, tail, head) worth going for, since hurting one changes the fight; and you can climb
+  it to reach weak spots. Suggested, not decided: every giant has the first two, and climbing opens up where its body
+  allows it or once it's brought down, so each giant leans its own way.
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
   monsters may chase across borders. Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry)
   are on it. Bill: "the starter stuff is just to test things": test regions, items and numbers can change freely.
@@ -77,17 +92,23 @@ world in levels, as games are.
 - Names go the medieval way: city surnames from old trades, country bynames, noble houses.
 - Next: Stardew-style friendships and day-and-night routines.
 
-## Builds: two systems, any mix
+## Builds: three systems, any mix
 
-- **The physical system** is how you move and handle weapons. **The power system** is "the more mystical stuff, non
+- **The physical system** is how you fight with your body and weapons. **The power system** is "the more mystical stuff, non
   physical but can interact with physical world": learned words that cover everything from fire to healing and
   strengthening yourself or a teammate.
-- Bill: "these two systems interact with each other, intertwining at various steps, however the player sees fit. this
+- **The movement system** is the third (Bill's choice over realms and gifts giving movement: "have a 3rd system for just
+  movement, and we can build movement arts/combos or skills"). Movement arts (an air dash, a wall run, a leap, a falling
+  strike) are learned from masters, bosses or manuals, chained into combos, paid in stamina and better with use. They
+  mix with the other two: an art can lead into a strike or carry a power. Everyone keeps the basics (walk, dodge, dash);
+  a gift adds at most a small extra. No art is ever needed to finish a floor: anyone can climb a giant that's down, and
+  arts open more ways up. It starts small, with three or four arts, and grows if chaining them is fun. Not built yet.
+- Bill, on the first two: "these two systems interact with each other, intertwining at various steps, however the player sees fit. this
   way they have complete freedom. they can go pure one, or the other, if they want".
 - **Any playstyle.** Bill: "the most efficient path is what the player wants to commit to, their own playstyle. i want
   to encompass any playstyle the user wants. roles are built off of the users playstyles and things they build". The
-  game gives no bonus for specializing and no penalty for mixing: pure physical, pure power and any mix are equal
-  paths, and power never overshadows melee in damage.
+  game gives no bonus for specializing and no penalty for mixing: pure physical, pure power, pure movement and any
+  mix are equal paths, and power never overshadows melee in damage.
 - **No classes, no set roles.** Anyone can learn anything, and switching costs time. A healer, a tank or a mage is what
   a player's choices add up to: what they learn, wear and practise. Armour can strengthen a kind of power, so gear is
   one of those choices.
@@ -112,6 +133,11 @@ world in levels, as games are.
 - **Weapons are data.** Each weapon belongs to a class (shortsword, longsword, greatsword, bow) and has its own table
   of times, costs and damage. Strength mostly adds damage and quickens only a little, so weapons keep their character;
   under a weapon's minimum strength you can't wield it. A better weapon keeps its weight and only hits harder.
+- **Armour is weight and style, with matchups on top** (Bill's choice; matchups a "small-med touch"). Heavy armour cuts
+  the damage you take, but a dodge gets shorter and costs more stamina; light armour protects less and keeps you quick.
+  Each set also leans towards a way of playing (robes for healing, plate for blocking, leathers for movement arts), so
+  gear helps make a role without classes. Each kind of armour is somewhat better against some of slash, stab and blunt
+  and somewhat worse against others: enough to notice, never enough to decide a fight over skill. Not built yet.
 - **Pace.** The Brisk sword pace is the default for players and enemies. Every wind-up still has a hard floor, so
   every attack can be reacted to. The Kobold Swordsman should punish spamming light attacks with an answer you can
   see coming and defend against.
@@ -172,6 +198,13 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   built yet; the details are in [core.md](core.md).
 - Inscriptions are permanent passives carved into the core, shown as rings, capped by its growth, kept on every
   death, costly to remove. Blessings come from faith with a god, separately, with no cap.
+- **Faith is earned by how you play** (Bill's decision, not built). Each god likes certain deeds, and you're told
+  clearly which; deeds build faith slowly. A god's own quest is the big moment that earns the blessing. Offerings help
+  only a little, so faith can't be bought. A rival god cools towards you a little, never enough to lock you out.
+- **Backing a god gives you a place in the world** (Bill's decision, not built): their temple, quests, people and looks,
+  and some characters treat you differently. In fights it adds only a little: your god's blessing grows with your faith,
+  while the others stay small. Backing nobody has a small perk of its own, so staying neutral is a real choice. Later,
+  one god at a time, a god's biggest quest may reward a power of their own (a word, a movement art).
 - **Steps and realms are won and lost as you play.** Bill: "the gameplay loop could be that you gain and lose these as
   you play, but the more you play the more skills you should get anyway". Deaths take fill, below zero the core cracks,
   and enough deaths without earning essence cost a step; a realm can go too, but takes a lot more. Not built yet; the
@@ -208,6 +241,24 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   "maybe only fight players within +- 1 realm? so giga high players cant just camp?"). A player can widen their own
   range for a challenge, but never narrow it or turn PvP off, so nobody takes the better rewards without the risk; a
   fight outside the normal range needs both players to have widened theirs that far. Not built yet.
+- **Where danger zones are:** marked wild parts of each floor (a ruin, a deep forest), on some floors massive, so their
+  size is part of a floor's character. Now and then a spot flares up as an event with extra rewards, the whole server
+  told well ahead, so nobody is caught in it by accident. No PvP island for now. Not built yet.
+- **A danger zone is often the shortcut.** Bill: "the pvp zone is the shortcut, but we can walk around it, it just is
+  the longer/more winded route/more pve things". So there is always a safe way round: longer, more winding, with more
+  monsters and things to do. No floor needs you to enter a danger zone to climb.
+- **What a danger zone pays:** richer loot, mostly as things you have to carry out (whole cores, word books, rare gear),
+  safe only once you leave; die and they drop with the rest. The same things are found elsewhere, more slowly. Only
+  things for show, like titles and looks, are exclusive to danger zones, so nobody needs PvP to be strong. Not built
+  yet.
+- **Killing players is discouraged, even in danger zones**, as in SAO (Bill: "we also want to decentivize people from pk
+  like sao? maybe like a rep thing?"). A killer wears a mark everyone can see, and it costs them. Hit an unmarked player
+  first and your name turns orange, which fades if you behave; kill them and it turns red. City guards and shops turn
+  red players away and there's a bounty on them. Red is worked off by atonement, longer for each kill, never permanent;
+  meanwhile an outlaw camp gives them a summoning pad and pricier shops, so a villain is playable, just harder. Fighting
+  back, or attacking someone marked, never marks you, and duels never count. A full reputation score that people, prices
+  and quests react to is wanted, but later at most (Bill: "i would like C but that seems like a lot of work"). Not built
+  yet.
 - Chat is the whole server's. Spamming or sitting idle disconnects you ("if its spam, then sure disconnect. or if
   theyre afk"). Settings are saved with your account.
 
@@ -237,10 +288,11 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 ## What comes next
 
 - Mastery of weapons and words through use.
+- The first few movement arts, on top of the dash and running strikes.
 - The Tower: floors opened per player by beating their guardian; what's on the floors above Highmere.
 - 3D props on the overworld (statues, fences, carts, shacks, cranes, ruins) under the built-or-solid rule.
 - NPC friendships and routines; Hollis's story on.
-- More weapons as points in the stat space (dagger, mace, rapier, spear), armour, and how damage types meet guards.
+- More weapons as points in the stat space (dagger, mace, rapier, spear), armour's first sets, and how damage types meet guards.
 - Bosses.
 - Gathering and crafting, once the lore says what they are.
 
@@ -249,14 +301,9 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
 1. The look: what "right" means to him, after the fights.
-2. What a guardian fight is, and what makes each endless floor feel new.
-3. Danger zones: where they are and what their better rewards are.
-4. What armour does.
-5. Gathering and crafting, once the lore says what they are.
-6. The gods: how faith is earned, and what backing one gives.
-7. What a seat on the leaderboard gives, and how it's won.
-8. What friendship with an NPC gives.
-9. How many people can be in a party.
+2. Gathering and crafting, once the lore says what they are.
+3. What friendship with an NPC gives.
+4. How many people can be in a party.
 
 In more detail:
 
@@ -265,16 +312,25 @@ In more detail:
 - Mastery: its exact ceiling, how it's shown, and what death does to it (suggested: nothing).
 - The list of gifts, and whether a breakthrough gives one of each kind (suggested) or one in all; how losing a realm
   changes who you can fight in danger zones.
-- The Tower: how endless floors get made; what a guardian fight is.
+- The Tower: how many handmade floors to start with, and the endless climb's rules (what gets combined, how it gets
+  harder, what its count is worth). Giants: how big they get, how climbing plays (holding on, being shaken off,
+  what it costs), how lock-on picks a part, and what the camera does up close and while climbing.
+- Movement arts: which come first, who teaches them, what each costs, and how an enemy or another player answers them.
 - Sharing essence in a group fight, by what each did. Suggested: damage dealt, healing that landed, hits taken for others,
   and a buff's extra damage counted for whoever cast the buff; plus a small equal share for everyone who fought.
 - Party size for co-op.
-- Danger zones: where they are and what the better rewards are; whether to count the range in steps, since one realm
-  apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes their range
-  and how soon it takes effect.
-- Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; how faith is earned and lost; what backing a god gives.
-- What the Transcendents' seats (the leaderboard) give and how they're earned.
-- Armour, and stats on rings, belts and caps.
+- Danger zones: how much richer the loot is; how often a spot flares up; whether to count the range in steps, since
+  one realm apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes
+  their range and how soon it takes effect.
+- Player killers: how long orange lasts, what atonement is, who pays a bounty and how friends are kept from farming it,
+  where the outlaw camp is, and where a red player bound to a city pad wakes.
+- Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; which deeds each god likes, who is whose
+  rival; how far a backed god's blessing grows; the neutral perk.
+- The Transcendents' seats: how a god's deeds mix in (suggested: they earn the right to challenge, and an empty seat goes to
+  a duel between the top few); how many challenges a holder must take a day and how long they have to answer; how soon
+  a loser may try again. What a seat gives (suggested: honour only, a title, a look and a statue, never power).
+- Armour: the first sets and which style each leans towards; how much heavy armour slows a dodge (suggested: every
+  movement art still works in it, at a higher stamina cost). Stats on rings, belts and caps.
 
 ## Ideas, never decided
 

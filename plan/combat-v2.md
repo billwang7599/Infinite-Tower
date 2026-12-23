@@ -200,6 +200,17 @@ clash up close, break away, go again. He chose each of these from options, one a
   regular monsters have regular ones; Bill: "bosses can have less punish window and bigger damage". The warning is a
   pose and a sound, never an icon.
 
+- **It has to work against monsters, not only swords** (Bill: "the combat system also has to adjust to regular monster
+  fights"). Most foes have no weapon, so the clash can't need one.
+
+How that works against a monster without a weapon (agents' draft, to be judged by playing):
+
+- Your swing meeting a claw, bite or lunge at the right moment knocks it aside, wears the monster down and flows into
+  your next swing. A swipe from one side is met from that side; an attack straight at you by any well-timed cut.
+- A monster doesn't parry back. It answers with its own next attack, so the rhythm is its attack string, not a duel.
+- Worn out, it's knocked down for the one big blow, as a broken guard is.
+- Its rushes and slams are the danger moves: dodged, never met.
+
 Suggested by agents, and OK'd with the rest:
 
 - Two heavies meeting grind for a split second, then both slide back a step, in place of both staggering.
@@ -211,8 +222,9 @@ Suggested by agents, and OK'd with the rest:
 
 ## Open
 
-- How damage types meet guards and armour (the spec: pierce finds gaps in shields and armour, blunt drains guards and
-  ignores armour). Armour itself.
+- How damage types meet guards and armour. Drafts: a stab finds gaps in shields and armour, blunt drains guards and
+  does better against heavy armour. Against armour these stay a small-to-medium edge (Bill's decision on armour, in
+  [vision.md](vision.md)), so blunt never ignores it outright.
 - More weapons as points in the stat space: dagger, mace, rapier, spear.
 - Latency budgets for parry and perfect-block windows in PvP (plan/server-fights.md).
 - Swing steering (an idea in [vision.md](vision.md)); how wide each line's arc should be (a draft).
