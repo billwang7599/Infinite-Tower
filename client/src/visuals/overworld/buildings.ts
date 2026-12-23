@@ -561,7 +561,7 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
   }
   g.ring(x, z, 8, 0.12, y0, 0.08, y0 + 0.7, CELL.marble);
   g.ring(x, z, 8, 0.2, y0 + 0.7, 0.01, y0 + 1.0, CELL.marble);
-  if (SMOOTH_ON) { buildJets(water, x, z, topY); return; }
+  if (SMOOTH_ON) { buildJets(g, x, z, topY); return; }
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4, ox = Math.cos(a), oz = Math.sin(a);
     for (const [from, to, y1, y2] of [[0.6, 1.15, 2.5, 1.62], [1.15, 1.75, 1.6, topY - 0.1]] as const) {
@@ -575,9 +575,10 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
 
 /**
  * The smooth look's jets: each falls from a bowl's lip in an arc to the bowl below, a soft ribbon a hand wide, turned
- * flat to the sky so it's seen from above (the old ones were slivers on edge, black lines from the camera).
+ * flat to the sky so it's seen from above (the old ones were slivers on edge, black lines from the camera). Painted
+ * in the town's atlas, so they don't depend on the basin's water material.
  */
-function buildJets(water: Geo, x: number, z: number, topY: number): void {
+function buildJets(g: Geo, x: number, z: number, topY: number): void {
   const STEPS = 6, WIDE = 0.07;
   // From the top bowl's lip to the middle bowl, and from the middle bowl's lip to the basin; every other jet only the lower.
   const arcs = [[0.7, 1.12, 2.55, 1.66], [1.27, 1.85, 1.6, topY - 0.08]] as const;
@@ -590,7 +591,7 @@ function buildJets(water: Geo, x: number, z: number, topY: number): void {
           const w = WIDE * (1 - 0.35 * f) * side;
           return [x + ox * r + tx * w, y, z + oz * r + tz * w];
         };
-        water.poly([p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1)],
+        g.poly([p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1)],
           [[0.3, i / STEPS], [0.7, i / STEPS], [0.7, (i + 1) / STEPS], [0.3, (i + 1) / STEPS]], CELL.jet, [ox * 0.4, 1, oz * 0.4]);
       }
     }
