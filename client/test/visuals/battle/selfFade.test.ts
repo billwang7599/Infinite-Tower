@@ -32,6 +32,37 @@ describe("your own head over the locked foe", () => {
   });
 });
 
+describe("only within the foe's reach", () => {
+  // The foe straight down the line from the eye through your head, `gapM` past your head (on the ground).
+  const down = (gapM: number, reachM?: number) => {
+    const dx = HEAD.x - EYE.x, dz = HEAD.z - EYE.z, flat = Math.hypot(dx, dz);
+    const at = { x: HEAD.x + (dx / flat) * gapM, y: 0, z: HEAD.z + (dz / flat) * gapM };
+    return { at, heightM: 1.3, radiusM: 0.5, ...(reachM === undefined ? {} : { reachM }) };
+  };
+
+  test("a foe hidden behind your head but far off (a fight's start, 3 m and more for a sword) leaves it whole", () => {
+    for (const gapM of [3.4, 4, 6.1, 12]) assert.equal(headSeenGoal(EYE, HEAD, HEAD_R, down(gapM, 2.6)), 1, `${gapM} m`);
+  });
+
+  test("within its reach it fades as before", () => {
+    for (const gapM of [1, 1.8, 2.4, 2.6]) assert.equal(headSeenGoal(EYE, HEAD, HEAD_R, down(gapM, 2.6)), SELF_HEAD_FADE.alpha, `${gapM} m`);
+  });
+
+  test("a longer reach fades from further off", () => {
+    assert.ok(headSeenGoal(EYE, HEAD, HEAD_R, down(4, 5)) < 1);
+  });
+
+  test("stepping in and out, it comes and goes smoothly", () => {
+    let last = headSeenGoal(EYE, HEAD, HEAD_R, down(8, 2.6)), most = 0;
+    for (let g = 8; g >= 0.8; g -= 0.01) {
+      const now = headSeenGoal(EYE, HEAD, HEAD_R, down(g, 2.6));
+      most = Math.max(most, Math.abs(now - last));
+      last = now;
+    }
+    assert.ok(most < 0.03, `${most.toFixed(3)} in a centimetre`);
+  });
+});
+
 describe("what fades with your head", () => {
   test("each part with what hangs on it (its outline hull, made after the model), so no inner part is left whole", () => {
     const scene = new Scene(new NullEngine()), skull = new Mesh("skull", scene), hair = new Mesh("hair", scene);

@@ -16,6 +16,12 @@ export const SELF_HEAD_FADE = {
   /** The foe is sampled across its width (its radius each way) and up its height at these shares. */
   heights: [0.3, 0.5, 0.7, 0.9],
   rate: 12,
+  /**
+   * Only where the foe's attacks matter: its reach (center to center, from your head to its feet) takes all the fade,
+   * `outM` beyond it none, smoothstepped, so a foe far off down the line (a fight's start) never takes your head.
+   * A foe with no reach of its own (another player) takes `reachM`, a sword's.
+   */
+  reachM: 2.4, outM: 0.6,
 } as const;
 
 export interface FoeShape {
@@ -23,6 +29,19 @@ export interface FoeShape {
   at: Vec3;
   heightM: number;
   radiusM: number;
+  /** How far off its attacks start (foeReachM); unset, SELF_HEAD_FADE.reachM. */
+  reachM?: number;
+}
+
+/** How far off (center to center) a foe's close attacks start: its swings', lunges' and slams' trigger distances. */
+export function foeReachM(attacks: Readonly<Record<string, unknown>> | undefined): number {
+  let most = 0;
+  for (const a of Object.values(attacks ?? {})) {
+    const at = a as { triggerDist?: unknown; range?: unknown } | undefined;
+    const m = typeof at?.triggerDist === "number" ? at.triggerDist : typeof at?.range === "number" ? at.range : 0;
+    most = Math.max(most, m);
+  }
+  return most > 0 ? most : SELF_HEAD_FADE.reachM;
 }
 
 /** How far `p` is from the segment `a` to `b`, and where along it (0 to 1). */
@@ -46,8 +65,9 @@ export function headSeenGoal(eye: Vec3, head: Vec3, headRadiusM: number, foe: Fo
       if (t > 0 && t < 1) nearest = Math.min(nearest, m - headRadiusM);
     }
   }
-  const { alpha, fullM, clearM } = SELF_HEAD_FADE;
-  return alpha + (1 - alpha) * smoothstep(fullM, clearM, nearest);
+  const { alpha, fullM, clearM, outM } = SELF_HEAD_FADE, reachM = foe.reachM ?? SELF_HEAD_FADE.reachM;
+  const near = 1 - smoothstep(reachM, reachM + outM, Math.hypot(foe.at.x - head.x, foe.at.z - head.z));
+  return 1 - (1 - alpha) * near * (1 - smoothstep(fullM, clearM, nearest));
 }
 
 /**

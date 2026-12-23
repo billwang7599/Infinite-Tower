@@ -28,7 +28,7 @@ import { lookOf } from "./skillLooks.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "./slash.js";
 import { motionOf, WEAPON_LOOKS } from "./weapons.js";
 import {
-  headBall, headDrawn, type HeadFadePart, headFadePart, headMeshes, headPartSeen, headSeenGoal, neckMeshes, SELF_HEAD_FADE,
+  foeReachM, headBall, headDrawn, type HeadFadePart, headFadePart, headMeshes, headPartSeen, headSeenGoal, neckMeshes, SELF_HEAD_FADE,
 } from "./selfFade.js";
 
 /** The blob shadow looks this far down for the floor. */
@@ -194,6 +194,7 @@ function seeOverHead(sprite: PlayerSprite, world: World, hidden: boolean, dt: nu
       at: { x: at.x, y: at.y - foe.centerHeight, z: at.z },
       heightM: world.get(lock, Fighter)?.heightM ?? 2 * foe.centerHeight,
       radiusM: world.get(lock, Enemy)?.def.radius ?? PLAYER.radius,
+      reachM: foeReachM(world.get(lock, Enemy)?.def.attacks),
     });
   }
   const was = sprite.headSeen;
