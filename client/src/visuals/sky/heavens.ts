@@ -1,0 +1,149 @@
+/**
+ * The sky above medium quality and the clouds everywhere: the rich dome, the cloud pass, the clouds' shadows, and the
+ * sky colour other shaders share (skyColor.ts). The shaders are chosen when the scene is made; a tier change after
+ * that only resizes the cloud pass or turns clouds and shadows off by uniform (no shader is rebuilt mid-fight).
+ */
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import type { Vec3 } from "@infinite-tower/shared";
+import { quality, type QualityTier } from "../quality.js";
+import { CLOUD_LOOKS, cloudLookFor, type CloudLook } from "./cloudLook.js";
+import { cloudDrift, coverTexture, createCloudPass, type CloudFrame } from "./clouds.js";
+import { aimShadows, cloudShadeAt, cloudShadowState, shadeWithClouds } from "./cloudShadow.js";
+import { createDome, type Dome, type DomeColors } from "./dome.js";
+import type { SkyColorUniforms } from "./skyColor.js";
+import { SKY_TIERS, skyTierFrom, type SkyCost, type SkyTier } from "./tiers.js";
+import type { SkyLook } from "./sky.js";
+
+/** The stars turn round a pole this far from straight up, once a day. */
+const STAR_POLE = new Vector3(0, Math.cos(0.7), Math.sin(0.7));
+/** The moon's light on clouds, × its colour, against the sun's. */
+const MOON_ON_CLOUDS = 0.22;
+/** × the sun's colour and strength on the clouds. */
+const SUN_ON_CLOUDS = 0.75;
+
+export interface HeavensFrame {
+  look: SkyLook;
+  fraction: number;
+  sun: Vec3;
+  moon: Vec3;
+  /** The sun or moon lighting the ground, and how strongly (0..1). */
+  direct: { body: "sun" | "moon"; toLight: Vec3; strength: number };
+  colors: DomeColors;
+  sunDisc: number;
+  moonDisc: number;
+}
+
+export interface Heavens {
+  /** Whether this dome draws its own sun and moon (the old disc meshes stand down). */
+  readonly rich: boolean;
+  frame(nowMs: number, f: HeavensFrame): void;
+  /** × a sprite's tint where it stands: under a cloud's shadow, darker. */
+  shadeAt(at: Vec3): number;
+  /** Every lit material: shaded by the clouds. */
+  addMaterial(material: StandardMaterial): void;
+  readonly colorUniforms: SkyColorUniforms;
+}
+
+const tierNow = (): SkyTier =>
+  skyTierFrom(typeof location === "undefined" ? "" : location.search, quality.tier() as QualityTier);
+
+export function createHeavens(scene: Scene): Heavens {
+  const built = tierNow();
+  const cost: SkyCost = { ...SKY_TIERS[built] };
+  let cloudsOn = cost.clouds !== "none", shadowsOn = cost.shadows;
+  const rich = cost.clouds !== "none";
+  const dome: Dome = createDome(scene, rich);
+  const cover = coverTexture(scene);
+  const pass = createCloudPass(scene, cost, cover);
+  const shadows = cloudShadowState(cover);
+  const off = quality.onChange(() => {
+    const now = SKY_TIERS[tierNow()];
+    cost.scale = now.scale;
+    cloudsOn = rich && now.clouds !== "none";
+    shadowsOn = SKY_TIERS[built].shadows && now.shadows;
+  });
+  scene.onDisposeObservable.addOnce(() => {
+    off();
+    pass?.dispose();
+    cover.dispose();
+    dome.dispose();
+  });
+
+  let clouds: CloudLook = CLOUD_LOOKS.meadow;
+  const seen = { r: -1, g: -1, b: -1, fog: -1 };
+  const lightColor = new Color3(), toLight = new Vector3(), starTurn = new Matrix(), sunV = new Vector3();
+  const zenith = new Color3(), horizon = new Color3(), tmp = new Color3(), white = new Color3(1, 1, 1);
+  const painted: DomeColors = { horizon, zenith, toSun: sunV, glow: new Color3(), night: 0 };
+  const cloudFrame: CloudFrame = {
+    shape: [0, 0, 0, 0], lit: [1, 1, 1], shade: [1, 1, 1], toLight, lightColor, skyTop: zenith, skyLow: horizon,
+  };
+  const colorUniforms: SkyColorUniforms = {
+    horizon, zenith, toSun: sunV, glow: new Color3(), night: 0, cloudShape: shadows.shape, cloudDrift: shadows.drift,
+    cloudLit: new Color3(), cloudShade: new Color3(), lightColor, toLight, cloudMap: cover,
+  };
+  let latest: { nowMs: number; f: HeavensFrame } | null = null;
+
+  // Painted just before drawing, so the horizon is the fog's colour whoever set it this frame.
+  scene.onBeforeRenderObservable.add(() => {
+    if (!latest) return;
+    const { nowMs, f } = latest;
+    // The zenith keeps its share of the horizon's colour, so a fog tinted elsewhere tints the whole sky alike.
+    const h = f.colors.horizon, z = f.colors.zenith, fog = scene.fogColor;
+    horizon.copyFrom(fog);
+    zenith.set(z.r * fog.r / Math.max(h.r, 1e-4), z.g * fog.g / Math.max(h.g, 1e-4), z.b * fog.b / Math.max(h.b, 1e-4));
+    painted.toSun = f.colors.toSun;
+    painted.glow = f.colors.glow;
+    painted.night = f.colors.night;
+    const colors = painted;
+    const camera: Camera | null = scene.activeCamera;
+    if (pass && camera) {
+      if (cloudsOn) pass.frame(nowMs, camera, cloudFrame);
+      else if (pass.texture) pass.texture.isEnabled = false;
+    }
+    dome.paint(colors, rich ? {
+      toMoon: f.moon, sunDisc: f.sunDisc, moonDisc: f.moonDisc, timeSec: (nowMs / 1000) % 3600, starTurn,
+      clouds: cloudsOn ? pass?.texture ?? null : null, cloudMap: cover,
+    } : undefined);
+  });
+
+  return {
+    rich,
+    frame(nowMs, f) {
+      latest = { nowMs, f };
+      const { look } = f;
+      if (look.sky.r !== seen.r || look.sky.g !== seen.g || look.sky.b !== seen.b || look.fogDensity !== seen.fog) {
+        clouds = cloudLookFor(look);
+        Object.assign(seen, { r: look.sky.r, g: look.sky.g, b: look.sky.b, fog: look.fogDensity });
+      }
+      cloudFrame.shape = [clouds.cover, clouds.baseM, clouds.thicknessM, clouds.density];
+      cloudFrame.lit = clouds.lit;
+      cloudFrame.shade = clouds.shade;
+      shadows.shape.set(...cloudFrame.shape);
+      cloudDrift(nowMs, shadows.drift);
+      colorUniforms.cloudLit.set(...clouds.lit);
+      colorUniforms.cloudShade.set(...clouds.shade);
+      // Lit by the sun by day, faintly by the moon at night.
+      const byDay = f.direct.body === "sun";
+      const lightDir = byDay ? f.sun : f.moon;
+      toLight.set(lightDir.x, lightDir.y, lightDir.z);
+      if (byDay) look.sun.color.scaleToRef(look.sun.intensity * SUN_ON_CLOUDS * Math.max(f.direct.strength, 0.25), lightColor);
+      else look.moon.color.scaleToRef(MOON_ON_CLOUDS * Math.max(f.direct.strength, 0.3), lightColor);
+      if (byDay) lightColor.multiplyInPlace(f.colors.glow.addToRef(white, tmp).scaleInPlace(0.5));
+      aimShadows(shadows, f.direct.toLight,
+        shadowsOn ? clouds.shadow * f.direct.strength * (byDay ? 1 : 0.35) : 0);
+      Matrix.RotationAxisToRef(STAR_POLE, f.fraction * Math.PI * 2, starTurn);
+      sunV.set(f.sun.x, f.sun.y, f.sun.z);
+      colorUniforms.glow.copyFrom(f.colors.glow);
+      colorUniforms.night = f.colors.night;
+    },
+    shadeAt: (at) => cloudShadeAt(shadows, at),
+    addMaterial(material) {
+      if (SKY_TIERS[built].shadows && material instanceof StandardMaterial) shadeWithClouds(material, shadows);
+    },
+    colorUniforms,
+  };
+}
