@@ -55,7 +55,7 @@ export function seenGoal({ eye, me, other, otherRadiusM, foe }: SeenFrom): numbe
 }
 
 /**
- * In first person, any part of another fighter (a boar's snout, a Kobold's arm beside you) that comes this near the
+ * With the eye in your head, any part of another fighter (a boar's snout, a Kobold's arm beside you) that comes this near the
  * lens fades out screen-door, so the view never fills with its inside: gone at `goneM` or nearer, whole from `clearM`,
  * smoothly between. Measured in 3D from the eye to the nearest point of the part's box. Only drawing changes.
  */
@@ -67,7 +67,7 @@ export function toBox(eye: Vec3, min: Vec3, max: Vec3): number {
   return Math.hypot(d(eye.x, min.x, max.x), d(eye.y, min.y, max.y), d(eye.z, min.z, max.z));
 }
 
-/** How whole a part with this box is drawn in first person: 0 at the lens, 1 clear of it. */
+/** How whole a part with this box is drawn with the eye in your head: 0 at the lens, 1 clear of it. */
 export const lensShown = (eye: Vec3, min: Vec3, max: Vec3): number =>
   smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toBox(eye, min, max));
 

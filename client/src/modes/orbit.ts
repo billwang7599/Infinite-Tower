@@ -5,8 +5,8 @@ export const TURN = { yawRadPerSec: 2.6, pitchRadPerSec: 1.4, mouseRadPerPx: 0.0
 
 const DEG = Math.PI / 180;
 // The eye's angle over the pivot (orbitBack's pitch): from `belowRad` under it to `aboveRad` over it in the arena (the
-// overworld shares `aboveRad` but has its own floor, overworld/facing.ts); in first person you look up or down `firstPersonRad` at most.
-export const PITCH = { belowRad: 35 * DEG, aboveRad: 80 * DEG, firstPersonRad: 80 * DEG } as const;
+// overworld shares `aboveRad` but has its own floor, overworld/facing.ts).
+export const PITCH = { belowRad: 35 * DEG, aboveRad: 80 * DEG } as const;
 
 /** A notch of the scroll wheel takes the camera this many times as far out (or in). */
 export const ZOOM_PER_NOTCH = 1.2;

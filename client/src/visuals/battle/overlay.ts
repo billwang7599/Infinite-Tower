@@ -8,7 +8,7 @@ import {
 } from "@infinite-tower/shared";
 import type { FightState } from "@infinite-tower/shared/fight";
 import { AIMING } from "../../modes/battle/aim.js";
-import { insideSelf } from "../../modes/battle/camera.js";
+import { eyeInHead } from "../../modes/battle/camera.js";
 import { LocalPlayer } from "../../modes/components.js";
 import { drawChantWords } from "./chantWords.js";
 import { drawNumbers } from "./numbers.js";
@@ -91,7 +91,7 @@ export const ringCentreY = (centreY: number, centerHeight: number, heightM: numb
   centreY - centerHeight + RING_CHEST_SHARE * heightM;
 
 /**
- * In first person the ring sits low in the middle, under your blade; from behind (`body`, your body on screen) it
+ * With the eye in your head the ring sits low in the middle; from behind (`body`, your body on screen) it
  * circles your body, its wedges clear of your outline, kept whole on screen.
  */
 export function aimLayout(widthPx: number, heightPx: number, scale: number, body: ScreenPoint | null = null) {
@@ -182,7 +182,7 @@ function drawAim(
     appliedStrength(me[3].hands, world.get(me[0], FighterStats)?.strength ?? 0));
   const at = ctx.battle.blend.pos(world, me[0]), { centerHeight } = world.require(me[0], Body);
   const chest = { ...at, y: ringCentreY(at.y, centerHeight, world.get(me[0], Fighter)?.heightM ?? 2 * centerHeight) };
-  const body = insideSelf(ctx.battle.view.eye, at) ? null : project(chest);
+  const body = eyeInHead(ctx.battle.view.eye, at) ? null : project(chest);
   const layout = aimLayout(widthPx, heightPx, devicePixelRatio, body), H = AIM_HUD;
   const { ring: { x, y }, ringRadiusPx: r, crosshair: centre, scale: s, grow } = layout;
   if (meter) {
@@ -280,7 +280,7 @@ export const markedFoe = (lock: Entity | null, state: FightState): Entity | null
 
 /**
  * `[top, bottom, ...waist]` shrunk toward the lower tip if the marker stands taller than its cap: from close up
- * (first person) a marker sized in metres would cover the foe's head.
+ * (the eye in your head) a marker sized in metres would cover the foe's head.
  */
 export function capMarker(points: readonly ScreenPoint[], heightPx: number): ScreenPoint[] {
   const [top, bottom] = points as [ScreenPoint, ScreenPoint];

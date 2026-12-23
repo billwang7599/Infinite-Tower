@@ -1,6 +1,6 @@
 /**
  * Locked on a giant, the view stands further back and looks up at it, so its raised fist and its rear-up read from
- * below; it eases in and out with the rest of the framing (camera.ts). Normal foes and first person are left as they are.
+ * below; it eases in and out with the rest of the framing (camera.ts). Normal foes are left as they are.
  */
 import { Fighter, type Entity, type World } from "@infinite-tower/shared";
 import type { CameraTuning } from "./camera.js";

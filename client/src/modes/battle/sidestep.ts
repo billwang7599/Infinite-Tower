@@ -5,8 +5,7 @@ import { wrapAngle, type Vec3 } from "@infinite-tower/shared";
  * way to it past the turn cap): with the view trailing its goal (its circling lead included) by over `lagFromRad`
  * the way that brings the foe in behind your head, and the foe within `wantRad` of your middle on screen, the eye steps out to your right, its look
  * point with it so the view doesn't turn, as far as keeps the foe that far clear, at most `mostM`. It steps out at
- * `outMPerSec` and back at `backRate` (see dampFactor); in a dodge or an aim it steps back at `outMPerSec`; never in
- * first person.
+ * `outMPerSec` and back at `backRate` (see dampFactor); in a dodge or an aim it steps back at `outMPerSec`.
  */
 export const SIDESTEP = {
   wantRad: 10 * (Math.PI / 180), lagFromRad: 4 * (Math.PI / 180), mostM: 1, outMPerSec: 6, backRate: 4,

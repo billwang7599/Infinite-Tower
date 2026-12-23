@@ -1,7 +1,7 @@
 /**
  * A loot pile in a fight: a small tied sack, a bone sticking out of its neck, knee high on the floor, cel shaded and
  * outlined like the fighters, with a small glint over it so it's found from across the arena. Walking onto it, it fades
- * out screen-door (it would stand through your legs, or under your hands in first person), and it's whole again a
+ * out screen-door (it would stand through your legs), and it's whole again a
  * step away. The overworld keeps its pixel sprite. Only drawing changes.
  */
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";

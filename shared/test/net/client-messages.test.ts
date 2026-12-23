@@ -276,12 +276,14 @@ describe("parseClientMsg", () => {
     }
   });
 
-  test("settings: the battle view may be left out (over the shoulder), or be one of the two views", () => {
+  test("settings: an old save's or client's battle view (first person included) is accepted and dropped", () => {
     const settings = (camera: object) => parse({ t: "settings", settings: { camera } });
-    for (const camera of [{}, { battleView: "shoulder" }, { battleView: "firstPerson" }]) {
-      assert.deepEqual(settings(camera), { t: "settings", settings: { camera } });
+    for (const battleView of ["shoulder", "firstPerson", "fp", 1, null]) {
+      assert.deepEqual(
+        settings({ sensitivity: 1.5, battleView }), { t: "settings", settings: { camera: { sensitivity: 1.5 } } },
+        `${battleView}`,
+      );
     }
-    for (const battleView of ["fp", "", 1, null]) assert.equal(settings({ battleView }), null, `${battleView}`);
   });
 
   test("settings: show ping may be left out (on), and must be true or false", () => {

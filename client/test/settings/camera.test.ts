@@ -125,7 +125,7 @@ describe("CameraSettings", () => {
     const copy = new CameraSettings();
     copy.restore(c.toSaved());
     assert.deepEqual(
-      copy.get(), { sensitivity: 2, overworldTurns: OVERWORLD_CAMERA_ANGLES - 1, battleView: "shoulder", calmFx: false },
+      copy.get(), { sensitivity: 2, overworldTurns: OVERWORLD_CAMERA_ANGLES - 1, calmFx: false },
     );
   });
 
@@ -166,28 +166,12 @@ describe("CameraSettings", () => {
     assert.deepEqual(c.toSaved(), {});
   });
 
-  test("the battle view starts over the shoulder, saved only when first person is picked", () => {
-    const c = new CameraSettings();
-    assert.equal(c.get().battleView, "shoulder");
-    c.setBattleView("firstPerson");
-    assert.deepEqual(c.toSaved(), { battleView: "firstPerson" });
-    const copy = new CameraSettings();
-    copy.restore(c.toSaved());
-    assert.equal(copy.get().battleView, "firstPerson");
-    c.setBattleView("shoulder");
-    assert.deepEqual(c.toSaved(), {});
-  });
-
-  test("an unreadable battle view falls back to the shoulder; reset leaves the view alone", () => {
-    for (const battleView of ["fp", 1, null, undefined]) {
+  test("an old save holding a battle view (first person included) loads fine and drops it", () => {
+    for (const battleView of ["firstPerson", "shoulder", "fp", 1, null]) {
       const c = new CameraSettings();
-      c.setBattleView("firstPerson");
-      c.restore({ battleView } as unknown as Parameters<CameraSettings["restore"]>[0]);
-      assert.equal(c.get().battleView, "shoulder", `${battleView}`);
+      c.restore({ sensitivity: 2, calmFx: true, battleView } as unknown as Parameters<CameraSettings["restore"]>[0]);
+      assert.deepEqual(c.get(), { sensitivity: 2, overworldTurns: 0, calmFx: true }, `${battleView}`);
+      assert.deepEqual(c.toSaved(), { sensitivity: 2, calmFx: true }, `${battleView}`);
     }
-    const c = new CameraSettings();
-    c.setBattleView("firstPerson");
-    c.reset();
-    assert.equal(c.get().battleView, "firstPerson");
   });
 });

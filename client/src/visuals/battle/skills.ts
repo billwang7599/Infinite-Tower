@@ -88,7 +88,7 @@ export function createSkillKit(
 /** `gatherS`: until the next mote of light is drawn in (fx/skillFx.ts). */
 export interface ChantCircle { look: LookKey; disc: Mesh; motes: ParticleSystem; gatherS: number }
 
-/** `near`: the eye and the flat way it looks, for your own chant seen in first person (chantLook.ts); else null. */
+/** `near`: the eye and the flat way it looks, for your own chant seen with the eye in your head (chantLook.ts); else null. */
 export function drawChantCircle(
   kit: SkillKit, c: ChantCircle | null, skilled: SkilledData, body: BodyData, node: TransformNode,
   near: { eye: Vec3; ahead: { x: number; z: number } } | null = null,

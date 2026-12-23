@@ -1,20 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { Body, Player, World, type Entity, type Vec3 } from "@infinite-tower/shared";
+import { Body, World, type Entity, type Vec3 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
 import {
-  arenaCamera, CAMERA_VIEWS, CAMERA_SWING, pressedShare, insideSelf, type ArenaView, type CameraTuning,
+  arenaCamera, CAMERA_VIEWS, CAMERA_SWING, pressedShare, type ArenaView, type CameraTuning,
 } from "../../../src/modes/battle/camera.js";
-import { playerDoing } from "../../fixtures/players.js";
 
 // Big turns (a lock that moves, a dodge through the foe) and the arena's wall: the camera eases, never whips.
 
 const DEG = Math.PI / 180;
 const FRAME_TIME = 1 / 60;
 const CENTER_HEIGHT_M = 0.9;
-const { close: CLOSE, fp: FP } = CAMERA_VIEWS;
+const { close: CLOSE } = CAMERA_VIEWS;
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
 function arena(me: Vec3, foes: Vec3[], radiusM = 20) {
@@ -74,7 +73,7 @@ describe("a big change of where the lock points eases round at a capped rate", (
     assert.ok(CAMERA_SWING.maxTurnRadPerSec < 540 * DEG, "the turn cap is a real cap");
   });
 
-  for (const [name, tuning] of [["close", CLOSE], ["first person", FP]] as const) {
+  for (const [name, tuning] of [["close", CLOSE]] as const) {
     test(`${name}: a forward dodge through the locked foe turns the view round, never whipping`, () => {
       const { ctx, fight, view, body } = arena({ x: 0, y: CENTER_HEIGHT_M, z: -1.5 }, [{ x: 0, y: CENTER_HEIGHT_M, z: 0 }]);
       const camera = arenaCamera(ctx, tuning), step = stepper(camera, fight, view, body);
@@ -133,7 +132,7 @@ describe("a big change of where the lock points eases round at a capped rate", (
   });
 
   test("circling a foe a metre off at a full run, it keeps up: the view turns as fast as the foe goes round", () => {
-    for (const tuning of [CLOSE, FP] as CameraTuning[]) {
+    for (const tuning of [CLOSE] as CameraTuning[]) {
       const foe = { x: 0, y: CENTER_HEIGHT_M, z: 0 }, radiusM = 1, speed = 6 / radiusM;
       const { ctx, fight, view, body } = arena({ x: 0, y: CENTER_HEIGHT_M, z: -radiusM }, [foe]);
       const camera = arenaCamera(ctx, tuning);
@@ -197,72 +196,6 @@ describe("near the arena's wall the camera pulls in quickly but lets out slowly"
     // Pinned, the eye had stepped out beside you along the wall (wallEdge.ts), not behind you.
     assert.ok(pinnedOff > 0.9, `it had stepped out beside you: ${pinnedOff} m`);
   });
-});
-
-describe("first person: a dodge with your back to the wall", () => {
-  test("with no room to zoom out behind you, it stays first person (your arms in view), not halfway", () => {
-    const RADIUS_M = 10, me = { x: 0, y: CENTER_HEIGHT_M, z: -(RADIUS_M - 0.36) };
-    const { ctx, fight, view, body, self } = arena(me, [{ x: 0, y: CENTER_HEIGHT_M, z: me.z + 2.5 }], RADIUS_M);
-    const player = playerDoing("none", 0);
-    fight.world.add(self, Player, player);
-    const camera = arenaCamera(ctx, FP);
-    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
-    player.action = "dodge";
-    for (let i = 0; i < 24; i++) {
-      body.x += 0.15;
-      camera(fight, FRAME_TIME);
-      const fromEyes = Math.hypot(view.eye.x - body.x, view.eye.y - body.y - FP.orbitHeightM, view.eye.z - body.z);
-      assert.ok(fromEyes < 0.5, `frame ${i}: the eye ${fromEyes} m off your eyes, neither first person nor behind`);
-      assert.ok(insideSelf(view.eye, body), `frame ${i}`);
-    }
-  });
-
-  test("with room behind, the dodge still zooms out to see where you went", () => {
-    const me = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
-    const { ctx, fight, view, body, self } = arena(me, [{ x: 0, y: CENTER_HEIGHT_M, z: 2.5 }], 40);
-    const player = playerDoing("none", 0);
-    fight.world.add(self, Player, player);
-    const camera = arenaCamera(ctx, FP);
-    for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
-    player.action = "dodge";
-    for (let i = 0; i < 30; i++) camera(fight, FRAME_TIME);
-    assert.ok(!insideSelf(view.eye, body), "zoomed out");
-  });
-
-  // The close view's eye at its farthest: its distance behind, out over your shoulder by its side and near-foe slide.
-  const closeReachM = Math.hypot(CLOSE.distanceM, CLOSE.sideM + CLOSE.nearSideM);
-  const flatOff = (view: ArenaView, body: Vec3) => Math.hypot(view.eye.x - body.x, view.eye.z - body.z);
-
-  for (const [name, foes] of [["free", []], ["locked", [{ x: 0, y: CENTER_HEIGHT_M, z: 2.5 }]]] as const) {
-    test(`${name}, in the open: out to the close view's framing at most, gently and capped, then back into first person`, () => {
-      const me = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
-      const { ctx, fight, view, body, self } = arena(me, [...foes], 40);
-      const player = playerDoing("none", 0);
-      fight.world.add(self, Player, player);
-      const camera = arenaCamera(ctx, FP), step = stepper(camera, fight, view, body);
-      for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
-      const fpOff = flatOff(view, body);
-      player.action = "dodge";
-      // A whole dodge (0.42 s) and then some, rolling sideways at 12 m/s.
-      const first = step(() => { body.x += 0.2; });
-      assert.ok(first.swing <= 0.12, `the eye moved ${first.swing} m in the first frame`);
-      let farthest = flatOff(view, body);
-      for (let i = 0; i < 40; i++) {
-        const s = step(() => { body.x += 0.2; });
-        assert.ok(s.swing <= swingCap + 1e-9, `frame ${i}: the eye swung ${s.swing} m`);
-        farthest = Math.max(farthest, flatOff(view, body));
-      }
-      assert.ok(farthest <= closeReachM + 0.05, `the eye went ${farthest} m out, past the close view's ${closeReachM} m`);
-      assert.ok(farthest >= CLOSE.distanceM * 0.9, `the eye only went ${farthest} m out`);
-      player.action = "none";
-      for (let i = 0; i < 120; i++) {
-        const s = step();
-        assert.ok(s.swing <= swingCap + 1e-9, `back, frame ${i}: the eye swung ${s.swing} m`);
-      }
-      assert.ok(Math.abs(flatOff(view, body) - fpOff) < 1e-3, `back ${flatOff(view, body)} m off, not first person's ${fpOff}`);
-      assert.ok(insideSelf(view.eye, body), "back in first person");
-    });
-  }
 });
 
 describe("a big turn starts gently", () => {

@@ -16,7 +16,7 @@ import { GODS } from "../soul/blessings.js";
 import { MODIFIERS, ELEMENTS, FORMS, SKILLBOOK_PAGES, type Skill } from "../skills/skill.js";
 import { CHARACTER_NAME_RULES, GENDERS, type Character } from "../character/character.js";
 import {
-  BATTLE_VIEWS, CAMERA_SENSITIVITY, FLICK_SENSITIVITY, MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES, QUALITY_CHOICES,
+  CAMERA_SENSITIVITY, FLICK_SENSITIVITY, MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES, QUALITY_CHOICES,
 } from "./settings.js";
 import { MAX_ENCOUNTER_FOES, MAX_GIVE_COUNT } from "./server-messages.js";
 import { ruledText } from "./text-schema.js";
@@ -121,8 +121,6 @@ const SavedSettingsSchema = z.object({
   camera: z.object({
     sensitivity: z.number().min(CAMERA_SENSITIVITY.min).max(CAMERA_SENSITIVITY.max).optional(),
     overworldTurns: z.number().min(0).lt(OVERWORLD_CAMERA_ANGLES).optional(),
-    /** Left out means over the shoulder. */
-    battleView: z.enum(BATTLE_VIEWS).optional(),
     /** Fewer flashes and less shake in fights; left out means off. */
     calmFx: z.boolean().optional(),
   }).optional(),

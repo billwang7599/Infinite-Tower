@@ -6,7 +6,7 @@ import {
   type Reaction, type Theme, type Vec3, type World,
 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
-import { insideSelf } from "../../modes/battle/camera.js";
+import { eyeInHead } from "../../modes/battle/camera.js";
 import { LocalPlayer } from "../../modes/components.js";
 import { showArena } from "../arenas/index.js";
 import type { Visual } from "../visuals.js";
@@ -36,9 +36,8 @@ const DISSOLVE_TIME = 1;
 const DISSOLVE_SINK_M = 0.3;
 const ASH_PER_SEC = 160;
 const LEAVE_FADE_TIME = 1;
-const NEAR_CLIP_FIRST_PERSON_M = 0.03;
 const NEAR_CLIP_M = 0.1;
-/** In first person, a fighter's parts are checked against the lens only while its body is this near it (past its edge). */
+/** With the eye in your head, a fighter's parts are checked against the lens only while its body is this near it (past its edge). */
 const LENS_CHECK_REACH_M = 2.5;
 
 interface Fighter<S> {
@@ -144,12 +143,12 @@ const radiusOf = (world: World, e: Entity): number => world.get(e, Enemy)?.def.r
 
 /**
  * Whether this fighter may be faded for standing in the view's way, never you or the locked foe: anyone in the close
- * view's; in first person only an ally (another player), so one standing before you never hides the foe you're on.
+ * view's; with the eye in your head only an ally (another player), so one standing before you never hides the foe.
  */
 function inTheWay(ctx: ArenaScene, world: World, e: Entity): boolean {
   const me = world.first(LocalPlayer, Body);
   if (me === undefined || me[0] === e || e === ctx.battle.lock) return false;
-  if (insideSelf(ctx.battle.view.eye, me[2].pos)) return world.has(e, Player);
+  if (eyeInHead(ctx.battle.view.eye, me[2].pos)) return world.has(e, Player);
   return ctx.tuning().fadeOthers;
 }
 
@@ -161,20 +160,20 @@ function seenOf(ctx: ArenaScene, world: World, e: Entity): number {
   });
 }
 
-/** Your own chant seen in first person: the eye and the flat way it looks (chantLook.ts); otherwise null. */
+/** Your own chant seen with the eye in your head: the eye and the flat way it looks (chantLook.ts); otherwise null. */
 function chantNear(ctx: ArenaScene, world: World, e: Entity, pos: Vec3): { eye: Vec3; ahead: { x: number; z: number } } | null {
   if (!world.has(e, LocalPlayer)) return null;
   const { eye, at } = ctx.battle.view;
-  if (!insideSelf(eye, pos)) return null;
+  if (!eyeInHead(eye, pos)) return null;
   return { eye, ahead: { x: at.x - eye.x, z: at.z - eye.z } };
 }
 
-/** In first person, the eye another fighter's parts fade near (occlusion.ts' LENS_FADE); null if none could. */
+/** With the eye in your head, the eye another fighter's parts fade near (occlusion.ts' LENS_FADE); null if none could. */
 function lensEye(ctx: ArenaScene, world: World, e: Entity): Vec3 | null {
   const me = world.first(LocalPlayer, Body);
   if (me === undefined || me[0] === e) return null;
   const { eye } = ctx.battle.view;
-  if (!insideSelf(eye, me[2].pos)) return null;
+  if (!eyeInHead(eye, me[2].pos)) return null;
   const at = ctx.battle.blend.pos(world, e);
   return Math.hypot(at.x - eye.x, at.z - eye.z) - radiusOf(world, e) < LENS_CHECK_REACH_M + LENS_FADE.clearM ? eye : null;
 }
@@ -247,10 +246,8 @@ export function arenaStage(ctx: ArenaScene): {
       const { eye, at } = ctx.battle.view;
       const me = ctx.battle.fight?.world.first(LocalPlayer, Body);
       const stop = me === undefined ? undefined : ctx.hitStops.get(me[0]);
-      const firstPerson = me !== undefined && insideSelf(eye, me[2].pos);
-      placeEye(ctx.camera, eye, at, eyeTurn(ctx.battle.stun, hitStopKickRad(stop), shake, firstPerson));
-      // Near enough for your own hands in first person; behind you, a little further for depth precision.
-      ctx.camera.minZ = firstPerson ? NEAR_CLIP_FIRST_PERSON_M : NEAR_CLIP_M;
+      placeEye(ctx.camera, eye, at, eyeTurn(hitStopKickRad(stop), shake));
+      ctx.camera.minZ = NEAR_CLIP_M;
       ctx.camera.fov = ctx.battle.view.fovRad;
       // The sun's shadows fit a still square round the arena, not round every far caster: crisp fighters' shadows.
       ctx.sky.frame(Date.now(), ctx.camera.position, ARENA_CENTRE);
