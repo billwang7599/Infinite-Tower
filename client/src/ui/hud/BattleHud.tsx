@@ -8,6 +8,7 @@ import { ChantPopup } from "../skills/ChantPopup.js";
 import { Hotbar } from "../skills/Hotbar.js";
 import { useStore } from "../useStore.js";
 import { Hud, type HudMode } from "./Hud.js";
+import { fitFoeBar, useStageSize } from "./layout.js";
 import { StatusRow } from "./StatusRow.js";
 import { VitalBar } from "./VitalBar.js";
 
@@ -100,16 +101,21 @@ function LeaveArena() {
 }
 
 function BossBar() {
-  const hud = useGame().ui.battle;
+  const { battle: hud, panel } = useGame().ui;
   const name = useStore(hud, (s) => s.enemyName);
   const hpFraction = useStore(hud, (s) => s.enemyHpFraction);
   const worn = useStore(hud, (s) => s.enemyWorn);
   const alive = useStore(hud, (s) => s.enemyAlive);
   const statuses = useStore(hud, (s) => s.enemyStatuses);
+  // Clear of the bag, which opens over its own place.
+  const panelWidthPx = useStore(panel, (s) => (s.open === null ? null : s.widthPx));
+  const beside = fitFoeBar(useStageSize(), panelWidthPx);
+  const place = beside ? "" : "left-1/2 w-[min(640px,70%,100%-20rem)] -translate-x-1/2";
   return (
     <div
       aria-hidden={!alive}
-      className={`absolute bottom-12 left-1/2 isolate w-[min(640px,70%,100%-20rem)] -translate-x-1/2 transition-opacity duration-600 ${
+      style={beside ? { left: beside.left, width: beside.widthPx } : undefined}
+      className={`absolute bottom-12 isolate ${place} transition-opacity duration-600 ${
         alive ? "opacity-100" : "opacity-0"
       }`}
     >
