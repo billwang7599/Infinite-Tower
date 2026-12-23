@@ -3,10 +3,9 @@
  * white clears onto it). The System greets them, then the panel; Yes sends it to the server, and once it's saved the
  * System says goodbye and the white clears off the world. Nothing is saved until Yes.
  */
-import { CHARACTER_NAME_RULES, PLAYER_LOOK, type Character } from "@infinite-tower/shared";
+import { CHARACTER_NAME_RULES, type Character } from "@infinite-tower/shared";
 import { useEffect, useReducer, useState } from "react";
 import type { MenuAction } from "../../../settings/bindings.js";
-import { LookPicture } from "../../components/LookPicture.js";
 import { useAction } from "../../components/useAction.js";
 import { useGame } from "../../context.js";
 import { inWorld } from "../../state.js";
@@ -16,6 +15,7 @@ import { CONFIRM, CONFIRM_NO, CONFIRM_YES, farewell, GREETING, MAKE_PROMPT } fro
 import { CharacterMaker } from "./CharacterMaker.js";
 import type { Choices } from "./options.js";
 import { nextScene, START, type Scene } from "./scene.js";
+import { SoulMark } from "./SoulMark.js";
 import { SystemWindow } from "./SystemWindow.js";
 import { useTyped } from "./useTyped.js";
 
@@ -28,11 +28,6 @@ const FAREWELL_HOLD_MS = 1600;
 /** Out: what's on the white fades, then the white. */
 const CONTENT_OUT_MS = { moving: 450, still: 150 };
 const OUT_MS = { moving: 1300, still: 300 };
-
-/** Whole multiples of 64 and 32 (gfx/look/art.ts VIEWS), so pixels stay square: bigger on taller screens. */
-const PORTRAIT_SIZE = "size-[256px] [@media(min-height:820px)]:size-[320px]";
-const CHIBI_SIZE = "size-[96px] [@media(min-height:820px)]:size-[128px]";
-const FLOOR_LINE = "absolute inset-x-[-8%] -bottom-2 h-px bg-linear-to-r from-transparent via-gilt/50 to-transparent";
 
 export function CreationScreen() {
   const open = useStore(useGame().ui.creation, (s) => s.open);
@@ -143,14 +138,7 @@ function Creation() {
           style={{ transitionDuration: `${CONTENT_OUT_MS[motion]}ms` }}
         >
           <div className="flex w-[min(540px,46vw)] flex-col items-center gap-10">
-            <figure className="relative flex animate-rise items-end gap-[3vw] motion-reduce:animate-none">
-              <LookPicture look={PLAYER_LOOK} view="portrait" className={PORTRAIT_SIZE} />
-              <div className="flex flex-col items-center">
-                <LookPicture look={PLAYER_LOOK} view="chibi" className={`relative ${CHIBI_SIZE}`} />
-                <span className="-mt-2 h-3 w-[70%] rounded-[50%] bg-ink/15 blur-[2px]" />
-              </div>
-              <span className={FLOOR_LINE} />
-            </figure>
+            <div className="animate-rise motion-reduce:animate-none"><SoulMark name={name} still={still} /></div>
             {system}
           </div>
           {/* Stays (faded) after Yes, so the portrait doesn't jump to the middle. */}
