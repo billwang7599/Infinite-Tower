@@ -18,7 +18,7 @@ import { emittersOf, nearestInto, type Emitters } from "./emitters.js";
 import { Flames } from "./flame.js";
 import { Feet } from "./feet.js";
 import { Motes, type MoteFrame } from "./motes.js";
-import { AIR, EMBERS, FIRE_POOL, FORGE_EMBERS, FORGE_HALO, LAMP_HALO, LAMP_POOL, PAD_FLOURISH, PAD_MOTES, SMOKE } from "./styles.js";
+import { AIR, EMBERS, FIRE_POOL, FIRE_WARMTH, FORGE_EMBERS, FORGE_HALO, LAMP_HALO, LAMP_POOL, LAMP_WARMTH, PAD_FLOURISH, PAD_MOTES, SMOKE } from "./styles.js";
 import { budgetOf, isOff, type AmbientBudget } from "./tiers.js";
 
 /** Seconds between the slow updates (the hour's light, which emitters are nearest, the place's air). */
@@ -38,8 +38,8 @@ export interface Ambient {
 
 interface Parts {
   budget: AmbientBudget;
-  flames: Flames; firePools: Motes; embers: Motes; smoke: Motes;
-  lampHalos: Motes; lampPools: Motes; forgeHalos: Motes; forgeEmbers: Motes; chimneys: Motes;
+  flames: Flames; firePools: Motes; fireWarmth: Motes; embers: Motes; smoke: Motes;
+  lampHalos: Motes; lampPools: Motes; lampWarmth: Motes; forgeHalos: Motes; forgeEmbers: Motes; chimneys: Motes;
   pad: Motes | null; flourish: Motes | null;
   air: Map<keyof AirMix, Motes>;
   feet: Feet | null;
@@ -73,10 +73,12 @@ export function createAmbient(view: OverworldScene): Ambient {
       budget,
       flames: new Flames(scene, n),
       firePools: new Motes(scene, "fire-pools", FIRE_POOL, n),
+      fireWarmth: new Motes(scene, "fire-warmth", FIRE_WARMTH, n, 11),
       embers: new Motes(scene, "embers", EMBERS, n * budget.embersPerFire, 2),
       smoke: new Motes(scene, "smoke", SMOKE, n * budget.smokePerFire, 3),
       lampHalos: new Motes(scene, "lamp-halos", LAMP_HALO, n, 4),
       lampPools: new Motes(scene, "lamp-pools", LAMP_POOL, n, 5),
+      lampWarmth: new Motes(scene, "lamp-warmth", LAMP_WARMTH, n, 12),
       forgeHalos: new Motes(scene, "forge-halos", FORGE_HALO, 6, 6),
       forgeEmbers: new Motes(scene, "forge-embers", FORGE_EMBERS, 6 * budget.embersPerFire, 7),
       chimneys: new Motes(scene, "chimneys", SMOKE, n * Math.ceil(budget.smokePerFire * CHIMNEY_SHARE), 8),
@@ -91,7 +93,7 @@ export function createAmbient(view: OverworldScene): Ambient {
     return p;
   };
   const all = (p: Parts) => [
-    p.flames, p.firePools, p.embers, p.smoke, p.lampHalos, p.lampPools, p.forgeHalos, p.forgeEmbers, p.chimneys,
+    p.flames, p.firePools, p.fireWarmth, p.embers, p.smoke, p.lampHalos, p.lampPools, p.lampWarmth, p.forgeHalos, p.forgeEmbers, p.chimneys,
     ...(p.pad ? [p.pad] : []), ...(p.flourish ? [p.flourish] : []), ...p.air.values(), ...(p.feet ? p.feet.all : []),
   ];
   const drop = () => {
@@ -125,11 +127,13 @@ export function createAmbient(view: OverworldScene): Ambient {
     const fires = near(e.campfires, n);
     p.flames.place(e.campfires, fires);
     p.firePools.place(e.campfires, fires, 1);
+    p.fireWarmth.place(e.campfires, fires, 1);
     p.embers.place(e.campfires, fires, p.budget.embersPerFire);
     p.smoke.place(smokeFrom, fires, p.budget.smokePerFire);
     const lamps = near(e.lamps, n);
     p.lampHalos.place(e.lamps, lamps, 1);
     p.lampPools.place(lampFloor, lamps, 1);
+    p.lampWarmth.place(lampFloor, lamps, 1);
     const forges = near(e.forges, 6);
     p.forgeHalos.place(e.forges, forges, 1);
     p.forgeEmbers.place(e.forges, forges, p.budget.embersPerFire);
@@ -184,10 +188,12 @@ export function createAmbient(view: OverworldScene): Ambient {
       const lamp = lampOn(night, glow);
       p.flames.frame(f, flameUp);
       p.firePools.frame(f, firePool(night));
+      p.fireWarmth.frame(f, firePool(night));
       p.embers.frame(f, 1);
       p.smoke.frame(f, 0.11 * (1 - 0.45 * night));
       p.lampHalos.frame(f, 0.75 * lamp);
       p.lampPools.frame(f, lamp);
+      p.lampWarmth.frame(f, lamp);
       p.forgeHalos.frame(f, 0.55 + 0.45 * lamp);
       p.forgeEmbers.frame(f, 1);
       p.chimneys.frame(f, 0.09 * (1 - 0.35 * night));
