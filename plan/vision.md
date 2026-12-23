@@ -42,6 +42,7 @@ character levels.
   from the start.
 - **Summoning pads** are respawn points: Interact by any pad binds you, free; logging in and dying wake you there.
   Only the pad is saved, not where you stood. Waking on a pad, nothing hunts you until you first move or act.
+- **What looks in the way blocks** (trees, rocks, the forge); overworld monsters step round it.
 - **Campfires** refill HP and stamina as often as you like, in the wild only.
 - **One rule set**: what the overworld and the arena share (the bag, eating, piles, Interact) works the same in both.
 
