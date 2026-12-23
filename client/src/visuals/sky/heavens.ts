@@ -24,6 +24,9 @@ const STAR_POLE = new Vector3(0, Math.cos(0.7), Math.sin(0.7));
 const MOON_ON_CLOUDS = 0.22;
 /** × the sun's colour and strength on the clouds. */
 const SUN_ON_CLOUDS = 0.75;
+/** × the ground's coordinates for clouds' shadows: an arena is in metres under its own sky; the overworld (no `floor`)
+ * is seen from high up, a few dozen tiles across, so its shadows come smaller and slower to pass in patches. */
+const SHADOW_SCALE = { arena: 1, overworld: 6 };
 
 export interface HeavensFrame {
   look: SkyLook;
@@ -48,11 +51,20 @@ export interface Heavens {
   readonly colorUniforms: SkyColorUniforms;
 }
 
+/** Dev pictures: `?clouds=0.8` forces the cover. */
+const coverOverride = (() => {
+  if (typeof location === "undefined" || !import.meta.env?.DEV) return null;
+  const v = Number(new URLSearchParams(location.search).get("clouds") ?? NaN);
+  return Number.isFinite(v) ? v : null;
+})();
+
 const tierNow = (): SkyTier =>
   skyTierFrom(typeof location === "undefined" ? "" : location.search, quality.tier() as QualityTier);
 
 export function createHeavens(scene: Scene): Heavens {
   const built = tierNow();
+  // Dev pictures reach the scenes through this (a look-up shot turns the camera).
+  if (import.meta.env?.DEV) ((globalThis as { __skyScenes?: Scene[] }).__skyScenes ??= []).push(scene);
   const cost: SkyCost = { ...SKY_TIERS[built] };
   let cloudsOn = cost.clouds !== "none", shadowsOn = cost.shadows;
   const rich = cost.clouds !== "none";
@@ -119,7 +131,7 @@ export function createHeavens(scene: Scene): Heavens {
         clouds = cloudLookFor(look);
         Object.assign(seen, { r: look.sky.r, g: look.sky.g, b: look.sky.b, fog: look.fogDensity });
       }
-      cloudFrame.shape = [clouds.cover, clouds.baseM, clouds.thicknessM, clouds.density];
+      cloudFrame.shape = [coverOverride ?? clouds.cover, clouds.baseM, clouds.thicknessM, clouds.density];
       cloudFrame.lit = clouds.lit;
       cloudFrame.shade = clouds.shade;
       shadows.shape.set(...cloudFrame.shape);
@@ -134,7 +146,8 @@ export function createHeavens(scene: Scene): Heavens {
       else look.moon.color.scaleToRef(MOON_ON_CLOUDS * Math.max(f.direct.strength, 0.3), lightColor);
       if (byDay) lightColor.multiplyInPlace(f.colors.glow.addToRef(white, tmp).scaleInPlace(0.5));
       aimShadows(shadows, f.direct.toLight,
-        shadowsOn ? clouds.shadow * f.direct.strength * (byDay ? 1 : 0.35) : 0);
+        shadowsOn ? clouds.shadow * f.direct.strength * (byDay ? 1 : 0.35) : 0,
+        look.floor ? SHADOW_SCALE.arena : SHADOW_SCALE.overworld);
       Matrix.RotationAxisToRef(STAR_POLE, f.fraction * Math.PI * 2, starTurn);
       sunV.set(f.sun.x, f.sun.y, f.sun.z);
       colorUniforms.glow.copyFrom(f.colors.glow);

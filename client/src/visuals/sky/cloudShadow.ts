@@ -20,7 +20,8 @@ const MIN_SUN_HEIGHT = 0.3;
 /** The shadow's place in the layer: a little above its floor. */
 const LAYER_SHARE = 0.3;
 
-/** What every plugin reads, updated once a frame by the sky. `sun`: slant x, z, then strength. */
+/** What every plugin reads, updated once a frame by the sky. `sun`: slant x, z, strength, then `scale`: × the ground's
+ * coordinates, so the overworld's small tiles see clouds' shadows pass in patches, not one cloud wider than the view. */
 export interface CloudShadowState {
   map: Texture;
   shape: Vector4;
@@ -33,9 +34,9 @@ export function cloudShadowState(map: Texture): CloudShadowState {
 }
 
 /** The sun's slant and the shadow's strength for this frame. */
-export function aimShadows(state: CloudShadowState, toLight: Vec3, strength: number): void {
+export function aimShadows(state: CloudShadowState, toLight: Vec3, strength: number, scale: number): void {
   const y = Math.max(toLight.y, MIN_SUN_HEIGHT);
-  state.sun.set(toLight.x / y, toLight.z / y, strength, 0);
+  state.sun.set(toLight.x / y, toLight.z / y, strength, scale);
 }
 
 const smoothstep = (a: number, b: number, x: number) => {
@@ -57,7 +58,7 @@ export function cloudShadeAt(state: CloudShadowState, at: Vec3): number {
   const { shape, sun } = state;
   if (sun.z <= 0) return 1;
   const lift = shape.y + shape.z * LAYER_SHARE - at.y;
-  return 1 - sun.z * coverAt(at.x + sun.x * lift, at.z + sun.y * lift, shape, state.drift);
+  return 1 - sun.z * coverAt(at.x * sun.w + sun.x * lift, at.z * sun.w + sun.y * lift, shape, state.drift);
 }
 
 const UNIFORMS = `uniform vec4 cloudShadowShape;\nuniform vec4 cloudShadowSun;\nuniform vec2 cloudShadowDrift;
@@ -67,7 +68,7 @@ const FRAGMENT = {
   CUSTOM_FRAGMENT_DEFINITIONS: COVER_GLSL,
   CUSTOM_FRAGMENT_BEFORE_FOG: `#ifdef CLOUDSHADOW
 if (cloudShadowSun.z > 0.0) {
-  vec2 csAt = vPositionW.xz + cloudShadowSun.xy
+  vec2 csAt = vPositionW.xz * cloudShadowSun.w + cloudShadowSun.xy
     * (cloudShadowShape.y + cloudShadowShape.z * ${LAYER_SHARE.toFixed(2)} - vPositionW.y);
   color.rgb *= 1.0 - cloudShadowSun.z * cloudCover(csAt, cloudShadowMap, cloudShadowShape, cloudShadowDrift);
 }

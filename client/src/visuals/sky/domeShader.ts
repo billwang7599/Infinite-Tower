@@ -116,7 +116,10 @@ void main(void) {
   bodiesCol += moonAt(d, bodies.y);
   vec3 sky = c + (bodiesCol + nightCol) * aboveHorizon;
   if (bodies.w > 0.5) {
-    vec4 cl = texture(clouds, vClip.xy / vClip.w * 0.5 + 0.5);
+    // Four taps at texel corners: the march's 2×2 offsets averaged, edges softened.
+    vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5, px = 0.5 / vec2(textureSize(clouds, 0));
+    vec4 cl = 0.25 * (texture(clouds, uv + vec2(px.x, px.y)) + texture(clouds, uv + vec2(-px.x, px.y))
+      + texture(clouds, uv + vec2(px.x, -px.y)) + texture(clouds, uv - px));
     sky = sky * (1.0 - cl.a) + cl.rgb;
   }
   gl_FragColor = vec4(d.y <= 0.0 ? horizon : sky, 1.0);

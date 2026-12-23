@@ -24,8 +24,8 @@ export interface CloudLook {
 
 export const CLOUD_LOOKS: Record<MoodName, CloudLook> = {
   // A clear summer meadow: fair-weather heaps, bright tops, high and few.
-  meadow: { cover: 0.38, baseM: 260, thicknessM: 220, density: 0.05, lit: [1.05, 1.02, 0.98], shade: [0.62, 0.68, 0.82],
-    shadow: 0.32 },
+  meadow: { cover: 0.46, baseM: 260, thicknessM: 220, density: 0.05, lit: [1.05, 1.02, 0.98], shade: [0.62, 0.68, 0.82],
+    shadow: 0.4 },
   // The city: a warm, thin haze of high cloud.
   hearth: { cover: 0.46, baseM: 300, thicknessM: 160, density: 0.035, lit: [1.08, 0.98, 0.86], shade: [0.78, 0.72, 0.74],
     shadow: 0.22 },

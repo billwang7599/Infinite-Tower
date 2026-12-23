@@ -7,7 +7,7 @@ import type { CloudLook } from "./cloudLook.js";
 /** One tile of the cover map, in metres: its first octave makes clouds a couple of hundred metres across. */
 export const CLOUD_MAP_M = 1800;
 /** The detail block's size in the world, in metres. */
-export const CLOUD_DETAIL_M = 220;
+export const CLOUD_DETAIL_M = 130;
 /** The wind, in metres a second, and the detail's own slower churn, so clouds slowly change as they drift. */
 // Blowing the way the overworld's wind does (overworld/wind.ts: 0.8, 0.6).
 export const CLOUD_WIND = { x: 7.2, z: 5.4, churnPerSec: 0.004 };
@@ -16,28 +16,31 @@ const f = (v: number) => v.toFixed(4);
 
 /** Needs: `uniform sampler2D cloudMap; uniform vec4 cloudShape; uniform vec2 cloudDrift;` (cover, base, thickness, density). */
 export const COVER_GLSL = `
-float cloudCover(vec2 xz, sampler2D map, vec4 shape, vec2 drift) {
+float cloudNoise(vec2 xz, sampler2D map, vec2 drift) {
   vec2 uv = xz / ${f(CLOUD_MAP_M)} + drift;
-  float n = texture(map, uv).r * 0.68 + texture(map, uv * 2.71 + vec2(0.37, 0.61)).r * 0.32;
-  float thr = mix(0.8, 0.2, shape.x);
-  return smoothstep(thr, thr + 0.2, n);
+  return texture(map, uv).r * 0.68 + texture(map, uv * 2.71 + vec2(0.37, 0.61)).r * 0.32;
+}
+float cloudThreshold(vec4 shape) { return mix(0.8, 0.2, shape.x); }
+float cloudCover(vec2 xz, sampler2D map, vec4 shape, vec2 drift) {
+  float thr = cloudThreshold(shape);
+  return smoothstep(thr, thr + 0.2, cloudNoise(xz, map, drift));
 }`;
 
-/** Needs COVER_GLSL and `uniform highp sampler3D cloudDetail; uniform float cloudChurn;`. `hf`: height in the layer, 0..1. */
+/** Needs COVER_GLSL and `uniform highp sampler3D cloudDetail; uniform float cloudChurn;`. `hf`: height in the layer, 0..1.
+ * A cloud narrows as it rises (heaps with round tops on a flat floor), its edges and top eaten by billowy detail. */
 export const DENSITY_GLSL = `
 float cloudShapeAt(vec3 p, out float hf) {
   hf = (p.y - cloudShape.y) / cloudShape.z;
-  float c = cloudCover(p.xz, cloudMap, cloudShape, cloudDrift);
-  float top = 0.25 + 0.8 * c;
-  return c * smoothstep(0.0, 0.1, hf) * (1.0 - smoothstep(top - 0.4, top, hf));
+  if (hf < 0.0 || hf > 1.0) return 0.0;
+  float above = cloudNoise(p.xz, cloudMap, cloudDrift) - cloudThreshold(cloudShape);
+  return clamp((above - 0.3 * hf * hf - 0.015) * 7.0, 0.0, 1.0) * smoothstep(0.0, 0.06, hf);
 }
 float cloudDensityAt(vec3 p, out float hf) {
   float d = cloudShapeAt(p, hf);
   if (d <= 0.001) return 0.0;
   vec3 q = p / ${f(CLOUD_DETAIL_M)} + vec3(cloudDrift.x * 3.0, cloudChurn, cloudDrift.y * 3.0);
-  float puff = texture(cloudDetail, q).r * 0.7 + texture(cloudDetail, q * 2.3).r * 0.3;
-  // Eaten most at the edges and the bottom: thin wisps outside, round heaps on a flatter floor.
-  return clamp((d - puff * (0.55 - 0.3 * d) - 0.05 * (1.0 - hf)) * 2.2, 0.0, 1.0);
+  float puff = texture(cloudDetail, q).r * 0.65 + texture(cloudDetail, q * 2.6).r * 0.35;
+  return clamp((d - puff * (0.6 - 0.35 * d + 0.25 * hf)) * 2.5, 0.0, 1.0);
 }`;
 
 /** The uniforms' values for a look: the vec4 `cloudShape`. */

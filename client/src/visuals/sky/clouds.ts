@@ -26,14 +26,15 @@ export const coverMapPixels = () => (coverPixels ??= tilingNoise2d(COVER_MAP.px,
 
 export function coverTexture(scene: Scene): Texture {
   const tex = RawTexture.CreateRTexture(coverMapPixels(), COVER_MAP.px, COVER_MAP.px, scene, true, false,
-    Texture.TRILINEAR_SAMPLINGMODE);
+    Texture.TRILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
   tex.wrapU = tex.wrapV = Texture.WRAP_ADDRESSMODE;
   return tex;
 }
 
 function detailTexture(scene: Scene): RawTexture3D {
   const tex = new RawTexture3D(tilingNoise3d(DETAIL.px, DETAIL.cells, DETAIL.octaves, DETAIL.seed), DETAIL.px, DETAIL.px,
-    DETAIL.px, Constants.TEXTUREFORMAT_R, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
+    DETAIL.px, Constants.TEXTUREFORMAT_R, scene, false, false, Texture.BILINEAR_SAMPLINGMODE,
+    Constants.TEXTURETYPE_UNSIGNED_BYTE);
   tex.wrapU = tex.wrapV = tex.wrapR = Texture.WRAP_ADDRESSMODE;
   return tex;
 }
@@ -73,7 +74,7 @@ export interface CloudPass {
 /** `cost.scale` is read every frame, so a tier change mid-scene only resizes the pass. */
 export function createCloudPass(scene: Scene, cost: SkyCost, cover: Texture): CloudPass | null {
   // The pass needs WebGL2 (3D textures); a test's null engine goes without.
-  if (cost.clouds === "none" || scene.getEngine().webGLVersion < 2) return null;
+  if (cost.clouds === "none" || scene.getEngine().version < 2) return null;
   const name = cost.clouds === "layered" ? "skyCloudsLayered" : `skyCloudsMarched${cost.steps}x${cost.lightSteps}`;
   Effect.ShadersStore[`${name}FragmentShader`] ??= cost.clouds === "layered"
     ? LAYERED_SHADER : marchedShader(cost.steps, cost.lightSteps);

@@ -80,15 +80,17 @@ void main(void) {
   if (rd.y < 0.005) { gl_FragColor = vec4(0.0); return; }
   float t0 = max(0.0, (cloudShape.y - eye.y) / rd.y);
   float t1 = (cloudShape.y + cloudShape.z - eye.y) / rd.y;
-  float span = min(t1 - t0, cloudShape.z * 6.0);
-  float dt = span / float(${steps});
-  // A fixed per-pixel offset breaks the steps' banding without shimmering from frame to frame.
-  float jitter = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  // Fine steps through the layer; a low, long ray takes longer ones and stops after its budget.
+  float dt = max((t1 - t0) / float(${steps}), cloudShape.z / 14.0);
+  // Each pixel of a 2×2 block starts a quarter step further; the dome averages the block, so it's four marches in one.
+  vec2 cell = mod(floor(gl_FragCoord.xy), 2.0);
+  float jitter = (cell.x * 2.0 + cell.y * 3.0 - 4.0 * floor((cell.x * 2.0 + cell.y * 3.0) / 4.0)) / 4.0 + 0.125;
   float mu = dot(rd, toLight), ph = phase(mu);
   vec3 lit = vec3(0.0);
-  float trans = 1.0, firstT = t0 + span, hf;
+  float trans = 1.0, firstT = t1, hf;
   for (int i = 0; i < ${steps}; i++) {
     float t = t0 + (float(i) + jitter) * dt;
+    if (t > t1) break;
     vec3 p = eye + rd * t;
     float d = cloudDensityAt(p, hf);
     if (d > 0.002) {
@@ -97,8 +99,8 @@ void main(void) {
       float od = lightDepth(p) * cloudShape.w;
       float beer = exp(-od) * 0.75 + exp(-od * 0.25) * 0.25;
       float powder = 1.0 - exp(-sigma * 40.0);
-      vec3 ambient = mix(skyLow * shadeTint, skyTop * 1.1, hf);
-      vec3 s = ambient + lightColor * litTint * beer * ph * mix(1.0, powder, 0.5) * 2.2;
+      vec3 ambient = mix(skyLow * shadeTint * 0.7, skyTop * 0.95, hf * hf);
+      vec3 s = ambient + lightColor * litTint * beer * ph * mix(1.0, powder, 0.6) * 2.8;
       float through = exp(-sigma * dt);
       lit += trans * s * (1.0 - through);
       trans *= through;
