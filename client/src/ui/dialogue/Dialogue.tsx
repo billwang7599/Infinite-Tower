@@ -22,6 +22,8 @@ export function Dialogue() {
   const keys = useStore(bindings, (s) => s);
   const text = withKeys(useStore(dialogue, (s) => s.lines[s.line] ?? ""), keys);
   const offer = useStore(dialogue, (s) => (s.line === s.lines.length - 1 ? s.offer : null));
+  const line = useStore(dialogue, (s) => s.line);
+  const more = useStore(dialogue, (s) => s.line < s.lines.length - 1);
   useAction(input, ["nextLine", "closeDialogue"], (action, repeat) => {
     if (repeat) return;
     if (action === "nextLine") next();
@@ -32,13 +34,13 @@ export function Dialogue() {
     <div
       id="dialogue"
       className={
-        "pointer-events-auto absolute bottom-5 left-1/2 flex w-[min(36rem,50%)] -translate-x-1/2 flex-col gap-3 "
+        "pointer-events-auto absolute bottom-5 left-1/2 flex w-[min(40rem,56%)] -translate-x-1/2 flex-col gap-3 "
         + "cut-14 engraved p-5 text-bone animate-carve-in motion-reduce:animate-none"
       }
     >
       <button
         type="button" aria-label={`${name} says`} {...NO_FOCUS} onClick={next}
-        className="flex min-h-24 cursor-pointer items-start gap-4 text-left"
+        className="flex min-h-24 cursor-pointer items-start gap-4 text-left focus-visible:outline-none"
       >
         {look && (
           <EngravedFrame className="shrink-0">
@@ -49,7 +51,13 @@ export function Dialogue() {
           <div id="dialogue-name" className="text-[15px] font-semibold tracking-[0.16em] text-cinnabar uppercase">
             {name}
           </div>
-          <p id="dialogue-line" className="text-base/snug">{text}</p>
+          <p
+            id="dialogue-line" key={line}
+            className="animate-fade-in text-[17px]/[1.55] text-bone/95 motion-reduce:animate-none"
+          >
+            {text}
+            {more && <span aria-hidden className="ml-2 inline-block animate-blink text-[11px] text-cinnabar">▼</span>}
+          </p>
         </div>
       </button>
       {offer && (

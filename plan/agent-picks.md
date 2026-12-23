@@ -29,7 +29,6 @@ new mechanic. Most were tried by tests and a headless browser only, not hand-pla
   - The shared look is the creation screen's old default (`PLAYER_LOOK`: medium build, soft face, light skin, short
     black hair, round blue eyes, slate clothes, crimson trim).
   - Boy or girl stays on the creation screen: it's only words NPCs use, never a look.
-  - The creation screen still shows the portrait and the walking sprite, now of the shared avatar, beside the name.
   - Saved characters keep their database column; an old save's own look is dropped when it loads
     (`savedCharacter`) and leaves the row on the next save, so no migration. An old client's look is ignored.
 
@@ -325,7 +324,7 @@ Decided by the user since (the agent's picks within them):
   lies against the lens.
 
 - Profile pictures are one anonymous cameo, a bust cut into a stone medallion (bone-edged for players, gilt for NPCs
-  in dialogue, ink on paper on the white creation screen); the pixel portrait stays only in the art lab.
+  in dialogue); the creation screen shows none, and the pixel portrait stays only in the art lab.
 - The HUD's HP and stamina sit on a soft dark plate so they read on bright and dark ground; fills ease, a pale chunk
   trails a loss, stamina turns amber when low and its track glows red when empty, low HP throbs and its numbers redden.
 - Closed chat fades out a while after its last line and comes back with the next; a hotbar with nothing written
@@ -492,3 +491,26 @@ Decided by the user since (the agent's picks within them):
 - The physics engine (Rapier, its WASM inlined) is its own chunk, cached across deploys; Babylon keeps Rolldown's
   default split, since one Babylon chunk would also swallow the shaders and loaders it loads only on demand. Babylon
   is imported by subpath, its side-effect-only modules gathered in `client/src/visuals/babylonSideEffects.ts`.
+
+## Graphics quality
+
+- One Graphics setting (Auto, Low, Medium, High, Ultra), saved with the others; Low looks and costs like the game
+  before the tiers. Auto starts at High on a desktop (Medium on four cores or a phone, Low on two), never Ultra, and
+  steps down one tier when 3 s of frames average past about 45 fps, waiting 2 s after each step; it never steps back
+  up in a session, so it can't flap. Fades and hidden tabs aren't judged. `?quality=<tier>` overrides it in dev.
+
+## Menus
+
+- The bag lays out in two columns: what's worn (or the shop) over the selected item, and the bag, backpack and quiver
+  over the cloth and an open pile, so it seldom has to shrink to fit; a tall-screen layout is unchanged.
+- An item's tooltip weighs it against what's worn where it would go (a weapon against the one in hand, the right
+  hand's first): only what differs, as signed changes, better in green, worse in red.
+- While an item is dragged, the gear slots that could wear it light up and the rest dim; strength and free hands stay
+  the drop's own check.
+- A shop price you can't afford shows in red, its Buy greyed.
+- An item's tooltip shows after the pointer rests on it about a third of a second.
+- Settings are in tabs (Controls, Display, Sound, Keys), reopening on the last one; a setting of two to five short
+  choices is a segmented row, not a dropdown.
+- Menus open in about 160-180 ms by fade and a small lift (none with reduced motion) and close at once; modals keep Tab
+  inside while open.
+- The creation screen shows a soft light over the typed name, not an avatar or portrait.

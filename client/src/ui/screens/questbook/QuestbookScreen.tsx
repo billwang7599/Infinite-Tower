@@ -6,9 +6,9 @@ import { useGame } from "../../context.js";
 import { useStore } from "../../useStore.js";
 import { tallyText } from "./tally.js";
 
-const HALVES: readonly { half: QuestHalf; title: string }[] = [
-  { half: "main", title: "Main quest" },
-  { half: "side", title: "Side quests" },
+const HALVES: readonly { half: QuestHalf; title: string; none: string }[] = [
+  { half: "main", title: "Main quest", none: "Your story hasn't begun." },
+  { half: "side", title: "Side quests", none: "No side quests taken." },
 ];
 
 export function QuestbookScreen() {
@@ -25,12 +25,17 @@ export function QuestbookScreen() {
   return (
     <Modal id="questbook" title="Questbook" width="w-[min(900px,94vw)]" close={close}>
       <div className="grid min-h-0 flex-1 grid-cols-2 gap-8 overflow-y-auto px-7 pb-7">
-        {HALVES.map(({ half, title }) => (
+        {HALVES.map(({ half, title, none }) => (
           <section key={half} id={`questbook-${half}`} className="mt-4 flex flex-col gap-4">
             <h3 className={`${LABEL} border-b border-bone/13 pb-1.5`}>{title}</h3>
             {quests.filter((q) => q.half === half)
               .map((quest) => <Quest key={quest.id} quest={quest} carried={gear} />)}
-            {!quests.some((q) => q.half === half) && <p className="text-sm text-bone/45">Nothing yet.</p>}
+            {!quests.some((q) => q.half === half) && (
+              <p className="flex items-center gap-2.5 text-sm text-bone/50 italic">
+                <span aria-hidden className="size-1.5 rotate-45 bg-bone/25" />
+                {none}
+              </p>
+            )}
           </section>
         ))}
       </div>

@@ -249,6 +249,15 @@ describe("parseClientMsg", () => {
     for (const autoLock of ["false", 0, null]) assert.equal(settings({ mouse: { autoLock } }), null);
   });
 
+  test("settings: the graphics quality is one of the choices, and may be left out (auto)", () => {
+    const settings = (graphics: object) => parse({ t: "settings", settings: { graphics } });
+    for (const quality of ["auto", "low", "medium", "high", "ultra"]) {
+      assert.deepEqual(settings({ quality }), { t: "settings", settings: { graphics: { quality } } });
+    }
+    assert.deepEqual(settings({}), { t: "settings", settings: { graphics: {} } });
+    for (const quality of ["max", 3, null]) assert.equal(settings({ quality }), null);
+  });
+
   test("settings: the flick sensitivity is kept as saved, and must be a number", () => {
     const settings = (mouse: object) => parse({ t: "settings", settings: { mouse } });
     const mouse = { autoLock: true, flickSensitivity: 1.5 };

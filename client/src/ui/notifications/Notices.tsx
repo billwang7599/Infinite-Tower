@@ -37,7 +37,7 @@ export function Notices({ notices, dismiss, besidePanelPx, aboveRestButton, held
         right: rightPx, bottom: bottomPx,
         maxWidth: `calc(100% - ${rightPx + MARGIN_PX + CORE_CARD_LEFT_PX + CORE_CARD_WIDTH_PX}px)`,
       }}
-      className={`pointer-events-none absolute flex w-80 flex-col items-end transition-[right,bottom] duration-300 ${
+      className={`pointer-events-none absolute flex w-80 min-w-52 flex-col items-end transition-[right,bottom] duration-300 ${
         held ? "invisible" : ""
       }`}
     >

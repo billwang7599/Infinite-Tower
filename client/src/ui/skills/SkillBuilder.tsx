@@ -189,7 +189,8 @@ export function SkillBuilder({ chant, known, input, change, busy = false, compac
                             + `${compact
                               ? "gap-x-1 overflow-hidden px-1 text-[11px] leading-[18px] whitespace-nowrap"
                               : "w-full gap-x-2 overflow-hidden px-2 text-sm leading-6 whitespace-nowrap"} inset-ring`
-                            + " inset-ring-bone/16 enabled:hover:bg-bone/10 "
+                            + " inset-ring-bone/16 transition-colors duration-100 enabled:hover:bg-bone/10 "
+                            + "enabled:active:bg-bone/20 "
                             + "disabled:cursor-default disabled:opacity-40"
                           }
                         >
