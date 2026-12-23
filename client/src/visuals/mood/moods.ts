@@ -22,8 +22,8 @@ export const MOODS: Record<MoodName, SkyLook> = {
     sun: { color: rgb(1, 0.85, 0.66), intensity: 1.8 },
     moon: { color: rgb(0.62, 0.72, 1), intensity: 1.2, nightFill: 1.8, skyTint: WHITE() },
     grade: {
-      exposure: 0.98, contrast: 1.18,
-      global: { hue: 40, density: 8, saturation: -12 },
+      exposure: 1.06, contrast: 1.18,
+      global: { hue: 40, density: 8, saturation: 6 },
       shadows: { hue: 220, density: 28, saturation: 8 },
       highlights: { hue: 45, density: 18, saturation: 0 },
       vignette: 1.1,
