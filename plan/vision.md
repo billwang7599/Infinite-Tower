@@ -168,6 +168,9 @@ player knows no words; how words are learned is open.
 - One shared overworld: an enemy someone touches is gone for everyone until it respawns; players pass through each
   other.
 - Duels come by challenge and are spars, costing and winning nothing. Others may join a fight under way.
+- **Players may attack each other only in marked danger zones.** Towns and normal areas are safe. A danger zone has
+  better rewards, and you always know when you're entering one (Bill's choice over everywhere outside towns, or
+  nowhere). Not built yet.
 - Chat is the whole server's. Spamming or sitting idle disconnects you ("if its spam, then sure disconnect. or if
   theyre afk"). Settings are saved with your account.
 
@@ -210,7 +213,9 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
   one big jump at each breakthrough, each realm lasting more floors than the last.
 - Mastery: its exact ceiling, how it's shown, and what death does to it.
 - The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
-- Party size for co-op, and where players may attack each other outside duels (Bill speaks of PKers and no-PK zones).
+- Party size for co-op.
+- Danger zones: what you lose when another player kills you there, what it costs the killer, and what the better
+  rewards are.
 - How words are learned; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
 - Armour, and stats on rings, belts and caps.
