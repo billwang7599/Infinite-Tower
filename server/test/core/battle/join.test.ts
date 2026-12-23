@@ -42,6 +42,7 @@ describe("joining a battle under way", () => {
     assert.equal(room.fight.players.length, 2);
     assert.deepEqual(room.setup.players[1]!.at, joinStart(room.fight.arena, 1));
     assert.equal(room.setup.players[1]!.who?.name, "Joiner");
+    assert.equal(room.setup.joiners, 1, "a copy built from it puts the joiner after the enemies, as the server's is");
   });
 
   test("the players already in it are told who joined, then get the fight with them in it", () => {
