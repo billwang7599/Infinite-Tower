@@ -48,7 +48,7 @@ function start(world: Parameters<System>[0], e: Entity, enemy: EnemyData, giant:
 export function giantSystem(ctx: FightContext): System {
   return (world, dt) => {
     for (const [e, giant, enemy, health] of world.query(Giant, Enemy, Health)) {
-      giant.cooldowns = giant.cooldowns.map((c) => Math.max(0, c - dt));
+      giant.cooldowns.forEach((c, i) => { giant.cooldowns[i] = Math.max(0, c - dt); });
       enemy.armored = true;
       const move = giant.def.moves[giant.move], m = enemy.move;
       const limping = giant.def.parts.some((p, i) => p.downs && giant.broken[i]);

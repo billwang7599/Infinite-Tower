@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
-  Body, Enemy, FIXED_DT, Giant, Health, Stamina, type EnemyDef, type EnemyState, type GiantDef, type PlayerInputData,
+  Body, Enemy, FIXED_DT, Giant, Health, Player, Stamina, type EnemyDef, type EnemyState, type GiantDef, type PlayerInputData,
   type Vec3,
 } from "@infinite-tower/shared";
 import { Fight, initPhysics, type FightEvent } from "@infinite-tower/shared/fight";
@@ -160,6 +160,17 @@ describe("a giant's moves", () => {
     stepUntil(f, "giantRecover");
     assert.ok(hpOf(f, 0) < FULL_HP && hpOf(f, 1) < FULL_HP);
     assert.equal(FULL_HP - hpOf(f, 0), FULL_HP - hpOf(f, 1));
+  });
+
+  test("whom a blow has met is kept by seat, whatever order the world keeps the players in", () => {
+    const f = fightWith("stomp", [at(0, 2.2), at(12, 0)]);
+    // Seat 0 moved to the back of the world's player store: seat order and store order now differ.
+    const first = f.players[0]!, data = f.world.require(first, Player);
+    f.world.remove(first, Player);
+    f.world.add(first, Player, data);
+    stepUntil(f, "giantRecover");
+    assert.ok(hpOf(f, 0) < FULL_HP && hpOf(f, 1) === FULL_HP);
+    assert.deepEqual(giantOf(f).struck, [0]);
   });
 
   test("hits never stagger it, whatever its poise", () => {

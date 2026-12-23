@@ -46,6 +46,8 @@ export interface FightContext {
   world: World;
   physics: ArenaPhysics;
   arena: ArenaDef;
+  /** In seat order, joiners included. */
+  players: readonly Entity[];
   enemies: readonly Entity[];
   /** This step's; emptied as each step starts. */
   events: FightEvent[];

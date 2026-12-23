@@ -112,8 +112,8 @@ export class Fight {
     this.yieldAt = setup.yieldAt ?? 0;
     for (const e of [...this.seated, ...this.enemies]) this.setFloor(e);
     const ctx: FightContext = {
-      world: this.world, physics: this.physics, arena: this.arena, enemies: this.enemies, events: this.events,
-      outcome: this.outcome,
+      world: this.world, physics: this.physics, arena: this.arena, players: this.seated, enemies: this.enemies,
+      events: this.events, outcome: this.outcome,
     };
     this.systems = [
       wearSystem(), grindSystem(),
