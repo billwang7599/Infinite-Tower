@@ -274,23 +274,32 @@ function* placeProps(
 const SCALE = new Vector3(), AT = new Vector3(), TURN = new Quaternion(), PLACED = new Matrix();
 
 function buildCampfires(
-  scene: Scene, frames: StandardMaterial[], map: WorldMap, chunk: Rect, root: TransformNode,
+  scene: Scene, art: TerrainArt["fire"], map: WorldMap, chunk: Rect, root: TransformNode,
 ): { meshes: Mesh[]; flicker: (dt: number) => void } {
   const inChunk = map.campfires.filter((c) =>
     c.x >= chunk.x && c.x < chunk.x + chunk.w && c.z >= chunk.z && c.z < chunk.z + chunk.h);
   if (inChunk.length === 0) return { meshes: [], flicker: () => {} };
-  const fires = inChunk.map((c, i) => {
-    const m = standingQuad(scene, `campfire-${chunk.x},${chunk.z}-${i}`, CAMPFIRE_TILES, CAMPFIRE_TILES, 0.1);
-    m.position.set(c.x, 0, c.z);
-    m.material = frames[0]!;
+  const quad = (name: string, at: { x: number; z: number }) => {
+    const m = standingQuad(scene, name, CAMPFIRE_TILES, CAMPFIRE_TILES, 0.1);
+    m.position.set(at.x, 0, at.z);
     m.parent = root;
+    return m;
+  };
+  const bases = inChunk.map((c, i) => {
+    const m = quad(`campfire-${chunk.x},${chunk.z}-${i}`, c);
+    m.material = art.base;
+    return m;
+  });
+  const flames = inChunk.map((c, i) => {
+    const m = quad(`campfire-flame-${chunk.x},${chunk.z}-${i}`, c);
+    m.material = art.flame[0]!;
     return m;
   });
   let time = 0;
   const flicker = (dt: number) => {
     time += dt;
     const tick = Math.floor(time / FLICKER_TIME);
-    fires.forEach((m, i) => { m.material = frames[FLICKER_ORDER[(tick + i * 5) % FLICKER_ORDER.length]!]!; });
+    flames.forEach((m, i) => { m.material = art.flame[FLICKER_ORDER[(tick + i * 5) % FLICKER_ORDER.length]!]!; });
   };
-  return { meshes: fires, flicker };
+  return { meshes: [...bases, ...flames], flicker };
 }

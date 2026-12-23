@@ -536,7 +536,7 @@ Decided by the user since (the agent's picks within them):
   light from dusk, fully by night. Firelight on people is the campfire's existing light in `sky.tintAt`, unchanged.
   `window.ambient(false)` turns it all off in `?debug`.
 - Ambient light pools brighten the ground under them (its colour times 1 + the light, plus a faint warmth) rather than paint on it; lamps also follow the sunset glow, so they're lit by sundown; Mistwood's own mist wisps are off (n2-light's low mist covers it).
-
+- Fire is its own light: the campfire sprite draws its flame as a separate layer kept out of the fog (on every tier, Low too, at the cost of one quad a fire), and on Medium and up the cel flame covers it where one is drawn, so each fire shows one flame.
 - Fight effects (n2-fightfx), drawing only: each contact has its own shape and colour, a red slash streak for a hit
   (wider for a heavy, a short point for a stab), a dull dust thud for a block, a gold star and ring for a perfect block,
   a cold blue-white double ring for a swing parry, white sparks for blades meeting, flying red shards for a guard

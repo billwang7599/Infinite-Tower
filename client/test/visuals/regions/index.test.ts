@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { campfireLights, tileLooksOf, REGION_LOOKS } from "../../../src/visuals/regions/index.js";
+import { campfireLights, drawCampfire, tileLooksOf, REGION_LOOKS } from "../../../src/visuals/regions/index.js";
 import { testMap } from "../../fixtures/map.js";
 
 const MAP = testMap(["...."], "grass-field", { campfires: [{ x: 2, z: -3 }, { x: -5, z: 4 }] });
@@ -28,5 +28,19 @@ describe("tileLooksOf", () => {
     assert.equal(looks(-1, 0), REGION_LOOKS["grass-field"].tiles);
     assert.equal(looks(2, 0), REGION_LOOKS.mistwood.tiles);
     assert.equal(looks(9, 0), REGION_LOOKS.mistwood.tiles);
+  });
+});
+
+describe("drawCampfire's layers", () => {
+  const FLAME_COLORS = new Set(["#e0482a", "#f07b2a", "#f7b23b", "#ffe08a"]);
+  const colors = (part?: "base" | "flame") => {
+    const seen: string[] = [];
+    drawCampfire(0, part)((_x, _y, _w, _h, color) => { seen.push(color); });
+    return seen;
+  };
+  test("the base is the stones and logs only, the flame layer the fire only, and together they are the whole fire", () => {
+    assert.ok(colors("base").length > 0 && colors("base").every((c) => !FLAME_COLORS.has(c)));
+    assert.ok(colors("flame").length > 0 && colors("flame").every((c) => FLAME_COLORS.has(c)));
+    assert.deepEqual([...colors("base"), ...colors("flame")], colors());
   });
 });

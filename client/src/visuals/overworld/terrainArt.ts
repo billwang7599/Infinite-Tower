@@ -27,7 +27,8 @@ export interface TerrainArt {
   looks: Record<"counter" | "hearth" | "quarry", readonly [StandardMaterial, StandardMaterial]>;
   town: TownArt;
   stalls: StallLooks;
-  fire: StandardMaterial[];
+  /** The campfire's stones and logs, and its flame's frames (its own light: kept out of the fog, drawn under the cel flame where one is drawn). */
+  fire: { base: StandardMaterial; flame: StandardMaterial[] };
   water(theme: Theme): StandardMaterial;
   prop(kind: PropKind, mirrored: boolean): PropTemplate;
 }
@@ -57,7 +58,14 @@ export function terrainArt(scene: Scene): TerrainArt {
       quarry: [tile("cut-top", drawCutTop), tile("cut-face", drawCutFace)],
     },
     stalls,
-    fire: CAMPFIRE_FRAMES.map((f) => spriteMaterial(scene, `campfire-${f}`, drawCampfire(f))),
+    fire: {
+      base: spriteMaterial(scene, "campfire-base", drawCampfire(0, "base")),
+      flame: CAMPFIRE_FRAMES.map((f) => {
+        const m = spriteMaterial(scene, `campfire-flame-${f}`, drawCampfire(f, "flame"));
+        m.fogEnabled = false;
+        return m;
+      }),
+    },
     water(theme) {
       let m = waters.get(theme);
       if (!m) waters.set(theme, m = waterMaterial(scene, `water-${theme}`, REGION_LOOKS[theme].water));
