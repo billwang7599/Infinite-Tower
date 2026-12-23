@@ -5,7 +5,7 @@ import {
   Player, SWING_DIRS, swingWeight, toSteps, WEAPONS, Wielder, wayStepsAfter, windupTime, type ItemId, type PlayerInputData,
   type Strike, type Way,
 } from "@infinite-tower/shared";
-import { Fight, initPhysics, type FightEvent } from "@infinite-tower/shared/fight";
+import { Fight, initPhysics, rallyRecoilTime, type FightEvent } from "@infinite-tower/shared/fight";
 import { ARENA, FULL_HP, FULL_STAMINA, input, player, STATS, armed } from "../fixtures.js";
 
 await initPhysics();
@@ -103,7 +103,7 @@ describe("a swing parried by a swing", () => {
     assert.equal(r.hits.length, 0);
     assert.equal(r.hp(0), FULL_HP);
     assert.equal(r.hp(1), FULL_HP);
-    close(r.hitstun[0], HYBRID.parry.fullRecoilTime, "the attacker's recoil");
+    close(r.hitstun[0], rallyRecoilTime(1), "the attacker's recoil: a beat, so it can answer what comes");
     assert.equal(r.hitstun[1], 0, "the parrier doesn't recoil");
   });
 
@@ -125,7 +125,7 @@ describe("a swing parried by a swing", () => {
     const r = exchange({ way: "tb", answer: "bt", lead: CLASH + 2 });
     assert.ok(r.parry && !r.parry.clash);
     assert.equal(r.hits.length, 0);
-    close(r.hitstun[0], HYBRID.parry.fullRecoilTime, "full recoil");
+    close(r.hitstun[0], rallyRecoilTime(1), "the rally's recoil");
   });
 
   test("a swing that isn't at a parry angle trades: both land", () => {
@@ -182,7 +182,6 @@ describe("a swing parried by a swing", () => {
         close(r.hitstun[1], HYBRID.parry.clashStaggerTime, `${answer} ${lead} second`);
       }
     }
-    assert.ok(HYBRID.parry.clashStaggerTime < HYBRID.parry.partialRecoilTime, "briefer than any parry's recoil");
   });
 });
 
@@ -196,11 +195,12 @@ describe("the weight of a swing", () => {
 
   test("a heavy parrying a heavy is a light parrying a light; heavier against lighter recoils it longer", () => {
     const heavy = exchange({ way: "lr", strike: "heavy", answer: "lr", answerStrike: "heavy", lead: CLASH + 2 });
-    close(heavy.hitstun[0], HYBRID.parry.fullRecoilTime, "heavy on heavy");
+    close(heavy.hitstun[0], rallyRecoilTime(1), "heavy on heavy");
     const onLight = exchange({ way: "lr", answer: "lr", answerStrike: "heavy", lead: CLASH + 2 });
-    close(onLight.hitstun[0], HYBRID.parry.fullRecoilTime * HYBRID.parry.heavyWeightFactor, "heavy on light");
+    close(onLight.hitstun[0], rallyRecoilTime(HYBRID.parry.heavyWeightFactor), "heavy on light");
     const onHeavy = exchange({ way: "lr", strike: "heavy", answer: "lr", lead: CLASH + 2 });
-    close(onHeavy.hitstun[0], HYBRID.parry.fullRecoilTime / HYBRID.parry.heavyWeightFactor, "light on heavy");
+    close(onHeavy.hitstun[0], rallyRecoilTime(1 / HYBRID.parry.heavyWeightFactor), "light on heavy");
+    assert.ok(onLight.hitstun[0] > heavy.hitstun[0] && heavy.hitstun[0] > onHeavy.hitstun[0]);
   });
 
   test("the ratio is held between its bounds and the recoil never goes under the floor", () => {

@@ -237,7 +237,9 @@ describe("one of a battle's players leaving it", () => {
     return { ...all, host, guest, fight: host.battle.room.fight };
   }
 
-  test("the host disconnecting has lost; the guest fights on, the boar stays gone, and others may join", async () => {
+  test("the host disconnecting has lost; the guest fights on, the boar stays gone, and others may join", async (t) => {
+    // Else now and then a wandering monster stands where the third is put, and has them first.
+    t.mock.method(Math, "random", () => 0.5);
     const { online, store, all, host, guest } = await boarFight(3);
     online.leave(host);
     assert.equal(bagCounts(store.saved.get(ACCOUNTS[0]!.id)!.bag)["boar-meat"], undefined);

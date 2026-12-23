@@ -139,7 +139,8 @@ describe("a hit-stop on a kobold: its blade holds, then goes on with no jump", (
   function run(contact: "hit" | "blocked" | null) {
     const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
     world.add(e, FighterStats, BASE_STATS);
     const enemy = world.add(e, Enemy, { def: { radius: 0.5 }, state: "weapon", stateTime: 0, duration: 0.5, yaw: 0 } as
@@ -207,7 +208,8 @@ describe("a kobold raises its guard while its block is up", () => {
   ) {
     const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
     world.add(e, FighterStats, { ...BASE_STATS, strength });
     const enemy = world.add(e, Enemy, { def: { radius: 0.5 }, state: "approach", stateTime: 0, duration: 0, yaw: 0 } as
@@ -319,7 +321,8 @@ describe("the Kobold Shieldbearer's shield", () => {
   test("its fight visual holds it, turned out at its side, and raises it to face its foe while its block is up", () => {
     const world = new World(), e = world.spawn(), s = scene();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
     world.add(e, FighterStats, BASE_STATS);
     world.add(e, Enemy, { def: { radius: 0.5 }, state: "approach", stateTime: 0, duration: 0, yaw: 0 } as
@@ -360,7 +363,8 @@ describe("the kobold rig grips as gripOf says: both hands on a lone blade unless
   ) {
     const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
     world.add(e, FighterStats, BASE_STATS);
     const enemy = world.add(e, Enemy, { def: { radius: 0.5 }, state: "approach", stateTime: 0, duration: 0, yaw: 0 } as

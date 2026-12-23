@@ -75,6 +75,9 @@ export interface StatusIcon {
 export interface BattleHudState {
   hpFraction: number;
   staminaFraction: number;
+  /** The share of the stamina bar a rally's wear holds, and the foe's share worn (its poise, or a rival's stamina). */
+  staminaWorn: number;
+  enemyWorn: number;
   hp: number;
   hpMax: number;
   statuses: readonly StatusIcon[];
@@ -215,7 +218,8 @@ export class UiState {
     regionName: "…", hpFraction: 1, staminaFraction: 1, byFire: false, interaction: null, cameraTurns: 0,
   });
   readonly battle = new Store<BattleHudState>({
-    hpFraction: 1, staminaFraction: 1, hp: 0, hpMax: 0, statuses: [], enemyName: "", enemyHpFraction: 1,
+    hpFraction: 1, staminaFraction: 1, staminaWorn: 0, enemyWorn: 0, hp: 0, hpMax: 0, statuses: [], enemyName: "",
+    enemyHpFraction: 1,
     enemyStatuses: [], enemyAlive: false, result: "fighting", duel: false, spar: false, showResult: false,
     afterFight: false, arenaSecondsLeft: 0, interaction: null,
     stunned: false, skillbookInHand: false, brokenOff: false, writingPage: null, using: null, core: null,

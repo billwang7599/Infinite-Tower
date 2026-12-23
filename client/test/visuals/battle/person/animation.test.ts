@@ -246,7 +246,8 @@ describe("switching hands with a blade in each", () => {
       battle: { blend }, pixel: { steps: null }, hitStops: new Map() } as unknown as ArenaScene;
     world.add(e, Player, playerDoing("none", 0, "lr"));
     world.add(e, Body, { pos: { ...feet }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.8, collider: 0 });
-    world.add(e, Health, { hp: 100, max: 100, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 100, max: 100, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, FighterStats, BASE_STATS);
     const wielder = world.add(e, Wielder,
       newWielder({ rightHand: "sword", leftHand: "sword", active: "rightHand" }, PLAYER.armReachM));
@@ -297,7 +298,8 @@ describe("a hit-stop on a 3D person: its arms and blade hold, then go on with no
   function run(contact: "hit" | "blocked" | null, firstPerson: boolean) {
     const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 100, max: 100, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 100, max: 100, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, FighterStats, BASE_STATS);
     const wielder = world.add(e, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
     const blend = { alpha: 1 }, hitStops = new Map<Entity, HitStop>();
@@ -374,7 +376,8 @@ describe("a lone blade is held in both hands", () => {
       battle: { blend }, pixel: { steps: null }, hitStops: new Map() } as unknown as ArenaScene;
     world.add(e, Player, playerDoing("none", 0));
     world.add(e, Body, { pos: { ...feet }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.8, collider: 0 });
-    world.add(e, Health, { hp: 100, max: 100, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 100, max: 100, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, FighterStats, BASE_STATS);
     const wielder = world.add(e, Wielder, newWielder(hands, PLAYER.armReachM)), p = newPerson();
     const frame = (dt: number, action: PlayerData["action"], way: SwingDir | null, swing: SwingData | null = null,
@@ -500,7 +503,8 @@ describe("a 3D person's hit flash", () => {
   function framed(flash: number) {
     const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 80, max: 100, invuln: 0.3, hitstun: 0, flash, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 80, max: 100, invuln: 0.3, hitstun: 0, flash, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, FighterStats, BASE_STATS);
     world.add(e, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
     world.add(e, Player, playerDoing("none", 0, "lr"));
