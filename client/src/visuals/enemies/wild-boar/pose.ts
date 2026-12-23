@@ -21,7 +21,9 @@ export interface BoarPose {
 }
 
 /** `state` is "dead" at 0 HP whatever the enemy's state says: its brain only notices on the step after the blow. */
-export function boarPose(state: EnemyState, t: number, lunge?: LungeDef, charge?: ChargeDef): BoarPose {
+export function boarPose(
+  state: EnemyState, t: number, lunge?: LungeDef, charge?: ChargeDef, gore = false,
+): BoarPose {
   const p: BoarPose = {
     headPitch: 0, lean: 0, roll: 0, rollRate: 12, tremble: 0, yOff: 0, zOff: 0, glow: 0,
     legs: [null, null, null, null], stars: state === "stunned", telegraph: null,
@@ -39,6 +41,10 @@ export function boarPose(state: EnemyState, t: number, lunge?: LungeDef, charge?
       p.headPitch = lunge ? -0.2 * (1 - t / lunge.recover) : 0;
       break;
     case "chargeWindup": {
+      if (gore && charge?.danger) {
+        gorePose(p, t, charge.danger.windup, charge.lockAt);
+        break;
+      }
       const k = charge ? Math.min(1, t / charge.windup) : 1;
       Object.assign(p, { headPitch: 0.4, lean: 0.12, tremble: 0.035 * k, glow: k });
       // Paw the ground with the front right hoof.
@@ -63,4 +69,28 @@ export function boarPose(state: EnemyState, t: number, lunge?: LungeDef, charge?
       break;
   }
   return p;
+}
+
+/** Of the gore's wind-up, rearing up before it drops: to be read at a glance, never mistaken for the pawing rush. */
+const REAR_SHARE = 0.55;
+
+/**
+ * Its danger rush (the gore): it rears up on its hind legs tossing its head, front legs up, then crashes down low
+ * on both front hooves, head down and still, as it locks on. Nothing like the plain rush's pawing hoof.
+ */
+function gorePose(p: BoarPose, t: number, windup: number, lockAt: number): void {
+  const s = Math.min(1, t / windup), rear = Math.min(1, t / (windup * REAR_SHARE));
+  if (s < REAR_SHARE) {
+    const up = Math.sin(rear * Math.PI);
+    Object.assign(p, {
+      lean: -0.55 * up, headPitch: -0.6 * up, yOff: 0.18 * up, roll: Math.sin(t * 9) * 0.1 * up, rollRate: 18,
+      glow: s / REAR_SHARE,
+    });
+    p.legs[0] = p.legs[1] = -0.9 * up;
+  } else {
+    const k = Math.min(1, (s - REAR_SHARE) / (1 - REAR_SHARE));
+    Object.assign(p, { lean: 0.22, headPitch: 0.75, zOff: -0.15 * k, tremble: 0.05, glow: 1 });
+    p.legs[0] = p.legs[1] = 0.35;
+  }
+  p.telegraph = 0.2 + 0.8 * Math.min(1, t / (windup - lockAt));
 }
