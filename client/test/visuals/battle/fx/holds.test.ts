@@ -41,4 +41,13 @@ describe("hit-stop by weight", () => {
     assert.equal(hitStopDone({ ageMs: 90 + HIT_STOP_EASE_MS - 1, stopMs: 90 }), false);
     assert.equal(hitStopDone({ ageMs: 90 + HIT_STOP_EASE_MS, stopMs: 90 }), true);
   });
+
+  test("a swing struck late in its arc has caught up by its last step, so it never hands over from behind the fight", () => {
+    const endAt = 46, stop: HitStop = { ageMs: 0 }, swing = { endAt } as never, at = (ms: number) => 40 + ms / (1000 / 60);
+    heldSwing(stop, { swing, step: 40 }, null);
+    while (at(stop.ageMs) < endAt - 2) stop.ageMs += 1000 / 240;
+    stop.ageMs += 1000 / 240;
+    assert.equal(heldSwing(stop, { swing, step: at(stop.ageMs) }, null)!.step, at(stop.ageMs));
+    assert.ok(hitStopDone(stop));
+  });
 });

@@ -1,5 +1,5 @@
 import {
-  Body, Health, smoothstep, weaponItemIn, Wielder, type Entity, type SwingData, type Vec3, type World,
+  Body, FIXED_DT, Health, smoothstep, weaponItemIn, Wielder, type Entity, type SwingData, type Vec3, type World,
 } from "@infinite-tower/shared";
 import { LocalPlayer } from "../../modes/components.js";
 import { dangerBlow } from "../../fight/bodies.js";
@@ -60,13 +60,22 @@ export interface Swung { swing: SwingData; step: number }
  * `held`: the swing drawn at contact, taken on the drawing's next frame (null: none). `kickRad`: how hard the camera
  * punches, by the contact's weight (fx/recipes.ts; the plain kick when unset).
  */
-export interface HitStop { ageMs: number; held?: Swung | null; kickRad?: number; stopMs?: number }
+export interface HitStop { ageMs: number; held?: Swung | null; kickRad?: number; stopMs?: number; easeMs?: number }
 
 /** How long a stop holds before it eases out: by the contact's weight (fx/recipes.ts), the plain hit's when unset. */
 const stopMsOf = (stop: HitStop): number => stop.stopMs ?? HIT_STOP_MS;
+const easeMsOf = (stop: HitStop): number => stop.easeMs ?? HIT_STOP_EASE_MS;
 const holdShare = (stop: HitStop): number =>
-  1 - smoothstep(stopMsOf(stop), stopMsOf(stop) + HIT_STOP_EASE_MS, stop.ageMs);
-export const hitStopDone = (stop: HitStop): boolean => stop.ageMs >= stopMsOf(stop) + HIT_STOP_EASE_MS;
+  1 - smoothstep(stopMsOf(stop), stopMsOf(stop) + easeMsOf(stop), stop.ageMs);
+export const hitStopDone = (stop: HitStop): boolean => stop.ageMs >= stopMsOf(stop) + easeMsOf(stop);
+/**
+ * The ease never outlasts the held swing: one struck late in its arc catches up by its last step, so it hands over to the
+ * guard from where the fight has it, not from a pose behind it.
+ */
+const easeMsFor = (stop: HitStop, held: Swung): number => {
+  const leftMs = (held.swing.endAt - 2 - held.step) * FIXED_DT * 1000 - stopMsOf(stop);
+  return Number.isFinite(leftMs) ? Math.min(HIT_STOP_EASE_MS, Math.max(1, leftMs)) : HIT_STOP_EASE_MS;
+};
 export const swingHeld = (stop: HitStop | undefined): boolean => !!stop?.held && stop.ageMs < stopMsOf(stop);
 export const hitStopKickRad = (stop: HitStop | undefined): number =>
   stop ? (stop.kickRad ?? HIT_STOP_KICK_RAD) * holdShare(stop) : 0;
@@ -74,7 +83,10 @@ export const hitStopKickRad = (stop: HitStop | undefined): number =>
 /** `last`: the swing drawn last frame, which a block or a parry may have ended. */
 export function heldSwing(stop: HitStop | undefined, live: Swung | null, last: Swung | null): Swung | null {
   if (!stop) return live;
-  if (stop.held === undefined) stop.held = live && last?.swing !== live.swing ? live : last;
+  if (stop.held === undefined) {
+    stop.held = live && last?.swing !== live.swing ? live : last;
+    if (stop.held) stop.easeMs = easeMsFor(stop, stop.held);
+  }
   const { held } = stop;
   if (!held || (live && live.swing !== held.swing)) return live;
   const k = holdShare(stop);
