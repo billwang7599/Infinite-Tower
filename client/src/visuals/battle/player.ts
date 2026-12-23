@@ -26,7 +26,7 @@ import { dropPerson, framePerson, newPerson, type PersonDrawing } from "./person
 import { lookOf } from "./skillLooks.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "./slash.js";
 import { motionOf, WEAPON_LOOKS } from "./weapons.js";
-import { foeReachM, headPartSeen, headSeenGoal, SELF_HEAD_FADE } from "./selfFade.js";
+import { drawnHeightM, foeReachM, headPartSeen, headSeenGoal, SELF_HEAD_FADE } from "./selfFade.js";
 import { selfHead, type SelfHead } from "./selfHead.js";
 
 /** The blob shadow looks this far down for the floor. */
@@ -61,6 +61,8 @@ interface PlayerSprite {
   /** How whole your own head is drawn (selfFade.ts), eased; its parts and all that's drawn for them (selfHead.ts). */
   headSeen: number;
   head: SelfHead | null;
+  /** The locked foe's height as drawn (selfFade.ts drawnHeightM), measured again when `left` (s) runs out. */
+  foeSeen: { of: Entity; heightM: number | null; left: number } | null;
 }
 
 interface Stance extends Pick<PlayerData, "action" | "actionTime" | "actionDir" | "way" | "grounded"> {
@@ -106,7 +108,7 @@ function spawn(ctx: ArenaScene, _world: World, e: Entity, node: TransformNode): 
     ctx, node, plane, shadows, slash: buildSlash(scene, `${e}`, materials.slashFx), walkPhase: 0, stretch: 1,
     staggerTime: 0, fading: null, facing: "back",
     sword: materials.slashFx, blade: null, person: ctx.pixel.player3d ? newPerson() : null, armsInView: false, sway: newFpSway(),
-    headSeen: 1, head: null,
+    headSeen: 1, head: null, foeSeen: null,
   };
 }
 
@@ -182,9 +184,15 @@ function seeOverHead(sprite: PlayerSprite, world: World, hidden: boolean, dt: nu
   let goal = 1;
   if (ball && foe && lock !== null) {
     const at = ctx.battle.blend.pos(world, lock);
+    const floorY = at.y - foe.centerHeight, ruled = world.get(lock, Fighter)?.heightM ?? 2 * foe.centerHeight;
+    const node = ctx.nodes.get(lock), seen = sprite.foeSeen;
+    if (node && (seen?.of !== lock || (seen.left -= dt) <= 0)) {
+      sprite.foeSeen = { of: lock, heightM: drawnHeightM(node, floorY), left: SELF_HEAD_FADE.measureTime };
+    }
+    const drawnM = sprite.foeSeen?.of === lock ? sprite.foeSeen.heightM : null;
     goal = headSeenGoal(ctx.battle.view.eye, ball.at, ball.radiusM, {
-      at: { x: at.x, y: at.y - foe.centerHeight, z: at.z },
-      heightM: world.get(lock, Fighter)?.heightM ?? 2 * foe.centerHeight,
+      at: { x: at.x, y: floorY, z: at.z },
+      heightM: drawnM === null ? ruled : Math.min(ruled, drawnM),
       radiusM: world.get(lock, Enemy)?.def.radius ?? PLAYER.radius,
       reachM: foeReachM(world.get(lock, Enemy)?.def.attacks),
     });
