@@ -108,6 +108,7 @@ test("a material with one of our plugins never shares its shader with one withou
     ["PixelSkin", (m) => pixelSkinIn(m)],
     ["Crown", (m) => crownIn(m)],
     ["Sway", (m) => swayIn(m, "tuft", 1)],
+    ["WalkerHole", (m) => holeIn(m)],
   ];
   for (const [name, add] of adds) {
     const m = new StandardMaterial("oak-leaves", scene); // a name with a pixel skin
