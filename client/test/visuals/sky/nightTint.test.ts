@@ -18,6 +18,12 @@ describe("a place's night sky light", () => {
     assert.ok(light.b / light.r < 1.5, `blue over red ${(light.b / light.r).toFixed(2)}`);
   });
 
+  test("the arenas' stone is lit a cool grey at midnight, not saturated blue (it read as royal blue)", () => {
+    const light = onFloor(lightsAt(MOODS.dust, 0));
+    assert.ok(light.b > light.r, `still cool: ${light}`);
+    assert.ok(light.b / light.r < 1.6, `blue over red ${(light.b / light.r).toFixed(2)}`);
+  });
+
   test("by day the night tint changes nothing", () => {
     for (const name of MOOD_NAMES) {
       const plain = copyLook(MOODS[name]);
@@ -29,8 +35,8 @@ describe("a place's night sky light", () => {
     }
   });
 
-  test("only the city has a tint of its own: the wilds keep the world's moonlit blue", () => {
-    for (const name of MOOD_NAMES.filter((n) => n !== "hearth")) {
+  test("only the city and the arenas' pale stone have a tint of their own: the wilds keep the world's moonlit blue", () => {
+    for (const name of MOOD_NAMES.filter((n) => n !== "hearth" && n !== "dust")) {
       assert.ok(MOODS[name].moon.skyTint.equals(new Color3(1, 1, 1)), name);
     }
   });
