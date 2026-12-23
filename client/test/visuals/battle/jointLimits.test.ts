@@ -4,17 +4,13 @@ import { NullEngine, Quaternion, Scene, TransformNode, Vector3, type AbstractMes
 import {
   PLAYER_LOOK, FIXED_DT, WAYS, type EnemyState, type GuardKind, type SwingData, type Way,
 } from "@infinite-tower/shared";
-import { CAMERA_VIEWS } from "../../../src/modes/battle/camera.js";
-import { orbitBack } from "../../../src/modes/orbit.js";
 import { JOINT_LIMITS } from "../../../src/visuals/battle/arm.js";
-import { holdBlade, holdingOf } from "../../../src/visuals/battle/blade.js";
+import { holdingOf } from "../../../src/visuals/battle/blade.js";
 import { grippedClipPose, setMotionClips } from "../../../src/visuals/battle/clips/clip.js";
-import { holdInView, restShoulders } from "../../../src/visuals/battle/firstPerson.js";
-import { newPerson, reachArms, type PersonDrawing } from "../../../src/visuals/battle/person/animation.js";
+import { reachArms } from "../../../src/visuals/battle/person/animation.js";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
 import { personPose, POSED_JOINTS } from "../../../src/visuals/battle/person/pose.js";
 import type { Joints } from "../../../src/visuals/battle/person/skeleton.js";
-import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { MOTIONS, strokeOf, wayCut, WEAPON_LOOKS } from "../../../src/visuals/battle/weapons.js";
 import type { Sky } from "../../../src/visuals/sky/sky.js";
 import { reachKobold } from "../../../src/visuals/enemies/kobold-swordsman/animation.js";
@@ -23,7 +19,7 @@ import { buildKobold, SWORDSMAN_BUILD, type KoboldModel } from "../../../src/vis
 import { koboldPose } from "../../../src/visuals/enemies/kobold-swordsman/pose.js";
 import { GREATSWORD_BUILD } from "../../../src/visuals/enemies/kobold-greatsword/animation.js";
 import { playerDoing } from "../../fixtures/players.js";
-import { swingAt, swingSteps } from "../../fixtures/swings.js";
+import { swingSteps } from "../../fixtures/swings.js";
 
 const sky = { castShadows: (_m: AbstractMesh) => {} } as unknown as Sky;
 const BUILD = personBuild(PLAYER_LOOK);
@@ -126,65 +122,7 @@ describe("the 3D player's sword arm bends only as a real arm can", () => {
   test("its body with both hands on the hilt in the old motion (?motion=code)", {
     todo: "the old motion has no two-handed cuts (open: see the clips-two-hand PR)",
   }, () => body(true, [false], (m) => !blocks(m)));
-
-  const fp = CAMERA_VIEWS.fp, feet = { x: 2, y: 0.7, z: -1 }, back = orbitBack(0, fp.lockPitchRad);
-  const o = { ...feet, y: feet.y + fp.orbitHeightM };
-  const view = { yaw: 0, pitch: fp.lockPitchRad, fovRad: fp.fovRad,
-    eye: { x: o.x + back.x * fp.distanceM, y: o.y + back.y * fp.distanceM, z: o.z + back.z * fp.distanceM },
-    at: { x: o.x - back.x, y: o.y - back.y, z: o.z - back.z } };
-  const PER_SEC = 60;
-
-  // Your own body isn't drawn in first person, only the arms, so only they are checked there.
-  test("first person: from each guard and block into every swing and back, either hand, clips or code", () => {
-    for (const clips of CLIPS) {
-      setMotionClips(clips);
-      const scene = new Scene(new NullEngine()), node = new TransformNode("player", scene);
-      node.position.set(feet.x, feet.y, feet.z);
-      const model = buildPerson({ scene, sky }, 1, node, BUILD);
-      const ctx = { scene, sky, bows: new Map() } as unknown as ArenaScene;
-      const worst = newWorst();
-      for (const side of [1, -1] as const) {
-        const s = side === 1 ? "R" : "L", grip = model.joints[`grip.${s}`];
-        const blade = holdBlade(ctx, 1 as Entity, grip, "sword", 0);
-        const p: PersonDrawing = { ...newPerson(), model, look: PLAYER_LOOK, bladeSide: side, blade };
-        const frame = (action: "none" | "block", way: Way | null, swing: SwingData | null, alpha: number,
-          what: string) => {
-          p.pose = personPose(playerDoing(swing ? "attack" : action, 1, way === "stab" ? null : way), { swing },
-            MOTIONS.melee, { ...moment, side, alpha, guard: "one" });
-          for (const name of POSED_JOINTS) {
-            model.joints[name].rotation.set(p.pose.joints[name].x, p.pose.joints[name].y, p.pose.joints[name].z);
-          }
-          restShoulders(p);
-          holdInView(p, view, 1, 1 / PER_SEC);
-          noteArm(worst, model.joints, s, `${side} ${what}`);
-        };
-        const hold = (action: "none" | "block", way: Way | null, time: number) => {
-          for (let i = 0; i < time * PER_SEC; i++) frame(action, way, null, 1, `${action} ${way}`);
-        };
-        for (const attack of ["light", "heavy"] as const) {
-          for (const way of WAYS) {
-            for (const from of ["none", "block"] as const) {
-              const guardWay = way === "stab" ? null : way;
-              hold(from, from === "block" ? "rl" : guardWay, 0.4);
-              const sw = swingAt(attack, way, 0);
-              for (let i = 0; i < sw.endAt * FIXED_DT * PER_SEC; i++) {
-                const clock = i / PER_SEC / FIXED_DT;
-                sw.step = Math.floor(clock) + 1;
-                frame("none", way, sw, clock % 1, `${attack} ${way} after ${from}, step ${sw.step}`);
-              }
-              hold("none", guardWay, 0.3);
-            }
-          }
-        }
-        blade.root.dispose();
-      }
-      scene.dispose();
-      within(worst, `first person, ${motionName(clips)}`);
-    }
-  });
 });
-
-type Entity = Parameters<typeof holdBlade>[1];
 
 
 describe("the Kobold swordsman's sword arm bends only as a real arm can", () => {

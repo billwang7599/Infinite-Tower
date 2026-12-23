@@ -18,22 +18,22 @@ function stunned(time: number, elapsed: number): Stun {
 
 describe("seeing stars", () => {
   test("only while stunned, and only where they can be seen", () => {
-    assert.equal(stunStars(noStun(), "firstPerson", WIDTH_PX, HEIGHT_PX, 1).length, 0);
+    assert.equal(stunStars(noStun(), "inHead", WIDTH_PX, HEIGHT_PX, 1).length, 0);
     assert.equal(stunStars(stunned(0.8, 0.2), null, WIDTH_PX, HEIGHT_PX, 1).length, 0);
-    assert.ok(stunStars(stunned(0.8, 0.2), "firstPerson", WIDTH_PX, HEIGHT_PX, 1).length > 0);
+    assert.ok(stunStars(stunned(0.8, 0.2), "inHead", WIDTH_PX, HEIGHT_PX, 1).length > 0);
   });
 
-  test("fewer on a short stun than a long one (counted from behind; in first person some are out of sight)", () => {
+  test("fewer on a short stun than a long one (counted from behind; with the eye in your head some are out of sight)", () => {
     const head = { x: 800, y: 300, pxPerM: 300 };
     assert.equal(stunStars(stunned(0.25, 0.1), head, WIDTH_PX, HEIGHT_PX, 1).length, STUN_HUD.fewestStars);
     assert.equal(stunStars(stunned(STUN_CUE.fullStrengthTime, 0.2), head, WIDTH_PX, HEIGHT_PX, 1).length, STUN_HUD.mostStars);
   });
 
-  test("in first person they circle your own head: dipping in at the sides, never over the foe in the middle", () => {
+  test("with the eye in your head (backed to a wall) they circle it: dipping in at the sides, never over the foe in the middle", () => {
     const middleThird = (x: number): boolean => Math.abs(x - WIDTH_PX / 2) < WIDTH_PX / 6;
     let leftmost = WIDTH_PX, rightmost = 0, seen = 0;
     for (let elapsed = 0.12; elapsed < 0.78; elapsed += 0.02) {
-      const stars = stunStars(stunned(0.8, elapsed), "firstPerson", WIDTH_PX, HEIGHT_PX, 1);
+      const stars = stunStars(stunned(0.8, elapsed), "inHead", WIDTH_PX, HEIGHT_PX, 1);
       for (const star of stars) {
         seen++;
         assert.ok(star.y + star.radiusPx > 0, `drawn only when on screen: ${star.y}`);
@@ -49,8 +49,8 @@ describe("seeing stars", () => {
   });
 
   test("fade out as the stun runs out", () => {
-    const [mid] = stunStars(stunned(0.8, 0.3), "firstPerson", WIDTH_PX, HEIGHT_PX, 1);
-    const [ending] = stunStars(stunned(0.8, 0.77), "firstPerson", WIDTH_PX, HEIGHT_PX, 1);
+    const [mid] = stunStars(stunned(0.8, 0.3), "inHead", WIDTH_PX, HEIGHT_PX, 1);
+    const [ending] = stunStars(stunned(0.8, 0.77), "inHead", WIDTH_PX, HEIGHT_PX, 1);
     assert.equal(mid!.alpha, 1);
     assert.ok(ending!.alpha > 0 && ending!.alpha < 0.5, `${ending!.alpha}`);
   });
