@@ -121,4 +121,4 @@ its pitch with "Tweak it" and left the rest to the agents).
 - The Transcendents' seats: what earns one, what it gives, whether it's lost; whether a neutral player can hold one.
 - Crossover avatars; factions beyond the orders; what Seraphel's firmer hand means in play; what Temple Hill and the
   Lower Town hold; whether the realm names stay.
-- The Tower: how many floors and what's on the second; what a guardian fight is; how a seal looks (a stair, a gate); who carved the pads above the first floor.
+- The Tower: how many floors and what's on the second; how a seal looks (a stair, a gate); who carved the pads above the first floor.

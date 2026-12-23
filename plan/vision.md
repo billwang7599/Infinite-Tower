@@ -45,6 +45,10 @@ character levels.
 - **Most foes are monsters, not people.** Bill: "most monsters are very much just monsters. humanoids sometimes have
   weapons". Most guardians are giant monsters, and sometimes a duelist. So fights have to be good against claws, teeth
   and charges first, and against swords as well.
+- **A giant is fought in three ways at once** (Bill took all three): you can hit it anywhere and win by reading its huge
+  attacks; its body has parts (legs, tail, head) worth going for, since hurting one changes the fight; and you can climb
+  it to reach weak spots. Suggested, not decided: every giant has the first two, and climbing opens up where its body
+  allows it or once it's brought down, so each giant leans its own way.
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
   monsters may chase across borders. Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry)
   are on it. Bill: "the starter stuff is just to test things": test regions, items and numbers can change freely.
@@ -252,7 +256,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
 1. The look: what "right" means to him, after the fights.
-2. How you fight a giant (most guardians are one), and what makes each endless floor feel new.
+2. How endless floors get made, and what makes each one feel new.
 3. Danger zones: where they are and what their better rewards are.
 4. What armour does.
 5. Gathering and crafting, once the lore says what they are.
@@ -268,7 +272,8 @@ In more detail:
 - Mastery: its exact ceiling, how it's shown, and what death does to it (suggested: nothing).
 - The list of gifts, and whether a breakthrough gives one of each kind (suggested) or one in all; how losing a realm
   changes who you can fight in danger zones.
-- The Tower: how endless floors get made; how a giant is fought (its size, its parts, the camera).
+- The Tower: how endless floors get made. Giants: how big they get, how climbing plays (holding on, being shaken off,
+  what it costs), how lock-on picks a part, and what the camera does up close and while climbing.
 - Sharing essence in a group fight, by what each did. Suggested: damage dealt, healing that landed, hits taken for others,
   and a buff's extra damage counted for whoever cast the buff; plus a small equal share for everyone who fought.
 - Party size for co-op.
