@@ -43,7 +43,7 @@ export const SKILL_EFFECTS = {
   elements: {
     fire: { damage: 0.8, burnDamagePerSec: 0.25, burnTime: 4 },
     water: { damage: 0.5, wetTime: 6 },
-    earth: { damage: 1.2, poiseDamage: 20, rootTime: 2 },
+    earth: { damage: 1.2, poiseDamage: 20, rootTime: 1.5 },
     // About 3 m of push at an enemy's usual slowdown.
     air: { damage: 0.4, knockbackSpeed: 12 },
     lightning: { damage: 1, arcRange: 5, arcShare: 0.5, shockTime: 5, stunTime: 1 },
