@@ -22,7 +22,9 @@ export function sceneDepth(scene: Scene, camera: Camera): (on: boolean) => Depth
       return () => null;
     }
     own = true;
-    const renderer = scene.enableDepthRenderer(camera, false, false, Constants.TEXTURE_NEAREST_SAMPLINGMODE, true);
+    // Full 32-bit floats: half floats step view z by centimetres at fighting range, and the shade's normals from those
+    // terraces striped flat stone and ground in fine bands. Only high and ultra make this depth at all.
+    const renderer = scene.enableDepthRenderer(camera, false, true, Constants.TEXTURE_NEAREST_SAMPLINGMODE, true);
     // The water's surface counts (the shade and the shafts lie on it, not on its bed), the grass doesn't (its blades
     // crowded round each other shaded the whole field), nor anything else see-through.
     renderer.forceDepthWriteTransparentMeshes = true;
