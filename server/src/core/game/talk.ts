@@ -137,7 +137,8 @@ export function talkTo(session: GameSession): void {
   progressStory(session, talked.map((id) => ({ advance: id })));
   if (said.gives) handOut(session, said.gives);
   const next = talked.length > 0 ? offeredNext(faced.stop.talk, said, session) : null;
-  const told = next ? { lines: [...said.lines, ...next.lines], offer: next.offer } : said;
+  const { lines, offer } = said;
+  const told = next ? { lines: [...lines, ...next.lines], offer: next.offer } : { lines, offer };
   session.link.send({ t: "dialogue", npc: faced.npc, trace: false, ...told });
 }
 
