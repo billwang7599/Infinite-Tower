@@ -2,12 +2,16 @@
  * The client's fight clock: real time since the fight's first step, so a slow frame runs more steps and a stalled
  * one catches up after. An offset keeps it in step with the server's: each battleHash says how late the client's
  * inputs come, and what the client didn't cause itself (it was behind its own clock) moves the clock ahead (late) or
- * back (early). A correction takes a round trip to show, so news about inputs sent before it is ignored.
+ * back (early). A correction takes a round trip to show, so news about inputs sent before it is ignored. Late by even
+ * a step is corrected (the server would run each change of input a step after the client did, and the copies would
+ * differ whenever the aim moves); early by a little is fine. A correction aims a little early.
  */
 import { clamp, FIXED_DT } from "@infinite-tower/shared";
 
-/** Late or early by up to this many steps is fine: no correction. */
+/** Early by up to this many steps is fine: no correction. Late by any is not. */
 export const PACE_SLACK_STEPS = 3;
+/** A correction puts the client this many steps early, so a little jitter doesn't make it late again. */
+export const PACE_LEAD_STEPS = 1;
 /** Steps a frame at most, catching up. */
 export const MAX_STEPS_PER_FRAME = 8;
 /** Behind its own clock by more than this (a hidden tab), the rest is dropped; the server's fight is loaded then. */
@@ -65,9 +69,10 @@ export class Pace {
     this.noteStall(step);
     if (heardStep < this.settledAt) return;
     const off = lateSteps - (this.lagAt.get(heardStep) ?? 0);
-    if (Math.abs(off) <= PACE_SLACK_STEPS) return;
-    this.offset += off;
-    this.settledAt = step + Math.max(off, 0) + 1;
+    if (off <= 0 && off >= -PACE_SLACK_STEPS) return;
+    const by = off + PACE_LEAD_STEPS;
+    this.offset += by;
+    this.settledAt = step + Math.max(by, 0) + 1;
   }
 
   /** The fight jumped to `step` (it loaded the server's from ahead): the clock goes at least that far. */
