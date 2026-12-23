@@ -50,9 +50,17 @@ export function headSeenGoal(eye: Vec3, head: Vec3, headRadiusM: number, foe: Fo
   return alpha + (1 - alpha) * smoothstep(fullM, clearM, nearest);
 }
 
-/** Your head's parts (its face, ears and hair: all under the head joint). */
+/** Your head's parts (its face, ears and hair: all under the head joint), without what hangs on them. */
 export const headMeshes = (meshes: readonly AbstractMesh[], joints: Joints): AbstractMesh[] =>
   meshes.filter((m) => m.isDescendantOf(joints.head));
+
+/**
+ * Everything drawn for these parts: each with what hangs on it, its ink outline hull above all. The hull is made
+ * later, as the part is first drawn (toon/fighters.ts), so it isn't among the model's meshes; left whole, its inside
+ * (a dark ball the head's size) filled every hole the head's dither left.
+ */
+export const headDrawn = (parts: readonly AbstractMesh[]): AbstractMesh[] =>
+  parts.flatMap((m) => [m, ...m.getChildMeshes(false)]);
 
 const lo = new Vector3(), hi = new Vector3();
 

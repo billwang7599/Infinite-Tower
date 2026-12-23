@@ -27,7 +27,7 @@ import { dropPerson, framePerson, newPerson, type PersonDrawing } from "./person
 import { lookOf } from "./skillLooks.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "./slash.js";
 import { motionOf, WEAPON_LOOKS } from "./weapons.js";
-import { headBall, headMeshes, headSeenGoal, SELF_HEAD_FADE } from "./selfFade.js";
+import { headBall, headDrawn, headMeshes, headSeenGoal, SELF_HEAD_FADE } from "./selfFade.js";
 
 /** The blob shadow looks this far down for the floor. */
 const SHADOW_REACH = 30;
@@ -58,9 +58,12 @@ interface PlayerSprite {
   person: PersonDrawing | null;
   armsInView: boolean;
   sway: FpSway;
-  /** How whole your own head is drawn (selfFade.ts), eased, and its parts (found once per model). */
+  /**
+   * How whole your own head is drawn (selfFade.ts), eased; its parts (found once per model) and all that's drawn for
+   * them (found again until their outline hulls are made).
+   */
   headSeen: number;
-  head: { of: object; parts: AbstractMesh[] } | null;
+  head: { of: object; parts: AbstractMesh[]; drawn: AbstractMesh[] } | null;
 }
 
 interface Stance extends Pick<PlayerData, "action" | "actionTime" | "actionDir" | "way" | "grounded"> {
@@ -171,7 +174,11 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
 /** Your own head goes see-through while it covers the locked foe, in a view from behind you (selfFade.ts). */
 function seeOverHead(sprite: PlayerSprite, world: World, hidden: boolean, dt: number): void {
   const { ctx } = sprite, model = sprite.person!.model!, lock = ctx.battle.lock, foe = lock === null ? undefined : world.get(lock, Body);
-  if (sprite.head?.of !== model) sprite.head = { of: model, parts: headMeshes(model.meshes, model.joints) };
+  if (sprite.head?.of !== model) {
+    const parts = headMeshes(model.meshes, model.joints);
+    sprite.head = { of: model, parts, drawn: parts };
+  }
+  if (sprite.head.drawn.length === sprite.head.parts.length) sprite.head.drawn = headDrawn(sprite.head.parts);
   const head = sprite.head.parts, ball = !hidden && foe && lock !== null ? headBall(head) : null;
   let goal = 1;
   if (ball && foe && lock !== null) {
@@ -185,7 +192,7 @@ function seeOverHead(sprite: PlayerSprite, world: World, hidden: boolean, dt: nu
   const was = sprite.headSeen;
   sprite.headSeen = damp(sprite.headSeen, goal, SELF_HEAD_FADE.rate, dt);
   if (Math.abs(sprite.headSeen - goal) < 1e-3) sprite.headSeen = goal;
-  if (sprite.headSeen !== was || sprite.headSeen < 1) for (const m of head) m.visibility = sprite.headSeen;
+  if (sprite.headSeen !== was || sprite.headSeen < 1) for (const m of sprite.head.drawn) m.visibility = sprite.headSeen;
 }
 
 function swayOf(sprite: PlayerSprite, world: World, e: Entity, player: Stance, dt: number): Vec3 {
