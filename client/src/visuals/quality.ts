@@ -139,5 +139,6 @@ function machine(): { cores: number | undefined; mobile: boolean } {
 /** The one the game uses. */
 export const quality = new Quality({
   start: startTier(machine()),
-  override: typeof location === "undefined" ? null : parseQualityParam(location.search),
+  // Dev servers only: `?quality=` pins the tier for pictures; a player's own setting always wins in production.
+  override: typeof location === "undefined" || !import.meta.env?.DEV ? null : parseQualityParam(location.search),
 });

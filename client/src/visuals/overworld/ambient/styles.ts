@@ -22,7 +22,6 @@ export const SMOKE: MoteStyle = {
   mode: "emit", shape: "puff", add: false, size: [0.12, 0.75], colorA: c(0.5, 0.48, 0.47), colorB: c(0.62, 0.62, 0.65),
   life: 7, rise: 0.38, spread: 0.03, wind: 0.42, wobble: 0.12, fade: NEAR_FADE,
 };
-export const SMOKE_COLORS = { a: c(0.5, 0.48, 0.47), b: c(0.62, 0.62, 0.65) };
 
 export const LAMP_HALO: MoteStyle = {
   mode: "still", shape: "glow", add: true, size: [1.5, 1.5], colorA: c(1.25, 0.8, 0.36), colorB: c(1.25, 0.8, 0.36),

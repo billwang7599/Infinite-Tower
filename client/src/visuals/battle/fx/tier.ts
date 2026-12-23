@@ -58,8 +58,6 @@ let calm = false;
 let current = fxBudget(tier, calm);
 
 export const fxNow = (): FxBudget => current;
-export const fxTierNow = (): FxTier => tier;
-export const fxCalm = (): boolean => calm;
 
 let pinned = false;
 quality.onChange((next) => {
