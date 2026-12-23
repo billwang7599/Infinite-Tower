@@ -12,8 +12,9 @@ import { wanderSystem } from "./behaviors/wander.js";
 import { OverworldPlayer, OverworldPos, Pile, SummoningPad, type OverworldPlayerData } from "./components.js";
 import type { OverworldContext } from "./context.js";
 import { inViewWithSlack } from "./interact.js";
+import { padsIn } from "./padRing.js";
 import { packPile, PILE_LIFETIME_MS, pileSystem } from "./piles.js";
-import { newWalk, overworldPlayerSystem, queueInput } from "./player.js";
+import { endWaking, newWalk, overworldPlayerSystem, queueInput } from "./player.js";
 import { sleepSystem } from "./sleep.js";
 import { Spawner } from "./spawner.js";
 
@@ -42,7 +43,7 @@ export class Overworld implements OverworldContext {
   join(character: Character, onEncounter: OnEncounter, at = this.map.regions[0]!.spawn): Entity {
     const player = this.world.spawn();
     this.world.add(player, OverworldPos, { x: at.x, z: at.z });
-    this.world.add(player, OverworldPlayer, { ...newWalk(character), safeTime: this.map.wakeTime });
+    this.world.add(player, OverworldPlayer, { ...newWalk(character), safeTime: this.map.wakeTime, waking: true });
     this.onEncounter.set(player, onEncounter);
     return player;
   }
@@ -85,6 +86,19 @@ export class Overworld implements OverworldContext {
     walk.credits = 0;
     walk.grassDist = 0;
     walk.safeTime = safeTime;
+    walk.waking = false;
+  }
+
+  /** Woke on their pad: safe as on logging in, until their first step or deed (or the wake time runs out). */
+  wake(player: Entity): void {
+    const walk = this.playerData(player);
+    walk.safeTime = this.map.wakeTime;
+    walk.waking = true;
+  }
+
+  /** They did something (talked, bound a pad, used, opened): the waking grace is over. */
+  acted(player: Entity): void {
+    endWaking(this.playerData(player));
   }
 
   step(dt: number): void {
@@ -153,7 +167,7 @@ export class Overworld implements OverworldContext {
   }
 
   get pads(): Vec2[] {
-    return [...this.world.query(SummoningPad, OverworldPos)].map(([, , pos]) => ({ x: pos.x, z: pos.z }));
+    return padsIn(this.world).map((pos) => ({ x: pos.x, z: pos.z }));
   }
 
   inView<T extends Vec2>(player: Entity, things: readonly T[]): T | null {

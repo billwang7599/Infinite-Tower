@@ -187,8 +187,8 @@ export class GameSession {
     battle.room.leave(battle.seat);
     this.closeBag();
     this.battle = null;
-    const { safeTime, wakeTime } = this.overworld.map;
-    this.overworld.endFight(this.me, this.wokeOnPad ? wakeTime : safeTime);
+    this.overworld.endFight(this.me, this.overworld.map.safeTime);
+    if (this.wokeOnPad) this.overworld.wake(this.me);
     this.wokeOnPad = false;
   }
 
@@ -215,10 +215,12 @@ export class GameSession {
   }
 
   challenge(): void {
+    this.acted();
     this.others.duels.challenge(this);
   }
 
   answerChallenge(accept: boolean): void {
+    if (accept) this.acted();
     this.others.duels.answer(this, accept);
   }
 
@@ -227,6 +229,7 @@ export class GameSession {
   }
 
   joinBattle(): void {
+    this.acted();
     if (!this.inOverworld) return;
     const reach = JOIN_RANGE_TILES + LAG_SLACK_TILES;
     const host = nearestOtherSession(this, this.others.online(), reach, (s) => s.liveBattle !== null);
@@ -256,6 +259,7 @@ export class GameSession {
 
   /** Refills HP and stamina, if the server's copy of you is standing by a campfire. */
   rest(): void {
+    this.acted();
     if (!this.inOverworld) return;
     if (!nearCampfire(this.overworld.map.layout, this.overworld.playerPos(this.me), LAG_SLACK_TILES)) return;
     const full = fullVitals(this.stats);
@@ -267,6 +271,7 @@ export class GameSession {
   }
 
   bindPad(): void {
+    this.acted();
     if (!this.inOverworld) return;
     const pad = this.overworld.padInView(this.me);
     if (pad === null) return;
@@ -277,6 +282,7 @@ export class GameSession {
   }
 
   useItem(at: UseSpot): void {
+    this.acted();
     if ((!this.inOverworld && !this.afterFight) || this.using) return;
     this.using = startUse(this.gear[at.in], at, this.useTarget());
     if (this.using) this.link.send({ t: "using", at });
@@ -285,6 +291,7 @@ export class GameSession {
   get busyUsing(): boolean { return this.using !== null; }
 
   openShop(): void {
+    this.acted();
     openShop(this);
   }
 
@@ -329,6 +336,7 @@ export class GameSession {
   }
 
   openPile(): void {
+    this.acted();
     const arena = this.afterFight;
     if (arena) this.pileOpen = arenaPileInView(arena, this.overworld);
     else if (this.inOverworld) this.pileOpen = this.overworld.pileInView(this.me);
@@ -338,10 +346,12 @@ export class GameSession {
   }
 
   talk(): void {
+    this.acted();
     talkTo(this);
   }
 
   train(): void {
+    this.acted();
     const foe = trainingInView(this);
     if (foe) startTraining(this, foe);
   }
@@ -453,6 +463,11 @@ export class GameSession {
   setSettings(settings: SavedSettings): void {
     this.settings = settings;
     this.saveSoon();
+  }
+
+  /** Talking, binding, using, opening or starting a fight ends the grace of logging in or waking on a pad. */
+  private acted(): void {
+    if (this.walking) this.overworld.acted(this.me);
   }
 
   get inOverworld(): boolean { return this.battle === null && this.walking !== null; }

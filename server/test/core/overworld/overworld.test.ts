@@ -94,10 +94,64 @@ describe("Overworld walking", () => {
     assert.deepEqual(overworld.playerPos(me), before);
   });
 
-  test("a player who joins is safe for the world's wake time, so nothing hunts them while they load in", () => {
+  test("a player who joins is safe for at most the world's wake time, so nothing hunts them while they load in", () => {
     const { overworld, me } = overworldIn();
     assert.ok(EMPTY_WORLD.wakeTime > EMPTY_WORLD.safeTime);
     assert.equal(overworld.playerData(me).safeTime, EMPTY_WORLD.wakeTime);
+  });
+
+  test("standing still after joining, the grace outlasts a slow start (well past 15 s)", () => {
+    const { overworld, me } = overworldIn();
+    stepTicks(overworld, Math.round(20 / FIXED_DT));
+    assert.ok(overworld.playerData(me).safeTime > 0);
+  });
+
+  test("the grace after joining ends at the first step", () => {
+    const { overworld, me } = overworldIn();
+    stepTicks(overworld, 30);
+    overworld.input(me, 1, 1, 0);
+    overworld.step(FIXED_DT);
+    assert.equal(overworld.playerData(me).safeTime, 0);
+  });
+
+  test("a still input (zero, or a resting stick's drift) doesn't end the grace after joining", () => {
+    const { overworld, me } = overworldIn();
+    overworld.input(me, 1, 0, 0);
+    overworld.input(me, 2, 0.05, -0.03);
+    stepTicks(overworld, 3);
+    assert.ok(overworld.playerData(me).safeTime > EMPTY_WORLD.wakeTime - 1);
+  });
+
+  test("the grace after joining ends at the first thing they do (talk, bind, use, open)", () => {
+    const { overworld, me } = overworldIn();
+    overworld.acted(me);
+    assert.equal(overworld.playerData(me).safeTime, 0);
+  });
+
+  test("standing still, the grace after joining still runs out at the wake time", () => {
+    const { overworld, me } = overworldIn();
+    stepTicks(overworld, Math.round(EMPTY_WORLD.wakeTime / FIXED_DT) + 1);
+    assert.equal(overworld.playerData(me).safeTime, 0);
+  });
+
+  test("the short grace after a won fight isn't cut short by walking", () => {
+    const { overworld, me } = overworldIn();
+    overworld.endFight(me, EMPTY_WORLD.safeTime);
+    overworld.input(me, 1, 1, 0);
+    overworld.acted(me);
+    overworld.step(FIXED_DT);
+    assert.ok(overworld.playerData(me).safeTime > EMPTY_WORLD.safeTime - 2 * FIXED_DT);
+  });
+
+  test("waking on the pad gives the wake grace again, ended the same way", () => {
+    const { overworld, me } = overworldIn();
+    overworld.acted(me);
+    overworld.endFight(me, EMPTY_WORLD.safeTime);
+    overworld.wake(me);
+    assert.equal(overworld.playerData(me).safeTime, EMPTY_WORLD.wakeTime);
+    overworld.input(me, 1, 0, 1);
+    overworld.step(FIXED_DT);
+    assert.equal(overworld.playerData(me).safeTime, 0);
   });
 
   test("safeTime runs down with game time", () => {

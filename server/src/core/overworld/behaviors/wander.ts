@@ -2,6 +2,7 @@
 import { defineComponent, isSolid, type System } from "@infinite-tower/shared";
 import { OverworldActor, OverworldPos } from "../components.js";
 import type { OverworldContext } from "../context.js";
+import { inPadRing, padsIn } from "../padRing.js";
 import { part } from "../parts.js";
 import { Asleep } from "../sleep.js";
 import { steerToward } from "./move.js";
@@ -29,6 +30,7 @@ const MAX_WALK_TIME = 8;
 
 export function wanderSystem(ctx: OverworldContext): System {
   return (world, dt) => {
+    const pads = padsIn(world);
     for (const [e, w, pos, actor] of world.query(Wander, OverworldPos, OverworldActor)) {
       if (world.has(e, Asleep)) continue;
       if (actor.busy) { w.wasBusy = true; continue; }
@@ -41,7 +43,10 @@ export function wanderSystem(ctx: OverworldContext): System {
         if (w.stateTime < w.idleDuration) continue;
         const angle = ctx.rng() * Math.PI * 2, walkDist = w.minDist + ctx.rng() * (w.maxDist - w.minDist);
         const targetX = pos.x + Math.cos(angle) * walkDist, targetZ = pos.z + Math.sin(angle) * walkDist;
-        if (isSolid(ctx.map.layout, targetX, targetZ)) { w.stateTime = 0; continue; }
+        if (isSolid(ctx.map.layout, targetX, targetZ) || inPadRing(pads, { x: targetX, z: targetZ })) {
+          w.stateTime = 0;
+          continue;
+        }
         Object.assign(w, { state: "walk", stateTime: 0, targetX, targetZ });
         continue;
       }
