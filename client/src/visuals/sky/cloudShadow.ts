@@ -4,6 +4,7 @@
  * where the sun's ray through a point meets the cloud layer, so each shadow lies under its own cloud.
  */
 import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
+import { Material } from "@babylonjs/core/Materials/material.js";
 import type { MaterialDefines } from "@babylonjs/core/Materials/materialDefines.js";
 import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage.js";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
@@ -131,4 +132,6 @@ export function shadeWithClouds(material: StandardMaterial, state: CloudShadowSt
   if (shadowed.has(material)) return;
   shadowed.add(material);
   new CloudShadowPlugin(material, state);
+  // One made before the sky (an atlas built at load) has compiled already: build it again once, now, not mid-fight.
+  material.markAsDirty(Material.AllDirtyFlag);
 }
