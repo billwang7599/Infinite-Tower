@@ -13,6 +13,7 @@ import { enemyMaterial, rampMaterial } from "../shape.js";
 import { blob, horn, mergeStill, sweep, tube } from "../form.js";
 import type { WeaponLook } from "../../battle/weapons.js";
 import { fadesWhole, fadesWith } from "../../battle/lens.js";
+import { buildCuirass } from "./cuirass.js";
 
 /** `bulk` widens the body, not its height or arms (they're the fight's reach). Colours are ramps (toon/palette.ts). */
 export interface KoboldBuild { bulk: number; scales: FighterRampName; cloth: FighterRampName; plated: boolean }
@@ -132,20 +133,23 @@ export function buildKobold(
   const torso = part(loft(scene, "k-torso", drawnTorso(b), SMOOTH), chest, scales);
   part(loft(scene, "k-belly", drawnBelly(b), SMOOTH), chest, belly);
   for (const s of [-1, 1]) ball("k-shoulder", chest, scales, v(s * 0.235 * b, 0.47, 0.095), v(0.085 * b, 0.08, 0.085 * b));
-  // A baldric from the sword hip over the off shoulder, lying on the chest.
-  part(sweep(scene, "k-strap", [
-    { at: v(0.2 * b, 0.02, 0.16 * b), r: 0.022, wide: 1.8, flat: 0.5 },
-    { at: v(0.02 * b, 0.24, 0.215 * b), r: 0.022, wide: 1.8, flat: 0.5 },
-    { at: v(-0.17 * b, 0.46, 0.17), r: 0.022, wide: 1.8, flat: 0.5 },
-  ], { smooth: 4, sides: 10, side: v(0.6, 0.8, 0) }), chest, leather);
-  if (build.plated) {
-    // A cuirass that wraps the chest, following the torso a little out from it: its rims tuck in, never a dish.
-    const at = (y: number, grow: number): Section => {
-      const t = sectionAt(drawnTorso(b), y);
-      return { y, x: t.x * grow, z: t.z * grow, dz: (t.dz ?? 0) + (grow - 1) * 0.06 };
+  // A baldric from the sword hip over the off shoulder, lying on the chest; a plate would bury all but a stub of it.
+  if (!build.plated) {
+    part(sweep(scene, "k-strap", [
+      { at: v(0.2 * b, 0.02, 0.16 * b), r: 0.022, wide: 1.8, flat: 0.5 },
+      { at: v(0.02 * b, 0.24, 0.215 * b), r: 0.022, wide: 1.8, flat: 0.5 },
+      { at: v(-0.17 * b, 0.46, 0.17), r: 0.022, wide: 1.8, flat: 0.5 },
+    ], { smooth: 4, sides: 10, side: v(0.6, 0.8, 0) }), chest, leather);
+  } else {
+    // A cuirass that wraps the chest close, with a rim, a ridge and lames (cuirass.ts), over the pale front.
+    const front = drawnBelly(b), top = front.at(-1)!.y;
+    const bellyFront = (y: number) => {
+      if (y < front[0]!.y || y > top) return 0;
+      const s = sectionAt(front, y);
+      return (s.dz ?? 0) + s.z;
     };
-    part(loft(scene, "k-plate", [at(0.1, 0.98), at(0.13, 1.08), at(0.22, 1.1), at(0.33, 1.1), at(0.42, 1.09),
-      at(0.47, 1.06), at(0.5, 0.97)], SMOOTH), chest, iron);
+    const { plate, rim, ridge, lames } = buildCuirass(scene, drawnTorso(b), bellyFront);
+    for (const m of [plate, rim, ridge, ...lames]) part(m, chest, iron);
   }
   // Shoulder plates of two lames, curved over the shoulder and tipped out.
   for (const s of build.plated ? [-1, 1] : [1]) {
