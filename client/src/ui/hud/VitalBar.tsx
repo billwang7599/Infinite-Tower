@@ -44,7 +44,7 @@ export function VitalBar({
       />
       {worn > 0.005 && (
         <div
-          data-worn className="bar-layer bg-pit/80 [background-image:repeating-linear-gradient(115deg,transparent_0_3px,rgb(0_0_0/0.55)_3px_5px)] transition-[width] duration-200"
+          data-worn className="bar-layer bg-boss-dark/80 [background-image:repeating-linear-gradient(115deg,transparent_0_3px,rgb(255_255_255/0.18)_3px_4px)] transition-[width] duration-200"
           style={{ width: percent(worn), left: "auto", right: 0 }}
         />
       )}
