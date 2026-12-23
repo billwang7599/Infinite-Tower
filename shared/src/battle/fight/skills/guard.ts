@@ -28,7 +28,7 @@ export function guarded(
   const amount = skillHitDamage(world, caster, target, elements, factor) / (modsOf(world, caster).damageDealtFactor || 1);
   const dx = at.x - from.x, dz = at.z - from.z, len = Math.hypot(dx, dz) || 1;
   const hit: ActiveHitData = {
-    dirX: dx / len, dirZ: dz / len, range: 0, minDot: 1, attack: "heavy", way: null,
+    dirX: dx / len, dirZ: dz / len, range: 0, minDot: 1, attack: "heavy", way: null, danger: false,
     damage: typedDamage((type) => (type === "blunt" ? amount : 0)),
     knockback: elements.includes("air") ? SKILL_EFFECTS.elements.air.knockbackSpeed * factor : 0,
     poiseDamage: amount + (elements.includes("earth") ? SKILL_EFFECTS.elements.earth.poiseDamage * factor : 0),

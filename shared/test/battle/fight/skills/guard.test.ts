@@ -141,6 +141,8 @@ describe("a Beam held on a guard", () => {
       mine.value = FULL_STAMINA;
       fight.step([input({ chant: s === 0, cast: s === 1 ? BEAM : null, castHeld: s >= 1 }), input({ aimZ: -1, block: true })]);
       events.push(...fight.events);
+      // Up to the break: after it the guard gets its bar back (wear.ts).
+      if (blocks(events, them).some((e) => e.type === "block" && e.broken)) continue;
       if (fight.events.some((e) => e.type === "block" && e.target === them)) left.push(staminaOf(fight, them));
     }
     assert.ok(left.length >= 2, `blocked ticks: ${left.length}`);
