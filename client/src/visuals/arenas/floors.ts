@@ -1,0 +1,96 @@
+import { tone, type RampName } from "./ramps.js";
+import { hash, lerpRgb, rgb, smoothstep, softNoise, type Rgb } from "./paint.js";
+
+/**
+ * The arenas' floors, as colour at a spot (metres from the middle). Calm: a few big tones within one ramp, joints in
+ * the surface's own shade and soft, a worn heart where fighters tread, plants and earth only near the rim, and past
+ * the rim the floor melts into the ground round it, so there's no hard circle.
+ */
+export type FloorColor = (x: number, z: number) => Rgb;
+
+const t = (ramp: RampName, at: number): Rgb => rgb(tone(ramp, at));
+/** Joints this wide (m) are soft over this much more. */
+const JOINT_M = 0.022, JOINT_SOFT_M = 0.025;
+const jointShare = (d: number) => 1 - smoothstep(JOINT_M, JOINT_M + JOINT_SOFT_M, d);
+
+/** Past the ring the floor gives way to `ground` along a soft, wandering edge. */
+export function rimmed(radius: number, inner: FloorColor, ground: FloorColor, seed: number): FloorColor {
+  return (x, z) => {
+    const r = Math.hypot(x, z), wander = (softNoise(x * 0.5, z * 0.5, seed) - 0.5) * 1.6;
+    const out = smoothstep(radius + 0.2, radius + 1.6, r + wander);
+    if (out >= 1) return ground(x, z);
+    const c = inner(x, z);
+    return out <= 0 ? c : lerpRgb(c, ground(x, z), out);
+  };
+}
+
+/** Big soft patches of two tones of a ramp: the ground round an arena. */
+export function patchy(ramp: RampName, from: number, to: number, seed: number, sizeM = 5, period = 0): FloorColor {
+  const a = t(ramp, from), b = t(ramp, to);
+  return (x, z) => lerpRgb(a, b, smoothstep(0.3, 0.7, softNoise(x / sizeM, z / sizeM, seed, period)));
+}
+
+/** The ruins: a round plaza of dressed stone, a medallion at its heart, then rings of stones; the outer ring broken. */
+export function plaza(radius: number): FloorColor {
+  const ring0M = 1.4, ringM = 1.5, stoneM = 1.9, joint = t("wildStone", 1.55);
+  const grass = patchy("grass", 1.35, 1.6, 31, 2), earth = t("earth", 1.55);
+  return (x, z) => {
+    const r = Math.hypot(x, z), a = Math.atan2(z, x);
+    const worn = smoothstep(radius * 0.8, 0, r) * softNoise(x * 0.25, z * 0.25, 4);
+    let ring = -1, d: number, id = 0;
+    if (r < ring0M) d = Math.min(ring0M - r, Math.abs(r - 0.8));
+    else {
+      ring = Math.floor((r - ring0M) / ringM);
+      const inRing = r - ring0M - ring * ringM, mid = ring0M + (ring + 0.5) * ringM;
+      const n = Math.max(6, Math.round((2 * Math.PI * mid) / stoneM)), turn = (a / (2 * Math.PI) + 1 + hash(ring, 0, 9)) * n;
+      id = Math.floor(turn);
+      const along = (turn - id) * (2 * Math.PI * r / n);
+      d = Math.min(inRing, ringM - inRing, along, 2 * Math.PI * r / n - along);
+    }
+    const h = hash(ring, id, 3), outer = r > radius - 1.4;
+    if (outer && h < 0.3) {
+      // A stone gone: earth, going to grass.
+      return lerpRgb(earth, grass(x, z), smoothstep(0.3, 0.7, softNoise(x, z, 12)));
+    }
+    const stone = t("wildStone", 0.72 + 0.28 * h - 0.18 * worn + 0.08 * (softNoise(x * 0.6, z * 0.6, 8) - 0.5));
+    const mossy = smoothstep(radius - 5, radius, r) * smoothstep(0.45, 0.7, softNoise(x * 0.4, z * 0.4, 2));
+    const seam = lerpRgb(joint, t("moss", 1.5), mossy);
+    return lerpRgb(stone, seam, jointShare(d) * (1 - 0.5 * worn));
+  };
+}
+
+/** The quarry: long cut slabs in staggered rows, pale dust worn into the middle. */
+export function slabs(radius: number): FloorColor {
+  const rowM = 1.7, joint = t("quarryStone", 1.75), dust = t("quarryStone", 0.45);
+  return (x, z) => {
+    const row = Math.floor(z / rowM), inRow = z - row * rowM;
+    const shift = hash(row, 0, 5) * 3, lengthM = 2.4 + hash(row, 1, 5) * 1.2;
+    const along = x + shift, id = Math.floor(along / lengthM), inSlab = along - id * lengthM;
+    const d = Math.min(inRow, rowM - inRow, inSlab, lengthM - inSlab), h = hash(row, id, 6);
+    const r = Math.hypot(x, z), worn = smoothstep(radius * 0.9, 0, r) * softNoise(x * 0.2, z * 0.2, 7);
+    const slab = t("quarryStone", 1.2 + 0.25 * h + 0.06 * (softNoise(x * 0.7, z * 0.7, 3) - 0.5));
+    const dusty = lerpRgb(slab, dust, 0.35 * worn);
+    return lerpRgb(dusty, joint, jointShare(d) * (1 - 0.6 * worn));
+  };
+}
+
+/** The clearing: a trodden meadow, grass worn thin to earth in a few soft patches where fighters tread most. */
+export function clearing(radius: number): FloorColor {
+  const grass = patchy("meadow", 1.25, 1.45, 21, 4), earth = t("earth", 1.15);
+  return (x, z) => {
+    const r = Math.hypot(x, z);
+    const worn = smoothstep(radius * 0.85, radius * 0.2, r) * smoothstep(0.42, 0.62, softNoise(x / 3.2, z / 3.2, 22));
+    return lerpRgb(grass(x, z), earth, 0.75 * worn);
+  };
+}
+
+/** The mire: soft peat, a little darker where it's damp, moss creeping in from its edge. */
+export function bog(radius: number): FloorColor {
+  const moss = patchy("moss", 1.45, 1.6, 33, 3);
+  return (x, z) => {
+    const r = Math.hypot(x, z);
+    const peat = t("peat", 1.15 + 0.15 * smoothstep(0.45, 0.7, softNoise(x / 4, z / 4, 34)));
+    const creep = smoothstep(radius - 6, radius - 0.5, r + (softNoise(x * 0.3, z * 0.3, 36) - 0.5) * 7);
+    return lerpRgb(peat, moss(x, z), creep);
+  };
+}

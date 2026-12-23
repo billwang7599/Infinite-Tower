@@ -5,6 +5,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { seededRandom } from "@infinite-tower/shared";
 import type { ArenaScene } from "../battle/scene.js";
+import { ownOutline } from "../battle/pixel.js";
 import type { BladeLook } from "../regions/blades.js";
 import { bladeMaterial, setBladeFrame } from "../overworld/bladeMaterial.js";
 import { tuftGeometry } from "../overworld/bladeLook.js";
@@ -62,6 +63,7 @@ export function arenaGrass(ctx: ArenaScene, root: TransformNode, rings: GrassRin
     const mesh = new Mesh(`arena-grass-${ring.seed}`, scene);
     tuftGeometry().applyToMesh(mesh, false);
     mesh.material = bladeMaterial(scene, ring.look);
+    ownOutline(mesh.material);
     mesh.parent = root;
     mesh.isPickable = false;
     mesh.receiveShadows = true;
