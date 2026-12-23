@@ -160,7 +160,9 @@ describe("wear fades slowly", () => {
 describe("a monster's wear fades by its poise regain only", () => {
   /** How much wear `def` sheds in one step, its poise down and worn, far from the player. */
   function fadedInAStep(def: EnemyDef): number {
-    const fight = new Fight({ arena: ARENA, players: [player({ x: 0, y: 0.05, z: -6 })], enemies: [enemy(def, { x: 0, y: 0.05, z: 6 })] });
+    const fight = new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: -6 })], enemies: [enemy(def, { x: 0, y: 0.05, z: 6 })],
+    });
     const it = fight.enemies[0]!, health = fight.world.require(it, Health);
     fight.world.require(it, Enemy).poise = def.poise / 4;
     Object.assign(health, { wear: def.poise / 2, wearDelay: 0 });
