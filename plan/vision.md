@@ -274,6 +274,12 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
 
 ## Look and sound ([ART.md](../ART.md))
 
+- **Minecraft with shaders** (Bill's decision): simple, cartoonish, pixel-textured things made beautiful by the light.
+  "what i really want to nail down is the lighting. [...] the simple essence and assets of minecraft (pixel art and
+  whatnot), but the shaders make it absolutely beautiful and stunning". Art effort goes into the light first: sun and
+  long soft shadows, dark corners, glowing leaves, lamps at night, reflections in water, haze and sky.
+- **Two looks, one light** (Bill's decision): the overworld is pixel-textured, trees, grass and rocks included; fights
+  stay smooth anime 3D but use the colours, light and plants of the place you were standing in.
 - **Each place its own mood.** "we can have a bright-fantasy world too. just a mixure of both so we're no locked in":
   a sunlit meadow sits beside a drowned wood. Pretty, not realistic.
 - **Fighters** are 3D, with Arknights-taste anime cel shading and outlines. Work on them goes into the skeleton,
@@ -310,7 +316,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
-1. The look: what "right" means to him, after the fights.
+1. The default fighter's build: the plan says athletic, today's has a big head and a small body.
 2. Gathering and crafting, once the lore says what they are.
 
 In more detail:
