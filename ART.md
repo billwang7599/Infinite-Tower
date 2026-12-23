@@ -8,7 +8,7 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
 
 ## Direction
 
-- **Stylized 3D, anime cel-shaded people in a stylized-PBR world** (the user's pick, with Arknights' taste: think
+- **Stylized 3D, anime cel-shaded people in a stylized-PBR world** (Bill's pick, with Arknights' taste: think
   Arknights: Endfield and Genshin). Clean anime faces, big eyes, tiny noses and mouths, bodies athletic, never heavy;
   clothes muted with one accent; the eyes the brightest thing on a character. The world is lit, not painted: real
   light and shadow, fog for depth, a colour grade on top.
@@ -73,7 +73,7 @@ Characters tab, from the front too.
 ## Other art
 
 - **Title screen**: a low-poly glowing white and gold tower in a dark-fantasy night, drawn on a 2D canvas.
-- **HUD and menus**: "Inscribed" (the user's pick): inscriptions cut into stone, sharp over the world. Carved bars
+- **HUD and menus**: "Inscribed" (Bill's pick): inscriptions cut into stone, sharp over the world. Carved bars
   with pointed ends, cut corners, Gill Sans capitals, bone text and a cinnabar accent, the foe's bar red. The tokens
   are in `client/src/ui/styles.css`.
 - **The overworld**: 3D ground, houses and props under the place's mood, its people pixel sprites; Highmere's walls and

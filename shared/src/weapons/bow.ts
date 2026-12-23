@@ -30,7 +30,7 @@ export interface RangedMoves {
   projectile: ProjectileDef;
 }
 
-// Placeholders, every one: how bows play is the user's to decide (AGENTS.md, "Bows").
+// Placeholders, every one: how bows play is still open (plan/combat-v2.md, "Bows").
 export const BOW = {
   style: "ranged",
   ammo: "arrow",
