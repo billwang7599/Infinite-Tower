@@ -9,7 +9,6 @@ import { hash, lerpRgb, rgb, smoothstep, softNoise, type Rgb } from "./paint.js"
 export type FloorColor = (x: number, z: number) => Rgb;
 
 const t = (ramp: RampName, at: number): Rgb => rgb(tone(ramp, at));
-const warmedTone = (ramp: RampName, at: number): Rgb => warmed(t(ramp, at));
 /**
  * A joint fades out over this far (m) each side of its line, with no hard core. The floor's picture has a texel every
  * few centimetres (stage.ts), so a joint must span several texels each side: a line a texel or two wide stair-steps
@@ -19,11 +18,11 @@ export const JOINT_SOFT_M = 0.1;
 export const jointShare = (d: number) => 1 - smoothstep(0, JOINT_SOFT_M, d);
 
 /**
- * The dust arenas' stone, turned toward orange: the quarry's and the ruins' ramps are a yellow beige (hue about 40-44°),
- * and the noon sun and the tone mapper's toe darken and saturate them without moving the hue, which is how a darkened
- * yellow reads: khaki, olive. Only green moves, to put the hue at `hueDeg` (where red is the most and blue the least);
- * then it's scaled back to the same luminance, so the floor is as bright as before. Floors only: the models baked from
- * the same ramps are small, lit from every side and don't read olive.
+ * The ruins' stone, turned toward orange: wildStone is a grey beige (hue about 40-44°), and the noon sun and the tone
+ * mapper's toe darken and saturate it without moving the hue, which is how a darkened yellow reads: khaki, olive. Only
+ * green moves, to put the hue at `hueDeg` (where red is the most and blue the least); then it's scaled back to the same
+ * luminance, so the floor is as bright as before. The quarry needs none of this: its ramp, quarryStone, is painted at
+ * this hue already, so its floor and the models baked from it share one warm sandstone.
  */
 export const WARM_STONE_HUE = 28;
 /** The ruins: a grey stone, so its little colour is turned further for the drawn floor to read warm. */
@@ -86,14 +85,14 @@ export function plaza(radius: number): FloorColor {
 
 /** The quarry: long cut slabs in staggered rows, pale dust worn into the middle. */
 export function slabs(radius: number): FloorColor {
-  const rowM = 1.7, joint = warmed(t("quarryStone", 1.75)), dust = warmed(t("quarryStone", 0.45));
+  const rowM = 1.7, joint = t("quarryStone", 1.75), dust = t("quarryStone", 0.45);
   return (x, z) => {
     const row = Math.floor(z / rowM), inRow = z - row * rowM;
     const shift = hash(row, 0, 5) * 3, lengthM = 2.4 + hash(row, 1, 5) * 1.2;
     const along = x + shift, id = Math.floor(along / lengthM), inSlab = along - id * lengthM;
     const d = Math.min(inRow, rowM - inRow, inSlab, lengthM - inSlab), h = hash(row, id, 6);
     const r = Math.hypot(x, z), worn = smoothstep(radius * 0.9, 0, r) * softNoise(x * 0.2, z * 0.2, 7);
-    const slab = warmedTone("quarryStone", 1.2 + 0.25 * h + 0.06 * (softNoise(x * 0.7, z * 0.7, 3) - 0.5));
+    const slab = t("quarryStone", 1.2 + 0.25 * h + 0.06 * (softNoise(x * 0.7, z * 0.7, 3) - 0.5));
     const dusty = lerpRgb(slab, dust, 0.35 * worn);
     return lerpRgb(dusty, joint, jointShare(d) * (1 - 0.6 * worn));
   };

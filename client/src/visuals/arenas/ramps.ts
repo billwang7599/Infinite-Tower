@@ -27,8 +27,9 @@ export const RAMPS = {
   // The clearing's meadow: the style's grass, calmed toward moss, so it doesn't glare at night under the meadow's moon.
   meadow: ["#98a76a", "#738651", "#536648"],
   // The quarry's cut stone: warm sandstone between the style's pale and wild stone, quiet (never orange or olive), so
-  // the Quarry Warden's cool slate (toon/palette.ts) stands off it by warmth as well as by light.
-  quarryStone: ["#d6c8ab", "#b8a98b", "#8c7e6a"],
+  // the Quarry Warden's cool slate (toon/palette.ts) stands off it by warmth as well as by light. Its hue sits near 28°:
+  // a yellower beige darkens to khaki under the dust mood's noon (warmFloors.test.ts).
+  quarryStone: ["#ddc5b1", "#bea690", "#8f7d6c"],
   bogGlow: ["#9cffd8", "#5fd4b0", "#2f6e5e"],
 } as const satisfies Record<string, readonly [string, string, string]>;
 
