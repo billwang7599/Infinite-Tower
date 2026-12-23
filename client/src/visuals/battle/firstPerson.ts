@@ -11,9 +11,9 @@ import {
   ARM_POLE, bladeReach, easeArms, heldKey, reachBoth, shiftTimeOf, type ArmTarget, type HeldArms,
   type PersonDrawing,
 } from "./person/animation.js";
-import { swingArc } from "./person/pose.js";
+import { swingArc, type PersonPose } from "./person/pose.js";
 import { restAt, restInModel } from "./person/skeleton.js";
-import { swingFrame } from "./person/frame.js";
+import { keptInWorld, swingFrame } from "./person/frame.js";
 import { edgeToward, MOTIONS, wayCut, WEAPON_LOOKS, type BowLook, type WeaponLook } from "./weapons.js";
 
 export interface Arms { hand: Vec3; blade: Vec3; offHand: Vec3 }
@@ -79,6 +79,11 @@ const unit = (v: Vec3): Vec3 => {
 const dot = (a: Vec3, b: Vec3): number => a.x * b.x + a.y * b.y + a.z * b.z;
 const cross = (a: Vec3, b: Vec3): Vec3 =>
   ({ x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x });
+
+const unrisen = (pose: PersonPose): PersonPose => !pose.frameRise ? pose : {
+  ...pose, hand: keptInWorld(pose.hand, -pose.frameRise, pose.joints.root),
+  offHand: keptInWorld(pose.offHand, -pose.frameRise, pose.joints.root),
+};
 
 export function firstPersonArms(arms: Arms, side: 1 | -1): Arms {
   const home = unit(fromCamera(side * FP_ARMS.blade.x, FP_ARMS.blade.y, FP_ARMS.blade.z));
@@ -192,7 +197,8 @@ export function bowInView(m: BowMotion, look: BowLook): { hand: Vec3; holding: Q
 const UNTURNED = Quaternion.Identity();
 
 function swordInView(p: PersonDrawing): HeldArms & { swung: { swing: SwingData; set: number } | null } {
-  const pose = p.pose!, side = p.bladeSide, rest = firstPersonArms(pose, side);
+  // The view's poses are made from the eye, whatever height the legs hold the body at (frame.ts).
+  const pose = unrisen(p.pose!), side = p.bladeSide, rest = firstPersonArms(pose, side);
   const swung = pose.swing && (clipInView(p) ?? swungInView(pose.swing.at, pose.swing.alpha, side));
   const block = pose.held?.block ?? null, way = pose.held?.way ?? null, crossed = block === "one" || block === "dual";
   const held = crossed ? pose : way ? guardInView(way, side)

@@ -192,6 +192,8 @@ export interface PersonPose {
   rootY: number;
   /** Walking: the legs and root's height are exact, so a planted foot stays put. */
   legsExact: boolean;
+  /** How much higher (m) the body's legs hold the root than the swing frame's (frame.ts); the hands make up for it. */
+  frameRise?: number;
   swing: { at: SwingData; alpha: number; set: number } | null;
 }
 
@@ -406,6 +408,7 @@ export function personPose(
     dip: 1 - Math.cos(landing) } : null);
   const reached = (hand: Vec3, s: 1 | -1) =>
     keptInWorld(frameReach(frameShoulder(joints, s, b.look.body), hand), rise, joints.root);
+  p.frameRise = rise;
   p.hand = reached(p.hand, side);
   // The frame's arm fell short of a drawn bow's string, reaching across the body; this one takes it.
   p.offHand = o.bow ? keptInWorld(p.offHand, rise, joints.root) : reached(p.offHand, -side as 1 | -1);
