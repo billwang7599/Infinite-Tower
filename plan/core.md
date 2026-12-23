@@ -43,7 +43,9 @@ FORMULAS.md, "The core".
   finish on their own.
 - **Monster cores** are rare drops on top of essence (Bill's choice over cores replacing it; "cores should be rare
   drops"): every kill still gives a little essence, and once in a while a monster drops its whole core, an item worth
-  many kills. It can be absorbed, sold, traded or wagered on a duel. A player's own core is never an item.
+  many kills. It can be absorbed, sold, traded or wagered on a duel. Until it's absorbed it's an item in the bag like
+  any other, so dying drops it (Bill: "you can still drop cores if you have them in your inventory"). A player's own
+  core is never an item.
 - Common inscriptions from crafting (no crafting yet); sigils from quest rewards and from learning legendary words.
 - Maybe a super rare item that keeps a removed inscription.
 
