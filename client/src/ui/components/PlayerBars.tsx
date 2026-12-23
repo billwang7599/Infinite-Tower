@@ -1,3 +1,4 @@
+import { useStageSize, vitalsWidthPx } from "../hud/layout.js";
 import { VitalBar } from "../hud/VitalBar.js";
 import { hpLow, staminaState } from "../hud/vitals.js";
 
@@ -15,13 +16,14 @@ const STAMINA_FILL = {
 
 /**
  * HP over stamina, on a dark plate that fades out to the right, so they read over a bright meadow as over a bog.
- * The plate is drawn outside the box, so the layout (300 px wide, layout.ts) never moves.
+ * The plate is drawn outside the box, so the layout (its width: layout.ts) never moves.
  */
 export function PlayerBars({ hpFraction, staminaFraction, hp, hpMax }: PlayerBarsProps) {
   const stamina = staminaState(staminaFraction);
   const low = hpLow(hpFraction);
+  const widthPx = vitalsWidthPx(useStageSize().width);
   return (
-    <div id="vitals" data-stamina={stamina} data-hp-low={low || undefined} className="relative isolate w-75">
+    <div id="vitals" data-stamina={stamina} data-hp-low={low || undefined} className="relative isolate" style={{ width: widthPx }}>
       <div
         aria-hidden
         className={
@@ -31,7 +33,7 @@ export function PlayerBars({ hpFraction, staminaFraction, hp, hpMax }: PlayerBar
         }
       />
       <VitalBar
-        id="hp-bar" fraction={hpFraction} fill="from-hp to-hp-dark" chip="bg-chip" className="h-2.5"
+        id="hp-bar" fraction={hpFraction} fill="from-hp to-hp-dark" chip="bg-chip" className="h-2.5 min-[1600px]:h-3"
         fillClassName={low ? "animate-vital-pulse motion-reduce:animate-none" : ""}
       />
       <VitalBar
