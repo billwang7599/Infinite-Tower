@@ -19,7 +19,7 @@ export function enter(world: World, e: Entity, enemy: EnemyData, state: EnemySta
 export function stun(world: World, e: Entity, enemy: EnemyData, state: "staggered" | "stunned", time: number): void {
   enter(world, e, enemy, state, time);
   const weapon = world.get(e, WeaponAttack);
-  if (weapon) Object.assign(weapon, { swingsLeft: 0, riposte: false, feint: false });
+  if (weapon) Object.assign(weapon, { swingsLeft: 0, riposte: false, feint: false, rallyIn: 0, feintInto: false });
   for (const attack of [weapon, world.get(e, LungeAttack), world.get(e, ChargeAttack), world.get(e, SlamAttack)]) {
     if (attack) attack.cooldown = Math.max(attack.cooldown, time + attack.def.cooldown);
   }

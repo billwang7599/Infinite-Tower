@@ -67,7 +67,8 @@ const PLAYER_HALF_SEGMENT = PLAYER.height / 2 - PLAYER.radius;
 const centerAbove = (feet: Vec3, height: number): Vec3 => ({ x: feet.x, y: feet.y + height, z: feet.z });
 
 const fresh = (maxHp: number): HealthData =>
-  ({ hp: maxHp, max: maxHp, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+  ({ hp: maxHp, max: maxHp, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0, wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0,
+    grind: 0 });
 
 export function spawnPlayer(
   world: World, physics: ArenaPhysics, setup: PlayerSetup, side = 0, pace: PaceName = DEFAULT_PACE,
@@ -132,6 +133,7 @@ export const ATTACKS = {
     start: (def: WeaponAttackDef): WeaponAttackData => ({
       def, cooldown: def.firstDelay, swingsLeft: 0, perfectBlockRead: false, riposte: false, feint: false, way: "tb",
       seen: 0, sinceSeen: 0, stringTime: 0, readAt: 0, reading: false, lastSeen: "",
+      rallyIn: 0, feintInto: false, answered: false,
     }),
   }),
   skill: row({

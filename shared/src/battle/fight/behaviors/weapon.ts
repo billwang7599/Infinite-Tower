@@ -3,17 +3,18 @@ import { clamp, turnToward } from "../../../core/math.js";
 import { FIXED_DT } from "../../../core/time.js";
 import { toSteps } from "../../../core/time.js";
 import {
-  CHAIN, chainKind, HYBRID, isSwing, lastFeintStep, parryWay, WAYS, windupTime, type ChainKind, type Strike,
+  CHAIN, chainKind, HYBRID, isSwing, lastFeintStep, parryKind, parryWay, SWING_DIRS, WAYS, windupTime, type ChainKind, type Strike,
   type SwingDir, type Way,
 } from "../../../weapons/hybrid.js";
 import { PACES } from "../../../weapons/pace.js";
 import { meleeIn } from "../../../weapons/kinds.js";
 import { strengthTimeFactor, type MeleeWeapon } from "../../../weapons/weapons.js";
-import { Enemy, WeaponAttack, Wielder, type EnemyData, type SwingData, type WeaponAttackData } from "../../components.js";
+import { Enemy, Health, WeaponAttack, Wielder, type EnemyData, type SwingData, type WeaponAttackData } from "../../components.js";
 import { FighterStats, moveSpeed, type Stats } from "../../stats.js";
 import type { FightEvent } from "../context.js";
 import type { ArenaPhysics } from "../physics/arena-physics.js";
 import { canSwing, carrySpeed, committed, feint as feintSwing, steer } from "../weapons/commit.js";
+import { inRally } from "../weapons/rally.js";
 import { startWaySwing, strengthIn } from "../weapons/swing.js";
 import { approachSpeed, STOP_DIST } from "./brain.js";
 import { enter, roll } from "./common.js";
@@ -31,19 +32,21 @@ const PARRY_LEAD_STEPS = CLASH_STEPS + 2;
 
 const facing = (enemy: EnemyData) => ({ x: Math.sin(enemy.yaw), z: Math.cos(enemy.yaw) });
 
-function pickWay(enemy: EnemyData, last: Way): Way {
-  const others = WAYS.filter((way) => way !== last);
+function pickWay(enemy: EnemyData, last: Way, from: readonly Way[] = WAYS): Way {
+  const others = from.filter((way) => way !== last);
   return others[Math.floor(roll(enemy) * others.length)]!;
 }
 
 function windUp(
   world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackData, weapon: MeleeWeapon, chained: boolean,
-  parrying: { way: SwingDir; windupTime: number } | null = null,
+  parrying: { way: SwingDir; windupTime: number } | null = null, force: Strike | null = null,
 ): void {
-  const last = attack.way, way = parrying?.way ?? pickWay(enemy, last);
-  const strike: Strike = way === "stab" ? "stab" : !parrying && roll(enemy) < attack.def.heavyShare ? "heavy" : "light";
+  const last = attack.way;
+  const way = parrying?.way ?? (force === "stab" ? "stab" : force ? pickWay(enemy, last, SWING_DIRS) : pickWay(enemy, last));
+  const strike: Strike = force ?? (way === "stab" ? "stab"
+    : !parrying && roll(enemy) < attack.def.heavyShare ? "heavy" : "light");
   attack.way = way;
-  attack.feint = strike === "heavy" && roll(enemy) < attack.def.heavyFeintShare;
+  attack.feint = !force && strike === "heavy" && roll(enemy) < attack.def.heavyFeintShare;
   const kind = chained && isSwing(way) ? chainKind(last, way) : "opening";
   const windup = parrying?.windupTime ?? paced(world, e, weapon, strike, kind, !chained);
   startWaySwing(world, e, weapon, strike, way, windup, 1, facing(enemy));
@@ -77,19 +80,62 @@ function swingStarts(world: World, enemy: EnemyData, target: Entity): boolean {
 
 function parry(
   world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackData, weapon: MeleeWeapon, theirs: SwingData,
+  misread: SwingDir | null = null,
 ): boolean {
   // As far ahead as it can be, but never under the wind-up floor; past a clash, or it can't parry this one.
-  const liveIn = Math.max(theirs.liveAt - PARRY_LEAD_STEPS, toSteps(CHAIN.minWindupTime));
-  if (!isSwing(theirs.way) || theirs.liveAt - liveIn <= CLASH_STEPS) return false;
+  const liveFrom = theirs.liveAt - theirs.step;
+  const liveIn = Math.max(liveFrom - PARRY_LEAD_STEPS, toSteps(CHAIN.minWindupTime));
+  if (!isSwing(theirs.way) || liveFrom - liveIn <= CLASH_STEPS) return false;
   attack.swingsLeft = 0;
   // Unquickened, so its blade goes live at `liveIn` once its strength has quickened it.
   const quick = strengthTimeFactor(weapon, strengthIn(world, e));
-  windUp(world, e, enemy, attack, weapon, false, { way: parryWay(theirs.way), windupTime: liveIn * FIXED_DT / quick });
+  const way = misread ?? parryWay(theirs.way);
+  windUp(world, e, enemy, attack, weapon, false, { way, windupTime: liveIn * FIXED_DT / quick });
   return true;
 }
 
-function feint(world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackData, events: FightEvent[]): void {
+/**
+ * Worn in a rally (rally.ts), how it meets its target's swing: a parry, now and then the wrong way (a misread), or
+ * else its held guard, timed now and then. False: it guards.
+ */
+function answerRally(
+  world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackData, weapon: MeleeWeapon, theirs: SwingData,
+): boolean {
+  const rally = attack.def.rally!;
+  if (!isSwing(theirs.way) || roll(enemy) >= rally.parryChance) {
+    attack.perfectBlockRead = roll(enemy) < attack.def.perfectBlockChance;
+    return false;
+  }
+  const wrong = SWING_DIRS.filter((way) => parryKind(way, theirs.way) === null);
+  const misread = roll(enemy) < rally.misreadChance ? wrong[Math.floor(roll(enemy) * wrong.length)]! : null;
+  return parry(world, e, enemy, attack, weapon, theirs, misread);
+}
+
+/** Flows into its own swing after parrying (rally.ts): a stab, a heavy it fakes into a quick light, or a light. */
+function rallyBack(world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackData, weapon: MeleeWeapon): void {
+  const rally = attack.def.rally!, r = roll(enemy);
+  const strike: Strike = r < rally.stabChance ? "stab" : r < rally.stabChance + rally.feintChance ? "heavy" : "light";
+  Object.assign(attack, { rallyIn: 0, swingsLeft: 0 });
+  // An opening's wind-up, as a player's swing out of a parry: readable from where the parried stands.
+  windUp(world, e, enemy, attack, weapon, false, null, strike);
+  if (strike === "heavy") Object.assign(attack, { feint: true, feintInto: true });
+}
+
+/** A broken guard (wear.ts) gets its heavy at once: the one big blow. */
+const guardBroken = (world: World, target: Entity | null): boolean =>
+  target !== null && (world.get(target, Health)?.guardBroken ?? 0) > 0;
+
+function feint(
+  world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackData, events: FightEvent[], weapon: MeleeWeapon | null,
+): void {
   feintSwing(world, e, events);
+  if (attack.feintInto && weapon) {
+    // The rally's mix-up: pulled back, a quick light from another side, at a fresh chain's readable pace.
+    for (const chain of Object.values(world.require(e, Wielder).chains)) chain.recoverSteps = 0;
+    Object.assign(attack, { feint: false, feintInto: false });
+    windUp(world, e, enemy, attack, weapon, false, null, "light");
+    return;
+  }
   enter(world, e, enemy, "approach");
   enemy.stateTime = attack.def.blockReactTime;
   Object.assign(attack, { feint: false, swingsLeft: 0, cooldown: attack.def.cooldown });
@@ -123,7 +169,17 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
       attack.cooldown -= dt;
       const started = target !== null && swingStarts(world, enemy, target);
       readString(world, enemy, attack, target, started, dt);
-      if (started && target !== null) {
+      const theirs = target === null ? null : world.get(target, Wielder)?.swing ?? null;
+      if (!theirs || theirs.step === 0) attack.answered = false;
+      // Reading a spammer it only blocks (read.ts); otherwise, worn in a rally, it answers as a rally goes.
+      const rallying = def.rally !== undefined && !attack.reading && inRally(world, e) && enemy.state === "approach";
+      if (rallying && ready && theirs && !attack.answered && attack.rallyIn <= 0 && sense.dist < def.triggerDist) {
+        attack.answered = true;
+        if (answerRally(world, e, enemy, attack, weapon, theirs)) {
+          moveWhileSwinging(physics, world, e, enemy, attack, wielder.swing, stats);
+          continue;
+        }
+      } else if (started && target !== null && !rallying) {
         attack.perfectBlockRead = roll(enemy) < def.perfectBlockChance;
         const theirs = world.require(target, Wielder).swing!;
         if (ready && !attack.perfectBlockRead && !attack.reading && def.parryChance > 0 && enemy.state === "approach"
@@ -134,6 +190,15 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
       }
       switch (enemy.state) {
         case "approach": {
+          if (attack.rallyIn > 0) {
+            attack.rallyIn -= dt;
+            if (attack.rallyIn <= 0 && ready && sense.targetAlive) rallyBack(world, e, enemy, attack, weapon);
+            break;
+          }
+          if (ready && guardBroken(world, target) && sense.dist < def.triggerDist) {
+            windUp(world, e, enemy, attack, weapon, false, null, "heavy");
+            break;
+          }
           // Reading a string it holds its guard; its counter waits for a gap in the string, then goes at once.
           if (attack.reading && (!attack.riposte || targetSwinging(world, target))) break;
           if (!ready || !sense.targetAlive || target === null || (attack.cooldown > 0 && !attack.reading)) break;
@@ -147,7 +212,7 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
         case "weaponWindup":
         case "weapon":
           if (swing && attack.feint && swing.step >= lastFeintStep(swing.liveAt)) {
-            feint(world, e, enemy, attack, events);
+            feint(world, e, enemy, attack, events, weapon);
             break;
           }
           if (swing && swing.step < swing.liveAt) {

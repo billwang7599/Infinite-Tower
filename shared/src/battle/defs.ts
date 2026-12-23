@@ -93,6 +93,21 @@ export interface WeaponAttackDef {
   parryChance: number;
   /** Reading a string of swings (behaviors/read.ts); none: it never does. */
   read?: ReadDef;
+  /** Rallying (weapons/rally.ts); none: it ripostes after a parry instead, and meets a rally's swings as any other. */
+  rally?: RallyDef;
+}
+
+/**
+ * How it rallies. After parrying it flows into its own swing `beatTime` later: a stab with `stabChance`, a heavy it
+ * fakes into a quick light from another side with `feintChance`, else a light. Worn recently, it meets its target's
+ * swings with a parry by `parryChance`, which goes the wrong way by `misreadChance`; else with a held guard.
+ */
+export interface RallyDef {
+  beatTime: number;
+  stabChance: number;
+  feintChance: number;
+  parryChance: number;
+  misreadChance: number;
 }
 
 /**

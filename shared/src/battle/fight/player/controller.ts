@@ -24,6 +24,7 @@ import { endCast, startCast } from "../skills/skilled.js";
 import { modsOf, type StatMods } from "../../statuses.js";
 import { carrySpeed, committed, steer } from "../weapons/commit.js";
 import { endChain, endSwing, handsOf } from "../weapons/swing.js";
+import { staminaCap } from "../weapons/wear.js";
 import { attackOrBlock, readSword, type SwordTurn } from "./sword.js";
 
 const carried = (spot: Spot) => spot.in !== "cloth" && spot.in !== "pile";
@@ -292,11 +293,13 @@ function moveGearInBag({ player, input, wielder, stats }: Turn): void {
   }
 }
 
-function refillStamina({ dt, player, stamina, stats, mods }: Turn): void {
+function refillStamina({ dt, player, stamina, stats, mods, health }: Turn): void {
+  // Wear holds the top of the bar; it fades on its own, slower (weapons/wear.ts).
+  const cap = staminaCap(health, stamina.max);
   if (!STILL.includes(player.action)) stamina.regenDelay = PLAYER.staminaRegenDelay;
   else if (stamina.regenDelay > 0) stamina.regenDelay -= dt;
   else {
     const regenPerSec = staminaRegenPerSec(stats, mods.staminaRegenFactor);
-    stamina.value = Math.min(stamina.max, stamina.value + regenPerSec * dt);
+    stamina.value = Math.max(Math.min(stamina.value, cap), Math.min(cap, stamina.value + regenPerSec * dt));
   }
 }

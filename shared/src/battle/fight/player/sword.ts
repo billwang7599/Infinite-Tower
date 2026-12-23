@@ -15,6 +15,7 @@ import { imbueOf } from "../skills/cast.js";
 import { canPayStamina, payStamina, spend } from "../combat.js";
 import { modsOf } from "../../statuses.js";
 import { canSwing, committed, feint } from "../weapons/commit.js";
+import { meetingWindup } from "../weapons/rally.js";
 import { endChain, startWaySwing, strengthIn } from "../weapons/swing.js";
 import { drawBow } from "./bow.js";
 import { startAction } from "./controller.js";
@@ -87,7 +88,7 @@ function strike(t: SwordTurn, strike: Strike, weapon: MeleeWeapon): void {
     chain.combo = way;
     power = momentumDamage(chain.momentum);
   }
-  let windup = windupTime(weapon, strike, kind, wielder.pace);
+  let windup = meetingWindup(world, e, way, windupTime(weapon, strike, kind, wielder.pace));
   const imbue = imbueOf(world, e)?.[1];
   if (imbue) windup /= shotOf(imbue.skill.segments[imbue.segment]!).swiftFactor;
   startAction(world, e, player, "attack", input.aimX, input.aimZ);

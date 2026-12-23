@@ -22,6 +22,7 @@ import { hurtPhysical, lifesteal } from "./health.js";
 import { defend } from "./weapons/defend.js";
 import { parries } from "./weapons/parry.js";
 import { endChain, endSwing } from "./weapons/swing.js";
+import { afterBlow, blowFactor } from "./weapons/wear.js";
 
 export const HIT_FLASH_TIME = 0.12;
 /** Closer than this, a target counts as in front whatever the angle (centers nearly on top of each other). */
@@ -161,12 +162,14 @@ export function stagger(world: World, e: Entity, time: number): void {
 function hurtBy(
   world: World, events: FightEvent[], attacker: Entity, hit: ActiveHitData, target: Entity, team: TeamId, at?: Vec3,
 ): void {
-  const byType = hurtPhysical(world, target, scaleDamage(hit.damage, modsOf(world, attacker).damageDealtFactor));
+  const blow = blowFactor(world, target);
+  const byType = hurtPhysical(world, target, scaleDamage(hit.damage, modsOf(world, attacker).damageDealtFactor * blow));
   const damage = damageTotal(byType), weapon = hit.attack !== null;
   world.require(target, Health).flash = HIT_FLASH_TIME;
   lifesteal(world, attacker, damage, weapon);
   burnOnHit(world, attacker, target, hit);
-  events.push({ type: "hit", by: attacker, target, team, damage, weapon, byType, ...(at && { at }) });
+  events.push({ type: "hit", by: attacker, target, team, damage, weapon, byType, ...(at && { at }), ...(blow > 1 && { blow: true }) });
+  afterBlow(world, target);
 }
 
 function hitPlayer(

@@ -32,7 +32,9 @@ import { ATTACKS, spawnEnemy, spawnPlayer, type FightSetup, type PlayerSetup } f
 import { hashFight, loadFight, saveFight, type FightSnapshot } from "./state.js";
 import { commitSystem } from "./weapons/commit.js";
 import { projectileSystem } from "./weapons/projectile.js";
+import { grindSystem } from "./weapons/rally.js";
 import { weaponSystem } from "./weapons/swing.js";
+import { wearSystem } from "./weapons/wear.js";
 
 /** How far below the feet a ray still finds the floor. */
 const GROUND_PROBE = 0.08;
@@ -114,6 +116,7 @@ export class Fight {
       outcome: this.outcome,
     };
     this.systems = [
+      wearSystem(), grindSystem(),
       playerControllerSystem(this.targets, this.events, this.arena.radius, this.physics),
       enemyBrainSystem(),
       ...Object.values(ATTACKS).map((attack) => attack.system(ctx)),

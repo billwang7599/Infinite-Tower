@@ -48,7 +48,11 @@ describe("losing a parry to a swordsman", () => {
   type Mine = "sword" | "wooden-sword";
 
   function answerLate(def: EnemyDef, mine: Mine, heavy: boolean, seed: number) {
-    const weapon = { ...def.attacks.weapon!, heavyShare: heavy ? 1 : 0, heavyFeintShare: 0 };
+    // Its rally's faked heavy has a test of its own (rally.test.ts): here every counter is one blow.
+    const rally = def.attacks.weapon!.rally;
+    const weapon = {
+      ...def.attacks.weapon!, heavyShare: heavy ? 1 : 0, heavyFeintShare: 0, ...(rally && { rally: { ...rally, feintChance: 0 } }),
+    };
     const setup = setupWith({ ...def, attacks: { weapon } }), gear = setup.players[0]!.gear;
     gear.equipment = { ...gear.equipment, rightHand: mine };
     const fight = new Fight({ ...setup, enemies: [{ ...setup.enemies[0]!, seed }] });
@@ -92,7 +96,8 @@ describe("losing a parry to a swordsman", () => {
         assert.ok(r.counter - r.free >= raise, `${name}: free at ${r.free}, its counter live at ${r.counter}`);
         assert.ok(!r.after.some((e) => e.type === "hit" && e.target === r.me), `${name}: never hit`);
         assert.ok(r.after.some((e) => e.type === "block" && e.target === r.me && e.by === r.it), `${name}: blocked`);
-        assert.equal(r.counterLiveAt, r.expected, `${name}: the player's math`);
+        // A player's math, or later: a reply after parrying waits for the parried's turn (rally.ts).
+        assert.ok(r.counterLiveAt >= r.expected, `${name}: ${r.counterLiveAt} vs the player's math ${r.expected}`);
       }
     }
   });

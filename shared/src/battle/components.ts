@@ -128,6 +128,15 @@ export interface HealthData {
   regenDelay: number;
   /** A spar's: hurt goes no lower, and at it the fighter yields. 0 elsewhere. */
   floor: number;
+  /** A rally's (fight/weapons/wear.ts): a player's stamina locked out of the bar's top, and seconds before any wear fades. */
+  wear: number;
+  wearDelay: number;
+  /** Seconds left of a broken guard: the first blow on it is a big one, and ends it. */
+  guardBroken: number;
+  /** Seconds after parrying before its reply may go live (fight/weapons/rally.ts): the parried gets its turn. */
+  replyHold: number;
+  /** Seconds left of two heavies' blades grinding, before both slide back (fight/weapons/rally.ts). */
+  grind: number;
 }
 export const Health = defineComponent<HealthData>("Health");
 
@@ -298,6 +307,12 @@ export interface WeaponAttackData extends AttackState<WeaponAttackDef> {
   reading: boolean;
   /** The last swing of the string: its kind and line (read.ts), "" with none. */
   lastSeen: string;
+  /** Seconds until it flows into its swing after parrying one (rally.ts); 0: none to come. */
+  rallyIn: number;
+  /** Fake its heavy now into a quick light from another side (a rally's mix-up). */
+  feintInto: boolean;
+  /** It has decided how to meet its target's swing under way (a rally's answer). */
+  answered: boolean;
 }
 
 export interface SkillAttackData extends AttackState<SkillAttackDef> {

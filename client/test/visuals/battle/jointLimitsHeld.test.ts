@@ -287,7 +287,8 @@ describe("a Kobold's held motions bend its sword arm only as a real one can", ()
   function run(visual: typeof koboldSwordsmanVisual, weapon: WeaponId, beats: readonly Beat[], worst: Worst): void {
     const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
     world.add(e, FighterStats, BASE_STATS);
     const enemy = world.add(e, Enemy, { def: { radius: 0.5 }, state: "approach", stateTime: 0, duration: 0, yaw: 0 } as
