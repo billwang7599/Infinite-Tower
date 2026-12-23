@@ -10,6 +10,7 @@ import { Scene } from "@babylonjs/core/scene.js";
 import "../../src/visuals/post/airFog.js";
 import { bladeMaterial } from "../../src/visuals/overworld/bladeMaterial.js";
 import { crownIn } from "../../src/visuals/overworld/crowns.js";
+import { holeIn } from "../../src/visuals/overworld/holePlugin.js";
 import { GROUND_LOOKS, groundIn } from "../../src/visuals/overworld/groundMaterial.js";
 import { pixelSkinIn } from "../../src/visuals/overworld/pixelSkin.js";
 import { swayIn } from "../../src/visuals/overworld/sway.js";
@@ -40,7 +41,9 @@ function everyPlugin(): MaterialPluginBase[] {
   new ToonPlugin(toon);
   new OutlinePlugin(toon, () => ({ widthPx: 1, leastPx: 1 }));
   ditherPlain(toon);
-  materials.push(skinned, swaying, ground, toon);
+  const built = lit("house");
+  holeIn(built);
+  materials.push(skinned, swaying, ground, toon, built);
   const state = cloudShadowState({ isReady: () => true } as unknown as Texture);
   for (const m of materials) shadeWithClouds(m, state);
   // Babylon's own (a "...Configuration") declare theirs in its shader files.
