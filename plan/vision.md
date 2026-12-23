@@ -52,6 +52,9 @@ character levels.
 - **You gather and craft everyday things yourself; the best gear is forged with a master** (Bill's choice over doing
   all of it alone or leaving it all to NPCs). Felling trees, mining, food, basic gear and repairs are your own work. For
   the best gear you bring rare materials to a master and forge it together, which gives befriending a smith a point.
+  **Players can become master crafters too** (Bill: "but we can also become master crafters"), and a master makes the
+  best gear without an NPC. Suggested: you get there by learning from a craft's masters and by doing it a lot, it takes
+  long enough that few master more than one craft, and a master player can forge with other players as an NPC does.
   Crafting stays optional: good gear still comes from fights and quests, so nobody has to grind wood to keep up. What
   crafting is in the story is in [lore.md](lore.md). Suggested: forging is a short game of heat and hammer timing, you
   get better at a craft by doing it, and the everyday half is built first. Not built yet.

@@ -52,7 +52,7 @@ marked a draft is the agents' (Bill gave them full creative control over lore) a
   cap and aren't inscriptions.
 - **Crafting is shaping soul** (approved by Bill): everything that lives or grows holds a little soul, trees, ore and
   beasts alike. Higher floors hold more, so their materials are stronger. To craft is to shape that soul into something
-  useful. Each god's order guards one craft, and its masters teach it.
+  useful. Each god's order guards one craft, and its masters teach it. An avatar can become a master too.
 
 Drafts: four philosophies (the Harvest: feed the starving world; the Ascent: let the strong rise; the Oath:
 bind avatars and send them home; the Turning: death must take its due), twelve gods with a domain, a philosophy and an
