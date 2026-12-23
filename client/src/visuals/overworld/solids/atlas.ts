@@ -82,7 +82,8 @@ export function paintSolidAtlas(pen: Pen): void {
     speckle(x, y, 40, [CUT.light, CUT.dark, CUT.deep]);
   });
   cell(SOLID_CELL.ruin, (x, y) => {
-    courses(x, y, 8, 12, STONE.deep, [STONE.dark, STONE.mid, STONE.mid, STONE.light], STONE.light, STONE.deep);
+    // The sprite's own courses: four pixels high, six wide.
+    courses(x, y, 4, 6, STONE.deep, [STONE.dark, STONE.mid, STONE.mid, STONE.light], STONE.light, STONE.deep);
     speckle(x, y, 6, [MOSS], 2, 1);
   });
   cell(SOLID_CELL.ruinTop, (x, y) => {

@@ -70,10 +70,10 @@ export function shackShape(ways: Ways, rand: () => number): Geo {
 /** A tile of an old ruined wall: stone courses broken off at uneven heights, a stone or two fallen at its foot. */
 export function ruinShape(ways: Ways, rand: () => number): Geo {
   const g = new Geo();
-  const thick = 0.6, mid = 0.85 + rand() * 0.6;
+  const thick = 0.5, mid = 1.15 + rand() * 0.45;
   g.box([-thick / 2, 0, -thick / 2], [thick / 2, mid, thick / 2], C.ruin, C.ruinTop);
   for (const way of orAlone(ways)) {
-    halfRun(g, way, 0, 0.7 + rand() * 0.75, thick, C.ruin, C.ruinTop);
+    halfRun(g, way, 0, 0.95 + rand() * 0.65, thick, C.ruin, C.ruinTop);
   }
   if (rand() < 0.5) {
     const a = rand() * Math.PI * 2, r = 0.45;
@@ -94,10 +94,10 @@ export function cartShape(rand: () => number): Geo {
   g.box([L - t, y0, -W + t], [L, y1, W - t], C.iron, C.iron);
   g.box([-L + t, y0, -W + t], [L - t, y1 - 0.08, W - t], C.cutPlain, C.cutPlain);
   for (let i = 0; i < 5; i++) {
-    const s = 0.14 + rand() * 0.1, x = (rand() - 0.5) * (L * 2 - 0.3), z = (rand() - 0.5) * (W * 2 - 0.25);
+    const s = 0.09 + rand() * 0.06, x = (rand() - 0.5) * (L * 2 - 0.3), z = (rand() - 0.5) * (W * 2 - 0.25);
     const lump = new Geo();
-    lump.box([-s, 0, -s * 0.8], [s, s * 1.2, s * 0.8], C.cutPlain, C.cutPlain);
-    bake(g, lump, { x, y: y1 - 0.1, z, yaw: rand() * Math.PI, scale: 1 });
+    lump.box([-s, 0, -s * 0.8], [s, s * 1.1, s * 0.8], C.cutBlocks, C.cutPlain);
+    bake(g, lump, { x, y: y1 - 0.12, z, yaw: rand() * Math.PI, scale: 1 });
   }
   for (const x of [-L * 0.62, L * 0.62]) {
     beam(g, [x, 0.17, -W - 0.06], [x, 0.17, W + 0.06], 0.05, C.ironDark);

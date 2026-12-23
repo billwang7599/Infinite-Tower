@@ -21,6 +21,14 @@ describe("solidSpots", () => {
 
 
 
+  test("a fence tile joins its neighbouring fences, and stands at its tile's middle", () => {
+    const map = testMap(withRow(3, "..|||..."));
+    const { solids } = solidSpots(map, [prop("fence", -0.6, 0.45), prop("fence", -2.4, 0.6)]);
+    assert.deepEqual(solids[0]!.ways, [[1, 0], [-1, 0]]);
+    assert.deepEqual(solids[1]!.ways, [[1, 0]]);
+    assert.equal(solids[0]!.at.x, -0.5);
+    assert.equal(solids[0]!.at.z, 0.5);
+  });
   test("trees, rocks, bushes and plants stay sprites", () => {
     const kept = [prop("tree", 0, 0), prop("rock", 1, 1), prop("bush", 2, 2), prop("flowers", 3, 3), prop("tallGrass", 1, 2)];
     const { solids, rest } = solidSpots(testMap(OPEN), [...kept, prop("statue", 0.5, 0.5)]);
