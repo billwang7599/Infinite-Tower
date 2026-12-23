@@ -44,7 +44,8 @@ export function ChantPopup() {
     <section
       id="chant" aria-label="Chant"
       className={
-        "pointer-events-auto absolute left-1/2 -translate-x-1/2 overflow-y-auto cut-14 engraved font-normal"
+        "pointer-events-auto absolute left-1/2 -translate-x-1/2 animate-carve-in overflow-y-auto cut-14 engraved "
+        + "font-normal motion-reduce:animate-none"
       }
       style={{
         bottom: CHANT_BOTTOM_CSS, maxHeight: `calc(${(1 - topShare) * 100}% - ${CHANT_BOTTOM_CSS})`,

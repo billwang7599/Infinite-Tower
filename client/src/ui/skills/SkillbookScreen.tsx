@@ -10,7 +10,8 @@ import { NO_CHANT, skillText, type ChantState } from "./chant.js";
 import { BOOK_SIZES as SIZE } from "./bookLayout.js";
 import { SkillBuilder } from "./SkillBuilder.js";
 
-const PAGE = "flex h-full w-full cursor-pointer flex-col border-l-3 bg-pit/50 px-2 py-1 text-left inset-ring";
+const PAGE = "flex h-full w-full cursor-pointer flex-col border-l-3 bg-pit/50 px-2 py-1 text-left inset-ring "
+  + "transition-colors duration-150";
 const PAGE_IDLE = "border-bone/35 inset-ring-bone/16 hover:bg-bone/5";
 
 export function SkillbookScreen({ writingPage = null }: { writingPage?: number | null }) {
@@ -40,7 +41,7 @@ export function SkillbookScreen({ writingPage = null }: { writingPage?: number |
       id="skillbook" aria-label="Skillbook"
       className={
         "pointer-events-auto absolute top-1/2 left-1/2 flex w-[min(720px,90%)] -translate-x-1/2 -translate-y-1/2 "
-        + "flex-col cut-14 engraved px-7 font-normal"
+        + "animate-carve-in flex-col cut-14 engraved px-7 font-normal motion-reduce:animate-none"
       }
       style={{ paddingBlock: SIZE.padYPx, maxHeight: `calc(100% - ${2 * SIZE.screenMarginPx}px)` }}
     >
@@ -64,7 +65,15 @@ export function SkillbookScreen({ writingPage = null }: { writingPage?: number |
           ))}
         </ol>
         {known.size === 0
-          ? <p className="text-center text-sm text-bone/60">You don't know any words yet.</p>
+          ? (
+            <div id="skillbook-empty" className="flex flex-col items-center gap-2 py-6 text-center">
+              <span aria-hidden className="size-2 rotate-45 bg-cinnabar/60" />
+              <p className="text-[15px] text-bone/80">You don't know any words yet.</p>
+              <p className="max-w-sm text-[13px]/[18px] text-bone/50">
+                A page holds one skill, written in words you know. Until then, every page stays blank.
+              </p>
+            </div>
+          )
           : <SkillBuilder chant={chant} known={known} input={input} change={setChant} />}
       </div>
       <footer
@@ -72,7 +81,8 @@ export function SkillbookScreen({ writingPage = null }: { writingPage?: number |
         style={{ height: SIZE.footPx, marginTop: SIZE.footGapPx }}
       >
         <p id="skill-cost" className="text-xs font-normal text-bone/60 tabular-nums">
-          {skill ? `${skillCost(skill)} stamina · ${releaseTime(skill).toFixed(1)} s to release` : "Pick a Form"}
+          {skill ? `${skillCost(skill)} stamina · ${releaseTime(skill).toFixed(1)} s to release`
+            : known.size > 0 ? "Pick a Form" : ""}
         </p>
         <div className="flex items-center gap-3">
           {writingPage !== null && (
