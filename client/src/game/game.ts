@@ -12,6 +12,7 @@ import { applySavedPace } from "../ui/screens/admin/pace.js";
 import { NO_CHANT } from "../ui/skills/chant.js";
 import { whoHasTheKeys, type GameRequests, type UiState } from "../ui/state.js";
 import { quality, type Drawing } from "../visuals/visuals.js";
+import { addJoiner } from "./addJoiner.js";
 import { exposeDebugHandles } from "./debug.js";
 import { hear } from "./hear.js";
 import { createRequests, type Session } from "./requests.js";
@@ -166,7 +167,7 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
       });
       net.on("battleJoined", ({ player }) => {
         // Still flashing in: the fight is built with them in it.
-        if (encounter) encounter.setup.players.push(player);
+        if (encounter) addJoiner(encounter.setup, player);
         if (player.who) say(ui.notifications, { kind: "joinedYou", who: player.who.name });
       });
       hear(joined, ui);
