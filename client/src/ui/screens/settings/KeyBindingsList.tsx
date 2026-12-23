@@ -13,7 +13,7 @@ import {
 import { BUTTON } from "../../components/styles.js";
 import { keyName, mouseName } from "../../keyNames.js";
 import { useStore } from "../../useStore.js";
-import { SECTION_TITLE, SETTING_LABEL, SETTING_ROW } from "./styles.js";
+import { SECTION_TITLE, SETTING_LABEL, SETTING_ROW_TIGHT } from "./styles.js";
 
 const GROUP_TITLES: Record<Group, string> = { general: "General", overworld: "Overworld", battle: "Battle" };
 const DEV_ONLY: readonly string[] = ["adminPanel", "killEnemy"];
@@ -54,7 +54,7 @@ export function KeyBindingsList({ bindings, input }: { bindings: KeyBindings; in
   return (
     <div id="key-bindings" className="mt-2">
       <div className="flex items-center justify-between">
-        <h3 className={SECTION_TITLE}>Key bindings</h3>
+        <h3 className={SECTION_TITLE}>Keys</h3>
         <button type="button" disabled={bindings.isDefault()} onClick={reset} className={BUTTON.plain}>
           Reset to defaults
         </button>
@@ -114,7 +114,7 @@ function BindingRow({ action, mouseColumn, keys, waitingFor, listenFor, unbind }
   const def = actionDef(action);
   const fixed = isFixed(action);
   return (
-    <div data-action={`${action.group}.${action.action}`} className={SETTING_ROW}>
+    <div data-action={`${action.group}.${action.action}`} className={SETTING_ROW_TIGHT}>
       <span className={SETTING_LABEL}>{def.label}</span>
       <span className="flex flex-wrap items-center justify-end gap-1.5">
         {!fixed && keys.length === 0 && waitingFor !== null && <span className="text-xs text-error">Unbound</span>}
