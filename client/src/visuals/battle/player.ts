@@ -1,7 +1,6 @@
 import { Material } from "@babylonjs/core/Materials/material.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
@@ -27,9 +26,8 @@ import { dropPerson, framePerson, newPerson, type PersonDrawing } from "./person
 import { lookOf } from "./skillLooks.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "./slash.js";
 import { motionOf, WEAPON_LOOKS } from "./weapons.js";
-import {
-  foeReachM, headBall, headDrawn, type HeadFadePart, headFadePart, headMeshes, headPartSeen, headSeenGoal, neckMeshes, SELF_HEAD_FADE,
-} from "./selfFade.js";
+import { foeReachM, headPartSeen, headSeenGoal, SELF_HEAD_FADE } from "./selfFade.js";
+import { selfHead, type SelfHead } from "./selfHead.js";
 
 /** The blob shadow looks this far down for the floor. */
 const SHADOW_REACH = 30;
@@ -60,12 +58,9 @@ interface PlayerSprite {
   person: PersonDrawing | null;
   armsInView: boolean;
   sway: FpSway;
-  /**
-   * How whole your own head is drawn (selfFade.ts), eased; its parts (found once per model) and all that's drawn for
-   * them (found again until their outline hulls are made).
-   */
+  /** How whole your own head is drawn (selfFade.ts), eased; its parts and all that's drawn for them (selfHead.ts). */
   headSeen: number;
-  head: { of: object; parts: AbstractMesh[]; neck: AbstractMesh[]; faded: AbstractMesh[]; drawn: AbstractMesh[]; bands: HeadFadePart[] } | null;
+  head: SelfHead | null;
 }
 
 interface Stance extends Pick<PlayerData, "action" | "actionTime" | "actionDir" | "way" | "grounded"> {
@@ -135,6 +130,7 @@ function dispose(sprite: PlayerSprite): void {
   sprite.fading?.dispose();
   sprite.slash.mesh.dispose();
   dropBlade(sprite.blade);
+  sprite.head?.dispose();
   if (sprite.person) dropPerson(sprite.person);
 }
 
@@ -179,14 +175,10 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
 function seeOverHead(sprite: PlayerSprite, world: World, hidden: boolean, dt: number): void {
   const { ctx } = sprite, model = sprite.person!.model!, lock = ctx.battle.lock, foe = lock === null ? undefined : world.get(lock, Body);
   if (sprite.head?.of !== model) {
-    const parts = headMeshes(model.meshes, model.joints), neck = neckMeshes(model.meshes, model.joints), faded = [...parts, ...neck];
-    sprite.head = { of: model, parts, neck, faded, drawn: faded, bands: [] };
+    sprite.head?.dispose();
+    sprite.head = selfHead(model);
   }
-  if (sprite.head.drawn.length === sprite.head.faded.length) {
-    sprite.head.drawn = headDrawn(sprite.head.faded);
-    sprite.head.bands = sprite.head.drawn.map((m) => headFadePart(m, sprite.head!.neck));
-  }
-  const head = sprite.head.parts, ball = !hidden && foe && lock !== null ? headBall(head) : null;
+  const ball = !hidden && foe && lock !== null ? sprite.head.ball() : null;
   let goal = 1;
   if (ball && foe && lock !== null) {
     const at = ctx.battle.blend.pos(world, lock);
