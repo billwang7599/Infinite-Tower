@@ -24,7 +24,7 @@ import { facingSeen, playerBlade, SPRITE_SIZE, spritePose, STAGGERED } from "./p
 import type { ArenaScene } from "./scene.js";
 import { dropPerson, framePerson, newPerson, type PersonDrawing } from "./person/animation.js";
 import { lookOf } from "./skillLooks.js";
-import { buildSlash, placeSlash, type Slash } from "./slash.js";
+import { buildSlash, placeSlash, trailKindOf, type Slash } from "./slash.js";
 import { motionOf, WEAPON_LOOKS } from "./weapons.js";
 
 /** The blob shadow looks this far down for the floor. */
@@ -148,7 +148,7 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
 
   const blade = sprite.person?.blade ?? sprite.blade;
   const edge = blade?.root.isEnabled() ? bladeEdge(blade.hand, WEAPON_LOOKS[blade.weapon]) : null;
-  placeSlash(sprite.slash, motion?.trail(swing) ?? null, edge, dt);
+  placeSlash(sprite.slash, motion?.trail(swing) ?? null, edge, dt, trailKindOf(swing));
 
   let imbued = null;
   for (const [, o] of world.query(SkillObject)) {

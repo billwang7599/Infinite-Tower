@@ -537,6 +537,20 @@ Decided by the user since (the agent's picks within them):
   `window.ambient(false)` turns it all off in `?debug`.
 - Ambient light pools brighten the ground under them (its colour times 1 + the light, plus a faint warmth) rather than paint on it; lamps also follow the sunset glow, so they're lit by sundown; Mistwood's own mist wisps are off (n2-light's low mist covers it).
 
+- Fight effects (n2-fightfx), drawing only: each contact has its own shape and colour, a red slash streak for a hit
+  (wider for a heavy, a short point for a stab), a dull dust thud for a block, a gold star and ring for a perfect block,
+  a cold blue-white double ring for a swing parry, white sparks for blades meeting, flying red shards for a guard
+  break, an amber ground ring for a poise break, a white-gold flash and ground ring for a kill, then the foe's essence
+  drifting into you as it dissolves. None lasts past half a second. Dodges, rushes and landings kick up each arena's
+  floor (mire splash, forest leaves, quarry grit, ruins dust). Trails taper to a point with a hot edge. Skills pool
+  their element's light on the floor (a cloud's pool stays inside where it hurts), a bolt leaves a wake, each element
+  lands its own hit, and the chant draws light in. Low tier draws none of it; "Reduce flashes and shake" dims flashes
+  to under a third and cuts shake and the camera's punch to a quarter. A perfect block's and a parry's rings end about
+  a chest's width across and fade within a fifth of a second, so the foe's arm and a neighbour stay readable. A hit on
+  you is a small slanted cut, off to one side of the view in first person and on your near shoulder seen from behind,
+  never on the floor or over the foe. Dust (footwork and a block's thud) is lumpy cel puffs in the floor's colour, lit
+  on top, breaking up as they fade.
+
 ## Menus
 
 - The bag lays out in two columns: what's worn (or the shop) over the selected item, and the bag, backpack and quiver

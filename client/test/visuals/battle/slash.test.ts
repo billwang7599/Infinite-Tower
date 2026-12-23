@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { newTrail, sampleTrail, trailAlpha, TRAIL_TIME } from "../../../src/visuals/battle/slash.js";
+import {
+  newTrail, sampleTrail, trailAlpha, TRAIL_SHAPES, TRAIL_TIME, trailKindOf, trailWidthShare,
+} from "../../../src/visuals/battle/slash.js";
 
 const edge = (x: number) => ({ base: { x, y: 0, z: 0 }, tip: { x, y: 1, z: 0 } });
 const FRAME = 1 / 60;
@@ -39,5 +41,22 @@ describe("a swing's trail", () => {
     sampleTrail(trail, 5 * FRAME, null, 1);
     sampleTrail(trail, 6 * FRAME, edge(100), 1);
     assert.deepEqual(samples.map((s) => s.base.x), [100]);
+  });
+});
+
+describe("a trail's shape", () => {
+  test("tapers from its newest to a point at its end", () => {
+    assert.equal(trailWidthShare(0), 1);
+    assert.equal(trailWidthShare(1), 0);
+    assert.ok(trailWidthShare(0.3) > trailWidthShare(0.6));
+  });
+
+  test("a heavy is wider and hotter, a stab a thin lance", () => {
+    const { light, heavy, stab } = TRAIL_SHAPES;
+    assert.ok(heavy.reach > light.reach && heavy.heat > light.heat);
+    assert.ok(stab.reach < light.reach / 2);
+    assert.equal(trailKindOf({ attack: "heavy", way: "lr" }), "heavy");
+    assert.equal(trailKindOf({ attack: "light", way: "stab" }), "stab");
+    assert.equal(trailKindOf(null), "light");
   });
 });

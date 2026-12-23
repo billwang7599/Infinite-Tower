@@ -4,6 +4,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
+import { fxNow } from "./fx/tier.js";
 import { drawOnTop } from "./pixel.js";
 
 export const TRAIL_TIME = 0.15;
@@ -52,6 +53,24 @@ export function updateRibbon({ mesh, positions, colors }: Ribbon): void {
   mesh.updateVerticesData(VertexBuffer.ColorKind, colors);
 }
 
+/**
+ * A trail's shape by how it's swung: `reach` how much of the blade from the tip it covers when new, tapering to a
+ * point at its old end; `heat` how hot its edge (above 1 blooms); `hilt` how faint its inner edge. A heavy is wide and
+ * hot, a stab a thin lance near the point.
+ */
+export type TrailKind = "light" | "heavy" | "stab";
+export const TRAIL_SHAPES: Record<TrailKind, { reach: number; heat: number; hilt: number }> = {
+  light: { reach: 0.8, heat: 1.15, hilt: 0.12 },
+  heavy: { reach: 1, heat: 1.5, hilt: 0.2 },
+  stab: { reach: 0.22, heat: 1.3, hilt: 0.3 },
+};
+
+/** How much of its `reach` a sample keeps at `ageShare` (0 new, 1 at the trail's end): down to a point. */
+export const trailWidthShare = (ageShare: number): number => Math.max(0, 1 - ageShare) ** 0.8;
+
+export const trailKindOf = (swing: { attack: string; way: string } | null | undefined): TrailKind =>
+  swing?.way === "stab" ? "stab" : swing?.attack === "heavy" ? "heavy" : "light";
+
 export interface Slash extends Ribbon { trail: Trail; time: number }
 
 export function buildSlash(scene: Scene, name: string, material: Material): Slash {
@@ -60,19 +79,35 @@ export function buildSlash(scene: Scene, name: string, material: Material): Slas
   return { ...ribbon, trail: newTrail(), time: 0 };
 }
 
+/** `kind`: how the swing is swung (trailKindOf), for the trail's shape (fx tiers past low). */
 export function placeSlash(
-  slash: Slash, visibility: number | null, edge: { base: Vec3; tip: Vec3 } | null, dt: number,
+  slash: Slash, visibility: number | null, edge: { base: Vec3; tip: Vec3 } | null, dt: number, kind: TrailKind = "light",
 ): void {
   slash.time += dt;
   sampleTrail(slash.trail, slash.time, visibility === null ? null : edge, visibility ?? 0);
   const { samples } = slash.trail, { positions, colors } = slash;
   slash.mesh.setEnabled(samples.length >= 2);
   if (samples.length < 2) return;
+  if (fxNow().trailShape) return shapeSlash(slash, TRAIL_SHAPES[kind]);
   for (let i = 0; i < MAX_SAMPLES; i++) {
     const s = samples[Math.min(i, samples.length - 1)]!, alpha = i < samples.length ? trailAlpha(s, slash.time) : 0;
     positions.set([s.base.x, s.base.y, s.base.z, s.tip.x, s.tip.y, s.tip.z], i * 6);
     colors[i * 8 + 3] = alpha * HILT_ALPHA;
     colors[i * 8 + 7] = alpha;
+  }
+  updateRibbon(slash);
+}
+
+function shapeSlash(slash: Slash, shape: (typeof TRAIL_SHAPES)[TrailKind]): void {
+  const { samples } = slash.trail, { positions, colors } = slash;
+  for (let i = 0; i < MAX_SAMPLES; i++) {
+    const s = samples[Math.min(i, samples.length - 1)]!, alpha = i < samples.length ? trailAlpha(s, slash.time) : 0;
+    const w = shape.reach * trailWidthShare((slash.time - s.time) / TRAIL_TIME), { base, tip } = s;
+    positions.set([
+      tip.x + (base.x - tip.x) * w, tip.y + (base.y - tip.y) * w, tip.z + (base.z - tip.z) * w, tip.x, tip.y, tip.z,
+    ], i * 6);
+    const hot = shape.heat * (0.55 + 0.45 * alpha);
+    colors.set([0.55, 0.6, 0.7, alpha * shape.hilt, hot, hot, hot, alpha], i * 8);
   }
   updateRibbon(slash);
 }

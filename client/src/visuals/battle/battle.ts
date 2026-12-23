@@ -13,6 +13,7 @@ import { LocalPlayer } from "../../modes/components.js";
 import { showArena } from "../arenas/index.js";
 import type { Visual } from "../visuals.js";
 import { eyeTurn, placeEye } from "./eye.js";
+import { followCalm } from "./fx/tier.js";
 import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js";
 import { lensFade } from "./lens.js";
 import { easeSeen, LENS_FADE, seenGoal } from "./occlusion.js";
@@ -98,6 +99,7 @@ export function fighter<S>(name: string, own: {
       f.seen = easeSeen(f.seen, inTheWay(f.ctx, world, e) ? seenOf(f.ctx, world, e) : 1, dt);
       vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius : null, lensEye(f.ctx, world, e));
       placeContact(f.ctx, e, f.node.position, body.centerHeight, radiusOf(world, e), 1 - gone);
+      f.ctx.skills.fx.watch(world, e, pos, f.ctx.battle.fight?.arena.look, dt);
       const skilled = world.require(e, Skilled);
       f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node);
       const statuses = world.get(e, Statuses);
@@ -199,6 +201,7 @@ export function arenaStage(ctx: ArenaScene): {
   newFight(fight: Fight, theme: Theme): void;
   frame(dt: number): void;
 } {
+  followCalm(ctx.battle.settings.camera);
   let shakeTime = 0;
   let arena: { id: string; theme: Theme; root: TransformNode } | null = null;
   const piles = new Map<number, Mesh>();

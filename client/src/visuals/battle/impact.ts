@@ -1,7 +1,9 @@
 import {
-  Body, smoothstep, weaponItemIn, Wielder, type Entity, type SwingData, type Vec3, type World,
+  Body, Health, smoothstep, weaponItemIn, Wielder, type Entity, type SwingData, type Vec3, type World,
 } from "@infinite-tower/shared";
 import { LocalPlayer } from "../../modes/components.js";
+import { hitKind, punchOf, type ContactKind } from "./fx/recipes.js";
+import { fxNow } from "./fx/tier.js";
 import type { ArenaScene } from "./scene.js";
 import { wayCut, type Cut } from "./weapons.js";
 
@@ -28,6 +30,7 @@ const SHAKE_WAVES = [
 
 /** `time`: seconds, any running clock; `amount`: the scene's shake. Two waves each way, so it never quite repeats. */
 export function shakeTurn(time: number, amount: number): { pitchRad: number; yawRad: number } {
+  amount *= fxNow().shakeShare;
   if (amount <= 0) return { pitchRad: 0, yawRad: 0 };
   const wave = (offset: number) => SHAKE_WAVES.reduce((sum, w) =>
     sum + w.share * Math.sin(2 * Math.PI * w.hz * time + w.phase + offset), 0);
@@ -45,14 +48,17 @@ export function impactPose({ ageMs, push, pushMs }: Impact): { offset: Vec3; don
 
 /** `step`: how far along it's drawn, in fight steps. */
 export interface Swung { swing: SwingData; step: number }
-/** `held`: the swing drawn at contact, taken on the drawing's next frame (null: none). */
-export interface HitStop { ageMs: number; held?: Swung | null }
+/**
+ * `held`: the swing drawn at contact, taken on the drawing's next frame (null: none). `kickRad`: how hard the camera
+ * punches, by the contact's weight (fx/recipes.ts; the plain kick when unset).
+ */
+export interface HitStop { ageMs: number; held?: Swung | null; kickRad?: number }
 
 const holdShare = (ageMs: number): number => 1 - smoothstep(HIT_STOP_MS, HIT_STOP_MS + HIT_STOP_EASE_MS, ageMs);
 export const hitStopDone = (stop: HitStop): boolean => stop.ageMs >= HIT_STOP_MS + HIT_STOP_EASE_MS;
 export const swingHeld = (stop: HitStop | undefined): boolean => !!stop?.held && stop.ageMs < HIT_STOP_MS;
 export const hitStopKickRad = (stop: HitStop | undefined): number =>
-  stop ? HIT_STOP_KICK_RAD * holdShare(stop.ageMs) : 0;
+  stop ? (stop.kickRad ?? HIT_STOP_KICK_RAD) * holdShare(stop.ageMs) : 0;
 
 /** `last`: the swing drawn last frame, which a block or a parry may have ended. */
 export function heldSwing(stop: HitStop | undefined, live: Swung | null, last: Swung | null): Swung | null {
@@ -85,13 +91,66 @@ export function strike(scene: ArenaScene, world: World, by: Entity, target: Enti
   const { eye, at } = scene.battle.view;
   const ahead = levelUnit(eye, at), right = { x: ahead.z, y: 0, z: -ahead.x };
   const away = levelUnit(shot ?? world.require(by, Body).pos, world.require(target, Body).pos);
-  const swing = world.get(by, Wielder)?.swing;
-  const push = joltOf(swing ? wayCut(swing.way, !world.has(by, LocalPlayer)) : null, away, right);
-  if (!shot) hold(scene, by);
+  const swing = world.get(by, Wielder)?.swing, cut = swing ? wayCut(swing.way, !world.has(by, LocalPlayer)) : null;
+  const push = joltOf(cut, away, right);
+  const killed = (world.get(target, Health)?.hp ?? 1) <= 0;
+  const kind: ContactKind = shot ? "stabHit" : hitKind(swing?.attack ?? null, swing?.way ?? null);
+  if (!shot) hold(scene, by, killed ? "kill" : kind);
   scene.impacts.set(target, { ageMs: 0, push, pushMs: JOLT_MS });
+  const t = world.require(target, Body).pos;
+  if (world.has(target, LocalPlayer)) {
+    const mark = hurtMark(eye, at, t, cut);
+    scene.skills.fx.contact("hurt", mark.at, mark.way);
+    return;
+  }
+  const struck = shot ?? { x: t.x - away.x * 0.3, y: t.y + SPARK_UP_M * 0.6, z: t.z - away.z * 0.3 };
+  const way = cut ? unit({ x: right.x * cut.x, y: cut.y, z: right.z * cut.x }) : away;
+  scene.skills.fx.contact(kind, struck, way);
 }
 
-const hold = (scene: ArenaScene, e: Entity) => scene.hitStops.set(e, { ageMs: 0 });
+/** Closer than this, the eye is in your own head: first person. */
+const OWN_HEAD_M = 0.45;
+/** First person: the cut is marked this far ahead of the eye (m), off to the side the blade came from and a little up. */
+const HURT_AHEAD_M = 0.9;
+const HURT_SIDE_M = 0.34;
+const HURT_UP_M = 0.08;
+
+/**
+ * Where a hit on you is marked, and its slant. In first person, off to one side of the view, a little above its
+ * middle: never on the floor, never over the locked foe at the centre. Seen from behind, on your own near shoulder.
+ * The cut always lies slanted, so a vertical swing never draws a column over the foe.
+ */
+export function hurtMark(eye: Vec3, at: Vec3, you: Vec3, cut: Cut | null): { at: Vec3; way: Vec3 } {
+  const ahead = levelUnit(eye, at), right = { x: ahead.z, y: 0, z: -ahead.x };
+  const side = cut && Math.abs(cut.x) > 0.2 ? -Math.sign(cut.x) : 1;
+  const way = unit({ x: right.x * side * 0.8, y: -0.6, z: right.z * side * 0.8 });
+  if (Math.hypot(eye.x - you.x, eye.z - you.z) < OWN_HEAD_M) {
+    return {
+      at: {
+        x: eye.x + ahead.x * HURT_AHEAD_M + right.x * side * HURT_SIDE_M,
+        y: eye.y + HURT_UP_M,
+        z: eye.z + ahead.z * HURT_AHEAD_M + right.z * side * HURT_SIDE_M,
+      },
+      way,
+    };
+  }
+  const toEye = levelUnit(you, eye);
+  return {
+    at: { x: you.x + toEye.x * 0.25 - right.x * 0.12, y: you.y + SPARK_UP_M * 0.8, z: you.z + toEye.z * 0.25 - right.z * 0.12 },
+    way,
+  };
+}
+
+/** Holds a fighter's swing (hit-stop); the camera's punch, if it's yours, by the contact's weight. */
+const hold = (scene: ArenaScene, e: Entity, kind?: ContactKind) => {
+  const fx = fxNow();
+  scene.hitStops.set(e, { ageMs: 0, ...(fx.contact && kind ? { kickRad: punchOf(kind, fx.shakeShare) } : {}) });
+};
+
+const unit = (v: Vec3): Vec3 => {
+  const l = Math.hypot(v.x, v.y, v.z) || 1;
+  return { x: v.x / l, y: v.y / l, z: v.z / l };
+};
 
 export function arrowStopped(
   scene: ArenaScene, world: World, guard: Entity, struck: Vec3, how: { perfect?: boolean; broken?: boolean },
@@ -100,36 +159,52 @@ export function arrowStopped(
   const g = world.require(guard, Body).pos, back = levelUnit(struck, g);
   const push = { x: back.x * BOUNCE_M, y: 0, z: back.z * BOUNCE_M };
   scene.impacts.set(guard, { ageMs: 0, push, pushMs: BOUNCE_MS });
+  const brokenAt = { x: g.x, y: g.y + SPARK_UP_M, z: g.z };
+  if (fxNow().contact) {
+    scene.skills.fx.contact(perfect ? "perfect" : "block", struck, { x: -back.x, y: 0.4, z: -back.z });
+    if (broken) scene.skills.fx.contact("guardBreak", brokenAt, null);
+    return;
+  }
   if (perfect) scene.skills.bursts.parry(struck);
   else scene.skills.bursts.sparks(struck);
-  if (broken) scene.skills.bursts.guardBroken({ x: g.x, y: g.y + SPARK_UP_M, z: g.z });
+  if (broken) scene.skills.bursts.guardBroken(brokenAt);
 }
 
 const meeting = (a: Vec3, b: Vec3): Vec3 =>
   ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 + SPARK_UP_M, z: (a.z + b.z) / 2 });
 
-export function clash(scene: ArenaScene, world: World, stopped: Entity, guard: Entity): void {
+/** `kind`: a swing stopped on a guard ("block": a dull thud) or two blades meeting ("clash": white sparks). */
+export function clash(
+  scene: ArenaScene, world: World, stopped: Entity, guard: Entity, kind: "block" | "clash" = "block",
+): void {
   const hands = world.get(stopped, Wielder)?.hands;
   if (!hands || !weaponItemIn(hands)) return;
   const a = world.require(stopped, Body).pos, b = world.require(guard, Body).pos, back = levelUnit(b, a);
   const push = { x: back.x * BOUNCE_M, y: 0, z: back.z * BOUNCE_M };
-  hold(scene, stopped);
+  hold(scene, stopped, kind);
   scene.impacts.set(stopped, { ageMs: 0, push, pushMs: BOUNCE_MS });
-  scene.skills.bursts.sparks(meeting(a, b));
+  if (fxNow().contact) scene.skills.fx.contact(kind, meeting(a, b), { x: back.x, y: 0.5, z: back.z });
+  else scene.skills.bursts.sparks(meeting(a, b));
 }
 
-export function parried(scene: ArenaScene, world: World, blocker: Entity, attacker: Entity): void {
+/** `kind`: a perfect block (gold) or a swing parry (cold blue-white): told apart at a glance. */
+export function parried(
+  scene: ArenaScene, world: World, blocker: Entity, attacker: Entity, kind: "perfect" | "parry" = "perfect",
+): void {
   const a = world.require(attacker, Body).pos, p = world.require(blocker, Body).pos, back = levelUnit(p, a);
   const push = { x: back.x * PARRY_BOUNCE_M, y: 0, z: back.z * PARRY_BOUNCE_M };
-  hold(scene, blocker);
-  hold(scene, attacker);
+  hold(scene, blocker, kind);
+  hold(scene, attacker, kind);
   scene.impacts.set(attacker, { ageMs: 0, push, pushMs: PARRY_BOUNCE_MS });
-  scene.skills.bursts.parry(meeting(a, p));
+  if (fxNow().contact) scene.skills.fx.contact(kind, meeting(a, p), null);
+  else scene.skills.bursts.parry(meeting(a, p));
 }
 
 export function guardBroken(scene: ArenaScene, world: World, by: Entity, target: Entity): void {
   const t = world.require(target, Body).pos, away = levelUnit(world.require(by, Body).pos, t);
   const push = { x: away.x * BROKEN_JOLT_M, y: 0, z: away.z * BROKEN_JOLT_M };
   scene.impacts.set(target, { ageMs: 0, push, pushMs: BROKEN_JOLT_MS });
-  scene.skills.bursts.guardBroken({ x: t.x, y: t.y + SPARK_UP_M, z: t.z });
+  const at = { x: t.x, y: t.y + SPARK_UP_M, z: t.z };
+  if (fxNow().contact) scene.skills.fx.contact("guardBreak", at, null);
+  else scene.skills.bursts.guardBroken(at);
 }

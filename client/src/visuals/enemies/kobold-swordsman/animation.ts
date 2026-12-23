@@ -15,7 +15,7 @@ import { heldSwing, swingHeld, type Swung } from "../../battle/impact.js";
 import { GUARD_SHIFT, guardShiftTime, holdHilt } from "../../battle/person/animation.js";
 import { easeGrip } from "../../battle/person/pose.js";
 import type { ArenaScene } from "../../battle/scene.js";
-import { buildSlash, placeSlash, type Slash } from "../../battle/slash.js";
+import { buildSlash, placeSlash, trailKindOf, type Slash } from "../../battle/slash.js";
 import {
   motionOf, strokeOf, WEAPON_LOOKS, wayCut, type WeaponLook, type WeaponMotion,
 } from "../../battle/weapons.js";
@@ -143,7 +143,7 @@ export const koboldVisual = (build: KoboldBuild) => fighter<KoboldNodes>("enemy"
     nodes.model.rotation.z = damp(nodes.model.rotation.z, pose.roll, pose.rollRate, poseDt);
     nodes.model.position.y = damp(nodes.model.position.y, pose.yOff, 8, poseDt);
 
-    placeSlash(nodes.slash, nodes.motion.trail(live), nodes.look && bladeEdge(hand, nodes.look), dt);
+    placeSlash(nodes.slash, nodes.motion.trail(live), nodes.look && bladeEdge(hand, nodes.look), dt, trailKindOf(live));
 
     nodes.stars.setEnabled(pose.stars);
     if (pose.stars) nodes.stars.rotation.y += dt * 5;

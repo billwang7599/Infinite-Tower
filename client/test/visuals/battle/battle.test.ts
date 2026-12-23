@@ -22,7 +22,7 @@ describe("nothing pauses the fight: weapon contact never holds a fighter's drawi
       const view = { eye: { x: 0, y: 1.6, z: -1 }, at: { x: 0, y: 1, z: 3 } };
       const ctx = {
         scene, nodes: new Map<Entity, TransformNode>(), impacts: new Map(), hitStops: new Map(),
-        skills: { bursts: { sparks, parry: sparks, guardBroken: sparks } },
+        skills: { bursts: { sparks, parry: sparks, guardBroken: sparks }, fx: { watch() {}, contact() {} } },
         battle: { blend: new Blend(), corrections: [], view }, tuning: () => ({ fadeOthers: false }),
       } as unknown as ArenaScene;
       const drawnFrames = new Map<Entity, number>();
@@ -62,7 +62,7 @@ describe("in the close view, other fighters in the way go see-through; the locke
     const battle = { blend: new Blend(), corrections: [], view, lock: null as Entity | null };
     const ctx = {
       scene, nodes: new Map<Entity, TransformNode>(), impacts: new Map(), hitStops: new Map(),
-      skills: { bursts: {} }, battle, tuning: () => ({ fadeOthers }),
+      skills: { bursts: {}, fx: { watch() {}, contact() {} } }, battle, tuning: () => ({ fadeOthers }),
     } as unknown as ArenaScene;
     const visual = fighter<Entity>("test", {
       spawn: (c, _world, e, node) => {
@@ -158,7 +158,7 @@ describe("in first person, any part of a fighter at the lens fades out, the lock
     const battle = { blend: new Blend(), corrections: [], view: { eye, at: { x: 0, y: 1, z: 3 } }, lock: null as Entity | null };
     const ctx = {
       scene, nodes: new Map<Entity, TransformNode>(), impacts: new Map(), hitStops: new Map(),
-      skills: { bursts: {} }, battle, tuning: () => ({ fadeOthers: false }),
+      skills: { bursts: {}, fx: { watch() {}, contact() {} } }, battle, tuning: () => ({ fadeOthers: false }),
     } as unknown as ArenaScene;
     // A boar-like shape: a small snout reaching 0.6 m ahead of its body's centre, the body a box behind it.
     const visual = fighter<Entity>("test", {

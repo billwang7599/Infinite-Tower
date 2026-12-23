@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Body, FIXED_DT, newWielder, Wielder, World, type Entity, type Vec3 } from "@infinite-tower/shared";
 import {
-  clash, HIT_STOP_EASE_MS, HIT_STOP_MS, heldSwing, hitStopKickRad, impactPose, JOLT_M, joltOf, parried,
+  clash, HIT_STOP_EASE_MS, HIT_STOP_MS, heldSwing, hitStopKickRad, hurtMark, impactPose, JOLT_M, joltOf, parried,
   SHAKE_RAD_PER_M, shakeTurn, strike, type HitStop, type Impact, type Swung,
 } from "../../../src/visuals/battle/impact.js";
+import { setFx } from "../../../src/visuals/battle/fx/tier.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { wayCut } from "../../../src/visuals/battle/weapons.js";
 import { swingAt } from "../../fixtures/swings.js";
@@ -96,12 +97,14 @@ describe("weapon contact: whose drawing it touches", () => {
     armed(target, 1.5);
     armed(other, 4);
     const sparks = () => {};
+    const contacts: string[] = [];
+    const contact = (kind: string) => void contacts.push(kind);
     const scene = {
       battle: { view: { eye: { x: 0, y: 1.6, z: -0.2 }, at: { x: 0, y: 1.2, z: 3 } } }, impacts: new Map(),
-      hitStops: new Map(), skills: { bursts: { sparks, parry: sparks, guardBroken: sparks } },
+      hitStops: new Map(), skills: { bursts: { sparks, parry: sparks, guardBroken: sparks }, fx: { contact } },
     } as unknown as ArenaScene;
     const fight = () => JSON.stringify([[...world.query(Body)], [...world.query(Wielder)]]);
-    return { world, scene, by, target, other, fight };
+    return { world, scene, by, target, other, fight, contacts };
   }
 
   test("a hit holds only the attacker; the target's jolt starts at once, and the fight is left as it was", () => {
@@ -122,6 +125,25 @@ describe("weapon contact: whose drawing it touches", () => {
     parried(parry.scene, parry.world, parry.target, parry.by);
     assert.deepEqual([...parry.scene.hitStops.keys()].sort(), [parry.by, parry.target].sort());
     assert.equal(parry.fight(), before);
+  });
+
+  test("each contact shows its own kind, and a heavier one punches the camera harder", () => {
+    setFx({ tier: "high", calm: false, pin: true });
+    const hit = fighters();
+    strike(hit.scene, hit.world, hit.by, hit.target);
+    const blocked = fighters();
+    clash(blocked.scene, blocked.world, blocked.by, blocked.target);
+    const met = fighters();
+    clash(met.scene, met.world, met.by, met.target, "clash");
+    const perfect = fighters(), parry = fighters();
+    parried(perfect.scene, perfect.world, perfect.target, perfect.by, "perfect");
+    parried(parry.scene, parry.world, parry.target, parry.by, "parry");
+    assert.deepEqual(
+      [hit, blocked, met, perfect, parry].map((f) => f.contacts[0]), ["hit", "block", "clash", "perfect", "parry"],
+    );
+    const kick = (f: ReturnType<typeof fighters>, e: Entity) => hitStopKickRad(f.scene.hitStops.get(e));
+    assert.ok(kick(blocked, blocked.by) < kick(hit, hit.by), "a thud on a guard punches less than a hit");
+    assert.ok(kick(hit, hit.by) < kick(perfect, perfect.target), "a perfect block lands harder than a light hit");
   });
 
   test("an arrow's hit holds nobody", () => {
@@ -178,5 +200,25 @@ describe("a shake turns the head a little, smoothly, never jolting the eye about
       const a = turnAt(t), b = turnAt(t + FRAME_TIME);
       assert.ok(Math.abs(b.pitchRad - a.pitchRad) < most * 0.75 && Math.abs(b.yawRad - a.yawRad) < most * 0.75);
     }
+  });
+});
+
+describe("a hit on you is marked off the foe and off the floor", () => {
+  const you = { x: 0, y: 1, z: 0 }, foeAt = { x: 0, y: 1, z: 2 };
+  test("first person: to one side of the view, a little above its middle, ahead of the eye", () => {
+    const eye = { x: 0, y: 1.6, z: 0.05 };
+    for (const cut of [null, { x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: -1 }]) {
+      const { at, way } = hurtMark(eye, foeAt, you, cut);
+      assert.ok(Math.abs(at.x) > 0.25, "off the centre, where the foe is");
+      assert.ok(at.y >= eye.y, "never low, like a floor marker");
+      assert.ok(at.z > eye.z + 0.5, "in front of the eye");
+      assert.ok(Math.abs(way.y) > 0.3 && Math.abs(way.y) < 0.9, "slanted: never a flat bar or a column");
+    }
+  });
+  test("seen from behind: on your own body, between you and the camera, at chest height", () => {
+    const eye = { x: -0.5, y: 1.8, z: -2.5 };
+    const { at } = hurtMark(eye, foeAt, you, { x: 0, y: -1 });
+    assert.ok(at.z < you.z && at.y > you.y, "on the near side, at the chest");
+    assert.ok(Math.hypot(at.x - you.x, at.z - you.z) < 0.4, "on you, not out towards the foe");
   });
 });

@@ -3,6 +3,7 @@ import type { CameraSettings } from "../../../settings/camera.js";
 import type { MouseSettings } from "../../../settings/mouse.js";
 import { Segmented } from "../../components/Segmented.js";
 import { useStore } from "../../useStore.js";
+import { CalmFxRow } from "./CalmFxRow.js";
 import { SettingGroup, SettingRow } from "./SettingRow.js";
 import { Slider } from "./Slider.js";
 import { FOCUS_RING } from "./styles.js";
@@ -47,6 +48,7 @@ export function CameraSection({ camera, mouse }: { camera: CameraSettings; mouse
           onChange={(e) => mouse.setAutoLock(e.currentTarget.checked)} className={`shrink-0 cursor-pointer ${FOCUS_RING}`}
         />
       </SettingRow>
+      <CalmFxRow camera={camera} />
     </SettingGroup>
   );
 }

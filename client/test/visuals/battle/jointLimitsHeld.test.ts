@@ -296,7 +296,7 @@ describe("a Kobold's held motions bend its sword arm only as a real one can", ()
       ARM_REACH_M));
     world.add(e, WeaponAttack, { def: { blockReactTime: BLOCK_REACT_TIME } } as unknown as WeaponAttackData);
     const ctx = {
-      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: {},
+      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: { fx: { watch() {}, contact() {} } },
       materials: { slashFx: new StandardMaterial("slash", scene) }, battle: { blend: new Blend(), corrections: [] },
     } as unknown as ArenaScene;
     const drawn = visual.spawn(ctx, world, e);
