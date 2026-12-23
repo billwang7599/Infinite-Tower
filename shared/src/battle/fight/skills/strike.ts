@@ -39,6 +39,15 @@ function damage(world: World, events: FightEvent[], caster: Entity, target: Enti
   return dealt;
 }
 
+/** What a hit of these elements does to `target` before reactions: what a guard weighs it by. */
+export function strikeDamage(
+  world: World, caster: Entity, target: Entity, elements: readonly SkillElement[], factor = 1,
+): number {
+  const d = skillPower(world, caster) * factor;
+  if (elements.length === 0) return SKILL_EFFECTS.plain.damage * d;
+  return elements.reduce((sum, element) => sum + E[element].damage * d * resisted(world, target, element), 0);
+}
+
 // `factor` scales the hit (its damage, poise damage and knockback), not the statuses.
 export function strike(
   world: World, events: FightEvent[], caster: Entity, target: Entity, elements: readonly SkillElement[], from: Vec3,
