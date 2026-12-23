@@ -594,3 +594,5 @@ Decided by the user since (the agent's picks within them):
   tiles' square edge doesn't show through the shallows.
 - No water tier draws the scene twice: a planar mirror measured several ms a frame, so water reflects a sky gradient by
   direction (one shader function, ready for the shared sky colour). Medium and up add the detail; low is as before.
+- The water's sun glitter is capped just under the bloom threshold, so a sparkle stays a small bright point and never
+  blooms into a round orb that could read as a firefly or a pickup.

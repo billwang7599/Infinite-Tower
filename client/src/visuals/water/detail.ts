@@ -89,6 +89,8 @@ if (waterTier.x > 0.5) {
   // Crests catch the sun or moon a little, so water at night still shows its ripples by the moon.
   float crest = smoothstep(0.58, 0.92, waterR.z) * waterCalmHere;
   vec3 glitter = waterSunColor * ((glare + path) * lightUp + crest * 0.07 * waterSun.w) * waterCalmHere;
+  // Capped near the bloom threshold, so a sparkle stays a small bright point, never a round orb of bloom.
+  glitter = min(glitter, vec3(0.6));
   // Caustics where the bed is seen, under the eye's ray, fading with depth.
   // Wobbled by the same waves as the surface: the refraction, with no copy of the scene.
   vec2 bedAt = vPositionW.xz - viewDirectionW.xz / max(viewDirectionW.y, 0.25) * vWaterShore.y
