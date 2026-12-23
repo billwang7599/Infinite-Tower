@@ -64,10 +64,16 @@ changes no art, and colour options cost no drawings. Keep body types, views and 
 
 **The 3D people** share one rig (`SKELETON`, joints named as in Blender) and one body lofted to the sprite's
 proportions; the creator's face is painted on the head; hair and clothes are swappable parts; worn gear shows on
-them. Poses are data (`CLIPS`), written for the right hand and mirrored. Motion matters most: keys reached and then
-crept, swings along one arc, feet planted, every change of pose eased so nothing pops. In first person (the setting, or
-pinned to the arena's wall) only the arms and what they hold show, always in view, and a blade never swings back
-through your head.
+them. The face is drawn as smooth shapes for each eye and mouth type, not the sprite's pixels scaled up. Poses are
+data (`CLIPS`), written for the right hand and mirrored. Motion matters most: keys reached and then crept, swings
+along one arc, feet planted, every change of pose eased so nothing pops. In first person (the setting, or pinned to
+the arena's wall) only the arms and what they hold show, always in view, and a blade never swings back through your
+head.
+
+**The 3D fighters are one family**: smooth shapes that grow into each other (shoulders, hips, haunches, snouts), with
+clean normals so the light bands run smooth, each foe in muted colours from one file of light / mid / shade ramps
+(`visuals/toon/palette.ts`) with one accent, outlined in each material's own darkest tone. The overworld sprites of
+the same foes take their colours from those ramps.
 
 **Adding a look option, gear, a body type or a pose**: add it to its table (`LOOK_OPTIONS`, the Art lists,
 `BODY_TYPES`, `POSES`) with a piece for every view; it won't compile until the art exists. Check it in the art lab's
