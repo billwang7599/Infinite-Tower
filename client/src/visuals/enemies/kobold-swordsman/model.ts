@@ -133,13 +133,14 @@ export function buildKobold(
   const torso = part(loft(scene, "k-torso", drawnTorso(b), SMOOTH), chest, scales);
   part(loft(scene, "k-belly", drawnBelly(b), SMOOTH), chest, belly);
   for (const s of [-1, 1]) ball("k-shoulder", chest, scales, v(s * 0.235 * b, 0.47, 0.095), v(0.085 * b, 0.08, 0.085 * b));
-  // A baldric from the sword hip over the off shoulder, lying on the chest.
-  part(sweep(scene, "k-strap", [
-    { at: v(0.2 * b, 0.02, 0.16 * b), r: 0.022, wide: 1.8, flat: 0.5 },
-    { at: v(0.02 * b, 0.24, 0.215 * b), r: 0.022, wide: 1.8, flat: 0.5 },
-    { at: v(-0.17 * b, 0.46, 0.17), r: 0.022, wide: 1.8, flat: 0.5 },
-  ], { smooth: 4, sides: 10, side: v(0.6, 0.8, 0) }), chest, leather);
-  if (build.plated) {
+  // A baldric from the sword hip over the off shoulder, lying on the chest; a plate would bury all but a stub of it.
+  if (!build.plated) {
+    part(sweep(scene, "k-strap", [
+      { at: v(0.2 * b, 0.02, 0.16 * b), r: 0.022, wide: 1.8, flat: 0.5 },
+      { at: v(0.02 * b, 0.24, 0.215 * b), r: 0.022, wide: 1.8, flat: 0.5 },
+      { at: v(-0.17 * b, 0.46, 0.17), r: 0.022, wide: 1.8, flat: 0.5 },
+    ], { smooth: 4, sides: 10, side: v(0.6, 0.8, 0) }), chest, leather);
+  } else {
     // A cuirass that wraps the chest close, with a rim, a ridge and lames (cuirass.ts), over the pale front.
     const front = drawnBelly(b), top = front.at(-1)!.y;
     const bellyFront = (y: number) => {
