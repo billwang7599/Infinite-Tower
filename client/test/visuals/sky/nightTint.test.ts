@@ -90,10 +90,18 @@ describe("a place's night sky light", () => {
     }
   });
 
-  test("only the city and the arenas' pale stone have a tint of their own: the wilds keep the world's moonlit blue", () => {
-    for (const name of MOOD_NAMES.filter((n) => n !== "hearth" && n !== "dust")) {
-      assert.ok(MOODS[name].moon.skyTint.equals(new Color3(1, 1, 1)), name);
-      assert.ok(MOODS[name].moon.airTint.equals(new Color3(1, 1, 1)), name);
-    }
+  test("Grass Field's night is a cool grey-blue on its rocks and bark, not royal blue, and no brighter than it was", () => {
+    const plain = copyLook(MOODS.meadow);
+    plain.moon.skyTint = new Color3(1, 1, 1);
+    const light = onFloor(lightsAt(MOODS.meadow, 0)), before = onFloor(lightsAt(plain, 0));
+    assert.ok(light.b > light.g && light.g > light.r, `still cool: ${light}`);
+    assert.ok(light.b / light.r < 1.6, `blue over red ${(light.b / light.r).toFixed(2)}`);
+    assert.ok(lum(light) <= lum(before) && light.g <= before.g, `grass no brighter: ${light} against ${before}`);
+  });
+
+  test("only the Mistwood keeps the world's moonlit blue: the city, the meadows and the arenas' stone have a night tint of their own", () => {
+    assert.ok(MOODS.gloam.moon.skyTint.equals(new Color3(1, 1, 1)));
+    assert.ok(MOODS.gloam.moon.airTint.equals(new Color3(1, 1, 1)));
+    for (const name of ["meadow", "hearth", "dust"] as const) assert.ok(!MOODS[name].moon.skyTint.equals(new Color3(1, 1, 1)), name);
   });
 });
