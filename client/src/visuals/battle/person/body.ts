@@ -28,7 +28,7 @@ const legHalf = (b: BattleBuild) => b.hip / 2 + 0.1;
  * joint, so however the child turns, the two stay joined by the same ball: no gap opens on the outside of a bend.
  */
 export const JOINT_RADII = { shoulder: 0.42, elbow: 0.3, wrist: 0.24, hip: 0.95, knee: 0.6, ankle: 0.42 } as const;
-const DOME = [0, 0.5, 0.8, 0.95, 1] as const;
+const DOME = [0, 0.26, 0.5, 0.71, 0.87, 0.97, 1] as const;
 /** Sections closing a piece round the joint at `y`: `way` −1 below it, +1 above, bottom to top either way. */
 export function dome(y: number, r: number, way: 1 | -1): Section[] {
   const rings = DOME.map((up) => ({ y: y + way * up * r, x: r * Math.sqrt(1 - up * up), z: r * Math.sqrt(1 - up * up) }));
@@ -38,7 +38,7 @@ export function dome(y: number, r: number, way: 1 | -1): Section[] {
 
 /** A boot heel to toe: px ahead of the ankle, half-width × the leg's, half-height; its sole flat on the ground. */
 const FOOT: readonly (readonly [number, number, number])[] = [
-  [-1.9, 0.18, 0.5], [-1.7, 0.5, 0.95], [-1.1, 0.72, 1.35], [0.4, 0.78, 1.75], [2.4, 0.82, 1.15], [4.1, 0.74, 0.92],
+  [-1.9, 0.18, 0.5], [-1.75, 0.5, 1.1], [-1.1, 0.72, 1.8], [0.4, 0.78, 2.05], [2.4, 0.82, 1.2], [4.1, 0.74, 0.92],
   [5.1, 0.52, 0.72], [5.6, 0.2, 0.36],
 ];
 
