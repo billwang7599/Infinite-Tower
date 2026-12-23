@@ -1,13 +1,13 @@
 /**
  * A soft, faint dark patch on the floor under each fighter, so a body reads as standing on the ground where the sun's
- * shadow starts a little off the feet. One shared material and mesh, an instance per fighter faded by its own
- * colour. It's shading only: black, round, the same for every fighter and every moment, never a tell.
+ * shadow starts a little off the feet. One shared shape and texture, a plain mesh per fighter faded by its own
+ * material's alpha. Not instances faded by a per-instance colour: a pass that drew them without hardware instancing
+ * dropped that colour, and the patches flashed fully black for a frame. It's shading only: black, round, the same for every fighter and every moment, never a tell.
  */
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
-import type { InstancedMesh } from "@babylonjs/core/Meshes/instancedMesh.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -42,20 +42,15 @@ export interface ContactShadows {
 
 /** `on`: whether the tier draws them (Medium and up). */
 export function contactShadows(scene: Scene, on: () => boolean): ContactShadows {
-  let base: Mesh | null = null;
-  const placed = new Map<number, InstancedMesh>();
+  let texture: RawTexture | null = null;
+  const placed = new Map<number, Mesh>();
 
-  const make = (): Mesh => {
-    const mesh = MeshBuilder.CreatePlane("contact", { size: 1 }, scene);
+  const make = (key: number): Mesh => {
+    const mesh = MeshBuilder.CreatePlane(`contact-${key}`, { size: 1 }, scene);
     mesh.rotation.x = Math.PI / 2;
-    mesh.material = contactMaterial(scene);
+    mesh.material = contactMaterial(scene, texture ??= contactTexture(scene), key);
     mesh.isPickable = false;
     mesh.receiveShadows = false;
-    mesh.alwaysSelectAsActiveMesh = false;
-    mesh.registerInstancedBuffer("color", 4);
-    // The source itself draws nothing: clear, and well under the floor.
-    mesh.instancedBuffers.color = new Color4(0, 0, 0, 0);
-    mesh.position.y = -1000;
     return mesh;
   };
 
@@ -68,26 +63,25 @@ export function contactShadows(scene: Scene, on: () => boolean): ContactShadows 
         return;
       }
       if (!mesh) {
-        base ??= make();
-        mesh = base.createInstance(`contact-${key}`);
-        mesh.isPickable = false;
+        mesh = make(key);
         placed.set(key, mesh);
       }
       mesh.setEnabled(true);
       mesh.position.set(floor.x, floor.y + CONTACT.liftM, floor.z);
       mesh.scaling.set(look.diameterM, look.diameterM, 1);
-      (mesh.instancedBuffers.color as Color4).set(0, 0, 0, alpha);
+      mesh.material!.alpha = alpha;
     },
     drop(key) {
-      placed.get(key)?.dispose();
+      const mesh = placed.get(key);
+      mesh?.material?.dispose();
+      mesh?.dispose();
       placed.delete(key);
     },
     on,
   };
 }
 
-function contactMaterial(scene: Scene): StandardMaterial {
-  const m = new StandardMaterial("contact", scene);
+function contactTexture(scene: Scene): RawTexture {
   const size = 64, pixels = new Uint8Array(size * size * 4);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
@@ -98,6 +92,11 @@ function contactMaterial(scene: Scene): StandardMaterial {
   const texture = RawTexture.CreateRGBATexture(pixels, size, size, scene, false, false, Texture.BILINEAR_SAMPLINGMODE);
   texture.hasAlpha = true;
   texture.wrapU = texture.wrapV = Texture.CLAMP_ADDRESSMODE;
+  return texture;
+}
+
+function contactMaterial(scene: Scene, texture: RawTexture, key: number): StandardMaterial {
+  const m = new StandardMaterial(`contact-${key}`, scene);
   m.diffuseTexture = texture;
   m.useAlphaFromDiffuseTexture = true;
   m.disableLighting = true;

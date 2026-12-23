@@ -50,6 +50,19 @@ describe("contact looks", () => {
     assert.ok(hurt.cards.every((c) => !c.flat), "never on the floor");
   });
 
+  test("a mashed cut beaten aside is a small grey deflect: weaker than, and unlike, a meet, a block's gold, a parry's ice or a clash", () => {
+    const deflect = CONTACT_LOOKS.deflect;
+    const glow = (look: ContactLook) => [...look.cards.filter((c) => !c.matte).map((c) => Math.max(...c.colour)), look.sparks ? Math.max(...look.sparks.colour) : 0];
+    assert.ok(Math.max(...glow(deflect)) <= 1, "nothing in it blooms");
+    for (const k of ["meet", "perfect", "parry", "clash"] as const) {
+      const other = CONTACT_LOOKS[k];
+      assert.ok(deflect.punchRad < other.punchRad && deflect.holdMs < other.holdMs, `less weight than ${k}`);
+      assert.ok((deflect.sparks?.count ?? 0) < Math.max(other.sparks?.count ?? 0, 7), `fewer sparks than ${k}`);
+      assert.ok(shapes(deflect) !== shapes(other) || far(lead(deflect).colour, lead(other).colour) > 0.3, `told from ${k}`);
+    }
+    assert.ok(lookLifeS(deflect) <= 0.3, "short");
+  });
+
   test("dust is lumpy puffs, never a flat disc", () => {
     assert.ok(CONTACT_LOOKS.block.cards.every((c) => c.shape === "puff"));
   });

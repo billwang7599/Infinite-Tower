@@ -38,6 +38,8 @@ export type FightEvent =
   | { type: "guardBreak"; target: Entity }
   /** A cut met a monster's claw, bite or lunge (weapons/meet.ts): knocked aside, worn; `partial` off by a way. */
   | { type: "meet"; by: Entity; target: Entity; partial: boolean }
+  /** A cut chained straight off another (mashing) that would have met: beaten aside, doing nothing (weapons/meet.ts). */
+  | { type: "beatenAside"; by: Entity; target: Entity }
   | { type: "skill"; form: Form; elements: readonly SkillElement[]; at: Vec3; radiusM?: number }
   | { type: "pageWritten"; player: Entity; page: number }
   | { type: "used"; player: Entity; item: ItemId; brokeThrough: boolean };
