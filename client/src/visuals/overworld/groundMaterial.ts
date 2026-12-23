@@ -60,7 +60,7 @@ const SHEEN = `{
   vec3 gR = reflect(-viewDirectionW, normalW);
   float gFresnel = pow(1.0 - max(dot(viewDirectionW, normalW), 0.0), 3.0);
   float gGlint = pow(max(dot(gR, groundSun.xyz), 0.0), 48.0);
-  color.rgb += groundWet * diffuseBase * (vec3(0.1, 0.13, 0.15) + 0.3 * gFresnel + 0.6 * gGlint);
+  color.rgb += groundWet * diffuseBase * (vec3(0.03, 0.04, 0.05) + 0.1 * gFresnel + 0.35 * gGlint);
 }`;
 
 class GroundPlugin extends MaterialPluginBase {
