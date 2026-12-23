@@ -458,6 +458,10 @@ Decided by the user since (the agent's picks within them):
 - Aiming (a drawn bow, a chant) backed to the wall drops the lift, easing down on the aim's own clock into first
   person, so your arms, bow and a close foe stay on screen and the crosshair tilts as in the open; letting go eases
   back up to the lifted wall view (Bill left decision F to the agents).
+- Not aiming, backed to the wall, a locked foe with a weapon coming within 1.6 m drops the lift the same way, into
+  first person at its eye height and width with a level look, so its chest, head and raised blade stay on screen
+  (lifted, a Kobold at 1 m stood under the frame); it rises again only after the foe has stood past 2.2 m for 0.75 s,
+  so footwork never bobs it (`WALL_CLOSE`). Beasts keep the lifted view, which shows a boar's whole body.
 - Aiming (a drawn bow, a chant) at a locked foe pressed against you, the aim framing's eye comes in toward your
   shoulder, its side offset at most 0.6 of the foe's distance, so the crosshair lands on the foe and its line still
   passes clear of your body; the view turns as far as it must (about 37° off the foe at the closest).
