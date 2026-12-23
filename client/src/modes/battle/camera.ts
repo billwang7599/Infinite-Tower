@@ -52,6 +52,12 @@ const AIM_BLEND_TIME = 0.25;
  */
 const WALL_LIFT = { from: 0, mustFrom: 0.9, rate: 30, lookShare: 0.5 } as const;
 /**
+ * Lifted by the wall, a locked foe nearer than `inM` sits under the frame: the lift drops (into first person, as aiming
+ * does) over `easeTime`, smoothstepped, once the wall has lifted the view past `liftFrom`. It rises again only after
+ * the foe has stood past `outM` for `outTime`, so a foe's footwork in and out never bobs the camera.
+ */
+export const WALL_CLOSE = { inM: 1.4, outM: 1.9, outTime: 0.75, liftFrom: 0.5, easeTime: 0.35 } as const;
+/**
  * The most the camera may swing in a second, so a big change of where the lock points (a dodge through the foe, the
  * lock moving on after a kill) eases round instead of whipping; both are well above circling a foe at a full run. The
  * turn is capped both as an angle and as how far it carries the eye round you. Backed to the wall, the eye comes in
@@ -299,6 +305,8 @@ export function arenaCamera(
   let wallSideShare = 1;
   /** How far up over your head the wall has the eye (0 to 1, before wallLiftM). */
   let liftShare = 0;
+  /** Whether a close foe holds the lift down, how long it has stood back out, and how far down (0 to 1, unsmoothed). */
+  let wallClose = false, wallCloseOutTime = 0, wallCloseTime = 0;
   /** How much of the view's distance the wall has taken: it takes more at once, but gives it back at a capped pace. */
   let wallTakenM = 0;
   /** Circling: how fast (smoothed, radians a second, left) the way to the locked foe turns, and last frame's way. */
@@ -473,6 +481,13 @@ export function arenaCamera(
     const squeeze = tuning.distanceM > 0 ? 1 - wallDist / tuning.distanceM : 0;
     const liftGoal = smoothstep(WALL_LIFT.from, 1, squeeze), liftMust = smoothstep(WALL_LIFT.mustFrom, 1, squeeze);
     liftShare = fresh ? liftGoal : Math.max(liftMust, damp(liftShare, liftGoal, WALL_LIFT.rate, dt));
+    // A close locked foe under the lifted view: the lift drops, held down until the foe has stood back a while.
+    const closeNow = lockReach !== null && lockAt !== null && liftShare > WALL_CLOSE.liftFrom && tuning.wallLiftM > 0;
+    wallCloseOutTime = closeNow && lockReach! > WALL_CLOSE.outM ? wallCloseOutTime + dt : 0;
+    if (!closeNow || wallCloseOutTime >= WALL_CLOSE.outTime) wallClose = false;
+    else if (lockReach! < WALL_CLOSE.inM) wallClose = true;
+    wallCloseTime = fresh ? (wallClose ? 1 : 0) : clamp(wallCloseTime + (wallClose ? dt : -dt) / WALL_CLOSE.easeTime, 0, 1);
+    const closeShare = smoothstep(0, 1, wallCloseTime);
     const ox = follow.x + fz * side, oz = follow.z - fx * side;
     Object.assign(view.eye, { x: ox + back.x * dist, y: oy + back.y * dist, z: oz + back.z * dist });
     // Only a safety net (the room above keeps it in): never out past the wall's clear margin.
@@ -493,7 +508,8 @@ export function arenaCamera(
     // Lifted by the wall, the eye rises and the look point only partly: it tilts down over your head at the foe.
     // Aiming drops the lift on the aim's clock, into first person, so your arms, bow and a close foe stay on screen;
     // while it eases, the extra tilt goes first, so the crosshair stays where it would be in the open.
-    const lift = tuning.wallLiftM * liftShare * (1 - aimShare);
+    // A close foe drops it the same way, so its chest, head and raised blade stay on screen, not under the frame.
+    const lift = tuning.wallLiftM * liftShare * (1 - aimShare) * (1 - closeShare);
     view.eye.y += lift;
     at.y += lift * (WALL_LIFT.lookShare + (1 - WALL_LIFT.lookShare) * aimShare);
     Object.assign(view.at, at);

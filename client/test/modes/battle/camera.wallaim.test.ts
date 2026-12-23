@@ -72,7 +72,8 @@ describe("aiming with your back to the wall drops the lift over your head", () =
   test("pinned and aiming: first person, the arms in view, a close foe's body on screen", () => {
     for (let n = 0; n < 8 * FOES_M.length; n++) {
       const k = n % 8, s = pinned((k / 8) * 2 * Math.PI, FOES_M[Math.floor(n / 8)]);
-      assert.ok(s.view.eye.y > s.me.y + CENTER_HEIGHT_M + 0.4, `${k}: locked, the wall view lifts first`);
+      // Locked, a foe this close has already brought the wall view down (camera.wallclose.test.ts): aiming keeps it there.
+      assert.ok(insideSelf(s.view.eye, s.me), `${k}: locked, a close foe has the wall view in first person already`);
       s.ctx.freeCamera = "aim";
       for (let i = 0; i < 60; i++) {
         s.face();
@@ -89,7 +90,8 @@ describe("aiming with your back to the wall drops the lift over your head", () =
   });
 
   test("drawing and letting go eases down and back up with no snap, then lifts as before", () => {
-    const s = pinned(0.3);
+    // Past sword's reach, so the locked view is lifted (a closer foe has already brought it down).
+    const s = pinned(0.3, 2.5);
     const liftedY = s.view.eye.y;
     let most = 0, mostTurn = 0, lowest = Infinity;
     const look = () => {
