@@ -9,7 +9,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { CAP_GLSL } from "./cap.js";
 import { DITHER_GLSL } from "./dither.js";
-import { fighterGain, MIRROR, OUTLINE, TOON } from "./tone.js";
+import { FIGHTER_LIGHT, fighterGain, MIRROR, OUTLINE, TOON } from "./tone.js";
 
 const f = (x: number) => x.toFixed(4);
 const LUMA = "vec3(0.2126,0.7152,0.0722)";
@@ -29,6 +29,12 @@ const RELIGHT = `#ifdef TOON
   float toonFull = max(toonLight.x, 1e-3);
   float toonL = dot(diffuseBase, ${LUMA});
   vec3 toonHue = toonL > 1e-4 ? diffuseBase / toonL : toonLight.yzw;
+  // A fighter keeps only a tint of the light's hue (tone.ts' fighterLightHue); scenery (toonTint 1) all of it.
+  if (toonTint < 1.0) {
+    vec3 toonLean = toonHue - 1.0;
+    float toonFar = max(max(abs(toonLean.r), abs(toonLean.g)), abs(toonLean.b));
+    toonHue = 1.0 + toonLean * min(toonTint, ${f(FIGHTER_LIGHT.hueReach)} / max(toonFar, 1e-6));
+  }
   float toonT = toonL / toonFull;
   float toonRim = smoothstep(${f(TOON.rimFrom)}, ${f(TOON.rimTo)}, 1.0 - max(dot(normalW, viewDirectionW), 0.0))
     * ${f(TOON.rimStrength)} * clamp(toonT * 2.0, 0.35, 1.0);
@@ -91,7 +97,8 @@ export class ToonPlugin extends MaterialPluginBase {
   static readonly NAME = "Toon";
   readonly shade = new Color3(1, 1, 1);
   mirror = 0;
-  /** A fighter's: its light rolled off in bright sun (tone.ts' fighterGain); scenery takes the light as it is. */
+  /** A fighter's: its light rolled off in bright sun (tone.ts' fighterGain) and only a tint of its hue
+   * (fighterLightHue); scenery takes the light as it is. */
   fighter = false;
 
   constructor(material: Material) {
@@ -108,8 +115,8 @@ export class ToonPlugin extends MaterialPluginBase {
   override getUniforms() {
     return {
       ubo: [{ name: "toonLight", size: 4, type: "vec4" }, { name: "toonTone", size: 4, type: "vec4" },
-        { name: "toonGain", size: 1, type: "float" }],
-      fragment: "#ifdef TOON\nuniform vec4 toonLight;\nuniform vec4 toonTone;\nuniform float toonGain;\n#endif",
+        { name: "toonGain", size: 1, type: "float" }, { name: "toonTint", size: 1, type: "float" }],
+      fragment: "#ifdef TOON\nuniform vec4 toonLight;\nuniform vec4 toonTone;\nuniform float toonGain;\nuniform float toonTint;\n#endif",
     };
   }
 
@@ -118,6 +125,7 @@ export class ToonPlugin extends MaterialPluginBase {
     ubo.updateFloat4("toonLight", full, r, g, b);
     ubo.updateFloat4("toonTone", this.shade.r, this.shade.g, this.shade.b, this.mirror);
     ubo.updateFloat("toonGain", this.fighter ? fighterGain(full) : 1);
+    ubo.updateFloat("toonTint", this.fighter ? FIGHTER_LIGHT.hueShare : 1);
   }
 
   override getCustomCode(shaderType: string) {

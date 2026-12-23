@@ -2,6 +2,7 @@
  * The cel look's numbers and colour maths, with no Babylon: the light's bands, the rim, the outline's tone and width,
  * and the metals. The shaders in `toon/` are written from these same numbers.
  */
+import { capScale } from "./cap.js";
 
 export interface Rgb { r: number; g: number; b: number }
 export interface Hsv { h: number; s: number; v: number }
@@ -28,10 +29,34 @@ export const TOON = {
  * plain light) draws a fighter's colours about as bright as the ramps say, not all pushed up to the cap, where a dark
  * hide and a pale one looked alike; dim light (dusk, night) is left nearly as it is.
  */
-export const FIGHTER_LIGHT = { rollOffAt: 3.2 } as const;
+export const FIGHTER_LIGHT = { rollOffAt: 3.2, hueShare: 0.35, hueReach: 0.1 } as const;
 
 /** × a fighter's light for the scene's full light `full`. */
 export const fighterGain = (full: number): number => 1 / (1 + Math.max(0, full) / FIGHTER_LIGHT.rollOffAt);
+
+/**
+ * The light's hue on a fighter (`hue`: the light at luminance 1). A floor's or wall's material clamps its light at 1
+ * per channel, so a bright sun or lifted moon reaches the world nearly white, but the cel light kept the full hue, and a
+ * fighter took the light's colour far more than the world round it (the slate Warden baby blue under the moon, the brown
+ * boar orange in the morning). So only `hueShare` of the hue's lean from white is kept, and no channel leans further
+ * than `hueReach`: a tint of the light, every fighter keeping its own colour. Its luminance stays 1, so brightness
+ * doesn't change.
+ */
+export function fighterLightHue(hue: Rgb): Rgb {
+  const far = Math.max(Math.abs(hue.r - 1), Math.abs(hue.g - 1), Math.abs(hue.b - 1));
+  const k = Math.min(FIGHTER_LIGHT.hueShare, FIGHTER_LIGHT.hueReach / Math.max(far, 1e-6));
+  return { r: 1 + (hue.r - 1) * k, g: 1 + (hue.g - 1) * k, b: 1 + (hue.b - 1) * k };
+}
+
+/** A fighter's colour `base` where the light `light` falls straight on it, fully lit, as the cel shader draws it. */
+export function fighterLit(base: Rgb, light: Rgb): Rgb {
+  const full = Math.max(0.2126 * light.r + 0.7152 * light.g + 0.0722 * light.b, 1e-3);
+  const hue = fighterLightHue({ r: light.r / full, g: light.g / full, b: light.b / full });
+  const k = full * fighterGain(full) * TOON.levels[TOON.levels.length - 1]!;
+  const lit = { r: base.r * hue.r * k, g: base.g * hue.g * k, b: base.b * hue.b * k };
+  const scale = capScale(Math.max(lit.r, lit.g, lit.b));
+  return { r: lit.r * scale, g: lit.g * scale, b: lit.b * scale };
+}
 
 /**
  * The outline: `widthPxAt720` screen pixels on a 720-line canvas (never under one pixel block), full width up to

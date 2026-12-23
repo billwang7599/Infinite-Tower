@@ -21,8 +21,10 @@ export const MOODS: Record<MoodName, SkyLook> = {
     skyLight: { color: rgb(0.6, 0.72, 1), ground: rgb(0.36, 0.31, 0.22), intensity: 0.56 },
     sun: { color: rgb(1, 0.92, 0.78), intensity: 2.15 },
     // A night light less blue than the world's: the mood's blue sky by the night's blue, and the blue moon, drew rocks and
-    // bark royal blue. Their green is left as it was, so the grass is no brighter.
-    moon: { color: rgb(0.68, 0.72, 0.9), intensity: 1.2, nightFill: 1.8, skyTint: rgb(1.25, 1, 0.66), airTint: WHITE() },
+    // bark royal blue. Their green is left as it was, so the grass is no brighter. The air too: the pale day sky by the
+    // night's blue drew the sky and the far band royal blue, beside the ruins' and the quarry's grey-blue nights.
+    moon: { color: rgb(0.68, 0.72, 0.9), intensity: 1.2, nightFill: 1.8, skyTint: rgb(1.3, 1, 0.6),
+      airTint: rgb(1.22, 1.04, 0.66) },
     grade: {
       exposure: 1.14, contrast: 1.12,
       global: { hue: 45, density: 3, saturation: 10 },
