@@ -15,23 +15,37 @@ export const WALL_BEAST = { inM: 2.4, outM: 3.2, outTime: 0.75, easeTime: 0.4, l
  * Where the eye goes: `sideM` out to your right along the wall, `aheadM` toward the beast, `heightM` over the floor.
  * The look goes `lookShare` of the way to the beast, `lookHeightM` over the floor.
  */
-export const BESIDE = { sideM: 1.2, aheadM: 0.15, heightM: 1.45, lookShare: 0.6, lookHeightM: 0.65 } as const;
+export const BESIDE = { sideM: 1.7, aheadM: 0.35, heightM: 1.8, lookShare: 0.55, lookHeightM: 0.55 } as const;
 
-/** The beast's feet as the beside view follows them: eased at `rate` (see dampFactor), at most `mostMPerSec`. */
-const FOLLOW_FOE = { rate: 8, mostMPerSec: 4 } as const;
+/**
+ * The beside view follows the beast's feet and its own eye's place eased at `rate` (see dampFactor), at most
+ * `mostMPerSec` (the look) and `eyeMostMPerSec` (the eye), so a lunge, a charge or a knock into the wall never whips it.
+ */
+const FOLLOW = { rate: 8, mostMPerSec: 4, eyeRate: 12, eyeMostMPerSec: 7 } as const;
 
-export interface WallBeastState { on: boolean; outTime: number; time: number; foe: Vec3 | null }
-export const newWallBeast = (): WallBeastState => ({ on: false, outTime: 0, time: 0, foe: null });
+export interface WallBeastState { on: boolean; outTime: number; time: number; foe: Vec3 | null; eye: Vec3 | null }
+export const newWallBeast = (): WallBeastState => ({ on: false, outTime: 0, time: 0, foe: null, eye: null });
 
-/** The beast's feet as the beside view looks at them, eased so a lunge or a charge doesn't whip the look. */
+/** `from` eased toward `to` at `rate`, at most `most` m this frame (in place). */
+function ease(from: Vec3, to: Vec3, rate: number, most: number, dt: number): Vec3 {
+  const k = dampFactor(rate, dt), dx = (to.x - from.x) * k, dy = (to.y - from.y) * k, dz = (to.z - from.z) * k;
+  const keep = Math.min(1, most / Math.max(1e-9, Math.hypot(dx, dy, dz)));
+  from.x += dx * keep;
+  from.y += dy * keep;
+  from.z += dz * keep;
+  return from;
+}
+
+/** The beast's feet as the beside view looks at them. */
 export function followFoe(s: WallBeastState, foe: Vec3, fresh: boolean, dt: number): Vec3 {
   if (fresh || s.foe === null || s.time === 0) return (s.foe = { ...foe });
-  const k = dampFactor(FOLLOW_FOE.rate, dt), dx = (foe.x - s.foe.x) * k, dz = (foe.z - s.foe.z) * k;
-  const step = Math.hypot(dx, dz), keep = Math.min(1, (FOLLOW_FOE.mostMPerSec * dt) / Math.max(1e-9, step));
-  s.foe.x += dx * keep;
-  s.foe.z += dz * keep;
-  s.foe.y = foe.y;
-  return s.foe;
+  return ease(s.foe, foe, FOLLOW.rate, FOLLOW.mostMPerSec * dt, dt);
+}
+
+/** The beside view's eye, eased toward where it goes; it starts where it goes, as the view only then starts to blend in. */
+export function followEye(s: WallBeastState, goal: Vec3, fresh: boolean, dt: number): Vec3 {
+  if (fresh || s.eye === null || s.time === 0) return (s.eye = { ...goal });
+  return ease(s.eye, goal, FOLLOW.eyeRate, FOLLOW.eyeMostMPerSec * dt, dt);
 }
 
 /** This frame's share (0 to 1, smoothstepped) of the beside view, `beast` false when the lock holds a weapon or there's none. */

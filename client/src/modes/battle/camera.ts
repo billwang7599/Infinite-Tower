@@ -6,7 +6,7 @@ import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
 import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
 import { SIDESTEP, sidestepNeed } from "./sidestep.js";
-import { besideView, followFoe, newWallBeast, wallBeastShare } from "./wallBeast.js";
+import { besideView, followEye, followFoe, newWallBeast, wallBeastShare } from "./wallBeast.js";
 
 /** A view nearer than this is first person's: a dodge zooms it out to the close view's, if the wall leaves this room. */
 const FIRST_PERSON_UNDER_M = 1;
@@ -540,6 +540,7 @@ export function arenaCamera(
     const foeSeen = lockAt && followFoe(wallBeast, lockAt, fresh, dt);
     if (besideShare > 0 && foeSeen) {
       const beside = besideView(p, foeSeen, view.yaw, p.y - row[2].centerHeight, fight.arena.radius - WALL_CLEAR_M);
+      beside.eye = followEye(wallBeast, beside.eye, fresh, dt);
       for (const axis of ["x", "y", "z"] as const) {
         view.eye[axis] += (beside.eye[axis] - view.eye[axis]) * besideShare;
         at[axis] += (beside.at[axis] - at[axis]) * besideShare;

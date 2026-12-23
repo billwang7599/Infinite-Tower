@@ -81,7 +81,7 @@ describe("backed to the wall, a boar pressed in close", () => {
       s.run(240);
       const flat = Math.hypot(s.view.eye.x - s.me.x, s.view.eye.z - s.me.z);
       assert.ok(flat > 0.9, `spot ${k}: ${flat.toFixed(2)} m out beside you`);
-      assert.ok(s.view.eye.y > 1.2 && s.view.eye.y < 1.7, `spot ${k}: eye ${s.view.eye.y.toFixed(2)} m up`);
+      assert.ok(s.view.eye.y > 1.4 && s.view.eye.y < 2.1, `spot ${k}: eye ${s.view.eye.y.toFixed(2)} m up`);
       assert.ok(Math.hypot(s.view.eye.x, s.view.eye.z) <= RADIUS_M - 0.15 + 1e-6, `spot ${k}: inside the wall`);
     }
   });
