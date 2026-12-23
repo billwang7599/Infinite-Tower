@@ -183,7 +183,7 @@ export function InventoryPanel(props: PanelProps) {
   const cloth = gear.cloth.cols > 0 && (
     <Column title="Cloth">
       <BagGrid name="cloth" gear={gear} mouse={mouse} fits={fits} area={area("cloth")} />
-      <p className="max-w-56 text-xs text-bone/50 italic">Left behind when you close the bag. Weighs nothing.</p>
+      <p className="w-0 min-w-full text-xs text-bone/50 italic">Left behind when you close the bag. Weighs nothing.</p>
     </Column>
   );
   const bag = (
