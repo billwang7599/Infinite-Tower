@@ -3,7 +3,7 @@ import { FIXED_DT, toSteps } from "../../../core/time.js";
 import { clamp, nextRandom, wrapAngle, type Vec2, type Vec3 } from "../../../core/math.js";
 import { SKILL_EFFECTS, MAX_LIVE_SHOTS, shotOf } from "../../../skills/effects.js";
 import {
-  releaseTime, SAVE_IN_FIGHT_TIME, SKILL, skillCost, type Segment, type Skill,
+  releaseTime, SAVE_IN_FIGHT_TIME, segmentCost, skillCost, type Segment, type Skill,
 } from "../../../skills/skill.js";
 import {
   Body, Fighter, Health, Player, SkillObject, Skilled, Stamina, Statuses, type SkillObjectData, type SkilledData,
@@ -17,6 +17,7 @@ import { cantCast, interrupt } from "./skilled.js";
 import { heal } from "../health.js";
 import { applyStatus, cleanse } from "../../statuses.js";
 import { foesNear, strike } from "./strike.js";
+import { passesThrough, strikeGuarded } from "./guard.js";
 
 // Timers are float seconds counted down by FIXED_DT: this keeps 1 / (1/60) steps from becoming 61.
 const EPS = 1e-6;
@@ -152,7 +153,7 @@ function release(
     }
     case "nova": {
       const radiusM = SKILL_EFFECTS.nova.radius * shot.widenFactor;
-      pulse(ctx, caster, segment, from, radiusM, shot.damageFactor);
+      pulse(ctx, caster, segment, from, radiusM, shot.damageFactor, true);
       events.push({ type: "skill", form: "nova", elements: segment.elements, at: { ...from }, radiusM });
       if (shot.cloudTime > 0) {
         const clouds = [...world.query(SkillObject)].filter(([, o]) => o.kind === "cloud");
@@ -232,9 +233,13 @@ function splitBolts(skilled: SkilledData, from: Vec3, aim: Vec2, count: number, 
   });
 }
 
-function pulse(ctx: FightContext, caster: Entity, segment: Segment, at: Vec3, radiusM: number, factor: number): void {
+// A Nova's burst meets guards and dodges; a cloud is ground you stand in, so you walk out of it.
+function pulse(
+  ctx: FightContext, caster: Entity, segment: Segment, at: Vec3, radiusM: number, factor: number, guards = false,
+): void {
   for (const target of foesNear(ctx.world, caster, at, radiusM)) {
-    strike(ctx.world, ctx.events, caster, target, segment.elements, at, factor);
+    if (guards) strikeGuarded(ctx, caster, target, segment.elements, at, ctx.world.require(target, Body).pos, factor);
+    else strike(ctx.world, ctx.events, caster, target, segment.elements, at, factor);
   }
 }
 
@@ -282,9 +287,7 @@ function stream(ctx: FightContext, e: Entity, o: SkillObjectData, dt: number): v
     o.dir = aimOf(world, o.caster, o.pos).dir;
     if (o.held && (!skilled.held || (stamina && stamina.value <= 0))) o.held = false;
     if (o.held && stamina) {
-      const words = SKILL.cost.form + segment.elements.length * SKILL.cost.element
-        + segment.modifiers.length * SKILL.cost.modifier;
-      stamina.value = Math.max(0, stamina.value - words * SKILL_EFFECTS.beam.heldCostFactor * dt);
+      stamina.value = Math.max(0, stamina.value - segmentCost(segment) * SKILL_EFFECTS.beam.heldCostFactor * dt);
       stamina.regenDelay = PLAYER.staminaRegenDelay;
     }
   }
@@ -312,7 +315,7 @@ function tickBeam(ctx: FightContext, o: SkillObjectData): Entity[] {
   const casterSide = world.require(o.caster, Fighter).side;
   const onLine: { e: Entity; t: number }[] = [];
   for (const [target, fighter, health, body] of world.query(Fighter, Health, Body)) {
-    if (fighter.side === casterSide || health.hp <= 0) continue;
+    if (fighter.side === casterSide || health.hp <= 0 || passesThrough(ctx, target)) continue;
     const fx = body.pos.x - o.pos.x, fz = body.pos.z - o.pos.z, reach = fighter.radius + radiusM;
     const along = fx * o.dir.x + fz * o.dir.z, side = fx * o.dir.z - fz * o.dir.x;
     if (Math.abs(side) > reach || along < -fighter.radius) continue;
@@ -324,7 +327,8 @@ function tickBeam(ctx: FightContext, o: SkillObjectData): Entity[] {
   if (o.tickLeft <= EPS) {
     o.tickLeft += SKILL_EFFECTS.beam.tickTime / shot.swiftFactor;
     for (const { e } of hits) {
-      strike(world, ctx.events, o.caster, e, segment.elements, o.pos, SKILL_EFFECTS.beam.tickShare * shot.damageFactor);
+      const at = world.require(e, Body).pos;
+      strikeGuarded(ctx, o.caster, e, segment.elements, o.pos, at, SKILL_EFFECTS.beam.tickShare * shot.damageFactor);
     }
   }
   return hits.map(({ e }) => e);
@@ -357,7 +361,7 @@ function fly(ctx: FightContext, e: Entity, o: SkillObjectData): void {
   let hit: Entity | null = null;
   const casterSide = world.require(o.caster, Fighter).side;
   for (const [target, fighter, health, body] of world.query(Fighter, Health, Body)) {
-    if (fighter.side === casterSide || health.hp <= 0 || target === o.ignore) continue;
+    if (fighter.side === casterSide || health.hp <= 0 || target === o.ignore || passesThrough(ctx, target)) continue;
     const fx = pos.x - body.pos.x, fz = pos.z - body.pos.z, reach = fighter.radius + o.reachM;
     const b = fx * dir.x + fz * dir.z, c = fx * fx + fz * fz - reach * reach;
     const disc = b * b - c;
@@ -373,8 +377,10 @@ function fly(ctx: FightContext, e: Entity, o: SkillObjectData): void {
   pos.z += dir.z * travel;
   o.flownM += travel;
   if (hit === null && !done) return;
-  if (hit !== null) strike(world, ctx.events, o.caster, hit, segment.elements, pos, shot.damageFactor);
-  if (hit !== null && o.hitsLeft > 0 && !done) {
+  const back = { x: pos.x - dir.x, y: pos.y, z: pos.z - dir.z };
+  const landed = hit !== null && strikeGuarded(ctx, o.caster, hit, segment.elements, back, { ...pos }, shot.damageFactor);
+  // A guard stops it; only a hit that landed flies on through (Pierce).
+  if (landed && o.hitsLeft > 0 && !done) {
     o.hitsLeft--;
     o.ignore = hit;
     return;
