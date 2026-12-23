@@ -41,12 +41,11 @@ describe("the waders the water ripples round", () => {
 describe("the water's tiers", () => {
   test("low adds nothing to today's water; each tier up keeps what the one below has", () => {
     assert.equal(WATER_TIERS.low.detail, false);
-    assert.equal(WATER_TIERS.low.mirrorScale, 0);
     const order = ["low", "medium", "high", "ultra"] as const;
     for (let i = 1; i < order.length; i++) {
-      const a = WATER_TIERS[order[i - 1]!], b = WATER_TIERS[order[i]!];
-      assert.ok(Number(b.detail) >= Number(a.detail) && b.mirrorScale >= a.mirrorScale);
+      assert.ok(Number(WATER_TIERS[order[i]!].detail) >= Number(WATER_TIERS[order[i - 1]!].detail));
     }
-    assert.ok(WATER_TIERS.high.mirrorScale > 0 && WATER_TIERS.high.mirrorScale <= 0.5, "half resolution on high");
+    // No tier draws the scene a second time (a planar mirror measured several ms): the sky is reflected by direction.
+    for (const name of order) assert.deepEqual(Object.keys(WATER_TIERS[name]), ["detail"]);
   });
 });

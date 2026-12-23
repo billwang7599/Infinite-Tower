@@ -32,10 +32,7 @@ const POOLS: WaterLook = {
   foam: new Color3(0.3, 0.33, 0.2),
   foamTiles: 0.05,
   scum: { color: new Color3(0.2, 0.25, 0.12), share: 0.32 },
-  mirror: 0.85,
 };
-/** The pools sit about this high (scatter lifts each by its size), close enough for one mirror. */
-const POOL_LEVEL = 0.05;
 
 const FAR_SNAG: FarSprite = {
   widthPx: 40, heightPx: 80, heightM: 11,
@@ -85,7 +82,7 @@ function build(ctx: ArenaScene, radius: number) {
     stumps.push(s);
   }
 
-  const water = own(waterMaterial(scene, "mire-water", POOLS, { levelY: POOL_LEVEL }));
+  const water = own(waterMaterial(scene, "mire-water", POOLS));
   water.zOffset = -2;
   const pool = MeshBuilder.CreateDisc("mire-pool", { radius: 1, tessellation: 20 }, scene);
   pool.rotation.x = Math.PI / 2;

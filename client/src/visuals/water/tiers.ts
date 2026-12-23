@@ -1,22 +1,20 @@
 /**
  * What the water draws at each quality tier. Low is the water as it was (flow-mapped ripples, a fresnel to the fog's
- * colour); medium adds the detail that costs only shader math; high and ultra add a planar reflection, drawn at a
- * share of the screen's size.
+ * colour); medium and up add the detail, which costs only shader math. No tier draws the scene twice: a planar
+ * mirror measured several ms a frame, so the sky is reflected by direction instead.
  */
 export type WaterTierName = "low" | "medium" | "high" | "ultra";
 
 export interface WaterTier {
   /** Travelling waves, a sky gradient, sun and moon glitter, caustics, lapping foam, wakes, the bog's scum. */
   detail: boolean;
-  /** The planar reflection's size as a share of the screen's; 0 for none (a sky-coloured fresnel instead). */
-  mirrorScale: number;
 }
 
 export const WATER_TIERS: Record<WaterTierName, WaterTier> = {
-  low: { detail: false, mirrorScale: 0 },
-  medium: { detail: true, mirrorScale: 0 },
-  high: { detail: true, mirrorScale: 0.5 },
-  ultra: { detail: true, mirrorScale: 0.75 },
+  low: { detail: false },
+  medium: { detail: true },
+  high: { detail: true },
+  ultra: { detail: true },
 };
 
 const NAMES = Object.keys(WATER_TIERS) as WaterTierName[];

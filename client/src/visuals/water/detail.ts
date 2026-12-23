@@ -25,7 +25,10 @@ const WAKE = { reachTiles: 1.6, crestsApartTiles: 0.32, speedTilesPerSec: 0.9, i
 
 export const DETAIL_FRAGMENT_DEFINITIONS = `
 uniform vec4 waterWaders[${MAX_WADERS}];
-uniform sampler2D waterMirrorMap;
+// The sky the water reflects toward a world direction: the one place to swap in a shared sky colour.
+vec3 waterSkyAt(vec3 dir) {
+  return mix(waterSky * 1.15, waterZenith, smoothstep(0.05, 0.7, dir.y));
+}
 vec2 waterSwell(vec2 p, float t) {
   vec2 s = vec2(0.0);
   float a;
@@ -67,19 +70,14 @@ normalW = normalize(vec3(-waterSlope.x, 1.0, -waterSlope.y));
 `;
 
 /**
- * The colour, replacing the base's sky and foam: a sky gradient (or the planar mirror), glitter from the sun or moon,
+ * The colour, replacing the base's sky and foam: a sky gradient, glitter from the sun or moon,
  * caustics on the bed seen through the shallows, foam that laps the bank, and a bog's slow scum.
  * waterSun: toward the sun or moon, its strength in w. waterSunColor: its colour. waterScum: colour, share of the
- * surface. waterZenith: the sky overhead. waterScreen: the render size, and the mirror's strength in z.
+ * surface. waterZenith: the sky overhead.
  */
 export const DETAIL_COLOUR = `
 if (waterTier.x > 0.5) {
-  vec3 sky = mix(waterSky * 1.15, waterZenith, smoothstep(0.05, 0.7, waterUp.y));
-  if (waterTier.y > 0.0) {
-    vec2 screenUV = gl_FragCoord.xy / waterScreen.xy + normalW.xz * vec2(0.035, 0.05);
-    vec4 seen = texture2D(waterMirrorMap, screenUV);
-    sky = mix(sky, seen.rgb, seen.a * waterTier.y);
-  }
+  vec3 sky = waterSkyAt(waterUp);
   vec3 toLight = waterSun.xyz;
   float lightUp = clamp(toLight.y * 3.0, 0.0, 1.0) * waterSun.w;
   // Glitter: finer ripples than the surface's, so the sun breaks into points that come and go.
@@ -88,7 +86,9 @@ if (waterTier.x > 0.5) {
   vec3 bounce = reflect(-viewDirectionW, sparkleN);
   float glare = pow(clamp(dot(bounce, toLight), 0.0, 1.0), 3000.0) * 3.0;
   float path = pow(clamp(dot(reflect(-viewDirectionW, normalW), toLight), 0.0, 1.0), 48.0) * 0.15;
-  vec3 glitter = waterSunColor * (glare + path) * lightUp * waterCalmHere;
+  // Crests catch the sun or moon a little, so water at night still shows its ripples by the moon.
+  float crest = smoothstep(0.58, 0.92, waterR.z) * waterCalmHere;
+  vec3 glitter = waterSunColor * ((glare + path) * lightUp + crest * 0.07 * waterSun.w) * waterCalmHere;
   // Caustics where the bed is seen, under the eye's ray, fading with depth.
   // Wobbled by the same waves as the surface: the refraction, with no copy of the scene.
   vec2 bedAt = vPositionW.xz - viewDirectionW.xz / max(viewDirectionW.y, 0.25) * vWaterShore.y
