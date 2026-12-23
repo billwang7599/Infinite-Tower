@@ -9,7 +9,14 @@ import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { seededRandom } from "@infinite-tower/shared";
+import { WATER_DEPTH_TILES } from "../../modes/overworld/water.js";
+import { DETAIL_COLOUR, DETAIL_FRAGMENT_DEFINITIONS, DETAIL_NORMAL } from "./detail.js";
+import { waterMirror } from "./mirror.js";
+import { setWaterTier, WATER_TIERS, waterTier, type WaterTierName } from "./tiers.js";
+import { MAX_WADERS, WADERS } from "./waders.js";
 
 export interface WaterLook {
   body: Color3;
@@ -22,6 +29,19 @@ export interface WaterLook {
   waveHeightTiles: number;
   foam: Color3;
   foamTiles: number;
+  /** A bog's film: its colour and how much of the surface it covers (0 to 1). */
+  scum?: { color: Color3; share: number };
+  /** Per channel, how fast light fades per tile of water (red first in clear water); else from `murkPerTile`. */
+  absorb?: Color3;
+  /** The bed's colour, roughly, for what the water takes off it. */
+  bed?: Color3;
+  /** How much of the planar reflection shows where the tier has one, 0 to 1 (1 if left out). */
+  mirror?: number;
+}
+
+export interface WaterPlace {
+  /** The surface's height, which its planar reflection mirrors about. */
+  levelY: number;
 }
 
 /** Per vertex: the current (tiles a second), how far the bank is and how deep the water (tiles). */
@@ -41,13 +61,18 @@ const GLINT_POWER = 220;
 // Every period in the shader divides it, so the clock's wrap never shows.
 const LOOP_SEC = 1200;
 
-export function waterMaterial(scene: Scene, name: string, look: WaterLook): StandardMaterial {
+/** The overworld's water all lies at one height. */
+const OVERWORLD: WaterPlace = { levelY: -WATER_DEPTH_TILES.surface };
+
+export function waterMaterial(
+  scene: Scene, name: string, look: WaterLook, place: WaterPlace = OVERWORLD,
+): StandardMaterial {
   const m = new StandardMaterial(name, scene);
   m.diffuseColor = look.body;
   m.specularColor = look.glint;
   m.specularPower = GLINT_POWER;
   m.transparencyMode = Material.MATERIAL_ALPHABLEND;
-  new WaterPlugin(m, look, rippleTexture(scene));
+  new WaterPlugin(m, look, place, rippleTexture(scene));
   return m;
 }
 
@@ -66,7 +91,15 @@ export function setWater(mesh: Mesh, at: (x: number, z: number) => WaterPoint): 
 const UNIFORMS = `uniform float waterTime;
 uniform vec3 waterSky;
 uniform vec4 waterLook;
-uniform vec4 waterFoam;`;
+uniform vec4 waterFoam;
+uniform vec3 waterZenith;
+uniform vec4 waterSun;
+uniform vec3 waterSunColor;
+uniform vec4 waterScum;
+uniform vec3 waterScreen;
+uniform vec4 waterTier;
+uniform vec3 waterAbsorb;
+uniform vec3 waterBed;`;
 
 // waterLook: murk per tile, reflectivity, wave height, ripple slope. waterFoam: colour, width in tiles.
 // The waves stand (they rise and fall in place), so still water never seems to drift.
@@ -93,6 +126,7 @@ vWaterShore = waterShore;`,
 const [TURN_COS, TURN_SIN] = [Math.cos(RIPPLE.turnRad).toFixed(4), Math.sin(RIPPLE.turnRad).toFixed(4)];
 const FRAGMENT = {
   CUSTOM_FRAGMENT_DEFINITIONS: `uniform sampler2D waterRipples;
+${DETAIL_FRAGMENT_DEFINITIONS}
 varying vec2 vWaterFlow;
 varying vec2 vWaterShore;
 ${WAVE}
@@ -142,7 +176,8 @@ vec2 waterRingSlope(vec2 p, float t, float shore) {
 vec3 waterR = waterRipple(vPositionW.xz, vWaterFlow, waterTime);
 vec2 waterSlope = waterR.xy * waterLook.w + waterLook.z * waterCalmHere * waterWave(vPositionW.xz, waterTime).yz;
 if (vWaterFlow == vec2(0.0)) waterSlope += waterRingSlope(vPositionW.xz, waterTime, vWaterShore.x);
-normalW = normalize(vec3(-waterSlope.x, 1.0, -waterSlope.y));`,
+normalW = normalize(vec3(-waterSlope.x, 1.0, -waterSlope.y));
+${DETAIL_NORMAL}`,
   CUSTOM_FRAGMENT_BEFORE_FOG: `float waterCos = clamp(dot(normalW, viewDirectionW), 0.0, 1.0);
 float waterFresnel = waterLook.y + (1.0 - waterLook.y) * pow(1.0 - waterCos, 3.0);
 vec3 waterUp = reflect(-viewDirectionW, normalW);
@@ -154,12 +189,40 @@ float waterFoamAt = waterFoam.a > 0.0
   ? (1.0 - smoothstep(0.4, 1.0, vWaterShore.x / waterFoam.a - waterR.z * 2.2)) * 0.4 : 0.0;
 waterLit = mix(waterLit, waterFoam.rgb * clamp(diffuseBase, 0.0, 1.0), waterFoamAt);
 waterSeen *= 1.0 - waterFoamAt;
-color = vec4(waterLit / max(1.0 - waterSeen, 0.001), 1.0 - waterSeen);`,
+color = vec4(waterLit / max(1.0 - waterSeen, 0.001), 1.0 - waterSeen);
+${DETAIL_COLOUR}`,
 };
 
+const PLUGINS = new Set<WaterPlugin>();
+const isWater = (m: AbstractMesh) => m.material?.pluginManager?.getPlugin("Water") instanceof WaterPlugin;
+
+/** Switches every water's tier at once (the game's quality setting calls this). */
+export function applyWaterTier(tier: WaterTierName = waterTier()): void {
+  setWaterTier(tier);
+  for (const p of PLUGINS) p.setTier(tier);
+}
+
+// Dev: `waterTier("low")` in the console, for before and after from one spot.
+if (import.meta.env.DEV && typeof window !== "undefined") Object.assign(window, { waterTier: applyWaterTier });
+
 class WaterPlugin extends MaterialPluginBase {
-  constructor(material: StandardMaterial, private readonly look: WaterLook, private readonly ripples: Texture) {
+  private tier = WATER_TIERS[waterTier()];
+  private sun: DirectionalLight | null = null;
+
+  constructor(
+    material: StandardMaterial, private readonly look: WaterLook, private readonly place: WaterPlace,
+    private readonly ripples: Texture,
+  ) {
     super(material, "Water", 200, undefined, true, true);
+    PLUGINS.add(this);
+    this.absorb = absorbOf(look);
+  }
+
+  private readonly absorb: [number, number, number];
+
+  /** Uniforms and render sizes only: nothing recompiles, so it's safe mid-fight. */
+  setTier(name: WaterTierName): void {
+    this.tier = WATER_TIERS[name];
   }
 
   override getClassName(): string {
@@ -179,6 +242,11 @@ class WaterPlugin extends MaterialPluginBase {
       ubo: [
         { name: "waterTime", size: 1, type: "float" }, { name: "waterSky", size: 3, type: "vec3" },
         { name: "waterLook", size: 4, type: "vec4" }, { name: "waterFoam", size: 4, type: "vec4" },
+        { name: "waterZenith", size: 3, type: "vec3" }, { name: "waterSun", size: 4, type: "vec4" },
+        { name: "waterSunColor", size: 3, type: "vec3" }, { name: "waterScum", size: 4, type: "vec4" },
+        { name: "waterScreen", size: 3, type: "vec3" }, { name: "waterTier", size: 4, type: "vec4" },
+        { name: "waterAbsorb", size: 3, type: "vec3" }, { name: "waterBed", size: 3, type: "vec3" },
+        { name: "waterWaders", size: 4, type: "vec4", arraySize: MAX_WADERS },
       ],
       vertex: UNIFORMS,
       fragment: UNIFORMS,
@@ -186,7 +254,7 @@ class WaterPlugin extends MaterialPluginBase {
   }
 
   override getSamplers(samplers: string[]): void {
-    samplers.push("waterRipples");
+    samplers.push("waterRipples", "waterMirrorMap");
   }
 
   override getAttributes(attributes: string[]): void {
@@ -194,12 +262,44 @@ class WaterPlugin extends MaterialPluginBase {
   }
 
   override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {
-    const { look } = this;
+    const { look } = this, fog = scene.fogColor, engine = scene.getEngine();
     ubo.updateFloat("waterTime", (performance.now() / 1000) % LOOP_SEC);
-    ubo.updateColor3("waterSky", scene.fogColor);
+    ubo.updateColor3("waterSky", fog);
     ubo.updateFloat4("waterLook", look.murkPerTile, look.reflectivity, look.waveHeightTiles, look.rippleSlope);
     ubo.updateFloat4("waterFoam", look.foam.r, look.foam.g, look.foam.b, look.foamTiles);
     ubo.setTexture("waterRipples", this.ripples);
+    if (!this.tier.detail) {
+      ubo.updateFloat4("waterTier", 0, 0, 0, 0);
+      ubo.setTexture("waterMirrorMap", this.ripples);
+      return;
+    }
+    ubo.updateFloat3("waterAbsorb", ...this.absorb);
+    const bed = look.bed ?? BED;
+    ubo.updateFloat3("waterBed", bed.r, bed.g, bed.b);
+    // The sky overhead: deeper and bluer than the horizon's haze, as dark as it is at night.
+    ubo.updateFloat3("waterZenith", fog.r * ZENITH.r, fog.g * ZENITH.g, fog.b * ZENITH.b);
+    const sun = this.sun ??= scene.getLightByName("sky-body") as DirectionalLight | null;
+    if (sun?.isEnabled()) {
+      const d = sun.direction, c = sun.diffuse, k = sun.intensity;
+      ubo.updateFloat4("waterSun", -d.x, -d.y, -d.z, 1);
+      ubo.updateFloat3("waterSunColor", c.r * k * look.glint.r, c.g * k * look.glint.g, c.b * k * look.glint.b);
+    } else {
+      ubo.updateFloat4("waterSun", 0, 1, 0, 0);
+    }
+    const scum = look.scum;
+    ubo.updateFloat4("waterScum", scum?.color.r ?? 0, scum?.color.g ?? 0, scum?.color.b ?? 0, scum?.share ?? 0);
+    ubo.updateFloatArray("waterWaders", WADERS.data);
+    let mirrorShare = 0;
+    if (this.tier.mirrorScale > 0) {
+      const mirror = waterMirror(scene, this.place.levelY, this.tier.mirrorScale, isWater);
+      mirror.usedThisFrame = true;
+      ubo.setTexture("waterMirrorMap", mirror.texture);
+      mirrorShare = look.mirror ?? 1;
+    } else {
+      ubo.setTexture("waterMirrorMap", this.ripples);
+    }
+    ubo.updateFloat4("waterTier", 1, mirrorShare, 0, 0);
+    ubo.updateFloat3("waterScreen", engine.getRenderWidth(), engine.getRenderHeight(), 0);
   }
 
   override getCustomCode(shaderType: string): Record<string, string> {
@@ -207,8 +307,20 @@ class WaterPlugin extends MaterialPluginBase {
   }
 
   override dispose(): void {
+    PLUGINS.delete(this);
     this.ripples.dispose();
   }
+}
+
+const ZENITH = { r: 0.62, g: 0.8, b: 1.12 };
+/** A guess at the bed's colour (the riverbed's sand and silt), for the light the water takes off it. */
+const BED = new Color3(0.42, 0.37, 0.27);
+
+/** Per tile of water looked through: the look's murk, spread so the colours its body lacks go first. */
+function absorbOf(look: WaterLook): [number, number, number] {
+  if (look.absorb) return [look.absorb.r, look.absorb.g, look.absorb.b];
+  const { r, g, b } = look.body, top = Math.max(r, g, b, 1e-3);
+  return [r, g, b].map((c) => look.murkPerTile * (0.35 + 0.9 * (1 - c / top))) as [number, number, number];
 }
 
 function rippleTexture(scene: Scene): Texture {

@@ -76,7 +76,9 @@ export function* chunkWater(
   }
   yield;
 
-  const name = `${chunk.x},${chunk.z}`, groundMesh = ground.build(scene, `chunk-ground-${name}`);
+  // The bed's normals stand straight up, not worked out per chunk: two chunks' beds then meet with no seam of light
+  // (or of the outline drawn where normals jump).
+  const name = `${chunk.x},${chunk.z}`, groundMesh = ground.build(scene, `chunk-ground-${name}`, bed.values());
   groundMesh.parent = parent;
   if (tiles.length === 0) return { ground: groundMesh, surface: null };
   const surfaceMesh = surface.build(scene, `water-${name}`);
@@ -115,9 +117,10 @@ class Builder {
     this.indices.push(k0!, k1!, k2!, k0!, k2!, k3!);
   }
 
-  build(scene: Scene, name: string): Mesh {
+  build(scene: Scene, name: string, facingUp: Iterable<number> = []): Mesh {
     const data = new VertexData(), normals: number[] = [];
     VertexData.ComputeNormals(this.positions, this.indices, normals);
+    for (const k of facingUp) normals.splice(k * 3, 3, 0, 1, 0);
     Object.assign(data, { positions: this.positions, indices: this.indices, normals, uvs: this.uvs });
     const mesh = new Mesh(name, scene);
     data.applyToMesh(mesh);
