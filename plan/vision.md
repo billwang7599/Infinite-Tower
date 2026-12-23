@@ -129,6 +129,11 @@ world in levels, as games are.
 - **Weapons are data.** Each weapon belongs to a class (shortsword, longsword, greatsword, bow) and has its own table
   of times, costs and damage. Strength mostly adds damage and quickens only a little, so weapons keep their character;
   under a weapon's minimum strength you can't wield it. A better weapon keeps its weight and only hits harder.
+- **Armour is weight and style, with matchups on top** (Bill's choice; matchups a "small-med touch"). Heavy armour cuts
+  the damage you take, but a dodge gets shorter and costs more stamina; light armour protects less and keeps you quick.
+  Each set also leans towards a way of playing (robes for healing, plate for blocking, leathers for movement arts), so
+  gear helps make a role without classes. Each kind of armour is somewhat better against some of slash, stab and blunt
+  and somewhat worse against others: enough to notice, never enough to decide a fight over skill. Not built yet.
 - **Pace.** The Brisk sword pace is the default for players and enemies. Every wind-up still has a hard floor, so
   every attack can be reacted to. The Kobold Swordsman should punish spamming light attacks with an answer you can
   see coming and defend against.
@@ -270,7 +275,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 - The Tower: floors opened per player by beating their guardian; what's on the floors above Highmere.
 - 3D props on the overworld (statues, fences, carts, shacks, cranes, ruins) under the built-or-solid rule.
 - NPC friendships and routines; Hollis's story on.
-- More weapons as points in the stat space (dagger, mace, rapier, spear), armour, and how damage types meet guards.
+- More weapons as points in the stat space (dagger, mace, rapier, spear), armour's first sets, and how damage types meet guards.
 - Bosses.
 - Gathering and crafting, once the lore says what they are.
 
@@ -279,12 +284,11 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
 1. The look: what "right" means to him, after the fights.
-2. What armour does.
-3. Gathering and crafting, once the lore says what they are.
-4. The gods: how faith is earned, and what backing one gives.
-5. What a seat on the leaderboard gives, and how it's won.
-6. What friendship with an NPC gives.
-7. How many people can be in a party.
+2. Gathering and crafting, once the lore says what they are.
+3. The gods: how faith is earned, and what backing one gives.
+4. What a seat on the leaderboard gives, and how it's won.
+5. What friendship with an NPC gives.
+6. How many people can be in a party.
 
 In more detail:
 
@@ -308,7 +312,8 @@ In more detail:
   you, and is worked off through atonement, longer for each kill, never permanent. Duels never count.
 - Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
-- Armour, and stats on rings, belts and caps.
+- Armour: the first sets and which style each leans towards; how much heavy armour slows a dodge (suggested: every
+  movement art still works in it, at a higher stamina cost). Stats on rings, belts and caps.
 
 ## Ideas, never decided
 

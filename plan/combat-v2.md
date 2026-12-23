@@ -222,8 +222,9 @@ Suggested by agents, and OK'd with the rest:
 
 ## Open
 
-- How damage types meet guards and armour (the spec: pierce finds gaps in shields and armour, blunt drains guards and
-  ignores armour). Armour itself.
+- How damage types meet guards and armour. Drafts: a stab finds gaps in shields and armour, blunt drains guards and
+  does better against heavy armour. Against armour these stay a small-to-medium edge (Bill's decision on armour, in
+  [vision.md](vision.md)), so blunt never ignores it outright.
 - More weapons as points in the stat space: dagger, mace, rapier, spear.
 - Latency budgets for parry and perfect-block windows in PvP (plan/server-fights.md).
 - Swing steering (an idea in [vision.md](vision.md)); how wide each line's arc should be (a draft).
