@@ -33,6 +33,45 @@ export interface LungeDef extends AttackDef {
   speed: number;
 }
 
+/**
+ * A danger move (fight/weapons/danger.ts), any attack's (a swing, a rush, a pounce, a stomp): no block, perfect block
+ * or parry stops it, only a dodge or being out of reach. A big wind-up (its own pose and sound) and a big opening on a
+ * miss. A boss's has a smaller `missOpenTime` and a bigger `damageFactor`, its wind-up as big.
+ */
+export interface DangerMove {
+  /** Times the attack's own damage. */
+  damageFactor: number;
+  /** A miss leaves its user open this much longer than the attack's own miss. */
+  missOpenTime: number;
+}
+
+/**
+ * A swing's danger move: a heavy held drawn back (charged) for `chargeTime`; once charged it can't be feinted, and it
+ * goes off by itself after `holdTime` more (an enemy's at once: no delayed release).
+ */
+export interface ChargedSwing extends DangerMove {
+  chargeTime: number;
+  holdTime: number;
+  poiseFactor: number;
+}
+
+/**
+ * When an enemy uses its danger move: at a chance it gets (a chain's or a rush's start), this share of them, no sooner
+ * than `cooldown` after its last (and `firstDelay` into the fight); never while another foe's is under way, never at a
+ * target who is staggered.
+ */
+export interface DangerUse {
+  chance: number;
+  cooldown: number;
+  firstDelay: number;
+}
+
+/** A weapon enemy's danger move: a charged heavy along its own `way`. */
+export interface WeaponDangerDef extends ChargedSwing, DangerUse { way: "tb" | "bt" | "lr" | "rl" }
+
+/** A beast's attack done as a danger move (a rush, a slam), with a longer `windup` of its own. */
+export interface WindupDangerDef extends DangerMove, DangerUse { windup: number }
+
 /** A long straight rush. Slamming into the arena wall stuns the attacker: the punish window. */
 export interface ChargeDef extends AttackDef {
   minDist: number;
@@ -44,6 +83,7 @@ export interface ChargeDef extends AttackDef {
   maxChargeTime: number;
   /** Stunned this long after slamming into the wall. */
   stunTime: number;
+  danger?: WindupDangerDef;
 }
 
 /** `cooldown` (counted once it's back to circling) and `firstDelay` each get up to `cooldownSpread` more, seeded. */
@@ -70,6 +110,7 @@ export interface SlamDef extends AttackDef {
   lockAt: number;
   active: number;
   sweep: SweepDef;
+  danger?: WindupDangerDef;
 }
 
 /** Starts when the target is within `range` and further off its facing than `belowDot` (a cosine). */
@@ -93,6 +134,7 @@ export interface WeaponAttackDef {
   parryChance: number;
   /** Reading a string of swings (behaviors/read.ts); none: it never does. */
   read?: ReadDef;
+  danger?: WeaponDangerDef;
   /** Running down a target who backs off (behaviors/burst.ts); none: it never does. */
   burst?: ChaseBurstDef;
   /** Rallying (weapons/rally.ts); none: it ripostes after a parry instead, and meets a rally's swings as any other. */

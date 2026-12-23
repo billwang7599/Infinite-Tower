@@ -29,7 +29,8 @@ export function stun(world: World, e: Entity, enemy: EnemyData, state: "staggere
 }
 
 export function addHitAhead(
-  world: World, e: Entity, enemy: EnemyData, attack: Pick<AttackDef, "range" | "minDot" | "damage" | "knockback">,
+  world: World, e: Entity, enemy: EnemyData,
+  attack: Pick<AttackDef, "range" | "minDot" | "damage" | "knockback"> & { danger?: boolean },
 ): void {
   const blunt = physicalDamage(attack.damage, world.require(e, FighterStats));
   addHit(world, e, Math.sin(enemy.yaw), Math.cos(enemy.yaw), { ...attack, damage: { slash: 0, stab: 0, blunt } });

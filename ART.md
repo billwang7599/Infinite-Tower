@@ -9,12 +9,15 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
 ## Direction
 
 - **Stylized 3D, anime cel-shaded people in a stylized-PBR world** (Bill's pick, with Arknights' taste: think
-  Arknights: Endfield and Genshin). Clean anime faces, big eyes, tiny noses and mouths, bodies athletic, never heavy;
+  Arknights: Endfield and Genshin). Clean anime faces, big eyes, tiny noses and mouths, bodies long-limbed under a slightly big head, never heavy;
   clothes muted with one accent; the eyes the brightest thing on a character. The world is lit, not painted: real
   light and shadow, fog for depth, a colour grade on top.
+- **Minecraft with shaders** (Bill's decision): simple, cartoonish, pixel-textured assets; the light is what makes them
+  beautiful. When choosing between a more detailed model and better light on a simple one, choose the light.
 - **The overworld is HD-2D.** Its people stay pixel sprites for good (Bill's call after a 3D test). Anything built or
   solid (houses, walls, statues, carts, fences, ruins) is 3D with pixel-art textures; people and small plants stay
-  2D.
+  2D. Trees, grass, rocks and the ground take pixel textures too. Fights stay smooth 3D, in the colours, light and
+  plants of the place they started in.
 - **Never one tone** (Bill: "we can have a bright-fantasy world too. just a mixure of both so we're no locked in"): a
   sunlit meadow or a pale city in warm light sits beside a drowned wood under grey cloud. Each place picks a **mood**
   (`client/src/visuals/mood/`): its sky, sun, fill, fog and colour grade together. A new floor or place picks the mood

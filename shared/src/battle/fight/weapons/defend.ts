@@ -13,6 +13,7 @@ import type { FightContext, FightEvent } from "../context.js";
 import type { ArenaPhysics } from "../physics/arena-physics.js";
 import { modsOf } from "../../statuses.js";
 import { hurtPhysical } from "../health.js";
+import { dangerous } from "./danger.js";
 import { endChain, endSwing, strengthIn } from "./swing.js";
 import { breakGuard, wear, WEAR } from "./wear.js";
 
@@ -54,6 +55,7 @@ export function defend(
   ctx: FightContext, attacker: Entity, hit: ActiveHitData, target: Entity, shot: Shot | null = null,
 ): boolean {
   const { world, events } = ctx;
+  if (dangerous(hit)) return false;
   const from = shot?.from ?? world.require(attacker, Body).pos, at = world.require(target, Body).pos;
   const kind = guardOf(world.get(target, Wielder)?.hands ?? { rightHand: null, leftHand: null })?.kind;
   if (!kind || !faces(at, facingOf(world, target), from, GUARDS[kind].minDot)) return false;

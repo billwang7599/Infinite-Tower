@@ -5,7 +5,7 @@ import { BURST_LOOK, burstLook } from "../../../src/visuals/battle/burstLook.js"
 
 const swing = (burst: SwingData["burst"]): SwingData => ({
   attack: "light", way: "lr", dir: { x: 0, z: 1 }, step: 0, driveAt: 20, liveAt: 42, liveUntil: 50, endAt: 70,
-  damage: { slash: 8, stab: 0, blunt: 0 }, poiseDamage: 10, whiffed: false, hand: "rightHand",
+  damage: { slash: 8, stab: 0, blunt: 0 }, poiseDamage: 10, whiffed: false, hand: "rightHand", move: null, charge: 0, danger: false,
   ...(burst && { burst }),
 });
 

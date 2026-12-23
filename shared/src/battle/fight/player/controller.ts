@@ -192,7 +192,10 @@ function chooseAction(t: Turn): void {
     else { dx /= len; dz /= len; }
     startAction(world, e, player, "dodge", dx, dz);
     payStamina(world, e, stamina, dodgeStamina);
-    player.dodgeBuffer = player.attackBuffer = 0;
+    // An attack pressed before the dash is dropped (the dodge goes first); one pressed as it starts is a dash strike.
+    const pressedNow = input.attack !== null && input.attack !== last.attack;
+    player.dodgeBuffer = 0;
+    if (!pressedNow) player.attackBuffer = 0;
     endChain(wielder);
   } else if ((free || player.action === "chant") && player.castBuffer > 0 && queuedCast !== null
     && stamina.value >= skillCost(queuedCast)) {

@@ -8,6 +8,7 @@ import { ActiveHit, Wielder, type SwingData, type WielderData } from "../../comp
 import type { FightEvent } from "../context.js";
 import type { ArenaPhysics } from "../physics/arena-physics.js";
 import { roomAhead } from "../physics/room.js";
+import { missOpenSteps } from "./danger.js";
 import { bladeLive, endChain, endSwing, strengthIn } from "./swing.js";
 
 const { swinging } = HYBRID;
@@ -62,7 +63,7 @@ export function commitSystem(): System {
       for (const chain of Object.values(wielder.chains)) chain.recoverSteps = Math.max(0, chain.recoverSteps - 1);
       const swing = wielder.swing, hit = world.get(e, ActiveHit);
       if (!swing || swing.whiffed || swing.step !== swing.liveUntil || !hit || hit.alreadyHit.size > 0) continue;
-      const steps = toSteps(recoverTimeOf(world, e, swing.hand, "whiffRecoverTime"));
+      const steps = toSteps(recoverTimeOf(world, e, swing.hand, "whiffRecoverTime")) + missOpenSteps(swing);
       swing.whiffed = true;
       swing.endAt += steps;
       if (wielder.comboTime > 0) wielder.comboTime += steps * FIXED_DT;

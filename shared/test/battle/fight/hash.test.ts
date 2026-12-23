@@ -16,6 +16,7 @@ const newFight = () => new Fight({
 const SWING: SwingData = {
   attack: "light", way: "lr", dir: { x: 0, z: 1 }, step: 3, driveAt: 2, liveAt: 6,
   liveUntil: 12, endAt: 17, damage: { slash: 8, stab: 0, blunt: 1 }, poiseDamage: 12, whiffed: false,
+  move: null, charge: 0, danger: false,
   hand: "rightHand",
 };
 
@@ -118,7 +119,7 @@ describe("a fight's hash", () => {
       ["the charge's cooldown", (f) => { f.world.require(f.enemies[0]!, ChargeAttack).cooldown += 0.05; }],
       ["the charge's direction", (f) => { f.world.require(f.enemies[0]!, ChargeAttack).dir.x += 0.05; }],
       ["a live hitbox", (f) => { f.world.add(f.enemies[0]!, ActiveHit, {
-        dirX: 0, dirZ: 1, range: 1, minDot: 0, damage: { slash: 0, stab: 0, blunt: 5 }, knockback: 0,
+        dirX: 0, dirZ: 1, range: 1, minDot: 0, damage: { slash: 0, stab: 0, blunt: 5 }, knockback: 0, danger: false,
         poiseDamage: 0, attack: null, way: null, alreadyHit: new Set<number>(),
       }); }],
     ];

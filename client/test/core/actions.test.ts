@@ -787,6 +787,40 @@ describe("Actions: the mouse", () => {
     assert.deepEqual(actions.poll().pressed, []);
   });
 
+  test("a right click held still starts the heavy while still down, held on; let go, it's not pressed again", () => {
+    const { read, click, unclick } = setup("battle");
+    click(2);
+    for (let i = 1; i < DRAG.holdPolls; i++) assert.equal(read().attack, null, `poll ${i}`);
+    const started = read();
+    assert.deepEqual([started.attack, started.heavyHeld], ["heavy", true], "held long enough");
+    const on = read();
+    assert.deepEqual([on.attack, on.heavyHeld], [null, true], "held on");
+    unclick(2);
+    const after = read();
+    assert.deepEqual([after.attack, after.heavyHeld], [null, false], "let go: no second heavy");
+  });
+
+  test("a heavy held from a right click isn't dropped by the mouse moving: that press never becomes a drag", () => {
+    const { actions, read, move, click } = setup("battle");
+    click(2);
+    for (let i = 0; i < DRAG.holdPolls; i++) read();
+    move(DRAG.startPx * 5, 0);
+    assert.deepEqual(actions.lookDelta(), { dx: 0, dy: 0 }, "no turning");
+    assert.equal(read().heavyHeld, true);
+  });
+
+  test("a right drag started before the hold is a drag, never a held heavy", () => {
+    const { read, move, click, unclick } = setup("battle");
+    click(2);
+    move(DRAG.startPx, 0);
+    for (let i = 0; i < DRAG.holdPolls * 2; i++) {
+      const input = read();
+      assert.deepEqual([input.attack, input.heavyHeld], [null, false], `poll ${i}`);
+    }
+    unclick(2);
+    assert.equal(read().attack, null);
+  });
+
   test("a right click is a heavy attack as it's let go; a right drag is none, and turns", () => {
     const clicked = setup("battle");
     clicked.click(2);

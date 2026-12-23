@@ -14,6 +14,7 @@ import { FighterStats, moveSpeed, type Stats } from "../../stats.js";
 import type { FightEvent } from "../context.js";
 import type { ArenaPhysics } from "../physics/arena-physics.js";
 import { canSwing, carrySpeed, committed, feint as feintSwing, steer } from "../weapons/commit.js";
+import { mayDanger, tracks } from "../weapons/danger.js";
 import { inRally } from "../weapons/rally.js";
 import { startWaySwing, strengthIn } from "../weapons/swing.js";
 import { approachSpeed, STOP_DIST } from "./brain.js";
@@ -42,19 +43,22 @@ function pickWay(enemy: EnemyData, last: Way, from: readonly Way[] = WAYS): Way 
 function windUp(
   world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackData, weapon: MeleeWeapon, chained: boolean,
   parrying: { way: SwingDir; windupTime: number } | null = null, bursting: BurstKind | null = null,
-  force: Strike | null = null,
+  force: Strike | null = null, danger = false,
 ): void {
-  const last = attack.way;
-  const way = parrying?.way ?? (force === "stab" ? "stab" : force ? pickWay(enemy, last, SWING_DIRS) : pickWay(enemy, last));
-  const strike: Strike = force ?? (way === "stab" ? "stab"
+  const last = attack.way, move = danger ? attack.def.danger! : null;
+  const way = move?.way ?? parrying?.way
+    ?? (force === "stab" ? "stab" : force ? pickWay(enemy, last, SWING_DIRS) : pickWay(enemy, last));
+  const strike: Strike = move ? "heavy" : force ?? (way === "stab" ? "stab"
     : !parrying && roll(enemy) < attack.def.heavyShare ? "heavy" : "light");
   attack.way = way;
-  attack.feint = !force && strike === "heavy" && roll(enemy) < attack.def.heavyFeintShare;
+  attack.feint = !move && !force && strike === "heavy" && roll(enemy) < attack.def.heavyFeintShare;
   const kind = chained && isSwing(way) ? chainKind(last, way) : "opening";
-  const burst = bursting && enemyBurst(world, e, bursting, facing(enemy));
+  // A danger swing is never a burst: its wind-up stands still and reads.
+  const burst = bursting && !move ? enemyBurst(world, e, bursting, facing(enemy)) : null;
   const windup = burstWindup(parrying?.windupTime ?? paced(world, e, weapon, strike, kind, !chained), burst);
   startWaySwing(world, e, weapon, strike, way, windup, burstPower(burst), facing(enemy));
   if (burst) withBurst(world.require(e, Wielder).swing!, burst);
+  if (move) world.require(e, Wielder).swing!.move = move;
   // Not `enter`: that would end the swing.
   const liveAt = world.require(e, Wielder).swing!.liveAt;
   Object.assign(enemy, { state: "weaponWindup", stateTime: 0, duration: liveAt * FIXED_DT });
@@ -174,6 +178,7 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
       const def = attack.def, sense = enemy.sense, swing = wielder.swing;
       const weapon = meleeIn(wielder.hands), ready = weapon && canSwing(wielder), target = sense.target;
       attack.cooldown -= dt;
+      attack.dangerCooldown -= dt;
       const started = target !== null && swingStarts(world, enemy, target);
       readString(world, enemy, attack, target, started, dt);
       const theirs = target === null ? null : world.get(target, Wielder)?.swing ?? null;
@@ -219,7 +224,11 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
           }
           if (sense.dist >= def.triggerDist || sense.facingDot <= MIN_FACING_DOT) break;
           if (attack.riposte) Object.assign(attack, { riposte: false, swingsLeft: 0 });
-          else attack.swingsLeft = def.minChain - 1 + Math.floor(roll(enemy) * (def.maxChain - def.minChain + 1));
+          else if (!upClose && mayDanger(world, e, enemy, def.danger, attack.dangerCooldown)) {
+            Object.assign(attack, { swingsLeft: 0, dangerCooldown: def.danger!.cooldown });
+            windUp(world, e, enemy, attack, weapon, false, null, null, null, true);
+            break;
+          } else attack.swingsLeft = def.minChain - 1 + Math.floor(roll(enemy) * (def.maxChain - def.minChain + 1));
           windUp(world, e, enemy, attack, weapon, false);
           break;
         }
@@ -230,14 +239,15 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
             break;
           }
           if (swing && swing.step < swing.liveAt) {
-            enemy.yaw = turnToward(enemy.yaw, sense.toYaw, WINDUP_TURN_RAD_PER_SEC * dt);
+            if (tracks(swing)) enemy.yaw = turnToward(enemy.yaw, sense.toYaw, WINDUP_TURN_RAD_PER_SEC * dt);
             swing.dir = facing(enemy);
             steerBurst(swing, swing.dir, dt);
             break;
           }
           if (enemy.state === "weaponWindup") Object.assign(enemy, { state: "weapon", stateTime: 0 });
           if (swing) {
-            steer(world, e, swing, { x: Math.sin(sense.toYaw), z: Math.cos(sense.toYaw) }, dt);
+            // A danger blow goes where it was aimed: it doesn't follow a dodge.
+            if (!swing.danger) steer(world, e, swing, { x: Math.sin(sense.toYaw), z: Math.cos(sense.toYaw) }, dt);
             enemy.yaw = Math.atan2(swing.dir.x, swing.dir.z);
             if (committed(swing)) break;
           }

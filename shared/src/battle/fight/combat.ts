@@ -22,6 +22,7 @@ import { hurtPhysical, lifesteal } from "./health.js";
 import { defend } from "./weapons/defend.js";
 import { parries } from "./weapons/parry.js";
 import { endChain, endSwing } from "./weapons/swing.js";
+import { dangerous } from "./weapons/danger.js";
 import { afterBlow, blowFactor } from "./weapons/wear.js";
 
 export const HIT_FLASH_TIME = 0.12;
@@ -34,12 +35,14 @@ export interface HitSpec extends HitShape {
   poiseDamage?: number;
   attack?: AttackKind | null;
   way?: Way | null;
+  danger?: boolean;
 }
 
 export function addHit(world: World, e: Entity, dirX: number, dirZ: number, attack: HitSpec): void {
   world.add(e, ActiveHit, {
     dirX, dirZ, range: attack.range, minDot: attack.minDot, damage: attack.damage, knockback: attack.knockback ?? 0,
-    poiseDamage: attack.poiseDamage ?? 0, attack: attack.attack ?? null, way: attack.way ?? null, alreadyHit: new Set(),
+    poiseDamage: attack.poiseDamage ?? 0, attack: attack.attack ?? null, way: attack.way ?? null, danger: attack.danger ?? false,
+    alreadyHit: new Set(),
   });
 }
 
@@ -162,13 +165,14 @@ export function stagger(world: World, e: Entity, time: number): void {
 function hurtBy(
   world: World, events: FightEvent[], attacker: Entity, hit: ActiveHitData, target: Entity, team: TeamId, at?: Vec3,
 ): void {
-  const blow = blowFactor(world, target);
+  // A danger blow on a broken guard is the one big blow at its own factor, never both multiplied.
+  const broken = blowFactor(world, target), blow = dangerous(hit) ? 1 : broken;
   const byType = hurtPhysical(world, target, scaleDamage(hit.damage, modsOf(world, attacker).damageDealtFactor * blow));
   const damage = damageTotal(byType), weapon = hit.attack !== null;
   world.require(target, Health).flash = HIT_FLASH_TIME;
   lifesteal(world, attacker, damage, weapon);
   burnOnHit(world, attacker, target, hit);
-  events.push({ type: "hit", by: attacker, target, team, damage, weapon, byType, ...(at && { at }), ...(blow > 1 && { blow: true }) });
+  events.push({ type: "hit", by: attacker, target, team, damage, weapon, byType, ...(at && { at }), ...(broken > 1 && { blow: true }) });
   afterBlow(world, target);
 }
 

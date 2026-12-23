@@ -7,6 +7,7 @@ import { weaponHandIn, weaponIn, type MeleeWeapon } from "../../../weapons/weapo
 import { ActiveHit, Wielder, type SwingData, type WielderData } from "../../components.js";
 import { FighterStats } from "../../stats.js";
 import { addHit } from "../combat.js";
+import { holdsCharge } from "./danger.js";
 import { holdReply } from "./rally.js";
 
 export const handsOf = (equipment: Equipment, active: Hand = "rightHand"): WielderData["hands"] =>
@@ -29,7 +30,7 @@ export function startWaySwing(
     ...melee.steps(weapon, strike, windupTime, strength, wielder.pace),
     damage: strikeDamage(weapon, strike, power, { ...stats, strength }),
     poiseDamage: weapon.strikes[strike].poiseDamage, whiffed: false,
-    hand: weaponHandIn(wielder.hands) ?? "rightHand",
+    hand: weaponHandIn(wielder.hands) ?? "rightHand", move: null, charge: 0, danger: false,
   };
   holdReply(world, e, wielder.swing);
 }
@@ -60,9 +61,10 @@ export function weaponSystem(): System {
         addHit(world, e, swing.dir.x, swing.dir.z, {
           ...melee.shape(swing.way, wielder.armReachM, weapon), damage: swing.damage, poiseDamage: swing.poiseDamage,
           knockback: HYBRID[strikeOf(swing.attack, swing.way)].knockbackSpeed, attack: swing.attack, way: swing.way,
+          danger: swing.danger,
         });
       }
-      swing.step++;
+      if (!holdsCharge(world, e, swing)) swing.step++;
     }
   };
 }
