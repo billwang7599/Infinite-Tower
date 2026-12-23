@@ -6,8 +6,9 @@ import type { MoteStyle } from "./motes.js";
 const c = (r: number, g: number, b: number) => new Color3(r, g, b);
 const NEAR_FADE: [number, number] = [38, 52];
 
+/** Light pools multiply the ground by 1 + colour (motes.ts `light`), so grass, stone and paving keep their look. */
 export const FIRE_POOL: MoteStyle = {
-  mode: "flat", shape: "glow", add: true, size: [6, 6], colorA: c(0.52, 0.25, 0.08), colorB: c(0.52, 0.25, 0.08),
+  mode: "flat", shape: "pool", add: true, light: true, size: [8, 8], colorA: c(1.5, 0.78, 0.3), colorB: c(1.5, 0.78, 0.3),
   flicker: 0.16, fade: NEAR_FADE,
 };
 export const EMBERS: MoteStyle = {
@@ -16,8 +17,8 @@ export const EMBERS: MoteStyle = {
 };
 /** Its colour is scaled by the light (darker at night) as the hours pass. */
 export const SMOKE: MoteStyle = {
-  mode: "emit", shape: "puff", add: false, size: [0.35, 1.6], colorA: c(0.5, 0.48, 0.47), colorB: c(0.62, 0.62, 0.65),
-  life: 6, rise: 0.4, spread: 0.12, wind: 0.5, wobble: 0.3, fade: NEAR_FADE,
+  mode: "emit", shape: "puff", add: false, size: [0.14, 1.1], colorA: c(0.5, 0.48, 0.47), colorB: c(0.62, 0.62, 0.65),
+  life: 7, rise: 0.38, spread: 0.03, wind: 0.42, wobble: 0.12, fade: NEAR_FADE,
 };
 export const SMOKE_COLORS = { a: c(0.5, 0.48, 0.47), b: c(0.62, 0.62, 0.65) };
 
@@ -26,7 +27,7 @@ export const LAMP_HALO: MoteStyle = {
   flicker: 0.05, fade: NEAR_FADE,
 };
 export const LAMP_POOL: MoteStyle = {
-  mode: "flat", shape: "glow", add: true, size: [5, 5], colorA: c(0.5, 0.32, 0.12), colorB: c(0.5, 0.32, 0.12),
+  mode: "flat", shape: "pool", add: true, light: true, size: [6.5, 6.5], colorA: c(1.2, 0.8, 0.4), colorB: c(1.2, 0.8, 0.4),
   flicker: 0.04, fade: NEAR_FADE,
 };
 export const FORGE_HALO: MoteStyle = {
@@ -79,8 +80,9 @@ export const AIR: Record<AirKind, { share: number; alpha: number; style: MoteSty
       box: [28, 2.2, 28], yFrom: 0.1, rise: 0.1, wind: 0.9, wobble: 0.6, fade: [40, 55],
     },
   },
+  // Off: even faint, large wisps read as pale patches on the ground; n2-light's low mist covers Mistwood instead.
   mist: {
-    share: 0.22, alpha: 0.14,
+    share: 0, alpha: 0.14,
     style: {
       mode: "wrap", shape: "puff", add: false, size: [3.5, 6.5], colorA: c(0.72, 0.78, 0.8), colorB: c(0.6, 0.68, 0.72),
       box: [32, 0.5, 32], yFrom: 0.15, wind: 0.22, wobble: 1.6, lie: true, fade: [40, 55],

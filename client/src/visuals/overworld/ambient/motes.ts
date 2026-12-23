@@ -16,9 +16,11 @@ export interface MoteStyle {
   /** emit: rising from a spot; wrap: kept round the camera; flat: lying on the ground; still: a halo at a spot;
    * burst: once each, from the time given to `burst`. */
   mode: "emit" | "wrap" | "flat" | "still" | "burst";
-  shape: "glow" | "spark" | "leaf" | "puff";
+  shape: "glow" | "spark" | "leaf" | "puff" | "pool";
   /** Adds light (fire, fireflies), or covers what's behind (smoke, leaves). */
   add: boolean;
+  /** Lights what's under it instead (a pool of lamp light): the ground times (1 + colour), so it keeps its texture. */
+  light?: boolean;
   /** Start and end size, metres (flat: the pool's width). */
   size: [number, number];
   colorA: Color3;
@@ -51,11 +53,25 @@ const UNIFORMS = [
   "wobble", "blink", "spin", "flicker", "mode", "alpha", "yFrom", "size", "fade", "colorA", "colorB", "shape",
   "addMode", "bySeed", "lie",
 ];
-const SHAPES = { glow: 0, spark: 1, leaf: 2, puff: 3 } as const;
+const SHAPES = { glow: 0, spark: 1, leaf: 2, puff: 3, pool: 4 } as const;
 const MODES = { emit: 0, wrap: 1, flat: 2, still: 3, burst: 4 } as const;
 
 /** The camera's frame, shared by every batch: set once per frame by ambient.ts. */
 export interface MoteFrame { time: number; right: Vector3; up: Vector3; camPos: Vector3; focus: Vector3 }
+
+/**
+ * Draws `mesh` as light falling on what's already there: colour = dst * src + dst (no Babylon mode has it, so it's
+ * set just before the draw). The engine's cached mode is cleared after, so the next mesh sets its own again.
+ */
+function lightBlend(scene: Scene, mesh: Mesh, m: ShaderMaterial): void {
+  const engine = scene.getEngine();
+  const DST_COLOR = 0x0306, ONE = 1, ZERO = 0;
+  m.alphaMode = Constants.ALPHA_MULTIPLY;
+  mesh.onBeforeDrawObservable.add(() => engine.alphaState.setAlphaBlendFunctionParameters(DST_COLOR, ONE, ZERO, ONE));
+  mesh.onAfterRenderObservable.add(() => {
+    (engine as unknown as { _alphaMode: number[] })._alphaMode[0] = -1;
+  });
+}
 
 export class Motes {
   readonly mesh: Mesh;
@@ -76,6 +92,7 @@ export class Motes {
       attributes: ["position", "origin", "seed"], uniforms: UNIFORMS, needAlphaBlending: true,
     });
     m.alphaMode = Constants.ALPHA_PREMULTIPLIED;
+    if (style.light) lightBlend(scene, this.mesh, m);
     m.disableDepthWrite = true;
     m.backFaceCulling = false;
     this.material = m;

@@ -63,6 +63,7 @@ export function createAmbient(view: OverworldScene): Ambient {
     const air = new Map<keyof AirMix, Motes>();
     if (budget.airMotes > 0) {
       AIR_KINDS.forEach((k, i) => {
+        if (AIR[k].share <= 0) return;
         const m = new Motes(scene, `air-${k}`, AIR[k].style, Math.ceil(budget.airMotes * AIR[k].share), 31 + i);
         m.setCount(m.capacity);
         air.set(k, m);
@@ -161,7 +162,8 @@ export function createAmbient(view: OverworldScene): Ambient {
       if (now !== map) {
         map = now;
         emitters = emittersOf(now, now.pads);
-        smokeFrom = emitters.campfires.map((c) => ({ x: c.x, y: c.y + 0.7, z: c.z }));
+        // From just above the flame's tip (flame.ts: foot 0.42 m, 0.95 m tall), never in front of it (emitters at 0.35 m).
+        smokeFrom = emitters.campfires.map((c) => ({ x: c.x, y: c.y + 1.05, z: c.z }));
         lampFloor = emitters.lamps.map((l) => ({ x: l.x, y: 0.04, z: l.z }));
         refresh = 0;
         seen = false;
@@ -183,12 +185,12 @@ export function createAmbient(view: OverworldScene): Ambient {
       p.flames.frame(f, flameUp);
       p.firePools.frame(f, firePool(night));
       p.embers.frame(f, 1);
-      p.smoke.frame(f, 0.3 * (1 - 0.45 * night));
+      p.smoke.frame(f, 0.11 * (1 - 0.45 * night));
       p.lampHalos.frame(f, 0.75 * lamp);
       p.lampPools.frame(f, lamp);
       p.forgeHalos.frame(f, 0.55 + 0.45 * lamp);
       p.forgeEmbers.frame(f, 1);
-      p.chimneys.frame(f, 0.22 * (1 - 0.35 * night));
+      p.chimneys.frame(f, 0.09 * (1 - 0.35 * night));
       p.pad?.frame(f, 0.55 + 0.35 * night);
       p.flourish?.frame(f, 1);
       for (const [kind, m] of p.air) m.frame(f, airNow[kind] * AIR[kind].alpha);

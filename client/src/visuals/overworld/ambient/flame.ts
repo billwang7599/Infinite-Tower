@@ -19,8 +19,11 @@ import { FLAME_FRAGMENT, FLAME_VERTEX } from "./shaders.js";
  * (its sprite is 24 pixels over 1.4 m), so the flame steps in the same pixels.
  */
 const FLAME = { width: 0.64, height: 0.95, baseY: 0.42, toCamera: 0.22, pixels: 11 };
-/** Added over the pixel fire's own colours, so they stay below white. */
-const COLORS = { core: new Color3(1.25, 0.85, 0.35), mid: new Color3(0.95, 0.42, 0.1), edge: new Color3(0.55, 0.14, 0.03) };
+/**
+ * Drawn over the pixel fire, covering it (an added flame turned brown where its edge fell on dark night ground); over
+ * 1 so the core glows through the bloom and the flame is the brightest thing about.
+ */
+const COLORS = { core: new Color3(1.9, 1.55, 0.7), mid: new Color3(1.6, 0.72, 0.16), edge: new Color3(1.05, 0.3, 0.05) };
 
 export class Flames {
   readonly mesh: Mesh;

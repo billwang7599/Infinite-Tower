@@ -67,7 +67,8 @@ void main(void) {
   gl_Position = a > 0.002 ? viewProjection * vec4(wp, 1.0) : vec4(2.0, 2.0, 2.0, 1.0);
 }`;
 
-/** `shape`: 0 a soft glow, 1 a spark (hard core, faint halo), 2 a leaf or flake, 3 a puff of smoke or mist. */
+/** `shape`: 0 a soft glow, 1 a spark (hard core, faint halo), 2 a leaf or flake, 3 a puff of smoke or mist, 4 a pool of
+ * light on the ground (a long soft falloff that reaches nothing at its edge). */
 export const MOTE_FRAGMENT = `
 precision highp float;
 uniform vec3 colorA, colorB;
@@ -79,7 +80,8 @@ void main(void) {
   if (shape < 0.5) { m = 1.0 - smoothstep(0.0, 1.0, d); m *= m; }
   else if (shape < 1.5) m = step(d, 0.32) + 0.35 * pow(max(0.0, 1.0 - d), 3.0);
   else if (shape < 2.5) m = step(length(vUV * vec2(1.0, 2.0)), 0.95);
-  else m = smoothstep(1.0, 0.2, d) * (0.8 + 0.2 * sin(vUV.x * 4.0 + vUV.y * 3.0 + vSeed * 9.0));
+  else if (shape < 3.5) m = smoothstep(1.0, 0.2, d) * (0.8 + 0.2 * sin(vUV.x * 4.0 + vUV.y * 3.0 + vSeed * 9.0));
+  else m = (exp(-3.2 * d * d) - 0.0408) / 0.9592 * (1.0 - smoothstep(0.75, 1.0, d));
   float a = clamp(m * vAlpha, 0.0, 1.0);
   if (a < 0.004) discard;
   vec3 c = mix(colorA, colorB, mix(vAge, vSeed, bySeed));
@@ -133,5 +135,6 @@ void main(void) {
   heat *= smoothstep(0.0, 0.08, y);
   if (heat < 0.06) discard;
   vec3 c = heat > 0.55 ? core : heat > 0.28 ? mid : edge;
-  gl_FragColor = vec4(c * vAlpha, 0.0);
+  float a = (heat > 0.28 ? 1.0 : 0.8) * vAlpha;
+  gl_FragColor = vec4(c * a, a);
 }`;
