@@ -21,6 +21,7 @@ const PARRY_BOUNCE_M = 0.3;
 export const PARRY_BOUNCE_MS = 220;
 const BROKEN_JOLT_M = 0.35;
 const BROKEN_JOLT_MS = 200;
+const HIT_ON_YOU_SCALE = 0.5;
 
 // A turn of the head, not a move of the eye: moved, the arms half a metre off would leap across the view.
 export const SHAKE_RAD_PER_M = 0.14;
@@ -98,9 +99,11 @@ export function strike(scene: ArenaScene, world: World, by: Entity, target: Enti
   if (!shot) hold(scene, by, killed ? "kill" : kind);
   scene.impacts.set(target, { ageMs: 0, push, pushMs: JOLT_MS });
   const t = world.require(target, Body).pos;
-  const struck = shot ?? { x: t.x - away.x * 0.3, y: t.y + SPARK_UP_M * 0.6, z: t.z - away.z * 0.3 };
+  // A hit on you is marked smaller and further out, towards who struck, so it never covers your view.
+  const onYou = world.has(target, LocalPlayer), out = onYou ? 0.6 : 0.3;
+  const struck = shot ?? { x: t.x - away.x * out, y: t.y + SPARK_UP_M * 0.6, z: t.z - away.z * out };
   const way = cut ? unit({ x: right.x * cut.x, y: cut.y, z: right.z * cut.x }) : away;
-  scene.skills.fx.contact(kind, struck, way);
+  scene.skills.fx.contact(kind, struck, way, onYou ? HIT_ON_YOU_SCALE : 1);
 }
 
 /** Holds a fighter's swing (hit-stop); the camera's punch, if it's yours, by the contact's weight. */

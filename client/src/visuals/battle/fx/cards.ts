@@ -18,21 +18,24 @@ const SHAPE_ID: Record<CardShape, number> = { star: 0, ring: 1, streak: 2, shard
 const VERTEX = `
 precision highp float;
 attribute vec3 position;
+// Per card: (centre, size), (way, stretch), (colour, alpha), (flat, spin, shape, -).
+attribute vec4 card0;
+attribute vec4 card1;
+attribute vec4 card2;
+attribute vec4 card3;
 uniform mat4 view;
 uniform mat4 viewProjection;
-uniform vec3 center;
-uniform vec3 along;
-uniform float size;
-uniform float stretch;
-uniform float flatOn;
-uniform float spin;
 varying vec2 vUv;
+varying vec4 vColour;
+varying float vShape;
 void main() {
+  vec3 center = card0.xyz, along = card1.xyz;
+  float size = card0.w, stretch = card1.w, spin = card3.y;
   vec3 right = vec3(view[0][0], view[1][0], view[2][0]);
   vec3 up = vec3(view[0][1], view[1][1], view[2][1]);
   vec3 ahead = vec3(view[0][2], view[1][2], view[2][2]);
   vec3 ax = right, ay = up;
-  if (flatOn > 0.5) { ax = vec3(1.0, 0.0, 0.0); ay = vec3(0.0, 0.0, 1.0); }
+  if (card3.x > 0.5) { ax = vec3(1.0, 0.0, 0.0); ay = vec3(0.0, 0.0, 1.0); }
   else if (stretch > 0.0) {
     vec3 a = along - ahead * dot(along, ahead);
     if (dot(a, a) > 1e-6) { ax = normalize(a); ay = normalize(cross(ahead, ax)); }
@@ -42,18 +45,20 @@ void main() {
   // A streak is size long each way and a stretch-th of that thick.
   vec3 wpos = center + (ax * p.x + ay * p.y / max(1.0, stretch)) * size;
   vUv = position.xy;
+  vColour = card2;
+  vShape = card3.z;
   gl_Position = viewProjection * vec4(wpos, 1.0);
 }`;
 
 const FRAGMENT = `
 precision highp float;
 varying vec2 vUv;
-uniform vec3 colour;
-uniform float alpha;
-uniform float shape;
+varying vec4 vColour;
+varying float vShape;
 float edge(float d) { return smoothstep(0.0, fwidth(d) * 1.5 + 0.002, d); }
 void main() {
-  vec2 u = vUv; float r = length(u), t = 0.0, hot = 0.0;
+  vec2 u = vUv; float r = length(u), t = 0.0, hot = 0.0, shape = vShape, alpha = vColour.a;
+  vec3 colour = vColour.rgb;
   if (shape < 0.5) {
     float rays = max(1.0 - abs(u.x) * 9.0 - abs(u.y), 0.0) + max(1.0 - abs(u.y) * 9.0 - abs(u.x), 0.0);
     float core = 1.0 - smoothstep(0.08, 0.32, r);
@@ -112,8 +117,11 @@ export interface CardSpawn {
   floorY?: number | null;
 }
 
+/** Which thin-instanced layer draws it: glow over the fighters, glow in the world, matte in the world. */
+type Layer = 0 | 1 | 2;
+
 interface Card extends CardMotion {
-  mesh: Mesh;
+  layer: Layer;
   shape: number;
   colour: Rgb;
   along: Vec3;
@@ -140,70 +148,87 @@ export interface Cards {
 }
 
 const QUAD_INDICES = [0, 1, 2, 0, 2, 3];
+/** The most cards a layer can hold (past every tier's cap, with room for held ones). */
+const LAYER_CAP = 256;
+const KINDS = ["card0", "card1", "card2", "card3"] as const;
+
+interface LayerMesh { mesh: Mesh; data: Float32Array[]; count: number }
 
 export function createCards(scene: Scene, maxCards: () => number): Cards {
   const make = (matte: boolean) => {
     const m = new ShaderMaterial(`fx-card${matte ? "-matte" : ""}`, scene, { vertexSource: VERTEX, fragmentSource: FRAGMENT }, {
-      attributes: ["position"],
-      uniforms: ["view", "viewProjection", "center", "along", "size", "stretch", "flatOn", "spin", "colour", "alpha", "shape"],
+      attributes: ["position", ...KINDS],
+      uniforms: ["view", "viewProjection"],
       defines: matte ? ["#define MATTE"] : [],
       needAlphaBlending: true,
     });
     m.alphaMode = matte ? Constants.ALPHA_COMBINE : Constants.ALPHA_ONEONE;
     m.backFaceCulling = false;
     m.disableDepthWrite = true;
-    m.onBindObservable.add((mesh) => {
-      const card = mesh.metadata as Card | null, fx = m.getEffect();
-      if (!card || !fx) return;
-      fx.setFloat3("center", card.pos.x, card.pos.y, card.pos.z);
-      fx.setFloat3("along", card.along.x, card.along.y, card.along.z);
-      fx.setFloat("size", cardSizeM(card));
-      fx.setFloat("stretch", card.stretch);
-      fx.setFloat("flatOn", card.flat ? 1 : 0);
-      fx.setFloat("spin", card.spin);
-      fx.setFloat3("colour", card.colour[0], card.colour[1], card.colour[2]);
-      fx.setFloat("alpha", cardAlpha(card));
-      fx.setFloat("shape", card.shape);
-    });
     return m;
   };
   const glow = make(false), matte = make(true);
-  const template = new Mesh("fx-card", scene), data = new VertexData();
-  data.positions = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0];
-  data.indices = QUAD_INDICES;
-  data.applyToMesh(template);
-  template.setEnabled(false);
-  const idle: Mesh[] = [], live: Card[] = [];
-
-  const take = (): Mesh => {
-    const mesh = idle.pop() ?? template.clone("fx-card");
+  const layers: LayerMesh[] = ([[glow, true], [glow, false], [matte, false]] as const).map(([material, onTop], i) => {
+    const mesh = new Mesh(`fx-cards-${i}`, scene), quad = new VertexData();
+    quad.positions = [-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0];
+    quad.indices = QUAD_INDICES;
+    quad.applyToMesh(mesh);
+    mesh.material = material;
     mesh.isPickable = false;
     mesh.alwaysSelectAsActiveMesh = true;
-    mesh.setEnabled(true);
-    return mesh;
+    mesh.doNotSyncBoundingInfo = true;
+    if (onTop) drawOnTop(mesh);
+    const identity = new Float32Array(LAYER_CAP * 16);
+    for (let k = 0; k < LAYER_CAP; k++) identity.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], k * 16);
+    mesh.thinInstanceSetBuffer("matrix", identity, 16, true);
+    const data = KINDS.map((kind) => {
+      const buffer = new Float32Array(LAYER_CAP * 4);
+      mesh.thinInstanceSetBuffer(kind, buffer, 4, false);
+      return buffer;
+    });
+    mesh.thinInstanceCount = 0;
+    return { mesh, data, count: 0 };
+  });
+  const live: Card[] = [];
+
+  // Written once a frame, just before drawing, so held cards placed during the frame are where they're drawn.
+  const upload = () => {
+    for (const l of layers) l.count = 0;
+    for (const card of live) {
+      const l = layers[card.layer]!, i = l.count;
+      if (i >= LAYER_CAP) continue;
+      l.count++;
+      const [d0, d1, d2, d3] = l.data as [Float32Array, Float32Array, Float32Array, Float32Array], o = i * 4;
+      d0[o] = card.pos.x; d0[o + 1] = card.pos.y; d0[o + 2] = card.pos.z; d0[o + 3] = cardSizeM(card);
+      d1[o] = card.along.x; d1[o + 1] = card.along.y; d1[o + 2] = card.along.z; d1[o + 3] = card.stretch;
+      d2[o] = card.colour[0]; d2[o + 1] = card.colour[1]; d2[o + 2] = card.colour[2]; d2[o + 3] = cardAlpha(card);
+      d3[o] = card.flat ? 1 : 0; d3[o + 1] = card.spin; d3[o + 2] = card.shape; d3[o + 3] = 0;
+    }
+    for (const l of layers) {
+      l.mesh.thinInstanceCount = l.count;
+      l.mesh.setEnabled(l.count > 0);
+      if (l.count > 0) for (const kind of KINDS) l.mesh.thinInstanceBufferUpdated(kind);
+    }
   };
-  const give = (card: Card) => {
-    card.mesh.setEnabled(false);
-    card.mesh.metadata = null;
-    idle.push(card.mesh);
+  scene.onBeforeRenderObservable.add(upload);
+
+  const remove = (card: Card) => {
+    const i = live.indexOf(card);
+    if (i < 0) return;
+    live[i] = live[live.length - 1]!;
+    live.pop();
   };
 
   const kit: Cards = {
     spawn(s) {
       if (live.length >= maxCards()) return;
-      const mesh = take();
-      mesh.material = s.matte ? matte : glow;
-      mesh.renderingGroupId = 0;
-      if (s.onTop) drawOnTop(mesh);
-      const card: Card = {
-        mesh, shape: SHAPE_ID[s.shape], colour: s.colour, along: s.along ?? { x: 1, y: 0, z: 0 },
-        stretch: s.stretch ?? 0, flat: !!s.flat, spin: s.spin ?? 0,
+      live.push({
+        layer: s.matte ? 2 : s.onTop ? 0 : 1, shape: SHAPE_ID[s.shape], colour: s.colour,
+        along: s.along ?? { x: 1, y: 0, z: 0 }, stretch: s.stretch ?? 0, flat: !!s.flat, spin: s.spin ?? 0,
         pos: { ...s.at }, vel: { ...(s.vel ?? { x: 0, y: 0, z: 0 }) }, gravityMps2: s.gravityMps2 ?? 0, ageS: s.delayS ? -1 : 0,
         lifeS: s.lifeS, delayS: s.delayS ?? 0, fromM: s.fromM, toM: s.toM, alpha: s.alpha ?? 1, home: s.home ?? null,
         start: s.home ? { ...s.at } : null, floorY: s.floorY ?? null,
-      };
-      mesh.metadata = card;
-      live.push(card);
+      });
     },
     hold(s) {
       const before = live.length;
@@ -216,34 +241,22 @@ export function createCards(scene: Scene, maxCards: () => number): Cards {
           card.fromM = card.toM = sizeM;
           card.alpha = alpha;
         },
-        drop() {
-          const i = live.indexOf(card);
-          if (i < 0) return;
-          give(card);
-          live[i] = live[live.length - 1]!;
-          live.pop();
-        },
+        drop: () => remove(card),
       };
     },
     live: () => live.length,
     tick(dtS) {
       for (let i = live.length - 1; i >= 0; i--) {
-        const card = live[i]!;
-        if (stepCard(card, dtS)) continue;
-        give(card);
+        if (stepCard(live[i]!, dtS)) continue;
         live[i] = live[live.length - 1]!;
         live.pop();
       }
     },
     clear() {
-      for (const card of live) give(card);
       live.length = 0;
     },
     warm() {
-      const mesh = take();
-      for (const m of [glow, matte]) m.forceCompilation(mesh);
-      mesh.setEnabled(false);
-      idle.push(mesh);
+      for (const l of layers) (l.mesh.material as ShaderMaterial).forceCompilation(l.mesh, undefined, { useInstances: true });
     },
   };
   return kit;

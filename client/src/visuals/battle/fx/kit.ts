@@ -19,8 +19,11 @@ export interface FxKit {
   skills: SkillFx;
   /** The last frame's time step (s), for what's drawn at a rate. */
   dtS: number;
-  /** `way`: the cut's way through the contact (world, unit), for streaks and sparks; null: all round. */
-  contact(kind: ContactKind, at: Vec3, way: Vec3 | null): void;
+  /**
+   * `way`: the cut's way through the contact (world, unit), for streaks and sparks; null: all round. `scale`: its
+   * size (a hit on you is drawn smaller, so it marks the hit without covering your view).
+   */
+  contact(kind: ContactKind, at: Vec3, way: Vec3 | null, scale?: number): void;
   kick(look: ArenaLook | undefined, kick: Kick, feet: Vec3, way: Vec3 | null): void;
   /** Each frame, for each fighter: footwork, poise breaks and deaths from its state changing. */
   watch(world: World, e: Entity, at: Vec3, look: ArenaLook | undefined, dtS: number): void;
@@ -41,7 +44,7 @@ export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
   const rand = seededRandom(23);
   const seen = new Map<Entity, Seen & { clodS: number }>();
 
-  const throwCards = (b: CardBurst, at: Vec3, way: Vec3 | null, share: number, onTop: boolean) => {
+  const throwCards = (b: CardBurst, at: Vec3, way: Vec3 | null, share: number, onTop: boolean, scale = 1) => {
     const count = Math.max(b.count === 1 ? 1 : 0, Math.round(b.count * share));
     const flying = b.speedMps !== undefined;
     const dirs = flying ? fanOut(count, rand, way && b.matte ? null : way) : [];
@@ -52,7 +55,7 @@ export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
       cards.spawn({
         shape: b.shape, colour: b.colour, matte: b.matte, flat: b.flat, onTop: onTop && glowing && !b.flat,
         at: b.flat ? { x: at.x, y: floorY(at) + FLOOR_LIFT_M, z: at.z } : at,
-        fromM: b.fromM * (0.8 + 0.4 * rand()), toM: b.toM, lifeS: b.lifeS * (flying ? 0.7 + 0.5 * rand() : 1),
+        fromM: b.fromM * scale * (0.8 + 0.4 * rand()), toM: b.toM * scale, lifeS: b.lifeS * (flying ? 0.7 + 0.5 * rand() : 1),
         along: way ?? undefined, stretch: b.stretch, alpha: glowing ? flash : 1,
         vel: d && { x: d.x * speed, y: d.y * speed, z: d.z * speed }, gravityMps2: b.gravityMps2,
         spin: b.shape === "shard" || b.shape === "star" ? rand() * Math.PI : 0,
@@ -63,11 +66,11 @@ export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
 
   const kit: FxKit = {
     cards, sparks, skills: createSkillFx(cards, rand), dtS: 0,
-    contact(kind, at, way) {
+    contact(kind, at, way, scale = 1) {
       const fx = fxNow();
       if (!fx.contact) return;
       const look = CONTACT_LOOKS[kind];
-      for (const b of look.cards) throwCards(b, at, way, 1, true);
+      for (const b of look.cards) throwCards(b, at, way, 1, true, scale);
       if (look.sparks) sparks.burst(look.sparks, at, way, fx.sparkShare);
     },
     kick(look, kick, feet, way) {

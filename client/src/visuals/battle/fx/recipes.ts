@@ -51,7 +51,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
   hit: {
     cards: [
       { shape: "star", colour: HOT, fromM: 0.5, toM: 0.2, lifeS: 0.09, count: 1 },
-      { shape: "streak", colour: BLOOD_RED, fromM: 0.55, toM: 0.75, lifeS: 0.16, count: 1, stretch: 8 },
+      { shape: "streak", colour: BLOOD_RED, fromM: 0.42, toM: 0.58, lifeS: 0.16, count: 1, stretch: 8 },
     ],
     sparks: { count: 12, colour: HOT, speedMps: 5, spreadRad: 0.5, lifeS: 0.22 },
     punchRad: 0.005,
@@ -59,7 +59,7 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
   heavyHit: {
     cards: [
       { shape: "star", colour: HOT, fromM: 0.85, toM: 0.3, lifeS: 0.12, count: 1 },
-      { shape: "streak", colour: BLOOD_RED, fromM: 0.75, toM: 1.05, lifeS: 0.2, count: 1, stretch: 6 },
+      { shape: "streak", colour: BLOOD_RED, fromM: 0.58, toM: 0.8, lifeS: 0.2, count: 1, stretch: 6 },
       { shape: "dot", colour: HOT, fromM: 0.09, toM: 0.02, lifeS: 0.35, count: 6, speedMps: 3, gravityMps2: -7 },
     ],
     sparks: { count: 24, colour: HOT, speedMps: 6.5, spreadRad: 0.6, lifeS: 0.28 },
