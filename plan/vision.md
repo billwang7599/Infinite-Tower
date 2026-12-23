@@ -25,12 +25,16 @@ character levels.
 - **Progression without levels.** The core, a soul grown with monster essence, is how a character grows; mastery is how
   they get better with what they use. Neither is a character level.
 - **Plenty to work towards.** Bill wants "enough for people to play for a long time/have things to work towards".
-  Mastery has a ceiling, so the long game has to come from more than bigger numbers; what it is, is open.
+  Mastery and the core both have a ceiling, so the long game comes from more than bigger numbers: endless floors,
+  harder rematches with guardians (new moves, not just more health) and rivalry (ranked duels, a leaderboard).
+  Seasonal events, like Christmas, come later.
 - **A story that knows it's a game.** Players are souls from our world, summoned into avatars.
 
 ## The world
 
-- **Floors.** Each floor is a semi-open sandbox land. Each player opens the next floor for themselves by beating its
+- **Floors never run out.** Bill: "there are infinite floors, so more content". His leaning for the far end: "maybe like
+  floor 100+, everyone would be around the same end core, or just super duper skilled. and the monsters would just have
+  harder ai or something". Each floor is a semi-open sandbox land. Each player opens the next floor for themselves by beating its
   guardian, alone or in a group. Gathering and crafting (felling trees, blacksmithing) are wanted, but "lore first":
   they wait until the story says what they are. Why the world is in floors is in [lore.md](lore.md) (draft).
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
@@ -194,9 +198,9 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 ## Undecided
 
-- The long game: what keeps a player going for months once their favourite weapon is mastered.
+- How the core is spread over the first hundred or so floors: a longer climb, bigger jumps in power, or both.
 - Mastery: its exact ceiling, how it's shown, and what death does to it.
-- The Tower: how many floors, what a guardian fight is, how friends climb together when one hasn't opened a floor.
+- The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
 - Party size for co-op, and how far PvP goes beyond duels.
 - How words are learned; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
