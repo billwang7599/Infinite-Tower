@@ -10,7 +10,7 @@ import { drawnBack } from "./weapons.js";
 /** Whole this long after it shows. */
 const RAMP_STEPS = Math.round(0.2 / FIXED_DT);
 /** At full depth: the blade's extra draw (a share of DRAWBACK), the lean back (rad), the shake (of the blade's unit). */
-export const DANGER_LOOK = { pull: 0.9, leanRad: 0.18, shake: 0.05, shakeHz: 9 };
+export const DANGER_LOOK = { pull: 0.4, leanRad: 0.18, shake: 0.05, shakeHz: 9 };
 
 /** 0..1: how far into its danger look a swing is drawn; 0 once its blade has gone live. */
 export function dangerDepth(swing: SwingData | null, foe: boolean): number {
