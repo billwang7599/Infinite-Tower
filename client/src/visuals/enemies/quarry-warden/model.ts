@@ -2,17 +2,17 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix } from "@babylonjs/core/Maths/math.vector.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { CreateBoxVertexData } from "@babylonjs/core/Meshes/Builders/boxBuilder.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { EnemyDef, Entity } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
 import { FIGHTER_RAMPS, type FighterRampName } from "../../toon/palette.js";
+import { bevelBoxData } from "../bevel.js";
 import { enemyMaterial, rampMaterial } from "../shape.js";
 
 /**
- * The Quarry Warden: cut pad stone, chunky blocks and nothing finer, warm quarry stone with seams that glow where the
- * soul shows. About 5.6 m tall. Faces +z; its pivots match pose.ts (arms and legs hang down from them).
+ * The Quarry Warden: cut pad stone, chunky dressed blocks (bevelled) and nothing finer, cool slate with warm seams
+ * that glow where the soul shows. About 5.6 m tall. Faces +z; its pivots match pose.ts (arms and legs hang down from them).
  */
 export interface WardenModel {
   root: TransformNode;
@@ -39,6 +39,9 @@ export function disposeWarden(v: WardenModel): void {
   v.root.dispose();
   for (const m of v.materials) m.dispose();
 }
+
+/** How far each block's edges are cut back, at most: enough to catch a highlight at the giant's size. */
+const BEVEL = 0.12;
 
 export const GLOW_BASE = new Color3(0.55, 0.32, 0.08);
 export const CORE_BASE = new Color3(0.9, 0.55, 0.15);
@@ -76,7 +79,7 @@ export function buildWarden(ctx: ArenaScene, e: Entity, parent: TransformNode, d
     ...boxes: (readonly [w: number, h: number, d: number, x: number, y: number, z: number])[]
   ): Mesh => {
     const data = boxes.map(([w, h, d, x, y, z]) => {
-      const v = CreateBoxVertexData({ width: w, height: h, depth: d });
+      const v = bevelBoxData(w, h, d, Math.min(BEVEL, Math.min(w, h, d) * 0.15));
       v.transform(Matrix.Translation(x, y, z));
       return v;
     });

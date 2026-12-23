@@ -42,7 +42,7 @@ export const FIGHTER_RAMPS = {
   wolfDark: ramp("#5a5658", "#403e44", "#2c2c34"),
   wolfAccent: ramp("#e6c06c", "#c4953f", "#8d672f"),
 
-  // The Bog Lurker, the Goblin Warlock and the Quarry Warden.
+  // The Bog Lurker, the Goblin Warlock and the Quarry Warden (cool slate, so it stands off its warm quarry).
   lurkerHide: ramp("#6e7a52", "#4f5a3c", "#353e2e"),
   lurkerBelly: ramp("#9c946c", "#7c7656", "#575444"),
   lurkerMoss: ramp("#7a8a4c", "#58683a", "#3a472c"),
@@ -51,9 +51,9 @@ export const FIGHTER_RAMPS = {
   goblinSkin: ramp("#86985a", "#637444", "#424e34"),
   goblinRobe: ramp("#6c5886", "#4c3c64", "#332946"),
   goblinAccent: ramp("#f0b060", "#d88a3a", "#9a5e2a"),
-  wardenStone: ramp("#bcae90", "#998d72", "#6e6654"),
-  wardenPale: ramp("#d4c8aa", "#b4a88a", "#837a62"),
-  wardenDark: ramp("#827762", "#625a48", "#433d32"),
+  wardenStone: ramp("#8f959c", "#6d737d", "#4b505d"),
+  wardenPale: ramp("#aab0b4", "#8a9096", "#616774"),
+  wardenDark: ramp("#5e5c62", "#45444c", "#2f2f38"),
   wardenAccent: ramp("#ffdc94", "#f0c070", "#b08848"),
 } as const satisfies Record<string, FighterRamp>;
 
