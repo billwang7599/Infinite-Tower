@@ -409,7 +409,8 @@ export function arenaCamera(
       const goal = toFoe === null ? null : toFoe - tuning.nearTurnRad * pressed + lead;
       if (goal !== null) {
         const step = rampedTurn(clamp(wrapAngle(goal - view.yaw) * turn, -most, most), turnSpeed, dt);
-        turnSpeed = step / dt;
+        // A frame that takes no time (two on one clock tick) turns nothing and keeps the speed: 0 / 0 would be NaN.
+        if (dt > 0) turnSpeed = step / dt;
         turnLag = wrapAngle(view.yaw + step - goal);
         view.yaw = wrapAngle(view.yaw + step);
         // The look toward the target turns round with the view, so a big turn doesn't swing it across first.
