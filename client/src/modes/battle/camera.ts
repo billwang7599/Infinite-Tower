@@ -41,8 +41,8 @@ const INSIDE_SELF_M = 1.2;
 const EYE_HEIGHT_M = 0.5;
 /** Locked, the foe this near (on the ground) takes all of nearSideM, from `noneM` none. */
 const NEAR_FOE = { fullM: 2, noneM: 5 } as const;
-/** Locked, the foe this near (on the ground) takes all of nearTurnRad, from `noneM` none: pressed against you. */
-const PRESSED_FOE = { fullM: 0.8, noneM: 2 } as const;
+/** Locked, the foe this near (on the ground) takes all of nearTurnRad, from `noneM` none: within a sword fight's reach. */
+const PRESSED_FOE = { fullM: 1.5, noneM: 3.2 } as const;
 /** Drawing a bow or chanting, the view eases into its aim framing over this long (and back out), smoothstepped. */
 const AIM_BLEND_TIME = 0.25;
 /**
@@ -149,10 +149,12 @@ const FP = {
 // right shoulder but aimed at the line through you to the foe, so you stand near the middle, nudged left, and the
 // locked foe stands past your shoulder, right of you. Wide enough to see the others in a group fight.
 const CLOSE = {
-  distanceM: 2.1, orbitHeightM: 0.7, lookHeightM: 0.75, lockPitchRad: 10 * DEG, lockLookShare: 0.4, lockLookMaxM: 3,
-  sideM: 0.65, nearSideM: 0.3, lookSideShare: 0, fovRad: 70 * DEG,
-  // At sword's reach the line from the eye to the foe would pass through your head: the view turns round a little.
-  nearTurnRad: 30 * DEG,
+  // As near as it hugs (camera.test.ts' bounds), so your head and the foe beyond it part as widely as they can.
+  distanceM: 1.8, orbitHeightM: 0.7, lookHeightM: 0.75, lockPitchRad: 10 * DEG, lockLookShare: 0.4, lockLookMaxM: 3,
+  sideM: 0.7, nearSideM: 0.3, lookSideShare: 0, fovRad: 70 * DEG,
+  // Within a sword fight's reach the line from the eye to the foe, its hands and blade would pass through your head:
+  // the view turns round you, so the foe stands clear past your shoulder and your head needn't fade (selfFade.ts).
+  nearTurnRad: 45 * DEG,
   // Ahead of your middle, so a view the wall pulls all the way into your head still looks somewhere.
   lookAheadM: 1,
   // Up close the follow's lag swings you across the frame in a dodge (12 m/s): keep only a little of it.
