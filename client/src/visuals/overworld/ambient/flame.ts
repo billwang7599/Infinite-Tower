@@ -18,12 +18,12 @@ import { FLAME_FRAGMENT, FLAME_VERTEX } from "./shaders.js";
  * camera so it lies over the pixel fire rather than behind it; `pixels` is the pixel fire's grid across the tongue
  * (its sprite is 24 pixels over 1.4 m), so the flame steps in the same pixels.
  */
-const FLAME = { width: 0.64, height: 0.95, baseY: 0.42, toCamera: 0.22, pixels: 11 };
+const FLAME = { width: 0.7, height: 1.0, baseY: 0.3, toCamera: 0.22, pixels: 11 };
 /**
- * Drawn over the pixel fire, covering it (an added flame turned brown where its edge fell on dark night ground); over
- * 1 so the core glows through the bloom and the flame is the brightest thing about.
+ * Added over the pixel fire, so its own bright core shows through and grows brighter. The tongue stops at the orange
+ * edge: a fainter outer band, added onto dark night grass, read as a brown smear.
  */
-const COLORS = { core: new Color3(1.9, 1.55, 0.7), mid: new Color3(1.6, 0.72, 0.16), edge: new Color3(1.05, 0.3, 0.05) };
+const COLORS = { core: new Color3(1.3, 0.86, 0.46), mid: new Color3(1.2, 0.44, 0.07), edge: new Color3(0.9, 0.22, 0.03) };
 
 export class Flames {
   readonly mesh: Mesh;

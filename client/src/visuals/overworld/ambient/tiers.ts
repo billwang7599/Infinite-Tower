@@ -22,9 +22,9 @@ export interface AmbientBudget {
 
 export const AMBIENT: ByTier<AmbientBudget> = {
   low: { fires: false, embersPerFire: 0, smokePerFire: 0, nearestEmitters: 0, airMotes: 0, pad: false, footMotes: 0 },
-  medium: { fires: true, embersPerFire: 6, smokePerFire: 12, nearestEmitters: 6, airMotes: 0, pad: true, footMotes: 0 },
-  high: { fires: true, embersPerFire: 12, smokePerFire: 22, nearestEmitters: 10, airMotes: 70, pad: true, footMotes: 48 },
-  ultra: { fires: true, embersPerFire: 18, smokePerFire: 30, nearestEmitters: 14, airMotes: 120, pad: true, footMotes: 72 },
+  medium: { fires: true, embersPerFire: 6, smokePerFire: 16, nearestEmitters: 6, airMotes: 0, pad: true, footMotes: 0 },
+  high: { fires: true, embersPerFire: 12, smokePerFire: 32, nearestEmitters: 10, airMotes: 70, pad: true, footMotes: 48 },
+  ultra: { fires: true, embersPerFire: 18, smokePerFire: 40, nearestEmitters: 14, airMotes: 120, pad: true, footMotes: 72 },
 };
 
 export const budgetOf = (tier: QualityTier): AmbientBudget => AMBIENT[tier];

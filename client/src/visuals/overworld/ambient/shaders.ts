@@ -133,8 +133,7 @@ void main(void) {
   float width = 0.46 * pow(max(0.0, 1.0 - y), 0.75) * (0.8 + 0.2 * sin(time * 9.0 + vSeed * 6.0));
   float heat = (width - abs(x)) / 0.46 + (n - 0.5) * (0.35 + 0.6 * y) - y * 0.25;
   heat *= smoothstep(0.0, 0.08, y);
-  if (heat < 0.06) discard;
-  vec3 c = heat > 0.55 ? core : heat > 0.28 ? mid : edge;
-  float a = (heat > 0.28 ? 1.0 : 0.8) * vAlpha;
-  gl_FragColor = vec4(c * a, a);
+  if (heat < 0.2) discard;
+  vec3 c = heat > 0.55 ? core : heat > 0.34 ? mid : edge;
+  gl_FragColor = vec4(c * vAlpha, 0.0);
 }`;

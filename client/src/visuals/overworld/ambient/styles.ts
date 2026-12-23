@@ -12,14 +12,14 @@ export const FIRE_POOL: MoteStyle = {
   flicker: 0.16, fade: NEAR_FADE,
 };
 /** A faint added warmth under each pool, so dark night ground warms up too; same falloff, so no rim. */
-export const FIRE_WARMTH: MoteStyle = { ...FIRE_POOL, light: false, colorA: c(0.16, 0.07, 0.02), colorB: c(0.16, 0.07, 0.02) };
+export const FIRE_WARMTH: MoteStyle = { ...FIRE_POOL, light: false, colorA: c(0.11, 0.05, 0.012), colorB: c(0.11, 0.05, 0.012) };
 export const EMBERS: MoteStyle = {
   mode: "emit", shape: "spark", add: true, size: [0.09, 0.04], colorA: c(3.2, 1.55, 0.45), colorB: c(1.5, 0.35, 0.08),
   life: 2.1, rise: 0.9, spread: 0.22, wind: 0.32, wobble: 0.38, fade: NEAR_FADE,
 };
 /** Its colour is scaled by the light (darker at night) as the hours pass. */
 export const SMOKE: MoteStyle = {
-  mode: "emit", shape: "puff", add: false, size: [0.14, 1.1], colorA: c(0.5, 0.48, 0.47), colorB: c(0.62, 0.62, 0.65),
+  mode: "emit", shape: "puff", add: false, size: [0.12, 0.75], colorA: c(0.5, 0.48, 0.47), colorB: c(0.62, 0.62, 0.65),
   life: 7, rise: 0.38, spread: 0.03, wind: 0.42, wobble: 0.12, fade: NEAR_FADE,
 };
 export const SMOKE_COLORS = { a: c(0.5, 0.48, 0.47), b: c(0.62, 0.62, 0.65) };
@@ -29,10 +29,10 @@ export const LAMP_HALO: MoteStyle = {
   flicker: 0.05, fade: NEAR_FADE,
 };
 export const LAMP_POOL: MoteStyle = {
-  mode: "flat", shape: "pool", add: true, light: true, size: [6.5, 6.5], colorA: c(1.2, 0.8, 0.4), colorB: c(1.2, 0.8, 0.4),
+  mode: "flat", shape: "pool", add: true, light: true, size: [7.5, 7.5], colorA: c(1.2, 0.8, 0.4), colorB: c(1.2, 0.8, 0.4),
   flicker: 0.04, fade: NEAR_FADE,
 };
-export const LAMP_WARMTH: MoteStyle = { ...LAMP_POOL, light: false, colorA: c(0.12, 0.075, 0.03), colorB: c(0.12, 0.075, 0.03) };
+export const LAMP_WARMTH: MoteStyle = { ...LAMP_POOL, light: false, colorA: c(0.15, 0.095, 0.04), colorB: c(0.15, 0.095, 0.04) };
 export const FORGE_HALO: MoteStyle = {
   mode: "still", shape: "glow", add: true, size: [1.8, 1.8], colorA: c(1.5, 0.6, 0.18), colorB: c(1.5, 0.6, 0.18),
   flicker: 0.22, fade: NEAR_FADE,

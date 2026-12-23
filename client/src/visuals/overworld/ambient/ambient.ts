@@ -166,7 +166,7 @@ export function createAmbient(view: OverworldScene): Ambient {
       if (now !== map) {
         map = now;
         emitters = emittersOf(now, now.pads);
-        // From just above the flame's tip (flame.ts: foot 0.42 m, 0.95 m tall), never in front of it (emitters at 0.35 m).
+        // From just above the flame's tip (flame.ts: foot 0.3 m, 1 m tall), never in front of it (emitters at 0.35 m).
         smokeFrom = emitters.campfires.map((c) => ({ x: c.x, y: c.y + 1.05, z: c.z }));
         lampFloor = emitters.lamps.map((l) => ({ x: l.x, y: 0.04, z: l.z }));
         refresh = 0;
