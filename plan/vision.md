@@ -34,7 +34,11 @@ character levels.
 
 - **Floors never run out.** Bill: "there are infinite floors, so more content". His leaning for the far end: "maybe like
   floor 100+, everyone would be around the same end core, or just super duper skilled. and the monsters would just have
-  harder ai or something". Each floor is a semi-open sandbox land. Each player opens the next floor for themselves by beating its
+  harder ai or something". **The main Tower is all handmade**: every floor is special, starting with a few great ones,
+  and a new one opening is an event for the whole server. **Above the top handmade floor is an endless climb** the game
+  puts together from the lands, monsters and guardians already made, for the best players while they wait (Bill's
+  choice). It keeps its own count, so a new handmade floor never moves anyone's progress. Harder monsters and
+  leaderboards fit there. Neither is built yet. Each floor is a semi-open sandbox land. Each player opens the next floor for themselves by beating its
   guardian, alone or in a group. Friends who are further up come down to your floor and help you beat your guardian,
   which opens the next one for you (Bill's choice over guest visits to a floor you haven't opened, or a party sharing
   its floors). A stronger friend is never weakened to match the floor: "i dont think we should debuff higher floor
@@ -256,7 +260,7 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
 1. The look: what "right" means to him, after the fights.
-2. How endless floors get made, and what makes each one feel new.
+2. Where movement comes from: a third system of its own, or realms and gifts.
 3. Danger zones: where they are and what their better rewards are.
 4. What armour does.
 5. Gathering and crafting, once the lore says what they are.
@@ -272,7 +276,8 @@ In more detail:
 - Mastery: its exact ceiling, how it's shown, and what death does to it (suggested: nothing).
 - The list of gifts, and whether a breakthrough gives one of each kind (suggested) or one in all; how losing a realm
   changes who you can fight in danger zones.
-- The Tower: how endless floors get made. Giants: how big they get, how climbing plays (holding on, being shaken off,
+- The Tower: how many handmade floors to start with, and the endless climb's rules (what gets combined, how it gets
+  harder, what its count is worth). Giants: how big they get, how climbing plays (holding on, being shaken off,
   what it costs), how lock-on picks a part, and what the camera does up close and while climbing.
 - Movement as a third system, beside physical and power (Bill's idea, not decided: "maybe gifts later on/realms/levels or
   stages can give player movement, or have a 3rd system for just movement, and we can build movement arts/combos or
