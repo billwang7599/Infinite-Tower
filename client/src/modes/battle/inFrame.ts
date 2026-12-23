@@ -60,8 +60,10 @@ export function keepInFrame(eye: Vec3, at: Vec3, fovRad: number, mine: readonly 
   const halfUp = fovRad / 2 - IN_FRAME.marginRad;
   const halfAcross = Math.atan(Math.tan(fovRad / 2) * IN_FRAME.aspect) - IN_FRAME.marginRad;
   let moved = false;
-  for (let pass = 0; pass < 3; pass++) {
-    const own = anglesOf(eye, mine, yaw, pitch), foe = anglesOf(eye, theirs, yaw, pitch);
+  // A few passes with the foe too, then a few with yours alone: a giant towering over the eye (its top past straight
+  // up) can swing those passes about, and yours must be in at the end whatever they did.
+  for (let pass = 0; pass < 6; pass++) {
+    const own = anglesOf(eye, mine, yaw, pitch), foe = pass < 3 ? anglesOf(eye, theirs, yaw, pitch) : [];
     const turn = shiftFor(own.map((a) => a.across), foe.map((a) => a.across), halfAcross);
     const tilt = shiftFor(own.map((a) => a.tilt), foe.map((a) => a.tilt), halfUp);
     if (Math.abs(turn) < 1e-6 && Math.abs(tilt) < 1e-6) break;

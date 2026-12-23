@@ -6,10 +6,12 @@ import { floorReach, orbitBack, PITCH, turnBy } from "../orbit.js";
 import type { BattleContext } from "./context.js";
 import { lockYaw } from "./lock.js";
 import { SIDESTEP, sidestepNeed } from "./sidestep.js";
-import { giantFraming } from "./giantView.js";
+import { GIANT_HEIGHT_M, giantFraming } from "./giantView.js";
 import { keepInFrame } from "./inFrame.js";
+import { besideLook } from "./besideLook.js";
+import { foeOutline } from "./foeShape.js";
 import {
-  besideEye, besideLook, blendRound, EDGE_FRAMING, followEye, followFoe, followFov, followLook, newWallEdge, wallEdgeShare,
+  besideEye, blendRound, EDGE_FRAMING, followEye, followFoe, followFov, followLook, newWallEdge, wallEdgeShare,
 } from "./wallEdge.js";
 
 /** A view nearer than this is first person's: a dodge zooms it out to the close view's, if the wall leaves this room. */
@@ -519,10 +521,13 @@ export function arenaCamera(
     if (edgeShare > 0 && lockAt) {
       const foeSeen = followFoe(wallEdge, lockAt, fresh, dt), floorY = p.y - row[2].centerHeight;
       const lockBody = world.get(lock!, Body), foeFloorY = foeSeen.y - (lockBody?.centerHeight ?? 0);
-      const goal = besideEye(wallEdge, p, foeSeen, lockAt, view.yaw, floorY, marginM);
+      const goal = besideEye(wallEdge, p, foeSeen, lockAt, view.yaw, floorY, marginM, foeHeightM > GIANT_HEIGHT_M);
       const eye = followEye(wallEdge, p, foeSeen, goal, marginM, fresh, dt,
         { floorY, foeTopY: foeFloorY + Math.max(EDGE_FRAMING.foeTopM, foeHeightM) });
-      const look = besideLook(eye, p, floorY, foeSeen, foeFloorY, foeHeightM, tuning.fovRad);
+      // Its outline, and over it an armed foe's blade raised overhead.
+      const foeParts = [...foeOutline(world, lock!, foeSeen, foeFloorY, p),
+        { x: foeSeen.x, y: foeFloorY + Math.max(EDGE_FRAMING.foeTopM, foeHeightM), z: foeSeen.z }];
+      const look = besideLook(eye, p, floorY, foeSeen, foeParts, tuning.fovRad);
       const beside = { at: followLook(wallEdge, eye, look.at, fresh, dt), fovRad: look.fovRad };
       // Round you from the eye behind you to the one beside you, not straight across: two on either side of you would
       // blend through your head.
@@ -550,7 +555,7 @@ export function arenaCamera(
         { x: p.x - rx, y, z: p.z - rz }, { x: p.x + rx, y, z: p.z + rz },
       ];
       const foeFloorY = lockAt.y - (world.get(lock!, Body)?.centerHeight ?? 0);
-      const theirs = [{ ...lockAt, y: foeFloorY }, { ...lockAt, y: foeFloorY + foeHeightM }];
+      const theirs = foeOutline(world, lock!, lockAt, foeFloorY, p);
       const kept = keepInFrame(view.eye, at, fovRad, mine, theirs);
       for (const axis of ["x", "y", "z"] as const) at[axis] += (kept[axis] - at[axis]) * framedShare;
     }

@@ -15,10 +15,11 @@ export const WALL_EDGE = { fromRoomM: 3.6, fullRoomM: 1.6, easeTime: 0.6 } as co
 /**
  * Where the eye goes: `sideM` out to your right along the wall (from `nearSideM` with the foe within `nearM` to
  * `farSideM` from `farM`: the further the foe, the wider apart you and it are seen), `aheadM` toward the foe,
- * `heightM` over the floor. The foe is looked at `lookPastM` past its middle (a beast is long).
+ * `heightM` over the floor. The foe is looked at `lookPastM` past its middle (a beast is long). A giant's whole body,
+ * arms out either side and towering over you, fits beside you only from further out: at least `giantSideM`.
  */
 export const BESIDE = {
-  nearSideM: 1.2, farSideM: 2.4, nearM: 2.4, farM: 10, aheadM: 0.15, heightM: 2.0, lookPastM: 0.6,
+  nearSideM: 1.2, farSideM: 2.4, nearM: 2.4, farM: 10, aheadM: 0.15, heightM: 2.0, lookPastM: 0.6, giantSideM: 4,
 } as const;
 /**
  * How it frames: your head (`meTopM`) and shoulders (`meLowM`) and the foe from its feet to `foeTopM` (its blade raised
@@ -169,12 +170,12 @@ export function wallEdgeShare(s: WallEdgeState, may: boolean, roomM: number, fre
 
 /**
  * The eye's place beside you: `me` your spot, `foe` the foe's, `yaw` the view's way (used only with the two on one spot).
- * `foeNow`: where the foe stands now. It goes out to the lock's right, along the wall; with the foe off along the wall
+ * `foeNow`: where the foe stands now; `giant`: the foe is a giant. It goes out to the lock's right, along the wall; with the foe off along the wall
  * that way, the right runs into the wall, so past `SWAP_RAD` the eye takes the lock's left instead (which faces into the arena), and back only past as
  * far the other way: no flip-flop about straight in.
  */
 export function besideEye(s: WallEdgeState, me: Vec3, foe: Vec3, foeNow: Vec3, yaw: number, floorY: number,
-  clearM: number): Vec3 {
+  clearM: number, giant = false): Vec3 {
   const tx = foe.x - me.x, tz = foe.z - me.z, tl = Math.hypot(tx, tz);
   const fx = tl > 1e-6 ? tx / tl : Math.sin(yaw), fz = tl > 1e-6 ? tz / tl : Math.cos(yaw);
   // The side goes by where the foe stands now (`foeNow`), not the eased spot the view follows, which lags behind it.
@@ -182,7 +183,8 @@ export function besideEye(s: WallEdgeState, me: Vec3, foe: Vec3, foeNow: Vec3, y
   const inward = ml > 1e-6 ? (s.side * (-(nz / nl) * me.x + (nx / nl) * me.z)) / ml : 0;
   if (inward < -Math.sin(SWAP_RAD)) s.side = s.side === 1 ? -1 : 1;
   const rx = fz * s.side, rz = -fx * s.side;
-  const side = BESIDE.nearSideM + (BESIDE.farSideM - BESIDE.nearSideM) * smoothstep(BESIDE.nearM, BESIDE.farM, tl);
+  const near = BESIDE.nearSideM + (BESIDE.farSideM - BESIDE.nearSideM) * smoothstep(BESIDE.nearM, BESIDE.farM, tl);
+  const side = giant ? Math.max(near, BESIDE.giantSideM) : near;
   const eye = { x: me.x + rx * side + fx * BESIDE.aheadM, y: floorY + BESIDE.heightM, z: me.z + rz * side + fz * BESIDE.aheadM };
   const out = Math.hypot(eye.x, eye.z);
   if (out > clearM) Object.assign(eye, { x: (eye.x * clearM) / out, z: (eye.z * clearM) / out });
@@ -214,97 +216,3 @@ export function followLook(s: WallEdgeState, eye: Vec3, goal: Vec3, fresh: boole
   return { x: eye.x + s.look.x * reach, y: eye.y + s.look.y * reach, z: eye.z + s.look.z * reach };
 }
 
-/**
- * From `eye`, the look point and width that frame you (`me` your spot, `floorY` the floor under you) and the foe (`foe`
- * its spot, `foeFloorY` under it, `foeHeightM` tall): tilted halfway between the
- * highest and lowest of your head, your shoulders, its feet and its top; wide enough for both, at least `fovRad`; turned
- * from the foe toward you only as far as it must.
- */
-export function besideLook(eye: Vec3, me: Vec3, floorY: number, foe: Vec3, foeFloorY: number, foeHeightM: number,
-  fovRad: number): { at: Vec3; fovRad: number } {
-  const f = EDGE_FRAMING, tx = foe.x - me.x, tz = foe.z - me.z, tl = Math.max(1e-6, Math.hypot(tx, tz));
-  const past = { x: foe.x + (tx / tl) * BESIDE.lookPastM, z: foe.z + (tz / tl) * BESIDE.lookPastM };
-  const yawTo = (p: { x: number; z: number }) => Math.atan2(p.x - eye.x, p.z - eye.z);
-  const meYaw = yawTo(me), foeYaw = yawTo(past), midYaw = yawTo(foe);
-  const apart = Math.max(Math.abs(wrapAngle(foeYaw - meYaw)), Math.abs(wrapAngle(midYaw - meYaw)));
-  const flatTo = (p: { x: number; z: number }) => Math.max(0.3, Math.hypot(p.x - eye.x, p.z - eye.z));
-  const pitchTo = (p: { x: number; z: number }, y: number) => Math.atan2(y - eye.y, flatTo(p));
-  const pitches = [
-    pitchTo(me, floorY + f.meTopM), pitchTo(me, floorY + f.meLowM),
-    pitchTo(foe, foeFloorY), pitchTo(foe, foeFloorY + Math.max(f.foeTopM, foeHeightM)),
-  ];
-  const high = Math.max(...pitches), low = Math.min(...pitches), pitch = (high + low) / 2;
-  // Wide enough up and down for the span, and across for how far apart you and the foe stand (at 16:9).
-  const tallFov = high - low + 2 * f.marginRad;
-  const acrossHalf = apart / 2 + f.marginRad + (Math.atan(0.35 / Math.max(0.5, flatTo(me))) + Math.atan(0.5 / flatTo(foe))) / 2;
-  const wideFov = 2 * Math.atan(Math.tan(Math.min(acrossHalf, 1.5)) / f.aspect);
-  const fov = clamp(Math.max(tallFov, wideFov), fovRad, Math.max(fovRad, f.mostFovRad));
-  // It looks at the foe, as near the way you walk and swing as it can, and turns toward you only as far as it must
-  // to bring you in from the frame's edge.
-  const meHalf = Math.atan(0.35 / Math.max(0.5, flatTo(me)));
-  const meMost = Math.max(0, Math.atan(Math.tan(fov / 2) * f.aspect) - f.marginRad - meHalf);
-  const fromMe = wrapAngle(foeYaw - meYaw), meWay = meYaw + Math.sign(fromMe) * Math.min(Math.abs(fromMe), meMost);
-  // And never so far toward you that the foe's middle and sides leave the other edge.
-  const foeMost = Math.max(0, Math.atan(Math.tan(fov / 2) * f.aspect) - f.marginRad - Math.atan(0.5 / flatTo(foe)));
-  // Right over you (crossing to your other side) the way to you swings round and these angles mean nothing: there it
-  // looks down between your head and shoulders and the foe instead, so neither leaves the frame.
-  const meShare = smoothstep(0.35, 0.9, Math.hypot(me.x - eye.x, me.z - eye.z));
-  const yaw = midYaw + clamp(wrapAngle(meWay - midYaw), -foeMost, foeMost);
-  const reach = flatTo(past);
-  const points = framed(me, floorY, foe, foeFloorY, Math.max(f.foeTopM, foeHeightM));
-  // Its tilt then puts the four as far from the top as from the bottom, as the frame shows them, not as angles alone.
-  const level = centred(eye, points, yaw, pitch, false);
-  const levelAt = { x: eye.x + level.x * reach, y: eye.y + level.y * reach, z: eye.z + level.z * reach };
-  if (meShare >= 1) return { at: levelAt, fovRad: fov };
-  const over = overLook(eye, points);
-  const way = blendWay(over, level, meShare);
-  return { at: { x: eye.x + way.x * reach, y: eye.y + way.y * reach, z: eye.z + way.z * reach }, fovRad: fov };
-}
-
-const unit = (p: Vec3, from: Vec3): Vec3 => {
-  const x = p.x - from.x, y = p.y - from.y, z = p.z - from.z, n = Math.max(1e-9, Math.hypot(x, y, z));
-  return { x: x / n, y: y / n, z: z / n };
-};
-
-/** `a` turned toward `b` by `share` (unit; a and b never opposite here). */
-function blendWay(a: Vec3, b: Vec3, share: number): Vec3 {
-  const x = a.x + (b.x - a.x) * share, y = a.y + (b.y - a.y) * share, z = a.z + (b.z - a.z) * share;
-  const n = Math.max(1e-9, Math.hypot(x, y, z));
-  return { x: x / n, y: y / n, z: z / n };
-}
-
-/** Your head and shoulders, the foe's feet and its top (`foeTopM` over its floor). */
-const framed = (me: Vec3, floorY: number, foe: Vec3, foeFloorY: number, foeTopM: number): Vec3[] => [
-  { x: me.x, y: floorY + EDGE_FRAMING.meTopM, z: me.z }, { x: me.x, y: floorY + EDGE_FRAMING.meLowM, z: me.z },
-  { x: foe.x, y: foeFloorY, z: foe.z }, { x: foe.x, y: foeFloorY + foeTopM, z: foe.z },
-];
-
-/** From an eye over you: the way that puts all of `points` in the middle of the frame, across and up and down alike. */
-function overLook(eye: Vec3, points: readonly Vec3[]): Vec3 {
-  const sum = points.map((p) => unit(p, eye)).reduce((s, w) => ({ x: s.x + w.x, y: s.y + w.y, z: s.z + w.z }));
-  return centred(eye, points, Math.atan2(sum.x, sum.z), Math.atan2(sum.y, Math.hypot(sum.x, sum.z)), true);
-}
-
-/**
- * The look from `yaw` and `pitch` turned so `points` spread as far each way from the frame's middle as they're seen
- * (their angles off the look, from a few passes): up and down, and also across with `across`.
- */
-function centred(eye: Vec3, points: readonly Vec3[], yaw: number, pitch: number, across: boolean): Vec3 {
-  const ways = points.map((p) => unit(p, eye));
-  for (let pass = 0; pass < 4; pass++) {
-    // Each point in the look's own frame: right, up, ahead.
-    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
-    let lo = Infinity, hi = -Infinity, left = Infinity, right = -Infinity;
-    for (const w of ways) {
-      const r = w.x * cy - w.z * sy, flatAhead = w.x * sy + w.z * cy;
-      const ahead = Math.max(1e-3, flatAhead * cp + w.y * sp), up = w.y * cp - flatAhead * sp;
-      lo = Math.min(lo, Math.atan2(up, ahead));
-      hi = Math.max(hi, Math.atan2(up, ahead));
-      left = Math.min(left, Math.atan2(r, ahead));
-      right = Math.max(right, Math.atan2(r, ahead));
-    }
-    if (across) yaw += (left + right) / 2;
-    pitch = clamp(pitch + (lo + hi) / 2, -1.45, 1.45);
-  }
-  return { x: Math.sin(yaw) * Math.cos(pitch), y: Math.sin(pitch), z: Math.cos(yaw) * Math.cos(pitch) };
-}
