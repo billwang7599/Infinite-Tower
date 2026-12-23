@@ -1,6 +1,7 @@
 /**
  * What a blow knocks loose from the body it lands on, in the body's own colour (bodies.ts): fur puffs and tufts, scale
- * chips, splinters, slime splashing, stone chipping in dust, and on metal more sparks instead. Flesh and cloth: nothing more than the cut.
+ * chips, splinters, slime splashing, stone chipping in dust, and on metal more sparks instead. Flesh and cloth:
+ * nothing more than the cut.
  */
 import type { Material } from "../../../fight/bodies.js";
 import type { CardBurst, Rgb, SparkBurst } from "./recipes.js";
