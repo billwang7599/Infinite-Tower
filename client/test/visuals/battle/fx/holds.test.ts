@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { CONTACT_LOOKS, type ContactKind } from "../../../../src/visuals/battle/fx/recipes.js";
-import { HIT_STOP_EASE_MS, hitStopDone, swingHeld, type HitStop } from "../../../../src/visuals/battle/impact.js";
+import { heldSwing, HIT_STOP_EASE_MS, hitStopDone, swingHeld, type HitStop } from "../../../../src/visuals/battle/impact.js";
 
 describe("hit-stop by weight", () => {
   test("each step up the ladder holds at least as long, a heavy far longer than a light, a kill longest", () => {
@@ -13,8 +13,22 @@ describe("hit-stop by weight", () => {
     assert.ok(CONTACT_LOOKS.parry.holdMs > CONTACT_LOOKS.block.holdMs);
   });
 
-  test("never long enough to hide the next wind-up: every hold and its ease under a quarter second", () => {
-    for (const look of Object.values(CONTACT_LOOKS)) assert.ok(look.holdMs + HIT_STOP_EASE_MS <= 250);
+  test("the held swing catches up gently: no drawn frame steps more than two and a half times the live swing (100 ms ease: 2.8)", () => {
+    const stop: HitStop = { ageMs: 0, stopMs: CONTACT_LOOKS.heavyHit.holdMs };
+    const swing = {} as never, at = (ms: number) => 10 + ms / (1000 / 60);
+    stop.held = { swing, step: 10 };
+    let last = 10, most = 0;
+    for (let ms = 0; ms <= CONTACT_LOOKS.heavyHit.holdMs + HIT_STOP_EASE_MS; ms += 1000 / 60) {
+      stop.ageMs = ms;
+      const drawn = heldSwing(stop, { swing, step: at(ms) }, null)!.step;
+      most = Math.max(most, drawn - last);
+      last = drawn;
+    }
+    assert.ok(most <= 2.5, `jumped ${most} steps in a frame`);
+  });
+
+  test("never long enough to hide the next wind-up: every hold and its ease within a third of a second", () => {
+    for (const look of Object.values(CONTACT_LOOKS)) assert.ok(look.holdMs + HIT_STOP_EASE_MS <= 300);
   });
 
   test("a stop holds for its own length", () => {

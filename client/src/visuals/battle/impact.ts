@@ -10,7 +10,8 @@ import type { ArenaScene } from "./scene.js";
 import { wayCut, type Cut } from "./weapons.js";
 
 export const HIT_STOP_MS = 50;
-export const HIT_STOP_EASE_MS = 100;
+// Long enough that the held swing catches up without a snap (the catch-up frame was the fastest of the swing).
+export const HIT_STOP_EASE_MS = 160;
 const HIT_STOP_KICK_RAD = 0.006;
 export const JOLT_M = 0.18;
 export const JOLT_MS = 140;
