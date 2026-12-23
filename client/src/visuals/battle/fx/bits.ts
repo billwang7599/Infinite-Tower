@@ -9,27 +9,29 @@ export interface Bits { cards: CardBurst[]; sparks: SparkBurst | null }
 
 const METAL_SPARK: Rgb = [2.4, 2.2, 1.8];
 
-export function bitsFor(material: Material, colour: Rgb, heavy: boolean): Bits {
+export function bitsFor(material: Material, body: Rgb, heavy: boolean): Bits {
+  // A shade lighter than the body and big enough to see flying off it, lit as it is.
+  const colour: Rgb = [body[0] * 1.45 + 0.08, body[1] * 1.45 + 0.08, body[2] * 1.45 + 0.08];
   const n = (count: number) => Math.round(count * (heavy ? 1.6 : 1)), v = heavy ? 1.25 : 1;
   switch (material) {
     case "fur": return {
       cards: [
-        { shape: "puff", colour, fromM: 0.07, toM: 0.16, lifeS: 0.35, count: n(3), matte: true, speedMps: 1.4 * v, gravityMps2: -1.5 },
-        { shape: "dot", colour, fromM: 0.045, toM: 0.025, lifeS: 0.4, count: n(6), matte: true, speedMps: 3 * v, gravityMps2: -6 },
+        { shape: "puff", colour, fromM: 0.12, toM: 0.24, lifeS: 0.38, count: n(3), matte: true, speedMps: 1.4 * v, gravityMps2: -1.5 },
+        { shape: "dot", colour, fromM: 0.08, toM: 0.04, lifeS: 0.42, count: n(6), matte: true, speedMps: 3 * v, gravityMps2: -6 },
       ],
       sparks: null,
     };
     case "scales": return {
-      cards: [{ shape: "shard", colour, fromM: 0.07, toM: 0.035, lifeS: 0.4, count: n(5), matte: true, speedMps: 3.4 * v, gravityMps2: -9 }],
+      cards: [{ shape: "shard", colour, fromM: 0.11, toM: 0.05, lifeS: 0.4, count: n(5), matte: true, speedMps: 3.4 * v, gravityMps2: -9 }],
       sparks: null,
     };
     case "wood": return {
-      cards: [{ shape: "shard", colour, fromM: 0.11, toM: 0.06, lifeS: 0.5, count: n(6), matte: true, speedMps: 3 * v, gravityMps2: -9 }],
+      cards: [{ shape: "shard", colour, fromM: 0.15, toM: 0.08, lifeS: 0.5, count: n(6), matte: true, speedMps: 3 * v, gravityMps2: -9 }],
       sparks: null,
     };
     case "slime": return {
       cards: [
-        { shape: "dot", colour, fromM: 0.09, toM: 0.04, lifeS: 0.45, count: n(8), matte: true, speedMps: 3 * v, gravityMps2: -9 },
+        { shape: "dot", colour, fromM: 0.12, toM: 0.05, lifeS: 0.45, count: n(8), matte: true, speedMps: 3 * v, gravityMps2: -9 },
         { shape: "puff", colour, fromM: 0.12, toM: 0.22, lifeS: 0.3, count: 1, matte: true },
       ],
       sparks: null,

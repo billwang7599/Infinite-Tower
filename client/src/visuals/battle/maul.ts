@@ -2,7 +2,7 @@ import { Body, Health, type Entity, type Vec3, type World } from "@infinite-towe
 import { LocalPlayer } from "../../modes/components.js";
 import { bitsFor } from "./fx/bits.js";
 import { bitsOf, dangerBlow, materialOf } from "./fx/bodies.js";
-import { DANGER_JOLT_SHARE, hurtMark, JOLT_M, JOLT_MS, levelUnit, SPARK_UP_M } from "./impact.js";
+import { DANGER_JOLT_SHARE, markHurt, JOLT_M, JOLT_MS, levelUnit, SPARK_UP_M } from "./impact.js";
 import type { ArenaScene } from "./scene.js";
 
 /** Bits knocked loose from the struck body, in its own colour (fx/bits.ts). */
@@ -23,8 +23,8 @@ export function mauled(scene: ArenaScene, world: World, by: Entity, target: Enti
   scene.impacts.set(target, { ageMs: 0, push, pushMs: JOLT_MS * k });
   const killed = (world.get(target, Health)?.hp ?? 1) <= 0;
   if (world.has(target, LocalPlayer)) {
-    const { eye, at } = scene.battle.view, mark = hurtMark(eye, at, t, null);
-    scene.skills.fx.contact("hurt", mark.at, mark.way);
+    const { eye, at } = scene.battle.view;
+    markHurt(scene, eye, at, t, null, danger ? "dangerHit" : "heavyHit");
     if (danger) scene.skills.fx.contact("dangerHit", { x: t.x, y: t.y + SPARK_UP_M * 0.3, z: t.z }, null, 0.6);
     return;
   }

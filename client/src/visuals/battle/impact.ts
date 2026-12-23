@@ -115,8 +115,7 @@ export function strike(scene: ArenaScene, world: World, by: Entity, target: Enti
   if (blow) guardBroken(scene, world, null, target);
   const t = world.require(target, Body).pos;
   if (world.has(target, LocalPlayer)) {
-    const mark = hurtMark(eye, at, t, cut);
-    scene.skills.fx.contact("hurt", mark.at, mark.way);
+    markHurt(scene, eye, at, t, cut, kind === "hit" || kind === "stabHit" ? "hit" : "heavyHit");
     return;
   }
   const struck = shot ?? { x: t.x - away.x * 0.3, y: t.y + SPARK_UP_M * 0.6, z: t.z - away.z * 0.3 };
@@ -127,6 +126,14 @@ export function strike(scene: ArenaScene, world: World, by: Entity, target: Enti
 
 /** Closer than this, the eye is in your own head: first person. */
 const OWN_HEAD_M = 0.45;
+/** Seen from behind, a hit on you is the hit's own look this big on your near shoulder; in first person, the small cut. */
+const HURT_BEHIND_SCALE = 0.75;
+
+export function markHurt(scene: ArenaScene, eye: Vec3, at: Vec3, you: Vec3, cut: Cut | null, behind: ContactKind): void {
+  const mark = hurtMark(eye, at, you, cut), own = Math.hypot(eye.x - you.x, eye.z - you.z) < OWN_HEAD_M;
+  if (own) scene.skills.fx.contact("hurt", mark.at, mark.way);
+  else scene.skills.fx.contact(behind, mark.at, mark.way, HURT_BEHIND_SCALE);
+}
 /** First person: the cut is marked this far ahead of the eye (m), off to the side the blade came from and a little up. */
 const HURT_AHEAD_M = 0.9;
 const HURT_SIDE_M = 0.34;
