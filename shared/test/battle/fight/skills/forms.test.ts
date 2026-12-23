@@ -159,6 +159,23 @@ describe("Imbue", () => {
     swings(fight, SKILL_EFFECTS.imbue.hits);
     close(lostHp(fight, 1), SKILL_EFFECTS.elements.earth.damage * D);
   });
+
+  test("never strikes a foe its sword hit has just killed", () => {
+    const fight = new Fight({
+      arena: ARENA, players: [player(at(0, 0))], enemies: [enemy({ ...STATUE, maxHp: 1 }, at(0, reachM))],
+    });
+    castNow(fight, skill(segment("imbue", ["darkness", "fire"])));
+    const health = fight.world.require(me(fight), Health);
+    health.hp = health.max / 2;
+    const struck: boolean[] = [];
+    run(fight, swingTime("light"), (step) => {
+      for (const event of fight.events) if (event.type === "hit") struck.push(event.weapon);
+      return input({ attack: step === 0 ? "light" : null });
+    });
+    assert.deepEqual(struck, [true], "the sword's hit only");
+    assert.equal(health.hp, health.max / 2, "no Darkness heal from the dead");
+    assert.deepEqual(fight.world.require(fight.enemies[0]!, Statuses).on, [], "no Burning on the dead");
+  });
 });
 
 describe("a lingering Nova (Extend)", () => {
