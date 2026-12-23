@@ -5,7 +5,8 @@ from, who made it and its licence. All of them are CC0 (public domain): no credi
 Each pack's page was checked to say CC0 before use; packs licensed CC-BY or behind a login were skipped.
 
 Each sound file is the original trimmed of silence, made mono (the game pans it), evened out in loudness and saved as
-Ogg Vorbis. The campfire is a 10 s stretch of its recording, its ends crossfaded so it loops.
+Ogg Vorbis. The campfire is a 10 s stretch of its recording, its ends crossfaded so it loops. The `hit-blade` files start at
+their loudest cut (each recording held two, the louder up to 0.25 s late), so the cut lands on the contact's frame.
 `client/src/audio/sounds.ts` says which sound plays which files, and how loud and how high.
 
 A new sound: a CC0 file only, named `<sound>-<n>.ogg`, its row in `SOUNDS`, and its row here.
