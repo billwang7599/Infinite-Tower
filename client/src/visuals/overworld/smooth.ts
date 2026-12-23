@@ -32,4 +32,4 @@ export const smoothGround = () => quality.pick(SMOOTH_GROUND);
  * The smooth models' paint as lit: a little under the palette's own, as the cel models are (models/load.ts), since a
  * model's lit side takes the sun and sky together; less taken off, as these have their shade painted in.
  */
-export const SMOOTH_MODEL_TONE = 0.82;
+export const SMOOTH_MODEL_TONE = 0.74;

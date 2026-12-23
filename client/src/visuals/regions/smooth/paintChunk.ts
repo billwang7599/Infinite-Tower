@@ -18,6 +18,7 @@ const SOFT_TILES = 0.07;
 const SAMPLES = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
 const RING = 2;
 
+
 export function* paintSmoothChunk(
   px: Uint8ClampedArray, pxPerTile: number, map: WorldMap, chunk: Rect, theme: Theme, contact = true,
 ): Generator<void, void> {

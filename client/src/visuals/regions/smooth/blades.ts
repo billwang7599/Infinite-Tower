@@ -1,5 +1,9 @@
 import { SHORT_GRASS_TILES, TALL_GRASS_TILES, type BladeLook } from "../blades.js";
-import { RAMPS, toneHex } from "../palette.js";
+import { hexOf, RAMPS, type Ramp } from "../palette.js";
+import { wildTone } from "./grounds.js";
+
+/** As the ground under it: the blades take the wild ground's exposure. */
+const toneHex = (r: Ramp, t: number) => hexOf(wildTone(r, t));
 
 /**
  * Standing grass in the smooth look: tapered blades in the grass ramp, close to the painted ground's own tones so a

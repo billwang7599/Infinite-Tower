@@ -1,7 +1,7 @@
 import type { Theme, TileKind } from "@infinite-tower/shared";
 import { noiseAt, patchAt } from "../../overworld/paint/field.js";
 import { hash2, smoothstep } from "../../overworld/paint/noise.js";
-import { mixRgb, RAMPS, rgbOf, tone, type Ramp, type Rgb } from "../palette.js";
+import { mixRgb, RAMPS, rgbOf, scaleRgb, tone, type Ramp, type Rgb } from "../palette.js";
 import { cobble, courseStone, flagstone, type StoneHit } from "./stones.js";
 
 /**
@@ -21,20 +21,36 @@ export type SmoothGround = (u: number, v: number, at: GroundSpot) => Rgb;
 
 const JOINT_TONE = -0.8;
 
+/**
+ * The ramps are colours before lighting; under the scene's sun, moon and grade the open ground reads a step too
+ * bright and green beside the town's stone, so wild grounds (grass, earth, the bed) are laid darker and a little less
+ * saturated than their ramp, laid ones (stone, boards) barely darker.
+ */
+export const EXPOSURE = { wild: 0.72, wildSaturation: 0.85, laid: 0.94 };
+
+/** A wild ground's tone, as laid (see EXPOSURE). */
+export function wildTone(r: Ramp, t: number): Rgb {
+  const c = tone(r, t), grey = c[0] * 0.3 + c[1] * 0.59 + c[2] * 0.11, k = EXPOSURE.wildSaturation;
+  return [(grey + (c[0] - grey) * k) * EXPOSURE.wild, (grey + (c[1] - grey) * k) * EXPOSURE.wild, (grey + (c[2] - grey) * k) * EXPOSURE.wild];
+}
+
+/** A laid ground's tone, as laid. */
+const laidTone = (r: Ramp, t: number): Rgb => scaleRgb(tone(r, t), EXPOSURE.laid);
+
 /** A laid stone's colour: its own tone, a soft joint in the ramp's shade, a lit top edge and a shaded foot. */
 function stoneColour(hit: StoneHit, r: Ramp, base: number, spread: number, joint: number, bevel: number): Rgb {
   const own = base + (hit.id - 0.5) * spread;
   const solid = smoothstep(joint * 0.3, joint * 1.4, hit.inside);
   const rim = 1 - smoothstep(joint, joint + bevel, hit.inside);
   const t = own + rim * (hit.edgeY < 0 ? 0.28 : -0.22);
-  return tone(r, JOINT_TONE + (t - JOINT_TONE) * solid);
+  return laidTone(r, JOINT_TONE + (t - JOINT_TONE) * solid);
 }
 
 const grassAt = (u: number, v: number, lift = 0): Rgb => {
   const big = patchAt(u * 0.09, v * 0.09), mid = patchAt(u * 0.45 + 3.1, v * 0.45 + 8.2);
   // Brush strokes: stretched noise, a little finer one way than the other.
   const stroke = noiseAt(u * 3.2 + 1.7, v * 1.4 + 4.4) - 0.5;
-  return tone(RAMPS.grass, 0.05 + lift + big * 0.75 + mid * 0.35 + stroke * 0.12);
+  return wildTone(RAMPS.grass, 0.05 + lift + big * 0.75 + mid * 0.35 + stroke * 0.12);
 };
 
 const grass: SmoothGround = (u, v) => grassAt(u, v);
@@ -55,7 +71,7 @@ const flowers: SmoothGround = (u, v) => {
 };
 
 const tallGrass: SmoothGround = (u, v) =>
-  mixRgb(tone(RAMPS.grass, -0.55 + patchAt(u * 0.3, v * 0.3) * 0.5), tone(RAMPS.pine, 0), 0.35);
+  mixRgb(wildTone(RAMPS.grass, -0.55 + patchAt(u * 0.3, v * 0.3) * 0.5), wildTone(RAMPS.pine, 0), 0.35);
 
 function pebbles(u: number, v: number, base: Rgb, chance: number, stone: Ramp, seed: number): Rgb {
   const cell = 0.3, gx = Math.floor(u / cell), gy = Math.floor(v / cell);
@@ -64,18 +80,18 @@ function pebbles(u: number, v: number, base: Rgb, chance: number, stone: Ramp, s
   const r = 0.035 + hash2(gx, gy, seed + 3) * 0.03, d = Math.hypot((u - cx) * 0.85, v - cy);
   // A soft shadow under the pebble's foot, then the pebble, lit on top.
   const shadow = (1 - smoothstep(r * 0.8, r * 1.5, Math.hypot(u - cx, v - cy - r * 0.35))) * 0.25;
-  const shaded = mixRgb(base, tone(stone, -1), shadow);
-  const lit = tone(stone, 0.2 - (v - cy) / r * 0.5);
+  const shaded = mixRgb(base, wildTone(stone, -1), shadow);
+  const lit = wildTone(stone, 0.2 - (v - cy) / r * 0.5);
   return mixRgb(shaded, lit, 1 - smoothstep(r * 0.7, r, d));
 }
 
 const earthAt = (u: number, v: number, lift = 0): Rgb =>
-  tone(RAMPS.earth, lift + patchAt(u * 0.18, v * 0.18) * 0.7 + (noiseAt(u * 2.6, v * 1.2) - 0.5) * 0.18);
+  wildTone(RAMPS.earth, lift + patchAt(u * 0.18, v * 0.18) * 0.7 + (noiseAt(u * 2.6, v * 1.2) - 0.5) * 0.18);
 
 const path: SmoothGround = (u, v) => pebbles(u, v, earthAt(u, v, 0.1), 0.07, RAMPS.wildStone, 61);
 
 const riverbed: SmoothGround = (u, v) => {
-  const mud = mixRgb(tone(RAMPS.earth, -0.7 + patchAt(u * 0.3, v * 0.3) * 0.6), tone(RAMPS.wildStone, -0.6), 0.45);
+  const mud = mixRgb(wildTone(RAMPS.earth, -0.7 + patchAt(u * 0.3, v * 0.3) * 0.6), wildTone(RAMPS.wildStone, -0.6), 0.45);
   return pebbles(u, v, mud, 0.22, RAMPS.wildStone, 71);
 };
 
@@ -120,7 +136,7 @@ const planks: SmoothGround = (u, v, at) => {
   const across = eastWest ? u : v, along = eastWest ? v : u, w = 0.3, k = Math.floor(across / w), f = across / w - k;
   const seam = smoothstep(0.02, 0.1, f) * smoothstep(0.02, 0.1, 1 - f);
   const grain = (noiseAt(across * 2 + k * 3.1, along * 0.5) - 0.5) * 0.3;
-  return tone(RAMPS.wood, JOINT_TONE * 0.9 + ((hash2(k, 0, 51) - 0.5) * 0.4 + grain + 0.1 - JOINT_TONE * 0.9) * seam);
+  return laidTone(RAMPS.wood, JOINT_TONE * 0.9 + ((hash2(k, 0, 51) - 0.5) * 0.4 + grain + 0.1 - JOINT_TONE * 0.9) * seam);
 };
 
 /** The summoning pad: one dressed slab with a bevelled rim and an inlaid ring, gold in Highmere, sky-pale out here. */
@@ -138,10 +154,10 @@ const pad: SmoothGround = (u, v, at) => {
   const ring = 1 - smoothstep(0.035, 0.07, Math.abs(r - ringR));
   const inner = 1 - smoothstep(0.02, 0.05, Math.abs(edge - 0.28));
   const rim = 1 - smoothstep(0.02, 0.16, edge);
-  let t = 0.25 + patchAt(u * 0.4, v * 0.4) * 0.35 + rim * ((wz - cz) > 0 ? 0.35 : -0.35);
+  let t = -0.15 + patchAt(u * 0.4, v * 0.4) * 0.3 + rim * ((wz - cz) > 0 ? 0.35 : -0.35);
   t = t * smoothstep(0.0, 0.04, edge) + JOINT_TONE * (1 - smoothstep(0.0, 0.04, edge));
   const rune = at.theme === "kingdom" ? tone(RAMPS.gold, 0.4) : tone(RAMPS.water, 0.9);
-  return mixRgb(mixRgb(tone(stone, t), tone(stone, -0.5), inner * 0.6), rune, ring);
+  return mixRgb(mixRgb(laidTone(stone, t), laidTone(stone, -0.7), inner * 0.7), rune, ring);
 };
 
 /**
