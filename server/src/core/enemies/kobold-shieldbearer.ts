@@ -5,6 +5,8 @@ import type { Enemy } from "./index.js";
 import { KOBOLD_SWORDSMAN } from "./kobold-swordsman.js";
 
 const SWORDSMAN = KOBOLD_SWORDSMAN.def;
+// The Swordsman's own: it doesn't read strings of swings.
+const { read: _read, ...WEAPON } = SWORDSMAN.attacks.weapon!;
 
 export const KOBOLD_SHIELDBEARER: Enemy = {
   def: {
@@ -16,7 +18,7 @@ export const KOBOLD_SHIELDBEARER: Enemy = {
     poiseRegen: 8,
     attacks: {
       weapon: {
-        ...SWORDSMAN.attacks.weapon!, minChain: 1, maxChain: 2, cooldown: 1.5, blockReactTime: 0.2,
+        ...WEAPON, minChain: 1, maxChain: 2, cooldown: 1.5, blockReactTime: 0.2,
         perfectBlockChance: 0.2, parryChance: 0,
       },
     },

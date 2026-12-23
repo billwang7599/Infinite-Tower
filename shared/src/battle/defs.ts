@@ -91,6 +91,23 @@ export interface WeaponAttackDef {
   blockReactTime: number;
   perfectBlockChance: number;
   parryChance: number;
+  /** Reading a string of swings (behaviors/read.ts); none: it never does. */
+  read?: ReadDef;
+}
+
+/**
+ * Reading a target's string of swings, as a player reads a spammer (behaviors/read.ts): swings in a row, each started
+ * within `gapTime` of the last one's end while in reach. Once a string has `after` swings and has gone on `minTime`,
+ * it reads it with `chance` (once a string): it holds its guard instead of starting chains, perfect-blocks each
+ * further swing it has watched for `reactTime`, and counters in the string's first gap.
+ */
+export interface ReadDef {
+  after: number;
+  /** And only once the string has gone on this long since its first swing started. */
+  minTime: number;
+  gapTime: number;
+  chance: number;
+  reactTime: number;
 }
 
 /**

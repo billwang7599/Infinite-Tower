@@ -8,7 +8,7 @@ import type { AdminOutlet, CheatStorage } from "./admin.js";
 
 export const PACE_KEY = "infinite-tower:pace";
 
-/** `?pace=` in the address wins, and is remembered; then the remembered one; then current. */
+/** `?pace=` in the address wins, and is remembered; then the remembered one; then brisk, the game's. */
 export function chosenPace(storage: CheatStorage, search: string): PaceName {
   const asked = new URLSearchParams(search).get("pace");
   if (isPaceName(asked)) {

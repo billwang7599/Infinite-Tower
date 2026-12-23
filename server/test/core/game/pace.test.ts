@@ -14,13 +14,13 @@ import { ACCOUNT, startSession } from "./helpers.js";
 before(() => initPhysics());
 
 describe("the dev sword pace", () => {
-  test("without CHEATS a requested pace is ignored: fights stay current, and nothing answers", () => {
+  test("without CHEATS a requested pace is ignored: fights are brisk, the game's pace, and nothing answers", () => {
     const { session, link } = startSession({ cheats: false });
     session.cheat({ kind: "pace", pace: "snappy" });
     assert.equal(link.all("pace").length, 0);
     startBattle(session, null, "wild-boar", undefined);
-    assert.equal(session.battle!.room.fight.pace, "current");
-    assert.equal(link.last("encounter").setup.pace ?? "current", "current");
+    assert.equal(session.battle!.room.fight.pace, "brisk");
+    assert.equal(new Fight(link.last("encounter").setup).pace, "brisk", "the client's copy too");
   });
 
   test("with CHEATS, the next fight its asker starts has it, and their client is told it with the setup", () => {
@@ -37,7 +37,7 @@ describe("the dev sword pace", () => {
     session.cheat({ kind: "pace", pace: "snappy" });
     session.cheat({ kind: "encounter", enemy: "kobold-swordsman" });
     const setup = link.last("encounter").setup, server = session.battle!.room.fight, client = new Fight(setup);
-    const unpaced = new Fight({ ...setup, pace: "current" });
+    const unpaced = new Fight({ ...setup, pace: "classic" });
     assert.equal(client.pace, "snappy");
     for (let i = 0; i < 240; i++) {
       const press = { ...IDLE_INPUT, locked: 0, attack: i % 50 === 0 ? "light" as const : null, way: "lr" as const };

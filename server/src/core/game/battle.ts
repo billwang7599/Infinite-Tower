@@ -75,7 +75,7 @@ export function startFight(
   sessions: GameSession[], setup: FightSetup, seat: (session: GameSession) => Seat,
   from: { source?: Entity | null; drops?: ArenaDrops } = {}, hooks: RoomHooks = {},
 ): void {
-  // The starter's (the first's) sword pace: "current" unless they asked for another with cheats on.
+  // The starter's (the first's) sword pace: brisk (the game's) unless they asked for another with cheats on.
   const room = new BattleRoom({ ...setup, pace: setup.pace ?? sessions[0]!.pace }, sessions.map(seat), hooks);
   sessions.forEach((s, i) => seatInBattle(s, room, i, {
     source: from.source ?? null, drops: from.drops ?? newDrops(s.overworld.playerPos(s.me)),

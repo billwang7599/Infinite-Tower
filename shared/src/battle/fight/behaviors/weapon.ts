@@ -18,6 +18,7 @@ import { startWaySwing, strengthIn } from "../weapons/swing.js";
 import { approachSpeed, STOP_DIST } from "./brain.js";
 import { enter, roll } from "./common.js";
 import { mayStart } from "./group.js";
+import { readString } from "./read.js";
 
 /** Starts only when facing the target this squarely (cos of the angle). */
 const MIN_FACING_DOT = 0.8;
@@ -25,7 +26,8 @@ const MIN_FACING_DOT = 0.8;
 const WINDUP_TURN_RAD_PER_SEC = 2.5;
 const SWINGING = new Set(["weaponWindup", "weapon", "weaponRecover"]);
 // Its parrying blade goes live this long before the player's: past a clash, inside the window.
-const PARRY_LEAD_STEPS = toSteps(HYBRID.parry.clashTime) + 2;
+const CLASH_STEPS = toSteps(HYBRID.parry.clashTime);
+const PARRY_LEAD_STEPS = CLASH_STEPS + 2;
 
 const facing = (enemy: EnemyData) => ({ x: Math.sin(enemy.yaw), z: Math.cos(enemy.yaw) });
 
@@ -53,7 +55,7 @@ function windUp(
 /**
  * Its wind-up (before strength) at the fight's pace. DEV SWITCH ONLY: a pace may hold an opener (a chain's first
  * swing or stab) to a floor of its own, which breaks "enemies swing by the player's math"; it can't ship without the
- * user's OK (plan/agent-picks.md). At "current" there is none.
+ * user's OK (plan/agent-picks.md). At brisk (the game's) and classic there is none.
  */
 function paced(
   world: World, e: Entity, weapon: MeleeWeapon, strike: Strike, kind: ChainKind, opener: boolean,
@@ -64,6 +66,9 @@ function paced(
   return Math.max(windup, floor / strengthTimeFactor(weapon, strengthIn(world, e)));
 }
 
+const targetSwinging = (world: World, target: Entity | null): boolean =>
+  target !== null && (world.get(target, Wielder)?.swing ?? null) !== null;
+
 function swingStarts(world: World, enemy: EnemyData, target: Entity): boolean {
   const swing = world.get(target, Wielder)?.swing;
   return swing?.step === 0 && enemy.sense.dist < enemy.def.attacks.weapon!.triggerDist
@@ -73,8 +78,9 @@ function swingStarts(world: World, enemy: EnemyData, target: Entity): boolean {
 function parry(
   world: World, e: Entity, enemy: EnemyData, attack: WeaponAttackData, weapon: MeleeWeapon, theirs: SwingData,
 ): boolean {
-  const liveIn = theirs.liveAt - PARRY_LEAD_STEPS;
-  if (!isSwing(theirs.way) || liveIn < toSteps(CHAIN.minWindupTime)) return false;
+  // As far ahead as it can be, but never under the wind-up floor; past a clash, or it can't parry this one.
+  const liveIn = Math.max(theirs.liveAt - PARRY_LEAD_STEPS, toSteps(CHAIN.minWindupTime));
+  if (!isSwing(theirs.way) || theirs.liveAt - liveIn <= CLASH_STEPS) return false;
   attack.swingsLeft = 0;
   // Unquickened, so its blade goes live at `liveIn` once its strength has quickened it.
   const quick = strengthTimeFactor(weapon, strengthIn(world, e));
@@ -115,10 +121,12 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
       const def = attack.def, sense = enemy.sense, swing = wielder.swing;
       const weapon = meleeIn(wielder.hands), ready = weapon && canSwing(wielder), target = sense.target;
       attack.cooldown -= dt;
-      if (target !== null && swingStarts(world, enemy, target)) {
+      const started = target !== null && swingStarts(world, enemy, target);
+      readString(world, enemy, attack, target, started, dt);
+      if (started && target !== null) {
         attack.perfectBlockRead = roll(enemy) < def.perfectBlockChance;
         const theirs = world.require(target, Wielder).swing!;
-        if (ready && !attack.perfectBlockRead && def.parryChance > 0 && enemy.state === "approach"
+        if (ready && !attack.perfectBlockRead && !attack.reading && def.parryChance > 0 && enemy.state === "approach"
           && roll(enemy) < def.parryChance && parry(world, e, enemy, attack, weapon, theirs)) {
           moveWhileSwinging(physics, world, e, enemy, attack, wielder.swing, stats);
           continue;
@@ -126,7 +134,9 @@ export function weaponAttackSystem(events: FightEvent[], physics: ArenaPhysics):
       }
       switch (enemy.state) {
         case "approach": {
-          if (!ready || !sense.targetAlive || target === null || attack.cooldown > 0) break;
+          // Reading a string it holds its guard; its counter waits for a gap in the string, then goes at once.
+          if (attack.reading && (!attack.riposte || targetSwinging(world, target))) break;
+          if (!ready || !sense.targetAlive || target === null || (attack.cooldown > 0 && !attack.reading)) break;
           if (!mayStart(world, e, enemy)) break;
           if (sense.dist >= def.triggerDist || sense.facingDot <= MIN_FACING_DOT) break;
           if (attack.riposte) Object.assign(attack, { riposte: false, swingsLeft: 0 });

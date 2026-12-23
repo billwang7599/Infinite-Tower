@@ -55,7 +55,7 @@ export interface PlayerSetup {
 }
 /** `at`: the feet. `seed`: its random numbers' (the server picks it). */
 export interface EnemySetup { def: EnemyDef; at: Vec3; yaw: number; seed?: number }
-/** `pace`: its sword pace, a dev switch (weapons/pace.ts); none is "current". */
+/** `pace`: its sword pace, a dev switch (weapons/pace.ts); none is brisk, the game's. */
 export interface FightSetup {
   arena: ArenaDef; players: PlayerSetup[]; enemies: EnemySetup[]; duel?: boolean; yieldAt?: number; pace?: PaceName;
 }
@@ -131,6 +131,7 @@ export const ATTACKS = {
     component: WeaponAttack, system: (ctx) => weaponAttackSystem(ctx.events, ctx.physics),
     start: (def: WeaponAttackDef): WeaponAttackData => ({
       def, cooldown: def.firstDelay, swingsLeft: 0, perfectBlockRead: false, riposte: false, feint: false, way: "tb",
+      seen: 0, sinceSeen: 0, stringTime: 0, readAt: 0, reading: false, lastSeen: "",
     }),
   }),
   skill: row({

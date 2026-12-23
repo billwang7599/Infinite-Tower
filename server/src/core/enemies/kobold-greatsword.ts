@@ -4,11 +4,15 @@ import { wander } from "../overworld/behaviors/wander.js";
 import type { Enemy } from "./index.js";
 import { KOBOLD_SWORDSMAN } from "./kobold-swordsman.js";
 
+// The Swordsman's own: it doesn't read strings of swings.
+const { read: _read, ...WEAPON } = KOBOLD_SWORDSMAN.def.attacks.weapon!;
+
 export const KOBOLD_GREATSWORD: Enemy = {
   def: {
     ...KOBOLD_SWORDSMAN.def,
     id: "kobold-greatsword",
     name: "Kobold Greatsword",
+    attacks: { weapon: WEAPON },
     wielder: { hands: { rightHand: "kobold-greatsword", oneHanded: true }, armReachM: 0.8 },
   },
   drops: [{ item: "kobold-greatsword-essence", chance: 1, count: 1 }],

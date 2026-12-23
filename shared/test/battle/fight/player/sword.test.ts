@@ -164,7 +164,7 @@ describe("the sword's attacks", () => {
       assert.equal(swung.liveAt, wayStepsAfter(great, "light", windupTime(great, "light", "opening"), strength).liveAt);
     }
     assert.ok(strong.liveAt < average.liveAt);
-    assert.ok(strong.liveAt >= Math.floor(toSteps(great.strikes.light.windupTime) * 0.92));
+    assert.ok(strong.liveAt >= Math.floor(toSteps(windupTime(great, "light", "opening")) * 0.92));
     assert.ok(strong.spent < average.spent);
   });
 });
