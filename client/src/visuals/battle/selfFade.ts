@@ -1,6 +1,6 @@
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import { smoothstep, type Vec3 } from "@infinite-tower/shared";
+import { type EnemyAttacks, smoothstep, type Vec3 } from "@infinite-tower/shared";
 import type { Joints } from "./person/skeleton.js";
 
 /**
@@ -34,13 +34,10 @@ export interface FoeShape {
 }
 
 /** How far off (center to center) a foe's close attacks start: its swings', lunges' and slams' trigger distances. */
-export function foeReachM(attacks: Readonly<Record<string, unknown>> | undefined): number {
-  let most = 0;
-  for (const a of Object.values(attacks ?? {})) {
-    const at = a as { triggerDist?: unknown; range?: unknown } | undefined;
-    const m = typeof at?.triggerDist === "number" ? at.triggerDist : typeof at?.range === "number" ? at.range : 0;
-    most = Math.max(most, m);
-  }
+export function foeReachM(attacks: EnemyAttacks | undefined): number {
+  const { lunge, charge, pounce, slam, weapon } = attacks ?? {};
+  const most = Math.max(0, weapon?.triggerDist ?? 0, lunge?.triggerDist ?? 0, slam?.triggerDist ?? 0,
+    charge?.range ?? 0, pounce?.range ?? 0);
   return most > 0 ? most : SELF_HEAD_FADE.reachM;
 }
 
