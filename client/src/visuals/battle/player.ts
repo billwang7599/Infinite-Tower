@@ -27,7 +27,7 @@ import { dropPerson, framePerson, newPerson, type PersonDrawing } from "./person
 import { lookOf } from "./skillLooks.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "./slash.js";
 import { motionOf, WEAPON_LOOKS } from "./weapons.js";
-import { headBall, headDrawn, headMeshes, headSeenGoal, SELF_HEAD_FADE } from "./selfFade.js";
+import { headBall, headDrawn, headMeshes, headSeenGoal, neckMeshes, SELF_HEAD_FADE } from "./selfFade.js";
 
 /** The blob shadow looks this far down for the floor. */
 const SHADOW_REACH = 30;
@@ -63,7 +63,7 @@ interface PlayerSprite {
    * them (found again until their outline hulls are made).
    */
   headSeen: number;
-  head: { of: object; parts: AbstractMesh[]; drawn: AbstractMesh[] } | null;
+  head: { of: object; parts: AbstractMesh[]; faded: AbstractMesh[]; drawn: AbstractMesh[] } | null;
 }
 
 interface Stance extends Pick<PlayerData, "action" | "actionTime" | "actionDir" | "way" | "grounded"> {
@@ -177,10 +177,10 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
 function seeOverHead(sprite: PlayerSprite, world: World, hidden: boolean, dt: number): void {
   const { ctx } = sprite, model = sprite.person!.model!, lock = ctx.battle.lock, foe = lock === null ? undefined : world.get(lock, Body);
   if (sprite.head?.of !== model) {
-    const parts = headMeshes(model.meshes, model.joints);
-    sprite.head = { of: model, parts, drawn: parts };
+    const parts = headMeshes(model.meshes, model.joints), faded = [...parts, ...neckMeshes(model.meshes, model.joints)];
+    sprite.head = { of: model, parts, faded, drawn: faded };
   }
-  if (sprite.head.drawn.length === sprite.head.parts.length) sprite.head.drawn = headDrawn(sprite.head.parts);
+  if (sprite.head.drawn.length === sprite.head.faded.length) sprite.head.drawn = headDrawn(sprite.head.faded);
   const head = sprite.head.parts, ball = !hidden && foe && lock !== null ? headBall(head) : null;
   let goal = 1;
   if (ball && foe && lock !== null) {
