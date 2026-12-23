@@ -35,7 +35,9 @@ character levels.
 - **Floors never run out.** Bill: "there are infinite floors, so more content". His leaning for the far end: "maybe like
   floor 100+, everyone would be around the same end core, or just super duper skilled. and the monsters would just have
   harder ai or something". Each floor is a semi-open sandbox land. Each player opens the next floor for themselves by beating its
-  guardian, alone or in a group. Gathering and crafting (felling trees, blacksmithing) are wanted, but "lore first":
+  guardian, alone or in a group. Friends who are further up come down to your floor and help you beat your guardian,
+  which opens the next one for you (Bill's choice over guest visits to a floor you haven't opened, or a party sharing
+  its floors). Gathering and crafting (felling trees, blacksmithing) are wanted, but "lore first":
   they wait until the story says what they are. Why the world is in floors is in [lore.md](lore.md) (draft).
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
   monsters may chase across borders. Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry)
@@ -118,6 +120,9 @@ world in levels, as games are.
   where "maybe you're up against like 3 enemies". No friendly fire; bodies don't pass through each other. Draft: foes
   take turns on a player, only a few attacking at once and never two winding up together, the rest holding back in
   view.
+- **Next: burst in, clash, break away, go again.** Dash and running strikes, parry rallies that wear a fighter down to
+  one big blow, a chase when someone backs off, and danger moves that can only be dodged. Bill's choices are in
+  [combat-v2.md](combat-v2.md); not built yet.
 - **Bows** are placeholders. Bows and skills share one aim, which frees the camera and shows a crosshair.
 - Leaving a fight mid-way is a loss; so is a fight that runs too long.
 
@@ -146,21 +151,29 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
 - **Growth is never an even climb, and skill can beat it.** Bill: "i dont like linear scaling though. linear
   progression is boring", and "unless a player is super duper high level and super overgeared, a super duper skilled
   player can still win". So a skilled player can win, and climb, well above their own power; only a huge gap in core
-  and gear together is out of reach.
+  and gear together is out of reach. Skill comes before power everywhere: "we prio skill > pure power (cores, etc)".
 - **Monster cores** are the rare big drop: every kill gives a little essence, and once in a while a monster drops its
   whole core, worth many kills, to absorb, sell, trade or wager. Cores have a realm and a rarity. Absorbing one is a
   short breathing game (hold and release in time with the core's light) that decides how much of it you take in; a
-  core from too high a realm is "possible, but risky", and its game is harder. Not built yet.
+  core from a realm above yours is "possible, but risky": its game is harder, and failing shatters it and costs your
+  own core some of its current step's fill, never a step or a realm. Not built yet.
 - **Rushing has a natural cost.** Bill: "i like clash of clans natural punishement for "rushing", ie maxing out town
   hall". Pushing your core far ahead of your gear, mastery and words is allowed, but leaves you badly prepared for
   what your realm brings, and you can always catch up. Not built yet.
-- **Breaking into a new realm** is a trial, one hard fight, then a gift you choose that shapes your build. Bill: "maybe
+- **Breaking into a new realm** is a trial, one hard fight, then a gift you choose and keep for good, even if you lose
+  the realm. A gift is a bonus, never what makes a build: "gifts shouldnt determine a build". Gifts are small fight
+  perks that suit anyone, useful things outside fights, and marks of honour (a look for your core, a title). On
+  failing, Bill: "maybe
   you cant try again immediately? ie you need to get exp again?", and "i do like the cultivation manwhas where you have
   to focus/can't get interrupted by pkers, so do it in a no pk zone or have friends protect you or something". Not
   built yet; the details are in [core.md](core.md).
 - Inscriptions are permanent passives carved into the core, shown as rings, capped by its growth, kept on every
   death, costly to remove. Blessings come from faith with a god, separately, with no cap.
-- **Dying is hardcore**: everything you carry drops where you fell, and the core loses its fill (or a step). Words,
+- **Steps and realms are won and lost as you play.** Bill: "the gameplay loop could be that you gain and lose these as
+  you play, but the more you play the more skills you should get anyway". Deaths take fill, below zero the core cracks,
+  and enough deaths without earning essence cost a step; a realm can go too, but takes a lot more. Not built yet; the
+  details are in [core.md](core.md).
+- **Dying is hardcore**: everything you carry drops where you fell, and today the core loses its fill (or a step). Words,
   skillbook pages, the story and inscriptions are kept. HP and stamina carry over between fights and logins.
 - A character is a name and boy or girl (words NPCs use, never a look), classless. Everyone wears one default body
   for now, told apart by name and gear, with one anonymous profile picture. A second body may come later on the same
@@ -188,7 +201,10 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
 - **Players may attack each other only in marked danger zones.** Towns and normal areas are safe. A danger zone has
   better rewards, and you always know when you're entering one (Bill's choice over everywhere outside towns, or
   nowhere). Being killed there costs the same as any death, and the killer can take your pile; killing a player gives
-  no essence, so nobody grows by farming the weak. Not built yet.
+  no essence, so nobody grows by farming the weak. Only players within one realm of each other can fight there (Bill:
+  "maybe only fight players within +- 1 realm? so giga high players cant just camp?"). A player can widen their own
+  range for a challenge, but never narrow it or turn PvP off, so nobody takes the better rewards without the risk; a
+  fight outside the normal range needs both players to have widened theirs that far. Not built yet.
 - Chat is the whole server's. Spamming or sitting idle disconnects you ("if its spam, then sure disconnect. or if
   theyre afk"). Settings are saved with your account.
 
@@ -227,12 +243,32 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 
 ## Undecided
 
+The big ones to ask Bill, one at a time, in this order; agents decide the rest:
+
+1. His OK on the whole fight plan (combat-v2.md's "burst, clash, break away"), its suggestions included.
+2. The look: what "right" means to him, after the fights.
+3. What a guardian fight is, and what makes each endless floor feel new.
+4. Danger zones: where they are and what their better rewards are.
+5. What armour does.
+6. Gathering and crafting, once the lore says what they are.
+7. The gods: how faith is earned, and what backing one gives.
+8. What a seat on the leaderboard gives, and how it's won.
+9. What friendship with an NPC gives.
+10. How many people can be in a party.
+
+In more detail:
+
 - How the core is spread over the first hundred or so floors. Suggested, not decided: small steps inside a realm and
   one big jump at each breakthrough, each realm lasting more floors than the last.
-- Mastery: its exact ceiling, how it's shown, and what death does to it.
-- The Tower: how endless floors get made, what a guardian fight is, how friends climb together when one hasn't opened a floor.
+- Mastery: its exact ceiling, how it's shown, and what death does to it (suggested: nothing).
+- The list of gifts, and whether a breakthrough gives one of each kind (suggested) or one in all; how losing a realm
+  changes who you can fight in danger zones.
+- The Tower: how endless floors get made; what a guardian fight is; whether a much stronger friend is toned down to the
+  floor they help on (suggested: yes, so they help and don't win it for you).
 - Party size for co-op.
-- Danger zones: where they are and what the better rewards are.
+- Danger zones: where they are and what the better rewards are; whether to count the range in steps, since one realm
+  apart can be five steps; whether it covers people joining a fight (suggested: yes); where a player changes their range
+  and how soon it takes effect.
 - Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; how faith is earned and lost; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
 - Armour, and stats on rings, belts and caps.

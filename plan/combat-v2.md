@@ -176,6 +176,39 @@ Bows (placeholders, every number the agent's): hold the light attack to draw, le
 the aim ring; two-handed; a quiver at the hip stacks arrows and nocks quicker; the flight comes from the bow's power,
 the aim and the draw, with Minecraft-like drop.
 
+## Decided, not built: burst, clash, break away
+
+Bill wants fights "dynamic, both in movement and fight. but also simple yet high skill ceiling": burst in from range,
+clash up close, break away, go again. He chose each of these from options, one at a time; nothing gets built until he
+has OK'd them together. Where one differs from the rules above, it replaces them.
+
+- **Bursting in**: a dash or a run carries its speed into the strike. One key: tap it to dash, hold it to keep running.
+  A dash strike lunges, or cuts as you slide past; a running strike is a bigger leaping blow, slower and easier to see
+  coming. Today a swing pressed in a dodge waits for its end.
+- **The rally** is the heart of the close fight: a parry flows straight into your own swing, which they can parry back,
+  until someone misreads, runs low or backs out. Each parry costs both sides, so a rally always ends.
+- **Winning a rally**: every parry wears the other fighter down (a player's stamina, an enemy's poise). When it runs
+  out, their guard breaks for one big blow, then they recover. A misread costs an ordinary hit.
+- **Two ways to parry**: a well-timed block saves you and wears them a little; meeting the swing from the right
+  direction wears them a lot and flows into your swing. The parry is quick enough to do on reaction; the swing after it
+  still has a wind-up they can read.
+- **Breaking away starts a chase**: they can burst after you, and wear fades slowly, so backing off is a breath and not a
+  reset, and can bait a chase to parry.
+- **Beating a good parrier**: a faked heavy flows into a quick light from another side; a stab in a rally catches
+  someone who only matches directions.
+- **Danger moves** can't be blocked or parried, only dodged. A big wind-up, and a big opening if it misses. Players and
+  regular monsters have regular ones; Bill: "bosses can have less punish window and bigger damage". The warning is a
+  pose and a sound, never an icon.
+
+Suggested, for Bill to OK with the rest:
+
+- Two heavies meeting grind for a split second, then both slide back a step, in place of both staggering.
+- Danger moves are physical techniques learned from a master, a boss or a manual and then equipped (Bill: "something
+  they can learn/equip? not too sure"), with no words needed. The first is a charged heavy: hold a heavy past its normal
+  wind-up; once charged it can't be faked. Powers can be added on top (Imbue), and have big slow casts of their own.
+- A missed danger move leaves room for one full heavy or a couple of lights.
+- Blocks and dodges work against powers, and each repeated Amplify costs much more, so powers don't out-damage melee.
+
 ## Open
 
 - How damage types meet guards and armour (the spec: pierce finds gaps in shields and armour, blunt drains guards and
