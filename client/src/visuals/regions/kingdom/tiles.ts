@@ -54,12 +54,12 @@ const cobbles: GroundPaint = (pen, x, y, rand) => {
 
 
 export const KINGDOM_TILES: TileLooks = {
-  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.2, scale: 0.6 }, blades: shortBlades(KINGDOM_PALETTE) },
-  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 0.7 }, blades: shortBlades(KINGDOM_PALETTE, 0.6) },
+  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.2, scale: 1 }, blades: shortBlades(KINGDOM_PALETTE) },
+  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 1 }, blades: shortBlades(KINGDOM_PALETTE, 0.6) },
   path: { ground: PAINT.dirt },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 0.8 }, blades: tallBlades(KINGDOM_PALETTE) },
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 1 }, blades: tallBlades(KINGDOM_PALETTE) },
   tree: { ground: PAINT.grass, props: { kinds: ["tree"], count: 1, scale: 0.55 }, blades: shortBlades(KINGDOM_PALETTE, 0.5) },
   rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 } },
   water: { ground: PAINT.riverbed },
