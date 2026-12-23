@@ -92,8 +92,9 @@ class CloudShadowPlugin extends MaterialPluginBase {
     return this.state.map.isReady();
   }
 
+  // Read when the material compiles: an unlit one is a sprite (tinted on the CPU), an effect or a marker.
   override prepareDefines(defines: MaterialDefines): void {
-    defines["CLOUDSHADOW"] = true;
+    defines["CLOUDSHADOW"] = !(this._material as StandardMaterial).disableLighting;
   }
 
   override getUniforms() {
@@ -125,9 +126,9 @@ class CloudShadowPlugin extends MaterialPluginBase {
 
 const shadowed = new WeakSet<StandardMaterial>();
 
-/** Lit materials only: an unlit one is a sprite (tinted on the CPU), an effect or a marker. */
+/** Best when the material is new, before it first compiles, so no shader is built twice. */
 export function shadeWithClouds(material: StandardMaterial, state: CloudShadowState): void {
-  if (shadowed.has(material) || material.disableLighting) return;
+  if (shadowed.has(material)) return;
   shadowed.add(material);
   new CloudShadowPlugin(material, state);
 }

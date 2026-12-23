@@ -26,7 +26,9 @@ const MOON_ON_CLOUDS = 0.22;
 const SUN_ON_CLOUDS = 0.75;
 /** × the ground's coordinates for clouds' shadows: an arena is in metres under its own sky; the overworld (no `floor`)
  * is seen from high up, a few dozen tiles across, so its shadows come smaller and slower to pass in patches. */
-const SHADOW_SCALE = { arena: 1, overworld: 6 };
+const SHADOW_SCALE = { arena: 3, overworld: 6 };
+/** An arena's shadows are lighter: a fight never sits long in a dull patch. */
+const ARENA_SHADOW_SHARE = 0.7;
 
 export interface HeavensFrame {
   look: SkyLook;
@@ -72,6 +74,10 @@ export function createHeavens(scene: Scene): Heavens {
   const cover = coverTexture(scene);
   const pass = createCloudPass(scene, cost, cover);
   const shadows = cloudShadowState(cover);
+  // Every new material takes the clouds' shadow before it first compiles (no rebuild mid-fight).
+  const added = SKY_TIERS[built].shadows
+    ? scene.onNewMaterialAddedObservable.add((m) => { if (m instanceof StandardMaterial) shadeWithClouds(m, shadows); })
+    : null;
   const off = quality.onChange(() => {
     const now = SKY_TIERS[tierNow()];
     cost.scale = now.scale;
@@ -80,6 +86,7 @@ export function createHeavens(scene: Scene): Heavens {
   });
   scene.onDisposeObservable.addOnce(() => {
     off();
+    added?.remove();
     pass?.dispose();
     cover.dispose();
     dome.dispose();
@@ -146,7 +153,7 @@ export function createHeavens(scene: Scene): Heavens {
       else look.moon.color.scaleToRef(MOON_ON_CLOUDS * Math.max(f.direct.strength, 0.3), lightColor);
       if (byDay) lightColor.multiplyInPlace(f.colors.glow.addToRef(white, tmp).scaleInPlace(0.5));
       aimShadows(shadows, f.direct.toLight,
-        shadowsOn ? clouds.shadow * f.direct.strength * (byDay ? 1 : 0.35) : 0,
+        shadowsOn ? clouds.shadow * f.direct.strength * (byDay ? 1 : 0.35) * (look.floor ? ARENA_SHADOW_SHARE : 1) : 0,
         look.floor ? SHADOW_SCALE.arena : SHADOW_SCALE.overworld);
       Matrix.RotationAxisToRef(STAR_POLE, f.fraction * Math.PI * 2, starTurn);
       sunV.set(f.sun.x, f.sun.y, f.sun.z);

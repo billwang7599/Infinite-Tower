@@ -58,7 +58,8 @@ vec3 starsAt(vec3 d) {
     float bright = pow((h - keep) / (1.0 - keep), 2.0);
     float twinkle = 0.65 + 0.35 * sin(time * (2.0 + 5.0 * hash(cell + 1.3)) + h * 40.0);
     vec3 tint = mix(vec3(1.0, 0.82, 0.65), vec3(0.75, 0.85, 1.1), hash(cell + 7.7));
-    col += tint * (0.4 + 2.6 * bright) * twinkle * (1.0 - smoothstep(0.0, 0.55, r));
+    // Under bloom's threshold, like the moon.
+    col += tint * (0.3 + 0.65 * bright) * twinkle * (1.0 - smoothstep(0.0, 0.55, r));
   }
   return col;
 }
@@ -90,9 +91,10 @@ vec3 moonAt(vec3 d, float alpha) {
     vec3 n = right * q.x + up * q.y - toMoon * sqrt(1.0 - r2);
     float lit = smoothstep(-0.08, 0.12, dot(n, toSun));
     float maria = texture(cloudMap, q * 0.18 + 0.5).r;
-    vec3 surface = vec3(1.25, 1.27, 1.32) * (0.75 + 0.35 * maria);
+    // Kept under bloom's threshold: a small, very bright disc blooms into a cross. Pale by day.
+    vec3 surface = vec3(0.86, 0.88, 0.92) * (0.75 + 0.3 * maria) * mix(0.6, 1.0, bodies.z);
     float edge = (1.0 - smoothstep(0.86, 1.0, r2));
-    col = mix(col, surface * (0.05 + lit * 1.4), edge);
+    col = mix(col, surface * (0.06 + lit * 0.94), edge);
   }
   return col * alpha;
 }
