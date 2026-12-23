@@ -96,7 +96,7 @@ describe("a locked Kobold pressed close in first person keeps its head (the nigh
   /** A Kobold at the origin turned `yawDeg`, the eye `d` m ahead of it at its head node's height. */
   function kobold(yawDeg: number, d: number) {
     const scene = new Scene(new NullEngine()), node = new TransformNode("fighter", scene);
-    const { head } = MODELS[2][1](scene, node);
+    const { head } = MODELS[2]![1](scene, node);
     node.rotation.y = (yawDeg * Math.PI) / 180;
     for (const m of node.getChildMeshes()) m.computeWorldMatrix(true);
     const eye: Vec3 = { x: 0, y: head.getAbsolutePosition().y, z: d };
