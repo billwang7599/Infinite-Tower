@@ -29,6 +29,13 @@ describe("solidSpots", () => {
     assert.equal(solids[0]!.at.x, -0.5);
     assert.equal(solids[0]!.at.z, 0.5);
   });
+  test("a cart lies along the rails it stands on", () => {
+    const tiles = OPEN.map((r, k) => (k >= 2 && k <= 4 ? `....${k === 3 ? "K" : ":"}...` : r));
+    const { solids } = solidSpots(testMap(tiles), [prop("cart", 0.5, 0.5)]);
+    const yaw = solids[0]!.at.yaw;
+    // Its length (+x) turned to run north and south.
+    assert.ok(Math.abs(Math.cos(yaw)) < 1e-9, `yaw ${yaw}`);
+  });
   test("trees, rocks, bushes and plants stay sprites", () => {
     const kept = [prop("tree", 0, 0), prop("rock", 1, 1), prop("bush", 2, 2), prop("flowers", 3, 3), prop("tallGrass", 1, 2)];
     const { solids, rest } = solidSpots(testMap(OPEN), [...kept, prop("statue", 0.5, 0.5)]);
