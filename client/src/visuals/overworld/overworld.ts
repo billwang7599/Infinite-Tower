@@ -7,6 +7,7 @@ import { worldDrawing, type WorldDrawing } from "./chunks.js";
 import { terrainArt, type TerrainArt } from "./terrainArt.js";
 import { stepped } from "./motion.js";
 import { QUARTER_TURN_RAD } from "./walker.js";
+import { createAmbient } from "./ambient/ambient.js";
 
 const CAMERA_FOLLOW_RATE = 10;
 /** Turning and tilting ease in over a few frames, so key turns stepped at the fixed rate don't judder. */
@@ -24,6 +25,7 @@ export interface OverworldStage {
 export function overworldStage(view: OverworldScene): OverworldStage {
   let art: TerrainArt | null = null, world: WorldDrawing | null = null;
   const target = new Vector3(0, CAMERA.pivotTiles, 0), feet = { x: 0, y: 0, z: 0 };
+  const ambient = createAmbient(view);
   let facedYaw = NaN, distanceTiles = view.state.cameraDistanceTiles, pitchRad = view.state.cameraPitchRad;
   const follow = () => {
     if (view.state.map === world?.map) return false;
@@ -60,6 +62,7 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     feet.x = target.x;
     feet.z = target.z;
     world.frame(dt, camera.position, feet);
+    ambient.frame(dt, feet, player);
   };
   return { frame, warm };
 }

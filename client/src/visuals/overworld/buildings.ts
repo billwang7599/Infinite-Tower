@@ -280,7 +280,7 @@ function buildHouse(g: Geo, map: WorldMap, ledge: Ledge, h: House): void {
   g.box(minOf(ridgeLo, ridgeHi), maxOf(ridgeLo, ridgeHi), CELL.ridge, CELL.ridge);
   const rand = seededRandom(rect.x * 31 + rect.z * 977);
   if (h.chimney) {
-    const cl = (rand() < 0.5 ? -1 : 1) * Math.max(0, L - 0.7), cs = S * 0.45 * (rand() < 0.5 ? -1 : 1);
+    const [cl, cs] = chimneyAt(rand, L, S);
     const a = f.at(cl - 0.25, h.wallY, cs - 0.25), b = f.at(cl + 0.25, ledge.topY + 0.75, cs + 0.25);
     g.box(minOf(a, b), maxOf(a, b), CELL.chimney, CELL.trim);
     const ca = f.at(cl - 0.32, ledge.topY + 0.75, cs - 0.32), cb = f.at(cl + 0.32, ledge.topY + 0.9, cs + 0.32);
@@ -325,6 +325,26 @@ function kitchenFace(g: Geo, face: Face, h: House): void {
     g.ring(p[0], p[2], 8, r, 0, r, 0.62, CELL.planter);
     g.disc(p[0], p[2], 8, r, 0.62, CELL.trim);
   }
+}
+
+/** Where a house's chimney stands on its roof (along, across): the first two draws of the house's own random. */
+function chimneyAt(rand: () => number, L: number, S: number): [number, number] {
+  return [(rand() < 0.5 ? -1 : 1) * Math.max(0, L - 0.7), S * 0.45 * (rand() < 0.5 ? -1 : 1)];
+}
+
+/** The tops of a house's chimneys, where smoke leaves them (ambient/). */
+export function chimneyTops(ledge: Ledge): V[] {
+  const h = ledge.house;
+  if (ledge.look !== "house" || !h || !h.roof || !h.ridge) return [];
+  const { rect } = ledge, alongX = h.ridge === "x", f = frameOf(ledge, alongX);
+  const L = (alongX ? rect.w : rect.h) / 2, S = (alongX ? rect.h : rect.w) / 2;
+  const tops: V[] = [];
+  if (h.chimney) {
+    const [cl, cs] = chimneyAt(seededRandom(rect.x * 31 + rect.z * 977), L, S);
+    tops.push(f.at(cl, ledge.topY + 0.95, cs));
+  }
+  if (h.use === "kitchen") for (const cl of [-L * 0.5, L * 0.5]) tops.push(f.at(cl, ledge.topY + 1.15, -S * 0.4));
+  return tops;
 }
 
 function decorate(g: Geo, face: Face, h: House, rand: () => number): void {

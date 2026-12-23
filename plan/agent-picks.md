@@ -525,6 +525,13 @@ Decided by the user since (the agent's picks within them):
   of its light on screen; the moon and stars stay under bloom's threshold so they never flare into a cross, and stars
   hide behind any half-solid cloud. The quarry's and the city's clouds lean cool against their warm sun and air, so they
   read cream and grey, not mud.
+- Ambient world effects (overworld only) by tier: none on Low; Medium has the campfires (a pixel-stepped flame laid
+  over the pixel fire, embers, smoke, a ground pool) and the lamp, window and forge glow; High and Ultra add air life
+  by place (fireflies over tall grass and in Mistwood by night, pollen in Grass Field by day, leaves under trees, dust
+  in Old Quarry), chimney smoke, the pad's shimmer and wake flourish, and footstep dust. Lamps
+  light from dusk, fully by night. Firelight on people is the campfire's existing light in `sky.tintAt`, unchanged.
+  `window.ambient(false)` turns it all off in `?debug`.
+- Ambient light pools brighten the ground under them (its colour times 1 + the light, plus a faint warmth) rather than paint on it; lamps also follow the sunset glow, so they're lit by sundown; Mistwood's own mist wisps are off (n2-light's low mist covers it).
 
 ## Menus
 
