@@ -128,7 +128,7 @@ const carpet: SmoothGround = (u, v, at) => {
   const band = smoothstep(0.1, 0.13, edge) - smoothstep(0.2, 0.23, edge);
   const base = tone(RAMPS.clothRed, -0.1 + (noiseAt(u * 1.5, v * 6) - 0.5) * 0.15);
   const rim = edge < 0.1 ? tone(RAMPS.gold, 0) : null;
-  return rim ?? mixRgb(base, tone(RAMPS.gold, 0.1), 1 - band);
+  return rim ?? mixRgb(base, tone(RAMPS.gold, 0.1), band);
 };
 
 const planks: SmoothGround = (u, v, at) => {
