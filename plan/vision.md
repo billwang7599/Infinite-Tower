@@ -118,6 +118,9 @@ world in levels, as games are.
   where "maybe you're up against like 3 enemies". No friendly fire; bodies don't pass through each other. Draft: foes
   take turns on a player, only a few attacking at once and never two winding up together, the rest holding back in
   view.
+- **Next: burst in, clash, break away, go again.** Dash and running strikes, parry rallies that wear a fighter down to
+  one big blow, a chase when someone backs off, and danger moves that can only be dodged. Bill's choices are in
+  [combat-v2.md](combat-v2.md); not built yet.
 - **Bows** are placeholders. Bows and skills share one aim, which frees the camera and shows a crosshair.
 - Leaving a fight mid-way is a loss; so is a fight that runs too long.
 
@@ -237,6 +240,22 @@ chat; graphics settings from Low to Ultra; a dev admin panel (F1) and cheats.
 - Gathering and crafting, once the lore says what they are.
 
 ## Undecided
+
+The big ones to ask Bill, one at a time, in this order; agents decide the rest:
+
+1. How friends climb the Tower together when one hasn't opened a floor.
+2. His OK on the whole fight plan (combat-v2.md's "burst, clash, break away"), its suggestions included.
+3. The look: what "right" means to him, after the fights.
+4. What a guardian fight is, and what makes each endless floor feel new.
+5. Danger zones: where they are and what their better rewards are.
+6. What armour does.
+7. Gathering and crafting, once the lore says what they are.
+8. The gods: how faith is earned, and what backing one gives.
+9. What a seat on the leaderboard gives, and how it's won.
+10. What friendship with an NPC gives.
+11. How many people can be in a party.
+
+In more detail:
 
 - How the core is spread over the first hundred or so floors. Suggested, not decided: small steps inside a realm and
   one big jump at each breakthrough, each realm lasting more floors than the last.
