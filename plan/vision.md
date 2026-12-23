@@ -194,6 +194,9 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   built yet; the details are in [core.md](core.md).
 - Inscriptions are permanent passives carved into the core, shown as rings, capped by its growth, kept on every
   death, costly to remove. Blessings come from faith with a god, separately, with no cap.
+- **Faith is earned by how you play** (Bill's decision, not built). Each god likes certain deeds, and you're told
+  clearly which; deeds build faith slowly. A god's own quest is the big moment that earns the blessing. Offerings help
+  only a little, so faith can't be bought. A rival god cools towards you a little, never enough to lock you out.
 - **Steps and realms are won and lost as you play.** Bill: "the gameplay loop could be that you gain and lose these as
   you play, but the more you play the more skills you should get anyway". Deaths take fill, below zero the core cracks,
   and enough deaths without earning essence cost a step; a realm can go too, but takes a lot more. Not built yet; the
@@ -291,7 +294,7 @@ The big ones to ask Bill, one at a time, in this order; agents decide the rest:
 
 1. The look: what "right" means to him, after the fights.
 2. Gathering and crafting, once the lore says what they are.
-3. The gods: how faith is earned, and what backing one gives.
+3. The gods: what backing one gives.
 4. What a seat on the leaderboard gives, and how it's won.
 5. What friendship with an NPC gives.
 6. How many people can be in a party.
@@ -315,7 +318,7 @@ In more detail:
   their range and how soon it takes effect.
 - Player killers: how long orange lasts, what atonement is, who pays a bounty and how friends are kept from farming it,
   where the outlaw camp is, and where a red player bound to a city pad wakes.
-- Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; how faith is earned and lost; what backing a god gives.
+- Which words are found, bought or taught, and where; which are exclusive; what writing a word costs; which deeds each god likes, who is whose rival; what backing a god gives.
 - What the Transcendents' seats (the leaderboard) give and how they're earned.
 - Armour: the first sets and which style each leans towards; how much heavy armour slows a dodge (suggested: every
   movement art still works in it, at a higher stamina cost). Stats on rings, belts and caps.

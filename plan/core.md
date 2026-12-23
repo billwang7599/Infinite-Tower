@@ -31,8 +31,8 @@ FORMULAS.md, "The core".
   sphere, like Saturn's, once carved. How many is capped by the core's growth. Kept through every death, PvP too.
   Removing one costs a lot (essence and coins) and it's gone. They come from super rare drops, crafting and quest
   rewards; unique ones exist once in the world.
-- **Blessings** are separate: a god blesses a player whose faith with them is high, maybe through the god's own quests
-  later. No cap.
+- **Blessings** are separate: a god blesses a player whose faith with them is high, earned through the god's own
+  quest. No cap.
 
 ## Decided, not built
 
@@ -100,7 +100,7 @@ FORMULAS.md, "The core".
   weapon, word or way of playing.
 - Elemental affinity.
 - More inscriptions at every tier; whether other orders carve their own; whether rings show on other players.
-- How faith is really earned and lost, and the other gods' blessings (plan/lore.md).
+- Which deeds each god likes, how much a rival cools, and the other gods' blessings (plan/lore.md).
 - Drafts for Bill to change: taking a point back costs only being by
   a campfire; every number of the core, the stats and the inscriptions, to tune in play.
 - Which areas sit at which growth once the test world gives way to real regions; higher-tier weapons (quality).

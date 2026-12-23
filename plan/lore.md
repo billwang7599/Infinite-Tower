@@ -115,8 +115,8 @@ its pitch with "Tweak it" and left the rest to the agents).
 - The Maker's in-world name and whether the Maker shows up; whether the rift and the door are places.
 - What desummoning looks like (the shell fading, or the summon in reverse: Bill is fine with either).
 - Whether the soul cycle shows in play (mechanics, so asked first).
-- Joining and leaving the orders (Bill's lean: join one, leave freely); how faith is earned and lost; the other
-  gods' blessings.
+- Joining and leaving the orders (Bill's lean: join one, leave freely); which deeds each god likes and which
+  gods are rivals (how faith is earned is decided: [vision.md](vision.md)); the other gods' blessings.
 - Backing a god in play: when, what it gives, what switching costs; when and why a god walks the world.
 - The Transcendents' seats: what earns one, what it gives, whether it's lost; whether a neutral player can hold one.
 - Crossover avatars; factions beyond the orders; what Seraphel's firmer hand means in play; what Temple Hill and the
