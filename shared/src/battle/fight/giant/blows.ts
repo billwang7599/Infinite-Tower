@@ -30,6 +30,7 @@ function hitOf(world: World, e: Entity, move: GiantMoveDef, dir: Vec2): ActiveHi
   return {
     dirX: dir.x, dirZ: dir.z, range: 0, minDot: -1, attack: null, way: null,
     damage: { slash: 0, stab: 0, blunt }, knockback: move.knockback, poiseDamage: 0, danger: move.danger !== undefined,
+    meet: null,
     alreadyHit: new Set(),
   };
 }

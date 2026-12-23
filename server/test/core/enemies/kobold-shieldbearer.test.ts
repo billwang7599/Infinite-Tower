@@ -85,6 +85,7 @@ describe("the Kobold Shieldbearer", () => {
   test("never parries: the Swordsman meets a reader's swings with its blade, it only blocks them", () => {
     const parried = (def: EnemyDef) => SEEDS.reduce((n, seed) => n + play(def, seed, reader).parried, 0);
     assert.equal(SHIELDBEARER.attacks.weapon!.parryChance, 0);
+    assert.equal(SHIELDBEARER.attacks.weapon!.heavyParry, undefined, "nor heavy after heavy");
     assert.equal(parried(SHIELDBEARER), 0);
     assert.ok(parried(SWORDSMAN) > 0, "the Swordsman parries");
   });

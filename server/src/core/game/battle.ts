@@ -87,11 +87,13 @@ export function startBattle(
   session: GameSession, source: Entity | null, enemyId: EnemyId, spawn: SpawnDef | undefined, count = 1,
 ): void {
   const { overworld } = session, region = regionHere(session);
+  // A giant fills the arena: it always fights alone.
+  const foes = ENEMIES[enemyId].def.attacks.giant ? 1 : count;
   const setup: FightSetup = {
     arena: ENEMIES[enemyId].arena ?? getArena(spawn?.arenaId ?? region.arenaId),
     players: [{ ...fighterOf(session), at: PLAYER_START }],
-    enemies: Array.from({ length: count }, (_, i) => ({
-      ...foeOf(enemyId, overworld.rng, spawn?.steps ?? region.enemySteps), at: foeStart(i, count),
+    enemies: Array.from({ length: foes }, (_, i) => ({
+      ...foeOf(enemyId, overworld.rng, spawn?.steps ?? region.enemySteps), at: foeStart(i, foes),
     })),
   };
   const drops = newDrops(overworld.playerPos(session.me));
