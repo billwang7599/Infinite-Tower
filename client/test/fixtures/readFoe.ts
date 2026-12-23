@@ -22,9 +22,10 @@ import { koboldGreatswordVisual } from "../../src/visuals/enemies/kobold-greatsw
 import { koboldSwordsmanVisual } from "../../src/visuals/enemies/kobold-swordsman/animation.js";
 import { playerDoing } from "./players.js";
 
-// How much of a locked Kobold's wind-up the player can see: its head, both hands and its blade's hilt and tip,
-// projected from the battle camera's eye with the player's own body (and backpack) between, picked against the real
-// meshes. And, for the blade, how long it looks on screen: pointed straight at the eye, a blade shrinks to its hilt.
+// Where a locked Kobold's wind-up goes behind the player: its head, both hands and its blade's hilt and tip, projected
+// from the battle camera's eye and picked against the real meshes, counted apart for your body (and backpack) and for
+// your head. Picking can't say how much shows through a see-through head; that's measured from pixels in the browser.
+// And, for the blade, how long it looks on screen: pointed straight at the eye, a blade shrinks to its hilt.
 
 /** The player's middle (PLAYER.height / 2) and a Kobold's (its radius: its model hangs that far under). */
 const CENTER_M = 0.7;
@@ -82,10 +83,14 @@ const SPOTS = ["head", "sword hand", "off hand", "hilt", "tip"] as const;
 export type Spot = (typeof SPOTS)[number];
 
 export interface WindupLook {
-  /** Per spot, the share of the wind-up's frames it was hidden by the player's own body (or off screen). */
+  /** Per spot, the share of the wind-up's frames it was behind the player's body below the head (or off screen). */
   covered: Record<Spot, number>;
-  /** The share of frames both the hilt and the tip were hidden. */
+  /** The share of frames both the hilt and the tip were behind the body below the head (or off screen). */
   bladeCovered: number;
+  /** Per spot, the share of frames it was behind your head, counted as solid, and not already behind the body. */
+  headCovered: Record<Spot, number>;
+  /** How whole the game would draw your head here (selfFade.ts' goal; 1 whole). */
+  headSeen: number;
   /** The blade's on-screen length (as a share of the frame's height) over the wind-up: its mean and from its middle on. */
   bladeShown: { mean: number; late: number; least: number };
   /** The share of the wind-up's frames by which the blade first shows at least `TELL_SHOWN` of the frame long. */
@@ -112,10 +117,11 @@ function project(view: ArenaView, p: Vector3): { x: number; y: number; depth: nu
  */
 export function watchWindup(
   kind: KoboldKind, swing: SwingData, view: ArenaView, gapM: number, firstPerson = false,
-  trace?: (frame: number, spots: Record<Spot, Vector3>) => void, headWhole = false,
+  trace?: (frame: number, spots: Record<Spot, Vector3>) => void,
 ): WindupLook {
   const scene = new Scene(new NullEngine()), sky = { castShadows: (_m: AbstractMesh) => {} };
-  const mine: AbstractMesh[] = [];
+  const mine: AbstractMesh[] = [], head: AbstractMesh[] = [];
+  let headSeen = 1;
   if (!firstPerson) {
     const node = new TransformNode("me", scene);
     node.position.set(0, CENTER_M, -gapM);
@@ -134,15 +140,15 @@ export function watchWindup(
     holdingOf(p.blade, p.edge, holding);
     reachArms(me.joints, build.look.body, 1, new Vector3(p.hand.x, p.hand.y, p.hand.z), holding,
       { hand: new Vector3(p.offHand.x, p.offHand.y, p.offHand.z), holding: offHolding, held: null }, WEAPON_LOOKS.sword, 0);
-    // Your own blade is a few centimetres wide: crossing one sampled point it hides nothing of a wind-up. Your body only.
-    mine.push(...me.meshes);
-    // Your head goes see-through over the foe, as the game draws it (selfFade.ts), unless `headWhole`.
-    const head = headMeshes(me.meshes, me.joints), ball = headBall(head)!;
-    const seen = headWhole ? 1 : headSeenGoal(view.eye, ball.at, ball.radiusM,
+    // Your own blade is a few centimetres wide: crossing one sampled point it hides nothing of a wind-up. Your body only,
+    // the head apart.
+    head.push(...headMeshes(me.meshes, me.joints));
+    mine.push(...me.meshes.filter((m) => !head.includes(m)));
+    const ball = headBall(head)!;
+    headSeen = headSeenGoal(view.eye, ball.at, ball.radiusM,
       { at: { x: 0, y: 0, z: 0 }, heightM: KOBOLD_HEIGHT_M, radiusM: KOBOLD_CENTER_M });
-    for (const m of head) m.visibility = seen;
   }
-  for (const m of mine) m.isPickable = true;
+  for (const m of [...mine, ...head]) m.isPickable = true;
   const world = new World(), e = world.spawn(), { visual, weapon } = KOBOLDS[kind];
   world.add(e, Body, { pos: { x: 0, y: KOBOLD_CENTER_M, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: KOBOLD_CENTER_M,
     collider: 0 });
@@ -158,18 +164,19 @@ export function watchWindup(
     materials: { slashFx: new StandardMaterial("slash", scene) }, battle: { blend: new Blend(), corrections: [] },
   } as unknown as ArenaScene;
   const drawn = visual.spawn(ctx, world, e), m = drawn.drawing;
-  const theirs = scene.meshes.filter((mesh) => !mine.includes(mesh));
+  const theirs = scene.meshes.filter((mesh) => !mine.includes(mesh) && !head.includes(mesh));
   for (const mesh of theirs) mesh.isPickable = true;
   const look = WEAPON_LOOKS[weapon];
   for (let i = 0; i < 0.5 * PER_SEC; i++) visual.frame(drawn, world, e, 1 / PER_SEC);
   const hidden: Record<Spot, number> = { head: 0, "sword hand": 0, "off hand": 0, hilt: 0, tip: 0 };
+  const behindHead: Record<Spot, number> = { head: 0, "sword hand": 0, "off hand": 0, hilt: 0, tip: 0 };
   let frames = 0, both = 0, shownSum = 0, lateSum = 0, lateFrames = 0, least = Infinity, tellFrame = -1;
   const eye = new Vector3(view.eye.x, view.eye.y, view.eye.z);
   const blocked = (p: Vector3, by: AbstractMesh[]): boolean => {
     const s = project(view, p);
     if (s.depth <= 0 || Math.abs(s.x) > 1 || Math.abs(s.y) > 1) return true;
     const to = p.subtract(eye), far = to.length();
-    const hit = scene.pickWithRay(new Ray(eye, to.normalize(), far - 0.02), (mesh) => by.includes(mesh) && mesh.visibility >= 1);
+    const hit = scene.pickWithRay(new Ray(eye, to.normalize(), far - 0.02), (mesh) => by.includes(mesh));
     if (hit?.hit && process.env.READFOE_WHO) whoHid.set(hit.pickedMesh!.name, (whoHid.get(hit.pickedMesh!.name) ?? 0) + 1);
     return !!hit?.hit;
   };
@@ -188,7 +195,10 @@ export function watchWindup(
     };
     trace?.(i, spots);
     frames++;
-    for (const spot of SPOTS) if (blocked(spots[spot], mine)) hidden[spot]++;
+    for (const spot of SPOTS) {
+      if (blocked(spots[spot], mine)) hidden[spot]++;
+      else if (head.length > 0 && blocked(spots[spot], head)) behindHead[spot]++;
+    }
     if (blocked(spots.hilt, mine) && blocked(spots.tip, mine)) both++;
     // Reaching past the lens, a blade fills the frame: as long as can be shown.
     const a = project(view, spots.hilt), b = project(view, spots.tip);
@@ -203,8 +213,9 @@ export function watchWindup(
   }
   scene.dispose();
   const covered = Object.fromEntries(SPOTS.map((s) => [s, hidden[s] / frames])) as Record<Spot, number>;
+  const headCovered = Object.fromEntries(SPOTS.map((s) => [s, behindHead[s] / frames])) as Record<Spot, number>;
   return {
-    covered, bladeCovered: both / frames,
+    covered, bladeCovered: both / frames, headCovered, headSeen,
     bladeShown: { mean: shownSum / frames, late: lateSum / Math.max(1, lateFrames), least },
     tellAt: tellFrame < 0 ? 1 : tellFrame / frames,
   };

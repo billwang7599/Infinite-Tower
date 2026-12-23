@@ -2,11 +2,14 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { AttackKind, Way } from "@infinite-tower/shared";
 import { CAMERA_VIEWS } from "../../../src/modes/battle/camera.js";
+import { SELF_HEAD_FADE } from "../../../src/visuals/battle/selfFade.js";
 import { KOBOLDS, koboldSwing, settledView, watchWindup, type KoboldKind } from "../../fixtures/readFoe.js";
 
-// A locked Kobold's wind-up stays readable at sword range: in the close view your own head (see-through over it), body
-// and backpack don't cover its head, sword hand or hilt for long, nor its whole blade; in first person its stab's blade
-// shows as a blade, not a point. (A low rising cut's tip, down by your legs, may hide behind them.)
+// A locked Kobold's wind-up at sword range, as far as picking rays can tell: in the close view your body and backpack
+// (below the head) don't cover its head, sword hand or hilt for long, nor its whole blade; wherever your head does
+// cover them, the game draws it see-through. How much really shows through the head is a picture's question (measured
+// in the browser), not these tests'. In first person its stab's blade shows as a blade, not a point. (A low rising
+// cut's tip, down by your legs, may hide behind them.)
 
 const SWINGS: readonly [AttackKind, Way][] = [
   ["light", "tb"], ["light", "bt"], ["light", "lr"], ["light", "rl"], ["heavy", "tb"], ["heavy", "bt"], ["heavy", "lr"],
@@ -20,7 +23,7 @@ const MOST_COVERED = 0.25;
 const MOST_BLADE_COVERED = 0.1;
 const WATCHED = ["head", "sword hand", "hilt"];
 
-describe("the close view: your own body doesn't hide a Kobold's wind-up", () => {
+describe("the close view: your own body below the head doesn't hide a Kobold's wind-up", () => {
   for (const gapM of GAPS_M) {
     test(`${gapM} m away: its head, sword hand and hilt each covered at most ${MOST_COVERED} of each wind-up`, () => {
       const view = settledView(CAMERA_VIEWS.close, gapM), worst: string[] = [];
@@ -35,6 +38,21 @@ describe("the close view: your own body doesn't hide a Kobold's wind-up", () => 
         }
       }
       assert.deepEqual(worst, []);
+    });
+
+    test(`${gapM} m away: wherever your head covers its head, sword hand or hilt, your head is drawn see-through`, () => {
+      const view = settledView(CAMERA_VIEWS.close, gapM), solid: string[] = [];
+      let covering = 0;
+      for (const kind of KINDS) {
+        for (const [attack, way] of SWINGS) {
+          const { headCovered, headSeen } = watchWindup(kind, koboldSwing(KOBOLDS[kind].weapon, attack, way), view, gapM);
+          const covers = WATCHED.some((spot) => headCovered[spot as keyof typeof headCovered] > 0);
+          if (covers) covering++;
+          if (covers && headSeen > SELF_HEAD_FADE.alpha + 1e-6) solid.push(`${kind} ${attack} ${way}: head drawn ${headSeen.toFixed(2)}`);
+        }
+      }
+      assert.deepEqual(solid, []);
+      assert.ok(covering > 0, "at this range your head covers some wind-up (else this checks nothing)");
     });
   }
 });
