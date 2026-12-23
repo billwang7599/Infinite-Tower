@@ -35,7 +35,7 @@ function moments(): Moment[] {
     }
     for (const attack of ["light", "heavy"] as const) {
       for (const way of WAYS) {
-        for (const swing of swingSteps(attack, way).filter((s, i, a) => i % 2 === 0 || i === a.length - 1)) {
+        for (const swing of swingSteps(attack, way).filter((_s, i, a) => i % 2 === 0 || i === a.length - 1)) {
           all.push({ what: `${name} ${attack} ${way} ${swing.step}`, action: "attack", way, swing, guard, two });
         }
       }
@@ -105,7 +105,7 @@ export function handsAt(clear = true): HandsAt[] {
       const held = [side === 1 ? "R" : "L", ...(m.guard === "dual" || m.guard === "shield" || p.gripped
         ? [side === 1 ? "L" : "R"] : [])] as const;
       for (const s of held) {
-        const grip = joints[`grip.${s}`].computeWorldMatrix(true);
+        const grip = joints[s === "R" ? "grip.R" : "grip.L"].computeWorldMatrix(true);
         const way = Vector3.TransformNormal(Vector3.Up(), grip), edge = Vector3.TransformNormal(Vector3.Right(), grip);
         at.push(...[...grip.getTranslation().asArray(), ...way.asArray(), ...edge.asArray()].map(r));
       }
