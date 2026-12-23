@@ -342,7 +342,7 @@ export function personPose(
         towardOff({ x: -side * 0.06, y: b.shoulderY - reach * 0.5, z: reach * 0.6 });
         break;
       case "use":
-        towardOff({ x: -side * 0.04, y: b.headY - b.headM * 0.4, z: b.headM * 0.9 });
+        towardOff({ x: -side * 0.04, y: b.headY - b.headM * 0.4, z: b.headM * 1.8 });
         break;
       case "bag":
         towardOff({ x: -side * 0.1, y: b.waistY, z: reach * 0.5 });
