@@ -34,18 +34,25 @@ export interface LungeDef extends AttackDef {
 }
 
 /**
- * A danger move (fight/weapons/danger.ts): no block, perfect block or parry stops it, only a dodge or being out of
- * reach. A swing's is a heavy held drawn back (charged) for `chargeTime`; once charged it can't be feinted, and it goes
- * off by itself after `holdTime` more (an enemy's at once). A boss's has a smaller `missOpenTime`, a bigger
- * `damageFactor`.
+ * A danger move (fight/weapons/danger.ts), any attack's (a swing, a rush, a pounce, a stomp): no block, perfect block
+ * or parry stops it, only a dodge or being out of reach. A big wind-up (its own pose and sound) and a big opening on a
+ * miss. A boss's has a smaller `missOpenTime` and a bigger `damageFactor`, its wind-up as big.
  */
 export interface DangerMove {
+  /** Times the attack's own damage. */
+  damageFactor: number;
+  /** A miss leaves its user open this much longer than the attack's own miss. */
+  missOpenTime: number;
+}
+
+/**
+ * A swing's danger move: a heavy held drawn back (charged) for `chargeTime`; once charged it can't be feinted, and it
+ * goes off by itself after `holdTime` more (an enemy's at once: no delayed release).
+ */
+export interface ChargedSwing extends DangerMove {
   chargeTime: number;
   holdTime: number;
-  damageFactor: number;
   poiseFactor: number;
-  /** A miss leaves its wielder open this much longer than any other missed swing. */
-  missOpenTime: number;
 }
 
 /**
@@ -60,14 +67,10 @@ export interface DangerUse {
 }
 
 /** A weapon enemy's danger move: a charged heavy along its own `way`. */
-export interface WeaponDangerDef extends DangerMove, DangerUse { way: "tb" | "bt" | "lr" | "rl" }
+export interface WeaponDangerDef extends ChargedSwing, DangerUse { way: "tb" | "bt" | "lr" | "rl" }
 
-/** A rush done as a danger move: a longer wind-up (its own pose and sound), a harder hit, a long opening on a miss. */
-export interface RushDangerDef extends DangerUse {
-  windup: number;
-  damageFactor: number;
-  missOpenTime: number;
-}
+/** A rush done as a danger move, with a longer `windup` of its own. */
+export interface RushDangerDef extends DangerMove, DangerUse { windup: number }
 
 /** A long straight rush. Slamming into the arena wall stuns the attacker: the punish window. */
 export interface ChargeDef extends AttackDef {

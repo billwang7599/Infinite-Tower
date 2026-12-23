@@ -1,7 +1,7 @@
 /**
  * Danger moves: blows no block, perfect block or parry stops, only a dodge's i-frames or being out of reach. A swing's
  * is a heavy held drawn back until charged; a beast's is a rush done as one (behaviors/charge.ts). A big wind-up, and
- * a big opening on a miss: the move's data (defs.ts DangerMove), so a boss's can be shorter and hit harder.
+ * a big opening on a miss: the move's data (defs.ts DangerMove), so a boss's can leave a smaller opening and hit harder.
  */
 import type { Entity, World } from "../../../core/ecs.js";
 import { FIXED_DT, toSteps } from "../../../core/time.js";
@@ -10,7 +10,7 @@ import {
   ActiveHit, ChargeAttack, Enemy, Health, Player, Wielder, type ChargeAttackData, type ActiveHitData, type EnemyData,
   type SwingData,
 } from "../../components.js";
-import type { DangerMove, DangerUse } from "../../defs.js";
+import type { ChargedSwing, DangerUse } from "../../defs.js";
 import { PlayerInput } from "../../input.js";
 import { roll } from "../behaviors/common.js";
 
@@ -18,7 +18,7 @@ import { roll } from "../behaviors/common.js";
  * Everyone's, with every melee weapon: hold a heavy past its draw. A shortsword's lands about 1.2 s after the press;
  * let go before it's charged, it's the normal heavy.
  */
-export const CHARGED_HEAVY: DangerMove = {
+export const CHARGED_HEAVY: ChargedSwing = {
   chargeTime: 0.35, holdTime: 0.5, damageFactor: 1.8, poiseFactor: 1.8, missOpenTime: 0.75,
 };
 
@@ -49,7 +49,7 @@ export function holdsCharge(world: World, e: Entity, swing: SwingData): boolean 
   return true;
 }
 
-function charged(swing: SwingData, move: DangerMove): void {
+function charged(swing: SwingData, move: ChargedSwing): void {
   swing.danger = true;
   swing.damage = scaleDamage(swing.damage, move.damageFactor);
   swing.poiseDamage *= move.poiseFactor;

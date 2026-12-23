@@ -2,7 +2,7 @@
 import { defineComponent, type Entity } from "../core/ecs.js";
 import type { Vec2, Vec3 } from "../core/math.js";
 import type {
-  ChargeDef, DangerMove, EnemyDef, LungeDef, PounceDef, SidestepDef, SkillAttackDef, SlamDef, WeaponAttackDef,
+  ChargeDef, ChargedSwing, EnemyDef, LungeDef, PounceDef, SidestepDef, SkillAttackDef, SlamDef, WeaponAttackDef,
 } from "./defs.js";
 import type { SwingDir, Strike, Way } from "../weapons/hybrid.js";
 import { DEFAULT_PACE, type PaceName } from "../weapons/pace.js";
@@ -93,7 +93,7 @@ export interface SwingData {
   whiffed: boolean;
   hand: Hand;
   /** A heavy's danger move, if it can be charged (fight/weapons/danger.ts); steps held drawn back; charged. */
-  move: DangerMove | null;
+  move: ChargedSwing | null;
   charge: number;
   danger: boolean;
 }
