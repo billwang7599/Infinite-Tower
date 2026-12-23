@@ -205,7 +205,7 @@ describe("a shake turns the head a little, smoothly, never jolting the eye about
 
 describe("a hit on you is marked off the foe and off the floor", () => {
   const you = { x: 0, y: 1, z: 0 }, foeAt = { x: 0, y: 1, z: 2 };
-  test("first person: to one side of the view, a little above its middle, ahead of the eye", () => {
+  test("the eye in your head (backed to a wall): to one side of the view, a little above its middle, ahead of the eye", () => {
     const eye = { x: 0, y: 1.6, z: 0.05 };
     for (const cut of [null, { x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: -1 }]) {
       const { at, way } = hurtMark(eye, foeAt, you, cut);

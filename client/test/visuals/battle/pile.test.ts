@@ -45,7 +45,7 @@ describe("a loot pile in a fight is a small sack that never covers your view", (
   });
 });
 
-describe("no effect card washes over the first-person view", () => {
+describe("no effect card washes over the view, even with the eye in your head", () => {
   test("a card at the lens is gone, one a step off is whole", () => {
     assert.equal(cardLensShown(0.02, 0.3), 0);
     assert.equal(cardLensShown(1.5, 0.3), 1);

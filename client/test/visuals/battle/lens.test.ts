@@ -50,7 +50,7 @@ function atTheLens(build: (scene: Scene, node: TransformNode) => Built, gapM: nu
   return { scene, node, all, heads, eye };
 }
 
-describe("in first person, every part of a head at the lens fades with it: the eyes, ears and jaw too", () => {
+describe("with the eye in your head, every part of a head at the lens fades with it: the eyes, ears and jaw too", () => {
   for (const [name, build] of MODELS) {
     test(`a ${name}'s face at the lens: its whole head goes, no eye or ear left solid; its legs stay whole`, () => {
       const { scene, node, all, heads, eye } = atTheLens(build, 0.05);
@@ -92,7 +92,7 @@ describe("in first person, every part of a head at the lens fades with it: the e
   });
 });
 
-describe("a locked Kobold pressed close in first person keeps its head (the night 2 stump)", () => {
+describe("a locked Kobold pressed close with the eye in your head keeps its head (the night 2 stump)", () => {
   /** A Kobold at the origin turned `yawDeg`, the eye `d` m ahead of it at its head node's height. */
   function kobold(yawDeg: number, d: number) {
     const scene = new Scene(new NullEngine()), node = new TransformNode("fighter", scene);
@@ -124,7 +124,7 @@ describe("a locked Kobold pressed close in first person keeps its head (the nigh
   });
 });
 
-describe("a Wild Boar pressed close in first person still fades at the lens (night 2: it went solid over your hands)", () => {
+describe("a Wild Boar pressed close with the eye in your head still fades at the lens (night 2: it went solid over your hands)", () => {
   /** A boar at the origin turned `yawDeg`, the eye `d` m ahead of it and `eyeY` m up, above and behind its snout. */
   function boar(yawDeg: number, d: number, eyeY: number) {
     const scene = new Scene(new NullEngine()), node = new TransformNode("fighter", scene);

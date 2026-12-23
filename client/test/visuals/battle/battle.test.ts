@@ -119,9 +119,9 @@ describe("in the close view, other fighters in the way go see-through; the locke
     scene.dispose();
   });
 
-  test("in first person an ally between the eye and the locked foe fades; one behind you, and the locked foe, stay whole", () => {
-    const fp = { x: 0, y: 1.4, z: -0.4 };
-    const { scene, world, battle, me, inTheWay, clear, alphaOf, run } = setup(false, fp);
+  test("with the eye in your head an ally between the eye and the locked foe fades; one behind you, and the locked foe, stay whole", () => {
+    const inHead = { x: 0, y: 1.4, z: -0.4 };
+    const { scene, world, battle, me, inTheWay, clear, alphaOf, run } = setup(false, inHead);
     // You face +z at the locked foe 3 m ahead; your ally stands half a metre to the side of that line, 1.2 m ahead.
     for (const e of [inTheWay, clear]) world.add(e, Player, { leftArena: false } as unknown as PlayerData);
     Object.assign(world.require(inTheWay, Body).pos, { x: 0.3, z: 1.2 });
@@ -139,7 +139,7 @@ describe("in the close view, other fighters in the way go see-through; the locke
     scene.dispose();
   });
 
-  test("first person and the other views fade no foe", () => {
+  test("no view fades a foe, the eye in your head included", () => {
     for (const [what, fadeOthers, eye] of [
       ["a view without it", false, undefined], ["the eye in your head", true, { x: 0, y: 1.4, z: 0.4 }],
     ] as const) {
@@ -151,7 +151,7 @@ describe("in the close view, other fighters in the way go see-through; the locke
   });
 });
 
-describe("in first person, any part of a fighter at the lens fades out, the locked foe's too", () => {
+describe("with the eye in your head, any part of a fighter at the lens fades out, the locked foe's too", () => {
   const eye = { x: 0, y: 1.4, z: 0.4 };
   const setup = () => {
     const scene = new Scene(new NullEngine()), world = new World();
