@@ -518,6 +518,13 @@ Decided by the user since (the agent's picks within them):
   allies, foes, beasts), sized to its footprint, fading out as it leaves the ground and going with the body; black and
   the same at every moment, so it's never a tell. One shared instanced mesh. The sun's shadow bias is lower, so its
   shadow starts at the feet without speckling. Far away, the shafts never lift the sky: it stays the horizon's colour.
+- The sky by tier: low keeps the old sky; medium paints two flat cloud layers with fake light; high raymarches clouds at
+  a quarter resolution, ultra at 0.4 with more light samples. Clouds drift with the land's wind; each place sets its
+  cover and colour, blended as you walk. Clouds' shadows slide over every lit thing and the overworld sprites, smaller
+  and slower on the overworld (seen from high up), capped in arenas so the darkest patch costs the floor about a tenth
+  of its light on screen; the moon and stars stay under bloom's threshold so they never flare into a cross, and stars
+  hide behind any half-solid cloud. The quarry's and the city's clouds lean cool against their warm sun and air, so they
+  read cream and grey, not mud.
 
 ## Menus
 

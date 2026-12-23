@@ -15,8 +15,9 @@ import { fogFragmentDeclaration } from "@babylonjs/core/Shaders/ShadersInclude/f
 import { moonAt, sunAt, type Vec3 } from "@infinite-tower/shared";
 import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
 import { dayFractionAt, daylightAt, directLightAt } from "./daylight.js";
-import { createDome } from "./dome.js";
+import { createHeavens } from "./heavens.js";
 import { lightsAt } from "./lights.js";
+import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, type Grade } from "../mood/grade.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
 
@@ -91,6 +92,8 @@ export interface Sky {
   cardYaw(): number;
   /** The halo round the sun, in HDR; black once it's well down. */
   readonly glow: { readonly toSun: Vec3; readonly color: Color3 };
+  /** The sky's colour for other shaders (skyColor.ts), current every frame. */
+  readonly colorUniforms: SkyColorUniforms;
 }
 
 const EXP2_FOG = "fogCoeff=1.0/pow(E,fogDistance*fogDistance*fogDensity*fogDensity);";
@@ -133,7 +136,10 @@ export function createSky(scene: Scene): Sky {
     return { mesh, m };
   };
   const sunDisc = disc("sun-disc", SUN_DISC), moonDisc = disc("moon-disc", MOON_DISC);
-  const paintDome = createDome(scene);
+  const heavens = createHeavens(scene);
+  // The rich dome draws its own sun and moon.
+  sunDisc.mesh.setEnabled(!heavens.rich);
+  moonDisc.mesh.setEnabled(!heavens.rich);
   const glow = { toSun: sunAt(0), color: new Color3() };
 
   const casters = new Set<AbstractMesh>(), watched = new WeakSet<AbstractMesh>();
@@ -216,7 +222,9 @@ export function createSky(scene: Scene): Sky {
       if (scene.materials.length !== materialCount) {
         materialCount = scene.materials.length;
         for (const m of scene.materials as Material[]) {
-          if (m instanceof StandardMaterial && m.maxSimultaneousLights < maxLights) m.maxSimultaneousLights = maxLights;
+          if (!(m instanceof StandardMaterial)) continue;
+          if (m.maxSimultaneousLights < maxLights) m.maxSimultaneousLights = maxLights;
+          heavens.addMaterial(m);
         }
       }
       const fraction = dayFractionAt(nowMs);
@@ -245,8 +253,11 @@ export function createSky(scene: Scene): Sky {
         fillLight.diffuse = skyLight.diffuse;
         fillLight.intensity = lit.fill.intensity;
         place.sun.color.multiplyToRef(day.sunTint, glow.color).scaleInPlace(day.glow);
-        paintDome({ horizon: sky, zenith: sky.multiply(day.zenith), toSun: glow.toSun, glow: glow.color,
-          night: day.night });
+        heavens.frame(nowMs, {
+          look: place, fraction, sun, moon, direct,
+          colors: { horizon: sky, zenith: sky.multiply(day.zenith), toSun: glow.toSun, glow: glow.color, night: day.night },
+          sunDisc: day.sunDiscAlpha, moonDisc: day.moonDiscAlpha,
+        });
       }
 
       sunDisc.mesh.position.set(sun.x * DISC_DISTANCE_M, sun.y * DISC_DISTANCE_M, sun.z * DISC_DISTANCE_M);
@@ -279,11 +290,12 @@ export function createSky(scene: Scene): Sky {
         const near = 1 - Math.hypot(at.x - def.at.x, at.y - def.at.y, at.z - def.at.z) / def.rangeM;
         if (near > 0) light.diffuse.scaleAndAddToRef(light.intensity * near * SPRITE_LIGHT.map, out);
       }
-      return out.clampToRef(0, 1, out);
+      return out.scaleInPlace(heavens.shadeAt(at)).clampToRef(0, 1, out);
     },
 
     blobs: (material, lengthM, widthM) => createBlobs(scene, lighting, material, lengthM, widthM),
     cardYaw: () => cardYawRad(direct.toLight),
     glow,
+    colorUniforms: heavens.colorUniforms,
   };
 }
