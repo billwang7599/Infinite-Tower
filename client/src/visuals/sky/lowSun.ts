@@ -11,3 +11,10 @@ export const LOW_SUN = { shade: 0.1, lowShade: 0.55, from: 0.08, to: 0.32 };
 /** The sun's shadow darkness (Babylon's: 0 black, 1 none) at `sunHeight` (the sine of its elevation). */
 export const sunShadowDarkness = (sunHeight: number): number =>
   LOW_SUN.lowShade + (LOW_SUN.shade - LOW_SUN.lowShade) * smoothstep(LOW_SUN.from, LOW_SUN.to, sunHeight);
+
+/** The overworld's shadow offset along a surface's normal, by the sun's height: under a low sun a shadow map's texel
+ * slants far over flat ground, and the ground shaded itself in faint diagonal stripes. */
+const OFFSET = { high: 0.02, low: 0.1 };
+
+export const sunShadowOffset = (sunHeight: number): number =>
+  OFFSET.low + (OFFSET.high - OFFSET.low) * smoothstep(LOW_SUN.from, LOW_SUN.to, sunHeight);

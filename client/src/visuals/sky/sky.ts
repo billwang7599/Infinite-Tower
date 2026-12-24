@@ -25,7 +25,7 @@ import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, type Grade } from "../mood/grade.js";
 import { fireLevel } from "./fireLight.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
-import { LOW_SUN, sunShadowDarkness } from "./lowSun.js";
+import { LOW_SUN, sunShadowDarkness, sunShadowOffset } from "./lowSun.js";
 
 export interface SkyLook {
   sky: Color3;
@@ -186,6 +186,8 @@ export function createSky(scene: Scene): Sky {
 
   const casters = new Set<AbstractMesh>(), watched = new WeakSet<AbstractMesh>();
   let place: SkyLook | null = null;
+  // The overworld's broad flat ground stripes itself under a low sun; an arena keeps its fighters' shadows tight.
+  let offsets = false;
   // Kept and reused between looks: making or dropping a light makes every material in the scene check its shaders.
   const pool: Lamp[] = [];
   // A lamp's shadows are on or off for good (turning them changes every material's shader, a long stall in Firefox):
@@ -235,6 +237,7 @@ export function createSky(scene: Scene): Sky {
 
     tint(look) {
       place = look;
+      offsets = true;
       applyGrade(scene.imageProcessingConfiguration, look.grade);
     },
 
@@ -285,6 +288,7 @@ export function createSky(scene: Scene): Sky {
       body.direction.set(-toLight.x, -toLight.y, -toLight.z);
       const sunHeight = toLight.y / Math.max(Math.hypot(toLight.x, toLight.y, toLight.z), 1e-6);
       bodyShadows.darkness = direct.body === "sun" ? sunShadowDarkness(sunHeight) : LOW_SUN.shade;
+      if (offsets) bodyShadows.normalBias = direct.body === "sun" ? sunShadowOffset(sunHeight) : sunShadowOffset(1);
       if (focus) {
         const map = bodyShadows.getShadowMap(), px = map?.getSize().width ?? 2048;
         const fit = sunFrameAt(toLight, focus, Math.hypot(camera.x - focus.x, camera.y - focus.y, camera.z - focus.z), px);
