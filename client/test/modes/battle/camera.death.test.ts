@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Enemy, type Vec3 } from "@infinite-tower/shared";
-import { DEATH_FRAMING, fallenSeen, fallenSpots, hiddenShare, perchEye, standingSpots, type Standing } from "../../../src/modes/battle/deathFraming.js";
-import { arena, BOAR, GIANT, KOBOLD, lookOf, ME, onFrame, RADIUS_M, type Kind, type Scene } from "./wallview.harness.js";
+import { DEATH_FRAMING, fallenSeen, hiddenShare, perchEye, standingSpots, type Standing } from "../../../src/modes/battle/deathFraming.js";
+import { alongBody, lyingMiddle, lyingOf, lyingSpots, type Lying } from "../../../src/modes/battle/fallenBody.js";
+import { arena, BOAR, GIANT, KOBOLD, lookOf, ME, onFrame, RADIUS_M, SHIELDED, type Kind, type Scene } from "./wallview.harness.js";
 
 // You die: the view used to stay low at your shoulder's height with the killer (a boar over your body, a Kobold's
 // greatsword across the screen) between the eye and you for the whole wait. It eases up and back to a steady view of
@@ -13,7 +14,7 @@ const WOLF = { center: 0.55, height: 1.1, radius: 0.55, armed: false, bladeUpM: 
 const LURKER = { center: 0.9, height: 1.8, radius: 0.9, armed: false, bladeUpM: 1.8 };
 const KINDS: [string, Kind][] = [["Kobold", KOBOLD], ["boar", BOAR], ["wolf", WOLF as never], ["lurker", LURKER as never], ["Warden", GIANT]];
 
-const floorOf = (s: Scene): Vec3 => ({ x: s.me.x, y: s.me.y - ME.center, z: s.me.z });
+const lyingIn = (s: Scene): Lying => lyingOf(s.fight.world, s.self, { x: s.me.x, y: s.me.y - ME.center, z: s.me.z });
 const killerOf = (s: Scene): Standing => {
   const yaw = s.fight.world.first(Enemy)![1].yaw;
   return { at: { x: s.foe.x, y: s.foe.y - s.kind.center, z: s.foe.z }, yaw, radiusM: s.kind.radius, heightM: s.kind.height,
@@ -21,8 +22,8 @@ const killerOf = (s: Scene): Standing => {
 };
 
 /** Dying `wallM` in from the wall, the foe `foeM` off at `sideRad` from straight in; `rush`: it then runs on past you. */
-function die(kind: Kind, wallM: number, foeM: number, sideRad: number, { fps = 60, rushM = 0, calm = false } = {}) {
-  const s = arena(kind), dt = 1 / fps;
+function die(kind: Kind, wallM: number, foeM: number, sideRad: number, { fps = 60, rushM = 0, calm = false, hands = SHIELDED } = {}) {
+  const s = arena(kind, hands), dt = 1 / fps;
   s.place(0.4, wallM, foeM, sideRad);
   s.calm(calm);
   for (let i = 0; i < 3 * fps; i++) s.frame(dt);
@@ -49,26 +50,26 @@ const inside = (s: Scene, p: Vec3, edge = 0.97) => {
 };
 
 /** The least of the body hidden from anywhere round it, at the view's higher height and distance. */
-function leastHidden(body: Vec3, killer: Standing): number {
+function leastHidden(body: Lying, killer: Standing): number {
   let least = 1;
   for (let way = 0; way < 360; way += 10) {
-    const eye = perchEye(body, { way: way * DEG, distM: DEATH_FRAMING.distanceM, upM: DEATH_FRAMING.highM });
+    const eye = perchEye(lyingMiddle(body), { way: way * DEG, distM: DEATH_FRAMING.distancesM[1], upM: DEATH_FRAMING.highM });
     if (Math.hypot(eye.x, eye.z) < RADIUS_M - 0.4) least = Math.min(least, hiddenShare(eye, body, [killer]));
   }
   return least;
 }
 
 function checkSettled(s: Scene, what: string): void {
-  const eye = s.view.eye, body = floorOf(s), killer = killerOf(s);
+  const eye = s.view.eye, body = lyingIn(s), killer = killerOf(s);
   // One of the body's five spots may lie under the killer whichever way you look; more only where no side is better.
   const hidden = hiddenShare(eye, body, [killer]);
   assert.ok(hidden <= 0.21 || hidden <= leastHidden(body, killer) + 0.08, `${what}: your body is hidden (${hidden.toFixed(2)})`);
   assert.ok(hidden <= 0.45, `${what}: your body is mostly hidden (${hidden.toFixed(2)})`);
-  for (const p of fallenSpots(body)) assert.ok(inside(s, p), `${what}: your body is off the frame`);
-  const spots = standingSpots(killer, body), held = spots.filter((p) => inside(s, p, 1)).length;
+  for (const { at } of lyingSpots(body)) assert.ok(inside(s, at), `${what}: your body is off the frame`);
+  const spots = standingSpots(killer, body.at), held = spots.filter((p) => inside(s, p, 1)).length;
   assert.ok(held >= spots.length * (s.kind === GIANT ? 0.5 : 0.7), `${what}: the killer is off the frame (${held} of ${spots.length})`);
   assert.ok(Math.hypot(eye.x, eye.z) <= RADIUS_M - 0.15 + 1e-6, `${what}: out past the wall`);
-  const up = eye.y - body.y;
+  const up = eye.y - body.at.y;
   assert.ok(up >= 1.7 && up <= 3.3, `${what}: ${up.toFixed(1)} m up`);
 }
 
@@ -97,7 +98,7 @@ describe("fallen, the view settles on your body, clear of the killer, wherever i
     for (const [name, kind] of KINDS.filter(([, k]) => k !== KOBOLD && k !== GIANT)) {
       for (const wallM of [1.5, 8]) for (const side of [-60, 0, 45]) for (const pastM of [-0.8, -0.4, 0, 0.4, 0.8]) {
         const foeM = kind.radius + 0.4, { s } = die(kind, wallM, foeM, side * DEG, { rushM: foeM + pastM });
-        const hidden = hiddenShare(s.view.eye, floorOf(s), [killerOf(s)]), seen = fallenSeen(hidden);
+        const hidden = hiddenShare(s.view.eye, lyingIn(s), [killerOf(s)]), seen = fallenSeen(hidden);
         assert.ok(hidden <= 0.3 || seen <= 0.6, `${name} ${pastM} m past, ${side}°: ${hidden.toFixed(2)} hidden, drawn at ${seen.toFixed(2)}`);
         if (pastM === 0.4) assert.ok(hidden > 0.3, `${name} over the body counts as hiding it (${hidden.toFixed(2)})`);
       }
@@ -109,6 +110,17 @@ describe("fallen, the view settles on your body, clear of the killer, wherever i
     for (const [name, kind] of KINDS.filter(([, k]) => k !== KOBOLD && k !== GIANT)) for (const side of [-20, 0, 20]) for (const foeM of [1.4, 2.2]) {
       const { s } = die(kind, 9, foeM, side * DEG, { rushM: foeM + 7 });
       checkSettled(s, `${name} ${foeM} m off at ${side}°`);
+    }
+  });
+
+  test("the whole of the body reads, whatever it held: more side on than along it, the blade in the picture", () => {
+    const held = { "sword and shield": SHIELDED, "sword in both hands": { ...SHIELDED, leftHand: null }, "sword in the left": { rightHand: null, leftHand: "sword", active: "leftHand" },
+      greatsword: { rightHand: "greatsword", leftHand: null, active: "rightHand" }, "two swords": { ...SHIELDED, leftHand: "sword" } } as const;
+    for (const [what, hands] of Object.entries(held)) for (const [name, kind] of KINDS) for (const side of [-40, 0, 40]) {
+      const { s } = die(kind, 9, kind.radius + 1.2, side * DEG, { hands }), body = lyingIn(s), middle = lyingMiddle(body);
+      checkSettled(s, `${what}, ${name} at ${side}°`);
+      const along = alongBody(body, Math.atan2(middle.x - s.view.eye.x, middle.z - s.view.eye.z));
+      assert.ok(along < 0.75, `${what}, ${name} at ${side}°: seen along the body (${along.toFixed(2)})`);
     }
   });
 

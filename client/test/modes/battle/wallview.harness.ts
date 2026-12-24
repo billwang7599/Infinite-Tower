@@ -1,4 +1,6 @@
-import { Body, Enemy, Fighter, Health, newWielder, Wielder, World, type EnemyData, type Entity, type HealthData, type Vec3 } from "@infinite-tower/shared";
+import {
+  Body, Enemy, Fighter, Health, newWielder, Skilled, Wielder, World, type EnemyData, type Entity, type HealthData, type SkilledData, type Vec3, type WielderData,
+} from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
@@ -17,7 +19,10 @@ export const BOAR = { center: 0.85, height: 1.7, radius: 0.85, armed: false, bla
 export const GIANT = { center: 2.8, height: 5.6, radius: 1.6, armed: false, bladeUpM: 5.6 } as const;
 export type Kind = typeof KOBOLD | typeof BOAR | typeof GIANT;
 
-export function arena(kind: Kind) {
+/** What you hold, for how you lie when beaten; you always face the foe. */
+export const SHIELDED: WielderData["hands"] = { rightHand: "sword", leftHand: "wooden-shield", active: "rightHand" };
+
+export function arena(kind: Kind, hands = SHIELDED) {
   const world = new World();
   const add = (center: number, height: number, radius: number, side: number): Entity => {
     const e = world.spawn();
@@ -28,6 +33,8 @@ export function arena(kind: Kind) {
   const self = add(ME.center, ME.height, ME.radius, 1);
   world.add(self, LocalPlayer, true);
   const health = world.add(self, Health, { hp: 100, max: 100, floor: 0 } as HealthData);
+  world.add(self, Wielder, newWielder(hands, 0.7));
+  const skilled = world.add(self, Skilled, { aim: { x: 0, z: 1 } } as SkilledData);
   const lock = add(kind.center, kind.height, kind.radius, -1);
   const enemy = { yaw: 0 } as EnemyData;
   world.add(lock, Enemy, enemy);
@@ -50,9 +57,10 @@ export function arena(kind: Kind) {
     const way = a + Math.PI + sideRad;
     Object.assign(foe, { x: me.x + Math.sin(way) * foeM, z: me.z + Math.cos(way) * foeM });
     enemy.yaw = Math.atan2(me.x - foe.x, me.z - foe.z);
+    skilled.aim = { x: (foe.x - me.x) / foeM, z: (foe.z - me.z) / foeM };
   };
   return {
-    view, me, foe, kind, ctx, fight, health,
+    self, view, me, foe, kind, ctx, fight, health,
     calm: (on: boolean) => { calmFx = on; },
     place,
     aim: (on: boolean) => { ctx.freeCamera = on ? "aim" : null; },

@@ -2,7 +2,8 @@ import { Body, Enemy, Fighter, Health, wrapAngle, type Entity, type Vec3, type W
 import { LocalPlayer } from "../components.js";
 import type { ArenaView } from "./camera.js";
 import type { Blend } from "./context.js";
-import { choosePerch, fallenSeen, fallenSpots, fovFor, hiddenShare, perchCost, perchEye, perchFault, standingSpots, type Perch, type Standing } from "./deathFraming.js";
+import { choosePerch, fallenSeen, fovFor, hiddenShare, perchCost, perchEye, perchFault, standingSpots, type Perch, type Standing } from "./deathFraming.js";
+import { lyingMiddle, lyingOf, lyingSpots, type Lying } from "./fallenBody.js";
 import { GIANT_HEIGHT_M } from "./giantView.js";
 import { keepInFrame } from "./inFrame.js";
 
@@ -43,7 +44,8 @@ function spring(s: Spring, goal: number, time: number, most: number, dt: number)
 const newSpring = (at: number): Spring => ({ at, speed: 0 });
 
 interface Settling {
-  body: Vec3;
+  /** The middle of the body as it lies, eased: what the view goes round. */
+  middle: Vec3;
   perch: Perch;
   /** Until a new side may be looked for (s). */
   wait: number;
@@ -70,14 +72,15 @@ function standingOf(world: World, blend: Blend, e: Entity): Standing {
   };
 }
 
-const floorAt = (world: World, blend: Blend, me: Entity): Vec3 => {
+/** Your body as it lies (fallenBody.ts). */
+const lyingAt = (world: World, blend: Blend, me: Entity): Lying => {
   const pos = blend.pos(world, me);
-  return { x: pos.x, y: pos.y - world.require(me, Body).centerHeight, z: pos.z };
+  return lyingOf(world, me, { x: pos.x, y: pos.y - world.require(me, Body).centerHeight, z: pos.z });
 };
 
 /** With you (`me`) down: the alpha to draw `e` at, see-through as far as it hides your body from the eye. */
 export const seenOverFallen = (world: World, blend: Blend, eye: Vec3, me: Entity, e: Entity): number =>
-  fallenSeen(hiddenShare(eye, floorAt(world, blend, me), [standingOf(world, blend, e)]));
+  fallenSeen(hiddenShare(eye, lyingAt(world, blend, me), [standingOf(world, blend, e)]));
 
 /** Everyone still up but you, as they stand, and the one to keep in the picture: the lock, or else the nearest. */
 function whoStands(world: World, blend: Blend, body: Vec3, lock: Entity | null): { killer: Standing | null; all: Standing[] } {
@@ -95,11 +98,11 @@ function whoStands(world: World, blend: Blend, body: Vec3, lock: Entity | null):
 }
 
 /** Where the settled view from `eye` looks: at the body, leaning to the killer, turned to keep both on the picture. */
-function lookFrom(eye: Vec3, body: Vec3, killer: Standing | null): Vec3 {
-  const v = DEATH_VIEW, dx = killer ? killer.at.x - body.x : 0, dz = killer ? killer.at.z - body.z : 0;
+function lookFrom(eye: Vec3, lying: Lying, killer: Standing | null): Vec3 {
+  const v = DEATH_VIEW, body = lyingMiddle(lying), dx = killer ? killer.at.x - body.x : 0, dz = killer ? killer.at.z - body.z : 0;
   const share = Math.min(v.lookShare, v.lookMostM / Math.max(1e-3, Math.hypot(dx, dz)));
   const at = { x: body.x + dx * share, y: body.y + v.lookUpM, z: body.z + dz * share };
-  return keepInFrame(eye, at, fovFor(killer), fallenSpots(body), killer ? standingSpots(killer, body) : []);
+  return keepInFrame(eye, at, fovFor(killer), lyingSpots(lying).map((s) => s.at), killer ? standingSpots(killer, lying.at) : []);
 }
 
 export interface DeathFrame {
@@ -118,21 +121,21 @@ export function followDeath(s: DeathView, view: ArenaView, last: Pick<ArenaView,
     s.settling = null;
     return;
   }
-  const body = floorAt(world, blend, me);
-  const { killer, all } = whoStands(world, blend, body, f.lock), clearM = f.arenaRadiusM - v.wallMarginM;
+  const lying = lyingAt(world, blend, me), body = lyingMiddle(lying);
+  const { killer, all } = whoStands(world, blend, lying.at, f.lock), clearM = f.arenaRadiusM - v.wallMarginM;
   let set = s.settling;
   if (!set) {
     const ex = last.eye.x - body.x, ez = last.eye.z - body.z, way = Math.atan2(ex, ez), reach = Math.hypot(ex, last.eye.y - body.y, ez);
     const lx = last.at.x - last.eye.x, ly = last.at.y - last.eye.y, lz = last.at.z - last.eye.z, k = reach / Math.max(1e-6, Math.hypot(lx, ly, lz));
     set = s.settling = {
-      body, perch: choosePerch(body, killer, all, way, clearM), wait: v.lookAgainTime,
+      middle: body, perch: choosePerch(lying, killer, all, way, clearM), wait: v.lookAgainTime,
       way: newSpring(way), dist: newSpring(Math.hypot(ex, ez)), up: newSpring(last.eye.y - body.y), fov: newSpring(last.fovRad),
       look: { x: newSpring(last.eye.x + lx * k), y: newSpring(last.eye.y + ly * k), z: newSpring(last.eye.z + lz * k) },
     };
-  } else if ((set.wait -= dt) <= 0 && perchFault(set.perch, body, killer, all) > v.faultMost) {
+  } else if ((set.wait -= dt) <= 0 && perchFault(set.perch, lying, killer, all) > v.faultMost) {
     set.wait = v.lookAgainTime;
-    const next = choosePerch(body, killer, all, set.way.at, clearM);
-    if (perchCost(next, body, killer, all) + v.betterBy < perchCost(set.perch, body, killer, all)) set.perch = next;
+    const next = choosePerch(lying, killer, all, set.way.at, clearM);
+    if (perchCost(next, lying, killer, all) + v.betterBy < perchCost(set.perch, lying, killer, all)) set.perch = next;
   }
   const time = f.calm ? v.calmSettleTime : v.settleTime, { perch } = set;
   // The body slides a little as it falls: the view goes along with it, eased by the same springs.
@@ -141,12 +144,12 @@ export function followDeath(s: DeathView, view: ArenaView, last: Pick<ArenaView,
   spring(set.up, perch.upM, time, v.moveMPerSec, dt);
   spring(set.fov, fovFor(killer), time, 1, dt);
   const k = 1 - Math.exp(-(4 / time) * dt);
-  set.body = { x: set.body.x + (body.x - set.body.x) * k, y: body.y, z: set.body.z + (body.z - set.body.z) * k };
-  const eye = perchEye(set.body, { way: set.way.at, distM: set.dist.at, upM: set.up.at });
+  set.middle = { x: set.middle.x + (body.x - set.middle.x) * k, y: body.y, z: set.middle.z + (body.z - set.middle.z) * k };
+  const eye = perchEye(set.middle, { way: set.way.at, distM: set.dist.at, upM: set.up.at });
   // Swinging round by the wall it's kept in, as the shoulder view is.
   const out = Math.hypot(eye.x, eye.z), most = f.arenaRadiusM - 0.15;
   if (out > most) Object.assign(eye, { x: (eye.x * most) / out, z: (eye.z * most) / out });
-  const goal = lookFrom(perchEye(body, perch), body, killer);
+  const goal = lookFrom(perchEye(body, perch), lying, killer);
   for (const axis of ["x", "y", "z"] as const) spring(set.look[axis], goal[axis], time, v.lookMPerSec, dt);
   const w = s.back, at = { x: set.look.x.at, y: set.look.y.at, z: set.look.z.at };
   for (const axis of ["x", "y", "z"] as const) {
