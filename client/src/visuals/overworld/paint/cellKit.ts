@@ -31,6 +31,8 @@ export interface Bond {
   base: number;
   spread: number;
   seed: number;
+  /** Some blocks from another quarry: `share` of them (0..1) in `ramp`. */
+  alt?: { ramp: Ramp; share: number };
 }
 
 /** Laid blocks (stone, brick, slabs) in courses, every block its own tone. */
@@ -44,7 +46,8 @@ export function bond(b: Bond): CellPaint {
     const rim = 1 - smoothstep(b.joint, b.joint + b.bevel, k);
     const own = b.base + (id - 0.5) * b.spread + wash(s, t, 2, b.seed) * 0.3;
     const lit = own + rim * (t > cy ? 0.3 : -0.25);
-    return tone(b.ramp, -0.8 + (lit + 0.8) * solid);
+    const ramp = b.alt && hash2(row, (col + b.blocks) % b.blocks, b.seed + 1) < b.alt.share ? b.alt.ramp : b.ramp;
+    return tone(ramp, -0.8 + (lit + 0.8) * solid);
   };
 }
 
