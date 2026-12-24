@@ -3,8 +3,8 @@ export const FAR_GRID = { columns: 8, rows: 2 } as const;
 
 export const FAR_CELLS = {
   "tree-autumn-a": { column: 0, row: 0, spanM: 7.1 },
-  "tree-birch-a": { column: 1, row: 0, spanM: 7.25 },
-  "tree-birch-b": { column: 2, row: 0, spanM: 6.49 },
+  "tree-birch-a": { column: 1, row: 0, spanM: 7.75 },
+  "tree-birch-b": { column: 2, row: 0, spanM: 6.98 },
   "tree-cypress-a": { column: 3, row: 0, spanM: 8.38 },
   "tree-dead-a": { column: 4, row: 0, spanM: 6.0 },
   "tree-dead-b": { column: 5, row: 0, spanM: 5.58 },

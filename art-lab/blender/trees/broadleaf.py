@@ -142,6 +142,10 @@ def clusters(rng, s, crown, r, kids, twig, count):
     return [(at[i], unit(at[i] - at[s.parent[i]])) for i in chosen]
 
 
+TOPS, TOPS_TINT = "oak-b", (1.24, 1.14, 1.1)
+"""The spray that tops a hanging crown, and what brings its green to the birch's."""
+
+
 def leaves(rng, sites, crown, cells, hulls, size, center, share=1.0, grow_by=1.0, tint=(1, 1, 1), hanging=False, dark=0.5):
     part = Part()
     for k, (p, way) in enumerate(sites):
@@ -162,6 +166,12 @@ def leaves(rng, sites, crown, cells, hulls, size, center, share=1.0, grow_by=1.0
             up = unit(out + 0.5 * way + 0.25 * jitter + 0.1 * UP) if edge else unit(way + 0.5 * jitter + 0.25 * UP)
             foot = p - up * length * (0.12 if edge else 0.36)
         card(part, foot, up, face, length, length, hulls[cell], cell, leaf_look(crown, rng, tint, dark), center=center)
+        if hanging and out[2] > 0.3:
+            # Leaves over the bend where twigs start to hang, so the crown's top is never a dome of bare twigs.
+            jitter, long = unit(rng.normal(size=3)), length * 0.72
+            up = unit(0.7 * out + 0.6 * UP + 0.5 * jitter)
+            card(part, p - up * long * 0.3, up, unit(np.cross(up, jitter)), long, long, hulls[TOPS], TOPS,
+                 leaf_look(crown, rng, np.array(tint) * TOPS_TINT, dark), center=center)
     return part
 
 
