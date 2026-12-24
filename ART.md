@@ -140,11 +140,11 @@ low poly, one flat colour per part and no textures, so the game's cel look and o
 fighters' finish. A part's material is named `<thing>-<part>`, and the name says what it is: `-iron` and the other
 metals are worn metal, `-glow` shines unlit. `client/src/visuals/models/` loads them and places them. On the overworld
 a model stands only on a tile the server already counts as solid (a tree, a rock, the forge), so what looks in the way
-is what blocks; in an arena they stand outside the ring. The trees are apart: `art-lab/blender/trees/trees.py` (how is in its header) grows each from a seed and draws their
-pictures too (leaf clusters, bark and its relief), the one place models have textures. Each has a fine shape, a middling
-one and a picture of itself for far off, faded into each other by dither (`client/src/visuals/trees/`). A tree's trunk is
-what blocks; its crown may hang over the tiles round it. Being made here, models are no licence row; a bought or
-downloaded model would be one, CC0 only.
+is what blocks; in an arena they stand outside the ring. The trees are apart: `art-lab/blender/trees/trees.py` (how is
+in its header) grows each from a seed and draws their pictures too (leaf clusters, bark and its relief), the one place
+models have textures. Each has a fine shape, a middling one and a picture of itself for far off, faded into each other
+by dither (`client/src/visuals/trees/`). A tree's trunk is what blocks; its crown may hang over the tiles round it.
+Being made here, models are no licence row; a bought or downloaded model would be one, CC0 only.
 
 ## Image assets
 
