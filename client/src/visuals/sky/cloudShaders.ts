@@ -40,7 +40,8 @@ void main(void) {
   vec3 rd = vec3(2.0 * q.x, 1.0 - r2, 2.0 * q.y) / (1.0 + r2);
   if (rd.y < 0.012) { gl_FragColor = vec4(0.0); return; }
   float t0 = max(0.0, (cloudShape.y - eye.y) / rd.y), t1 = (cloudShape.y + cloudShape.z - eye.y) / rd.y;
-  // Long strides through open sky, short ones in a cloud (stepping back a little on the way in), so its face is smooth.
+  // Long strides through open sky, short ones in a cloud, counted from its face: where a ray meets the cloud is found
+  // by halving the last stride, or the strides' own pattern shows on far clouds as a comb.
   float far = (t1 - t0) / float(${steps}) * 1.7, near = far * 0.3;
   // Each texel starts a little further in than its neighbours, or the steps would show as rings.
   float start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -53,7 +54,16 @@ void main(void) {
     cloudFar = smoothstep(1100.0, 3200.0, t);
     float d = cloudDensityAt(p, hf, crease);
     if (d <= 0.002) { t += fine-- > 0 ? near : far; continue; }
-    if (fine <= 0 && t - far * 0.8 > t0) { t -= far * 0.8; fine = 4; continue; }
+    if (fine <= 0) {
+      float outside = max(t0, t - far), inside = t, hfAt, creaseAt;
+      for (int k = 0; k < 5; k++) {
+        float mid = (outside + inside) * 0.5;
+        if (cloudDensityAt(eye + rd * mid, hfAt, creaseAt) > 0.002) inside = mid; else outside = mid;
+      }
+      t = inside + near * 0.3;
+      fine = 4;
+      continue;
+    }
     fine = 4;
     float through = exp(-d * cloudShape.w * near), od = lightDepth(p);
     // Light bounces about in a cloud, so its deep parts dim far more slowly than one straight beam would.
