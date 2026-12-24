@@ -395,6 +395,13 @@ describe("Actions: the layers", () => {
     assert.deepEqual(heard.map((got) => got.length), [2, 2, 2, 2]);
   });
 
+  test("Tab goes down the creation screen's rows, never off to what's behind it", () => {
+    const { press, listen } = setup("creation");
+    const down = listen("menuDown");
+    assert.equal(press("Tab").defaultPrevented, true);
+    assert.equal(down.got.length, 1);
+  });
+
   test("rebinding never moves a menu key; a rebound key counts at once where it's bound", () => {
     const { actions, bindings, press, listen } = setup("overworld");
     bindings.bind({ group: "general", action: "forward" }, "ArrowUp", "KeyW");

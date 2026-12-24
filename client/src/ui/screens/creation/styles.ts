@@ -1,5 +1,10 @@
 /** Class strings for the creation screen, which is dark on white (the rest of the UI is light on dark). */
 
+/** How large the screen is drawn in a `width` × `height` window: as designed up to 1920 × 1080, then growing with it
+ * (as far as its height has room for), so it isn't a small island on a big monitor. */
+export const creationScale = (view: { width: number; height: number }): number =>
+  Math.max(1, Math.min(view.width / 1920, view.height / 820));
+
 /** The System's window and the panel: white, a thin border, a soft shadow. */
 export const SHEET =
   "rounded-[3px] border border-ink/25 bg-white/90 shadow-[0_18px_50px_-20px_#23252e66]";

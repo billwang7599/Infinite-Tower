@@ -16,8 +16,10 @@ import { CharacterMaker } from "./CharacterMaker.js";
 import type { Choices } from "./options.js";
 import { nextScene, START, type Scene } from "./scene.js";
 import { SoulMark } from "./SoulMark.js";
+import { creationScale } from "./styles.js";
 import { SystemWindow } from "./SystemWindow.js";
 import { useTyped } from "./useTyped.js";
+import { useWindowSize } from "./useWindowSize.js";
 
 /** Yes / Not yet. */
 const CHOICE_ACTIONS: readonly MenuAction<"creation">[] = ["menuLeft", "menuRight", "menuUp", "menuDown"];
@@ -51,6 +53,7 @@ function Creation() {
   const [nameError, setNameError] = useState<string | null>(null);
   const [answer, setAnswer] = useState(0);
 
+  const zoom = creationScale(useWindowSize());
   const { step } = scene;
   const text = lineFor(scene, name.trim());
   const typed = useTyped(text, still);
@@ -129,23 +132,27 @@ function Creation() {
         : undefined}
     >
       <div className="absolute inset-0 bg-radial from-white from-40% to-[#e6e8ee]" />
-      {active && greeting && <div className="absolute inset-0 flex items-center justify-center">{system}</div>}
+      {active && greeting && (
+        <div className="absolute inset-0 flex items-center justify-center"><div style={{ zoom }}>{system}</div></div>
+      )}
       {active && !greeting && (
         <div
-          className={`absolute inset-0 flex flex-col items-center justify-center gap-8 px-8 transition-opacity ${
+          className={`absolute inset-0 flex items-center justify-center px-8 transition-opacity ${
             out ? "opacity-0" : ""
           }`}
           style={{ transitionDuration: `${CONTENT_OUT_MS[motion]}ms` }}
         >
-          <div className="animate-rise motion-reduce:animate-none"><SoulMark name={name} still={still} /></div>
-          {/* One row under the soul, as tall as each other. The maker stays (faded) after Yes, so nothing jumps. */}
-          <div className="grid w-full max-w-[960px] grid-cols-2 gap-5">
-            {system}
-            <CharacterMaker
-              name={name} setName={(n) => { setName(n); setNameError(null); }} choices={choices}
-              setChoices={setChoices} begin={begin} error={nameError ?? scene.error} enabled={step === "make"}
-              shown={making} input={input}
-            />
+          <div className="flex w-full max-w-[960px] flex-col items-center gap-8" style={{ zoom }}>
+            <div className="animate-rise motion-reduce:animate-none"><SoulMark name={name} still={still} /></div>
+            {/* One row under the soul, as tall as each other. The maker stays (faded) after Yes, so nothing jumps. */}
+            <div className="grid w-full grid-cols-2 gap-5">
+              {system}
+              <CharacterMaker
+                name={name} setName={(n) => { setName(n); setNameError(null); }} choices={choices}
+                setChoices={setChoices} begin={begin} error={nameError ?? scene.error} enabled={step === "make"}
+                shown={making} input={input}
+              />
+            </div>
           </div>
         </div>
       )}

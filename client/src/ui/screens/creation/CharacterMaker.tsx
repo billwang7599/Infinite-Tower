@@ -1,9 +1,9 @@
 /**
- * The creation panel: a name, then a row per choice (options.ts). Up / Down (or W / S off the name) pick a row,
+ * The creation panel: a name, then a row per choice (options.ts). Up / Down or Tab (or W / S off the name) pick a row,
  * Left / Right (A / D) step through its options; the mouse works too. Enter, or Begin, asks to confirm.
  */
 import { CHARACTER_NAME_RULES, rulesHint } from "@infinite-tower/shared";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import type { Actions } from "../../../core/actions.js";
 import { NO_FOCUS } from "../../components/noFocus.js";
 import { useAction } from "../../components/useAction.js";
@@ -38,16 +38,24 @@ export function CharacterMaker({ name, setName, choices, setChoices, begin, erro
     else nameField.current?.blur();
   }, [row, enabled]);
 
+  const goTo = (by: 1 | -1) => setRow((r) => (r + by + ROWS.length + 1) % (ROWS.length + 1));
   useAction(input, ["menuUp", "menuDown", "menuLeft", "menuRight", "confirm"], (action) => {
     if (!enabled) return false;
     const picked = ROWS[row - 1];
     if (action === "menuUp" || action === "menuDown") {
-      setRow((r) => (r + (action === "menuUp" ? -1 : 1) + ROWS.length + 1) % (ROWS.length + 1));
+      goTo(action === "menuUp" ? -1 : 1);
     } else if (picked && (action === "menuLeft" || action === "menuRight")) {
       setChoices(stepped(choices, picked, action === "menuLeft" ? -1 : 1));
     } else if (action === "confirm") begin();
     else return false;
   });
+
+  // A text field keeps its Tab from the game's keys (core/keyboard.ts), and the browser would leave the panel with it.
+  const tabOn = (e: KeyboardEvent) => {
+    if (e.key !== "Tab") return;
+    e.preventDefault();
+    goTo(e.shiftKey ? -1 : 1);
+  };
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -71,6 +79,7 @@ export function CharacterMaker({ name, setName, choices, setChoices, begin, erro
           minLength={CHARACTER_NAME_RULES.min} maxLength={CHARACTER_NAME_RULES.max}
           pattern={CHARACTER_NAME_RULES.pattern} title={rulesHint(CHARACTER_NAME_RULES)}
           value={name} onChange={(e) => setName(e.target.value)} onFocus={() => setRow(NAME_ROW)}
+          onKeyDown={tabOn}
           className={NAME_INPUT}
         />
       </label>
