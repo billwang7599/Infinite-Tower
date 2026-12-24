@@ -105,16 +105,43 @@ const flowers: Paint = (ctx, w, h, rand, variant = 0) => {
 const tuft: Paint = (ctx, w, h, rand) => grassClump(ctx, w, h, rand, 6);
 const tallGrass: Paint = (ctx, w, h, rand) => grassClump(ctx, w, h, rand, 11, RAMPS.pine, 0.95);
 
-const mushrooms: Paint = (ctx, w, h, rand) => {
-  grassClump(ctx, w, h, rand, 3, RAMPS.grass, 0.6);
-  for (let i = 0; i < 2; i++) {
-    const x = w * (0.3 + i * 0.4), stem = h * (0.35 + rand() * 0.2), r = w * 0.13;
-    ctx.fillStyle = RAMPS.plaster.light;
-    ctx.fillRect(x - r * 0.25, h - stem, r * 0.5, stem);
-    ctx.fillStyle = i === 0 ? RAMPS.clothRed.mid : RAMPS.autumn.light;
+/** A wood's mushrooms, a colour a clump: cap, its underside, stem. MUSHROOM_COLOURS pictures, one each. */
+export const MUSHROOM_COLOURS: readonly (readonly [string, string, string])[] = [
+  [toneHex(RAMPS.water, 0.6), toneHex(RAMPS.water, -0.5), RAMPS.plaster.light],
+  [toneHex(RAMPS.wood, 0.45), toneHex(RAMPS.wood, -0.6), RAMPS.plaster.mid],
+  [toneHex(RAMPS.clothRed, 0.2), toneHex(RAMPS.clothRed, -0.7), RAMPS.plaster.light],
+];
+
+/**
+ * A clump of mushrooms on a tuft of moss: three to five of different heights, the tallest in the middle, each a
+ * tapered stem under a round cap lit on top and dark beneath, so they read as small living things, not pegs.
+ */
+const mushrooms: Paint = (ctx, w, h, rand, variant = 0) => {
+  const [cap, under, stem] = MUSHROOM_COLOURS[variant % MUSHROOM_COLOURS.length]!;
+  grassClump(ctx, w, h, rand, 5, RAMPS.pine, 0.4);
+  const n = 3 + Math.floor(rand() * 3);
+  const shrooms = Array.from({ length: n }, (_, i) => {
+    const across = ((i + 0.5) / n - 0.5) * 0.7 + (rand() - 0.5) * 0.06;
+    return { x: w * (0.5 + across), tall: h * (0.75 - Math.abs(across) * 0.9) * (0.75 + rand() * 0.25), r: w * (0.09 + rand() * 0.05) };
+  }).sort((a, b) => b.tall - a.tall);
+  for (const m of shrooms) {
+    const foot = h * 0.97, top = foot - m.tall;
+    ctx.fillStyle = stem;
     ctx.beginPath();
-    ctx.ellipse(x, h - stem, r, r * 0.7, 0, Math.PI, 0);
+    ctx.moveTo(m.x - m.r * 0.38, foot);
+    ctx.quadraticCurveTo(m.x - m.r * 0.2, (foot + top) / 2, m.x - m.r * 0.22, top);
+    ctx.lineTo(m.x + m.r * 0.22, top);
+    ctx.quadraticCurveTo(m.x + m.r * 0.2, (foot + top) / 2, m.x + m.r * 0.38, foot);
+    ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = under;
+    ctx.beginPath(); ctx.ellipse(m.x, top + m.r * 0.08, m.r, m.r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createRadialGradient(m.x - m.r * 0.3, top - m.r * 0.55, m.r * 0.1, m.x, top - m.r * 0.2, m.r * 1.1);
+    g.addColorStop(0, RAMPS.plaster.light);
+    g.addColorStop(0.35, cap);
+    g.addColorStop(1, under);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(m.x, top, m.r, m.r * 0.72, 0, Math.PI, 0); ctx.fill();
   }
 };
 

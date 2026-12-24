@@ -1,10 +1,12 @@
-import { FLOWER_COLOURS } from "./paint/smallArt.js";
+import { FLOWER_COLOURS, MUSHROOM_COLOURS } from "./paint/smallArt.js";
 import { hash2 } from "./paint/noise.js";
 import type { Prop, PropKind } from "./scenery.js";
 import { SMOOTH_ON } from "./smooth.js";
 
-/** Kinds drawn more than one way in the smooth look, and how many ways: the meadow's flowers, a colour a clump. */
-export const PROP_VARIANTS: Partial<Record<PropKind, number>> = { flowers: FLOWER_COLOURS.length };
+/** Kinds drawn more than one way in the smooth look, and how many ways: flowers and mushrooms, a colour a clump. */
+export const PROP_VARIANTS: Partial<Record<PropKind, number>> = {
+  flowers: FLOWER_COLOURS.length, mushrooms: MUSHROOM_COLOURS.length,
+};
 
 /** Neighbouring clumps mostly share a colour, so a meadow has drifts of one flower and a few strays. */
 const DRIFT_TILES = 3, STRAY = 0.25;
