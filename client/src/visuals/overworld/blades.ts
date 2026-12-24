@@ -1,6 +1,7 @@
 import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import type { BladeLook } from "../regions/blades.js";
 import type { LooksAt } from "../regions/tiles.js";
+import { bareKeep, distToBare, driftAt, driftHeight } from "./drifts.js";
 import type { LandCost } from "./landTier.js";
 
 /** Floats a thin instance's matrix takes. */
@@ -26,7 +27,13 @@ export function bladeSpots(map: WorldMap, chunk: Rect, looksAt: LooksAt, cost: L
   }
 }
 
-/** bladeSpots a few columns at a time, yielding between, so building a chunk never holds a frame. */
+/** Bare ground within this many tiles thins a smooth lawn (drifts.ts). */
+const BARE_REACH = 2;
+
+/**
+ * bladeSpots a few columns at a time, yielding between, so building a chunk never holds a frame. The smooth look's
+ * short grass grows in drifts and thins toward bare ground (drifts.ts); tall grass and the pixel look grow evenly.
+ */
 export function* growBlades(
   map: WorldMap, chunk: Rect, looksAt: LooksAt, cost: LandCost,
 ): Generator<void, Map<BladeLook, Float32Array>> {
@@ -42,14 +49,22 @@ export function* growBlades(
       if (!look) continue;
       const open = { w: !!bladesAt(x - 1, z), e: !!bladesAt(x + 1, z), s: !!bladesAt(x, z - 1), n: !!bladesAt(x, z + 1) };
       const rand = tileRandom(x, z);
-      const perTile = (look.tall ? cost.tallTuftsPerTile : cost.tuftsPerTile) * look.density;
+      const drifts = !!look.soft && !look.tall;
+      const drift = drifts ? driftAt(x + 0.5, z + 0.5) : 1;
+      const bare: number[] = [];
+      if (drifts) {
+        for (let dz = -BARE_REACH; dz <= BARE_REACH; dz++) {
+          for (let dx = -BARE_REACH; dx <= BARE_REACH; dx++) if ((dx || dz) && !bladesAt(x + dx, z + dz)) bare.push(x + dx, z + dz);
+        }
+      }
+      const perTile = (look.tall ? cost.tallTuftsPerTile : cost.tuftsPerTile) * look.density * drift;
       const count = Math.floor(perTile) + (rand() < perTile % 1 ? 1 : 0);
       let list = lists.get(look);
       if (!list) lists.set(look, list = []);
       for (let i = 0; i < count; i++) {
         const fx = rand(), fz = rand(), yaw = rand() * Math.PI * 2, h = rand(), keep = rand();
-        if (keep > edgeKeep(fx, fz, open)) continue;
-        const height = look.heightTiles * (HEIGHT_RANGE[0] + (HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) * h);
+        if (keep > (drifts ? bareKeep(distToBare(x + fx, z + fz, bare)) : edgeKeep(fx, fz, open))) continue;
+        const height = look.heightTiles * (HEIGHT_RANGE[0] + (HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) * h) * (drifts ? driftHeight(drift) : 1);
         pushMatrix(list, x + fx, 0, z + fz, yaw, look.tall ? 1.3 : 1, height);
       }
     }

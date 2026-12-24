@@ -15,7 +15,7 @@ import {
 
 /** The wood floor: grass leaning cool, with drifts of needle litter where the trees shed. */
 const floorAt = (u: number, v: number, lift = 0): Rgb => {
-  const lawn = grassAt(u, v, lift - 0.1);
+  const lawn = grassAt(u, v, lift + 0.1, false);
   const cool = wildTone(RAMPS.pine, lift + 0.15 + patchAt(u * 0.11 + 4.2, v * 0.11 + 1.3) * 0.7);
   const litter = earthAt(u, v, lift - 0.45);
   const drift = smoothstep(0.08, 0.3, patchAt(u * 0.16 + 7.7, v * 0.16 + 2.2));

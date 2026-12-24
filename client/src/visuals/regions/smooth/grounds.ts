@@ -1,4 +1,5 @@
 import type { Theme, TileKind } from "@infinite-tower/shared";
+import { landPatch } from "../../overworld/landNoise.js";
 import { noiseAt, patchAt } from "../../overworld/paint/field.js";
 import { hash2, smoothstep } from "../../overworld/paint/noise.js";
 import { mixRgb, RAMPS, rgbOf, scaleRgb, tone, type Ramp, type Rgb } from "../palette.js";
@@ -46,11 +47,23 @@ export function stoneColour(hit: StoneHit, r: Ramp, base: number, spread: number
   return laidTone(r, JOINT_TONE + (t - JOINT_TONE) * solid);
 }
 
-export const grassAt = (u: number, v: number, lift = 0): Rgb => {
+/**
+ * A meadow's broad tone: sunlit swells lean warm yellow-green, hollows cool and deeper, on the land's own patches
+ * (landNoise.ts), the ones the ground shader and the blades' colour follow too, so turf and grass agree; the sunlit
+ * swells are what make a noon read sunny. `meadow` false: the plain lawn (a wood's floor, which its mood colours).
+ */
+export const MEADOW = { warm: 0.85, cool: 0.75 };
+
+export const grassAt = (u: number, v: number, lift = 0, meadow = true): Rgb => {
   const big = patchAt(u * 0.09, v * 0.09), mid = patchAt(u * 0.45 + 3.1, v * 0.45 + 8.2);
   // Brush strokes: stretched noise, a little finer one way than the other.
   const stroke = noiseAt(u * 3.2 + 1.7, v * 1.4 + 4.4) - 0.5;
-  return wildTone(RAMPS.grass, 0.05 + lift + big * 0.75 + mid * 0.35 + stroke * 0.12);
+  const t = 0.05 + lift + big * 0.75 + mid * 0.35 + stroke * 0.12;
+  if (!meadow) return wildTone(RAMPS.grass, t);
+  const land = landPatch(u, -v), sun = smoothstep(0.48, 0.7, land), hollow = smoothstep(0.46, 0.24, land);
+  const warm = scaleRgb(mixRgb(tone(RAMPS.leaves, t + 0.2), tone(RAMPS.gold, t), 0.08), EXPOSURE.wild);
+  const cool = mixRgb(wildTone(RAMPS.grass, t - 0.45), wildTone(RAMPS.pine, t - 0.2), 0.65);
+  return mixRgb(mixRgb(wildTone(RAMPS.grass, t), warm, sun * MEADOW.warm), cool, hollow * MEADOW.cool);
 };
 
 const grass: SmoothGround = (u, v) => grassAt(u, v);
