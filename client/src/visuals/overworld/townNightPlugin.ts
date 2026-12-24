@@ -17,6 +17,12 @@ const GLSL = `
 }
 `;
 
+/** The night's share (townNight.ts) from the sky's sun-or-moon light as it is this frame. */
+export function townNightOfLight(body: Light | null): number {
+  const sun = (body?.metadata as { sun?: boolean } | undefined)?.sun !== false;
+  return body ? townNightOf({ sun, intensity: body.intensity }) : 0;
+}
+
 class TownNightPlugin extends MaterialPluginBase {
   static readonly NAME = "TownNight";
   constructor(material: Material, private readonly body: () => Light | null) {
@@ -34,9 +40,7 @@ class TownNightPlugin extends MaterialPluginBase {
   }
 
   override bindForSubMesh(ubo: UniformBuffer): void {
-    const body = this.body();
-    const sun = (body?.metadata as { sun?: boolean } | undefined)?.sun !== false;
-    ubo.updateFloat("townNight", body ? townNightOf({ sun, intensity: body.intensity }) : 0);
+    ubo.updateFloat("townNight", townNightOfLight(this.body()));
   }
 
   override getCustomCode(shaderType: string): Record<string, string> | null {

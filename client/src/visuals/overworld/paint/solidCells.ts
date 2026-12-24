@@ -25,14 +25,14 @@ const bronzeDark: CellPaint = (s, t) => mixRgb(tone(RAMPS.bronze, -0.75 + wash(s
 /** Bronze worn bright by hands and weather: the sword, the circlet, the belt, the one warm thing on it. */
 const bronzeLight: CellPaint = (s, t) => mixRgb(tone(RAMPS.bronze, 0.1 + wash(s, t, 2, 53) * 0.3), tone(RAMPS.slateTeal, 0), 0.25);
 
-const rope: CellPaint = (s, t) => mixRgb(tone(RAMPS.autumn, 0.5), tone(RAMPS.wood, 0.4), 0.5 + Math.sin((s + t) * 40) * 0.2);
+const rope: CellPaint = (s, t) => mixRgb(tone(RAMPS.earth, 0.5), tone(RAMPS.plaster, -0.8), 0.5 + Math.sin((s + t) * 40) * 0.2);
 
-/** Coarse sacking: a soft crossed weave, a stitched seam up it, darkened by weather; a deep brown, so a dummy stands out
- * from its yard's pale sand and its chalk target from it. */
+/** Coarse sacking: a soft crossed weave, a stitched seam up it, darkened by weather; a dull deep brown (any
+ * of the autumn ramp in it drew orange), so a dummy stands out from its yard's pale sand and its chalk target from it. */
 const sacking: CellPaint = (s, t) => {
   const weave = (Math.sin(s * Math.PI * 2 * 14) + Math.sin(t * Math.PI * 2 * 14)) * 0.06;
-  const cloth = mixRgb(tone(RAMPS.autumn, -0.75 + weave * 1.5 + wash(s, t, 2, 71) * 0.6), tone(RAMPS.wood, -0.1), 0.5);
-  return mixRgb(cloth, tone(RAMPS.wood, -0.2), band(s, 0.24, 0.26, 0.012) * (Math.sin(t * Math.PI * 2 * 10) > 0 ? 0.7 : 0.35));
+  const cloth = mixRgb(tone(RAMPS.wood, -0.9 + weave * 1.5 + wash(s, t, 2, 71) * 0.6), tone(RAMPS.earth, -0.9), 0.5);
+  return mixRgb(cloth, tone(RAMPS.wood, -0.9), band(s, 0.24, 0.26, 0.012) * (Math.sin(t * Math.PI * 2 * 10) > 0 ? 0.7 : 0.35));
 };
 
 /** A dummy's target: chalk-white and faded red rings about the cell's middle, as a round face takes them (geo.ts's drum). */
