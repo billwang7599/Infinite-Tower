@@ -30,8 +30,9 @@ export function* smoothChunkCanvas(
 ): Generator<void, DynamicTexture> {
   const w = chunk.w * ground.pxPerTile, h = chunk.h * ground.pxPerTile, pixels = new Uint8ClampedArray(w * h * 4);
   yield* paintSmoothChunk(pixels, ground.pxPerTile, map, chunk, theme, ground.contact);
-  // The same tufts grassChunk.ts plants: they're seeded by tile.
-  if (ground.contact) {
+  // The same tufts grassChunk.ts plants: they're seeded by tile. Not on Medium, whose tufts fade out near by and would
+  // leave their shades lying about as dark spots.
+  if (ground.contact && landCost().groundShader) {
     const tufts = yield* growBlades(map, chunk, tileLooksOf(map), landCost());
     yield* shadeTufts(pixels, ground.pxPerTile, chunk, tufts.values());
   }

@@ -179,7 +179,7 @@ ${DETAIL_NORMAL}`,
   CUSTOM_FRAGMENT_BEFORE_FOG: `float waterCos = clamp(dot(normalW, viewDirectionW), 0.0, 1.0);
 float waterFresnel = waterLook.y + (1.0 - waterLook.y) * pow(1.0 - waterCos, 3.0);
 vec3 waterUp = reflect(-viewDirectionW, normalW);
-vec3 waterMirror = waterSky * mix(2.8, 0.7, clamp(waterUp.y, 0.0, 1.0));
+vec3 waterMirror = waterSky * mix(1.25, 0.62, clamp(waterUp.y, 0.0, 1.0));
 float waterThrough = exp(-waterLook.x * vWaterShore.y / max(viewDirectionW.y, 0.2));
 vec3 waterLit = finalDiffuse * (1.0 - waterThrough) * (1.0 - waterFresnel) + waterMirror * waterFresnel + finalSpecular;
 float waterSeen = waterThrough * (1.0 - waterFresnel);
