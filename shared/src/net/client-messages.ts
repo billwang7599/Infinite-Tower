@@ -39,6 +39,8 @@ const InputMsg = z.object({
 }).refine((i) => Math.hypot(i.moveX, i.moveZ) <= MAX_MOVE_LENGTH, "moves faster than walking");
 
 const FightStep = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+/** How far the client has run: 0 before its first step (shown the arena, it's there: the server may start). */
+const FightUpTo = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
 // Far past any fight's enemies; one out of range just locks nothing.
 const MAX_ENEMY_INDEX = 255;
@@ -99,7 +101,7 @@ const StepInputSchema = z.object({
  */
 const BattleInputMsg = z.object({
   t: z.literal("battleInput"),
-  upTo: FightStep,
+  upTo: FightUpTo,
   inputs: z.array(StepInputSchema).max(MAX_INPUTS_PER_MESSAGE),
 })
   .refine((m) => m.inputs.every((input, i) => input.step > (m.inputs[i - 1]?.step ?? 0)), "steps out of order")

@@ -210,6 +210,8 @@ export class BattleRoom {
     this.waitedTime += FIXED_DT;
     const here = this.seats.every((s) => s.gone || s.away || s.inputs.started);
     this.started = here || this.waitedTime >= MAX_START_WAIT_TIME;
+    // With several players, each waits to be told it has begun, so their copies begin together.
+    if (this.started && this.seats.length > 1) for (const s of this.seats) if (!s.gone && !s.away) this.sendSync(s);
     return this.started;
   }
 

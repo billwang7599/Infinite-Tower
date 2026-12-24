@@ -2,6 +2,7 @@ import { NO_PILE, type Gear } from "@infinite-tower/shared";
 import { useMemo } from "react";
 import { useGame } from "../context.js";
 import { Confirm } from "../components/Confirm.js";
+import { HUD_PLATE, HUD_QUIET, HUD_SHADE } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
 import { keyName } from "../keyNames.js";
 import { ChantPopup } from "../skills/ChantPopup.js";
@@ -66,12 +67,12 @@ function ArenaTimer() {
   if (!afterFight) return null;
   const clock = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
   return (
-    <div id="arena-timer" className="absolute top-3 left-1/2 -translate-x-1/2 text-center">
-      <div className="text-[15px] font-normal tracking-[0.14em]">
-        The arena closes in <span className="font-semibold">{clock}</span>
+    <div id="arena-timer" className={`absolute top-2 left-1/2 -translate-x-1/2 px-5 py-1.5 text-center ${HUD_PLATE}`}>
+      <div className="text-[15px] font-semibold tracking-[0.14em]">
+        The arena closes in <span className="tabular-nums">{clock}</span>
       </div>
       {leaveKey && (
-        <div className="mt-0.5 text-xs tracking-[0.14em] opacity-70">Press {keyName(leaveKey)} to leave</div>
+        <div className={`mt-0.5 text-[13px] tracking-[0.12em] ${HUD_QUIET}`}>Press {keyName(leaveKey)} to leave</div>
       )}
     </div>
   );
@@ -100,6 +101,9 @@ function LeaveArena() {
   );
 }
 
+/** Full behind the foe's name and bar, fading out past them all round. */
+const SHADE_EDGES = "mask-x-from-86% mask-y-from-73%";
+
 function BossBar() {
   const { battle: hud, panel } = useGame().ui;
   const name = useStore(hud, (s) => s.enemyName);
@@ -121,10 +125,10 @@ function BossBar() {
     >
       <div
         aria-hidden
-        className="pointer-events-none absolute -inset-x-16 -top-3 -bottom-3 -z-10 bg-radial-[closest-side] from-pit/55 to-transparent"
+        className={`pointer-events-none absolute -inset-x-32 -inset-y-6 -z-10 ${HUD_SHADE} ${SHADE_EDGES}`}
       />
       <div className="mb-1.5 flex items-end justify-between gap-3">
-        <div id="boss-name" className="text-[15px] tracking-[0.26em] uppercase [text-shadow:0_1px_3px_#000,0_0_8px_#000a]">
+        <div id="boss-name" className="text-base tracking-[0.22em] uppercase">
           {name}
         </div>
         <StatusRow id="enemy-statuses" icons={statuses} className="justify-end" />
@@ -146,11 +150,11 @@ function LeaveHint() {
   return (
     <div
       id="leave-hint" aria-hidden={!shown}
-      className={`absolute inset-x-0 top-3 text-center text-xs tracking-[0.14em] transition-opacity ${
-        shown ? "opacity-70" : "opacity-0"
-      } duration-1200`}
+      className={`absolute top-2 left-1/2 -translate-x-1/2 px-5 py-1.5 text-[13px] tracking-[0.12em] transition-opacity ${
+        shown ? "opacity-100" : "opacity-0"
+      } duration-1200 ${HUD_PLATE}`}
     >
-      {leaveKey && `Press ${keyName(leaveKey)} to leave`}
+      {leaveKey && <span className={HUD_QUIET}>Press {keyName(leaveKey)} to leave</span>}
     </div>
   );
 }

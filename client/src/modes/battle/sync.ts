@@ -62,6 +62,8 @@ export class FightSync {
   private lastDodgeStep = -Infinity;
   /** The server's result has come and the arena is closing: nothing more is sent or checked. */
   private decided = false;
+  /** Heard the server's fight running (or its fight sent as it began). */
+  begun = false;
 
   /** `seat`: which of the fight's players you are. `now`: milliseconds, as performance.now(). */
   constructor(
@@ -110,8 +112,14 @@ export class FightSync {
     this.pace.sent(upTo);
   }
 
+  /** Not run yet, it's in the arena and can see it: the server, waiting for every player, can start. */
+  here(): void {
+    this.send({ t: "battleInput", upTo: 0, inputs: [] });
+  }
+
   /** Checked against this copy's hash at `step`, now or once this copy gets there. */
   onHash({ step, hash, lateSteps, heardStep }: ServerMsgOf<"battleHash">): void {
+    this.begun = true;
     if (this.decided) return;
     this.pace.report(lateSteps, heardStep, this.fight.steps);
     if (step <= this.fight.steps) {
@@ -127,6 +135,7 @@ export class FightSync {
 
   /** Loads the server's fight, then replays your inputs since on it. */
   onSync({ step, fight, lateSteps, heardStep }: ServerMsgOf<"battleSync">): void {
+    this.begun = true;
     if (this.decided) return;
     this.askedAt = null;
     this.behind = false;
