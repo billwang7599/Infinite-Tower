@@ -1,4 +1,5 @@
 import { smoothstep, type Vec3 } from "@infinite-tower/shared";
+import { alongBody, lyingMiddle, lyingSpots, type Lying } from "./fallenBody.js";
 import { standsBackM } from "./foeShape.js";
 import { GIANT_HEIGHT_M } from "./giantView.js";
 
@@ -8,20 +9,22 @@ import { GIANT_HEIGHT_M } from "./giantView.js";
  * the arena. Only where the eye goes; the killer stays wherever the fight left it.
  */
 export const DEATH_FRAMING = {
-  distanceM: 3.2, giantDistanceM: 5, leastM: 2.3, heightM: 1.8,
+  /** As near as the killer still fits the picture, `farCost` for standing at the further one. */
+  distancesM: [2.6, 3.2], giantDistanceM: 5, leastM: 2.3, heightM: 1.8, farCost: 0.1,
   /** Where no side is clear at that height (the killer over the body), from higher up. */
   highM: 2.9,
   stepRad: 10 * (Math.PI / 180), fovRad: 62 * (Math.PI / 180), giantFovRad: 76 * (Math.PI / 180),
-  /** The fallen body is taken as this far round its middle, this high off the floor. */
-  bodyM: 0.7, bodyUpM: 0.2,
+  /** Looking along the body from its feet the pack hides the head: side on, the whole of it reads. */
+  alongCost: 0.5,
   /** A side counts as clear with no more than this hidden. */
   clearShare: 0.05,
   /** You and the killer fit the picture less this at every edge (radians), as inFrame.ts keeps them. */
   marginRad: 8 * (Math.PI / 180), aspect: 16 / 9,
 } as const;
 
-/** Someone standing: feet, way they face, body radius and height. `beast`: long along its facing, unlike a person. */
-export interface Standing { at: Vec3; yaw: number; radiusM: number; heightM: number; beast: boolean }
+/** Someone standing: feet, way they face, body radius and height. `beast`: long along its facing, unlike a person;
+ * `lowHead`: its jaw on the ground, so nothing shows under it. */
+export interface Standing { at: Vec3; yaw: number; radiusM: number; heightM: number; beast: boolean; lowHead?: boolean }
 const isGiant = (s: Standing | null): boolean => s !== null && s.heightM > GIANT_HEIGHT_M;
 /** The view's width with this killer in it: a giant's takes a wider one. */
 export const fovFor = (killer: Standing | null): number => isGiant(killer) ? DEATH_FRAMING.giantFovRad : DEATH_FRAMING.fovRad;
@@ -37,26 +40,20 @@ const BEAST: readonly (readonly [number, number, number])[] =
 /** A giant's arms hang out past its radius. */
 const GIANT_ARMS = 1.35;
 
-function discsOf({ at, yaw, radiusM, heightM, beast }: Standing, body: Vec3): Disc[] {
+function discsOf({ at, yaw, radiusM, heightM, beast, lowHead = false }: Standing, body: Vec3): Disc[] {
   if (!beast) return [{ x: at.x, z: at.z, r: radiusM * (heightM > GIANT_HEIGHT_M ? GIANT_ARMS : 1), topM: at.y + heightM, underM: at.y, past: 0.6 }];
   const way = { x: Math.sin(yaw), z: Math.cos(yaw) }, back = standsBackM(at, way, radiusM, body);
   return BEAST.map(([ahead, r, under]) => ({
     x: at.x + way.x * (ahead * radiusM - back), z: at.z + way.z * (ahead * radiusM - back), r: r * radiusM,
-    topM: at.y + heightM, underM: at.y + under * heightM, past: 0,
+    topM: at.y + heightM, underM: at.y + (lowHead ? 0 : under) * heightM, past: 0,
   }));
 }
 
-const BODY_SPOTS: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]];
-/** The fallen body's spots: its middle and `bodyM` out each way, so it holds however it fell. */
-export const fallenSpots = (body: Vec3): Vec3[] => BODY_SPOTS.map(([x, z]) => ({
-  x: body.x + x * DEATH_FRAMING.bodyM, y: body.y + DEATH_FRAMING.bodyUpM, z: body.z + z * DEATH_FRAMING.bodyM,
-}));
-
-/** How much of the fallen body (feet height `body`) those standing hide from the eye: 0 none, 1 all of it. */
-export function hiddenShare(eye: Vec3, body: Vec3, standing: readonly Standing[]): number {
-  const discs = standing.flatMap((s) => discsOf(s, body)), spots = fallenSpots(body);
-  let sum = 0;
-  for (const p of spots) {
+/** How much of the fallen body those standing hide from the eye: 0 none, 1 all of it, each part by its weight. */
+export function hiddenShare(eye: Vec3, body: Lying, standing: readonly Standing[]): number {
+  const discs = standing.flatMap((s) => discsOf(s, body.at));
+  let sum = 0, all = 0;
+  for (const { at: p, weight } of lyingSpots(body)) {
     const lx = p.x - eye.x, lz = p.z - eye.z, len2 = Math.max(1e-9, lx * lx + lz * lz);
     let hidden = 0;
     for (const d of discs) {
@@ -67,9 +64,10 @@ export function hiddenShare(eye: Vec3, body: Vec3, standing: readonly Standing[]
       const off = Math.hypot(d.x - eye.x - lx * t, d.z - eye.z - lz * t), line = eye.y + (p.y - eye.y) * t;
       if (line < d.topM && line >= d.underM) hidden = Math.max(hidden, 1 - smoothstep(d.r - 0.1, d.r + 0.1, off));
     }
-    sum += hidden;
+    sum += hidden * weight;
+    all += weight;
   }
-  return sum / spots.length;
+  return sum / all;
 }
 
 /** One hiding the fallen body from the eye goes see-through, down to `alpha`, from this much of it hidden to that. */
@@ -84,9 +82,9 @@ export function standingSpots(s: Standing, body: Vec3): Vec3[] {
 }
 
 /** How far (radians) you and the killer spread past what the picture holds, seen from the eye. */
-function overflow(eye: Vec3, body: Vec3, killer: Standing): number {
-  const to = Math.atan2(body.x - eye.x, body.z - eye.z), across: number[] = [], up: number[] = [];
-  for (const p of [...fallenSpots(body), ...standingSpots(killer, body)]) {
+function overflow(eye: Vec3, body: Lying, killer: Standing): number {
+  const middle = lyingMiddle(body), to = Math.atan2(middle.x - eye.x, middle.z - eye.z), across: number[] = [], up: number[] = [];
+  for (const p of [...lyingSpots(body).map((s) => s.at), ...standingSpots(killer, body.at)]) {
     const flat = Math.hypot(p.x - eye.x, p.z - eye.z), a = Math.atan2(p.x - eye.x, p.z - eye.z) - to;
     across.push(Math.atan2(Math.sin(a), Math.cos(a)));
     up.push(Math.atan2(p.y - eye.y, flat));
@@ -98,8 +96,8 @@ function overflow(eye: Vec3, body: Vec3, killer: Standing): number {
 
 /** A place for the eye round the body: its way out (radians, as atan2(x, z)), how far (flat) and how high. */
 export interface Perch { way: number; distM: number; upM: number }
-export const perchEye = (body: Vec3, p: Perch): Vec3 =>
-  ({ x: body.x + Math.sin(p.way) * p.distM, y: body.y + p.upM, z: body.z + Math.cos(p.way) * p.distM });
+export const perchEye = (middle: Vec3, p: Perch): Vec3 =>
+  ({ x: middle.x + Math.sin(p.way) * p.distM, y: middle.y + p.upM, z: middle.z + Math.cos(p.way) * p.distM });
 
 /** The most the eye may stand out from the body along `way` inside a circle of `clearM` round the arena's middle. */
 function roomOut(body: Vec3, way: number, clearM: number): number {
@@ -108,30 +106,31 @@ function roomOut(body: Vec3, way: number, clearM: number): number {
 }
 
 /** What's wrong with the view from a perch: the body hidden most of all, then the killer off the picture. */
-export function perchFault(perch: Perch, body: Vec3, killer: Standing | null, standing: readonly Standing[]): number {
-  const eye = perchEye(body, perch);
+export function perchFault(perch: Perch, body: Lying, killer: Standing | null, standing: readonly Standing[]): number {
+  const eye = perchEye(lyingMiddle(body), perch);
   return 10 * hiddenShare(eye, body, standing) + (killer ? 2 * overflow(eye, body, killer) : 0);
 }
 
 /** What a perch costs besides the turn to it. */
-export function perchCost(perch: Perch, body: Vec3, killer: Standing | null, standing: readonly Standing[]): number {
-  const { leastM, heightM } = DEATH_FRAMING;
+export function perchCost(perch: Perch, body: Lying, killer: Standing | null, standing: readonly Standing[]): number {
+  const { leastM, heightM, distancesM, farCost, alongCost } = DEATH_FRAMING;
   return perchFault(perch, body, killer, standing)
-    + 2 * Math.max(0, leastM - perch.distM) + 0.5 * Math.max(0, perch.upM - heightM);
+    + 2 * Math.max(0, leastM - perch.distM) + 0.5 * Math.max(0, perch.upM - heightM)
+    + alongCost * alongBody(body, perch.way) ** 2 + (isGiant(killer) || perch.distM <= distancesM[0] ? 0 : farCost);
 }
 
 /** The best perch round the body, preferring the least turn from `fromWay`. */
 export function choosePerch(
-  body: Vec3, killer: Standing | null, standing: readonly Standing[], fromWay: number, clearM: number,
+  body: Lying, killer: Standing | null, standing: readonly Standing[], fromWay: number, clearM: number,
 ): Perch {
-  const f = DEATH_FRAMING, giant = isGiant(killer);
+  const f = DEATH_FRAMING, giant = isGiant(killer), middle = lyingMiddle(body);
   let best: Perch | null = null, bestCost = Infinity;
   for (let i = 0; i <= Math.round(Math.PI / f.stepRad); i++) {
     for (const side of i === 0 ? [1] : [1, -1]) {
       const turn = i * f.stepRad, way = fromWay + side * turn;
-      const distM = Math.min(giant ? f.giantDistanceM : f.distanceM, roomOut(body, way, clearM));
-      for (const upM of [f.heightM, f.highM]) {
-        const perch = { way, distM, upM }, cost = perchCost(perch, body, killer, standing) + 0.6 * (turn / Math.PI);
+      const roomM = roomOut(middle, way, clearM);
+      for (const offM of giant ? [f.giantDistanceM] : f.distancesM) for (const upM of [f.heightM, f.highM]) {
+        const perch = { way, distM: Math.min(offM, roomM), upM }, cost = perchCost(perch, body, killer, standing) + 0.6 * (turn / Math.PI);
         if (cost < bestCost - 1e-9) [best, bestCost] = [perch, cost];
       }
     }

@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NullEngine, Scene, TransformNode, Vector3, type AbstractMesh, type Mesh } from "@babylonjs/core";
 import {
-  BASE_STATS, Body, FighterStats, Health, newWielder, Player, PLAYER, PLAYER_LOOK, Wielder, World, type WielderData,
+  BASE_STATS, Body, FighterStats, Health, newWielder, Player, PLAYER, PLAYER_LOOK, Skilled, Wielder, World, type HealthData, type SkilledData, type WielderData,
 } from "@infinite-tower/shared";
+import { facingOf, lyingMiddle, lyingOf, lyingSpots } from "../../../../src/modes/battle/fallenBody.js";
 import { bladeEdge } from "../../../../src/visuals/battle/blade.js";
 import { framePerson, newPerson } from "../../../../src/visuals/battle/person/animation.js";
 import type { ArenaScene } from "../../../../src/visuals/battle/scene.js";
@@ -38,7 +39,7 @@ function heights(mesh: Mesh | AbstractMesh): { low: number; high: number } {
   return { low, high };
 }
 
-function fall(hands: WielderData["hands"], each: (f: ReturnType<typeof frameOf>, t: number) => void) {
+function fall(hands: WielderData["hands"], each: (f: ReturnType<typeof frameOf>, t: number) => void, done?: (p: ReturnType<typeof newPerson>, world: World) => void) {
   const scene = new Scene(new NullEngine()), node = new TransformNode("player", scene), world = new World(), e = world.spawn();
   const pos = { x: 1, y: FLOOR_M + PLAYER.height / 2, z: -3 };
   node.position.set(pos.x, pos.y, pos.z);
@@ -59,6 +60,7 @@ function fall(hands: WielderData["hands"], each: (f: ReturnType<typeof frameOf>,
       grounded: true, aim: { x: 0, z: 1 } }, { left: 0, of: 0 });
     if (t >= 0) each(frameOf(p), t);
   }
+  done?.(p, world);
 }
 
 function frameOf(p: ReturnType<typeof newPerson>) {
@@ -68,6 +70,44 @@ function frameOf(p: ReturnType<typeof newPerson>) {
   const shield = p.shield?.root.getChildMeshes().map(heights) ?? [];
   return { parts, blades, shield };
 }
+
+/** How far (m, on the ground) a part may lie from where the death view takes it to be. */
+const SPOT_OFF_M = 0.15;
+
+describe("the death view's body (modes/battle/fallenBody.ts)", () => {
+  for (const [what, hands] of Object.entries(HELD)) {
+    test(`lies as it's drawn, with ${what}`, () => {
+      fall(hands, () => {}, (p, world) => {
+        const [me, { pos }] = world.first(Body)!, { joints } = p.model!;
+        const lying = lyingOf(world, me, { x: pos.x, y: FLOOR_M, z: pos.z }), spots = lyingSpots(lying).map((s) => s.at);
+        const near = (name: string, at: { x: number; z: number }, spot = spots) => {
+          const off = Math.min(...spot.map((s) => Math.hypot(s.x - at.x, s.z - at.z)));
+          assert.ok(off < SPOT_OFF_M, `${name} lies ${off.toFixed(2)} m from any spot`);
+        };
+        for (const name of ["head", "hand.R", "hand.L", "foot.R", "foot.L"] as const) near(name, joints[name].getAbsolutePosition());
+        for (const b of [p.blade, p.offBlade]) if (b) near(`the ${b.weapon}'s tip`, bladeEdge(b.hand, WEAPON_LOOKS[b.weapon]).tip);
+for (const name of ["hips", "chest"] as const) near(name, joints[name].getAbsolutePosition());
+        near("its middle", Vector3.Center(joints.head.getAbsolutePosition(), joints.root.getAbsolutePosition()), [lyingMiddle(lying)]);
+      });
+    });
+  }
+});
+
+describe("the way a beaten person faces", () => {
+  test("is kept from the moment it fell, though its aim goes on after the foe; up again, it's the aim's", () => {
+    const world = new World(), e = world.spawn(), skilled = world.add(e, Skilled, { aim: { x: 1, z: 0 } } as SkilledData);
+    const health = world.add(e, Health, { hp: 20, max: 100, floor: 10 } as HealthData);
+    assert.deepEqual(facingOf(world, e), { x: 1, z: 0 });
+    health.hp = 10;
+    facingOf(world, e);
+    skilled.aim = { x: 0, z: -1 };
+    assert.deepEqual(facingOf(world, e), { x: 1, z: 0 });
+    health.hp = 100;
+    assert.deepEqual(facingOf(world, e), { x: 0, z: -1 });
+    health.hp = 0;
+    assert.deepEqual(facingOf(world, e), { x: 0, z: -1 }, "the next fall is its own");
+  });
+});
 
 describe("a beaten person", () => {
   for (const [what, hands] of Object.entries(HELD)) {

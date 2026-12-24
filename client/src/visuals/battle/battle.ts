@@ -20,6 +20,7 @@ import { createPileSacks } from "./pile.js";
 import { cutsAtLens, lensEyeAt } from "./lensCut.js";
 import { easeSeen, LENS_BULK, LENS_FADE, lockedSeenGoal, seenGoal, trunkShown } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
+import { seeThrough, type SeenPart, type SeeThrough } from "./seeThrough.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
 
 const ARENA_CENTRE = { x: 0, y: 0, z: 0 } as const;
@@ -60,6 +61,8 @@ interface Fighter<S> {
   /** Faded for being in the way, its weapon stays whole: the locked foe's tells. */
   weaponWhole: boolean;
   giant: boolean;
+  /** Draws it while it's seen through, smoothly (seeThrough.ts): made the first time it is. */
+  glass: SeeThrough | null;
   ash: ParticleSystem | null;
   drawing: S;
 }
@@ -79,7 +82,7 @@ export function fighter<S>(name: string, own: {
       ctx.nodes.set(e, node);
       return {
         ctx, e, node, offset: { x: 0, y: 0, z: 0 }, cooldowns: null, chant: null, goneTime: 0, faded: false, seen: 1,
-        weaponWhole: false, giant: (world.get(e, Combatant)?.heightM ?? 0) > GIANT_HEIGHT_M, ash: null,
+        weaponWhole: false, giant: (world.get(e, Combatant)?.heightM ?? 0) > GIANT_HEIGHT_M, glass: null, ash: null,
         drawing: own.spawn(ctx, world, e, node),
       };
     },
@@ -124,6 +127,7 @@ export function fighter<S>(name: string, own: {
     },
     dispose(f) {
       if (f.ash) f.ctx.skills.particles.release(f.ash);
+      f.glass?.dispose();
       own.dispose(f.drawing);
       dropChantCircle(f.ctx.skills, f.chant);
       f.node.dispose();
@@ -190,11 +194,19 @@ function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null, le
   let faded = alpha < 1;
   if (faded || f.faded || lens) {
     const near = lens && alpha > 0 ? lensFade(f.node, lens, f.giant) : null;
+    const through: SeenPart[] = [];
     for (const mesh of f.node.getChildMeshes()) {
-      const shown = (f.weaponWhole && cutsAtLens(mesh) ? there : alpha) * (near?.get(mesh) ?? 1);
+      const nearShown = near?.get(mesh) ?? 1, shown = (f.weaponWhole && cutsAtLens(mesh) ? there : alpha) * nearShown;
       mesh.visibility = shown;
       keepShadow(mesh, gone === 0);
       faded ||= shown < 1;
+      if (shown < 1) through.push({ mesh, seen: shown, atLens: nearShown < 1 });
+    }
+    // Leaving or crumbling to ash it goes dot by dot; only in the way, it's seen through smoothly.
+    if (gone === 0 && through.length > 0) (f.glass ??= seeThrough(f.ctx.scene, { evenly: true })).show(through);
+    else if (f.glass) {
+      f.glass.show(null);
+      for (const { mesh, seen } of through) mesh.visibility = seen;
     }
   }
   f.faded = faded;
