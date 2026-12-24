@@ -12,6 +12,7 @@ import { ACCENTS, DYES, EYES, FIXED, HAIR, SKIN, type Ramp } from "../../gfx/loo
 import { sunRays } from "../sky/rays.js";
 import type { Sky } from "../sky/sky.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
+import { nearLens } from "./lensCut.js";
 
 export interface PixelFlags {
   scale: number | "auto" | null;
@@ -243,6 +244,11 @@ export function drawOnTop(mesh: AbstractMesh): void {
 
 // The sky (its dome, sun and moon) stays out, so it reads as nothing drawn: no outline, and the rays' way out.
 export const inDepthPass = (mesh: AbstractMesh): boolean => mesh.renderingGroupId <= SHARP_GROUP && !mesh.infiniteDistance;
+/**
+ * What the outline's depth (the geometry buffer, drawn with shaders of its own) takes this frame: a weapon reaching into
+ * the lens cut is left out, or its cut-away part would be outlined in the air.
+ */
+export const depthPassHas = (mesh: AbstractMesh): boolean => inDepthPass(mesh) && !nearLens(mesh);
 
 export function drawOverOpaque(scene: Scene, draw: () => void): void {
   scene.setRenderingAutoClearDepthStencil(SHARP_GROUP, false);
@@ -271,7 +277,7 @@ export function pixelPost(scene: Scene, camera: Camera, flags: PixelFlags, sky: 
   if (gbuffer) {
     gbuffer.useSpecificClearForDepthTexture = true;
     gbuffer.renderTransparentMeshes = false;
-    gbuffer.getGBuffer().renderListPredicate = inDepthPass;
+    gbuffer.getGBuffer().renderListPredicate = depthPassHas;
     // A fighter dithered out of the view's way stays out of the depth, as a see-through one would.
     seeThroughWhile(gbuffer.getGBuffer());
     const textures = gbuffer.getGBuffer().textures;

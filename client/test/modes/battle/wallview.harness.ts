@@ -86,3 +86,6 @@ export const lookOf = (view: ArenaView): Vec3 => {
   const f = { x: view.at.x - view.eye.x, y: view.at.y - view.eye.y, z: view.at.z - view.eye.z }, n = Math.hypot(f.x, f.y, f.z);
   return { x: f.x / n, y: f.y / n, z: f.z / n };
 };
+
+/** Whether the eye is within 1.2 m of your eyes (where the old aim view, in your head, hid your body). */
+export const nearHead = (eye: Vec3, me: Vec3): boolean => toHead(eye, me) < 1.2;

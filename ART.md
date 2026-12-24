@@ -66,8 +66,8 @@ changes no art, and colour options cost no drawings. Keep body types, views and 
 proportions; the creator's face is painted on the head; hair and clothes are swappable parts; worn gear shows on
 them. The face is drawn as smooth shapes for each eye and mouth type, not the sprite's pixels scaled up. Poses are
 data (`CLIPS`), written for the right hand and mirrored. Motion matters most: keys reached and then crept, swings
-along one arc, feet planted, every change of pose eased so nothing pops. When the eye ends up in your head (aiming
-with your back to the arena's wall), your own body isn't drawn, and a foe's parts at the lens fade.
+along one arc, feet planted, every change of pose eased so nothing pops. Your own body is always drawn (the eye is never
+in your head); a fighter's parts that pass right by the lens fade, and a held weapon is cut there, never hidden whole.
 
 **The 3D fighters are one family**: smooth shapes that grow into each other (shoulders, hips, haunches, snouts), with
 clean normals so the light bands run smooth, each foe in muted colours from one file of light / mid / shade ramps

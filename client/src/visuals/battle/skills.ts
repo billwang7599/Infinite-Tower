@@ -10,7 +10,6 @@ import {
   type SkillObjectData, type Vec3,
 } from "@infinite-tower/shared";
 import type { Visual } from "../visuals.js";
-import { chantSpots } from "./chantLook.js";
 import type { HeldCard } from "./fx/cards.js";
 import { createFx, type FxKit } from "./fx/kit.js";
 import { GATHER, WAKE } from "./fx/skillFx.js";
@@ -88,10 +87,11 @@ export function createSkillKit(
 /** `gatherS`: until the next mote of light is drawn in (fx/skillFx.ts). */
 export interface ChantCircle { look: LookKey; disc: Mesh; motes: ParticleSystem; gatherS: number }
 
-/** `near`: the eye and the flat way it looks, for your own chant seen with the eye in your head (chantLook.ts); else null. */
+/** Where the chant's light gathers, up from the body's centre (m): the chest. */
+const GATHER_UP_M = 0.25;
+
 export function drawChantCircle(
   kit: SkillKit, c: ChantCircle | null, skilled: SkilledData, body: BodyData, node: TransformNode,
-  near: { eye: Vec3; ahead: { x: number; z: number } } | null = null,
 ): ChantCircle | null {
   const skill = skilled.casting;
   if (!skilled.chanting && !skill) return dropChantCircle(kit, c);
@@ -108,12 +108,11 @@ export function drawChantCircle(
   c.disc.scaling.setAll(skill ? 0.7 + 0.3 * progress : CHANT_RADIUS_M);
   c.disc.visibility = skill ? 0.3 + 0.7 * progress : 0.85;
   (c.motes.emitter as Vector3).set(node.position.x, feetY + 0.2, node.position.z);
-  const spots = chantSpots(node.position, near);
-  c.motes.emitRate = spots.wisps ? CHANT_WISPS_PER_S : 0;
+  c.motes.emitRate = CHANT_WISPS_PER_S;
   c.gatherS -= kit.fx.dtS;
   if (c.gatherS <= 0) {
     c.gatherS = GATHER.everyS;
-    kit.fx.skills.gather(look, spots.gatherTo, spots.gatherNear);
+    kit.fx.skills.gather(look, { x: node.position.x, y: node.position.y + GATHER_UP_M, z: node.position.z });
   }
   return c;
 }

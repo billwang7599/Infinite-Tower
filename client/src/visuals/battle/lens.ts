@@ -1,5 +1,5 @@
 /**
- * The lens fade, with the eye in your head (occlusion.ts' LENS_FADE): how whole each part of another fighter is drawn with the eye
+ * The lens fade (occlusion.ts' LENS_FADE): how whole each part of another fighter is drawn with the eye
  * where it is. Each part goes by its own nearness, but a node marked `fadesWhole` (a head) fades as one, by its part
  * nearest the eye: its eyes, ears and jaw go with the snout, never left floating solid; a neck marked `fadesWith` its
  * head goes with it, never a stump. Nearness is to the part's world-axis box, except in a head marked `tapered` (a

@@ -59,16 +59,14 @@ export const ELEMENT_HITS: Record<Look, CardBurst[]> = {
 export const WAKE = { everyS: 0.025, lifeS: 0.28 };
 /** The chant draws a mote in this often (s), from this far out (m), each taking this long to arrive. */
 export const GATHER = { everyS: 0.05, fromM: 0.8, lifeS: 0.5, sizeM: 0.05 };
-/** Your own chant seen with the eye in your head: motes appear this near the hands (m) and drift in (m/s); see chantLook.ts. */
-export const GATHER_NEAR = { fromM: 0.08, lifeS: 0.4, driftMps: 0.1 };
 
 export interface SkillFx {
   /** A light pool on the floor, kept until dropped; null when the tier draws none. */
   pool(look: Look): HeldCard | null;
   wake(look: Look, at: Vec3, sizeM: number): void;
   hit(look: Look, at: Vec3, floorY: number): void;
-  /** `near`: a small cloud round `to` (ahead of the eye in your head) rather than motes homing in from all round. */
-  gather(look: Look, to: Vec3, near?: boolean): void;
+  /** A mote homing in on `to` from all round. */
+  gather(look: Look, to: Vec3): void;
 }
 
 export function createSkillFx(cards: Cards, rand: () => number): SkillFx {
@@ -99,21 +97,9 @@ export function createSkillFx(cards: Cards, rand: () => number): SkillFx {
       if (!fxNow().contact) return;
       for (const b of ELEMENT_HITS[look]) burst(b, at, floorY);
     },
-    gather(look, to, near = false) {
+    gather(look, to) {
       if (!fxNow().skillGlow) return;
       const a = rand() * Math.PI * 2, up = (rand() - 0.3) * 0.8, { colour, shadow } = ELEMENT_LIGHT[look];
-      if (near) {
-        // A small cloud flickering round the hands, drifting in a little: nothing flies past the eye.
-        const n = GATHER_NEAR, rM = n.fromM * Math.cbrt(rand()), s = rand() * 2 - 1, c = Math.sqrt(1 - s * s);
-        const offset = { x: Math.cos(a) * c * rM, y: s * rM, z: Math.sin(a) * c * rM };
-        const len = Math.hypot(offset.x, offset.y, offset.z) || 1, v = n.driftMps;
-        cards.spawn({
-          shape: "dot", colour: shadow ? [0.75, 0.3, 1.3] : colour, at: { x: to.x + offset.x, y: to.y + offset.y, z: to.z + offset.z },
-          fromM: GATHER.sizeM * 0.5, toM: GATHER.sizeM * 1.2, lifeS: n.lifeS,
-          vel: { x: (-offset.x / len) * v, y: (-offset.y / len) * v, z: (-offset.z / len) * v },
-        });
-        return;
-      }
       const from = { x: to.x + Math.cos(a) * GATHER.fromM, y: to.y + up, z: to.z + Math.sin(a) * GATHER.fromM };
       cards.spawn({
         shape: "dot", colour: shadow ? [0.75, 0.3, 1.3] : colour, at: from, home: to, fromM: GATHER.sizeM * 0.5,

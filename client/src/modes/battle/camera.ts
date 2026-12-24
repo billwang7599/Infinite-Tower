@@ -38,8 +38,7 @@ const CIRCLE_LEAD = { rate: 10, stopRate: 60, mostRad: 25 * (Math.PI / 180) } as
 const VIEW_EASE_RATE = 6;
 /** cam.fade: how near (on the ground) the line from the eye to the target your fighter goes see-through. */
 const FADE_RADIUS_M = 0.45;
-/** Your own body is hidden while the eye is this near its eyes: backed to the wall, aiming brings the eye into your head. */
-const INSIDE_SELF_M = 1.2;
+/** Your eyes over your body's middle (m). */
 const EYE_HEIGHT_M = 0.5;
 /** Locked, the foe this near (on the ground) takes all of nearSideM, from `noneM` none. */
 const NEAR_FOE = { fullM: 2, noneM: 5 } as const;
@@ -78,7 +77,7 @@ export type AimFraming = Pick<CameraTuning, "distanceM" | "orbitHeightM" | "side
 const AIM_KEYS = ["distanceM", "orbitHeightM", "sideM", "lookSideShare", "fovRad"] as const;
 
 export interface CameraTuning {
-  /** Behind the player, unless the arena's edge pulls it in (all the way into your head, if it must). */
+  /** Behind the player, unless the arena's edge pulls it in (never into your head: it rises over it, overYourHead). */
   distanceM: number;
   /** The share of the follow's lag kept: 1 trails the body as the smoothed point does, 0 stays on it. */
   trailShare: number;
@@ -102,7 +101,7 @@ export interface CameraTuning {
    * you (and the target), so the eye just off your shoulder turns in and you stand near the middle, the foe past you.
    */
   lookSideShare: number;
-  /** The look point goes this far ahead along the view, so an eye pulled into your head still looks somewhere. */
+  /** The look point goes this far ahead along the view, so an eye pulled right in over you still looks somewhere. */
   lookAheadM: number;
   fovRad: number;
   minPitchRad: number;
@@ -114,7 +113,7 @@ export interface CameraTuning {
   aim: AimFraming | null;
   /**
    * Backed to the wall, as it pulls the eye in, the eye rises this far up over your head and looks down past it at the
-   * target instead of coming into your head (0: it comes in).
+   * target instead of coming in along its line (0: it comes in, over your head at the last).
    */
   wallLiftM: number;
   /** Locked, the eye steps out to your right when the foe would go in behind your head (sidestep.ts). */
@@ -139,7 +138,7 @@ const CLOSE = {
   // Within a sword fight's reach (PRESSED_FOE) the line from the eye to the foe, its hands and blade would pass through
   // your head: the view turns round you, so the foe stands clear past your shoulder and your head needn't fade.
   nearTurnRad: 30 * DEG,
-  // Ahead of your middle, so a view the wall pulls all the way into your head still looks somewhere.
+  // Ahead of your middle, so a view the wall pulls right in over you still looks somewhere.
   lookAheadM: 1,
   // Up close the follow's lag swings you across the frame in a dodge (12 m/s): keep only a little of it.
   trailShare: 0.25,
@@ -185,10 +184,6 @@ export function cameraTuning(search: string): CameraTuning {
   if (params.has("cam.fade")) tuning.fade = true;
   return tuning;
 }
-
-/** Whether the eye is in your own head (backed to the wall while aiming): your body isn't drawn then. */
-export const eyeInHead = (eye: Vec3, me: Vec3): boolean =>
-  Math.hypot(eye.x - me.x, eye.y - me.y - EYE_HEIGHT_M, eye.z - me.z) < INSIDE_SELF_M;
 
 /** A fighter is its feet and height; it blocks when it hides any of the target's height, seen from the eye. */
 export function blocksView(eye: Vec3, me: Vec3, meHeightM: number, target: Vec3, targetHeightM: number): boolean {
@@ -294,6 +289,19 @@ function selfPoints(me: Vec3, floorY: number, foe: Vec3): Vec3[] {
     { x: me.x, y: floorY + SELF_FRAMED.headM + 0.1, z: me.z }, { x: me.x - rx, y, z: me.z - rz }, { x: me.x + rx, y, z: me.z + rz },
     { x: me.x, y: floorY + SELF_FRAMED.hipsM, z: me.z },
   ];
+}
+
+/**
+ * Never in your head: an eye that comes in over you (pinned to the wall, swinging round you from one side to the other)
+ * rises over a dome round your head, `heightM` over your eyes right over you, none from `reachM` out (flat), smoothly,
+ * so it stays about a metre from your eyes and rises no faster than it moves.
+ */
+const OVER_HEAD = { heightM: 1.1, reachM: 1.5 } as const;
+function overYourHead(eye: Vec3, me: Vec3): void {
+  const flat = Math.hypot(eye.x - me.x, eye.z - me.z);
+  if (flat >= OVER_HEAD.reachM) return;
+  const least = me.y + EYE_HEIGHT_M + OVER_HEAD.heightM * (1 - smoothstep(0, OVER_HEAD.reachM, flat));
+  if (eye.y < least) eye.y = least;
 }
 
 /** yaw, pitch: radians (orbitBack). */
@@ -450,8 +458,8 @@ export function arenaCamera(ctx: BattleContext, ownView: CameraTuning): (fight: 
     const sideM = tuning.sideM + tuning.nearSideM * nearShare + sidestepM;
     const oy = follow.y + tuning.orbitHeightM;
     // Pull the camera in so it never leaves the arena (the standing stones round it would block the view), along its
-    // own line so it never tilts; its side offset shrinks with it, so pinned to the wall it comes over your shoulder
-    // into your head (your body hidden) rather than out beside you into the stones.
+    // own line so it never tilts; its side offset shrinks with it, so pinned to the wall it comes in over your
+    // shoulder (lifted over your head, and the view beside you takes over) rather than out beside you into the stones.
     // Brought in to d of the distance the eye sits at follow + d·u, flat, u = back + right·sideM/distance: the largest
     // such d inside a circle of `reach` solves |o + d·u|² = reach².
     const flat = Math.hypot(back.x, back.z), sidePer = tuning.distanceM > 0 ? sideM / tuning.distanceM : 0;
@@ -490,6 +498,7 @@ export function arenaCamera(ctx: BattleContext, ownView: CameraTuning): (fight: 
     // Only a safety net (the room above keeps it in): never out past the wall's clear margin.
     const eyeOut = Math.hypot(view.eye.x, view.eye.z), clearM = fight.arena.radius - WALL_CLEAR_M;
     if (eyeOut > clearM) Object.assign(view.eye, { x: (view.eye.x * clearM) / eyeOut, z: (view.eye.z * clearM) / eyeOut });
+    overYourHead(view.eye, p);
     // The tilt is the view's own, from its pitch and framing alone: the look point shifts toward the target and the eye
     // is pulled in by the wall or floor, but at the look's height for that tilt, so walking never tilts the camera.
     // The sidestep moves the look point as far as the eye, so it never turns the view.
@@ -532,6 +541,7 @@ export function arenaCamera(ctx: BattleContext, ownView: CameraTuning): (fight: 
       // Round you from the eye behind you to the one beside you, not straight across: two on either side of you would
       // blend through your head.
       Object.assign(view.eye, blendRound(p, view.eye, eye, foeSeen, edgeShare, marginM));
+      overYourHead(view.eye, p);
       for (const axis of ["x", "y", "z"] as const) at[axis] += (beside.at[axis] - at[axis]) * edgeShare;
       fovRad += (followFov(wallEdge, beside.fovRad, fresh, dt) - fovRad) * edgeShare;
       // Aiming: down the crosshair from the eye beside you, at the foe unless you've turned off it, you fitted in.

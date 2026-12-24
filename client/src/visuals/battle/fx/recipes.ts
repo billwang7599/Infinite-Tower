@@ -41,7 +41,7 @@ export interface SparkBurst { count: number; colour: Rgb; speedMps: number; spre
 export interface ContactLook { cards: CardBurst[]; sparks: SparkBurst | null; punchRad: number; holdMs: number }
 
 export type ContactKind =
-  | "hit" | "heavyHit" | "stabHit" | "dangerHit" | "hurt" | "block" | "perfect" | "parry" | "clash" | "guardBreak" | "poiseBreak" | "kill"
+  | "hit" | "heavyHit" | "stabHit" | "dangerHit" | "block" | "perfect" | "parry" | "clash" | "guardBreak" | "poiseBreak" | "kill"
   | "meet" | "deflect";
 
 // Colours above 1 bloom.
@@ -122,16 +122,6 @@ export const CONTACT_LOOKS: Record<ContactKind, ContactLook> = {
     sparks: { count: 30, colour: HOT, speedMps: 7, spreadRad: 0.8, lifeS: 0.3 },
     punchRad: 0.013,
     holdMs: 120,
-  },
-  // A hit on you: a short, small cut that's gone at once, never a bar across the view.
-  hurt: {
-    cards: [
-      { shape: "star", colour: HOT, fromM: 0.07, toM: 0.03, lifeS: 0.07, count: 1 },
-      { shape: "streak", colour: BLOOD_RED, fromM: 0.09, toM: 0.12, lifeS: 0.12, count: 1, stretch: 5 },
-    ],
-    sparks: { count: 6, colour: HOT, speedMps: 2.5, spreadRad: 0.5, lifeS: 0.14 },
-    punchRad: 0.005,
-    holdMs: 45,
   },
   block: {
     cards: [

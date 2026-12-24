@@ -137,40 +137,22 @@ export function strike(scene: ArenaScene, world: World, by: Entity, target: Enti
   spray(scene, world, target, struck, way, kind !== "hit" && kind !== "stabHit");
 }
 
-/** Closer than this, the eye is in your own head (backed to the wall, aiming). */
-const OWN_HEAD_M = 0.45;
-/** Seen from behind, a hit on you is the hit's own look this big on your near shoulder; from in your head, the small cut. */
+/** A hit on you is the hit's own look this big on your near shoulder. */
 const HURT_BEHIND_SCALE = 0.75;
 
 export function markHurt(scene: ArenaScene, eye: Vec3, at: Vec3, you: Vec3, cut: Cut | null, behind: ContactKind): void {
-  const mark = hurtMark(eye, at, you, cut), own = Math.hypot(eye.x - you.x, eye.z - you.z) < OWN_HEAD_M;
-  if (own) scene.skills.fx.contact("hurt", mark.at, mark.way);
-  else scene.skills.fx.contact(behind, mark.at, mark.way, HURT_BEHIND_SCALE);
+  const mark = hurtMark(eye, at, you, cut);
+  scene.skills.fx.contact(behind, mark.at, mark.way, HURT_BEHIND_SCALE);
 }
-/** The eye in your head: the cut is marked this far ahead of it (m), off to the side the blade came from and a little up. */
-const HURT_AHEAD_M = 0.9;
-const HURT_SIDE_M = 0.34;
-const HURT_UP_M = 0.08;
 
 /**
- * Where a hit on you is marked, and its slant. With the eye in your head, off to one side of the view, a little above its
- * middle: never on the floor, never over the locked foe at the centre. Seen from behind, on your own near shoulder.
- * The cut always lies slanted, so a vertical swing never draws a column over the foe.
+ * Where a hit on you is marked, and its slant: on your own near shoulder, as the eye sees you. The cut always lies
+ * slanted, so a vertical swing never draws a column over the foe.
  */
 export function hurtMark(eye: Vec3, at: Vec3, you: Vec3, cut: Cut | null): { at: Vec3; way: Vec3 } {
   const ahead = levelUnit(eye, at), right = { x: ahead.z, y: 0, z: -ahead.x };
   const side = cut && Math.abs(cut.x) > 0.2 ? -Math.sign(cut.x) : 1;
   const way = unit({ x: right.x * side * 0.8, y: -0.6, z: right.z * side * 0.8 });
-  if (Math.hypot(eye.x - you.x, eye.z - you.z) < OWN_HEAD_M) {
-    return {
-      at: {
-        x: eye.x + ahead.x * HURT_AHEAD_M + right.x * side * HURT_SIDE_M,
-        y: eye.y + HURT_UP_M,
-        z: eye.z + ahead.z * HURT_AHEAD_M + right.z * side * HURT_SIDE_M,
-      },
-      way,
-    };
-  }
   const toEye = levelUnit(you, eye);
   return {
     at: { x: you.x + toEye.x * 0.25 - right.x * 0.12, y: you.y + SPARK_UP_M * 0.8, z: you.z + toEye.z * 0.25 - right.z * 0.12 },

@@ -18,8 +18,8 @@ import type { CardShape, Rgb } from "./recipes.js";
  */
 /**
  * No card washes over the view: one whose near edge (its centre less half its size) comes within LENS_FADE of the
- * eye fades out, gone at the lens; a hit spark at arm's length or the chant's light at your hands stays whole. Only
- * with the eye in your head (backed to a wall) does one come that near. The shader below does the same sum.
+ * eye fades out, gone at the lens (a hit beside the eye, backed to the wall with a foe circling by it); one a little
+ * further off stays whole. The shader below does the same sum.
  */
 export const cardLensShown = (eyeToCentreM: number, sizeM: number): number =>
   smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, eyeToCentreM - sizeM / 2);

@@ -139,7 +139,7 @@ export function blendRound(me: Vec3, a: Vec3, b: Vec3, foe: Vec3, share: number,
   const ax = a.x - me.x, az = a.z - me.z, bx = b.x - me.x, bz = b.z - me.z;
   const aFlat = Math.hypot(ax, az), bFlat = Math.hypot(bx, bz);
   const from = Math.atan2(ax, az), turn = roundTurn(from, Math.atan2(bx, bz), Math.atan2(foe.x - me.x, foe.z - me.z));
-  // One right on you (the eye behind you squeezed into your head by the wall) has no way round you of its own worth
+  // One right on you (the eye behind you squeezed in over you by the wall) has no way round you of its own worth
   // going by: the way is the other's, as much as it's in by you.
   const aOwn = smoothstep(0.05, 0.4, aFlat);
   const way = from + turn * (1 - (1 - share) * aOwn);

@@ -6,7 +6,6 @@ import {
   type Reaction, type Theme, type Vec3, type World,
 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
-import { eyeInHead } from "../../modes/battle/camera.js";
 import { LocalPlayer } from "../../modes/components.js";
 import { showArena } from "../arenas/index.js";
 import type { Visual } from "../visuals.js";
@@ -15,7 +14,7 @@ import { followCalm } from "./fx/tier.js";
 import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js";
 import { lensFade } from "./lens.js";
 import { createPileSacks } from "./pile.js";
-import { aimLensCut } from "./lensCut.js";
+import { lensEyeAt } from "./lensCut.js";
 import { easeSeen, LENS_FADE, seenGoal } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
@@ -38,7 +37,7 @@ const DISSOLVE_SINK_M = 0.3;
 const ASH_PER_SEC = 160;
 const LEAVE_FADE_TIME = 1;
 const NEAR_CLIP_M = 0.1;
-/** With the eye in your head, a fighter's parts are checked against the lens only while its body is this near it (past its edge). */
+/** A fighter's parts are checked against the lens only while its body is this near the eye (past its edge). */
 const LENS_CHECK_REACH_M = 2.5;
 
 interface Fighter<S> {
@@ -105,7 +104,7 @@ export function fighter<S>(name: string, own: {
       placeContact(f.ctx, e, under, body.centerHeight, radiusOf(world, e), 1 - gone);
       f.ctx.skills.fx.watch(world, e, pos, f.ctx.battle.fight?.arena.look, dt);
       const skilled = world.require(e, Skilled);
-      f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node, chantNear(f.ctx, world, e, pos));
+      f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node);
       const statuses = world.get(e, Statuses);
       if (!statuses) return;
       if (f.cooldowns) {
@@ -142,14 +141,10 @@ function placeContact(ctx: ArenaScene, e: Entity, at: Vec3, centerHeight: number
 
 const radiusOf = (world: World, e: Entity): number => world.get(e, Enemy)?.def.radius ?? PLAYER.radius;
 
-/**
- * Whether this fighter may be faded for standing in the view's way, never you or the locked foe: anyone in the close
- * view's; with the eye in your head only an ally (another player), so one standing before you never hides the foe.
- */
+/** Whether this fighter may be faded for standing in the view's way: anyone but you and the locked foe. */
 function inTheWay(ctx: ArenaScene, world: World, e: Entity): boolean {
   const me = world.first(LocalPlayer, Body);
   if (me === undefined || me[0] === e || e === ctx.battle.lock) return false;
-  if (eyeInHead(ctx.battle.view.eye, me[2].pos)) return world.has(e, Player);
   return ctx.tuning().fadeOthers;
 }
 
@@ -161,20 +156,14 @@ function seenOf(ctx: ArenaScene, world: World, e: Entity): number {
   });
 }
 
-/** Your own chant seen with the eye in your head: the eye and the flat way it looks (chantLook.ts); otherwise null. */
-function chantNear(ctx: ArenaScene, world: World, e: Entity, pos: Vec3): { eye: Vec3; ahead: { x: number; z: number } } | null {
-  if (!world.has(e, LocalPlayer)) return null;
-  const { eye, at } = ctx.battle.view;
-  if (!eyeInHead(eye, pos)) return null;
-  return { eye, ahead: { x: at.x - eye.x, z: at.z - eye.z } };
-}
-
-/** With the eye in your head, the eye another fighter's parts fade near (occlusion.ts' LENS_FADE); null if none could. */
+/**
+ * The eye another fighter's parts fade near (occlusion.ts' LENS_FADE), when it stands by it (backed to the wall, a foe
+ * circling round beside you can pass by the eye); null if none could.
+ */
 function lensEye(ctx: ArenaScene, world: World, e: Entity): Vec3 | null {
   const me = world.first(LocalPlayer, Body);
   if (me === undefined || me[0] === e) return null;
   const { eye } = ctx.battle.view;
-  if (!eyeInHead(eye, me[2].pos)) return null;
   const at = ctx.battle.blend.pos(world, e);
   return Math.hypot(at.x - eye.x, at.z - eye.z) - radiusOf(world, e) < LENS_CHECK_REACH_M + LENS_FADE.clearM ? eye : null;
 }
@@ -248,7 +237,7 @@ export function arenaStage(ctx: ArenaScene): {
       const me = ctx.battle.fight?.world.first(LocalPlayer, Body);
       const stop = me === undefined ? undefined : ctx.hitStops.get(me[0]);
       placeEye(ctx.camera, eye, at, eyeTurn(hitStopKickRad(stop), shake));
-      aimLensCut(me !== undefined && eyeInHead(eye, me[2].pos) ? eye : null);
+      lensEyeAt(eye);
       ctx.camera.minZ = NEAR_CLIP_M;
       ctx.camera.fov = ctx.battle.view.fovRad;
       // The sun's shadows fit a still square round the arena, not round every far caster: crisp fighters' shadows.

@@ -7,8 +7,7 @@ import { headBall, headDrawn, headFadePart, headMeshes, neckMeshes, type HeadFad
 
 /**
  * Your own head as the head fade needs it (selfFade.ts), found once per model: its parts and neck, everything drawn
- * for them with the band each takes, and its ball. Outline hulls come later, as a part is first drawn (with the eye in
- * your head the head isn't drawn at all until the eye comes out): each new mesh named as a hull (toon/fighters.ts names
+ * for them with the band each takes, and its ball. Outline hulls come later, as a part is first drawn: each new mesh named as a hull (toon/fighters.ts names
  * them; the scene tells of one a moment after) is checked once, next time the head is asked for, instead of the whole head being searched again every frame. The ball is measured once in the head
  * joint's own space (the head is rigid on it) and placed each frame by that joint alone.
  */

@@ -170,11 +170,12 @@ describe("the eye is never in your head", () => {
       for (const wallM of [0.36, 0.5, 0.8, 1.2, 2, 3, 4.5]) {
         for (const foeM of [0.8, 1.2, 2, 4, 8]) {
           for (let k = 0; k < SPOTS; k += 2) {
-            for (const [name, aiming] of scripts) {
+            for (const [[name, aiming], circleRad] of scripts.flatMap((x) => [[x, 0.4], [x, 1.3]] as const)) {
               const s = arena(kind), a = (k / SPOTS) * 2 * Math.PI + 0.2;
               for (let i = 0; i < 220; i++) {
-                // Off to one side a little and moving, as a foe circles.
-                s.place(a, wallM, foeM, 0.4 * Math.sin(i / 40));
+                // Circling you, a little or right round along the wall (never out past it, nor into you).
+                s.place(a, wallM, foeM, circleRad * Math.sin(i / 40));
+                if (Math.hypot(s.foe.x, s.foe.z) > RADIUS_M - kind.radius) s.place(a, wallM, foeM, 0.4 * Math.sin(i / 40));
                 s.aim(aiming(i));
                 s.frame();
                 frames++;
@@ -182,7 +183,7 @@ describe("the eye is never in your head", () => {
                 nearestBody = Math.min(nearestBody, toBody(s.view.eye, s.me));
                 // Out of your head with room to spare: your head is about 0.15 m round, the near clip 0.1 m.
                 if (toHead(s.view.eye, s.me) < HEAD_CLEAR_M || toBody(s.view.eye, s.me) < BODY_CLEAR_M) {
-                  assert.fail(`${kind.height} m foe ${foeM} m, ${wallM} m from the wall, spot ${k}, aim ${name}, frame ${i}: in your head`);
+                  assert.fail(`${kind.height} m foe ${foeM} m, ${wallM} m from the wall, spot ${k}, aim ${name}, circling ${circleRad}, frame ${i}: in your head`);
                 }
               }
             }

@@ -203,18 +203,8 @@ describe("a shake turns the head a little, smoothly, never jolting the eye about
   });
 });
 
-describe("a hit on you is marked off the foe and off the floor", () => {
+describe("a hit on you is marked on you, off the foe and off the floor", () => {
   const you = { x: 0, y: 1, z: 0 }, foeAt = { x: 0, y: 1, z: 2 };
-  test("the eye in your head (backed to a wall): to one side of the view, a little above its middle, ahead of the eye", () => {
-    const eye = { x: 0, y: 1.6, z: 0.05 };
-    for (const cut of [null, { x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: -1 }]) {
-      const { at, way } = hurtMark(eye, foeAt, you, cut);
-      assert.ok(Math.abs(at.x) > 0.25, "off the centre, where the foe is");
-      assert.ok(at.y >= eye.y, "never low, like a floor marker");
-      assert.ok(at.z > eye.z + 0.5, "in front of the eye");
-      assert.ok(Math.abs(way.y) > 0.3 && Math.abs(way.y) < 0.9, "slanted: never a flat bar or a column");
-    }
-  });
   test("seen from behind: on your own body, between you and the camera, at chest height", () => {
     const eye = { x: -0.5, y: 1.8, z: -2.5 };
     const { at } = hurtMark(eye, foeAt, you, { x: 0, y: -1 });

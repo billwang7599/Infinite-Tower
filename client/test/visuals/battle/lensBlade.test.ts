@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { MeshBuilder, NullEngine, Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { lensFade } from "../../../src/visuals/battle/lens.js";
-import { aimLensCut, cutsAtLens, LENS_CUT_GLSL, lensCutIn, lensCutOf } from "../../../src/visuals/battle/lensCut.js";
+import { cutsAtLens, LENS_CUT_GLSL, lensCutIn, lensCutOf, lensEyeAt, nearLens } from "../../../src/visuals/battle/lensCut.js";
+import { depthPassHas } from "../../../src/visuals/battle/pixel.js";
 import { LENS_FADE } from "../../../src/visuals/battle/occlusion.js";
 import { holdBlade } from "../../../src/visuals/battle/blade.js";
 
@@ -26,7 +27,7 @@ async function swordsman() {
   return node;
 }
 
-// With the eye in your head (backed to a wall, aiming), a foe pressed in swings its blade through where the eye is.
+// A foe pressed in beside you (backed to the wall, it circling round you) may swing its blade through where the eye is.
 // Hidden whole, its wind-up is gone (the tell you read); faded, a long blade is a grey haze over the view.
 describe("a foe's weapon at the lens", () => {
   test("is never faded or hidden as a whole: at every gap, through the band and either side of it", () => {
@@ -55,14 +56,26 @@ describe("a foe's weapon at the lens", () => {
 });
 
 describe("the lens cut", () => {
-  test("is on only with the eye in your head, out to the fade band's clear edge, and only on marked parts", () => {
+  test("is on in every view, out to the fade band's clear edge, and only on marked parts", () => {
     const { meshes, scene } = heldBlade(), arm = MeshBuilder.CreateBox("arm", { size: 0.1 }, scene);
     const eye = { x: 1, y: 1.6, z: 2 };
-    aimLensCut(eye);
+    lensEyeAt(eye);
     assert.deepEqual(lensCutOf(meshes[0]!), { eye, radiusM: LENS_FADE.clearM });
     assert.equal(lensCutOf(arm).radiusM, 0, "a body part keeps the mesh fade");
-    aimLensCut(null);
-    assert.equal(lensCutOf(meshes[0]!).radiusM, 0, "from behind you, nothing is cut");
+  });
+
+  // The outline is drawn from the geometry buffer's depth, which has shaders of its own: a cut part drawn whole there
+  // hung its dashed outline in the air where the blade was cut away.
+  test("a weapon reaching into it is left out of the outline's depth, nothing else and no weapon clear of it", () => {
+    const { meshes, scene } = heldBlade(), arm = MeshBuilder.CreateBox("arm", { size: 0.1 }, scene);
+    arm.computeWorldMatrix(true);
+    const blade = meshes.find((m) => m.name === "blade")!, box = blade.getBoundingInfo().boundingBox;
+    const tip = { x: box.maximumWorld.x, y: box.maximumWorld.y, z: box.maximumWorld.z };
+    lensEyeAt({ x: tip.x + 0.2, y: tip.y, z: tip.z });
+    assert.ok(nearLens(blade) && !depthPassHas(blade), "the blade 0.2 m off is still in the depth");
+    assert.ok(depthPassHas(arm) && !nearLens(arm), "an arm by the lens left the depth");
+    lensEyeAt({ x: tip.x + 0.6, y: tip.y, z: tip.z });
+    assert.ok(!nearLens(blade) && depthPassHas(blade), "the blade 0.6 m off left the depth");
   });
 
   test("goes on a material once, and the shader drops what's inside it", () => {

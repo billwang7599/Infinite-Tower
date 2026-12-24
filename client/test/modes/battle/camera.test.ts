@@ -9,11 +9,12 @@ import { LocalPlayer } from "../../../src/modes/components.js";
 import { CROSSHAIR_MIN_M, playerAim } from "../../../src/modes/battle/aim.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
 import {
-  arenaCamera, blocksView, CAMERA_PRESETS, CAMERA_VIEWS, cameraTuning, FLOOR_MARGIN_M, eyeInHead,
+  arenaCamera, blocksView, CAMERA_PRESETS, CAMERA_VIEWS, cameraTuning, FLOOR_MARGIN_M,
   type ArenaView, type CameraTuning,
 } from "../../../src/modes/battle/camera.js";
 import { PITCH, TURN } from "../../../src/modes/orbit.js";
 import { playerDoing } from "../../fixtures/players.js";
+import { nearHead } from "./wallview.harness.js";
 
 const DEG = Math.PI / 180;
 const FRAME_TIME = 1 / 60;
@@ -151,14 +152,14 @@ describe("the views apply locked or not", () => {
       return biggestStepM;
     };
     run(240);
-    assert.equal(eyeInHead(view.eye, me), false, "locked, behind you");
+    assert.equal(nearHead(view.eye, me), false, "locked, behind you");
     ctx.lock = null;
     assert.ok(run(240) < 0.5, "unlocking jumped");
     near(view.fovRad, CLOSE.fovRad, "the close view's fov");
-    assert.equal(eyeInHead(view.eye, me), false, "unlocked, behind you");
+    assert.equal(nearHead(view.eye, me), false, "unlocked, behind you");
     ctx.lock = lock;
     assert.ok(run(240) < 0.5, "locking jumped");
-    assert.equal(eyeInHead(view.eye, me), false, "locked, behind you");
+    assert.equal(nearHead(view.eye, me), false, "locked, behind you");
   });
 
   test("freed (a pan or a drawn bow), it turns by hand off the target; held again, it eases back, with no jump", () => {
@@ -304,7 +305,7 @@ describe("the close view over the shoulder", () => {
     for (const meZ of [-1.2, -2, -4, -8, -14]) {
       const me = { x: 0, y: CENTER_HEIGHT_M, z: meZ }, foe = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
       const view = settle(CLOSE, me, foe, 20);
-      assert.ok(!eyeInHead(view.eye, me), `${-meZ} m: in your head`);
+      assert.ok(!nearHead(view.eye, me), `${-meZ} m: in your head`);
       for (const y of [0, foeHeightM]) {
         const { flatOff, upOff } = offMiddle(view, { ...foe, y });
         assert.ok(flatOff < halfFlat * 0.8 && upOff < halfUp * 0.9, `${-meZ} m, foe at ${y} m: off screen`);
@@ -368,10 +369,10 @@ describe("the close view over the shoulder", () => {
       const a = (k / 8) * 2 * Math.PI, me = { x: Math.sin(a) * 5.5, y: CENTER_HEIGHT_M, z: Math.cos(a) * 5.5 };
       const view = settle(CLOSE, me, { x: 0, y: CENTER_HEIGHT_M, z: 0 }, radiusM);
       assert.ok(Math.hypot(view.eye.x, view.eye.z) <= radiusM - 0.39, `${k}: eye at ${JSON.stringify(view.eye)}`);
-      assert.ok(!eyeInHead(view.eye, me), `${k}: in your head`);
+      assert.ok(!nearHead(view.eye, me), `${k}: in your head`);
     }
     const roomy = { x: 0, y: CENTER_HEIGHT_M, z: -2.5 }, view = settle(CLOSE, roomy, null, radiusM);
-    assert.ok(!eyeInHead(view.eye, roomy), "2.5 m from the wall: still behind you");
+    assert.ok(!nearHead(view.eye, roomy), "2.5 m from the wall: still behind you");
     assert.ok(Math.hypot(view.eye.x, view.eye.z) <= radiusM - 0.39, "and inside");
   });
 });
@@ -398,7 +399,7 @@ describe("backed to the arena's wall, the close view steps out beside you instea
       const view = settle(CLOSE, me, { x: me.x * 0.6, y: foe.y, z: me.z * 0.6 }, RADIUS_M);
       const what = `${k}: eye ${JSON.stringify(view.eye)}`;
       assert.ok(Math.hypot(view.eye.x - me.x, view.eye.z - me.z) > 0.9, `${what}: not out beside you`);
-      assert.ok(!eyeInHead(view.eye, me), `${what}: in your head`);
+      assert.ok(!nearHead(view.eye, me), `${what}: in your head`);
       assert.ok(Math.hypot(view.eye.x, view.eye.z) <= RADIUS_M - 0.39, `${what}: out among the stones`);
       assert.ok(tiltOf(view) < CLOSE.fovRad / 2 - 5 * DEG, `${what}: only the floor in view, no horizon`);
       const foeAt = { x: me.x * 0.6, y: foe.y, z: me.z * 0.6 };
@@ -490,8 +491,8 @@ describe("the eye and your own body", () => {
 
   test("the eye is out of your head in the open, locked or not", () => {
     for (const tuning of [CLOSE, SHOULDER]) {
-      assert.equal(eyeInHead(settle(tuning, me, null).eye, me), false);
-      assert.equal(eyeInHead(settle(tuning, me, { x: 0, y: 0.7, z: 5 }).eye, me), false);
+      assert.equal(nearHead(settle(tuning, me, null).eye, me), false);
+      assert.equal(nearHead(settle(tuning, me, { x: 0, y: 0.7, z: 5 }).eye, me), false);
     }
   });
 

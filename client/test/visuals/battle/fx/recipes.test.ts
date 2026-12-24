@@ -40,16 +40,6 @@ describe("contact looks", () => {
     assert.equal(reach("block"), 0, "no flash on a plain block: it's a thud");
   });
 
-  test("a hit on you is a small, short cut: smaller and briefer than any hit you land", () => {
-    const hurt = CONTACT_LOOKS.hurt;
-    const size = (l: ContactLook) => Math.max(...l.cards.map((c) => Math.max(c.fromM, c.toM)));
-    for (const k of ["hit", "stabHit", "heavyHit"] as const) {
-      assert.ok(size(hurt) < size(CONTACT_LOOKS[k]) / 2, k);
-      assert.ok(lookLifeS(hurt) <= lookLifeS(CONTACT_LOOKS[k]), k);
-    }
-    assert.ok(hurt.cards.every((c) => !c.flat), "never on the floor");
-  });
-
   test("a mashed cut beaten aside is a small grey deflect: weaker than, and unlike, a meet, a block's gold, a parry's ice or a clash", () => {
     const deflect = CONTACT_LOOKS.deflect;
     const glow = (look: ContactLook) => [...look.cards.filter((c) => !c.matte).map((c) => Math.max(...c.colour)), look.sparks ? Math.max(...look.sparks.colour) : 0];
