@@ -1,7 +1,7 @@
 import { Buttons } from "./buttons.js";
 
 // Returning true keeps the key from the page.
-type KeyListener = (key: string, repeat: boolean) => boolean;
+type KeyListener = (key: string, repeat: boolean, shift: boolean) => boolean;
 
 // A text field keeps its keys but the arrows, Esc, the digits and Backspace (a skill's word search picks and undoes
 // with them), and Enter and Tab where it sends (the chat's: Tab takes a command's suggestion).
@@ -53,6 +53,6 @@ export class Keyboard extends Buttons {
     }
     if (fieldKeeps(e.target, e.code)) return;
     this.press(e.code, e.repeat);
-    if (this.listener(e.code, e.repeat)) e.preventDefault();
+    if (this.listener(e.code, e.repeat, e.shiftKey)) e.preventDefault();
   }
 }
