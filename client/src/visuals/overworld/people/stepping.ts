@@ -3,8 +3,8 @@ import { wrapAngle } from "@infinite-tower/shared";
 import { VIEWS } from "../../../gfx/people/sheet.js";
 import { GAITS, strideOf, type Build, type Gait } from "../../../gfx/people/pose.js";
 
-/** A person of 77 pixels stands as tall as people always have on the overworld. */
-export const PX_PER_TILE = 52;
+/** At this many pixels to a tile, a person stands as tall as the old sprites did, their name clear of their hair. */
+export const PX_PER_TILE = 58;
 
 /** Slower than this (tiles/s) is standing. */
 const STAND_BELOW = 0.1;

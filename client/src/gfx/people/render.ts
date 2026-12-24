@@ -59,6 +59,8 @@ export interface View {
   origin: readonly [x: number, y: number];
   /** Turned this far from facing us toward the screen's right. */
   yawRad: number;
+  /** Drawn this many times bigger than measured, on the same size of pixels. */
+  size?: number;
 }
 
 /** We look a little down on people. */
@@ -78,8 +80,8 @@ const [COS, SIN] = [Math.cos(PITCH), Math.sin(PITCH)];
 /** Where a point is drawn: right and down in pixels from the picture's corner, and how near it is. */
 export function onPicture(p: V3, view: View): V3 {
   const [c, s] = [Math.cos(view.yawRad), Math.sin(view.yawRad)];
-  const right = p[0] * c + p[2] * s, near = p[2] * c - p[0] * s;
-  return [view.origin[0] + right, view.origin[1] - (p[1] * COS - near * SIN), near * COS + p[1] * SIN];
+  const size = view.size ?? 1, right = (p[0] * c + p[2] * s) * size, near = (p[2] * c - p[0] * s) * size, up = p[1] * size;
+  return [view.origin[0] + right, view.origin[1] - (up * COS - near * SIN), near * COS + up * SIN];
 }
 
 interface Fine { part: Int16Array; near: Float32Array; tone: Float32Array; right: Float32Array; up: Float32Array }
@@ -88,14 +90,14 @@ function drawFine(parts: readonly Part[], view: View): Fine {
   const w = view.width * FINE, h = view.height * FINE, size = w * h;
   const part = new Int16Array(size).fill(-1), near = new Float32Array(size).fill(-1e9), tone = new Float32Array(size);
   const right = new Float32Array(size), up = new Float32Array(size), us = new Float32Array(size), vs = new Float32Array(size);
-  const [c, s] = [Math.cos(view.yawRad), Math.sin(view.yawRad)], [originX, originY] = view.origin;
+  const [c, s] = [Math.cos(view.yawRad), Math.sin(view.yawRad)], [originX, originY] = view.origin, scale = view.size ?? 1;
   parts.forEach(({ shape, lift = 0 }, index) => {
     const { points, normals, uvs, triangles } = shape, count = points.length / 3;
     const xs = new Float32Array(count), ys = new Float32Array(count), zs = new Float32Array(count);
     const nx = new Float32Array(count), ny = new Float32Array(count);
     // As onPicture and toView, written out: this runs for every point of every drawing.
     for (let i = 0, j = 0; i < count; i++, j += 3) {
-      const x = points[j]!, y = points[j + 1]!, z = points[j + 2]!, ahead = z * c - x * s;
+      const x = points[j]! * scale, y = points[j + 1]! * scale, z = points[j + 2]! * scale, ahead = z * c - x * s;
       xs[i] = (originX + x * c + z * s) * FINE;
       ys[i] = (originY - (y * COS - ahead * SIN)) * FINE;
       zs[i] = ahead * COS + y * SIN + lift;

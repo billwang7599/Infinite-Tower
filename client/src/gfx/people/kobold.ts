@@ -103,7 +103,7 @@ function face(s: Skeleton, view: View): Stamp[] {
 export const koboldSwordsman: Person = {
   build: {
     hipY: 20, thigh: 9.6, shin: 9, hipX: 4.2, shoulderX: 7.6, shoulderUp: 11.4, neckUp: 12.6, upperArm: 8.6, foreArm: 8.2, bulk: 1,
-    stride: 0.72, ankle: [7, 5], headAhead: 3.4,
+    stride: 0.72, ankle: [7, 5], headAhead: 3.4, size: 1.2,
   },
   face: { eyes: "round", mouth: "flat", brow: "line" },
   colours: { skin: PEOPLE_RAMPS.scale, hair: PEOPLE_RAMPS.rust, iris: PEOPLE_RAMPS.ember },

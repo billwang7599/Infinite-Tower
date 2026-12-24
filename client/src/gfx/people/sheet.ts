@@ -52,7 +52,7 @@ export function cellOf(plan: Pick<SheetPlan, "gaits">, gait: Gait, frame: number
 export function drawPerson(person: Person, gear: WornGear, gait: Gait, frame: number, yawRad: number): Picture {
   const loads = person.loads ?? [loadOf(gear.leftHand), loadOf(gear.rightHand)];
   const s = skeletonOf(person.build, carrying(poseOf(gait, frame), loads));
-  const view = { width: ROOM.width, height: ROOM.height, origin: [ROOM.x, ROOM.y] as const, yawRad };
+  const view = { width: ROOM.width, height: ROOM.height, origin: [ROOM.x, ROOM.y] as const, yawRad, size: person.build.size };
   const stamps = person.stamps?.(s, view) ?? face(s.head, person.face, s.pose.eyes === "shut", view);
   return render(person.parts(s, gear), view, stamps);
 }

@@ -23,6 +23,8 @@ export interface Build {
   ankle: readonly [up: number, back: number];
   /** How far the head is carried ahead of the neck. */
   headAhead: number;
+  /** Everything drawn this many times bigger than measured here. */
+  size?: number;
 }
 
 export interface Leg { footZ: number; footY: number; toe: number; out: number }
@@ -56,7 +58,7 @@ export const GAITS = {
 
 /** The ground covered in one round of steps, so a planted foot stays where it is on the ground. */
 export const strideOf = (gait: "walk" | "run", build: Build): number =>
-  (2 * GAITS[gait].reachPx * build.stride) / GAITS[gait].planted;
+  (2 * GAITS[gait].reachPx * build.stride * (build.size ?? 1)) / GAITS[gait].planted;
 
 const TURN = Math.PI * 2;
 const wrap = (t: number) => t - Math.floor(t);
