@@ -20,3 +20,18 @@ export function castleSunColor(sun: Color3): Color3 {
 }
 
 export const castleSunOf = (sun: Color3, out: Color3): Color3 => out.copyFrom(castleSunColor(sun));
+
+/** How far (radians) a light's colour may lie from the sun's and still be taken for it: float rounding only, so no other
+ * light (castleSun.test.ts keeps them ten times further) is mistaken for it. */
+export const CASTLE_SUN_MATCH = 1e-4;
+
+/** The sky's body as sky.ts leaves it: its colour, and whether it's the sun (not the moon) this frame. */
+export interface SkyBody { diffuse: Color3; metadata?: unknown }
+
+/** The colour the castle's material looks for this frame: the sun's, only while it changes it; never the moon's. */
+export function castleSunFrom(body: SkyBody | null): Color3 | null {
+  if (!body || (body.metadata as { sun?: boolean } | undefined)?.sun !== true) return null;
+  const sun = body.diffuse;
+  if (Math.max(sun.r, sun.g, sun.b) <= 0 || castleSunColor(sun) === sun) return null;
+  return sun;
+}

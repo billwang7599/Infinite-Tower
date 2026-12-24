@@ -6,6 +6,7 @@ import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import { pixelCanvas } from "../sprites.js";
+import { castleSunFrom } from "./castleSun.js";
 import { castleSunIn } from "./castleSunPlugin.js";
 import { BASIN } from "../water/looks.js";
 import { setWater, waterMaterial, type WaterPoint } from "../water/water.js";
@@ -662,7 +663,7 @@ export function townArt(scene: Scene): TownArt {
   castle.backFaceCulling = false;
   // The sun or moon is sky.ts's light of that name; only a low sun's colour is changed (castleSun.ts).
   let body: Light | null = null;
-  castleSunIn(castle, () => (body ??= scene.getLightByName("sky-body"))?.diffuse ?? null);
+  castleSunIn(castle, () => castleSunFrom(body ??= scene.getLightByName("sky-body")));
   // The world's one water (water/looks.ts), still and shallow.
   const waterMat = waterMaterial(scene, "town-water", BASIN);
   waterMat.backFaceCulling = false;

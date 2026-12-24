@@ -9,14 +9,16 @@ import type { MaterialDefines } from "@babylonjs/core/Materials/materialDefines.
 import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
 import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage.js";
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
-import { castleSunColor } from "./castleSun.js";
+import { CASTLE_SUN_MATCH, castleSunColor } from "./castleSun.js";
 
-// info.diffuse is the light's colour × one number (its angle and fall-off): a light is the sun if it lies along the sun's.
+// info.diffuse is the light's colour × one number (its angle and fall-off): a light is the sun if it lies along the sun's,
+// to within float rounding. With no sun to change, castleSunFrom is zero and nothing matches.
+const MATCH_SQ = (CASTLE_SUN_MATCH * CASTLE_SUN_MATCH).toExponential(3);
 const GLSL = `
 vec3 computeCustomDiffuseLighting(lightingInfo info, vec3 diffuseBase, float shadow) {
   float k = dot(info.diffuse, castleSunFrom) / max(dot(castleSunFrom, castleSunFrom), 1e-6);
   vec3 off = info.diffuse - k * castleSunFrom;
-  if (k > 0.0 && dot(off, off) <= 1e-6 * k * k * dot(castleSunFrom, castleSunFrom)) return k * castleSunTo * shadow;
+  if (k > 0.0 && dot(off, off) <= ${MATCH_SQ} * k * k * dot(castleSunFrom, castleSunFrom)) return k * castleSunTo * shadow;
   return info.diffuse * shadow;
 }
 #ifdef SPECULARTERM
@@ -56,7 +58,8 @@ class CastleSunPlugin extends MaterialPluginBase {
   }
 }
 
-/** Draws the sun on `material` in the castle's colour; `sun`: the sun's light colour this frame (null: none). */
+/** Draws the sun on `material` in the castle's colour; `sun`: the sun's light colour this frame (null: none, or the
+ * moon, or a sun it leaves as it is: castleSunFrom). */
 export function castleSunIn(material: Material, sun: () => Color3 | null): void {
   if (!material.pluginManager?.getPlugin(CastleSunPlugin.NAME)) new CastleSunPlugin(material, sun);
 }

@@ -120,6 +120,9 @@ export function createSky(scene: Scene): Sky {
   // Glints come from the sun or moon only (water/), not a white sheen from the whole sky.
   skyLight.specular = Color3.Black();
   const body = new DirectionalLight("sky-body", new Vector3(0, -1, 0), scene);
+  // Whether the body is the sun or the moon this frame, for a material that treats them apart (overworld/castleSun.ts).
+  const bodyIs = { sun: true };
+  body.metadata = bodyIs;
   const fillLight = new DirectionalLight("sky-fill", new Vector3(0, -1, 0), scene);
   fillLight.specular = Color3.Black();
   body.shadowMinZ = 1;
@@ -269,6 +272,7 @@ export function createSky(scene: Scene): Sky {
         skyLight.groundColor = lit.skyLight.ground;
         skyLight.intensity = lit.skyLight.intensity;
         body.diffuse = lit.body.diffuse;
+        bodyIs.sun = lit.body.sun;
         body.specular = body.diffuse;
         body.intensity = lit.body.intensity;
         const f = lit.fill.direction;
