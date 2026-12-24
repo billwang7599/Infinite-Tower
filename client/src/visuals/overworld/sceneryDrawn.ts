@@ -12,13 +12,37 @@ import { crownIn } from "./crowns.js";
 import { landCost } from "./landTier.js";
 import { FLOOR_ON } from "./floorFlag.js";
 import { pixelSkinIn } from "./pixelSkin.js";
-import { MODEL_PROPS, modelProps, smithySpots, SMOOTH_MODEL_PROPS } from "./sceneryModels.js";
+import { holeIn } from "./holePlugin.js";
+import {
+  hidingModels, MODEL_PROPS, modelBlock, modelProps, smithySpots, SMOOTH_MODEL_PROPS, type ModelSize,
+} from "./sceneryModels.js";
 import { SMOOTH_MODEL_TONE, SMOOTH_ON } from "./smooth.js";
-import type { Prop, Scenery } from "./scenery.js";
+import type { Ledge, Prop, Scenery } from "./scenery.js";
 import { wholeRuns } from "./town.js";
 
 /** The overworld's loaded models and its cel look, ready for chunks to draw at once. */
-export interface SceneryModels { parts: ReadonlyMap<ModelName, Model>; toon: ToonMesh | null }
+export interface SceneryModels {
+  parts: ReadonlyMap<ModelName, Model>;
+  toon: ToonMesh | null;
+  /** The trees' sizes, for those that open the walker's hole. */
+  hiding: ReadonlyMap<ModelName, ModelSize>;
+}
+
+/** A chunk's trees of one model: its parts, opened round the walker together, and where each tree stands. */
+export interface HidingTrees { parts: Mesh[]; blocks: Ledge[] }
+
+const HIDING = new Set([...hidingModels(MODEL_PROPS), ...hidingModels(SMOOTH_MODEL_PROPS)]);
+
+/** A model's reach from its middle and its height, in metres, from its parts (their placing baked in on load). */
+function sizeOf(model: Model): ModelSize {
+  let halfWidthM = 0, heightM = 0;
+  for (const part of model) {
+    const { minimum: min, maximum: max } = part.getBoundingInfo().boundingBox;
+    halfWidthM = Math.max(halfWidthM, -min.x, max.x, -min.z, max.z);
+    heightM = Math.max(heightM, max.y);
+  }
+  return { halfWidthM, heightM };
+}
 
 /** Past this, chunks are built with the sprites instead of waiting on a model. */
 const LOAD_TIMEOUT_MS = 5000;
@@ -45,7 +69,21 @@ export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
   if (landCost().crowns) {
     for (const model of parts.values()) for (const part of model) if (part.material) crownIn(part.material as StandardMaterial);
   }
-  return { parts, toon: TOON_ON ? makeToon(scene, () => 1) : null };
+  return { parts, toon: TOON_ON ? makeToon(scene, () => 1) : null, hiding: hidingTrees(parts) };
+}
+
+/**
+ * The loaded trees' sizes, their materials made to open the walker's hole as buildings' do: the plugin is on from the
+ * start (no shader built while walking), and a tree drawn shut is drawn exactly as before.
+ */
+export function hidingTrees(parts: ReadonlyMap<ModelName, Model>): Map<ModelName, ModelSize> {
+  const hiding = new Map<ModelName, ModelSize>();
+  for (const [name, model] of parts) {
+    if (!HIDING.has(name)) continue;
+    hiding.set(name, sizeOf(model));
+    for (const part of model) if (part.material && !(part.material as StandardMaterial).disableLighting) holeIn(part.material);
+  }
+  return hiding;
 }
 
 /**
@@ -55,8 +93,8 @@ export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
 export function drawSceneryModels(
   models: SceneryModels | null, map: WorldMap, chunk: Rect, scenery: Scenery, props: readonly Prop[],
   root: TransformNode, smooth = false,
-): { scenery: Scenery; sprites: Prop[]; lit: Mesh[] } {
-  if (!models) return { scenery, sprites: [...props], lit: [] };
+): { scenery: Scenery; sprites: Prop[]; lit: Mesh[]; hiding: HidingTrees[] } {
+  if (!models) return { scenery, sprites: [...props], lit: [], hiding: [] };
   const has = (name: ModelName) => models.parts.has(name);
   const placed = new Map<ModelName, PropSpot[]>();
   const put = (name: ModelName, spot: PropSpot) => placed.set(name, [...placed.get(name) ?? [], spot]);
@@ -68,11 +106,14 @@ export function drawSceneryModels(
   }
   const split = modelProps([...kept.props, ...props], has, (x, z) => isSolid(map, x, z), smooth ? SMOOTH_MODEL_PROPS : MODEL_PROPS);
   for (const [name, spots] of split.models) for (const spot of spots) put(name, spot);
-  const lit: Mesh[] = [];
+  const lit: Mesh[] = [], hiding: HidingTrees[] = [];
   for (const [name, spots] of placed) {
     // The smooth look's models carry no outline: only characters and fighters have one.
     const toon = smooth && isPainted(name) ? null : models.toon;
-    lit.push(...instanceModel(models.parts.get(name)!, root, `${name}-${chunk.x},${chunk.z}`, spots, toon));
+    const parts = instanceModel(models.parts.get(name)!, root, `${name}-${chunk.x},${chunk.z}`, spots, toon);
+    lit.push(...parts);
+    const size = models.hiding.get(name);
+    if (size) hiding.push({ parts, blocks: spots.map((spot) => modelBlock(spot, size)) });
   }
-  return { scenery: { ledges: kept.ledges, props: [] }, sprites: split.sprites, lit };
+  return { scenery: { ledges: kept.ledges, props: [] }, sprites: split.sprites, lit, hiding };
 }

@@ -3,7 +3,9 @@ import { describe, test } from "node:test";
 import { isSolid } from "@infinite-tower/shared";
 import { isPainted, MODELS } from "../../../src/visuals/models/catalog.js";
 import type { Prop, PropKind } from "../../../src/visuals/overworld/scenery.js";
-import { MODEL_PROPS, modelProps, smithySpots, SMOOTH_MODEL_PROPS } from "../../../src/visuals/overworld/sceneryModels.js";
+import {
+  anyHidesWalker, hidingModels, MODEL_PROPS, modelBlock, modelProps, smithySpots, SMOOTH_MODEL_PROPS,
+} from "../../../src/visuals/overworld/sceneryModels.js";
 import { testMap } from "../../fixtures/map.js";
 
 // x ∈ [-4, 4], z ∈ [-2, 2]: a tree on the tile at (-4, 1), a rock at (0, 1), flowers at (2, -2).
@@ -83,4 +85,35 @@ describe("the smithy", () => {
       }
     });
   }
+});
+
+describe("trees open the walker's hole", () => {
+  // The camera up and to the south, the walker at the origin (as hidesWalker's tests have it).
+  const eye = { x: 0, y: 16, z: 14 }, feet = { x: 0, y: 0, z: 1 };
+  const size = { halfWidthM: 2, heightM: 6 };
+  const tree = (x: number, z: number, scale = 0.42) => ({ x, y: 0, z, scale, yaw: 1 });
+
+  test("only the tall props' models do: trees, pines and dead trees, never rocks or the smithy", () => {
+    for (const table of [MODEL_PROPS, SMOOTH_MODEL_PROPS]) {
+      const hiding = hidingModels(table);
+      for (const kind of ["tree", "pine", "deadTree"] as const) for (const m of table[kind]!.models) assert.ok(hiding.has(m), m);
+      for (const kind of ["rock", "rubble"] as const) for (const m of table[kind]!.models) assert.ok(!hiding.has(m), m);
+      assert.ok(!hiding.has("forge") && !hiding.has("anvil"));
+    }
+  });
+
+  test("a tree's block is its model's size at its spot's scale, round its trunk, from its foot up", () => {
+    const block = modelBlock(tree(3, 4), size);
+    assert.ok(Math.abs(block.rect.w - 2 * 2 * 0.42) < 1e-9 && Math.abs(block.rect.h - block.rect.w) < 1e-9);
+    assert.ok(Math.abs(block.rect.x + block.rect.w / 2 - 3) < 1e-9 && Math.abs(block.rect.z + block.rect.h / 2 - 4) < 1e-9);
+    assert.ok(Math.abs(block.topY - 6 * 0.42) < 1e-9);
+  });
+
+  test("a tree between the camera and the walker hides them; one behind or well beside them doesn't", () => {
+    const blocks = (...at: [number, number][]) => at.map(([x, z]) => modelBlock(tree(x, z), size));
+    assert.equal(anyHidesWalker(blocks([0, 2.5]), eye, feet), true);
+    assert.equal(anyHidesWalker(blocks([0, -2], [6, 3]), eye, feet), false);
+    assert.equal(anyHidesWalker(blocks([0, -2], [6, 3], [0.4, 2.2]), eye, feet), true);
+    assert.equal(anyHidesWalker([], eye, feet), false);
+  });
 });
