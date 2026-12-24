@@ -121,7 +121,9 @@ void main() {
 #ifdef MATTE
     t = edge(0.9 - r) * (0.7 + 0.3 * (1.0 - r));
 #else
-    t = 1.0 - smoothstep(0.55, 1.0, r);
+    // Light, soft all the way out: a bolt flying by the eye shows its wake and its pool on the floor large.
+    t = 1.0 - smoothstep(0.1, 1.0, r);
+    t *= t;
 #endif
     hot = 1.0 - smoothstep(0.0, 0.45, r);
   }
