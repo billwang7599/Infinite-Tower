@@ -192,8 +192,8 @@ export function createAmbient(view: OverworldScene): Ambient {
       for (const kind of AIR_KINDS) airNow[kind] += (airWant[kind] - airNow[kind]) * k;
       const lamp = lampOn(night, glow);
       p.flames.frame(f, flameUp);
-      p.firePools.frame(f, firePool(night));
-      p.fireWarmth.frame(f, firePool(night));
+      p.firePools.frame(f, firePool(night, glow));
+      p.fireWarmth.frame(f, firePool(night, glow));
       p.embers.frame(f, 1);
       p.smoke.frame(f, 0.11 * (1 - 0.45 * night));
       p.lampHalos.frame(f, 0.75 * lamp);

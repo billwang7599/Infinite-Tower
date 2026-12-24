@@ -41,7 +41,7 @@ export const REGION_LOOKS: Record<Theme, RegionLook> = {
 };
 
 /** `dayShare`: by day the sun drowns it to a small warm heart (sky/fireLight.ts). */
-const CAMPFIRE_LIGHT = { heightTiles: 1.2, color: new Color3(1, 0.55, 0.22), intensity: 3, rangeM: 10, flicker: 0.12, dayShare: 0.03 };
+const CAMPFIRE_LIGHT = { heightTiles: 1.2, color: new Color3(1, 0.42, 0.13), intensity: 3, rangeM: 10, flicker: 0.12, dayShare: 0.03 };
 
 export const lookAt = (map: WorldMap, x: number, z: number): RegionLook =>
   REGION_LOOKS[regionAt(map, x, z).theme];

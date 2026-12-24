@@ -25,3 +25,8 @@ test("a map light with no day share burns the same at every hour", () => {
   assert.equal(fireLevel(undefined, 0, 0), 1);
   assert.equal(fireLevel(undefined, 1, 0), 1);
 });
+
+test("a campfire's light is a deep orange, so its dim outer ring over moonlit ground stays warm, never yellow-green", () => {
+  const { r, g, b } = fire.color;
+  assert.ok(g / r <= 0.45 && b / r <= 0.15, `${r} ${g} ${b}`);
+});
