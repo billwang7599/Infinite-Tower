@@ -27,8 +27,8 @@ function sunlit(key: string, make: () => Form): Form {
 
 /** The plants an arena's layout can place beside its models, sized for a fight: grown in code, as the overworld's are. */
 export const ARENA_PLANTS = {
-  "plant-bush": { form: () => sunlit("bush", () => bushForm({ ...HEDGE_BUSH, leaves: 760, leaf: 0.075 }, 41)), size: 2 },
-  "plant-scrub": { form: () => sunlit("scrub", () => bushForm({ ...BERRY_BUSH, leaves: 520, leaf: 0.07 }, 42)), size: 2 },
+  "plant-bush": { form: () => quality.pick(SHARE).rest ? sunlit("bush", () => bushForm({ ...HEDGE_BUSH, leaves: 760, leaf: 0.075 }, 41)) : sunlit("bush-low", () => bushForm({ ...HEDGE_BUSH, leaves: 240, leaf: 0.13 }, 41)), size: 2 },
+  "plant-scrub": { form: () => quality.pick(SHARE).rest ? sunlit("scrub", () => bushForm({ ...BERRY_BUSH, leaves: 520, leaf: 0.07 }, 42)) : sunlit("scrub-low", () => bushForm({ ...BERRY_BUSH, leaves: 180, leaf: 0.12 }, 42)), size: 2 },
   "plant-fern": { form: () => sunlit("fern", () => floraOf("fern")), size: 1.5 },
   "plant-reeds": { form: () => sunlit("reed", () => standOf("reed", 4)), size: 1.35 },
   "plant-mushrooms": { form: () => sunlit("mushroom1", () => floraOf("mushroom1")), size: 1.7 },
@@ -58,7 +58,7 @@ export const SHORT_COVER_M = 0.07;
 const CELL_M = 20;
 /** How much of it all grows at each tier; Low keeps the lawn alone, and less of it. */
 const SHARE: ByTier<{ lawn: number; rest: boolean }> = {
-  low: { lawn: 0.45, rest: false }, medium: { lawn: 0.8, rest: true }, high: { lawn: 1, rest: true }, ultra: { lawn: 1, rest: true },
+  low: { lawn: 0.22, rest: false }, medium: { lawn: 0.8, rest: true }, high: { lawn: 1, rest: true }, ultra: { lawn: 1, rest: true },
 };
 /** Fights are seen from further back than a walk: everything lasts this much further. */
 const REACH = 1.5;
@@ -93,7 +93,7 @@ export function arenaGrowth(ctx: ArenaScene, root: TransformNode, ground: FloorC
   for (const ring of rings) {
     if (ring.kind !== "lawn" && !share.rest) continue;
     const { form, perM2, reach, wide, high } = howItGrows(ring, cost), cells = new Map<string, { area: Rect; spots: PlantSpot[] }>();
-    const size = ring.kind === "lawn" && ring.to > CELL_M ? CELL_M : 200;
+    const size = ring.kind === "lawn" && ring.to > CELL_M && share.rest ? CELL_M : 200;
     for (const { x, z, rand } of ringSpots(ring, ring.kind === "lawn" ? perM2 * share.lawn : perM2)) {
       const c = ground(x, z);
       if (ring.onGreen && c[1] < c[0] * GREEN_BY) continue;
@@ -118,7 +118,7 @@ export function arenaGrowth(ctx: ArenaScene, root: TransformNode, ground: FloorC
 }
 
 /** Cropped turf: finer, more of it and upright, or blades drawn this short lie flat as slivers. */
-const turf = (s: LawnShape): LawnShape => ({ blades: s.blades * 2, segments: 2, width: s.width * 0.75, lean: 0.25, contrast: 0.6 });
+const turf = (s: LawnShape): LawnShape => ({ blades: quality.pick(SHARE).rest ? s.blades * 2 : s.blades, segments: 2, width: s.width * 0.75, lean: 0.25, contrast: 0.6 });
 const isStand = (kind: string): kind is StandKind => kind in STANDS;
 function howItGrows({ kind, size, density }: GrowthRing, cost: (typeof PLANT_COST)["high"]) {
   if (kind === "lawn") return { form: size <= SHORT_COVER_M ? lawnOf(turf(cost.lawn.shape)) : lawnOf(cost.lawn.shape), perM2: cost.lawn.perTile * density, reach: cost.lawn.reach, wide: 1.25, high: size };
