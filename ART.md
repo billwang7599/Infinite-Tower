@@ -86,8 +86,10 @@ Characters tab, from the front too.
   are in `client/src/ui/styles.css`.
 - **The overworld**: 3D ground under the place's mood. Anything built or solid is a 3D volume, its depth from
   geometry, never painted shading: houses, walls, statues, fences, carts, ruins, trees and rocks in smooth painted
-  colours from one palette; people and small plants are pixel sprites. It lives by small motion: plants lean in the
+  colours from one palette; people are pixel sprites. It lives by small motion: plants lean in the
   wind, people standing breathe, and anything that moves or turns is eased, never snapped.
+- **Ground plants are high fidelity** too, in fights as well: dense, soft grass, wildflowers, ferns and bushes
+  grown in 3D by code (`client/src/visuals/overworld/plants/`), in the land's own colours. Tall grass, where monsters hide, stands taller and brighter than any lawn at every hour and quality.
 - **The arena**: smooth, outlined 3D under its mood (the old pixel-art render is `?pixel=3`). What reads as HUD (the aim
   ring, crosshair, lock-on, chant words) is drawn sharp over it. Arenas keep the fight's ring clear and put their
   depth outside it, with far cards that face the camera and fade into the mood's sky.

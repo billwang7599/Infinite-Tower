@@ -1,11 +1,11 @@
 /**
- * What the land draws at each quality tier (visuals/quality.ts picks the tier). Low is the game as it was: no blades,
- * no ground detail. Every cost of the land's effects lives in this one table.
+ * What the land draws at each quality tier (visuals/quality.ts picks the tier); its plants' costs are plants/kinds.ts's.
+ * Low has no ground detail.
  */
 import { quality, type ByTier } from "../quality.js";
 
 export interface LandCost {
-  /** Grass tufts on a full lawn tile (BladeLook.density scales it); 0 draws no blades. */
+  /** The pixel look's grass (`?smooth=0`): tufts on a full lawn tile (BladeLook.density scales it); 0 draws no blades. */
   tuftsPerTile: number;
   /** Tall grass is thicker: its tufts a tile. */
   tallTuftsPerTile: number;
@@ -20,7 +20,7 @@ export interface LandCost {
 }
 
 export const LAND_COST: ByTier<LandCost> = {
-  low: { tuftsPerTile: 0, tallTuftsPerTile: 0, bladeFadeTiles: 0, groundBake: false, groundShader: false, pushers: 0 },
+  low: { tuftsPerTile: 0, tallTuftsPerTile: 0, bladeFadeTiles: 0, groundBake: false, groundShader: false, pushers: 1 },
   medium: { tuftsPerTile: 3, tallTuftsPerTile: 7, bladeFadeTiles: 20, groundBake: true, groundShader: false, pushers: 2 },
   high: { tuftsPerTile: 10, tallTuftsPerTile: 14, bladeFadeTiles: 30, groundBake: true, groundShader: true, pushers: 8 },
   ultra: { tuftsPerTile: 16, tallTuftsPerTile: 20, bladeFadeTiles: 34, groundBake: true, groundShader: true, pushers: 8 },

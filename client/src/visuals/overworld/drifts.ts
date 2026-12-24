@@ -1,32 +1,29 @@
 import { landNoise } from "./landNoise.js";
 
 /**
- * The smooth look's short grass grows in drifts, not as an even sprinkle: thick and a little taller in some swells,
- * thin to bare in others, and thinning out over a tile or so toward a path, water or rock, as worn ground does. The
- * drifts average one, so a lawn costs what it did.
+ * A lawn covers its ground, but not evenly: thicker and taller in some swells, thinner and lower in others, and thinning
+ * out over half a tile toward a path, water or the pad, as worn ground does.
  */
 export const DRIFT = {
   /** Drift size: noise cycles a tile (about one swell every four tiles). */
   scale: 0.26,
-  /** Thinnest and thickest share of a lawn's tufts. */
-  least: 0.15, most: 2,
-  /** Within this many tiles of bare ground, tufts thin out; at its very edge this share is kept. */
-  bareTiles: 1.3, bareKeep: 0.05,
-  /** Height: the thinnest drifts' tufts are this share of the thickest's. */
-  shortest: 0.7,
+  /** The share of a lawn's patches kept, and how tall they grow, in the thinnest and the thickest drifts. */
+  share: [0.55, 1] as const, height: [0.62, 1] as const,
+  /** Within this many tiles of bare ground a lawn thins out; at its very edge this share is kept. */
+  bareTiles: 0.45, bareKeep: 0.35,
 };
 
-/** The share of a lawn's tufts growing at (x, z): about 1 on average, DRIFT.least to DRIFT.most. */
+/** How deep in a drift (x, z) lies: 0 between them, 1 at the thickest. */
 export function driftAt(x: number, z: number): number {
   const n = 0.75 * landNoise(x * DRIFT.scale + 3.7, z * DRIFT.scale + 9.1) + 0.25 * landNoise(x * 0.9 + 1.3, z * 0.9 + 4.4);
   // Value noise bunches round 0.5: stretched so the drifts reach both ends.
   const t = Math.min(1, Math.max(0, (n - 0.5) * 2.4 + 0.5));
-  return DRIFT.least + (DRIFT.most - DRIFT.least) * t * t * (3 - 2 * t);
+  return t * t * (3 - 2 * t);
 }
 
-/** A tuft's height share in a drift that thick: thicker grass grows taller. */
-export const driftHeight = (drift: number): number =>
-  DRIFT.shortest + (1 - DRIFT.shortest) * Math.min(1, (drift - DRIFT.least) / (1 - DRIFT.least));
+const between = ([a, b]: readonly [number, number], t: number) => a + (b - a) * t;
+export const driftShare = (x: number, z: number): number => between(DRIFT.share, driftAt(x, z));
+export const driftHeight = (x: number, z: number): number => between(DRIFT.height, driftAt(x, z));
 
 /** The share kept `dist` tiles from the nearest bare ground (a path, water, rock). */
 export function bareKeep(dist: number): number {
@@ -52,7 +49,7 @@ export function distToBare(x: number, z: number, bare: readonly number[]): numbe
  * tufts thin and stand shorter, so it grows out of the meadow instead of ending in a wall. Only inside its own tiles:
  * where tall grass is (and hides you) stays exactly where it was.
  */
-export const STAND = { edgeTiles: 0.9, edgeKeep: 0.45, edgeHeight: 0.5 };
+export const STAND = { edgeTiles: 0.7, edgeKeep: 0.5, edgeHeight: 0.6 };
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 

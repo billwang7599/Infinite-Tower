@@ -59,7 +59,7 @@ function stalk(ctx: CanvasRenderingContext2D, x: number, foot: number, tall: num
   ctx.fill();
 }
 
-/** Straw with the sun bleached into it, as the standing blades among it (wildBlades.ts): pure autumn gold turned mustard
+/** Straw with the sun bleached into it, as the grass among it: pure autumn gold turned mustard
  * by moonlight, whose blue it swallows. */
 const STRAW = blendRamp(RAMPS.autumn, RAMPS.plaster, 0.42);
 

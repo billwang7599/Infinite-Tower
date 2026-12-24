@@ -20,6 +20,8 @@ import { farLand } from "./farLandDrawn.js";
 import { setBladeFrame } from "./bladeMaterial.js";
 import { walkerFeet } from "./grassChunk.js";
 import { landCost } from "./landTier.js";
+import { PLANT_COST } from "./plants/kinds.js";
+import { SMOOTH_ON } from "./smooth.js";
 import { mirrorSky } from "../water/skyShare.js";
 import { SHADOW_ONLY_LAYER, type TerrainArt } from "./terrainArt.js";
 import { warmSmithy, type SmithyWarm } from "./warmSmithy.js";
@@ -277,7 +279,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       if (covered && !smithyBuilt && models !== undefined && chunks.some((c) => c.level === "near" && c.drawing?.casters.length)) {
         smithyBuilt = (smithy ??= warmSmithy(scene, models, [...forest?.parts() ?? [], sample])).step(COVERED_SHADERS_MS);
       }
-      setBladeFrame(scene, eye, landCost().bladeFadeTiles, walkerFeet(state, focus, landCost().pushers, feet));
+      setBladeFrame(scene, eye, SMOOTH_ON ? quality.pick(PLANT_COST).lawn.reach.to : landCost().bladeFadeTiles, walkerFeet(state, focus, landCost().pushers, feet));
       for (const c of chunks) if (c.level === "near" && c.drawing) c.drawing.frame(dt, eye, focus, sky);
       holdWild(eye);
       forest?.frame(dt, eye, focus, far.trees());

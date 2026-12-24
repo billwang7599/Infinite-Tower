@@ -4,13 +4,11 @@ import type { Rect, Theme, WorldMap } from "@infinite-tower/shared";
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import { paintSmoothChunk } from "../regions/smooth/paintChunk.js";
 import { finishChunkGround, paintGround, type LooksAt } from "../regions/tiles.js";
-import { tileLooksOf } from "../regions/index.js";
 import { pixelCanvas } from "../sprites.js";
-import { growBlades } from "./blades.js";
 import { landCost } from "./landTier.js";
 import { smoothTexture } from "./paint/texture.js";
 import { Pen } from "./props.js";
-import { shadeTufts } from "./tuftShade.js";
+import { shadeTufts, type GrownFoot } from "./tuftShade.js";
 
 /** A chunk's ground picture in the old pixel look: painted tile by tile at the ground's 16 pixels a tile. */
 export function* pixelChunkCanvas(
@@ -24,17 +22,14 @@ export function* pixelChunkCanvas(
   return canvas;
 }
 
-/** The smooth look's ground: painted point by point, then mipmapped and filtered (paint/texture.ts). */
+/** The smooth look's ground, shaded under the `feet` of what grows on it: painted point by point, then mipmapped and filtered (paint/texture.ts). */
 export function* smoothChunkCanvas(
   scene: Scene, name: string, map: WorldMap, chunk: Rect, theme: Theme, ground: { pxPerTile: number; contact: boolean },
+  feet: Iterable<GrownFoot>,
 ): Generator<void, DynamicTexture> {
   const w = chunk.w * ground.pxPerTile, h = chunk.h * ground.pxPerTile, pixels = new Uint8ClampedArray(w * h * 4);
   yield* paintSmoothChunk(pixels, ground.pxPerTile, map, chunk, theme, ground.contact);
-  // The same tufts grassChunk.ts plants: they're seeded by tile. Not on Medium, whose tufts fade out near by and would
-  // leave their shades lying about as dark spots.
-  if (ground.contact && landCost().groundShader) {
-    const tufts = yield* growBlades(map, chunk, tileLooksOf(map), landCost());
-    yield* shadeTufts(pixels, ground.pxPerTile, chunk, tufts.values());
-  }
+  // Not on Medium, whose ground has no shader to lay their shadows with.
+  if (ground.contact && landCost().groundShader) yield* shadeTufts(pixels, ground.pxPerTile, chunk, feet);
   return smoothTexture(scene, name, w, h, (px) => px.set(pixels));
 }

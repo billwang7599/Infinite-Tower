@@ -1,6 +1,5 @@
-import { SMOOTH_ON } from "../../overworld/smooth.js";
-import { shortBlades as pixelShort, tallBlades as pixelTall } from "../blades.js";
-import { smoothShortBlades, smoothTallBlades } from "../smooth/blades.js";
+import { shortBlades, tallBlades } from "../blades.js";
+import { lawn, stand } from "../smooth/growth.js";
 import { groundPainters, type GroundPalette } from "../ground.js";
 import type { GroundPaint, TileLooks } from "../tiles.js";
 import { ashlar } from "./ashlar.js";
@@ -19,9 +18,6 @@ const KINGDOM_PALETTE: GroundPalette = {
 
 const PAINT = groundPainters(KINGDOM_PALETTE);
 
-// Standing grass: the smooth look's soft blades where it's on, else the pixel ones.
-const shortBlades = (p: GroundPalette, density = 1) => (SMOOTH_ON ? smoothShortBlades(density) : pixelShort(p, density));
-const tallBlades = (p: GroundPalette, density = 1) => (SMOOTH_ON ? smoothTallBlades(density) : pixelTall(p, density));
 
 const T = 16;
 
@@ -49,14 +45,14 @@ const cobbles: GroundPaint = (pen, x, y, rand) => {
 
 
 export const KINGDOM_TILES: TileLooks = {
-  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.2, scale: 1 }, blades: shortBlades(KINGDOM_PALETTE) },
-  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 1 }, blades: shortBlades(KINGDOM_PALETTE, 0.6) },
+  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.2, scale: 1 }, blades: shortBlades(KINGDOM_PALETTE), growth: lawn(1.25, 0.17) },
+  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 1 }, blades: shortBlades(KINGDOM_PALETTE, 0.6), growth: lawn(1.1, 0.17) },
   path: { ground: PAINT.dirt },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 1 }, blades: tallBlades(KINGDOM_PALETTE) },
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 1 }, blades: tallBlades(KINGDOM_PALETTE), growth: stand("meadow") },
   tree: { ground: PAINT.grass, props: { kinds: ["tree"], count: 1, scale: 0.55 }, blades: shortBlades(KINGDOM_PALETTE, 0.5) },
-  rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 } },
+  rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 }, growth: lawn(1.1, 0.17) },
   water: { ground: PAINT.riverbed },
   ruinWall: { ground: PAINT.flagstones, props: { kinds: ["ruin"], count: 1, scale: 1 } },
   pad: { ground: PAINT.pad },

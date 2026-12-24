@@ -1,8 +1,6 @@
 import { seededRandom } from "@infinite-tower/shared";
-import type { ModelName } from "../../models/catalog.js";
-import type { TreeName } from "../../trees/treeCatalog.js";
 import { clearSpots, pickVariant, type KeepOut } from "../../models/place.js";
-import type { Placed } from "../models.js";
+import type { ArenaThing, Placed } from "../models.js";
 
 /** The great arch, the ruins' landmark: ahead of where a fight starts, a little right, beyond the foe. */
 export const ARCH_RAD = 0.32;
@@ -11,11 +9,11 @@ const TOWER_RAD = ARCH_RAD + 0.09;
 const SLOT_M = 3.9;
 const ARCH_HALF_RAD = 0.24;
 
-const WALLS = { "arena-ruin-wall-a": 2, "arena-ruin-wall-b": 3, "arena-ruin-wall-c": 2 } as Record<ModelName, number>;
-const COLUMNS = { "arena-ruin-column": 2, "arena-ruin-column-broken": 3 } as Record<ModelName, number>;
-const LOW = { "arena-ruin-blocks": 2, "arena-ruin-drums": 2, "arena-rock-b": 1 } as Record<ModelName, number>;
-const GREEN = { "arena-shrub-a": 2, "arena-shrub-b": 2 } as Record<ModelName, number>;
-const TREES = { "tree-cypress-a": 5, "tree-oak-b": 1, "tree-oak-c": 1 } as Record<TreeName, number>;
+const WALLS = { "arena-ruin-wall-a": 2, "arena-ruin-wall-b": 3, "arena-ruin-wall-c": 2 } as Record<ArenaThing, number>;
+const COLUMNS = { "arena-ruin-column": 2, "arena-ruin-column-broken": 3 } as Record<ArenaThing, number>;
+const LOW = { "arena-ruin-blocks": 2, "arena-ruin-drums": 2, "arena-rock-b": 1 } as Record<ArenaThing, number>;
+const GREEN = { "plant-bush": 2, "plant-scrub": 2 } as Record<ArenaThing, number>;
+const TREES = { "tree-cypress-a": 5, "tree-oak-b": 1, "tree-oak-c": 1 } as Record<ArenaThing, number>;
 
 const at = (a: number, r: number) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r });
 
@@ -25,9 +23,9 @@ const at = (a: number, r: number) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r }
  */
 export function ruinsLayout(radius: number): Placed[] {
   const rand = seededRandom(23), placed: Placed[] = [];
-  const put = (name: ModelName | TreeName, a: number, r: number, scale = 1, yaw = a, shadow = true) =>
+  const put = (name: ArenaThing, a: number, r: number, scale = 1, yaw = a, shadow = true) =>
     placed.push({ name, spot: { ...at(a, r), scale, yaw }, shadow });
-  const pick = <K extends ModelName | TreeName>(w: Record<K, number>) => pickVariant(rand, w);
+  const pick = <K extends ArenaThing>(w: Record<K, number>) => pickVariant(rand, w);
 
   put("arena-ruin-arch", ARCH_RAD, radius + 1.9, 1.05);
   const ringR = radius + 1.25, slots = Math.round((2 * Math.PI * ringR) / SLOT_M);

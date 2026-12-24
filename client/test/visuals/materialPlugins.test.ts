@@ -9,6 +9,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import "../../src/visuals/post/airFog.js";
 import { bladeMaterial } from "../../src/visuals/overworld/bladeMaterial.js";
+import { plantMaterial } from "../../src/visuals/overworld/plants/plantMaterial.js";
 import { crownInPaint } from "../../src/visuals/overworld/crowns.js";
 import { holeIn } from "../../src/visuals/overworld/holePlugin.js";
 import { GROUND_LOOKS, groundIn } from "../../src/visuals/overworld/groundMaterial.js";
@@ -31,7 +32,7 @@ import { waterMaterial } from "../../src/visuals/water/water.js";
 function everyPlugin(): MaterialPluginBase[] {
   const scene = new Scene(new NullEngine());
   const lit = (name: string) => new StandardMaterial(name, scene);
-  const materials = [lit("plain"), bladeMaterial(scene, GRASS_FIELD_TILES.grass.blades!),
+  const materials = [lit("plain"), bladeMaterial(scene, GRASS_FIELD_TILES.grass.blades!), plantMaterial(scene),
     waterMaterial(scene, "water", REGION_LOOKS["grass-field"].water)];
   const skinned = lit("oak-leaves");
   pixelSkinIn(skinned);
