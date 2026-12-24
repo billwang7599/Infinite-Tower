@@ -8,7 +8,7 @@ import type { Vec3 } from "@infinite-tower/shared";
 import { sunLightAt as sunAt } from "../../../src/visuals/sky/bodies.js";
 import { daylightAt, directLightAt, setDayClock } from "../../../src/visuals/sky/daylight.js";
 import {
-  cardYawRad, createSky, FILL, MAX_MAP_LIGHTS, nearestLights, SHADOW_MAP_LIGHTS, SHADOW_SWAP_MARGIN_M,
+  cardYawRad, createSky, FILL, MAX_MAP_LIGHTS, nearestLights, SHADOW_ANCHOR, SHADOW_MAP_LIGHTS, SHADOW_SWAP_MARGIN_M,
   type MapLight, type SkyLook,
 } from "../../../src/visuals/sky/sky.js";
 import { arenaSky } from "../../../src/visuals/arenas/index.js";
@@ -116,7 +116,39 @@ describe("map lights", () => {
       assert.deepEqual(shadowed, nearest, `at ${x}`);
       const holder = points.find((l) => l.position.x === 30)!;
       const list = (holder.getShadowGenerator() as ShadowGenerator).getShadowMap()!.renderList!;
-      assert.deepEqual(list.map((m) => m.name), ["card-for-30"], `at ${x}`);
+      assert.deepEqual(list.map((m) => m.name).filter((n) => n !== SHADOW_ANCHOR), ["card-for-30"], `at ${x}`);
+    }
+    scene.dispose();
+  });
+
+  test("a shadowed lamp always casts something, with or without casters near it, so a material's shader never changes as its first caster comes or its last goes", () => {
+    const scene = new Scene(new NullEngine());
+    const sky = createSky(scene);
+    const fires: MapLight[] = [0, 40, 80].map((x) => ({ at: { x, y: 1, z: 0 }, color: new Color3(1, 0.5, 0.2),
+      intensity: 3, rangeM: 6, flicker: 0 }));
+    const shadowedLists = () => scene.lights.filter((l): l is PointLight => l instanceof PointLight && l.shadowEnabled)
+      .map((l) => (l.getShadowGenerator() as ShadowGenerator).getShadowMap()!.renderList!);
+    const castsAlways = (when: string) => {
+      assert.equal(shadowedLists().length, SHADOW_MAP_LIGHTS, when);
+      for (const list of shadowedLists()) assert.ok(list.length > 0, when);
+    };
+    sky.look(MIRE, fires);
+    castsAlways("with nothing near");
+    const rock = MeshBuilder.CreateBox("rock", {}, scene);
+    rock.freezeWorldMatrix();
+    sky.castShadows(rock);
+    sky.dropShadows([rock]);
+    castsAlways("after its last caster is dropped");
+    for (const x of [0, 40, 80, 0]) {
+      sky.frame(0, { x, y: 2, z: 0 });
+      castsAlways(`walking by ${x}`);
+    }
+    sky.clearShadows();
+    castsAlways("after clearing");
+    for (const list of shadowedLists()) {
+      for (const m of list.filter((m) => m.name === SHADOW_ANCHOR)) {
+        assert.ok(!m.isEnabled() && m.getTotalVertices() === 0, "the stand-in draws nothing");
+      }
     }
     scene.dispose();
   });
@@ -132,7 +164,7 @@ describe("map lights", () => {
     sky.castShadows(fireCard!, fires[1]!);
     sky.castShadows(rock!);
     const casting = (light: string) => (scene.getLightByName(light)!.getShadowGenerator() as ShadowGenerator)
-      .getShadowMap()!.renderList!.map((m) => m.name);
+      .getShadowMap()!.renderList!.map((m) => m.name).filter((n) => n !== SHADOW_ANCHOR);
     assert.deepEqual(casting("sky-body").sort(), ["rock", "sun-card"]);
     assert.deepEqual(casting("map-light-0"), ["rock"]);
     assert.deepEqual(casting("map-light-1").sort(), ["fire-card", "rock"]);
@@ -156,7 +188,7 @@ describe("map lights", () => {
     sky.castShadows(box("wall-by-the-far-fire", 37, true));
     sky.castShadows(box("walker", 20, false));
     const casting = (light: string) => (scene.getLightByName(light)!.getShadowGenerator() as ShadowGenerator)
-      .getShadowMap()!.renderList!.map((m) => m.name).sort();
+      .getShadowMap()!.renderList!.map((m) => m.name).filter((n) => n !== SHADOW_ANCHOR).sort();
     assert.deepEqual(casting("map-light-0"), ["walker", "wall-near"]);
     assert.deepEqual(casting("map-light-1"), ["walker", "wall-by-the-far-fire"]);
     assert.deepEqual(casting("sky-body"), ["walker", "wall-between", "wall-by-the-far-fire", "wall-near"]);
@@ -191,7 +223,7 @@ describe("map lights", () => {
     sky.clearShadows();
     sky.castShadows(tree!);
     const casting = (light: string) => (scene.getLightByName(light)!.getShadowGenerator() as ShadowGenerator)
-      .getShadowMap()!.renderList!.map((m) => m.name);
+      .getShadowMap()!.renderList!.map((m) => m.name).filter((n) => n !== SHADOW_ANCHOR);
     assert.deepEqual(casting("sky-body"), ["tree"]);
     assert.deepEqual(casting("map-light-0"), ["tree"]);
     sky.look(MIRE, [fire]);

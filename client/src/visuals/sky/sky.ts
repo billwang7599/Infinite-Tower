@@ -58,6 +58,12 @@ const MOON_DISC = { color: new Color3(1.2, 1.3, 1.5), radiusM: 3.5 };
 const DISC_DISTANCE_M = 400;
 const BODY_DISTANCE_M = 40;
 const POINT_SHADOW_MAP_PX = 512;
+/**
+ * Babylon gives a material a light's shadows only while that light's shadow map has something in it, so a lamp's first
+ * caster coming (or its last going) changes the shader of every material it lights, a second-long stall in Firefox.
+ * Every shadowed lamp holds this stand-in for good: empty and off, it draws nothing and casts no shadow.
+ */
+export const SHADOW_ANCHOR = "shadow-anchor";
 const FLICKER_RAD_PER_SEC = [7.3, 13.1] as const;
 
 export function cardYawRad(toLight: Vec3): number {
@@ -179,6 +185,10 @@ export function createSky(scene: Scene): Sky {
   // A lamp's shadows are on or off for good (turning them changes every material's shader, a long stall in Firefox):
   // the nearest map lights move into the lamps that cast them instead.
   let lamps: (Lamp & { def: MapLight; index: number })[] = [];
+  const anchor = new Mesh(SHADOW_ANCHOR, scene);
+  anchor.setEnabled(false);
+  anchor.isPickable = false;
+  const anchored = (list: AbstractMesh[]) => { if (!list.includes(anchor)) list.push(anchor); };
   let shadowed: number[] = [];
   let direct = directLightAt(0);
   const lighting: Lighting = { skyBrightness: 0, direct: { toLight: direct.toLight, brightness: 0 }, lamps: [] };
@@ -211,6 +221,7 @@ export function createSky(scene: Scene): Sky {
         light.setEnabled(true);
         shadows.getShadowMap()!.renderList!.length = 0;
         for (const mesh of casters) if (lightReaches(def, mesh)) shadows.addShadowCaster(mesh);
+        anchored(shadows.getShadowMap()!.renderList!);
         return { def, index: i, ...lamp };
       });
       for (const { light } of pool.slice(lamps.length)) light.setEnabled(false);
@@ -249,6 +260,7 @@ export function createSky(scene: Scene): Sky {
     clearShadows() {
       casters.clear();
       for (const { shadows } of [{ shadows: bodyShadows }, ...lamps]) shadows.getShadowMap()!.renderList!.length = 0;
+      for (const { shadows } of lamps) anchored(shadows.getShadowMap()!.renderList!);
     },
 
     frame(nowMs, camera, focus) {
