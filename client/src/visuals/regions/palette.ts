@@ -10,6 +10,10 @@ const ramp = (light: string, mid: string, shade: string): Ramp => ({ light, mid,
 export const RAMPS = {
   paleStone: ramp("#d8ccb4", "#bfb199", "#978b7d"),
   castleStone: ramp("#c3bcb6", "#a19a99", "#777380"),
+  // Kerbs and dark marble laid in pale paving: greys that lean as warm as it does, or the cool shade light and the tone
+  // mapper's toe draw them violet at dusk and royal blue at night (test: stoneHue).
+  kerbStone: ramp("#bdb09a", "#a49986", "#85796a"),
+  darkMarble: ramp("#b0a390", "#978c7b", "#756b5d"),
   // The Castle Ward's walls and gates: a warm light stone, so its shade reads grey-blue under the sky, not lilac.
   castleWall: ramp("#c6b9a3", "#a69885", "#7d7064"),
   wildStone: ramp("#b9b3a4", "#969183", "#6c6b6a"),

@@ -7,9 +7,9 @@ import type { StoneHit } from "./stones.js";
 
 /**
  * Highmere's paving as a designed floor, not one even grid: what a point of it is laid as, from the tiles round it.
- * - a kerb of long cool-grey stones where the paving meets a street or a wall, so road, plaza and kerb read apart;
+ * - a kerb of long grey stones where the paving meets a street or a wall, so road, plaza and kerb read apart;
  * - round a fountain, stones laid in rings out to a band of the kerb's stone, a worn walk just outside it;
- * - in the open courses, a stone here and there of another quarry's stone (cooler grey, or a warmer, darker one).
+ * - in the open courses, a stone here and there of another quarry's stone (greyer, or a warmer, darker one).
  * Each tile's surroundings are looked up once (per chunk's kindAt) and kept, so a point costs a few sums.
  */
 export type Laid =
@@ -136,8 +136,8 @@ export function laidAt(u: number, v: number, at: GroundSpot): Laid {
   return { part: "open", wear };
 }
 
-/** Another quarry's stone, a little way from the plaza's own: a cooler grey, a warmer buff. */
-const COOL = blendRamp(RAMPS.paleStone, RAMPS.castleStone, 0.55), WARM = blendRamp(RAMPS.paleStone, RAMPS.earth, 0.3);
+/** Another quarry's stone, a little way from the plaza's own: a grey, a warmer buff. */
+const COOL = RAMPS.kerbStone, WARM = blendRamp(RAMPS.paleStone, RAMPS.earth, 0.3);
 
 /** The stone a cut stone of the open courses is cut from: mostly the plaza's, now and then another quarry's. */
 export function quarryOf(id: number): { ramp: Ramp; lift: number } {

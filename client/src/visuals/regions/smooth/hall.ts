@@ -1,11 +1,11 @@
 import type { TileKind } from "@infinite-tower/shared";
 import { noiseAt, patchAt } from "../../overworld/paint/field.js";
 import { hash2, smoothstep } from "../../overworld/paint/noise.js";
-import { blendRamp, mixRgb, RAMPS, tone } from "../palette.js";
+import { mixRgb, RAMPS, tone } from "../palette.js";
 import { laidTone, stoneColour, type GroundSpot, type SmoothGround } from "./grounds.js";
 
-/** The castle's marble: warm cream and cool grey-blue squares, each veined and worn soft at its corners. */
-const MARBLE_DARK = blendRamp(RAMPS.castleStone, RAMPS.slateBlue, 0.12);
+/** The castle's marble: warm cream and grey squares, each veined and worn soft at its corners. */
+const MARBLE_DARK = RAMPS.darkMarble;
 
 /**
  * The castle hall's floor: a checker of veined marble, and where it meets a wall a border of the dark stone with a
