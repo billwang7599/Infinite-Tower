@@ -76,7 +76,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     },
     noon: 2,
     // Away from the fire its midnight hid the foes; its light stays the world's dimmest.
-    midnight: 1.8,
+    midnight: 2.1,
   },
   // Warm and dry: sunlit stone under a pale, clear sky, a little dust in the air; the warmth is the sun's, not a haze.
   dust: {
