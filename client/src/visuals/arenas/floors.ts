@@ -1,5 +1,5 @@
 import { tone, type RampName } from "./ramps.js";
-import { hash, lerpRgb, rgb, smoothstep, softNoise, type Rgb } from "./paint.js";
+import { hash, lerpRgb, noise, rgb, smoothstep, softNoise, type Rgb } from "./paint.js";
 
 /**
  * The arenas' floors, as colour at a spot (metres from the middle). Calm: a few big tones within one ramp, joints in
@@ -48,11 +48,37 @@ export function rimmed(radius: number, inner: FloorColor, ground: FloorColor, se
   };
 }
 
-/** Big soft patches of two tones of a ramp: the ground round an arena. */
+/** Big patches of two tones of a ramp: the ground round an arena. */
 export function patchy(ramp: RampName, from: number, to: number, seed: number, sizeM = 5, period = 0): FloorColor {
-  const a = t(ramp, from), b = t(ramp, to);
-  return (x, z) => lerpRgb(a, b, smoothstep(0.3, 0.7, softNoise(x / sizeM, z / sizeM, seed, period)));
+  return dabbed(flat(ramp, from), flat(ramp, to), dab(sizeM, 0.5, seed, period));
 }
+
+/**
+ * A share, 0 or 1, of patches of `sizeM` with a brush's edge: over a hand's breadth, wandering, never a metre-wide
+ * smear, which is all a soft edge is from the fight's low camera. `cover`: roughly the share of the ground covered.
+ */
+export function dab(sizeM: number, cover: number, seed: number, period = 0): (x: number, z: number) => number {
+  const at = 0.5 + (0.5 - cover) * 0.62, soft = DAB_SOFT_M * 0.55 / sizeM;
+  return (x, z) => {
+    const n = noise(x / sizeM, z / sizeM, seed, period);
+    // The wandering edge matters only by the edge.
+    if (n < at - soft - WANDER / 2) return 0;
+    if (n > at + soft + WANDER / 2) return 1;
+    return smoothstep(at - soft, at + soft, n + WANDER * (noise(x / sizeM * 5, z / sizeM * 5, seed + 5, period * 5) - 0.5));
+  };
+}
+/** How far a dab's edge fades each way (m): a few of the floor picture's texels. */
+const DAB_SOFT_M = 0.1;
+/** How much a finer noise shifts it. */
+const WANDER = 0.16;
+
+/** `under` with dabs of `over` on it. */
+export const dabbed = (under: FloorColor, over: FloorColor, share: (x: number, z: number) => number, most = 1): FloorColor =>
+  (x, z) => {
+    const k = share(x, z) * most;
+    return k <= 0 ? under(x, z) : lerpRgb(under(x, z), over(x, z), k);
+  };
+const flat = (ramp: RampName, at: number): FloorColor => { const c = t(ramp, at); return () => c; };
 
 /** The ruins: a round plaza of dressed stone, a medallion at its heart, then rings of stones; the outer ring broken. */
 export function plaza(radius: number): FloorColor {
