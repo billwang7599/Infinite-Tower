@@ -13,6 +13,7 @@
   --color-chip: #f6ead0;   /* souls-style damage lag chip */
   --color-hp: #e2664a;
   --color-hp-dark: #c24a32;
+  --color-hp-text: #ff9078;   /* a low HP number: the bar's red is too dark to read as text */
   --color-stamina: #ece2c8;
   --color-stamina-dark: #cfc3a4;
   --color-boss: #c8352b;
