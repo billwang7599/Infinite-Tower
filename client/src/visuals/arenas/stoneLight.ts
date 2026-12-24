@@ -15,24 +15,24 @@ import { withLeastShare } from "../sky/lights.js";
 import type { FloorColor } from "./floors.js";
 import type { Rgb } from "./paint.js";
 
-/** How far a stone's green may fall below the mean of its red and blue, as a share of their gap: a hue near 215 when
- * it's cool, near 25 when it's warm, never the violet and pink between. */
-export const STONE_VIOLET_SHARE = 0.1;
-/** A stone drawn cool keeps its red at least this share of its blue: moonlit grey, not blue. The tone mapper and the
- * night's grade strengthen what's left. */
-export const STONE_LEAST_SHARE = 0.94;
-/** The same in shade, which may be bluer. */
-export const STONE_SHADE_LEAST_SHARE = 0.8;
+/**
+ * Stone in the open. `violet`: how far its green may fall below the mean of its red and blue, as a share of their gap: a
+ * hue near 215 when it's cool, near 25 when it's warm, never the violet and pink between. `least`: drawn cool, its red is
+ * at least this share of its blue: moonlit grey, not blue. The tone mapper and the night's grade strengthen what's left.
+ */
+export const OPEN = { violet: 0.1, least: 0.94 };
+/** The same two in shade, which may be bluer: slate. */
+export const SHADE = { violet: 0.13, least: 0.78 };
 
 const luminance = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
 /** × `light` for stone painted `paint` to be drawn as stone, as bright as before. */
-export function stoneTint(paint: Color3, light: Color3, least = STONE_LEAST_SHARE): Color3 {
+export function stoneTint(paint: Color3, light: Color3, { violet, least } = OPEN): Color3 {
   // A material's light is held to 1 per channel before its paint.
   const was = light.clampToRef(0, 1, new Color3()).multiplyInPlace(paint);
   if (Math.min(was.r, was.g, was.b) <= 0) return new Color3(1, 1, 1);
   const c = (was.b > was.r ? withLeastShare(was, least) : was).clone();
-  c.g = Math.max(c.g, (c.r + c.b) / 2 - STONE_VIOLET_SHARE * Math.abs(c.b - c.r));
+  c.g = Math.max(c.g, (c.r + c.b) / 2 - violet * Math.abs(c.b - c.r));
   c.scaleInPlace(luminance(was) / luminance(c));
   return new Color3(c.r / was.r, c.g / was.g, c.b / was.b);
 }
@@ -59,13 +59,13 @@ export const NIGHT_FLOOR_LIGHT = 0.86;
 export function floorTint(paint: Color3, sky: Color3, body: Color3, night: number): Color3 {
   const all = sky.add(body), held = 1 + (Math.min(1, NIGHT_FLOOR_LIGHT / Math.max(luminance(all), 1e-6)) - 1) * night;
   // The shade first, then what's lit with the shade's turn on it: a floor in the sun is past the clamp and keeps its own.
-  const shade = stoneTint(paint, sky.scale(held), STONE_SHADE_LEAST_SHARE).scaleInPlace(held);
-  return stoneTint(paint, all.multiply(shade), STONE_LEAST_SHARE).multiplyInPlace(shade);
+  const shade = stoneTint(paint, sky.scale(held), SHADE).scaleInPlace(held);
+  return stoneTint(paint, all.multiply(shade)).multiplyInPlace(shade);
 }
 
 /** × the light on the walls and blocks: judged in shade, half the sky's light and half the ground's. */
 export const wallTint = (paint: Color3, sky: Color3, ground: Color3): Color3 =>
-  stoneTint(paint, Color3.Lerp(ground, sky, 0.5), STONE_SHADE_LEAST_SHARE);
+  stoneTint(paint, Color3.Lerp(ground, sky, 0.5), SHADE);
 
 export interface Stone { floors: readonly StandardMaterial[]; floor: Color3; walls: StandardMaterial; wall: Color3 }
 
