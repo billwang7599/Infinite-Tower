@@ -28,7 +28,7 @@ import { clearSpace, type TreeUse } from "./treePlugin.js";
 import type { TreeModel } from "./treeModels.js";
 
 /** Trees this near the walker cast shadows. */
-const CASTS_TILES: ByTier<number> = { low: 14, medium: 18, high: 24, ultra: 32 };
+const CASTS_TILES: ByTier<number> = { low: 14, medium: 18, high: 20, ultra: 28 };
 /** The view as trees are picked for it is a little wider than it is, for the camera's next step. */
 const EDGE_TILES = 0.8;
 

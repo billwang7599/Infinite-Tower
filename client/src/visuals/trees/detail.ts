@@ -12,8 +12,8 @@ export interface Reaches { mid: number; far: number; band: number }
 const REACHES: ByTier<Reaches> = {
   low: { mid: 0, far: 11, band: 2 },
   medium: { mid: 6, far: 20, band: 2.5 },
-  high: { mid: 11, far: 30, band: 3 },
-  ultra: { mid: 18, far: 40, band: 4 },
+  high: { mid: 11, far: 25, band: 3 },
+  ultra: { mid: 17, far: 36, band: 4 },
 };
 
 export const reaches = (): Reaches => quality.pick(REACHES);
