@@ -48,6 +48,8 @@ export interface SkyLook {
   grade: Grade;
   /** × the exposure on the overworld with the sun high (mood/noon.ts); none for the grade's own all day. */
   noon?: number;
+  /** × the exposure with the sun well down (mood/noon.ts), for a place too dark by night; none for the grade's own. */
+  midnight?: number;
   /** The grade once the sun is down, eased into over dusk; none: the day's, all night. Its exposure is the day's. */
   nightGrade?: Grade;
   /** Clouds of its own; none: its mood's (cloudLook.ts). */

@@ -10,7 +10,7 @@ export function copyLook(look: SkyLook): SkyLook {
     sun: { color: look.sun.color.clone(), intensity: look.sun.intensity },
     moon: { color: look.moon.color.clone(), intensity: look.moon.intensity, nightFill: look.moon.nightFill,
       skyTint: look.moon.skyTint.clone(), airTint: look.moon.airTint.clone() },
-    grade: copyGrade(look.grade), noon: look.noon ?? 1,
+    grade: copyGrade(look.grade), noon: look.noon ?? 1, midnight: look.midnight ?? 1,
   };
 }
 
@@ -31,6 +31,7 @@ export function blendLook(look: SkyLook, to: SkyLook, k: number): SkyLook {
   look.moon.intensity = by(look.moon.intensity, to.moon.intensity);
   look.moon.nightFill = by(look.moon.nightFill, to.moon.nightFill);
   look.noon = by(look.noon ?? 1, to.noon ?? 1);
+  look.midnight = by(look.midnight ?? 1, to.midnight ?? 1);
   blendGrade(look.grade, to.grade, k);
   return look;
 }

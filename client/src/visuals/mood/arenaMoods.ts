@@ -75,6 +75,7 @@ export const ARENA_MOODS = {
   // By day a bog in bright mist; by night the Mistwood's own, as it was: the tints undo the day's paler sky.
   mire: {
     ...gloam,
+    midnight: 1,
     sky: rgb(0.6, 0.68, 0.67), fogDensity: 0.024,
     ambient: rgb(0.27, 0.3, 0.3),
     skyLight: { color: rgb(0.62, 0.72, 0.74), ground: rgb(0.3, 0.31, 0.22), intensity: 0.66 },

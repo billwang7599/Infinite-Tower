@@ -44,7 +44,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     // Near white at noon: a gold noon sun made the pale marble olive and the grass muddy; the gold is the low sun's.
     sun: { color: rgb(1, 0.94, 0.85), intensity: 1.95 },
     // A greyer night than the wilds': under the world's blue moonlight its pale paving glowed royal blue.
-    moon: { color: rgb(0.84, 0.86, 0.93), intensity: 0.95, nightFill: 1.3, skyTint: rgb(1.42, 1.2, 0.8), airTint: rgb(1.2, 1.06, 0.68) },
+    moon: { color: rgb(0.84, 0.86, 0.93), intensity: 0.85, nightFill: 1.12, skyTint: rgb(1.4, 1.18, 0.8), airTint: rgb(1.2, 1.06, 0.68) },
     grade: {
       exposure: 1.04, contrast: 1.12,
       global: { hue: 40, density: 3, saturation: 6 },
@@ -65,7 +65,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     // A greyer moon and night sky than the world's blue: the wood's day sky is teal already, and darkened by the night's
     // blue too it drew the brown paths violet and maroon and the pad royal blue.
     // Its fights keep the old moon's strength.
-    moon: { color: rgb(0.7, 0.78, 0.9), intensity: 1.3, nightFill: 1.75, skyTint: rgb(1.3, 1, 0.72), airTint: rgb(1.2, 1.06, 0.8),
+    moon: { color: rgb(0.7, 0.78, 0.9), intensity: 0.8, nightFill: 1.1, skyTint: rgb(1.3, 1, 0.72), airTint: rgb(1.2, 1.06, 0.8),
       fight: { intensity: 0.85, nightFill: 1.1 } },
     grade: {
       exposure: 1.12, contrast: 1.12,
@@ -75,6 +75,8 @@ export const MOODS: Record<MoodName, SkyLook> = {
       vignette: 1.7,
     },
     noon: 2,
+    // Away from the fire its midnight hid the foes; its light stays the world's dimmest.
+    midnight: 1.8,
   },
   // Warm and dry: sunlit stone under a pale, clear sky, a little dust in the air; the warmth is the sun's, not a haze.
   dust: {
@@ -85,7 +87,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     sun: { color: rgb(1, 0.84, 0.64), intensity: 1.85 },
     // A grey-blue moon and night sky: with no warm grade over everything any more, the wilds' blue moon and the pale day
     // sky darkened by the night's blue turned the stone, the ruins and the air royal blue.
-    moon: { color: rgb(0.72, 0.77, 0.92), intensity: 0.95, nightFill: 1.3, skyTint: rgb(1.18, 1.1, 0.88),
+    moon: { color: rgb(0.72, 0.77, 0.92), intensity: 0.95, nightFill: 1.35, skyTint: rgb(1.3, 1.12, 0.76),
       airTint: rgb(1.15, 1, 0.64) },
     grade: {
       exposure: 1, contrast: 1.16,
