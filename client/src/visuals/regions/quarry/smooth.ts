@@ -27,16 +27,26 @@ const dustAt = (u: number, v: number, lift = 0): Rgb => {
   return quarryTone(0.15 + lift + big * 0.6 + mid * 0.28 + stroke * 0.08);
 };
 
+/**
+ * The floor's loose gravel: only in drifts (a slow patch decides where), rarer, and laid half into the dust, so the
+ * chips read as grit underfoot, not as a stamp repeated over the whole floor. The pebbles' own sizes and spots vary.
+ */
+const gravel = (u: number, v: number, base: Rgb, chance: number): Rgb => {
+  const drift = smoothstep(0.45, 0.85, patchAt(u * 0.19 + 4.4, v * 0.19 + 7.7));
+  if (drift <= 0) return base;
+  return mixRgb(base, pebbles(u, v, base, chance * drift, RAMPS.wildStone, 101), 0.45);
+};
+
 /** Bedrock through the dust: big flat slabs, paler, with a soft dark seam; only where the dust lies thin. */
 const floorAt = (u: number, v: number, lift = 0): Rgb => {
   const dust = dustAt(u, v, lift);
   const bare = smoothstep(0.12, 0.26, patchAt(u * 0.13 + 8.3, v * 0.13 + 0.6));
-  if (bare <= 0) return pebbles(u, v, dust, 0.06, RAMPS.wildStone, 101);
+  if (bare <= 0) return gravel(u, v, dust, 0.06);
   const hit = flagstone(u, v, 1.9, 103);
   const slab = quarryTone(0.45 + (hit.id - 0.5) * 0.3 + patchAt(u * 0.3, v * 0.3) * 0.25);
   const seam = 1 - smoothstep(0.01, 0.09, hit.inside);
   const rock = mixRgb(slab, quarryTone(-0.4), seam * 0.45);
-  return pebbles(u, v, mixRgb(dust, rock, bare), 0.03, RAMPS.wildStone, 101);
+  return gravel(u, v, mixRgb(dust, rock, bare), 0.03);
 };
 
 const grass: SmoothGround = (u, v) => floorAt(u, v);
