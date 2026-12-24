@@ -56,6 +56,9 @@ const GROWS: Record<Theme, Tiles> = {
 /** A weed in Highmere mostly grows at the foot of a wall or a house. */
 const WALL_FOOT = 7;
 
+/** A planted bed of flowers: clumps of one colour round its middle, `spread` tiles from it. */
+const BED = { clumps: 3, spread: 0.2 };
+
 const tileRandom = (x: number, z: number) => seededRandom(57 + x * 7919 + z * 104729);
 const WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
@@ -71,7 +74,13 @@ export function growFlora(map: WorldMap, chunk: Rect, pictures: readonly Prop[],
   };
   for (const p of pictures) {
     const rand = seededRandom(91 + Math.round(p.x * 64) * 7919 + Math.round(p.z * 64) * 104729);
-    if (p.kind === "flowers") put(`flower${propVariant(p, true)}` as FloraKind, p, 0.8 + rand() * 0.4, rand);
+    if (p.kind === "flowers") {
+      const turn = rand() * Math.PI * 2;
+      for (let i = 0; i < BED.clumps; i++) {
+        const way = turn + (i / BED.clumps) * Math.PI * 2;
+        put(`flower${propVariant(p, true)}` as FloraKind, { x: p.x + Math.cos(way) * BED.spread, y: p.y, z: p.z + Math.sin(way) * BED.spread }, 0.85 + rand() * 0.35, rand);
+      }
+    }
     else if (p.kind === "mushrooms") put(`mushroom${propVariant(p, true)}` as FloraKind, p, 0.8 + rand() * 0.5, rand);
     else if (p.kind === "scrub" && p.y > 0) put("dryTuft", p, 1.1 + rand() * 0.7, rand);
   }

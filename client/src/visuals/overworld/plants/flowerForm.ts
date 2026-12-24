@@ -16,6 +16,9 @@ export interface FlowerLook {
 const PETAL = 0.84;
 const petal = (c: Rgb) => scaleRgb(c, PETAL);
 
+/** Heads are larger than life for their stems, so a bed's colour is seen from across a meadow. */
+const HEAD_SIZE = 1.45;
+
 /** One look per flower colour, in FLOWER_COLOURS' order (paint/smallArt.ts): daisy, buttercup, poppy, cornflower. */
 export const FLOWERS: readonly FlowerLook[] = [
   { petals: 11, petalLength: 0.052, petalWidth: 0.021, cup: 0.12, petal: petal(tone(RAMPS.plaster, 1)), petalFoot: petal(tone(RAMPS.plaster, 0.4)),
@@ -54,7 +57,7 @@ export function flowerForm(look: FlowerLook, seed: number): Form {
       addBlade(f, { x, z, way, lean, height: high, width: 0.011, segments: 2, twist, widestAt: 0.7, root: paint(scaleRgb(STEM, 0.6)), tip: paint(STEM), plantHeight: tallest });
     }
     const up = high / tallest, head: P3 = [x + Math.cos(way) * lean, high, z + Math.sin(way) * lean], tilt = 0.25 + rand() * 0.35, t = rand() * Math.PI * 2;
-    addHead(f, look, head, [Math.cos(t) * tilt, 1, Math.sin(t) * tilt], 0.85 + rand() * 0.35, up, up * up * tallest);
+    addHead(f, look, head, [Math.cos(t) * tilt, 1, Math.sin(t) * tilt], HEAD_SIZE * (0.85 + rand() * 0.35), up, up * up * tallest);
     for (let k = 0; k < 2; k++) {
       const w = rand() * Math.PI * 2;
       addBlade(f, { x, z, way: w, lean: 0.06 + rand() * 0.04, height: 0.05 + rand() * 0.07, width: 0.026, segments: 2, widestAt: 0.45, droop: 0.2,
