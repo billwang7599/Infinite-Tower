@@ -2,38 +2,53 @@
  * How a fire's or lamp's light (the map's point lights) joins the rest of the light on scenery. Babylon sums every
  * light, clamps the sum at 1 per channel and then lays it over the picture: at dusk, when the sky's red is already near
  * 1, a fire's extra red was cut while its green still added, so the pale quarry floor round the fire read olive. Here
- * the sun, moon, sky and ambient are drawn exactly as before (clamp and soft cap and all); the fire is summed on its
- * own and added on top of the drawn colour, with the whole colour scaled (never one channel clipped) to stay under the
- * soft cap's ceiling (toon/cap.ts). With no fire light reaching a pixel, it is drawn as before, bit for bit.
+ * the sun, moon, sky and ambient are drawn exactly as before (clamp and soft cap and all); the fire's light is added to
+ * that clamped light and the sum is bent down as a whole (every channel scaled alike, so the hue is a true mix of the
+ * two) to a little past 1, about as bright as the old clamp let a fire get; the drawn colour then gets the soft cap's
+ * ceiling (toon/cap.ts) the same way. With no fire light reaching a pixel, it is drawn as before, bit for bit.
  */
 import { CAP } from "../toon/cap.js";
 
 export type Rgb = readonly [number, number, number];
 
+/** How far past 1 a fire may push the light on a surface: the old clamp allowed exactly 1. */
+export const FIRE_LIGHT_ROOM = 0.3;
+
 const peak = (c: Rgb) => Math.max(c[0], c[1], c[2]);
 
+/** A value past `knee` bent smoothly toward `knee + room`. */
+const bend = (v: number, knee: number, room: number) => knee + room * (1 - Math.exp(-(v - knee) / room));
+
 /**
- * The drawn colour: `sky`, what Babylon draws today without the fire (its light, clamped, × the picture); `fire`, the
- * fire's light × the material's diffuse colour × the picture, unclamped.
+ * The drawn colour: `sky`, the light Babylon uses today without the fire (already clamped to 0..1); `fire`, the fire's
+ * light × the material's diffuse colour, unclamped; `base`, the picture.
  */
-export function fireMix(sky: Rgb, fire: Rgb): Rgb {
-  if (fire[0] <= 0 && fire[1] <= 0 && fire[2] <= 0) return sky;
-  const sum: Rgb = [sky[0] + fire[0], sky[1] + fire[1], sky[2] + fire[2]];
-  const top = peak(sum), knee = Math.max(CAP.knee, peak(sky));
-  if (top <= knee) return sum;
-  const room = Math.max(CAP.ceiling - knee, 0.02);
-  const k = (knee + room * (1 - Math.exp(-(top - knee) / room))) / top;
-  return [sum[0] * k, sum[1] * k, sum[2] * k];
+export function fireMix(sky: Rgb, fire: Rgb, base: Rgb): Rgb {
+  const plain: Rgb = [sky[0] * base[0], sky[1] * base[1], sky[2] * base[2]];
+  if (fire[0] <= 0 && fire[1] <= 0 && fire[2] <= 0) return plain;
+  const light: Rgb = [sky[0] + fire[0], sky[1] + fire[1], sky[2] + fire[2]];
+  const top = peak(light), k = top <= 1 ? 1 : bend(top, 1, FIRE_LIGHT_ROOM) / top;
+  const lit: Rgb = [light[0] * k * base[0], light[1] * k * base[1], light[2] * k * base[2]];
+  const litTop = peak(lit), knee = Math.max(CAP.knee, peak(plain));
+  if (litTop <= knee) return lit;
+  const c = bend(litTop, knee, Math.max(CAP.ceiling - knee, 0.02)) / litTop;
+  return [lit[0] * c, lit[1] * c, lit[2] * c];
 }
 
 const f = (x: number) => x.toFixed(4);
 
-/** fireMix in GLSL, as `fireMix(sky, fire)`. */
-export const FIRE_MIX_GLSL = `vec3 fireMix(vec3 sky, vec3 fire) {
-  vec3 fireSum = sky + fire;
-  float fireTop = max(max(fireSum.r, fireSum.g), fireSum.b);
-  float fireKnee = max(${f(CAP.knee)}, max(max(sky.r, sky.g), sky.b));
-  if (fireTop <= fireKnee) return fireSum;
-  float fireRoom = max(${f(CAP.ceiling)} - fireKnee, 0.02);
-  return fireSum * ((fireKnee + fireRoom * (1.0 - exp(-(fireTop - fireKnee) / fireRoom))) / fireTop);
+/** fireMix in GLSL, as `fireMix(sky, fire, base)`, for a pixel that has fire light. */
+export const FIRE_MIX_GLSL = `float fireBend(float v, float knee, float room) {
+  return knee + room * (1.0 - exp(-(v - knee) / room));
+}
+vec3 fireMix(vec3 sky, vec3 fire, vec3 base) {
+  vec3 fireLight = sky + fire;
+  float fireTop = max(max(fireLight.r, fireLight.g), fireLight.b);
+  if (fireTop > 1.0) fireLight *= fireBend(fireTop, 1.0, ${f(FIRE_LIGHT_ROOM)}) / fireTop;
+  vec3 fireLit = fireLight * base;
+  vec3 firePlain = sky * base;
+  float fireLitTop = max(max(fireLit.r, fireLit.g), fireLit.b);
+  float fireKnee = max(${f(CAP.knee)}, max(max(firePlain.r, firePlain.g), firePlain.b));
+  if (fireLitTop <= fireKnee) return fireLit;
+  return fireLit * (fireBend(fireLitTop, fireKnee, max(${f(CAP.ceiling)} - fireKnee, 0.02)) / fireLitTop);
 }`;

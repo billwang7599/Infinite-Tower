@@ -19,7 +19,7 @@ export const FIRE_HOOKS = {
   light: String.raw`vec4 diffuse(\d+)=([\w.]*vLightDiffuse[\w.]*);`,
   add: String.raw`diffuseBase\+=info\.diffuse\*shadow;`,
   addCustom: String.raw`diffuseBase\+=computeCustomDiffuseLighting\(info,diffuseBase,shadow\);`,
-  drawn: String.raw`(vec3 finalDiffuse=clamp\([^;]*\)\*baseColor\.rgb;)`,
+  drawn: String.raw`vec3 finalDiffuse=(clamp\([^;]*\))\*baseColor\.rgb;`,
 } as const;
 
 export const FIRE_FRAGMENT: Record<string, string> = {
@@ -35,10 +35,11 @@ fireLamp=false;
   [`!${FIRE_HOOKS.add}`]: "if (fireLamp) fireBase+=info.diffuse*shadow; else diffuseBase+=info.diffuse*shadow;",
   [`!${FIRE_HOOKS.addCustom}`]:
     "if (fireLamp) fireBase+=computeCustomDiffuseLighting(info,diffuseBase,shadow); else diffuseBase+=computeCustomDiffuseLighting(info,diffuseBase,shadow);",
-  [`!${FIRE_HOOKS.drawn}`]: `$1
+  [`!${FIRE_HOOKS.drawn}`]: `vec3 fireSkyLight=$1;
+vec3 finalDiffuse=fireSkyLight*baseColor.rgb;
 #ifndef TOON
 if (fireBase.r > 0.0 || fireBase.g > 0.0 || fireBase.b > 0.0) {
-  finalDiffuse = fireMix(finalDiffuse, fireBase * diffuseColor * baseColor.rgb);
+  finalDiffuse = fireMix(fireSkyLight, fireBase * diffuseColor, baseColor.rgb);
   diffuseBase += fireBase;
 }
 #endif
