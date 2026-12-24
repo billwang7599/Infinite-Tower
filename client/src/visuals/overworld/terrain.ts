@@ -60,8 +60,10 @@ export interface ChunkDrawing {
   receivers: Mesh[];
   /** What the camera makes room for. */
   solids: Solid[];
-  /** Drawn only while the chunk is near (grass). */
+  /** Drawn only while the chunk is near (grass, trees at their finest). */
   detail: Mesh[];
+  /** Drawn only while it's far; near, they only cast shadows, for the finer ones that stand there. */
+  coarse: Mesh[];
   frame(dt: number, eye: Vec3, feet: Vec3, sky: Sky): void;
   face(yawRad: number): void;
   dispose(): void;
@@ -82,6 +84,11 @@ export function* buildChunk(
   for (const m of drawn.lit) {
     casters.push([m]);
     receivers.push(m);
+  }
+  receivers.push(...drawn.fine);
+  for (const m of drawn.coarse) {
+    m.receiveShadows = false;
+    casters.push([m]);
   }
   yield;
   const ground = smooth ? smoothGround() : null, perTile = ground?.pxPerTile ?? PX_PER_TILE;
@@ -168,7 +175,8 @@ export function* buildChunk(
     casters,
     receivers,
     solids: cameraSolids(scenery.ledges),
-    detail: grass,
+    detail: [...grass, ...drawn.fine],
+    coarse: drawn.coarse,
     frame(dt, eye, feet, sky) {
       aimHole(eye, feet);
       for (const s of standing) {

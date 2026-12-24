@@ -17,7 +17,7 @@ import { setBladeFrame } from "./bladeMaterial.js";
 import { walkerFeet } from "./grassChunk.js";
 import { landCost } from "./landTier.js";
 import { mirrorSky } from "../water/skyShare.js";
-import type { TerrainArt } from "./terrainArt.js";
+import { SHADOW_ONLY_LAYER, type TerrainArt } from "./terrainArt.js";
 import { warmSmithy, type SmithyWarm } from "./warmSmithy.js";
 
 /** Past the ground the camera sees: water's beds lie a little lower, so they're seen a little further. */
@@ -52,6 +52,8 @@ const SKY_BLEND_RATE = 1.5;
 /** How far either side of where one region gives way to the next their skies blend. */
 export const SKY_BLEND_TILES = 12;
 const WALK_DIR_RATE = 4;
+/** Babylon's own mask for a mesh every camera draws. */
+const EVERY_VIEW_LAYER = 0x0fffffff;
 /** The far land (farLandDrawn.ts) is built this long a frame, when there's any to build. */
 const FAR_BUDGET_MS = 2;
 
@@ -180,6 +182,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       for (const m of d.receivers) m.receiveShadows = level === "near";
     }
     if (d) for (const m of d.detail) m.setEnabled(level === "near");
+    if (d) for (const m of d.coarse) m.layerMask = level === "near" ? SHADOW_ONLY_LAYER : EVERY_VIEW_LAYER;
     c.level = level;
     solids = null;
     c.idleTime = 0;

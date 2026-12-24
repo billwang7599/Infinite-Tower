@@ -6,6 +6,7 @@ import { Constants } from "@babylonjs/core/Engines/constants.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import { GeometryBufferRenderer } from "@babylonjs/core/Rendering/geometryBufferRenderer.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { SHADOW_ONLY_LAYER } from "../overworld/terrainArt.js";
 import type { DepthSource } from "./atmosphere.js";
 
 export function sceneDepth(scene: Scene, camera: Camera): (on: boolean) => DepthSource {
@@ -38,6 +39,8 @@ const isWater = (name: string) => name.startsWith("water-") || name.endsWith("-w
 
 function inDepth(mesh: AbstractMesh): boolean {
   if (mesh.name.startsWith("grass-") || mesh.name.startsWith("far-")) return false;
+  // The depth map is drawn with no camera's mask, so what only casts shadows has to be left out by hand.
+  if (mesh.layerMask === SHADOW_ONLY_LAYER) return false;
   const material = mesh.material;
   if (material && isWater(material.name)) return true;
   return mesh.visibility >= 1 && !material?.needAlphaBlending();
