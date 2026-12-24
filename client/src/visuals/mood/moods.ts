@@ -10,7 +10,6 @@ export const MOOD_NAMES = ["meadow", "hearth", "gloam", "dust"] as const;
 export type MoodName = (typeof MOOD_NAMES)[number];
 
 const rgb = (r: number, g: number, b: number) => new Color3(r, g, b);
-const WHITE = () => rgb(1, 1, 1);
 
 export const MOODS: Record<MoodName, SkyLook> = {
   // Bright: an open summer day, clear air, sunlit greens and a high blue sky.
@@ -34,7 +33,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
       highlights: { hue: 48, density: 10, saturation: 4 },
       vignette: 1.1,
     },
-    noon: 1.5,
+    noon: 2.35,
   },
   // Bright and warm: a city of pale stone in the late sun, gold in the lights, blue in the shade.
   hearth: {
@@ -45,7 +44,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     // Near white at noon: a gold noon sun made the pale marble olive and the grass muddy; the gold is the low sun's.
     sun: { color: rgb(1, 0.94, 0.85), intensity: 1.95 },
     // A greyer night than the wilds': under the world's blue moonlight its pale paving glowed royal blue.
-    moon: { color: rgb(0.74, 0.79, 0.94), intensity: 0.9, nightFill: 1.15, skyTint: rgb(1.27, 1.15, 0.86), airTint: WHITE() },
+    moon: { color: rgb(0.84, 0.86, 0.93), intensity: 0.85, nightFill: 1.12, skyTint: rgb(1.4, 1.18, 0.8), airTint: rgb(1.2, 1.06, 0.68) },
     grade: {
       exposure: 1.04, contrast: 1.12,
       global: { hue: 40, density: 3, saturation: 6 },
@@ -53,6 +52,8 @@ export const MOODS: Record<MoodName, SkyLook> = {
       highlights: { hue: 42, density: 10, saturation: 4 },
       vignette: 1.3,
     },
+    noon: 1.65,
+    midnight: 1.35,
   },
   // Dark: an old wet wood under grey cloud, colour drained to moss and slate, the air thick. Moody, never murky: a
   // soft cool fill and a lifted exposure keep you, foes, paths and piles readable, by day and under its dimmer moon.
@@ -74,6 +75,9 @@ export const MOODS: Record<MoodName, SkyLook> = {
       highlights: { hue: 55, density: 12, saturation: -10 },
       vignette: 1.7,
     },
+    noon: 2,
+    // Away from the fire its midnight hid the foes; its light stays the world's dimmest.
+    midnight: 3,
   },
   // Warm and dry: sunlit stone under a pale, clear sky, a little dust in the air; the warmth is the sun's, not a haze.
   dust: {
@@ -81,10 +85,11 @@ export const MOODS: Record<MoodName, SkyLook> = {
     fogDensity: 0.018,
     ambient: rgb(0.3, 0.29, 0.29),
     skyLight: { color: rgb(0.7, 0.7, 0.78), ground: rgb(0.46, 0.4, 0.31), intensity: 0.52 },
-    sun: { color: rgb(1, 0.84, 0.64), intensity: 1.85 },
+    // A calmer low sun than the world's, which drew the walls it grazes at dawn rust-orange.
+    sun: { color: rgb(1, 0.84, 0.64), intensity: 1.85, leastShare: 0.75 },
     // A grey-blue moon and night sky: with no warm grade over everything any more, the wilds' blue moon and the pale day
     // sky darkened by the night's blue turned the stone, the ruins and the air royal blue.
-    moon: { color: rgb(0.72, 0.77, 0.92), intensity: 0.95, nightFill: 1.3, skyTint: rgb(1.18, 1.1, 0.88),
+    moon: { color: rgb(0.72, 0.77, 0.92), intensity: 0.95, nightFill: 1.35, skyTint: rgb(1.3, 1.12, 0.76),
       airTint: rgb(1.15, 1, 0.64) },
     grade: {
       exposure: 1, contrast: 1.16,
@@ -95,5 +100,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
       // whose toe takes the blue out of a darkened warm colour first, so the quarry's sandstone read olive at noon.
       vignette: 1.2,
     },
+    noon: 1.7,
+    midnight: 1.3,
   },
 };

@@ -36,15 +36,14 @@ uniform sampler2D skyCloudMap;`;
 export const SKY_GRADIENT_GLSL = `
 vec3 skyGradient(vec3 d, vec3 horizon, vec3 zenith, vec3 toSun, vec3 glow, float night) {
   float up = clamp(d.y, 0.0, 1.0);
-  float aboveHorizon = smoothstep(0.0, 0.04, d.y);
   vec3 c = mix(horizon, zenith, sqrt(up));
   float sunH = toSun.y;
   vec2 dh = normalize(d.xz + vec2(1e-5)), sh = normalize(toSun.xz + vec2(1e-5));
   float az = dot(dh, sh) * 0.5 + 0.5;
   // Sunrise and sunset: a burning band low toward the sun, a rose belt in the afterglow opposite it.
   float twilight = smoothstep(-0.22, -0.02, sunH) * (1.0 - smoothstep(0.08, 0.4, sunH));
-  vec3 burn = mix(vec3(0.5, 0.2, 0.35) * 0.35, vec3(1.1, 0.42, 0.12), az * az * az);
-  c += twilight * burn * exp(-up * 6.0) * aboveHorizon;
+  vec3 burn = mix(vec3(0.5, 0.2, 0.35) * 0.35, vec3(0.8, 0.4, 0.14), az * az * az);
+  c += twilight * burn * exp(-up * 6.0);
   float belt = exp(-pow((d.y - 0.1) / 0.07, 2.0)) * pow(1.0 - az, 2.0);
   c += twilight * belt * vec3(0.5, 0.28, 0.4) * 0.6;
   c *= mix(vec3(1.0), vec3(0.82, 0.88, 1.06),
@@ -52,9 +51,11 @@ vec3 skyGradient(vec3 d, vec3 horizon, vec3 zenith, vec3 toSun, vec3 glow, float
   // The deep blue overhead by day.
   c *= mix(vec3(1.0), vec3(0.86, 0.93, 1.08), smoothstep(0.1, 0.6, sunH) * up * (1.0 - night));
   float s = max(dot(d, toSun), 0.0);
-  float haze = (0.05 + 0.5 * s * s * s) * (1.0 - up) * (1.0 - up);
-  c += glow * (haze + 0.3 * s * s * s + 0.45 * pow(s, 64.0)) * aboveHorizon;
-  return d.y <= 0.0 ? horizon : c;
+  float haze = (0.05 + 0.3 * s * s * s) * (1.0 - up) * (1.0 - up);
+  // Round the sun: a wide soft glow, then a bright heart.
+  c += glow * (haze + 0.12 * s * s * s + 0.3 * pow(s, 14.0) + 0.5 * pow(s, 90.0));
+  // Under the horizon the glow sinks into the fog's colour, so past the last ground there's no line across the view.
+  return mix(horizon, c, smoothstep(-0.22, 0.0, d.y));
 }`;
 
 export const SKY_COLOR_GLSL = `

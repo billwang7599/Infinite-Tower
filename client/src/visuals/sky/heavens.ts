@@ -10,6 +10,7 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
 import { highSun } from "../mood/noon.js";
+import { airOf } from "../post/airFog.js";
 import { quality, type QualityTier } from "../quality.js";
 import { CLOUD_LOOKS, cloudLookFor, type CloudLook } from "./cloudLook.js";
 import { cloudDrift, coverTexture, createCloudPass, type CloudFrame } from "./clouds.js";
@@ -25,6 +26,8 @@ import { cloudShadowStrength } from "./shadowStrength.js";
 const STAR_POLE = new Vector3(0, Math.cos(0.7), Math.sin(0.7));
 /** The moon's light on clouds, × its colour, against the sun's. */
 const MOON_ON_CLOUDS = 0.22;
+/** How far toward grey the sky overhead is for water to mirror, by day. */
+const MIRRORED_GREY = 0.55;
 /** × the sun's colour and strength on the clouds. */
 const SUN_ON_CLOUDS = 0.75;
 /** × the ground's coordinates for clouds' shadows: an arena is in metres under its own sky; the overworld (no `floor`)
@@ -41,6 +44,8 @@ export interface HeavensFrame {
   colors: DomeColors;
   sunDisc: number;
   moonDisc: number;
+  /** × the exposure by day (mood/noon.ts), which the sky gives back. */
+  open: number;
 }
 
 export interface Heavens {
@@ -97,13 +102,13 @@ export function createHeavens(scene: Scene): Heavens {
   let clouds: CloudLook = CLOUD_LOOKS.meadow;
   const seen = { r: -1, g: -1, b: -1, fog: -1 };
   const lightColor = new Color3(), toLight = new Vector3(), starTurn = new Matrix(), sunV = new Vector3();
-  const zenith = new Color3(), horizon = new Color3(), tmp = new Color3(), white = new Color3(1, 1, 1);
+  const zenith = new Color3(), horizon = new Color3(), mirrored = new Color3(), tmp = new Color3(), white = new Color3(1, 1, 1);
   const painted: DomeColors = { horizon, zenith, toSun: sunV, glow: new Color3(), night: 0 };
   const cloudFrame: CloudFrame = {
     shape: [0, 0, 0, 0], lit: [1, 1, 1], shade: [1, 1, 1], toLight, lightColor, skyTop: zenith, skyLow: horizon,
   };
   const colorUniforms: SkyColorUniforms = {
-    horizon, zenith, toSun: sunV, glow: new Color3(), night: 0, cloudShape: shadows.shape, cloudDrift: shadows.drift,
+    horizon, zenith: mirrored, toSun: sunV, glow: new Color3(), night: 0, cloudShape: shadows.shape, cloudDrift: shadows.drift,
     cloudLit: new Color3(), cloudShade: new Color3(), lightColor, toLight, cloudMap: cover,
   };
   let latest: { nowMs: number; f: HeavensFrame } | null = null;
@@ -114,10 +119,17 @@ export function createHeavens(scene: Scene): Heavens {
     const { nowMs, f } = latest;
     // The zenith keeps its share of the horizon's colour, so a fog tinted elsewhere tints the whole sky alike.
     const h = f.colors.horizon, z = f.colors.zenith, fog = scene.fogColor;
-    horizon.copyFrom(fog);
-    zenith.set(z.r * fog.r / Math.max(h.r, 1e-4), z.g * fog.g / Math.max(h.g, 1e-4), z.b * fog.b / Math.max(h.b, 1e-4));
+    // What the fog has given back of the opened exposure already, and the rest.
+    const rest = f.open ** (1 / 2.2 - 1);
+    fog.scaleToRef(rest, horizon);
+    zenith.set(z.r * horizon.r / Math.max(h.r, 1e-4), z.g * horizon.g / Math.max(h.g, 1e-4), z.b * horizon.b / Math.max(h.b, 1e-4));
+    // Water mixes the sky with itself in gamma space, as the fog's colour is: the zenith in the same terms, and greyer,
+    // since that mixing deepens a blue and made ponds seen from above one flat royal blue.
+    zenith.scaleToRef(1 / rest, mirrored);
+    const grey = 0.25 * mirrored.r + 0.5 * mirrored.g + 0.25 * mirrored.b, k = MIRRORED_GREY * (1 - f.colors.night);
+    mirrored.set(mirrored.r + (grey - mirrored.r) * k, mirrored.g + (grey - mirrored.g) * k, mirrored.b + (grey - mirrored.b) * k);
     painted.toSun = f.colors.toSun;
-    painted.glow = f.colors.glow;
+    f.colors.glow.scaleToRef(1 / f.open, painted.glow);
     painted.night = f.colors.night;
     const colors = painted;
     const camera: Camera | null = scene.activeCamera;
@@ -126,7 +138,7 @@ export function createHeavens(scene: Scene): Heavens {
       else if (pass.texture) pass.texture.isEnabled = false;
     }
     dome.paint(colors, rich ? {
-      toMoon: f.moon, sunDisc: f.sunDisc, moonDisc: f.moonDisc, timeSec: (nowMs / 1000) % 3600, starTurn,
+      toMoon: f.moon, sunDisc: f.sunDisc, moonDisc: f.moonDisc, timeSec: (nowMs / 1000) % 3600, starTurn, air: airOf(scene),
       clouds: cloudsOn ? pass?.texture ?? null : null, cloudMap: cover,
     } : undefined);
   });
@@ -153,7 +165,7 @@ export function createHeavens(scene: Scene): Heavens {
       toLight.set(lightDir.x, lightDir.y, lightDir.z);
       if (byDay) look.sun.color.scaleToRef(look.sun.intensity * SUN_ON_CLOUDS * Math.max(f.direct.strength, 0.25), lightColor);
       else look.moon.color.scaleToRef(MOON_ON_CLOUDS * Math.max(f.direct.strength, 0.3), lightColor);
-      if (byDay) lightColor.multiplyInPlace(f.colors.glow.addToRef(white, tmp).scaleInPlace(0.5));
+      if (byDay) lightColor.multiplyInPlace(f.colors.glow.addToRef(white, tmp).scaleInPlace(0.5 / f.open));
       const shade = cloudShadowStrength({
         shadow: clouds.shadow, sunStrength: f.direct.strength, byDay, arena: !!look.floor,
         highSun: highSun(sunHeightAt(f.fraction).altDeg),
@@ -162,7 +174,7 @@ export function createHeavens(scene: Scene): Heavens {
         look.floor ? SHADOW_SCALE.arena : SHADOW_SCALE.overworld);
       Matrix.RotationAxisToRef(STAR_POLE, f.fraction * Math.PI * 2, starTurn);
       sunV.set(f.sun.x, f.sun.y, f.sun.z);
-      colorUniforms.glow.copyFrom(f.colors.glow);
+      f.colors.glow.scaleToRef(1 / f.open, colorUniforms.glow);
       colorUniforms.night = f.colors.night;
     },
     shadeAt: (at) => cloudShadeAt(shadows, at),

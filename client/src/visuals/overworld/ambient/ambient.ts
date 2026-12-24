@@ -197,7 +197,7 @@ export function createAmbient(view: OverworldScene): Ambient {
       p.embers.frame(f, 1);
       p.smoke.frame(f, 0.11 * (1 - 0.45 * night));
       p.lampHalos.frame(f, 0.75 * lamp);
-      p.lampPools.frame(f, lamp);
+      p.lampPools.frame(f, lamp * (0.45 + 0.55 * night));
       p.lampWarmth.frame(f, lamp);
       p.forgeHalos.frame(f, 0.55 + 0.45 * lamp);
       p.forgeEmbers.frame(f, 1);

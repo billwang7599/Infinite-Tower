@@ -18,7 +18,7 @@ import { LAYERED_SHADER, marchedShader } from "./cloudShaders.js";
 import { tilingNoise2d, tilingNoise3d } from "./noise.js";
 import type { SkyCost } from "./tiers.js";
 
-export const COVER_MAP = { px: 256, cells: 6, octaves: 5, seed: 1931 };
+export const COVER_MAP = { px: 256, cells: 5, octaves: 5, seed: 1931 };
 const DETAIL = { px: 32, cells: 3, octaves: 3, seed: 77 };
 
 let coverPixels: Uint8Array | undefined;

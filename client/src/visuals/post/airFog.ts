@@ -16,6 +16,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import "../sky/fireMixPlugin.js";
 import { CAP_GLSL } from "../toon/cap.js";
+import { LIGHT_CEIL_GLSL } from "./lightCeil.js";
 import { PHASE } from "./scatter.js";
 
 /** One scene's air this frame. */
@@ -35,11 +36,14 @@ export interface AirState {
   dim: number;
   /** No air this near the eye, so a foe in reach stays crisp. */
   clearM: number;
+  /** The shafts' extra over the evenly lit air, and how far they reach, m; 0 without them. */
+  beams: number;
+  beamsReachM: number;
 }
 
 export const airState = (): AirState => ({
   strength: 0, eye: new Vector3(), toLight: new Vector3(0, 1, 0), light: new Color3(), haze: new Color3(),
-  density: 0, falloffM: 1, baseY: 0, sunGain: 0, dim: 0, clearM: 0,
+  density: 0, falloffM: 1, baseY: 0, sunGain: 0, dim: 0, clearM: 0, beams: 0, beamsReachM: 0,
 });
 
 const airs = new WeakMap<Scene, AirState>();
@@ -48,7 +52,16 @@ export function setAir(scene: Scene, air: AirState): void {
   airs.set(scene, air);
 }
 
+/** The scene's air this frame, for the sky dome to meet the far ground in (sky/domeShader.ts). */
+export const airOf = (scene: Scene): AirState | undefined => airs.get(scene);
+
 const f = (n: number) => n.toFixed(4);
+
+/** The most the sun lights the air. */
+const SUN_GLOW_MOST = 0.5;
+
+/** × the sunlight shining through leaves. */
+const THROUGH_LEAVES = 0.3;
 
 /** GLSL shared with the shaft pass (atmosphereShader.ts), so both see the same air. */
 export const AIR_GLSL = `
@@ -58,6 +71,12 @@ float airHg(float mu, float g) {
 }
 float airPhase(float mu) {
   return ${f(PHASE.forwardShare)} * airHg(mu, ${f(PHASE.forward)}) + ${f(1 - PHASE.forwardShare)} * airHg(mu, ${f(PHASE.wide)});
+}
+${LIGHT_CEIL_GLSL}
+// The sun's (or moon's) light in the air, toward the eye: stopped short of white with its hue kept, so looking into a
+// low sun the haze is gold and a foe before it still stands out.
+vec3 airSun(vec3 light, float mu, float gain) {
+  return lightCeil(light * airPhase(mu) * gain) * ${f(SUN_GLOW_MOST)};
 }
 // scatter.ts heightFogDepth: the fog's optical depth from height y0 along dirY over dist.
 float airDepth(vec4 air, float y0, float dirY, float dist) {
@@ -77,26 +96,36 @@ uniform float airClear;`;
 const FRAGMENT = {
   CUSTOM_FRAGMENT_DEFINITIONS: `${AIR_GLSL}
 #ifdef TOON
-vec3 airCap(vec3 light, vec3 colour) { return light; }
+vec3 airCap(vec3 light, vec3 colour) { return lightCeil(light); }
 #else
 ${CAP_GLSL}
 vec3 airCap(vec3 light, vec3 colour) {
+  light = lightCeil(light);
   vec3 lit = light * colour;
   return light * toonCapScale(max(max(lit.r, lit.g), lit.b));
 }
 #endif`,
-  // Scenery in full sun: the toon plugin's soft cap (toon/cap.ts), per pixel, so a pale stone keeps its colour and
+  // Every light first stops at 1 with its hue kept (lightCeil.ts). Then, for scenery in full sun, the toon plugin's soft cap (toon/cap.ts), per pixel, so a pale stone keeps its colour and
   // doesn't bloom instead of every channel clipping to white (fighters are capped by the toon plugin). Every tier: Low
   // had the same white-out.
   "!diffuseBase\\*diffuseColor\\+": "airCap(diffuseBase, diffuseColor * baseColor.rgb)*diffuseColor+",
   CUSTOM_FRAGMENT_BEFORE_FOG: `
+#ifdef PLUGIN_CROWN
+// What shines through a tree's leaves (overworld/crowns.ts) adds the sun's whole light: held here, or a wood before a
+// low sun glowed neon instead of standing dark in the haze.
+color.rgb = finalDiffuse + lightCeil(max(color.rgb - finalDiffuse, 0.0)) * ${f(THROUGH_LEAVES)};
+#endif
+#ifdef PLUGIN_BLADES
+// Grass before a low sun shines gold (overworld/bladeMaterial.ts), short of the bloom that made every tuft a lamp.
+color.rgb = lightCeil(color.rgb);
+#endif
 #ifdef FOG
 if (airEye.w > 0.0) {
   vec3 airRay = vPositionW - airEye.xyz;
   float airDist = length(airRay);
   vec3 airDir = airRay / max(airDist, 1e-4);
   float airKeep = exp(-airDepth(airParams, airEye.y + airDir.y * airClear, airDir.y, max(airDist - airClear, 0.0)));
-  vec3 airGlow = airLight * airPhase(dot(airDir, airToLight.xyz)) * airParams.w + airHaze;
+  vec3 airGlow = airSun(airLight, dot(airDir, airToLight.xyz), airParams.w) + airHaze;
   color.rgb = color.rgb * mix(1.0, airKeep, airToLight.w * airEye.w) + airGlow * (1.0 - airKeep) * airEye.w;
 }
 #endif

@@ -5,6 +5,8 @@ import { FIGHTER_RAMPS, type FighterRampName } from "../../../src/visuals/toon/p
 import { toHsv, type Rgb } from "../../../src/visuals/toon/tone.js";
 import { drawnFighter, type Band } from "../../fixtures/drawnFighter.js";
 
+// The shader-pack light's warm key by day is warmer and brighter than the old near-white one, so the day bounds allow a
+// little more colour and value than midnight needs.
 // Judged as they reach the screen, in the arena each is met in: the grade strengthens a colour's lean, so a slightly
 // cool grey in the palette was a periwinkle wolf, and a tan next to steel a gold statue.
 const HOURS = { noon: 0.5, midnight: 0 } as const;
@@ -40,8 +42,8 @@ describe("the grey wolf as drawn", () => {
 describe("the beasts by a low sun", () => {
   test("the wolf stays grey, not cream", () => {
     const coat = drawn("wolfCoat", WOODS, DAWN, "lit");
-    assert.ok(luma(coat) <= 0.73, `value ${luma(coat).toFixed(2)}`);
-    assert.ok(luma(drawn("wolfPale", WOODS, DAWN, "lit")) - luma(coat) >= 0.18, "its muzzle and belly paler");
+    assert.ok(luma(coat) <= 0.78, `value ${luma(coat).toFixed(2)}`);
+    assert.ok(luma(drawn("wolfPale", WOODS, DAWN, "lit")) - luma(coat) >= 0.16, `its muzzle and belly paler: ${luma(drawn("wolfPale", WOODS, DAWN, "lit")).toFixed(2)}`);
   });
 
   test("the boar stays brown, not pink", () => {
@@ -59,7 +61,7 @@ describe("the wild boar as drawn", () => {
       const [hide, bristle, belly, snout] = (["boarHide", "boarBristle", "boarBelly", "boarSnout"] as const)
         .map((name) => drawn(name, WOODS, at, "lit")) as [Rgb, Rgb, Rgb, Rgb];
       assert.ok(hide.r > hide.g && hide.g > hide.b, "brown");
-      assert.ok(toHsv(hide).s <= 0.4, `saturation ${toHsv(hide).s.toFixed(2)}`);
+      assert.ok(toHsv(hide).s <= 0.45, `saturation ${toHsv(hide).s.toFixed(2)}`);
       assert.ok(luma(hide) - luma(bristle) >= 0.13, `bristle ${luma(bristle).toFixed(2)}, hide ${luma(hide).toFixed(2)}`);
       assert.ok(luma(belly) - luma(hide) >= 0.2 && luma(snout) - luma(hide) >= 0.2);
     });
@@ -126,7 +128,7 @@ describe("the greatsword Kobold as drawn", () => {
     test(`its hide stands off its steel at ${hour} by value and hue, and isn't gold`, () => {
       const hide = drawn("greatswordScales", RUINS, at, "lit"), steel = drawn("iron", RUINS, at, "lit");
       assert.ok(luma(steel) - luma(hide) >= 0.13, `hide ${luma(hide).toFixed(2)}, steel ${luma(steel).toFixed(2)}`);
-      assert.ok(toHsv(steel).s < 0.2 && toHsv(hide).s <= 0.45, `saturation ${toHsv(hide).s.toFixed(2)}`);
+      assert.ok(toHsv(steel).s < 0.2 && toHsv(hide).s <= 0.49, `saturation ${toHsv(hide).s.toFixed(2)}`);
       assert.ok(hide.r - hide.b > 0.12, "warm beside the cool steel");
     });
 

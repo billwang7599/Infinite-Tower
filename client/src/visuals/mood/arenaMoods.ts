@@ -52,6 +52,7 @@ export const ARENA_MOODS = {
   // Late warm sun on old stone, cool shade, clear enough air that the groves stand behind one another.
   ruins: {
     ...dust,
+    midnight: 1,
     sky: rgb(0.55, 0.66, 0.8), fogDensity: 0.012,
     skyLight: { color: rgb(0.6, 0.68, 0.88), ground: rgb(0.46, 0.38, 0.28), intensity: 0.5 },
     sun: { color: rgb(1, 0.85, 0.63), intensity: 2 },
@@ -64,6 +65,7 @@ export const ARENA_MOODS = {
   },
   quarry: {
     ...dust,
+    midnight: 1,
     skyLight: { color: rgb(0.6, 0.67, 0.88), ground: rgb(0.44, 0.38, 0.32), intensity: 0.5 },
     // A calmer low sun: the world's drew the walls it grazes at dawn and dusk rust-orange.
     sun: { ...dust.sun, leastShare: 0.8 },
@@ -75,6 +77,7 @@ export const ARENA_MOODS = {
   // By day a bog in bright mist; by night the Mistwood's own, as it was: the tints undo the day's paler sky.
   mire: {
     ...gloam,
+    midnight: 1,
     sky: rgb(0.6, 0.68, 0.67), fogDensity: 0.024,
     ambient: rgb(0.27, 0.3, 0.3),
     skyLight: { color: rgb(0.62, 0.72, 0.74), ground: rgb(0.3, 0.31, 0.22), intensity: 0.66 },

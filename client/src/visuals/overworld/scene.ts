@@ -15,6 +15,7 @@ import type { OverworldState } from "../../modes/overworld/components.js";
 import { LENS } from "../../modes/overworld/lens.js";
 import { drawAlert, drawCrossedSwords } from "../characters.js";
 import { byEnemy } from "../enemies/index.js";
+import { bloomFollowsExposure } from "../post/bloomExposure.js";
 import { antialias } from "../post/antialias.js";
 import { atmosphere } from "../post/atmosphere.js";
 import { OVERWORLD_AIR } from "../post/places.js";
@@ -187,10 +188,11 @@ function postProcess(camera: UniversalCamera): void {
   antialias(post);
   // Only what's brighter than lit white blooms: the sun, fire and glints, never a lit wall.
   post.bloomEnabled = true;
-  post.bloomThreshold = 0.95;
-  post.bloomWeight = 0.35;
+  post.bloomThreshold = 2;
+  post.bloomWeight = 0.5;
   post.bloomKernel = 64;
-  post.bloomScale = 0.5;
+  post.bloomScale = 0.25;
+  bloomFollowsExposure(scene, post);
   // Tone mapping and the grade are the place's mood (mood/), set on the scene's image processing by the sky.
   post.imageProcessingEnabled = true;
   tiltShift(camera);
