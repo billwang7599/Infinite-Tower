@@ -25,6 +25,9 @@ const swellTerms = SWELL.map(([dx, dz, length, share]) => {
  * is greyed, how strongly its swell shades. */
 const MIRRORED = { power: 2.1, calm: 0.4, streak: 1.2, greyed: 0.6, roll: 0.3 };
 
+/** By night: how much brighter the mirrored sky and the moon's drawn glints are, and how far that sky is greyed (a night sky alone is royal blue), or the water is a hole in the land. */
+const NIGHT = { sky: 1.1, greyed: 0.45, glint: 1.4 };
+
 /** Wakes: rings running out from each wader; walking makes them stronger and closer together. */
 const WAKE = { reachTiles: 1.6, crestsApartTiles: 0.32, speedTilesPerSec: 0.9, idle: 0.22, slope: 0.9, body: 0.16 };
 
@@ -92,6 +95,8 @@ if (waterTier.x > 0.5) {
   vec3 seenDir = reflect(-viewDirectionW, normalize(vec3(-calm.x, 1.0, -calm.y)));
   seenDir.y = max(seenDir.y, 0.02);
   vec4 seen = waterMirrorAt(vPositionW, seenDir);
+  sky *= 1.0 + waterSkySun.w * ${NIGHT.sky.toFixed(2)};
+  sky = mix(sky, vec3(dot(sky, vec3(0.25, 0.5, 0.25))), waterSkySun.w * ${NIGHT.greyed.toFixed(2)});
   sky = mix(sky, seen.rgb, seen.a);
   // The sun's path: facets that catch it, tight and bright, in a softer sheen; long toward a low sun.
   vec3 sparkleN = normalize(vec3(-waterSlope.x - fine.x * 0.24 * waterCalmHere, 1.0, -waterSlope.y - fine.y * 0.24 * waterCalmHere));
@@ -104,7 +109,7 @@ if (waterTier.x > 0.5) {
   float point = texture2D(waterRipples, vPositionW.xz * 0.83 - vec2(waterTime * 0.013, waterTime * 0.019)).b;
   float glint = smoothstep(0.62, 0.8, patchAt) * smoothstep(0.7, 0.82, point) * smoothstep(0.3, 1.2, vWaterShore.x) * (1.0 - grazing);
   // Capped near the bloom threshold, so a sparkle stays a small bright point, never a round orb of bloom.
-  vec3 glitter = min(waterSunColor * (glare + glint * 0.3) * lightUp * waterCalmHere, vec3(0.75));
+  vec3 glitter = min(waterSunColor * (glare + glint * (0.3 + waterSkySun.w * ${NIGHT.glint.toFixed(2)})) * lightUp * waterCalmHere, vec3(0.75));
   // Caustics where the bed is seen, under the eye's ray, fading with depth.
   // Wobbled by the same waves as the surface: the refraction, with no copy of the scene.
   vec2 bedAt = vPositionW.xz - viewDirectionW.xz / max(viewDirectionW.y, 0.25) * vWaterShore.y

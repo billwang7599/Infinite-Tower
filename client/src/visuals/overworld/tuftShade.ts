@@ -10,7 +10,7 @@ export const TUFT_SHADE = {
   /** The shade's reach round a tuft's foot, tiles, for a tuft a tile tall and as its height goes to nothing. */
   reachPerTile: 0.2, leastReach: 0.13,
   /** The most light taken off at the foot, per channel: the sky's blue least. */
-  dark: [0.26, 0.21, 0.12] as const,
+  dark: [0.2, 0.16, 0.09] as const,
 };
 /** The tallest grass the alpha holds, tiles, and the alpha it takes: never near 0, which would cost the colour bits. */
 export const TUFT_HEIGHT = { tiles: 0.8, alpha: 110 };

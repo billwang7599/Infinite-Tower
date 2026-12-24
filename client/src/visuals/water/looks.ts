@@ -31,10 +31,14 @@ export const WATER_LOOKS: Record<Theme, WaterLook> = {
   kingdom: CLEAR,
   quarry: { ...CLEAR, murkPerTile: 1.1, rippleSlope: 0.2, waveHeightTiles: 0.006 },
   mistwood: {
-    ...CLEAR, body: new Color3(0.13, 0.18, 0.13), bed: new Color3(0.2, 0.22, 0.14), absorb: new Color3(2.6, 2.3, 2.9),
-    murkPerTile: 2.6, reflectivity: 0.36, rippleSlope: 0.08, waveHeightTiles: 0.004, foamTiles: 0,
+    ...CLEAR, body: new Color3(0.17, 0.22, 0.16), bed: new Color3(0.34, 0.34, 0.2), absorb: new Color3(2.6, 2.3, 2.9),
+    murkPerTile: 2.6, reflectivity: 0.55, rippleSlope: 0.09, waveHeightTiles: 0.004, foamTiles: 0,
+    scum: { color: new Color3(0.36, 0.42, 0.18), share: 0.46 },
   },
 };
 
 /** A town basin (the fountain's): still, shallow, its bank everywhere just out of reach of foam. */
-export const BASIN: WaterLook = { ...CLEAR, rippleSlope: 0.18, waveHeightTiles: 0, foamTiles: 0 };
+export const BASIN: WaterLook = {
+  ...CLEAR, body: new Color3(0.2, 0.42, 0.46), bed: new Color3(0.62, 0.72, 0.68), absorb: new Color3(1.5, 0.6, 0.6),
+  reflectivity: 0.32, rippleSlope: 0.14, waveHeightTiles: 0, foamTiles: 0,
+};
