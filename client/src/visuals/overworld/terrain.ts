@@ -13,16 +13,16 @@ import {
 } from "@infinite-tower/shared";
 import { WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
 import { FLICKER_ORDER, FLICKER_TIME, tileLooksOf } from "../regions/index.js";
-import { finishChunkGround, paintGround, tileProps } from "../regions/tiles.js";
+import { tileProps } from "../regions/tiles.js";
+import { pixelChunkCanvas, smoothChunkCanvas } from "./groundCanvas.js";
 import { cardYawRad, type MapLight, type Sky } from "../sky/sky.js";
 import { tilePaint } from "../water/bedTint.js";
 import { chunkWater } from "../water/chunk.js";
 import { PX_PER_TILE } from "../../gfx/grid.js";
-import { pixelCanvas } from "../sprites.js";
 import { buildGrass } from "./grassChunk.js";
 import { GROUND_LOOKS, groundIn } from "./groundMaterial.js";
 import { landCost } from "./landTier.js";
-import { Pen } from "./props.js";
+import { smoothGround, smoothTheme } from "./smooth.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
 import { easeOpen, eyeInside, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
@@ -64,23 +64,24 @@ export function* buildChunk(
   const name = `${chunk.x},${chunk.z}`, root = new TransformNode(`chunk-${name}`, scene);
   root.setEnabled(false);
   const looksAt = tileLooksOf(map), casters: Caster[] = [], receivers: Mesh[] = [];
-  const drawn = drawSceneryModels(models, map, chunk, chunkScenery(map, chunk), tileProps(map, chunk, looksAt), root);
+  const theme = mainTheme(map, chunk), smooth = smoothTheme(theme);
+  const drawn = drawSceneryModels(
+    models, map, chunk, chunkScenery(map, chunk), tileProps(map, chunk, looksAt), root, smooth);
   const scenery = drawn.scenery;
   for (const m of drawn.lit) {
     casters.push([m]);
     receivers.push(m);
   }
   yield;
-  const canvas = pixelCanvas(scene, `chunk-${name}`, chunk.w * PX_PER_TILE, chunk.h * PX_PER_TILE, () => {}, false);
-  const ctx = canvas.getContext() as CanvasRenderingContext2D;
-  yield* paintGround(new Pen(ctx), map, chunk, looksAt);
-  if (landCost().groundBake) yield* finishChunkGround(ctx, map, chunk, looksAt);
-  canvas.update();
+  const ground = smooth ? smoothGround() : null, perTile = ground?.pxPerTile ?? PX_PER_TILE;
+  const canvas = ground
+    ? yield* smoothChunkCanvas(scene, `chunk-${name}`, map, chunk, theme, ground)
+    : yield* pixelChunkCanvas(scene, `chunk-${name}`, map, chunk, looksAt);
   const field = lit(scene, `chunk-field-${name}`, canvas);
-  if (landCost().groundShader) groundIn(field, GROUND_LOOKS[mainTheme(map, chunk)], 1 / (chunk.w * PX_PER_TILE), true);
-  const carved = yield* chunkWater(scene, map, water, chunk, art.water(mainTheme(map, chunk)), root,
+  if (landCost().groundShader) groundIn(field, GROUND_LOOKS[theme], 1 / (chunk.w * perTile), true);
+  const carved = yield* chunkWater(scene, map, water, chunk, art.water(theme), root,
     tilePaint(() => canvas.getContext().getImageData(0, 0, canvas.getSize().width, canvas.getSize().height).data,
-      chunk.w * PX_PER_TILE, PX_PER_TILE, chunk));
+      chunk.w * perTile, perTile, chunk));
 
   // What can hide the walker: each opens a hole round them while it does (hole.ts), and is otherwise whole.
   const standing: { ledge: Ledge; parts: Mesh[]; also?: Ledge; open: number; wide: number; boxes?: Box[] }[] = [];
@@ -113,7 +114,9 @@ export function* buildChunk(
   // Where blades grow, the old pictured tufts would stand among them: they go.
   // Without the models the scenery's own props (statues, stall goods) are still to draw too.
   const all = [...drawn.scenery.props, ...drawn.sprites];
-  const pictured = landCost().tuftsPerTile > 0 ? all.filter((p) => p.kind !== "tuft") : all;
+  // In the smooth look the standing blades are the tall grass too, so its pictures go as well.
+  const bladed = new Set(smooth ? ["tuft", "tallGrass"] : ["tuft"]);
+  const pictured = landCost().tuftsPerTile > 0 ? all.filter((p) => !bladed.has(p.kind)) : all;
   // Anything built or solid is a 3D shape: one mesh for the chunk, and each statue's figure on its own.
   const solids = chunkSolids(scene, art.solids, map, pictured, name);
   for (const m of [...solids.mesh ? [solids.mesh] : [], ...solids.statues.map((t) => t.mesh)]) {

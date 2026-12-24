@@ -1,3 +1,4 @@
+import { RAMPS } from "../regions/palette.js";
 import {
   inRect, isSolid, regionAt, seededRandom, tileAt, type Rect, type TileKind, type Vec2, type Vec3, type WorldMap,
 } from "@infinite-tower/shared";
@@ -100,10 +101,10 @@ const HEARTH_Y = 0.8;
 const FOUNTAIN_RIM_Y = 0.6;
 const PLINTH_Y = 1.3;
 const STALLS: { kind: TileKind; goods: PropKind; awning?: readonly [string, string] }[] = [
-  { kind: "foodStall", goods: "produce", awning: ["#e8dcc0", "#4f7a3a"] },
-  { kind: "potionStall", goods: "potions", awning: ["#e8dcc0", "#5b3f8a"] },
-  { kind: "changerStall", goods: "scales", awning: ["#e8dcc0", "#a8862e"] },
-  { kind: "butcherStall", goods: "meat", awning: ["#e8dcc0", "#8a2a2a"] },
+  { kind: "foodStall", goods: "produce", awning: [RAMPS.plaster.light, RAMPS.leaves.shade] },
+  { kind: "potionStall", goods: "potions", awning: [RAMPS.plaster.light, RAMPS.clothBlue.mid] },
+  { kind: "changerStall", goods: "scales", awning: [RAMPS.plaster.light, RAMPS.gold.mid] },
+  { kind: "butcherStall", goods: "meat", awning: [RAMPS.plaster.light, RAMPS.clothRed.mid] },
   { kind: "forge", goods: "embers" },
 ];
 const TERRACE = { stepY: 1.2, tiles: 2, inQuarry: 4, ringTiles: 4, propChance: 0.18 };

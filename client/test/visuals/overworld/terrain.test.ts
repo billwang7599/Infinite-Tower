@@ -7,7 +7,7 @@ import type { Sky } from "../../../src/visuals/sky/sky.js";
 import { holeOpenOf, holeWideOf } from "../../../src/visuals/overworld/holePlugin.js";
 import type { ModelName } from "../../../src/visuals/models/catalog.js";
 import { loadModels, modelFrom } from "../../../src/visuals/models/load.js";
-import { MODEL_PROPS } from "../../../src/visuals/overworld/sceneryModels.js";
+import { MODEL_PROPS, SMOOTH_MODEL_PROPS } from "../../../src/visuals/overworld/sceneryModels.js";
 import { waterMap } from "../../../src/modes/overworld/water.js";
 import { buildChunk } from "../../../src/visuals/overworld/terrain.js";
 import { terrainArt } from "../../../src/visuals/overworld/terrainArt.js";
@@ -38,7 +38,7 @@ const PUBLIC = fileURLToPath(new URL("../../../public/models/", import.meta.url)
 
 async function drawnWithModels(tiles: string[], theme: "grass-field" | "kingdom" = "grass-field") {
   const scene = new Scene(new NullEngine()), map = testMap(tiles, theme);
-  const names = [...new Set([...Object.values(MODEL_PROPS).flatMap((p) => p.models), "forge", "anvil"])] as ModelName[];
+  const names = [...new Set([...[MODEL_PROPS, SMOOTH_MODEL_PROPS].flatMap((t) => Object.values(t).flatMap((p) => p.models)), "forge", "anvil"])] as ModelName[];
   const parts = await loadModels(scene, names, 10_000,
     (s, name) => modelFrom(s, new Uint8Array(readFileSync(`${PUBLIC}${name}.glb`))));
   const job = buildChunk(scene, map, waterMap(map), map.bounds, terrainArt(scene), [], { parts, toon: null });
@@ -55,7 +55,8 @@ describe("a chunk's scenery models", () => {
   test("every tree tile stands one tree model, and its picture is gone", async () => {
     const tiles = OPEN.map((row, i) => (i === 2 ? "T.T..T.." : i === 5 ? ".....o.." : row));
     const { meshes, models, casters, scene } = await drawnWithModels(tiles);
-    const trees = MODEL_PROPS.tree!.models.concat(MODEL_PROPS.pine!.models);
+    // The smooth look's own models where it's drawn, the old ones elsewhere: either way one tree a tile.
+    const trees = [MODEL_PROPS, SMOOTH_MODEL_PROPS].flatMap((t) => t.tree!.models.concat(t.pine!.models));
     const trunks = meshes.filter((m) => trees.some((t) => m.name.startsWith(`${t}-`)) && /bark/.test(m.material?.name ?? ""));
     assert.equal(trunks.reduce((n, m) => n + m.thinInstanceCount, 0), 3);
     assert.ok(models("rock-").length > 0, "no rock");

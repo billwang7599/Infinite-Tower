@@ -7,11 +7,14 @@ import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/
 import { pixelCanvas } from "../sprites.js";
 import { BASIN } from "../water/looks.js";
 import { setWater, waterMaterial, type WaterPoint } from "../water/water.js";
-
-const STILL_BASIN: WaterPoint = { flowX: 0, flowZ: 0, shore: 0.6, column: 0.9 };
 import type { Pen } from "./props.js";
 import { castleTopAt, type Ledge } from "./scenery.js";
+import { smoothAtlas, smoothCellUV } from "./paint/atlas.js";
+import { townCells, townGlowCells } from "./paint/townCells.js";
+import { SMOOTH_ON } from "./smooth.js";
 import { crenelsOf, sideOut, SIGNS, type House, type RoofKind, type Side, type WallKind } from "./town.js";
+
+const STILL_BASIN: WaterPoint = { flowX: 0, flowZ: 0, shore: 0.6, column: 0.9 };
 
 export type V = readonly [number, number, number];
 
@@ -19,11 +22,13 @@ export type V = readonly [number, number, number];
 const CELL_TILES = 2;
 const CELL_PX = 32;
 const CELLS_ACROSS = 8;
-const CELL = {
+export const CELL = {
   timber: 0, stone: 1, ochre: 2, brick: 3, ashlar: 4, walk: 5, plinth: 6, trim: 7,
   red: 8, slate: 9, brown: 10, green: 11, ridge: 12, chimney: 13, door: 14, doorArched: 15,
   window: 16, shutter: 17, planter: 18, bloom: 19, lantern: 20, banner: 21, shaft: 22, marble: 23,
   iron: 24, slit: 25, sign: 26,
+  // The smooth look's falling jets (the basin's water is the world's one water material, which reads no atlas).
+  jet: 31,
 } as const;
 const WALL_CELL: Record<WallKind, number> = { timber: CELL.timber, stone: CELL.stone, ochre: CELL.ochre, brick: CELL.brick };
 const ROOF_CELL: Record<RoofKind, number> = { red: CELL.red, slate: CELL.slate, brown: CELL.brown, green: CELL.green };
@@ -39,7 +44,12 @@ const LAMP = { postY: 2.15, lanternY: 2.6 };
 const GATE = { pierW: 1.2, out: 0.35, jambIn: 0.12, lintelY: 1.9 };
 const WALL = { plinthY: 0.5, plinthOut: 0.09, merlonW: 0.55, merlonY: 0.6, parapetY: 0.22, depth: 0.42, bannerEvery: 7 };
 
+/** Sides for a round thing in the smooth look: more for bigger ones, so a fountain's rim reads round, not faceted. */
+const SMOOTH_SIDES = (radius: number) => Math.min(40, Math.max(12, Math.round(radius * 14)));
+
 export class Geo {
+  /** While set, each corner takes its own normal from this (a round thing's sides, shaded smooth). */
+  normalAt: ((p: V) => V) | null = null;
   readonly pos: number[] = [];
   readonly nrm: number[] = [];
   readonly uv: number[] = [];
@@ -77,8 +87,9 @@ export class Geo {
     points.forEach((p, k) => {
       const [s, t] = st[k]!;
       this.pos.push(...p);
-      this.nrm.push(...n);
-      this.uv.push((col + clampIn(s)) / CELLS_ACROSS, 1 - (row + 1 - clampIn(t)) / CELLS_ACROSS);
+      this.nrm.push(...this.normalAt ? this.normalAt(p) : n);
+      if (SMOOTH_ON) this.uv.push(...smoothCellUV(cell, s, t));
+      else this.uv.push((col + clampIn(s)) / CELLS_ACROSS, 1 - (row + 1 - clampIn(t)) / CELLS_ACROSS);
     });
     for (let k = 1; k + 1 < points.length; k++) this.idx.push(base, base + k, base + k + 1);
   }
@@ -100,6 +111,23 @@ export class Geo {
   // Rings and discs take the atlas at its true size (a cell to CELL_TILES), so a column's or a lamp post's pixels are
   // the ground's, not a whole cell squeezed onto every narrow side.
   ring(x: number, z: number, sides: number, r0: number, y0: number, r1: number, y1: number, cell: number, inward = false): void {
+    if (SMOOTH_ON) {
+      // Round, so shaded round: each corner's normal is the cone's own there, not its flat side's.
+      sides = Math.max(sides, SMOOTH_SIDES(Math.max(r0, r1)));
+      const slope = (r0 - r1) / Math.max(1e-3, Math.abs(y1 - y0)), way = inward ? -1 : 1;
+      this.normalAt = (p) => {
+        const dx = p[0] - x, dz = p[2] - z, d = Math.hypot(dx, dz) || 1;
+        return norm([(dx / d) * way, slope * way, (dz / d) * way]);
+      };
+    }
+    try {
+      this.ringFaces(x, z, sides, r0, y0, r1, y1, cell, inward);
+    } finally {
+      this.normalAt = null;
+    }
+  }
+
+  private ringFaces(x: number, z: number, sides: number, r0: number, y0: number, r1: number, y1: number, cell: number, inward: boolean): void {
     const chord = 2 * Math.max(r0, r1) * Math.sin(Math.PI / sides);
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2, mid = (a + b) / 2;
@@ -115,6 +143,7 @@ export class Geo {
   }
 
   disc(x: number, z: number, sides: number, r: number, y: number, cell: number, inner = 0): void {
+    if (SMOOTH_ON) sides = Math.max(sides, SMOOTH_SIDES(r));
     const o: V = [0, y, 0], u: V = [1, 0, 0], v: V = [0, 0, 1];
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
@@ -469,11 +498,33 @@ function buildPlinth(g: Geo, ledge: Ledge): void {
 
 function buildLamp(g: Geo, ledge: Ledge): void {
   const x = ledge.rect.x + 0.5, z = ledge.rect.z + 0.5, { postY, lanternY } = LAMP;
+  if (SMOOTH_ON) { buildSmoothLamp(g, x, z); return; }
   g.box([x - 0.2, 0, z - 0.2], [x + 0.2, 0.22, z + 0.2], CELL.plinth, CELL.walk);
   g.ring(x, z, 8, 0.11, 0.22, 0.07, postY, CELL.iron);
   g.box([x - 0.16, postY, z - 0.16], [x + 0.16, postY + 0.06, z + 0.16], CELL.iron, CELL.iron);
   g.box([x - 0.13, postY + 0.06, z - 0.13], [x + 0.13, lanternY, z + 0.13], CELL.lantern, null, true);
   g.ring(x, z, 4, 0.2, lanternY, 0.02, lanternY + 0.28, CELL.iron);
+}
+
+/**
+ * The smooth look's lamp: turned like cast iron, a round stepped foot, a tapering post with a collar, a dish under the
+ * lantern and a wide brimmed cap with a finial, so it reads as one rounded piece, not stacked boxes.
+ */
+function buildSmoothLamp(g: Geo, x: number, z: number): void {
+  const { postY, lanternY } = LAMP;
+  g.ring(x, z, 16, 0.26, 0, 0.24, 0.1, CELL.plinth);
+  g.disc(x, z, 16, 0.24, 0.1, CELL.walk);
+  g.ring(x, z, 12, 0.15, 0.1, 0.1, 0.32, CELL.iron);
+  g.ring(x, z, 12, 0.075, 0.32, 0.055, postY - 0.05, CELL.iron);
+  g.ring(x, z, 12, 0.1, 1.05, 0.1, 1.13, CELL.iron);
+  g.ring(x, z, 12, 0.06, postY - 0.08, 0.19, postY + 0.04, CELL.iron);
+  g.ring(x, z, 12, 0.19, postY + 0.04, 0.19, postY + 0.07, CELL.iron);
+  g.disc(x, z, 12, 0.19, postY + 0.07, CELL.iron);
+  g.box([x - 0.13, postY + 0.07, z - 0.13], [x + 0.13, lanternY, z + 0.13], CELL.lantern, null, true);
+  g.ring(x, z, 12, 0.24, lanternY, 0.24, lanternY + 0.04, CELL.iron);
+  g.ring(x, z, 12, 0.22, lanternY + 0.04, 0.04, lanternY + 0.27, CELL.iron);
+  g.ring(x, z, 10, 0.04, lanternY + 0.27, 0.06, lanternY + 0.32, CELL.iron);
+  g.ring(x, z, 10, 0.06, lanternY + 0.32, 0.005, lanternY + 0.39, CELL.iron);
 }
 
 function buildGate(g: Geo, ledge: Ledge): void {
@@ -522,7 +573,7 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
   g.ring(x, z, sides, r, 0.18, r, topY, CELL.marble);
   g.ring(x, z, sides, inner, 0.1, inner, topY, CELL.marble, true);
   g.disc(x, z, sides, r, topY, CELL.walk, inner);
-  water.disc(x, z, sides, inner, topY - 0.14, 0);
+  water.disc(x, z, sides, inner, topY - 0.14, CELL.walk); // its UVs go unread by the water material
   const tiers: [number, number, number][] = [[0.42, 1.5, 1.25], [0.26, 2.45, 0.7]];
   let y0 = 0.1;
   for (const [stem, y, bowl] of tiers) {
@@ -530,11 +581,12 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
     g.ring(x, z, sides, stem, y - 0.3, bowl, y, CELL.marble);
     g.ring(x, z, sides, bowl, y, bowl, y + 0.12, CELL.marble);
     g.disc(x, z, sides, bowl, y + 0.12, CELL.walk, bowl - 0.12);
-    water.disc(x, z, sides, bowl - 0.12, y + 0.06, 0);
+    water.disc(x, z, sides, bowl - 0.12, y + 0.06, CELL.walk); // its UVs go unread by the water material
     y0 = y;
   }
   g.ring(x, z, 8, 0.12, y0, 0.08, y0 + 0.7, CELL.marble);
   g.ring(x, z, 8, 0.2, y0 + 0.7, 0.01, y0 + 1.0, CELL.marble);
+  if (SMOOTH_ON) { buildJets(g, x, z, topY); return; }
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4, ox = Math.cos(a), oz = Math.sin(a);
     for (const [from, to, y1, y2] of [[0.6, 1.15, 2.5, 1.62], [1.15, 1.75, 1.6, topY - 0.1]] as const) {
@@ -542,6 +594,31 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
         [[x + ox * from, y1, z + oz * from], [x + ox * to, y2, z + oz * to], [x + ox * to, y2 - 0.05, z + oz * to], [x + ox * from, y1 - 0.05, z + oz * from]],
         [[0, 0], [1, 0], [1, 1], [0, 1]], 0, [ox, 1, oz],
       );
+    }
+  }
+}
+
+/**
+ * The smooth look's jets: each falls from a bowl's lip in an arc to the bowl below, a soft ribbon a hand wide, turned
+ * flat to the sky so it's seen from above (the old ones were slivers on edge, black lines from the camera). Painted
+ * in the town's atlas, so they don't depend on the basin's water material.
+ */
+function buildJets(g: Geo, x: number, z: number, topY: number): void {
+  const STEPS = 6, WIDE = 0.07;
+  // From the top bowl's lip to the middle bowl, and from the middle bowl's lip to the basin; every other jet only the lower.
+  const arcs = [[0.7, 1.12, 2.55, 1.66], [1.27, 1.85, 1.6, topY - 0.08]] as const;
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + Math.PI / 8, ox = Math.cos(a), oz = Math.sin(a), tx = -oz, tz = ox;
+    for (const [from, to, y1, y2] of k % 2 ? arcs.slice(1) : arcs) {
+      for (let i = 0; i < STEPS; i++) {
+        const p = (q: number, side: number): V => {
+          const f = q / STEPS, r = from + (to - from) * Math.sin(f * Math.PI / 2), y = y1 + (y2 - y1) * f * f + 0.04 * (1 - f);
+          const w = WIDE * (1 - 0.35 * f) * side;
+          return [x + ox * r + tx * w, y, z + oz * r + tz * w];
+        };
+        g.poly([p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1)],
+          [[0.3, i / STEPS], [0.7, i / STEPS], [0.7, (i + 1) / STEPS], [0.3, (i + 1) / STEPS]], CELL.jet, [ox * 0.4, 1, oz * 0.4]);
+      }
     }
   }
 }
@@ -554,8 +631,12 @@ export interface TownArt {
 
 export function townArt(scene: Scene): TownArt {
   const material = new StandardMaterial("town", scene);
-  material.diffuseTexture = pixelCanvas(scene, "town-atlas", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintAtlas, false);
-  material.emissiveTexture = pixelCanvas(scene, "town-glow", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintGlow, false);
+  material.diffuseTexture = SMOOTH_ON
+    ? smoothAtlas(scene, "town-atlas", townCells(CELL))
+    : pixelCanvas(scene, "town-atlas", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintAtlas, false);
+  material.emissiveTexture = SMOOTH_ON
+    ? smoothAtlas(scene, "town-glow", townGlowCells(CELL))
+    : pixelCanvas(scene, "town-glow", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintGlow, false);
   material.specularColor = Color3.Black();
   material.ambientColor = new Color3(SHADE_FILL, SHADE_FILL, SHADE_FILL);
   material.backFaceCulling = false;

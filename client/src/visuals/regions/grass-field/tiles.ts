@@ -1,4 +1,6 @@
-import { shortBlades, tallBlades } from "../blades.js";
+import { SMOOTH_ON } from "../../overworld/smooth.js";
+import { shortBlades as pixelShort, tallBlades as pixelTall } from "../blades.js";
+import { smoothShortBlades, smoothTallBlades } from "../smooth/blades.js";
 import { groundPainters, type GroundPalette } from "../ground.js";
 import { TOWN_TILES } from "../kingdom/tiles.js";
 import { QUARRY_WORKINGS } from "../quarry/tiles.js";
@@ -16,6 +18,10 @@ export const GRASS_FIELD_PALETTE: GroundPalette = {
 };
 
 const PAINT = groundPainters(GRASS_FIELD_PALETTE);
+
+// Standing grass: the smooth look's soft blades where it's on, else the pixel ones.
+const shortBlades = (p: GroundPalette, density = 1) => (SMOOTH_ON ? smoothShortBlades(density) : pixelShort(p, density));
+const tallBlades = (p: GroundPalette, density = 1) => (SMOOTH_ON ? smoothTallBlades(density) : pixelTall(p, density));
 
 export const GRASS_FIELD_TILES: TileLooks = {
   grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.3, scale: 1 }, blades: shortBlades(GRASS_FIELD_PALETTE) },

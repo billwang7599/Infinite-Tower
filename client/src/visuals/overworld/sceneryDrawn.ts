@@ -3,7 +3,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { isSolid, type Rect, type WorldMap } from "@infinite-tower/shared";
-import type { ModelName } from "../models/catalog.js";
+import { isPainted, type ModelName } from "../models/catalog.js";
 import { instanceModel, loadModels, type Model } from "../models/load.js";
 import type { PropSpot } from "../models/place.js";
 import { TOON_ON } from "../toon/flag.js";
@@ -12,7 +12,8 @@ import { crownIn } from "./crowns.js";
 import { landCost } from "./landTier.js";
 import { FLOOR_ON } from "./floorFlag.js";
 import { pixelSkinIn } from "./pixelSkin.js";
-import { MODEL_PROPS, modelProps, smithySpots } from "./sceneryModels.js";
+import { MODEL_PROPS, modelProps, smithySpots, SMOOTH_MODEL_PROPS } from "./sceneryModels.js";
+import { SMOOTH_MODEL_TONE, SMOOTH_ON } from "./smooth.js";
 import type { Prop, Scenery } from "./scenery.js";
 import { wholeRuns } from "./town.js";
 
@@ -23,13 +24,23 @@ export interface SceneryModels { parts: ReadonlyMap<ModelName, Model>; toon: Too
 const LOAD_TIMEOUT_MS = 5000;
 
 const NAMES: readonly ModelName[] = [
-  ...new Set([...Object.values(MODEL_PROPS).flatMap((p) => p.models), "forge", "anvil"] as ModelName[]),
+  ...new Set([
+    ...Object.values(MODEL_PROPS).flatMap((p) => p.models),
+    ...SMOOTH_ON ? Object.values(SMOOTH_MODEL_PROPS).flatMap((p) => p.models) : [],
+    "forge", "anvil",
+  ] as ModelName[]),
 ];
 
 export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
   const parts = await loadModels(scene, NAMES, LOAD_TIMEOUT_MS);
-  if (FLOOR_ON) {
-    for (const model of parts.values()) for (const part of model) if (part.material) pixelSkinIn(part.material as StandardMaterial);
+  for (const [name, model] of parts) {
+    for (const part of model) {
+      if (!part.material) continue;
+      // Painted in vertex colours: the material only sets how much of the paint the light takes, and no pixels go
+      // over it.
+      if (isPainted(name)) (part.material as StandardMaterial).diffuseColor.setAll(SMOOTH_MODEL_TONE);
+      else if (FLOOR_ON) pixelSkinIn(part.material as StandardMaterial);
+    }
   }
   if (landCost().crowns) {
     for (const model of parts.values()) for (const part of model) if (part.material) crownIn(part.material as StandardMaterial);
@@ -43,7 +54,7 @@ export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
  */
 export function drawSceneryModels(
   models: SceneryModels | null, map: WorldMap, chunk: Rect, scenery: Scenery, props: readonly Prop[],
-  root: TransformNode,
+  root: TransformNode, smooth = false,
 ): { scenery: Scenery; sprites: Prop[]; lit: Mesh[] } {
   if (!models) return { scenery, sprites: [...props], lit: [] };
   const has = (name: ModelName) => models.parts.has(name);
@@ -55,11 +66,13 @@ export function drawSceneryModels(
     kept = { ledges: scenery.ledges.filter((l) => l.look !== "hearth"), props: scenery.props.filter((p) => p.kind !== "embers") };
     for (const rect of wholeRuns(map, chunk, "forge")) for (const { name, spot } of smithySpots(rect)) put(name, spot);
   }
-  const split = modelProps([...kept.props, ...props], has, (x, z) => isSolid(map, x, z));
+  const split = modelProps([...kept.props, ...props], has, (x, z) => isSolid(map, x, z), smooth ? SMOOTH_MODEL_PROPS : MODEL_PROPS);
   for (const [name, spots] of split.models) for (const spot of spots) put(name, spot);
   const lit: Mesh[] = [];
   for (const [name, spots] of placed) {
-    lit.push(...instanceModel(models.parts.get(name)!, root, `${name}-${chunk.x},${chunk.z}`, spots, models.toon));
+    // The smooth look's models carry no outline: only characters and fighters have one.
+    const toon = smooth && isPainted(name) ? null : models.toon;
+    lit.push(...instanceModel(models.parts.get(name)!, root, `${name}-${chunk.x},${chunk.z}`, spots, toon));
   }
   return { scenery: { ledges: kept.ledges, props: [] }, sprites: split.sprites, lit };
 }

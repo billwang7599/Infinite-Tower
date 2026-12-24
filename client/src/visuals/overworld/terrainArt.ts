@@ -18,6 +18,10 @@ import { townArt, type TownArt } from "./buildings.js";
 import { isTall, type PropKind } from "./scenery.js";
 import { solidArt, type SolidArt } from "./solids/solids.js";
 import { stallLooks, type StallLooks } from "./stalls.js";
+import { smoothFire } from "./paint/campfire.js";
+import { smoothSprite, SMOOTH_SMALL } from "./paint/smallArt.js";
+import { SMOOTH_ON } from "./smooth.js";
+import { smoothLedgeTextures } from "./paint/ledgeLook.js";
 
 /** Seen only by shadow maps: the camera's layer mask leaves this bit out. */
 export const SHADOW_ONLY_LAYER = 0x10000000;
@@ -59,10 +63,12 @@ export function terrainArt(scene: Scene): TerrainArt {
     solids: solidArt(scene),
     looks: {
       counter: stalls.counter, hearth: stalls.hearth,
-      quarry: [tile("cut-top", drawCutTop), tile("cut-face", drawCutFace)],
+      quarry: SMOOTH_ON
+        ? smoothLedgeTextures(scene).map((t, k) => lit(scene, `overworld-cut-${k ? "face" : "top"}`, t)) as [StandardMaterial, StandardMaterial]
+        : [tile("cut-top", drawCutTop), tile("cut-face", drawCutFace)],
     },
     stalls,
-    fire: {
+    fire: SMOOTH_ON ? smoothFireOutOfFog(scene) : {
       base: spriteMaterial(scene, "campfire-base", drawCampfire(0, "base")),
       flame: CAMPFIRE_FRAMES.map((f) => {
         const m = spriteMaterial(scene, `campfire-flame-${f}`, drawCampfire(f, "flame"));
@@ -104,8 +110,15 @@ export function terrainArt(scene: Scene): TerrainArt {
   };
 }
 
+function smoothFireOutOfFog(scene: Scene): TerrainArt["fire"] {
+  const fire = smoothFire(scene);
+  for (const m of fire.flame) m.fogEnabled = false;
+  return fire;
+}
+
 function propTexture(scene: Scene, kind: PropKind, seed: number): DynamicTexture {
-  const art = PROP_ART[kind], rand = seededRandom(seed);
+  const art = PROP_ART[kind], rand = seededRandom(seed), smooth = SMOOTH_ON ? SMOOTH_SMALL[kind] : undefined;
+  if (smooth) return smoothSprite(scene, `prop-${kind}`, art.widthPx, art.heightPx, smooth, rand);
   return pixelCanvas(scene, `prop-${kind}`, art.widthPx, art.heightPx, (pen) => art.draw(pen, rand));
 }
 

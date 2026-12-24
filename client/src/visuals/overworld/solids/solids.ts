@@ -7,6 +7,9 @@ import { pixelCanvas } from "../../sprites.js";
 import { statueBlock, type Ledge, type Prop } from "../scenery.js";
 import { paintSolidAtlas, SOLID_ATLAS_PX } from "./atlas.js";
 import { bake, Geo } from "./geo.js";
+import { smoothAtlas } from "../paint/atlas.js";
+import { solidCells } from "../paint/solidCells.js";
+import { SMOOTH_ON } from "../smooth.js";
 import { solidSpots, type SolidSpot } from "./place.js";
 import {
   cartShape, craneShape, fenceShape, rubbleShape, ruinShape, shackShape, STATUE, statueShape,
@@ -22,7 +25,9 @@ export interface SolidArt {
 
 export function solidArt(scene: Scene): SolidArt {
   const material = new StandardMaterial("solid-props", scene);
-  material.diffuseTexture = pixelCanvas(scene, "solid-atlas", SOLID_ATLAS_PX, SOLID_ATLAS_PX, paintSolidAtlas, false);
+  material.diffuseTexture = SMOOTH_ON
+    ? smoothAtlas(scene, "solid-atlas", solidCells())
+    : pixelCanvas(scene, "solid-atlas", SOLID_ATLAS_PX, SOLID_ATLAS_PX, paintSolidAtlas, false);
   material.specularColor = Color3.Black();
   material.ambientColor = new Color3(SHADE_FILL, SHADE_FILL, SHADE_FILL);
   // Their faces are wound either way (as the town's), so both sides draw.

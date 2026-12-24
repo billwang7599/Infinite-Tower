@@ -1,4 +1,5 @@
 import { Geo, type V } from "../buildings.js";
+import { SMOOTH_ON } from "../smooth.js";
 
 /** Where one prop's shape goes in its chunk: at (x, y, z), turned `yaw` radians about the up axis, scaled evenly. */
 export interface Placing { x: number; y: number; z: number; yaw: number; scale: number }
@@ -65,6 +66,18 @@ export function drum(g: Geo, at: V, axis: V, r: number, half: number, sides: num
 
 /** A frustum of `sides` flat sides round the up axis at (x, z): r0 at y0 to r1 at y1, at the atlas's density. */
 export function cone(g: Geo, x: number, z: number, sides: number, r0: number, y0: number, r1: number, y1: number, cell: number): void {
+  if (!SMOOTH_ON) { coneFaces(g, x, z, sides, r0, y0, r1, y1, cell); return; }
+  // The smooth look: rounder, and shaded round (each corner's normal the cone's own there).
+  const slope = (r0 - r1) / Math.max(0.01, y1 - y0);
+  g.normalAt = (p) => unit([p[0] - x, slope * Math.max(0.01, Math.hypot(p[0] - x, p[2] - z)), p[2] - z]);
+  try {
+    coneFaces(g, x, z, Math.max(sides, 18), r0, y0, r1, y1, cell);
+  } finally {
+    g.normalAt = null;
+  }
+}
+
+function coneFaces(g: Geo, x: number, z: number, sides: number, r0: number, y0: number, r1: number, y1: number, cell: number): void {
   for (let i = 0; i < sides; i++) {
     const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2, mid = (a + b) / 2;
     const at = (ang: number, r: number, y: number): V => [x + Math.cos(ang) * r, y, z + Math.sin(ang) * r];
