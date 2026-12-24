@@ -19,7 +19,7 @@ const TALL = {
 };
 
 /**
- * A woodland clearing on a summer day: trodden earth with grass creeping in, a ring of old standing stones, a smith's
+ * A woodland clearing on a summer day: trodden earth with grass creeping in, the last of a ring of old standing stones, a smith's
  * forge on one side and the great oak on the other, a wood thickening outward and fading into blue hills.
  */
 function build(ctx: ArenaScene, radius: number) {

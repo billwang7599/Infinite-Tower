@@ -7,7 +7,19 @@ import type { Placed } from "../models.js";
 export const SMITHY_ANGLE = 0.6;
 /** The clearing's landmark, the great oak: ahead and left, so it and the forge frame the view at the start. */
 export const OAK_ANGLE = -0.42;
-const RING_STONES = 26;
+/** The old ring's standing stones, fallen and robbed by now: a few leaning groups with gaps between, never a fence. Each
+ * a group's angle and its stones' sizes. */
+const STONE_GROUPS: readonly (readonly [number, readonly number[]])[] = [
+  [0.14, [1.35, 0.8]], [1.12, [1.5, 1.05, 0.7]], [1.95, [0.95]], [2.62, [0.75, 1.6]], [3.5, [1.2, 0.85, 1.45]],
+  [4.35, [1.0]], [4.95, [1.65, 0.9, 0.7]], [5.55, [1.1]],
+];
+/** The stones' models stand this far above their own ground (m at scale 1), so they're set down by it, a little sunk. */
+export const MENHIR_FOOT_M = { "arena-menhir": 1.224, "arena-menhir-b": 0.888 };
+const SUNK_M = 0.12;
+/** Low growth and stone between the groups. */
+const BETWEEN = 30;
+const LOW = { "arena-shrub-a": 3, "arena-shrub-b": 3, "arena-fern": 4, "arena-rock-a": 2, "arena-rock-b": 2, "arena-rock-c": 2,
+  "arena-mushrooms": 2, "arena-stump": 1 };
 /** The ring opens this far either side of the smithy and the oak, so they're seen from inside. */
 const GAP_RAD = 0.24;
 const NEAR_GREEN = { "arena-fern": 3, "arena-shrub-a": 2, "arena-shrub-b": 2, "arena-mushrooms": 1, "arena-rock-c": 1 };
@@ -17,8 +29,9 @@ const GROUND = { "arena-rock-a": 2, "arena-rock-b": 2, "arena-stump": 2, "arena-
 const at = (a: number, r: number) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r });
 
 /**
- * The clearing round the arena: a ring of old standing stones just past the fight's wall with ferns and shrubs at their
- * feet, opened before a smith's forge and before the great oak; then rocks, stumps and a wood of pines and oaks
+ * The clearing round the arena: what's left of a ring of standing stones just past the fight's wall, in uneven
+ * groups with ferns and shrubs between, opened before a smith's forge and before the great oak; then rocks,
+ * stumps and a wood of pines and oaks
  * thickening outward, and far trees fading into the haze.
  */
 export function clearingLayout(radius: number): Placed[] {
@@ -27,11 +40,20 @@ export function clearingLayout(radius: number): Placed[] {
   const put = (name: ModelName, p: { x: number; z: number }, scale: number, yaw: number, shadow = true) =>
     placed.push({ name, spot: { ...p, scale, yaw }, shadow });
 
-  for (let i = 0; i < RING_STONES; i++) {
-    const a = ((i + rand() * 0.4) / RING_STONES) * Math.PI * 2, r = radius + 1.2 + rand() * 0.3;
-    if ([SMITHY_ANGLE, OAK_ANGLE].some((o) => Math.abs(wrapAngle(a - o)) < GAP_RAD)) continue;
-    put(rand() < 0.55 ? "arena-menhir" : "arena-menhir-b", at(a, r), 0.85 + rand() * 0.35, a + (rand() - 0.5) * 0.5);
-    put(pick(NEAR_GREEN), at(a + 0.08 + rand() * 0.06, r + 0.6 + rand() * 0.8), 0.8 + rand() * 0.5, rand() * 6, false);
+  const open = (a: number) => [SMITHY_ANGLE, OAK_ANGLE].some((o) => Math.abs(wrapAngle(a - o)) < GAP_RAD);
+  for (const [angle, sizes] of STONE_GROUPS) {
+    sizes.forEach((size, i) => {
+      const a = angle + (i - (sizes.length - 1) / 2) * 0.105 + (rand() - 0.5) * 0.03, r = radius + 0.35 + 0.72 * size + rand() * 0.5;
+      const name = size > 1.15 || rand() < 0.4 ? "arena-menhir" : "arena-menhir-b";
+      const spot = { ...at(a, r), y: -(MENHIR_FOOT_M[name] + SUNK_M) * size, scale: size, yaw: a + (rand() - 0.5) * 1.2 };
+      placed.push({ name, spot });
+      put(pick(NEAR_GREEN), at(a + 0.05 + rand() * 0.04, r + 0.5 + rand() * 0.7), 0.7 + rand() * 0.6, rand() * 6, false);
+    });
+  }
+  for (let i = 0; i < BETWEEN; i++) {
+    const a = ((i + rand() * 0.9) / BETWEEN) * Math.PI * 2;
+    if (open(a) || STONE_GROUPS.some(([g, s]) => Math.abs(wrapAngle(a - g)) < 0.06 + 0.05 * s.length) || rand() < 0.2) continue;
+    put(pick(LOW), at(a, radius + 2.1 + rand() * 1.5), 0.6 + rand() * 0.75, rand() * 6);
   }
 
   put("forge", at(SMITHY_ANGLE, radius + 4.6), 1, SMITHY_ANGLE);

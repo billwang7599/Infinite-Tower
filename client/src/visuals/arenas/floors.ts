@@ -137,13 +137,15 @@ export function slabs(radius: number): FloorColor {
   };
 }
 
-/** The clearing: a trodden meadow, grass worn thin to earth in a few soft patches where fighters tread most. */
+/** The clearing: a trodden meadow in two greens, brushed on, worn to bare earth where fighters tread most. */
 export function clearing(radius: number): FloorColor {
-  const grass = patchy("meadow", 1.25, 1.45, 21, 4), earth = t("earth", 1.15);
+  const light = dab(2.6, 0.45, 21), fleck = dab(0.55, 0.22, 24), bare = dab(3.1, 0.52, 22), pale = dab(0.8, 0.3, 25);
+  const deep = t("meadow", 1.42), green = t("meadow", 1.24), dark = t("meadow", 1.6), earth = t("earth", 1.15), dry = t("earth", 0.9);
   return (x, z) => {
-    const r = Math.hypot(x, z);
-    const worn = smoothstep(radius * 0.85, radius * 0.2, r) * smoothstep(0.42, 0.62, softNoise(x / 3.2, z / 3.2, 22));
-    return lerpRgb(grass(x, z), earth, 0.75 * worn);
+    let c = lerpRgb(deep, green, light(x, z));
+    c = lerpRgb(c, dark, 0.45 * fleck(x, z));
+    const worn = smoothstep(radius * 0.85, radius * 0.45, Math.hypot(x, z)) * bare(x, z);
+    return worn <= 0 ? c : lerpRgb(c, lerpRgb(earth, dry, 0.5 * pale(x, z)), 0.8 * worn);
   };
 }
 
