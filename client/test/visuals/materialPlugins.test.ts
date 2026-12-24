@@ -9,7 +9,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import "../../src/visuals/post/airFog.js";
 import { bladeMaterial } from "../../src/visuals/overworld/bladeMaterial.js";
-import { crownIn } from "../../src/visuals/overworld/crowns.js";
+import { crownIn, crownInPaint } from "../../src/visuals/overworld/crowns.js";
 import { holeIn } from "../../src/visuals/overworld/holePlugin.js";
 import { GROUND_LOOKS, groundIn } from "../../src/visuals/overworld/groundMaterial.js";
 import { pixelSkinIn } from "../../src/visuals/overworld/pixelSkin.js";
@@ -107,6 +107,7 @@ test("a material with one of our plugins never shares its shader with one withou
     ["Ground", (m) => groundIn(m, GROUND_LOOKS.arena, 1 / 64)],
     ["PixelSkin", (m) => pixelSkinIn(m)],
     ["Crown", (m) => crownIn(m)],
+    ["Crown on painted models", (m) => crownInPaint(m)],
     ["Sway", (m) => swayIn(m, "tuft", 1)],
     ["WalkerHole", (m) => holeIn(m)],
   ];

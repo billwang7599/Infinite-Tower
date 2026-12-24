@@ -15,7 +15,10 @@ export const MAX_PUSHERS = 8;
 /** A walker's grass bends within this many tiles of their feet. */
 export const PUSH_RADIUS_TILES = 0.55;
 /** Light through the blades, as a share of the light on them: soft all round, strong looking toward the sun. */
-const GLOW = { wrap: 0.22, toward: 2, sharpness: 5 };
+const GLOW = { wrap: 0.2, toward: 2.4, sharpness: 4 };
+/** A blade's own light, foot to tip: the foot stands in its tuft's shade
+ * (a lawn's thin tufts let more light in, or from above each reads as a dark speck), the tip in the sun, warmed by its colour. */
+const STEM = { foot: { short: 0.96, tall: 0.4 }, tip: 1.28, from: 0, to: 0.7, warm: 0.35 };
 
 /**
  * What every blade material reads each frame: the wind's clock, the eye (and how far blades reach), the way to the sun
@@ -70,6 +73,7 @@ const f = (x: number) => x.toFixed(4);
 const UNIFORMS = `uniform float bladeTime;
 uniform vec4 bladeEye;
 uniform vec4 bladeSun;
+uniform vec4 bladeSunLight;
 uniform vec4 bladeRoot;
 uniform vec4 bladeTip;
 uniform vec4 bladePatch;
@@ -120,7 +124,7 @@ const BEND = `{
 const COLOUR = `{
   vec3 bladeTipNow = mix(bladeTip.rgb, bladePatch.rgb, smoothstep(0.3, 0.7, vBladePatch));
   vec3 bladeCol = mix(bladeRoot.rgb, bladeTipNow, smoothstep(0.0, 1.0, vBladeH));
-  bladeCol *= mix(0.72, 1.12, smoothstep(0.0, 0.8, vBladeH)) * mix(0.9, 1.08, vBladePatch);
+  bladeCol *= mix(bladeSunLight.w, ${f(STEM.tip)}, smoothstep(${f(STEM.from)}, ${f(STEM.to)}, vBladeH)) * mix(0.9, 1.08, vBladePatch);
   baseColor.rgb = bladeCol;
 }`;
 
@@ -130,6 +134,8 @@ const GLOW_GLSL = `{
   vec3 bladeView = normalize(vPositionW - bladeEye.xyz);
   float bladeThrough = pow(max(dot(bladeView, bladeSun.xyz), 0.0), ${f(GLOW.sharpness)});
   color.rgb += baseColor.rgb * diffuseBase * (${f(GLOW.wrap)} + ${f(GLOW.toward)} * bladeThrough) * vBladeH * vBladeH;
+  float bladeSunTop = max(bladeSunLight.r, max(bladeSunLight.g, bladeSunLight.b));
+  color.rgb *= mix(vec3(1.0), bladeSunLight.rgb / max(bladeSunTop, 0.0001), ${f(STEM.warm)} * vBladeH * step(0.0001, bladeSunTop));
 }`;
 
 class BladePlugin extends MaterialPluginBase {
@@ -137,7 +143,7 @@ class BladePlugin extends MaterialPluginBase {
   private readonly tip: Color3;
   private readonly patch: Color3;
 
-  constructor(material: StandardMaterial, look: BladeLook) {
+  constructor(material: StandardMaterial, private readonly look: BladeLook) {
     super(material, "Blades", 210, { PLUGIN_BLADES: true }, true, true);
     this.root = Color3.FromHexString(look.root);
     this.tip = Color3.FromHexString(look.tip);
@@ -156,7 +162,7 @@ class BladePlugin extends MaterialPluginBase {
     return {
       ubo: [
         { name: "bladeTime", size: 1, type: "float" }, { name: "bladeEye", size: 4, type: "vec4" },
-        { name: "bladeSun", size: 4, type: "vec4" }, { name: "bladeRoot", size: 4, type: "vec4" },
+        { name: "bladeSun", size: 4, type: "vec4" }, { name: "bladeSunLight", size: 4, type: "vec4" }, { name: "bladeRoot", size: 4, type: "vec4" },
         { name: "bladeTip", size: 4, type: "vec4" }, { name: "bladePatch", size: 4, type: "vec4" },
         { name: "bladePushA", size: 16, type: "mat4" }, { name: "bladePushB", size: 16, type: "mat4" },
       ],
@@ -166,10 +172,11 @@ class BladePlugin extends MaterialPluginBase {
   }
 
   override bindForSubMesh(ubo: UniformBuffer): void {
-    const { eye, toSun } = bladeFrame;
+    const { eye, toSun, sunLight } = bladeFrame;
     ubo.updateFloat("bladeTime", bladeFrame.time);
     ubo.updateFloat4("bladeEye", eye[0], eye[1], eye[2], bladeFrame.fadeTiles);
     ubo.updateFloat4("bladeSun", toSun[0], toSun[1], toSun[2], 1);
+    ubo.updateFloat4("bladeSunLight", sunLight[0], sunLight[1], sunLight[2], this.look.tall ? STEM.foot.tall : STEM.foot.short);
     ubo.updateFloat4("bladeRoot", this.root.r, this.root.g, this.root.b, 1);
     ubo.updateFloat4("bladeTip", this.tip.r, this.tip.g, this.tip.b, 1);
     ubo.updateFloat4("bladePatch", this.patch.r, this.patch.g, this.patch.b, 1);
