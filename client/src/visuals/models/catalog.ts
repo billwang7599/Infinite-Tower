@@ -23,7 +23,8 @@ export const MODELS = [
 
 export type ModelName = (typeof MODELS)[number];
 
-export const isPainted = (name: string): boolean => (PAINTED_MODELS as readonly string[]).includes(name);
+/** Painted models are named for it: look A's round shapes (`round-…`) and the smooth look's own (`…-soft-…`). */
+export const isPainted = (name: string): boolean => name.startsWith("round-") || name.includes("-soft-");
 
 /** `base`: the page's base path (Vite's BASE_URL), so a build served under a path finds its models. */
 export const modelUrl = (base: string, name: ModelName): string => `${base}models/${name}.glb`;

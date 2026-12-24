@@ -28,6 +28,11 @@ describe("the model catalog", () => {
     assert.ok(arenaBytes < ARENA_ALL_BYTES, `the arenas' models are ${arenaBytes} bytes`);
   });
 
+  test("a painted model is known by its name, so a new one needs no list of its own", () => {
+    for (const name of ["round-oak-a", "round-pine-b", "rock-soft-a", "rock-soft-bare-c"]) assert.ok(isPainted(name), name);
+    for (const name of ["oak-a", "pine-a", "rock-c", "anvil", "arena-pine-a"]) assert.ok(!isPainted(name), name);
+  });
+
   test("models are fetched from the page's base", () => {
     assert.equal(modelUrl("/", "anvil"), "/models/anvil.glb");
     assert.equal(modelUrl("/game/", "pine-a"), "/game/models/pine-a.glb");
