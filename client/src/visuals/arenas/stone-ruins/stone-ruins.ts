@@ -22,7 +22,7 @@ const DRY_GRASS = {
 function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "stone-ruins");
   const ground = patchy("grass", 1.35, 1.65, 5, 4, GROUND_TILE_M / 4);
-  stage(ctx, root, own, radius, { floor: rimmed(radius, plaza(radius), ground, 6), ground, stone: "floor" });
+  stage(ctx, root, own, radius, { floor: rimmed(radius, plaza(radius), ground, 6), ground, stone: { wall: tone("paleStone", 1) } });
   arenaGrass(ctx, root, [{ look: DRY_GRASS, from: radius + 1, to: radius + 14, density: 0.55, clumpM: 1.4, seed: 21 }]);
   farHills(ctx, root, { ramp: "pine", tone: 1.2, fromM: radius + 68, toM: radius + 92, heightM: 15, seed: 3 });
   // A nearer, lower fold of land before the far one, so the groves stand against depth, not one flat band.

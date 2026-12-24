@@ -18,7 +18,7 @@ import { tone } from "../ramps.js";
 import { farHills, GROUND_TILE_M, raisedGround, stage } from "../stage.js";
 import { ARENA_MOODS } from "../../mood/arenaMoods.js";
 import { LANTERN_M, LANTERNS_RAD, quarryLayout, TERRACE } from "./layout.js";
-import { layStrata } from "./strata.js";
+import { BEDS, layStrata } from "./strata.js";
 
 const DUST = { perSec: 7, lifeS: [6, 11], sizeM: [0.5, 1.6], driftMps: 0.35 } as const;
 
@@ -44,6 +44,9 @@ function dust(scene: Scene, root: TransformNode, radius: number): void {
   root.onDisposeObservable.addOnce(() => system.dispose());
 }
 
+/** The cut steps' sand-coloured bed, the most of what's in view. */
+const WALL = tone("quarryStone", 0.9).multiply(new Color3(...BEDS[1]!));
+
 /** Dark rock just behind the cut steps' blocks, so no sky or far hill shows as a white slit in a joint. */
 function bedrock(ctx: ArenaScene, root: TransformNode, radius: number): void {
   const scale = radius / TERRACE.modelRadius, shape: Vector3[] = [];
@@ -67,7 +70,8 @@ function bedrock(ctx: ArenaScene, root: TransformNode, radius: number): void {
 function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "quarry");
   const ground = patchy("quarryStone", 1.45, 1.75, 13, 3, GROUND_TILE_M / 3);
-  const groundMat = stage(ctx, root, own, radius, { floor: rimmed(radius, slabs(radius), ground, 14), ground, stone: "all" });
+  const groundMat = stage(ctx, root, own, radius, { floor: rimmed(radius, slabs(radius), ground, 14), ground,
+    stone: { wall: WALL, ground: true } });
   const scale = radius / TERRACE.modelRadius, topY = TERRACE.steps * TERRACE.riseM * scale;
   raisedGround(ctx, root, groundMat, topY);
   farHills(ctx, root, { ramp: "pine", tone: 1.3, fromM: radius + 70, toM: radius + 94, heightM: 9, seed: 13, baseY: topY });

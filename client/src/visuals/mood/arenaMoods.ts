@@ -65,6 +65,8 @@ export const ARENA_MOODS = {
   quarry: {
     ...dust,
     skyLight: { color: rgb(0.6, 0.67, 0.88), ground: rgb(0.44, 0.38, 0.32), intensity: 0.5 },
+    // A calmer low sun: the world's drew the walls it grazes at dawn and dusk rust-orange.
+    sun: { ...dust.sun, leastShare: 0.8 },
     grade: QUARRY_GRADE,
     moon: { color: rgb(0.74, 0.79, 0.94), intensity: 1, nightFill: 1, skyTint: rgb(1.2, 1.02, 0.76), airTint: rgb(0.58, 0.55, 0.36) },
     nightMost: { intensity: 1.4, nightFill: 1.2 },
