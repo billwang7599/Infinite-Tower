@@ -9,6 +9,7 @@ import { drawnFighter, type Band } from "../../fixtures/drawnFighter.js";
 // cool grey in the palette was a periwinkle wolf, and a tan next to steel a gold statue.
 const HOURS = { noon: 0.5, midnight: 0 } as const;
 const WOODS = arenaSky("forest-clearing", "grass-field"), RUINS = arenaSky("stone-ruins", "grass-field");
+const MIRE = arenaSky("mire", "mistwood"), QUARRY = arenaSky("quarry", "quarry");
 const luma = (c: Rgb) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 const drawn = (name: FighterRampName, look: typeof WOODS, hour: number, band: Band) =>
   drawnFighter(FIGHTER_RAMPS[name], look, hour, band);
@@ -28,6 +29,48 @@ describe("the grey wolf as drawn", () => {
         .map((name) => luma(drawn(name, WOODS, at, "lit")));
       assert.ok(coat! - back! >= 0.18, `back ${back!.toFixed(2)}, coat ${coat!.toFixed(2)}`);
       assert.ok(pale! - coat! >= 0.18, `coat ${coat!.toFixed(2)}, pale ${pale!.toFixed(2)}`);
+    });
+  }
+});
+
+const gap = (a: Rgb, b: Rgb) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+
+describe("the wild boar as drawn", () => {
+  for (const [hour, at] of Object.entries(HOURS)) {
+    test(`is a dull dark brown at ${hour}, not terracotta, its bristle, belly and snout apart from it`, () => {
+      const [hide, bristle, belly, snout] = (["boarHide", "boarBristle", "boarBelly", "boarSnout"] as const)
+        .map((name) => drawn(name, WOODS, at, "lit")) as [Rgb, Rgb, Rgb, Rgb];
+      assert.ok(hide.r > hide.g && hide.g > hide.b, "brown");
+      assert.ok(toHsv(hide).s <= 0.4, `saturation ${toHsv(hide).s.toFixed(2)}`);
+      assert.ok(luma(hide) - luma(bristle) >= 0.13, `bristle ${luma(bristle).toFixed(2)}, hide ${luma(hide).toFixed(2)}`);
+      assert.ok(luma(belly) - luma(hide) >= 0.2 && luma(snout) - luma(hide) >= 0.2);
+    });
+  }
+});
+
+describe("the bog lurker as drawn", () => {
+  for (const [where, look] of [["its mire", MIRE], ["a meadow", WOODS]] as const) {
+    for (const [hour, at] of Object.entries(HOURS)) {
+      test(`is a grey bog green in ${where} at ${hour}, its moss yellower and brighter, its belly pale`, () => {
+        const [hide, moss, belly] = (["lurkerHide", "lurkerMoss", "lurkerBelly"] as const)
+          .map((name) => drawn(name, look, at, "lit")) as [Rgb, Rgb, Rgb];
+        assert.ok(hide.g > hide.r && hide.g > hide.b && toHsv(hide).s <= 0.32, `saturation ${toHsv(hide).s.toFixed(2)}`);
+        assert.ok(gap(moss, hide) >= 0.15, `moss off the hide by ${gap(moss, hide).toFixed(2)}`);
+        assert.ok(toHsv(hide).h - toHsv(moss).h >= 20 / 360, "a yellower green");
+        assert.ok(toHsv(moss).s <= 0.68, `the moss isn't neon: ${toHsv(moss).s.toFixed(2)}`);
+        assert.ok(luma(belly) - luma(hide) >= 0.2);
+      });
+    }
+  }
+});
+
+describe("the Quarry Warden as drawn", () => {
+  for (const [hour, at] of Object.entries(HOURS)) {
+    test(`is grey stone at ${hour}, not periwinkle, in three clear values`, () => {
+      const [dark, stone, pale] = (["wardenDark", "wardenStone", "wardenPale"] as const)
+        .map((name) => drawn(name, QUARRY, at, "lit")) as [Rgb, Rgb, Rgb];
+      for (const c of [stone, pale]) assert.ok(toHsv(c).s <= 0.16, `saturation ${toHsv(c).s.toFixed(2)}`);
+      assert.ok(luma(stone) - luma(dark) >= 0.2 && luma(pale) - luma(stone) >= 0.15);
     });
   }
 });
