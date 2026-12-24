@@ -50,7 +50,7 @@ const ditherGlsl = (blended: string): string => `if (visibility >= ${BLENDED.toF
   color.a = 1.0;
 }`;
 /** Blended, a surface is clearest where it faces the eye and closes up towards its edge, so its shape and colour hold. */
-export const DITHER_GLSL = ditherGlsl("mix(shown, 1.0, 0.16 + 0.6 * pow(1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0), 1.5))");
+export const DITHER_GLSL = ditherGlsl("mix(shown, 1.0, 0.3 + 0.5 * pow(1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0), 1.5))");
 /** Its ink outline keeps more of itself than what it's round. */
 export const DITHER_OUTLINE_GLSL = ditherGlsl("mix(shown, 1.0, 0.5)");
 

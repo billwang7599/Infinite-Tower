@@ -9,7 +9,7 @@ import type { PersonModel } from "./model.js";
  * dark coat, and drew the whole body as a pale cut-out. Under this the folds, the ink and the outline still read; the
  * Reduce flashes setting dims it (flashShare).
  */
-export const PERSON_FLASH = { color: new Color3(0.62, 0.13, 0.05), peakAlpha: 0.5 };
+export const PERSON_FLASH = { color: new Color3(0.62, 0.13, 0.05), peakAlpha: 0.42 };
 
 export function flashPerson(model: PersonModel, flash: number): void {
   const share = flashShare(flash), on = share > 0;
