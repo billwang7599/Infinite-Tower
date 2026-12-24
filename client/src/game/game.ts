@@ -96,7 +96,7 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
     battle.end();
     net?.send({ t: "leaveBattle" });
     if (result) {
-      overworld.backFromBattle(result.me);
+      overworld.backFromBattle(result.me, !result.won);
       ui.skills.set({ book: result.skillbook });
       tellDecided();
       say(ui.notifications, { kind: "battleResult", outcome: result });

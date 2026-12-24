@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { faceToward, type Heading } from "@infinite-tower/shared";
+import { faceToward, headingToward, type Heading } from "@infinite-tower/shared";
 import {
-  CAMERA_DISTANCE, CAMERA_PITCH, facingOnScreen, headingFromSide, mapMove, mirrorFor, tiltOverworld, unwrapTurns,
+  CAMERA_DISTANCE, CAMERA_PITCH, facingOnScreen, headingFromSide, mapMove, mirrorFor, padUnder, tiltOverworld, unwrapTurns,
 } from "../../../src/modes/overworld/facing.js";
 import { fovFor } from "../../../src/modes/overworld/lens.js";
 import { PITCH } from "../../../src/modes/orbit.js";
@@ -91,6 +91,20 @@ describe("unwrapTurns: the camera's turns for the compass", () => {
     assert.equal(unwrapTurns(5, 1), 5);
     assert.equal(unwrapTurns(5, 2), 6);
     assert.equal(unwrapTurns(3.9, 0.1), 4.1);
+  });
+});
+
+describe("waking on a pad", () => {
+  const pads = [{ x: 3, z: 4, view: 2 }, { x: -8, z: 0, view: 1.5 }];
+
+  test("only on its very middle, where you wake: walking over one never turns the view", () => {
+    assert.equal(padUnder(pads, { x: -8, z: 0 }), pads[1]);
+    assert.equal(padUnder(pads, { x: 3.1, z: 4 }), null);
+    assert.equal(padUnder([], { x: 3, z: 4 }), null);
+  });
+
+  test("facing out, you're seen from behind, whichever way the pad looks", () => {
+    for (let turns = 0; turns < 4; turns += 0.05) assert.equal(facingOnScreen(headingToward(turns), turns), "up");
   });
 });
 

@@ -2,7 +2,7 @@
  * Ways in the overworld: on the map (a Heading: +z is north, +x east) and on the screen (a Facing), which the
  * camera's turns right from north (in quarter turns, any part of one) tie together; and how the camera tilts and zooms.
  */
-import { clamp, OVERWORLD_CAMERA_ANGLES, type Heading } from "@infinite-tower/shared";
+import { clamp, distXZ, OVERWORLD_CAMERA_ANGLES, type Heading, type Pad, type Vec2 } from "@infinite-tower/shared";
 
 export type Facing = "up" | "right" | "down" | "left";
 
@@ -35,6 +35,9 @@ export const facingOnScreen = (heading: Heading, turns: number): Facing =>
 
 /** -1 to mirror a picture drawn facing right (the side views), 1 for every other way. */
 export const mirrorFor = (facing: Facing): 1 | -1 => (facing === "left" ? -1 : 1);
+
+/** The pad they've just woken on, if they have: they stand on its very middle only then. */
+export const padUnder = (pads: readonly Pad[], at: Vec2): Pad | null => pads.find((p) => distXZ(p, at) < 0.01) ?? null;
 
 const DEG = Math.PI / 180;
 

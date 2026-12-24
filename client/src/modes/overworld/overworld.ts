@@ -1,5 +1,5 @@
 import {
-  coreStats, distXZ, emptyTiles, FIXED_DT, HEADING_WAY, JOIN_RANGE_TILES, inView, INTERACT_RANGE_M,
+  coreStats, distXZ, emptyTiles, FIXED_DT, headingToward, HEADING_WAY, JOIN_RANGE_TILES, inView, INTERACT_RANGE_M,
   maxHpOf, nearCampfire, OVERWORLD_CAMERA_ANGLES, overworldPace, regionAt, REST_RANGE_TILES, staminaMaxOf,
   START_HEADING, type CoreState,
   type Gear, type Heading, type Stats, type Vec2, type Vitals, type World, type WorldLayout,
@@ -12,7 +12,7 @@ import type { Interaction, OverworldHudState, YouState } from "../../ui/state.js
 import type { Store } from "../../ui/store.js";
 import { OverworldActor, OverworldPos, Peer, Speech, type OverworldState } from "./components.js";
 import { turnBy, zoomBy } from "../orbit.js";
-import { CAMERA_DISTANCE, CAMERA_PITCH, mapMove, tiltOverworld, unwrapTurns } from "./facing.js";
+import { CAMERA_DISTANCE, CAMERA_PITCH, mapMove, padUnder, tiltOverworld, unwrapTurns } from "./facing.js";
 import { dropFar, hold, nothingHeld } from "./held.js";
 import { ActorMirror } from "./mirror.js";
 import { Prediction } from "./prediction.js";
@@ -22,7 +22,8 @@ export interface Overworld {
   join(joined: Joined): void;
   leave(): void;
   update(dt: number, frozen: boolean): void;
-  backFromBattle(me: Vec2): void;
+  /** `woke`: they lost, and wake on their pad. */
+  backFromBattle(me: Vec2, woke: boolean): void;
   setGear(gear: Gear): void;
   interact(): Interaction | null;
 }
@@ -123,6 +124,18 @@ export function createOverworld({ world, actions, hud, you, camera }: OverworldO
     state.cameraPitchRad = tiltOverworld(state.cameraPitchRad, turned.pitch);
   };
 
+  /** Waking on a pad you look out over its view, whichever way the camera was left: the saved turn is only kept where
+   * you come back to anywhere else (a won fight, a dropped connection). It happens under the cover of coming in, never
+   * while they play. */
+  const lookOut = (at: Vec2) => {
+    const pad = padUnder(state.map?.pads ?? [], at);
+    if (!pad) return;
+    camera.set({ overworldTurns: pad.view });
+    state.cameraTurns = pad.view;
+    state.cameraPitchRad = CAMERA_PITCH.startRad;
+    world.require(player, OverworldActor).heading = headingToward(pad.view);
+  };
+
   let accumulator = 0;
   return {
     state,
@@ -141,6 +154,7 @@ export function createOverworld({ world, actions, hud, you, camera }: OverworldO
         state.held = nothingHeld();
         prediction?.reset(msg.me);
         world.require(player, OverworldActor).heading = START_HEADING;
+        lookOut(msg.me);
       });
       joinedNet.on("chunks", (msg) => {
         if (state.map) hold(state.map, state.held, msg.chunks);
@@ -225,10 +239,11 @@ export function createOverworld({ world, actions, hud, you, camera }: OverworldO
       const at = playerPos(), regionName = state.map ? regionAt(state.map, at.x, at.z).name : "…";
       hud.set({ interaction: interaction(), byFire, cameraTurns, regionName });
     },
-    backFromBattle(me) {
+    backFromBattle(me, woke) {
       inBattle = false;
       prediction?.reset(me);
       Object.assign(state.playerFrom, me);
+      if (woke) lookOut(me);
     },
     setGear,
     interact,

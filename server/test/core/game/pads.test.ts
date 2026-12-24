@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
-import { INTERACT_RANGE_M } from "@infinite-tower/shared";
+import { headingToward, INTERACT_RANGE_M } from "@infinite-tower/shared";
 import { initPhysics } from "@infinite-tower/shared/fight";
 import { newPlayer } from "../../../src/core/content/player.js";
 import { OverworldPos, SummoningPad } from "../../../src/core/overworld/components.js";
@@ -27,6 +27,23 @@ describe("summoning pads", () => {
     assert.deepEqual(padsOn(new Overworld(WORLD)), want);
     assert.ok(!want.some((p) => p.region === "market-ward"));
     assert.ok(want.length >= 5);
+  });
+
+  test("you log in on your pad, and wake on it after dying, facing out over its view, which the client is sent", () => {
+    for (const { id, spawn, view } of WORLD.regions.filter((r) => r.hasPad)) {
+      const { session, link } = startSession({ cheats: true, saved: { pad: id } });
+      assert.equal(session.overworld.playerData(session.me).heading, headingToward(view), id);
+      assert.equal(link.last("world").world.pads.find((p) => p.x === spawn.x && p.z === spawn.z)?.view, view, id);
+    }
+    const { session } = startSession({ cheats: true, saved: { pad: START_REGION } });
+    session.overworld.playerData(session.me).heading = "west";
+    dieIn(session);
+    session.leaveBattle();
+    assert.equal(session.overworld.playerData(session.me).heading, headingToward(getRegion(START_REGION).view));
+  });
+
+  test("a new player's first sight is down the carpet to the gate, not the wall behind the platform", () => {
+    assert.equal(headingToward(getRegion(START_REGION).view), "south");
   });
 
   test("a new player is bound to Highmere's platform", () => {

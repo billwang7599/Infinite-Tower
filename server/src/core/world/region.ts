@@ -37,6 +37,9 @@ export interface RegionDef {
   campfires: Vec2[];
   /** Where you wake when bound to it: the middle of its summoning pad, if it has one. */
   spawn: Vec2;
+  /** The way you look out as you wake there, in quarter turns right from north (any part of one): something worth
+   * seeing, with room behind for the camera. North if left out. */
+  view?: number;
   arenaId: string;
   duelArenaId: string;
   /** Overworld actors, spawned when the world loads and respawned after they are defeated. */
@@ -51,6 +54,7 @@ export interface RegionDef {
 
 export interface Region extends RegionArea {
   spawn: Vec2;
+  view: number;
   campfires: Vec2[];
   arenaId: string;
   duelArenaId: string;

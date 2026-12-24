@@ -50,32 +50,35 @@ export function tilingNoise2d(size: number, cells: number, octaves: number, seed
   return stretch(out);
 }
 
-/** Billowy fractal gradient noise in a `size`³ block that tiles every way: puffs for a cloud's edges to be eaten by. */
-export function tilingNoise3d(size: number, cells: number, octaves: number, seed: number): Uint8Array {
+/**
+ * Billows in a `size`³ block that tiles every way, 1 at a puff's heart and 0 in the creases between puffs: the distance
+ * to the nearest of one scattered point a cell, `cells` across for the first octave.
+ */
+export function tilingPuffs3d(size: number, cells: number, octaves: number, seed: number): Uint8Array {
   const rand = seeded(seed), out = new Float32Array(size * size * size);
   let amp = 1;
   for (let o = 0, n = cells; o < octaves; o++, n *= 2, amp *= 0.5) {
-    const grad = new Float32Array(n * n * n * 3);
-    for (let i = 0; i < grad.length; i += 3) {
-      const up = rand() * 2 - 1, a = rand() * Math.PI * 2, flat = Math.sqrt(1 - up * up);
-      grad[i] = flat * Math.cos(a);
-      grad[i + 1] = up;
-      grad[i + 2] = flat * Math.sin(a);
-    }
-    const corner = (i: number, j: number, k: number, dx: number, dy: number, dz: number) => {
-      const at = ((wrap(k, n) * n + wrap(j, n)) * n + wrap(i, n)) * 3;
-      return grad[at]! * dx + grad[at + 1]! * dy + grad[at + 2]! * dz;
-    };
+    const at = Float32Array.from({ length: n * n * n * 3 }, () => rand());
+    const idx = Array.from({ length: n + 2 }, (_, i) => wrap(i - 1, n));
     for (let z = 0; z < size; z++) {
-      const fz = (z / size) * n, z0 = Math.floor(fz), dz = fz - z0;
+      const fz = ((z + 0.5) / size) * n, z0 = Math.floor(fz);
       for (let y = 0; y < size; y++) {
-        const fy = (y / size) * n, y0 = Math.floor(fy), dy = fy - y0, ty = smoother(dy);
+        const fy = ((y + 0.5) / size) * n, y0 = Math.floor(fy);
         for (let x = 0; x < size; x++) {
-          const fx = (x / size) * n, x0 = Math.floor(fx), dx = fx - x0, tx = smoother(dx);
-          const plane = (k: number) => lerp(
-            lerp(corner(x0, y0, z0 + k, dx, dy, dz - k), corner(x0 + 1, y0, z0 + k, dx - 1, dy, dz - k), tx),
-            lerp(corner(x0, y0 + 1, z0 + k, dx, dy - 1, dz - k), corner(x0 + 1, y0 + 1, z0 + k, dx - 1, dy - 1, dz - k), tx), ty);
-          out[(z * size + y) * size + x]! += amp * (0.7 - Math.abs(lerp(plane(0), plane(1), smoother(dz))));
+          const fx = ((x + 0.5) / size) * n, x0 = Math.floor(fx);
+          let near = 1;
+          for (let k = -1; k <= 1; k++) {
+            const slab = idx[z0 + k + 1]! * n;
+            for (let j = -1; j <= 1; j++) {
+              const row = (slab + idx[y0 + j + 1]!) * n;
+              for (let i = -1; i <= 1; i++) {
+                const c = (row + idx[x0 + i + 1]!) * 3;
+                const dx = x0 + i + at[c]! - fx, dy = y0 + j + at[c + 1]! - fy, dz = z0 + k + at[c + 2]! - fz;
+                near = Math.min(near, dx * dx + dy * dy + dz * dz);
+              }
+            }
+          }
+          out[(z * size + y) * size + x]! += amp * (1 - Math.sqrt(near));
         }
       }
     }
