@@ -34,6 +34,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
       highlights: { hue: 48, density: 10, saturation: 4 },
       vignette: 1.1,
     },
+    noon: 1.45,
   },
   // Bright and warm: a city of pale stone in the late sun, gold in the lights, blue in the shade.
   hearth: {

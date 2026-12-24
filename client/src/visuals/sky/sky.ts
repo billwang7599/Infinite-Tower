@@ -16,13 +16,14 @@ import { fogFragmentDeclaration } from "@babylonjs/core/Shaders/ShadersInclude/f
 import type { Vec3 } from "@infinite-tower/shared";
 import { moonLightAt as moonAt, sunLightAt as sunAt } from "./bodies.js";
 import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
-import { dayFractionAt, daylightAt, directLightAt } from "./daylight.js";
+import { dayFractionAt, daylightAt, directLightAt, sunHeightAt } from "./daylight.js";
 import { farSideCasting } from "./backFaceCasters.js";
 import { createHeavens } from "./heavens.js";
 import { lightsAt, skyColorAt } from "./lights.js";
 import { sunFrameAt } from "./sunFrame.js";
 import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, type Grade } from "../mood/grade.js";
+import { gradeUnder } from "../mood/noon.js";
 import { fireLevel } from "./fireLight.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
 import { LOW_SUN, sunShadowDarkness, sunShadowOffset } from "./lowSun.js";
@@ -43,6 +44,8 @@ export interface SkyLook {
     fight?: { intensity: number; nightFill: number };
   };
   grade: Grade;
+  /** × the exposure on the overworld with the sun high (mood/noon.ts); none for the grade's own all day. */
+  noon?: number;
   /** The colour of most of the ground in view (an arena's floor), so the evening's light is lifted to draw it as bright
    * as at midnight (lights.ts). */
   floor?: Color3;
@@ -238,7 +241,7 @@ export function createSky(scene: Scene): Sky {
     tint(look) {
       place = look;
       offsets = true;
-      applyGrade(scene.imageProcessingConfiguration, look.grade);
+      applyGrade(scene.imageProcessingConfiguration, gradeUnder(look, sunHeightAt(dayFractionAt(Date.now())).altDeg));
     },
 
     castShadows(mesh, only) {
