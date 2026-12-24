@@ -121,8 +121,8 @@ if (waterTier.x > 0.5) {
   }
   // Painted depth: the shelf by the bank leans to the ramp's pale teal, deepening out to the body's blue; and a few
   // drawn glints, sparse soft flecks of the sun drifting slowly on open water.
-  float shelf = 1.0 - smoothstep(0.1, 1.5, vWaterShore.x);
-  lit = mix(lit, waterBed * clamp(diffuseBase, 0.0, 1.2) * 0.8, shelf * 0.4 * (1.0 - scum));
+  float shelf = 1.0 - smoothstep(0.05, 1.2, vWaterShore.x);
+  lit = mix(lit, mix(waterBed, finalDiffuse, 0.4) * clamp(diffuseBase, 0.0, 1.0) * 0.6, shelf * shelf * 0.3 * (1.0 - scum));
   float fleck = texture2D(waterRipples, vPositionW.xz * 0.11 + vec2(waterTime * 0.006, -waterTime * 0.004)).b;
   lit += waterSunColor * smoothstep(0.86, 0.93, fleck) * smoothstep(0.5, 1.5, vWaterShore.x) * lightUp * 0.22;
   lit = mix(lit, waterFoam.rgb * clamp(diffuseBase, 0.0, 1.0), foamHere * 0.6);
