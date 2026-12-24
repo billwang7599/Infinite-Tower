@@ -8,6 +8,7 @@ import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/
 import { pixelCanvas } from "../sprites.js";
 import { castleSunFrom } from "./castleSun.js";
 import { castleSunIn } from "./castleSunPlugin.js";
+import { townNightIn } from "./townNightPlugin.js";
 import { BASIN } from "../water/looks.js";
 import { setWater, waterMaterial, type WaterPoint } from "../water/water.js";
 import type { Pen } from "./props.js";
@@ -664,6 +665,8 @@ export function townArt(scene: Scene): TownArt {
   // The sun or moon is sky.ts's light of that name; only a low sun's colour is changed (castleSun.ts).
   let body: Light | null = null;
   castleSunIn(castle, () => castleSunFrom(body ??= scene.getLightByName("sky-body")));
+  // Houses' saturated paint (roofs, shutters) greys by moonlight, as the stone and ground round them do.
+  townNightIn(material, () => body ??= scene.getLightByName("sky-body"));
   // The world's one water (water/looks.ts), still and shallow.
   const waterMat = waterMaterial(scene, "town-water", BASIN);
   waterMat.backFaceCulling = false;
