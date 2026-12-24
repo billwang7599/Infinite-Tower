@@ -1,25 +1,25 @@
 /**
- * The cloud pass: clouds drawn into a small texture from the camera each frame (a share of the screen's resolution,
- * by tier), which the sky dome lays over itself. Skipped while the view sees no sky (the overworld looking down).
+ * The clouds' picture of the whole sky, baked a strip a frame (cloudBake.ts) and laid over the dome (dome.ts). Baked
+ * for the sky, not the view: turning the camera costs nothing, and it's as sharp looking up as looking level.
  */
 import { cloudsHeldAt } from "../post/lightOff.js";
-import type { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { Constants } from "@babylonjs/core/Engines/constants.js";
-import { ProceduralTexture } from "@babylonjs/core/Materials/Textures/Procedurals/proceduralTexture.js";
+import { EffectRenderer, EffectWrapper } from "@babylonjs/core/Materials/effectRenderer.js";
 import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
 import { RawTexture3D } from "@babylonjs/core/Materials/Textures/rawTexture3D.js";
+import { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
-import { Effect } from "@babylonjs/core/Materials/effect.js";
-import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Matrix, Vector2, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
+import { Vector2, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import type { Vec3 } from "@infinite-tower/shared";
+import { bakeShift, bakeStale, stripRows, type BakeStart } from "./cloudBake.js";
 import { CLOUD_MAP_M, CLOUD_WIND } from "./cloudField.js";
-import { LAYERED_SHADER, marchedShader } from "./cloudShaders.js";
-import { tilingNoise2d, tilingNoise3d } from "./noise.js";
+import { bakeShader } from "./cloudShaders.js";
+import { tilingNoise2d, tilingPuffs3d } from "./noise.js";
 import type { SkyCost } from "./tiers.js";
 
 export const COVER_MAP = { px: 256, cells: 5, octaves: 5, seed: 1931 };
-const DETAIL = { px: 32, cells: 3, octaves: 3, seed: 77 };
+const PUFFS = { px: 48, cells: 4, octaves: 2, seed: 77 };
 
 let coverPixels: Uint8Array | undefined;
 export const coverMapPixels = () => (coverPixels ??= tilingNoise2d(COVER_MAP.px, COVER_MAP.cells, COVER_MAP.octaves,
@@ -32,100 +32,129 @@ export function coverTexture(scene: Scene): Texture {
   return tex;
 }
 
-function detailTexture(scene: Scene): RawTexture3D {
-  const tex = new RawTexture3D(tilingNoise3d(DETAIL.px, DETAIL.cells, DETAIL.octaves, DETAIL.seed), DETAIL.px, DETAIL.px,
-    DETAIL.px, Constants.TEXTUREFORMAT_R, scene, false, false, Texture.BILINEAR_SAMPLINGMODE,
-    Constants.TEXTURETYPE_UNSIGNED_BYTE);
+let puffPixels: Uint8Array | undefined;
+
+function puffsTexture(scene: Scene): RawTexture3D {
+  const { px } = PUFFS;
+  puffPixels ??= tilingPuffs3d(px, PUFFS.cells, PUFFS.octaves, PUFFS.seed);
+  const tex = new RawTexture3D(puffPixels, px, px, px, Constants.TEXTUREFORMAT_R, scene, false, false,
+    Texture.BILINEAR_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
   tex.wrapU = tex.wrapV = tex.wrapR = Texture.WRAP_ADDRESSMODE;
   return tex;
 }
 
+const secondsAt = (nowMs: number) => cloudsHeldAt ?? nowMs / 1000;
+
 /** The wind's drift as the cover map's offset, kept within one tile so it never loses precision. */
 export function cloudDrift(nowMs: number, out: Vector2): Vector2 {
-  const s = cloudsHeldAt ?? nowMs / 1000;
+  const s = secondsAt(nowMs);
   const wrap = (v: number) => v - Math.floor(v);
   return out.set(wrap((-CLOUD_WIND.x * s) / CLOUD_MAP_M), wrap((-CLOUD_WIND.z * s) / CLOUD_MAP_M));
 }
 
-/** True when a ray through the top of the view climbs above the horizon. */
-export function seesSky(camera: Camera): boolean {
-  const m = camera.getWorldMatrix().m, t = Math.tan(camera.fov / 2);
-  // The view's up and forward in the world; the top edge's ray is forward + up × tan.
-  return m[9]! + m[5]! * t > -0.02;
-}
-
-export interface CloudFrame {
-  shape: [number, number, number, number];
-  lit: readonly [number, number, number];
-  shade: readonly [number, number, number];
-  toLight: Vector3;
-  lightColor: Color3;
-  skyTop: Color3;
-  skyLow: Color3;
+/** The clouds to lay over the dome this frame: two bakes, and how to draw them (cloudShaders.ts, BAKED_CLOUDS_GLSL). */
+export interface BakedClouds {
+  were: RenderTargetTexture;
+  are: RenderTargetTexture;
+  shift: Vector4;
+  /** x: how far eased into the newer bake; y: how much of the clouds shows. */
+  blend: Vector2;
 }
 
 export interface CloudPass {
-  /** Null until the first frame. */
-  texture: ProceduralTexture | null;
-  cover: Texture;
-  frame(nowMs: number, camera: Camera, f: CloudFrame): void;
+  /** Null until the first bake. */
+  baked: BakedClouds | null;
+  frame(nowMs: number, eye: Vec3, shape: BakeStart["shape"], toLight: Vec3): void;
   dispose(): void;
 }
 
-/** `cost.scale` is read every frame, so a tier change mid-scene only resizes the pass. */
+const UNIFORMS = ["cloudShape", "cloudDrift", "cloudChurn", "eye", "toLight"], SAMPLERS = ["cloudMap", "cloudPuffs"];
+/** The first clouds ease in over this many frames, if the shader was still building when the place came into view. */
+const FADE_IN_FRAMES = 20;
+
 export function createCloudPass(scene: Scene, cost: SkyCost, cover: Texture): CloudPass | null {
   // The pass needs WebGL2 (3D textures); a test's null engine goes without.
   if (cost.clouds === "none" || scene.getEngine().version < 2) return null;
-  const name = cost.clouds === "layered" ? "skyCloudsLayered" : `skyCloudsMarched${cost.steps}x${cost.lightSteps}`;
-  Effect.ShadersStore[`${name}FragmentShader`] ??= cost.clouds === "layered"
-    ? LAYERED_SHADER : marchedShader(cost.steps, cost.lightSteps);
-  const engine = scene.getEngine();
-  const size = () => ({ width: Math.max(16, Math.round(engine.getRenderWidth() * cost.scale)),
-    height: Math.max(16, Math.round(engine.getRenderHeight() * cost.scale)) });
-  const detail = detailTexture(scene);
-  let shownSize = size();
-  const make = () => {
-    const t = new ProceduralTexture(name, shownSize, name, scene, null, false, false, Constants.TEXTURETYPE_HALF_FLOAT);
+  const engine = scene.getEngine(), px = cost.mapPx, puffs = puffsTexture(scene);
+  const renderer = new EffectRenderer(engine);
+  const wrapper = new EffectWrapper({
+    engine, name: "skyCloudBake", fragmentShader: bakeShader(cost.steps, cost.lightSteps),
+    uniformNames: UNIFORMS, samplerNames: SAMPLERS,
+  });
+  const sheet = (i: number) => {
+    const t = new RenderTargetTexture(`sky-clouds-${i}`, px, scene, {
+      generateMipMaps: false, generateDepthBuffer: false, type: Constants.TEXTURETYPE_UNSIGNED_BYTE,
+      samplingMode: Texture.BILINEAR_SAMPLINGMODE,
+    });
     t.wrapU = t.wrapV = Texture.CLAMP_ADDRESSMODE;
-    t.refreshRate = 1;
-    t.setTexture("cloudMap", cover);
-    t.setTexture("cloudDetail", detail);
     return t;
   };
-  // Made on the first frame, with that frame's uniforms.
-  let texture: ProceduralTexture | null = null;
-  const drift = new Vector2(), turn = new Matrix(), tan = new Vector2(), shape = new Vector4(), eye = new Vector3();
-  const lit = new Color3(), shade = new Color3();
+  let [were, are, next] = [sheet(0), sheet(1), sheet(2)];
+  let wereAt: BakeStart | null = null, areAt: BakeStart | null = null, nextAt: BakeStart | null = null;
+  /** `alone`: just baked all at once, so there's no older one to ease from. */
+  let strip = 0, shown = 0, alone = true;
+  const drift = new Vector2();
+
+  /** Rows of one sheet, for the sky as it was at `start`. */
+  const bake = (to: RenderTargetTexture, start: BakeStart, from: number, count: number) => {
+    renderer.saveStates();
+    engine.bindFramebuffer(to.renderTarget!);
+    renderer.setViewport();
+    engine.enableScissor(0, from, px, count);
+    renderer.applyEffectWrapper(wrapper);
+    const e = wrapper.effect;
+    e.setTexture("cloudMap", cover);
+    e.setTexture("cloudPuffs", puffs);
+    e.setFloat4("cloudShape", ...(start.shape as [number, number, number, number]));
+    cloudDrift(start.sec * 1000, drift);
+    e.setVector2("cloudDrift", drift);
+    e.setFloat("cloudChurn", (start.sec * CLOUD_WIND.churnPerSec) % 1);
+    e.setFloat3("eye", start.eye.x, 0, start.eye.z);
+    e.setFloat3("toLight", start.toLight.x, start.toLight.y, start.toLight.z);
+    renderer.draw();
+    engine.disableScissor();
+    engine.unBindFramebuffer(to.renderTarget!);
+    renderer.restoreStates();
+  };
+
+  const shift = new Vector4(), blend = new Vector2();
   const pass: CloudPass = {
-    texture, cover,
-    frame(nowMs, camera, f) {
-      const want = size();
-      if (!texture || want.width !== shownSize.width || want.height !== shownSize.height) {
-        shownSize = want;
-        texture?.dispose();
-        pass.texture = texture = make();
+    baked: null,
+    frame(nowMs, eye, shape, toLight) {
+      if (!wrapper.effect.isReady() || !cover.isReady() || !puffs.isReady()) return;
+      const now: BakeStart = {
+        sec: secondsAt(nowMs), eye: { x: eye.x, z: eye.z }, shape: [...shape] as unknown as BakeStart["shape"],
+        toLight: { x: toLight.x, y: toLight.y, z: toLight.z },
+      };
+      if (!areAt || !wereAt || bakeStale(areAt, now)) {
+        // All of it at once: the first, or the last is no use here.
+        bake(are, now, 0, px);
+        wereAt = areAt = now;
+        alone = true;
+        nextAt = null;
+        strip = 0;
+      } else {
+        nextAt ??= now;
+        const { from, count } = stripRows(strip, cost.strips, px);
+        bake(next, nextAt, from, count);
+        if (++strip === cost.strips) {
+          [were, are, next] = [are, next, were];
+          [wereAt, areAt, nextAt] = [areAt, nextAt, null];
+          alone = false;
+          strip = 0;
+        }
       }
-      // Set even while skipped: the shader is built from the uniforms set before its first draw.
-      const t = texture!;
-      t.isEnabled = seesSky(camera);
-      turn.copyFrom(camera.getWorldMatrix()).setTranslationFromFloats(0, 0, 0);
-      const tanY = Math.tan(camera.fov / 2);
-      t.setMatrix("eyeTurn", turn);
-      t.setVector2("tanHalf", tan.set(tanY * engine.getAspectRatio(camera), tanY));
-      t.setVector3("eye", eye.copyFrom(camera.globalPosition));
-      t.setVector2("cloudDrift", cloudDrift(nowMs, drift));
-      t.setFloat("cloudChurn", (nowMs / 1000 * CLOUD_WIND.churnPerSec) % 1);
-      t.setVector4("cloudShape", shape.set(...f.shape));
-      t.setVector3("toLight", f.toLight);
-      t.setColor3("lightColor", f.lightColor);
-      t.setColor3("skyTop", f.skyTop);
-      t.setColor3("skyLow", f.skyLow);
-      t.setColor3("litTint", lit.set(...f.lit));
-      t.setColor3("shadeTint", shade.set(...f.shade));
+      shown = Math.min(1, shown + 1 / FADE_IN_FRAMES);
+      const a = bakeShift(wereAt, now.sec, now.eye), b = bakeShift(areAt, now.sec, now.eye);
+      shift.set(a.x, a.z, b.x, b.z);
+      blend.set(alone ? 1 : strip / cost.strips, shown);
+      pass.baked = { were, are, shift, blend };
     },
     dispose() {
-      texture?.dispose();
-      detail.dispose();
+      for (const t of [were, are, next]) t.dispose();
+      wrapper.dispose();
+      renderer.dispose();
+      puffs.dispose();
     },
   };
   return pass;

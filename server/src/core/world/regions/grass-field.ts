@@ -55,6 +55,8 @@ export const GRASS_FIELD: RegionDef = {
   ],
   campfires: [{ x: -9, z: -2.5 }],
   spawn: { x: -12, z: -5 },
+  // Over the campfire and Hollis to the lake.
+  view: 1.5,
   arenaId: GRASS_FIELD_ARENA.id,
   duelArenaId: KOBOLD_RUINS_ARENA.id,
   spawns: [

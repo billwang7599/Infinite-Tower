@@ -41,8 +41,9 @@ export const MOODS: Record<MoodName, SkyLook> = {
     fogDensity: 0.008,
     ambient: rgb(0.38, 0.36, 0.4),
     skyLight: { color: rgb(0.66, 0.72, 0.96), ground: rgb(0.44, 0.36, 0.28), intensity: 0.6 },
-    // Near white at noon: a gold noon sun made the pale marble olive and the grass muddy; the gold is the low sun's.
-    sun: { color: rgb(1, 0.94, 0.85), intensity: 1.95 },
+    // Near white at noon: a gold noon sun made the pale marble olive, the paving peach and the grass muddy; the gold is
+    // the low sun's.
+    sun: { color: rgb(0.98, 0.97, 0.955), intensity: 1.95 },
     // A greyer night than the wilds': under the world's blue moonlight its pale paving glowed royal blue.
     moon: { color: rgb(0.84, 0.86, 0.93), intensity: 0.85, nightFill: 1.12, skyTint: rgb(1.4, 1.18, 0.8), airTint: rgb(1.2, 1.06, 0.68) },
     grade: {

@@ -53,4 +53,4 @@ export interface PileData {
 }
 export const Pile = defineComponent<PileData>("Pile");
 
-export const SummoningPad = defineComponent<{ region: string }>("SummoningPad");
+export const SummoningPad = defineComponent<{ region: string; view: number }>("SummoningPad");
