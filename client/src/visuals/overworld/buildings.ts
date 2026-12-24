@@ -341,7 +341,8 @@ function buildHouse(g: Geo, map: WorldMap, ledge: Ledge, h: House): void {
     const a = f.at(cl - 0.25, h.wallY, cs - 0.25), b = f.at(cl + 0.25, ledge.topY + 0.75, cs + 0.25);
     g.box(minOf(a, b), maxOf(a, b), CELL.chimney, CELL.trim);
     const ca = f.at(cl - 0.32, ledge.topY + 0.75, cs - 0.32), cb = f.at(cl + 0.32, ledge.topY + 0.9, cs + 0.32);
-    g.box(minOf(ca, cb), maxOf(ca, cb), CELL.plinth, CELL.trim);
+    g.box(minOf(ca, cb), maxOf(ca, cb), CELL.plinth, CELL.plinth);
+    chimneyPots(g, f, cl, cs, ledge.topY + 0.9);
   }
   for (const face of facesOf(ledge)) {
     if (!shared(face.side)) decorate(g, face, h, rand);
@@ -353,6 +354,17 @@ function buildHouse(g: Geo, map: WorldMap, ledge: Ledge, h: House): void {
       const a = f.at(cl - 0.35, h.wallY, -S * 0.4 - 0.35), b = f.at(cl + 0.35, ledge.topY + 1.1, -S * 0.4 + 0.35);
       g.box(minOf(a, b), maxOf(a, b), CELL.chimney, CELL.iron);
     }
+  }
+}
+
+/** Two clay pots on a chimney's cap, dark inside, where the smoke leaves it. */
+function chimneyPots(g: Geo, f: Frame, l: number, s: number, y: number): void {
+  for (const side of [-0.14, 0.14]) {
+    const [x, , z] = f.at(l, 0, s + side);
+    g.ring(x, z, 8, 0.115, y, 0.09, y + 0.2, CELL.ridge);
+    g.ring(x, z, 8, 0.11, y + 0.2, 0.11, y + 0.25, CELL.ridge);
+    g.disc(x, z, 8, 0.11, y + 0.25, CELL.ridge, 0.065);
+    g.disc(x, z, 8, 0.07, y + 0.22, CELL.iron);
   }
 }
 
