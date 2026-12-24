@@ -10,18 +10,20 @@ import { SOLID_CELL } from "../solids/atlas.js";
  * surface, pale green where the weather reaches, to a crease, dark bronze with patina gathered in it, so the shape's
  * light and this shade agree. Up the cell (t) it's a little darker at the foot, where rain runs and dirt settles.
  */
-const verdigris = (s: number, t: number) =>
-  mixRgb(tone(RAMPS.slateTeal, 0.35 + wash(s, t, 2, 51) * 0.35), tone(RAMPS.slateTeal, -0.15), Math.max(0, 0.45 - t) * 0.8);
+const verdigris = (s: number, t: number) => {
+  const weathered = mixRgb(tone(RAMPS.slateTeal, 0.3 + wash(s, t, 2, 51) * 0.4), tone(RAMPS.wildStone, 0.15), 0.4);
+  return mixRgb(weathered, tone(RAMPS.slateTeal, -0.5), Math.max(0, 0.45 - t) * 0.7);
+};
 
 const bronze: CellPaint = (s, t) => {
-  const deep = mixRgb(tone(RAMPS.bronze, -0.85), tone(RAMPS.slateTeal, -0.9), 0.45);
+  const deep = mixRgb(tone(RAMPS.bronze, -0.9), tone(RAMPS.slateTeal, -0.9), 0.35);
   return mixRgb(verdigris(s, t), deep, smoothstep(0.1, 0.95, s) * 0.85);
 };
 
 /** The base: dark cast bronze, patina only in streaks. */
 const bronzeDark: CellPaint = (s, t) => mixRgb(tone(RAMPS.bronze, -0.75 + wash(s, t, 2, 52) * 0.3), tone(RAMPS.slateTeal, -0.6), 0.45);
 /** Bronze worn bright by hands and weather: the sword, the circlet, the belt, the one warm thing on it. */
-const bronzeLight: CellPaint = (s, t) => mixRgb(tone(RAMPS.bronze, 0.35 + wash(s, t, 2, 53) * 0.3), tone(RAMPS.slateTeal, 0.2), 0.2);
+const bronzeLight: CellPaint = (s, t) => mixRgb(tone(RAMPS.bronze, 0.1 + wash(s, t, 2, 53) * 0.3), tone(RAMPS.slateTeal, 0), 0.25);
 
 const rope: CellPaint = (s, t) => mixRgb(tone(RAMPS.autumn, 0.5), tone(RAMPS.wood, 0.4), 0.5 + Math.sin((s + t) * 40) * 0.2);
 
