@@ -4,15 +4,15 @@
 const BUTTON_BASE =
   "cut-6 clip-cut cursor-pointer px-4 py-[7px] text-xs font-semibold tracking-[0.22em] uppercase "
   + "transition-[background-color,color,filter,translate] duration-150 ease-out enabled:active:translate-y-px "
-  + "disabled:cursor-default disabled:opacity-35 focus-visible:outline-none focus-visible:inset-ring-2";
+  + "disabled:cursor-default focus-visible:outline-none focus-visible:inset-ring-2";
 
 export const BUTTON = {
-  plain: `${BUTTON_BASE} bg-pit/55 text-bone inset-ring inset-ring-bone/35 enabled:hover:bg-bone/10 `
+  plain: `${BUTTON_BASE} disabled:opacity-35 bg-pit/55 text-bone inset-ring inset-ring-bone/35 enabled:hover:bg-bone/10 `
     + "focus-visible:inset-ring-bone",
   primary: `${BUTTON_BASE} bg-cinnabar text-seal-ink [text-shadow:none] enabled:hover:brightness-110 `
-    + "enabled:active:brightness-90 "
+    + "enabled:active:brightness-90 disabled:bg-cinnabar/20 disabled:text-bone/65 "
     + "focus-visible:inset-ring-seal-ink/60",
-  danger: `${BUTTON_BASE} bg-pit/55 text-error inset-ring inset-ring-error/55 enabled:hover:bg-error/10 `
+  danger: `${BUTTON_BASE} disabled:opacity-35 bg-pit/55 text-error inset-ring inset-ring-error/55 enabled:hover:bg-error/10 `
     + "focus-visible:inset-ring-error",
 };
 
