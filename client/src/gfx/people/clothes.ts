@@ -172,20 +172,21 @@ export function scarf(s: Skeleton, ink: string, long = 11): Part[] {
   return [wind(1.4, 5.2, 5, 1.9), wind(-0.9, 6.7, 6, 1.9), ...(long > 0 ? [tail(1.8, long, 0), tail(-0.6, long * 0.78, -0.3)] : [])];
 }
 
-/** A cloak from the shoulders, open in front: `drop` long from the neck, `round` how far it comes to the front (0 to 1). */
-export function cloak(s: Skeleton, ink: string, drop: number, round: number, trim?: string, by = 0): Part[] {
+/** A cloak from the shoulders, open in front: `drop` long from the neck, `round` how far it comes to the front (0 to 1),
+ * `lift` how readily it lies over what's under it: a short cape leaves the arms in front. */
+export function cloak(s: Skeleton, ink: string, drop: number, round: number, trim?: string, lift = 1.5): Part[] {
   const { stream, sway } = s.pose, gap = 0.25 * (1 - round), arc: Ring["arc"] = [0.25 + gap, 1.25 - gap];
   const ring = (t: number, more = 0): Ring => {
     const y = 16.8 - t * drop, flow = Math.max(0, t - 0.25), wide = t < 0.12 ? 5 + t * 40 : 9.8 + t * 3.4;
-    return at(sway * flow * 1.6, y, -0.4 - stream * flow * flow * 13, wide + by + more, Math.min(wide * 0.62, 7) + by + more,
-      Math.min(wide * 0.8, 9.4) + by + stream * flow * 2 + more, arc);
+    return at(sway * flow * 1.6, y, -0.4 - stream * flow * flow * 13, wide + more, Math.min(wide * 0.62, 7) + more,
+      Math.min(wide * 0.8, 9.4) + stream * flow * 2 + more, arc);
   };
   const folds: Crease[] = [0.44, 0.53, 0.61, 0.7, 0.78, 0.87, 0.96, 1.06].map((u, i) => [u, 0.22 + (i % 3) * 0.12, u + 0.01, 1, 0.014, -1]);
   const lit: Crease[] = [0.48, 0.65, 0.82, 1.01].map((u) => [u, 0.3, u + 0.01, 0.95, 0.012, 0.6]);
   const steps = [1, 0.7, 0.45, 0.25, 0.12, 0.05, 0].map((t) => ring(t));
-  const parts: Part[] = [{ shape: tube(steps.map((r) => ({ ...r, at: placed(s.chest, r.at) })), s.chest.x, { sides: 40, smooth: 2 }), ink, group: "cloak", lift: 1.5, paint: hanging(creased([...folds, ...lit])) }];
+  const parts: Part[] = [{ shape: tube(steps.map((r) => ({ ...r, at: placed(s.chest, r.at) })), s.chest.x, { sides: 40, smooth: 2 }), ink, group: "cloak", lift, paint: hanging(creased([...folds, ...lit])) }];
   if (trim) parts.push({
-    shape: tube([ring(1.005, 0.25), ring(0.955, 0.25)].map((r) => ({ ...r, at: placed(s.chest, r.at) })), s.chest.x, { sides: 40, smooth: 1 }), ink: trim, group: "cloak", lift: 1.8, weight: 1.2,
+    shape: tube([ring(1.005, 0.25), ring(0.955, 0.25)].map((r) => ({ ...r, at: placed(s.chest, r.at) })), s.chest.x, { sides: 40, smooth: 1 }), ink: trim, group: "cloak", lift: lift + 0.3, weight: 1.2,
   });
   return parts;
 }

@@ -25,10 +25,11 @@ export const lightPerson = (mesh: AbstractMesh, way: Vector3): void => void ligh
 const PIXEL_UV = `vec2 personSize = vec2(textureSize(diffuseSampler, 0));
 vec2 personAt = vDiffuseUV * personSize;
 vec2 personWide = max(fwidth(personAt), vec2(1e-4));
-vec2 personIn = fract(personAt);
-// Within a pixel the same colour; only over its last screen pixel's width does it give way to the next.
-vec2 personUV = (floor(personAt) + 0.5 + clamp((personIn - 0.5) / personWide + 0.5 * sign(personIn - 0.5) * (1.0 - 1.0 / personWide), -0.5, 0.5)) / personSize;
-personUV = mix(personUV, vDiffuseUV, step(1.0, max(personWide.x, personWide.y)));
+// Within a pixel its one colour; only over the last screen pixel before the line between two does one give way to the
+// next. Drawn smaller than it is, the sheet's own smaller copies do the work.
+vec2 personLine = floor(personAt + 0.5);
+vec2 personNear = (personLine + clamp((personAt - personLine) / personWide, -0.5, 0.5)) / personSize;
+vec2 personUV = mix(personNear, vDiffuseUV, step(1.0, max(personWide.x, personWide.y)));
 baseColor = textureGrad(diffuseSampler, personUV, dFdx(vDiffuseUV), dFdy(vDiffuseUV));`;
 
 const LIGHT = `{
@@ -36,8 +37,8 @@ const LIGHT = `{
   vec3 personOut = vec3(personFace, sqrt(max(0.0, 1.0 - dot(personFace, personFace))));
   float personLit = dot(personOut, personLight);
   // Two clean steps: into the light, and out of it, cooler.
-  baseColor.rgb *= personLit > PERSON_LIT ? vec3(1.14, 1.12, 1.08) : (personLit < PERSON_SHADE ? vec3(0.74, 0.77, 0.86) : vec3(1.0));
-}`.replace("PERSON_LIT", "0.30").replace("PERSON_SHADE", "-0.06");
+  baseColor.rgb *= personLit > PERSON_LIT ? vec3(1.12, 1.1, 1.05) : (personLit < PERSON_SHADE ? vec3(0.8, 0.77, 0.86) : vec3(1.0));
+}`.replace("PERSON_LIT", "0.34").replace("PERSON_SHADE", "-0.12");
 
 class PersonPlugin extends MaterialPluginBase {
   facing: RawTexture | null = null;

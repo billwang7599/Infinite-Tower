@@ -267,7 +267,7 @@ export function face(f: Frame, kind: FaceKind, shut: boolean, view: View): Stamp
   if (!seen) return [];
   const [cx, cy] = onPicture(f.at, view), way = seen.flip ? -1 : 1;
   // The face is in front of the neck, and we look down on it a little: so it's drawn a little under the chin's height.
-  const chinX = Math.floor(cx), chinY = Math.round(cy + 0.2);
+  const chinX = Math.floor(cx) - (seen.flip ? 1 : 0), chinY = Math.round(cy + 0.2);
   // How far toward the way it faces each thing's middle sits.
   const shift = { front: [0, 0, 0], quarter: [4, 6, 6], side: [6, 9, 8] }[seen.view] as readonly number[];
   const lay = (rows: Grid, off: number, up: number, inks: Stamp["inks"] = INKS): Stamp => ({

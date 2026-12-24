@@ -70,7 +70,7 @@ export const aldric: Person = {
     top(s, "wine"), ...coatTail(s, "wine", 8, 2, 0.02, "gilt"), ...flap(s, "scarlet", true, 2.7, 14, 0, "gilt"),
     strip(s, "scarlet", 0.17, 0.33, 4, 15.4, 0.85), strip(s, "gilt", 0.155, 0.175, 4, 15.4, 0.95), strip(s, "gilt", 0.325, 0.345, 4, 15.4, 0.95),
     ...belt(s, "coal", "gilt"), ...sleeves(s, "cream", 1.75, 0.5), collar(s, "gilt", 2.9, -0.2),
-    ...cloak(s, "wine", 23, 0.2, "gilt", 0.6), ...pauldron(s, 1, "gilt", "wine"), ...pauldron(s, -1, "gilt", "wine"),
+    ...cloak(s, "wine", 23, 0.02, "gilt", -1.6), ...pauldron(s, 1, "gilt", "wine"), ...pauldron(s, -1, "gilt", "wine"),
     ...s.arms.flatMap((a) => [band(a, s.chest.x, 1.6, 1.98, 2.5, "wine", 0, 2.4), band(a, s.chest.x, 1.52, 1.62, 2.7, "gilt")]),
     ...hands(s, gear, "cream"), ...gearParts(s, gear),
   ],

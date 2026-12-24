@@ -8,7 +8,7 @@ import { ACCENTS, EYES, FIXED, HAIR, SKIN, type Ramp } from "../look/palette.js"
 export const PEOPLE_RAMPS = {
   ...FIXED,
   // Hair.
-  raven: ["#0c0b18", "#171728", "#21233a", "#2f344e", "#58658a", "#9aa9c8"],
+  raven: ["#13121f", "#212133", "#2f3248", "#434a64", "#717f9f", "#b3c0d6"],
   flaxen: ["#4a2f22", "#86583a", "#b98a52", "#deb975", "#f3dc9f", "#fff6d2"],
   hoar: ["#33364a", "#5f6780", "#8d96ac", "#b9c0cf", "#dde1ea", "#fbfcff"],
   ashen: ["#2f2c35", "#57535f", "#827e87", "#aaa6a9", "#cfccc9", "#f1efe8"],
@@ -18,8 +18,8 @@ export const PEOPLE_RAMPS = {
   tan: ["#6b2a22", "#ab5a48", "#d58d6e", "#f0be98", "#fad9b9", "#ffeedd"],
   umber: ["#3f1a1a", "#733a2e", "#9d5f42", "#bf855b", "#d9a679", "#efc9a0"],
   // Cloth.
-  navy: ["#0e1022", "#1c2140", "#2a3560", "#3d4f80", "#5b75a4", "#93aecf"],
-  coal: ["#0f0f18", "#1e1f2d", "#2e3042", "#434659", "#626779", "#8f95a4"],
+  navy: ["#121426", "#232842", "#354063", "#4a5c86", "#6a84ab", "#a0b8d3"],
+  coal: ["#14131d", "#252634", "#373949", "#4e5162", "#6c7183", "#989eac"],
   dove: ["#29283a", "#4c4a62", "#747289", "#9d9cab", "#c5c4cc", "#e9e8ea"],
   cream: ["#4b3840", "#8a6f6c", "#bfa793", "#e6d6bb", "#f7eeda", "#ffffff"],
   scarlet: ["#2e0716", "#5e0d26", "#96152f", "#cf2738", "#ec5a4c", "#ffab8a"],
