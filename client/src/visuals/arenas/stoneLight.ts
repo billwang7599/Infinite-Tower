@@ -67,10 +67,13 @@ export function floorTint(paint: Color3, sky: Color3, body: Color3, night: numbe
 export const wallTint = (paint: Color3, sky: Color3, ground: Color3): Color3 =>
   stoneTint(paint, Color3.Lerp(ground, sky, 0.5), SHADE);
 
-export interface Stone { floors: readonly StandardMaterial[]; floor: Color3; walls: StandardMaterial; wall: Color3 }
+/** `wallAtNight`: × the walls' light once it's dark, cooler than the brown foes fought in front of them. */
+export interface Stone {
+  floors: readonly StandardMaterial[]; floor: Color3; walls: StandardMaterial; wall: Color3; wallAtNight?: Color3;
+}
 
 /** Keeps `stone` stone-coloured under the sky's lights until `root` goes. */
-export function keepStone(root: TransformNode, { floors, floor, walls, wall }: Stone): void {
+export function keepStone(root: TransformNode, { floors, floor, walls, wall, wallAtNight = Color3.White() }: Stone): void {
   const scene = root.getScene(), sky = new Color3(), ground = new Color3(), body = new Color3();
   const onFlat = (l: ShadowLight) => l.intensity * Math.max(0, -l.direction.y / Math.max(l.direction.length(), 1e-6));
   const seen = scene.onBeforeRenderObservable.add(() => {
@@ -80,9 +83,9 @@ export function keepStone(root: TransformNode, { floors, floor, walls, wall }: S
     hemi.diffuse.scaleToRef(hemi.intensity + onFlat(fill), sky);
     hemi.groundColor.scaleToRef(hemi.intensity, ground);
     direct.diffuse.scaleToRef(onFlat(direct), body);
-    const tint = floorTint(floor, sky, body, sunHeightAt(dayFractionAt(Date.now())).night);
+    const { night } = sunHeightAt(dayFractionAt(Date.now())), tint = floorTint(floor, sky, body, night);
     for (const m of floors) m.diffuseColor.copyFrom(tint);
-    walls.diffuseColor.copyFrom(wallTint(wall, sky, ground));
+    walls.diffuseColor.copyFrom(wallTint(wall, sky, ground)).multiplyInPlace(Color3.Lerp(Color3.White(), wallAtNight, night));
   });
   root.onDisposeObservable.addOnce(() => {
     scene.onBeforeRenderObservable.remove(seen);

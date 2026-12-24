@@ -47,6 +47,9 @@ function dust(scene: Scene, root: TransformNode, radius: number): void {
 /** The cut steps' sand-coloured bed, the most of what's in view. */
 const WALL = tone("quarryStone", 0.9).multiply(new Color3(...BEDS[1]!));
 
+/** By moonlight the sandstone goes toward slate: as brown as by day, the greatsword Kobold's hide was lost against it. */
+const MOONLIT_WALL = new Color3(0.86, 0.945, 1.07);
+
 /** Dark rock just behind the cut steps' blocks, so no sky or far hill shows as a white slit in a joint. */
 function bedrock(ctx: ArenaScene, root: TransformNode, radius: number): void {
   const scale = radius / TERRACE.modelRadius, shape: Vector3[] = [];
@@ -71,7 +74,7 @@ function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "quarry");
   const ground = patchy("quarryStone", 1.45, 1.75, 13, 3, GROUND_TILE_M / 3);
   const groundMat = stage(ctx, root, own, radius, { floor: rimmed(radius, slabs(radius), ground, 14), ground,
-    stone: { wall: WALL, ground: true } });
+    stone: { wall: WALL, wallAtNight: MOONLIT_WALL, ground: true } });
   const scale = radius / TERRACE.modelRadius, topY = TERRACE.steps * TERRACE.riseM * scale;
   raisedGround(ctx, root, groundMat, topY);
   farHills(ctx, root, { ramp: "pine", tone: 1.3, fromM: radius + 70, toM: radius + 94, heightM: 9, seed: 13, baseY: topY });

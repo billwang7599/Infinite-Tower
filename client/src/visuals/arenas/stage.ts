@@ -33,7 +33,7 @@ export interface StageLook {
   surface?: Partial<GroundLook>;
   /** Its floor (and with `ground` its ground too) and its models, painted `wall`, are stone, and keep a stone's colour at
    * every hour (stoneLight.ts). */
-  stone?: { wall: Color3; ground?: boolean };
+  stone?: { wall: Color3; wallAtNight?: Color3; ground?: boolean };
 }
 
 /** The ground's picture at a world spot: its texture's tile starts at the plane's corner. */
@@ -76,7 +76,7 @@ export function stage(
   arenaGround([ground, floor], { ...CALM, ...look.surface });
   if (look.stone) {
     keepStone(root, { floors: look.stone.ground ? [floor, ground] : [floor], floor: meanColor(look.floor, radius),
-      walls: arenaPaint(scene), wall: look.stone.wall });
+      walls: arenaPaint(scene), wall: look.stone.wall, wallAtNight: look.stone.wallAtNight });
   }
   return ground;
 }
