@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { wrapAngle } from "@infinite-tower/shared";
+import { isArenaPlant } from "../../../../src/visuals/arenas/plants.js";
 import { clearingLayout, SMITHY_ANGLE } from "../../../../src/visuals/arenas/forest-clearing/layout.js";
 import { MODELS } from "../../../../src/visuals/models/catalog.js";
 
@@ -51,8 +52,8 @@ describe("the forest clearing's props", () => {
     assert.ok(Math.abs(wrapAngle(angleOf(layout.find((p) => p.name === "forge")!.spot) - SMITHY_ANGLE)) < 0.1);
   });
 
-  test("only models there are, and the same every time", () => {
-    for (const p of layout) assert.ok((MODELS as readonly string[]).includes(p.name), p.name);
+  test("only models and plants there are, and the same every time", () => {
+    for (const p of layout) assert.ok((MODELS as readonly string[]).includes(p.name) || isArenaPlant(p.name), p.name);
     assert.deepEqual(clearingLayout(RADIUS), layout);
   });
 });
