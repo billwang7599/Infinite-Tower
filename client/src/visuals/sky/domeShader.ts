@@ -1,11 +1,12 @@
+import { AIR_GLSL } from "../post/airFog.js";
 import { SKY_CAP_GLSL } from "./skyCap.js";
 import { SKY_GRADIENT_GLSL } from "./skyColor.js";
 
 /**
  * The rich sky dome (medium and up): a gradient by the sun's height, a sun disc and halo, burning sunrise and sunset
  * with an afterglow opposite the sun, and by night a moon with its phase and halo, turning twinkling stars, a faint
- * milky band and now and then a shooting star; the cloud pass laid over it all. Below the horizon it's the fog's
- * colour exactly, and every addition fades out at the horizon, so the far fogged ground meets it with no seam.
+ * milky band and now and then a shooting star; the cloud pass laid over it all. Below the horizon it's what
+ * the air (post/airFog.ts) makes of ground too far to see, and that thins out just above it, so there's no seam.
  */
 export const RICH_DOME_VERTEX = `
 precision highp float;
@@ -32,11 +33,16 @@ uniform vec3 toMoon;
 uniform vec4 bodies; // sun disc, moon disc, night, clouds on
 uniform float time;
 uniform mat4 starTurn;
+uniform vec4 airToSun; // w: 0 without air (low), and the fog's colour alone
+uniform vec4 airSunLight; // w: its gain
+uniform vec3 airFar;
+uniform vec2 airShare; // the sun's glow in it: mixed in, and the shafts' over it (farGround.ts)
 uniform sampler2D clouds;
 uniform sampler2D cloudMap;
 
 ${SKY_GRADIENT_GLSL}
 ${SKY_CAP_GLSL}
+${AIR_GLSL}
 float hash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -117,6 +123,10 @@ void main(void) {
   vec3 d = normalize(vDir);
   float aboveHorizon = smoothstep(0.0, 0.04, d.y);
   vec3 c = skyGradient(d, horizon, zenith, toSun, glow, bodies.z);
+  // Mixed in gamma space as the materials' air is; the dome is drawn linear.
+  vec3 airLit = airSun(airSunLight.rgb, dot(d, airToSun.xyz), airSunLight.w);
+  vec3 far = pow(airLit * airShare.x + airFar, vec3(2.2)) + airLit * airShare.y;
+  c = mix(c, far, airToSun.w * (1.0 - smoothstep(-0.05, 0.14, d.y)));
   float s = max(dot(d, toSun), 0.0);
   // The sun's disc, its rim a touch darker.
   float discR = 1.0 - s;

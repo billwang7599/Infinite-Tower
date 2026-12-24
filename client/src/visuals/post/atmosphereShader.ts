@@ -76,5 +76,7 @@ void main(void) {
     + texture2D(shaftSampler, vUV + vec2(o.x, o.y)).rgb + texture2D(shaftSampler, vUV + vec2(-o.x, o.y)).rgb
     + texture2D(shaftSampler, vUV + vec2(o.x, -o.y)).rgb + texture2D(shaftSampler, vUV + vec2(-o.x, -o.y)).rgb;
   // Opaque, as the pipeline after it would leave it: a fighter or a leaf drawn with alpha mustn't let the page through.
-  gl_FragColor = vec4(max(color.rgb + s * (strength / 6.0), 0.0), 1.0);
+  // Air in shade takes the glow back, but never more than this share of what's there: it's laid over what's already
+  // mixed and fogged, and would cut black holes in a misty wood.
+  gl_FragColor = vec4(max(color.rgb + s * (strength / 6.0), color.rgb * 0.45), 1.0);
 }`;

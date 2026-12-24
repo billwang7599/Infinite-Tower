@@ -15,7 +15,7 @@ const DISC_FADE_DEG = [-3, 1] as const;
 const DAYLIGHT = [
   { altDeg: -12, sky: [0.32, 0.38, 0.62], zenith: [0.45, 0.5, 0.75], skyLight: [0.62, 0.72, 1], skyLightScale: 1,
     sunTint: [1, 0.6, 0.4], sunScale: 1, glow: 0 },
-  { altDeg: -4, sky: [0.7, 0.55, 0.66], zenith: [0.6, 0.6, 0.95], skyLight: [0.85, 0.75, 0.92], skyLightScale: 1.4,
+  { altDeg: -4, sky: [0.7, 0.6, 0.68], zenith: [0.6, 0.64, 0.95], skyLight: [0.95, 0.86, 0.72], skyLightScale: 1.4,
     sunTint: [1, 0.6, 0.4], sunScale: 1, glow: 0.7 },
   { altDeg: 4, sky: [1.2, 0.92, 0.76], zenith: [0.6, 0.76, 1.2], skyLight: [1, 0.88, 0.84], skyLightScale: 1.3,
     sunTint: [1.24, 0.86, 0.5], sunScale: 2.4, glow: 1.4 },

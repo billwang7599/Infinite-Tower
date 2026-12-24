@@ -2,11 +2,13 @@ import { Constants } from "@babylonjs/core/Engines/constants.js";
 import { Effect } from "@babylonjs/core/Materials/effect.js";
 import { ShaderMaterial } from "@babylonjs/core/Materials/shaderMaterial.js";
 import type { BaseTexture } from "@babylonjs/core/Materials/Textures/baseTexture.js";
-import type { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Matrix, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Vector2, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
+import type { AirState } from "../post/airFog.js";
+import { farGround, type FarGround } from "./farGround.js";
 import { RICH_DOME_FRAGMENT, RICH_DOME_VERTEX } from "./domeShader.js";
 
 export interface DomeColors { horizon: Color3; zenith: Color3; toSun: Vec3; glow: Color3; night: number }
@@ -20,6 +22,7 @@ export interface DomeExtras {
   starTurn: Matrix;
   clouds: BaseTexture | null;
   cloudMap: BaseTexture;
+  air: AirState | undefined;
 }
 
 // Inside the overworld camera's far plane (120 m); the shader puts it at the far plane anyway.
@@ -76,7 +79,8 @@ export function createDome(scene: Scene, rich: boolean): Dome {
   const m = rich
     ? new ShaderMaterial("sky-dome", scene, "skyDomeRich", {
       attributes: ["position"], samplers: ["clouds", "cloudMap"],
-      uniforms: ["world", "viewProjection", "horizon", "zenith", "toSun", "glow", "toMoon", "bodies", "time", "starTurn"],
+      uniforms: ["world", "viewProjection", "horizon", "zenith", "toSun", "glow", "toMoon", "bodies", "time", "starTurn",
+        "airToSun", "airSunLight", "airFar", "airShare"],
     })
     : new ShaderMaterial("sky-dome", scene, "skyDome", {
       attributes: ["position"], uniforms: ["world", "viewProjection", "horizon", "zenith", "toSun", "glow", "night"],
@@ -88,6 +92,8 @@ export function createDome(scene: Scene, rich: boolean): Dome {
   dome.infiniteDistance = true;
   dome.isPickable = false;
   const sun = new Vector3(), moon = new Vector3(), bodies = new Vector4();
+  const airToSun = new Vector4(), airSunLight = new Vector4(), airFar = new Color3(), airShare = new Vector2();
+  const far: FarGround = { haze: 0, fog: 0, sun: 0, beams: 0 };
   return {
     paint({ horizon, zenith, toSun, glow, night }, extras) {
       m.setColor3("horizon", horizon);
@@ -100,6 +106,18 @@ export function createDome(scene: Scene, rich: boolean): Dome {
       m.setVector4("bodies", bodies.set(extras.sunDisc, extras.moonDisc, night, clouds ? 1 : 0));
       m.setFloat("time", extras.timeSec);
       m.setMatrix("starTurn", extras.starTurn);
+      const air = extras.air;
+      if (air) {
+        airToSun.set(air.toLight.x, air.toLight.y, air.toLight.z, air.strength);
+        farGround(air, scene.fogDensity, far);
+        airSunLight.set(air.light.r, air.light.g, air.light.b, air.sunGain);
+        air.haze.scaleToRef(far.haze, airFar);
+        scene.fogColor.scaleAndAddToRef(far.fog, airFar);
+      }
+      m.setVector4("airToSun", airToSun);
+      m.setVector2("airShare", airShare.set(far.sun, far.beams));
+      m.setVector4("airSunLight", airSunLight);
+      m.setColor3("airFar", airFar);
       m.setTexture("clouds", clouds ?? extras.cloudMap);
       m.setTexture("cloudMap", extras.cloudMap);
     },

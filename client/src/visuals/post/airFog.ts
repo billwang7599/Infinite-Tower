@@ -36,11 +36,14 @@ export interface AirState {
   dim: number;
   /** No air this near the eye, so a foe in reach stays crisp. */
   clearM: number;
+  /** The shafts' extra over the evenly lit air, and how far they reach, m; 0 without them. */
+  beams: number;
+  beamsReachM: number;
 }
 
 export const airState = (): AirState => ({
   strength: 0, eye: new Vector3(), toLight: new Vector3(0, 1, 0), light: new Color3(), haze: new Color3(),
-  density: 0, falloffM: 1, baseY: 0, sunGain: 0, dim: 0, clearM: 0,
+  density: 0, falloffM: 1, baseY: 0, sunGain: 0, dim: 0, clearM: 0, beams: 0, beamsReachM: 0,
 });
 
 const airs = new WeakMap<Scene, AirState>();
@@ -49,10 +52,16 @@ export function setAir(scene: Scene, air: AirState): void {
   airs.set(scene, air);
 }
 
+/** The scene's air this frame, for the sky dome to meet the far ground in (sky/domeShader.ts). */
+export const airOf = (scene: Scene): AirState | undefined => airs.get(scene);
+
 const f = (n: number) => n.toFixed(4);
 
 /** The most the sun lights the air. */
 const SUN_GLOW_MOST = 0.5;
+
+/** × the sunlight shining through leaves. */
+const THROUGH_LEAVES = 0.3;
 
 /** GLSL shared with the shaft pass (atmosphereShader.ts), so both see the same air. */
 export const AIR_GLSL = `
@@ -101,6 +110,11 @@ vec3 airCap(vec3 light, vec3 colour) {
   // had the same white-out.
   "!diffuseBase\\*diffuseColor\\+": "airCap(diffuseBase, diffuseColor * baseColor.rgb)*diffuseColor+",
   CUSTOM_FRAGMENT_BEFORE_FOG: `
+#ifdef PLUGIN_CROWN
+// What shines through a tree's leaves (overworld/crowns.ts) adds the sun's whole light: held here, or a wood before a
+// low sun glowed neon instead of standing dark in the haze.
+color.rgb = finalDiffuse + lightCeil(max(color.rgb - finalDiffuse, 0.0)) * ${f(THROUGH_LEAVES)};
+#endif
 #ifdef FOG
 if (airEye.w > 0.0) {
   vec3 airRay = vPositionW - airEye.xyz;

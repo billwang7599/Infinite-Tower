@@ -10,6 +10,7 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
 import { highSun } from "../mood/noon.js";
+import { airOf } from "../post/airFog.js";
 import { quality, type QualityTier } from "../quality.js";
 import { CLOUD_LOOKS, cloudLookFor, type CloudLook } from "./cloudLook.js";
 import { cloudDrift, coverTexture, createCloudPass, type CloudFrame } from "./clouds.js";
@@ -130,7 +131,7 @@ export function createHeavens(scene: Scene): Heavens {
       else if (pass.texture) pass.texture.isEnabled = false;
     }
     dome.paint(colors, rich ? {
-      toMoon: f.moon, sunDisc: f.sunDisc, moonDisc: f.moonDisc, timeSec: (nowMs / 1000) % 3600, starTurn,
+      toMoon: f.moon, sunDisc: f.sunDisc, moonDisc: f.moonDisc, timeSec: (nowMs / 1000) % 3600, starTurn, air: airOf(scene),
       clouds: cloudsOn ? pass?.texture ?? null : null, cloudMap: cover,
     } : undefined);
   });
