@@ -327,6 +327,23 @@ describe("a dropped connection in a fight with others", () => {
     assert.equal(a.link.last("battleResult").won, true);
     assert.equal(boarMeat(all.store, B.id), 3);
   });
+  test("a duel with both away: once the time is up both are out and the duel is over", async (t) => {
+    const all = await setup(t);
+    const a = await all.join(), b = await all.join(B);
+    assert.ok(a.session && b.session);
+    a.session.challenge();
+    b.session.answerChallenge(true);
+    all.play(3);
+    const { room } = a.session.battle!;
+    for (const p of [a, b]) {
+      p.link.close(1006, "gone");
+      all.online.dropped(p.session!, p.link);
+    }
+    all.wait(HOLD_SEAT_MS);
+    all.play(2);
+    assert.equal(all.online.count, 0);
+    assert.equal(room.over, true);
+  });
 });
 
 describe("a save reset", () => {
