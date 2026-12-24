@@ -7,21 +7,17 @@ import type { Rect, Vec2, WorldMap } from "@infinite-tower/shared";
 import { OverworldActor, OverworldPos, type OverworldState } from "../../modes/overworld/components.js";
 import type { LooksAt } from "../regions/tiles.js";
 import { bladeMaterial } from "./bladeMaterial.js";
-import { PIXEL_TUFT, SOFT_TUFT, TUFT, tuftGeometry } from "./bladeLook.js";
+import { PIXEL_TUFT, TUFT, tuftGeometry } from "./bladeLook.js";
 import { FLOOR_ON } from "./floorFlag.js";
 import { growBlades, MATRIX_FLOATS } from "./blades.js";
 import type { LandCost } from "./landTier.js";
 
 const ROOM_LOW = new Vector3(-0.5, 0, -0.5), ROOM_HIGH = new Vector3(0.5, 0.2, 0.5);
-const tufts = new Map<boolean, VertexData>();
-const tuftFor = (soft: boolean) => {
-  let t = tufts.get(soft);
-  if (!t) tufts.set(soft, t = tuftGeometry(3, soft ? SOFT_TUFT : FLOOR_ON ? PIXEL_TUFT : TUFT));
-  return t;
-};
+let kept: VertexData | null = null;
+const tuft = () => kept ??= tuftGeometry(3, FLOOR_ON ? PIXEL_TUFT : TUFT);
 
 /**
- * A chunk's grass: one mesh of thin-instanced tufts per blade look (a draw call each), under `root`. Nothing on a tier
+ * A chunk's grass in the pixel look: one mesh of thin-instanced tufts per blade look (a draw call each), under `root`. Nothing on a tier
  * that draws no blades.
  */
 export function* buildGrass(
@@ -30,7 +26,7 @@ export function* buildGrass(
   const meshes: Mesh[] = [];
   for (const [look, matrices] of yield* growBlades(map, chunk, looksAt, cost)) {
     const mesh = new Mesh(`grass-${chunk.x},${chunk.z}-${look.heightTiles}`, scene);
-    tuftFor(!!look.soft).applyToMesh(mesh, false);
+    tuft().applyToMesh(mesh, false);
     mesh.material = bladeMaterial(scene, look);
     mesh.parent = root;
     mesh.isPickable = false;

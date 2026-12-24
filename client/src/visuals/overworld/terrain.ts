@@ -31,6 +31,11 @@ import { cutoutMaterial, standingQuad } from "./scene.js";
 import { archOf, cameraSolids, makesRoom } from "./cameraSolids.js";
 import { easeOpen, eyeInside, inFaceOf, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
+import { quality } from "../quality.js";
+import { growFlora, isPlantPicture } from "./plants/flora.js";
+import { PLANT_COST } from "./plants/kinds.js";
+import { growGrass } from "./plants/lawn.js";
+import { feetOf, plantChunk } from "./plants/plantChunk.js";
 import { scattered } from "./scatter.js";
 import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
 import { anyHidesWalker } from "./sceneryModels.js";
@@ -91,9 +96,17 @@ export function* buildChunk(
     casters.push([m]);
   }
   yield;
+  // Without the models the scenery's own props (statues, stall goods) are still to draw too.
+  const all = [...drawn.scenery.props, ...drawn.sprites], plantCost = quality.pick(PLANT_COST);
+  // In the smooth look every plant is grown in 3D (plants/), none a picture.
+  const plants = smooth ? {
+    grass: yield* growGrass(map, chunk, looksAt, plantCost),
+    flora: growFlora(map, chunk, scattered(all.filter((p) => isPlantPicture(p.kind))), plantCost.flora),
+  } : null;
+  yield;
   const ground = smooth ? smoothGround() : null, perTile = ground?.pxPerTile ?? PX_PER_TILE;
   const canvas = ground
-    ? yield* smoothChunkCanvas(scene, `chunk-${name}`, map, chunk, theme, ground)
+    ? yield* smoothChunkCanvas(scene, `chunk-${name}`, map, chunk, theme, ground, plants ? feetOf(plants, plantCost) : [])
     : yield* pixelChunkCanvas(scene, `chunk-${name}`, map, chunk, looksAt);
   const field = lit(scene, `chunk-field-${name}`, canvas);
   if (landCost().groundShader) {
@@ -136,13 +149,9 @@ export function* buildChunk(
     settle(lamps);
     casters.push([lamps]);
   }
-  // Where blades grow, the old pictured tufts would stand among them: they go.
-  // Without the models the scenery's own props (statues, stall goods) are still to draw too.
-  const all = [...drawn.scenery.props, ...drawn.sprites];
-  // In the smooth look the standing blades are the tall grass too, so its pictures go as well.
-  const bladed = new Set(smooth ? ["tuft", "tallGrass"] : ["tuft"]);
-  const kept = landCost().tuftsPerTile > 0 ? all.filter((p) => !bladed.has(p.kind)) : all;
-  const pictured = smooth ? scattered(kept) : kept;
+  // In the pixel look, where blades grow the pictured tufts would stand among them: they go.
+  const pictured = smooth ? scattered(all.filter((p) => !isPlantPicture(p.kind)))
+    : landCost().tuftsPerTile > 0 ? all.filter((p) => p.kind !== "tuft") : all;
   // Anything built or solid is a 3D shape: one mesh for the chunk, and each statue's figure on its own.
   const solids = chunkSolids(scene, art.solids, map, pictured, name);
   for (const m of [...solids.mesh ? [solids.mesh] : [], ...solids.statues.map((t) => t.mesh)]) {
@@ -162,8 +171,9 @@ export function* buildChunk(
   // A chunk's trees of a model open together; the hole cuts only what's round the walker and nearer the eye.
   const trees = drawn.hiding.map((t) => ({ ...t, open: 0, near: 0, boxes: t.blocks.map(ledgeBox) }));
   // Short grass never casts: dense blades in the shadow map cost too much for what they'd show.
-  const grass = yield* buildGrass(scene, map, chunk, looksAt, landCost(), root);
-  receivers.push(...grass);
+  const planted = plants ? yield* plantChunk(scene, root, chunk, plants, plantCost) : [];
+  const grass = plants ? [] : yield* buildGrass(scene, map, chunk, looksAt, landCost(), root);
+  receivers.push(...grass, ...planted.map((p) => p.mesh));
   yield;
   const campfires = buildCampfires(scene, art.fire, map, chunk, root);
   const upright = campfires.meshes;
@@ -178,6 +188,7 @@ export function* buildChunk(
     detail: [...grass, ...drawn.fine],
     coarse: drawn.coarse,
     frame(dt, eye, feet, sky) {
+      for (const p of planted) p.frame(eye);
       aimHole(eye, feet);
       for (const s of standing) {
         s.boxes ??= s.parts.map(boxOf);
