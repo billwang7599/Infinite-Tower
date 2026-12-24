@@ -21,6 +21,7 @@ import { chunkWater } from "../water/chunk.js";
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import { buildGrass } from "./grassChunk.js";
 import { GROUND_LOOKS, groundIn } from "./groundMaterial.js";
+import { wetCorners } from "./groundWet.js";
 import { landCost } from "./landTier.js";
 import { smoothGround, smoothTheme } from "./smooth.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
@@ -78,7 +79,9 @@ export function* buildChunk(
     ? yield* smoothChunkCanvas(scene, `chunk-${name}`, map, chunk, theme, ground)
     : yield* pixelChunkCanvas(scene, `chunk-${name}`, map, chunk, looksAt);
   const field = lit(scene, `chunk-field-${name}`, canvas);
-  if (landCost().groundShader) groundIn(field, GROUND_LOOKS[theme], 1 / (chunk.w * perTile), true);
+  if (landCost().groundShader) {
+    groundIn(field, GROUND_LOOKS[theme], 1 / (chunk.w * perTile), true, { rect: chunk, corners: wetCorners(map, chunk) });
+  }
   const carved = yield* chunkWater(scene, map, water, chunk, art.water(theme), root,
     tilePaint(() => canvas.getContext().getImageData(0, 0, canvas.getSize().width, canvas.getSize().height).data,
       chunk.w * perTile, perTile, chunk));

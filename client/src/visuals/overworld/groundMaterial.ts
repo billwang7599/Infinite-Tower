@@ -33,7 +33,7 @@ export const GROUND_LOOKS: Record<Theme | "arena", GroundLook> = {
 /** Sunk this deep (tiles), overworld ground has lost all its bump; the water's surface is lower still. */
 const SUNK_FLAT_TILES = 0.06;
 
-const UNIFORMS = "uniform vec4 groundLook;\nuniform vec4 groundTexel;\nuniform vec4 groundSun;";
+const UNIFORMS = "uniform vec4 groundLook;\nuniform vec4 groundTexel;\nuniform vec4 groundSun;\nuniform vec4 groundWetBox;\nuniform vec4 groundWetCorners;";
 
 const DEFS = `${LAND_NOISE_GLSL}
 float groundWet;
@@ -54,7 +54,10 @@ const SURFACE = `#ifdef DIFFUSE
   vec2 gSlope = (vec2(gR - gC, gU - gC) * groundLook.x + vec2(gNX - gN, gNZ - gN) * groundLook.y * 12.0) * (1.0 - gFlat);
   normalW = normalize(vec3(-gSlope.x, 1.0, -gSlope.y));
   baseColor.rgb *= 1.0 + groundLook.z * (2.0 * landPatch(gXZ) - 1.0);
-  groundWet = groundLook.w * smoothstep(0.5, 0.72, landNoise(gXZ * 0.23 + 5.0)) * (1.0 - smoothstep(0.55, 0.8, gC));
+  // The damp share, blended over the chunk from its corners (groundWet.ts), so it fades across a border.
+  vec2 gWetT = clamp((gXZ - groundWetBox.xy) * groundWetBox.zw, 0.0, 1.0);
+  float gWetShare = mix(mix(groundWetCorners.x, groundWetCorners.y, gWetT.x), mix(groundWetCorners.z, groundWetCorners.w, gWetT.x), gWetT.y);
+  groundWet = gWetShare * smoothstep(0.5, 0.72, landNoise(gXZ * 0.23 + 5.0)) * (1.0 - smoothstep(0.55, 0.8, gC));
   baseColor.rgb *= 1.0 - 0.3 * groundWet;
 }
 #else
@@ -72,7 +75,7 @@ const SHEEN = `{
 class GroundPlugin extends MaterialPluginBase {
   constructor(
     material: StandardMaterial, private readonly look: GroundLook, private readonly texelUV: number,
-    private readonly flatSunk: boolean,
+    private readonly flatSunk: boolean, private readonly wet: WetSpread | null,
   ) {
     super(material, "Ground", 205, { PLUGIN_GROUND: true }, true, true);
   }
@@ -89,7 +92,8 @@ class GroundPlugin extends MaterialPluginBase {
     return {
       ubo: [
         { name: "groundLook", size: 4, type: "vec4" }, { name: "groundTexel", size: 4, type: "vec4" },
-        { name: "groundSun", size: 4, type: "vec4" },
+        { name: "groundSun", size: 4, type: "vec4" }, { name: "groundWetBox", size: 4, type: "vec4" },
+        { name: "groundWetCorners", size: 4, type: "vec4" },
       ],
       fragment: UNIFORMS,
     };
@@ -100,6 +104,14 @@ class GroundPlugin extends MaterialPluginBase {
     ubo.updateFloat4("groundLook", pictureBump, rollBump, patch, wet);
     ubo.updateFloat4("groundTexel", this.texelUV, this.texelUV, 0, 0);
     ubo.updateFloat4("groundSun", s[0], s[1], s[2], this.flatSunk ? 1 : 0);
+    const w = this.wet;
+    if (w) {
+      ubo.updateFloat4("groundWetBox", w.rect.x, w.rect.z, 1 / w.rect.w, 1 / w.rect.h);
+      ubo.updateFloat4("groundWetCorners", w.corners[0], w.corners[1], w.corners[2], w.corners[3]);
+    } else {
+      ubo.updateFloat4("groundWetBox", 0, 0, 0, 0);
+      ubo.updateFloat4("groundWetCorners", wet, wet, wet, wet);
+    }
   }
 
   override getCustomCode(shaderType: string): Record<string, string> | null {
@@ -108,7 +120,15 @@ class GroundPlugin extends MaterialPluginBase {
   }
 }
 
-/** `texelUV`: one texel of the ground's picture, in its UVs. `flatSunk`: ground sunk below 0 (a bank) lies flat. */
-export function groundIn(material: StandardMaterial, look: GroundLook, texelUV: number, flatSunk = false): void {
-  new GroundPlugin(material, look, texelUV, flatSunk);
+/** A chunk's damp share at its corners (groundWet.ts's order) over its rect, in world tiles. */
+export interface WetSpread { rect: { x: number; z: number; w: number; h: number }; corners: readonly [number, number, number, number] }
+
+/**
+ * `texelUV`: one texel of the ground's picture, in its UVs. `flatSunk`: ground sunk below 0 (a bank) lies flat. `wet`:
+ * the damp share blended over the ground from its corners; without it, the look's own share all over.
+ */
+export function groundIn(
+  material: StandardMaterial, look: GroundLook, texelUV: number, flatSunk = false, wet: WetSpread | null = null,
+): void {
+  new GroundPlugin(material, look, texelUV, flatSunk, wet);
 }
