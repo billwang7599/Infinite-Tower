@@ -45,6 +45,15 @@ export function lengthwise(scene: Scene, name: string, ribs: readonly Rib[], rou
   return mesh;
 }
 
+/** Ribs cut in two across `z`: one surface still, so its front can be another colour. */
+export function cutRibs(ribs: readonly Rib[], z: number): { back: Rib[]; front: Rib[] } {
+  const i = ribs.findIndex((r) => r.z > z), a = ribs[i - 1], b = ribs[i];
+  if (!a || !b) throw new Error(`no rib either side of ${z}`);
+  const t = (z - a.z) / (b.z - a.z), mix = (p = 0, q = 0) => p + (q - p) * t;
+  const cut: Rib = { z, w: mix(a.w, b.w), h: mix(a.h, b.h), dy: mix(a.dy, b.dy), dx: mix(a.dx, b.dx) };
+  return { back: [...ribs.slice(0, i).filter((r) => r.z < z), cut], front: [cut, ...ribs.slice(i)] };
+}
+
 export function limb(scene: Scene, name: string, from: Vec3, to: Vec3, dFrom: number, dTo: number, sides = 7): Mesh {
   const height = Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z);
   const m = MeshBuilder.CreateCylinder(name, { height, diameterBottom: dFrom, diameterTop: dTo, tessellation: sides },

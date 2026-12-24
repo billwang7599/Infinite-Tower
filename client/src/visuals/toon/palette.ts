@@ -30,16 +30,16 @@ export const FIGHTER_RAMPS = {
   shieldScales: ramp("#7f9686", "#5c7465", "#41554d"),
   shieldBlue: ramp("#5b7fae", "#3f5d8a", "#2c4166"),
 
-  // Beasts.
+  // Beasts. The wolf's greys lean a little warm: the grade and the sky's light pull every grey toward blue.
   boarHide: ramp("#7c6452", "#5a4636", "#3d312c"),
   boarBristle: ramp("#5a4436", "#3f302a", "#2a2222"),
   boarBelly: ramp("#93786a", "#715a4c", "#4e3f38"),
   boarSnout: ramp("#b08478", "#8c665c", "#634846"),
   boarTusk: ramp("#f0e6cc", "#d8caa6", "#a4967c"),
-  wolfCoat: ramp("#8f949e", "#686d78", "#4a4f5c"),
-  wolfPale: ramp("#d2cec6", "#b0aca4", "#828088"),
-  wolfSaddle: ramp("#6c6e76", "#50525c", "#383a46"),
-  wolfDark: ramp("#5a5658", "#403e44", "#2c2c34"),
+  wolfCoat: ramp("#908e89", "#686662", "#494744"),
+  wolfPale: ramp("#dcd6cb", "#b8b2a8", "#87827a"),
+  wolfSaddle: ramp("#5a5753", "#43413f", "#2d2b2a"),
+  wolfDark: ramp("#48454a", "#343231", "#232120"),
   wolfAccent: ramp("#e6c06c", "#c4953f", "#8d672f"),
 
   // The Bog Lurker, the Goblin Warlock and the Quarry Warden (cool slate, so it stands off its warm quarry).
