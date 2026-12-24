@@ -7,7 +7,7 @@ import type { EnemyDef, Entity, Vec3 } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
 import { FIGHTER_RAMPS, type FighterRampName } from "../../toon/palette.js";
 import { blob, horn, mergeStill, sweep, tube } from "../form.js";
-import { lengthwise, newLegHold, rampMaterial, type LegHold } from "../shape.js";
+import { cutRibs, lengthwise, newLegHold, rampMaterial, type LegHold } from "../shape.js";
 import { fadesWhole } from "../../battle/lens.js";
 import type { Muzzle } from "../snoutRoom.js";
 import { newFlinch, type Flinch } from "../flinch.js";
@@ -20,6 +20,9 @@ export const WOLF_LEG = { hipY: 0.62, foot: 0.044, fore: { thigh: 0.3, lower: 0.
 export const WOLF_HIPS: readonly { x: number; z: number }[] = [
   { x: -0.17, z: 0.45 }, { x: 0.17, z: 0.45 }, { x: -0.17, z: -0.55 }, { x: 0.17, z: -0.55 },
 ];
+
+/** The head is pale from here forward, along z: the muzzle, past its stop. */
+const MUZZLE_FROM_Z = 0.36;
 
 export interface WolfModel {
   root: TransformNode;
@@ -56,7 +59,6 @@ export function disposeWolf(v: WolfModel): void {
   for (const m of v.materials) m.dispose();
 }
 
-// Faces +z locally.
 // Faces +z locally. Lean and deep-chested: a thick ruff over the shoulders, a long muzzle, a brush of a tail.
 export function buildWolf(ctx: ArenaScene, e: Entity, parent: TransformNode, def: EnemyDef, yaw: number): WolfModel {
   const { scene, sky } = ctx;
@@ -135,11 +137,13 @@ export function buildWolf(ctx: ArenaScene, e: Entity, parent: TransformNode, def
 
   // The head: a broad skull, a long muzzle under a stop, the nose; amber eyes under a slanted brow.
   const head = fadesWhole(node("w-head", model, 0, 1.0, 0.68));
-  part(lengthwise(scene, "w-skull", [
+  const skull = cutRibs([
     { z: -0.14, w: 0, h: 0, dy: 0.05 }, { z: -0.11, w: 0.12, h: 0.11, dy: 0.05 }, { z: 0.02, w: 0.19, h: 0.17, dy: 0.06 },
     { z: 0.16, w: 0.2, h: 0.17, dy: 0.06 }, { z: 0.3, w: 0.14, h: 0.12, dy: 0.03 }, { z: 0.44, w: 0.11, h: 0.1, dy: 0.0 },
     { z: 0.6, w: 0.088, h: 0.078, dy: -0.005 }, { z: 0.68, w: 0.06, h: 0.058, dy: 0.0 }, { z: 0.7, w: 0, h: 0, dy: 0 },
-  ], 2), head, fur);
+  ], MUZZLE_FROM_Z);
+  part(lengthwise(scene, "w-skull", skull.back, 2), head, fur);
+  part(lengthwise(scene, "w-muzzle", skull.front, 2), head, pale);
   part(blob(scene, "w-nose", v(0, 0.035, 0.675), v(0.042, 0.032, 0.035), 12), head, nose);
   part(sweep(scene, "w-lip", [
     { at: v(0, -0.045, 0.32), r: 0 }, { at: v(0, -0.05, 0.36), r: 0.01, wide: 8, flat: 0.6 },

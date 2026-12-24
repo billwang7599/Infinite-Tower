@@ -1,6 +1,6 @@
 /**
  * The selected item, under what's worn: its picture, name and words, and what can be done with it (use, sell,
- * carve). With nothing selected, a hint about the bag.
+ * carve).
  */
 import { formatPrice, itemDef, type BagItem, type CarvePrice, type Gear } from "@infinite-tower/shared";
 import { NO_FOCUS } from "../../components/noFocus.js";
@@ -23,7 +23,6 @@ export interface Carving {
 }
 
 interface DetailsProps {
-  gear: Gear;
   /** The selected stack. */
   stack: BagItem | null;
   usable: boolean;
@@ -35,18 +34,17 @@ interface DetailsProps {
 const PICTURE_PX = 56;
 const ACTION = "pointer-events-auto";
 
-export function BagDetails({ gear, stack, usable, using, use, sale }: DetailsProps) {
+/** Under the bag's own grid, no wider than it. */
+export function EmptyBagHint({ gear }: { gear: Gear }) {
   const questsKnown = useStore(useGame().ui.questbook, (s) => s.quests.length);
-  if (!stack) {
-    const hint = emptyBagHint({
-      empty: gear.bag.items.length + gear.pack.items.length + gear.quiver.items.length === 0, questsKnown,
-    });
-    return hint && (
-      <p id="bag-details" className="text-sm/5 text-bone/50 italic">
-        {hint}
-      </p>
-    );
-  }
+  const hint = emptyBagHint({
+    empty: gear.bag.items.length + gear.pack.items.length + gear.quiver.items.length === 0, questsKnown,
+  });
+  return hint && <p id="bag-hint" className="w-0 min-w-full text-[13px]/[18px] text-bone/60 italic">{hint}</p>;
+}
+
+export function BagDetails({ stack, usable, using, use, sale }: DetailsProps) {
+  if (!stack) return null;
   const def = itemDef(stack.item), verb = def.consumable?.verb ?? def.wearable?.verb;
   const offer = sale?.(stack) ?? null;
   const selling = offer && "sell" in offer ? offer : null, carving = offer && "carve" in offer ? offer : null;
