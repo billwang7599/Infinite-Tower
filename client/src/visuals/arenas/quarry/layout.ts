@@ -1,7 +1,6 @@
 import { seededRandom, wrapAngle } from "@infinite-tower/shared";
-import type { ModelName } from "../../models/catalog.js";
 import { clearSpots, pickVariant } from "../../models/place.js";
-import type { Placed } from "../models.js";
+import type { ArenaThing, Placed } from "../models.js";
 
 /** The treadwheel crane, the quarry's landmark, at the shelf below the cut steps, ahead and right of the start. */
 export const CRANE_RAD = 0.6;
@@ -14,8 +13,8 @@ export const LANTERN_M = 1.2;
 
 const at = (a: number, r: number) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r });
 const SHELF = { "arena-quarry-stack-a": 3, "arena-quarry-stack-b": 3, "arena-quarry-barrels": 1, "arena-rock-a": 2,
-  "arena-shrub-b": 2 };
-const LEDGE = { "arena-shrub-b": 3, "arena-rock-c": 2, "arena-quarry-stack-a": 1 };
+  "plant-scrub": 2 };
+const LEDGE = { "plant-scrub": 3, "arena-rock-c": 2, "arena-quarry-stack-a": 1 };
 const RIM = { "arena-pine-a": 2, "arena-pine-b": 3, "arena-tree-b": 1 };
 
 /** A spot's terrace: the ledge height it stands on, if it's on the steps. */
@@ -33,7 +32,7 @@ export function ledgeY(radius: number, r: number): number {
  */
 export function quarryLayout(radius: number): Placed[] {
   const rand = seededRandom(41), placed: Placed[] = [], scale = radius / TERRACE.modelRadius;
-  const pick = (w: Record<string, number>) => pickVariant(rand, w as Record<ModelName, number>);
+  const pick = (w: Record<string, number>) => pickVariant(rand, w as Record<ArenaThing, number>);
   for (let k = 0; k < TERRACE.segments; k++) {
     placed.push({ name: "arena-quarry-terrace", spot: { x: 0, z: 0, scale, yaw: (k / TERRACE.segments) * Math.PI * 2 } });
   }

@@ -1,6 +1,5 @@
-import { SMOOTH_ON } from "../../overworld/smooth.js";
-import { shortBlades as pixelShort, tallBlades as pixelTall } from "../blades.js";
-import { mistwoodShortBlades, mistwoodTallBlades } from "../smooth/wildBlades.js";
+import { shortBlades, tallBlades } from "../blades.js";
+import { lawn, stand } from "../smooth/growth.js";
 import { groundPainters, type GroundPalette } from "../ground.js";
 import { TOWN_TILES } from "../kingdom/tiles.js";
 import { QUARRY_WORKINGS } from "../quarry/tiles.js";
@@ -19,19 +18,16 @@ export const MISTWOOD_PALETTE: GroundPalette = {
 
 const PAINT = groundPainters(MISTWOOD_PALETTE);
 
-// Standing grass: the smooth look's soft blades where it's on, else the pixel ones.
-const shortBlades = (p: GroundPalette, density = 1) => (SMOOTH_ON ? mistwoodShortBlades(density) : pixelShort(p, density));
-const tallBlades = (p: GroundPalette) => (SMOOTH_ON ? mistwoodTallBlades() : pixelTall(p));
 
 export const MISTWOOD_TILES: TileLooks = {
-  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.25, scale: 1 }, blades: shortBlades(MISTWOOD_PALETTE) },
-  flowers: { ground: PAINT.flowers, props: { kinds: ["mushrooms"], count: 2, scale: 1 }, blades: shortBlades(MISTWOOD_PALETTE, 0.6) },
+  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.25, scale: 1 }, blades: shortBlades(MISTWOOD_PALETTE), growth: lawn(1) },
+  flowers: { ground: PAINT.flowers, props: { kinds: ["mushrooms"], count: 2, scale: 1 }, blades: shortBlades(MISTWOOD_PALETTE, 0.6), growth: lawn(0.9) },
   path: { ground: PAINT.dirt },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["reeds"], count: 3, scale: 1 }, blades: tallBlades(MISTWOOD_PALETTE) },
-  tree: { ground: PAINT.grass, props: { kinds: ["pine", "pine", "deadTree"], count: 1, scale: 0.65 }, blades: shortBlades(MISTWOOD_PALETTE, 0.5) },
-  rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 } },
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["reeds"], count: 3, scale: 1 }, blades: tallBlades(MISTWOOD_PALETTE), growth: stand("reed") },
+  tree: { ground: PAINT.grass, props: { kinds: ["pine", "pine", "deadTree"], count: 1, scale: 0.65 }, blades: shortBlades(MISTWOOD_PALETTE, 0.5), growth: lawn(0.9) },
+  rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 }, growth: lawn(0.9) },
   water: { ground: PAINT.riverbed },
   ruinWall: { ground: PAINT.flagstones, props: { kinds: ["ruin"], count: 1, scale: 1 } },
   pad: { ground: PAINT.pad },

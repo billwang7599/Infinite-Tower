@@ -1,4 +1,5 @@
-"""The arenas' living and wild things: trees, shrubs, rocks, ferns, reeds, stumps, and the landmark trees.
+"""The arenas' living and wild things: trees, rocks, stumps, and the landmark trees (its small plants are
+grown in the client's code: visuals/overworld/plants/).
 
 Every tree is a smooth trunk and limbs (tapering tubes) under a crown of soft clumps, lighter on top, shade beneath.
 """
@@ -102,18 +103,6 @@ def cypress(seed, height=7.5):
     return join("cypress", [stem, body], smooth_angle=70)
 
 
-def shrub(seed, size=0.9, ramp="leaves", t=1.1):
-    rand = random.Random(seed)
-    parts = []
-    for i in range(4):
-        a = 2 * math.pi * i / 4 + rand.uniform(-0.4, 0.4)
-        d = 0 if i == 0 else size * 0.55
-        at = (math.cos(a) * d, math.sin(a) * d, size * (0.55 if i == 0 else 0.35))
-        parts.append(crown(blob("clump", size * rand.uniform(0.6, 0.85), at, rand, squash=(1, 1, 0.8), sink=0.3,
-                                subdiv=2), rand, ramp, t, low=0, high=size * 1.3))
-    return join("shrub", parts, smooth_angle=80)
-
-
 def rock(seed, size=0.8, moss=0.0, ramp="wildStone"):
     rand = random.Random(seed)
     parts = []
@@ -156,52 +145,6 @@ def log(seed, length=3.2, ramp="wood", moss=0.5):
     for p in pts:
         p.z = 0.24
     return join("log", [bark(limb("log", pts, [0.3, 0.29, 0.28, 0.27, 0.25], 10, rand), rand, ramp, moss=moss)], 60)
-
-
-def fern(seed, size=0.8):
-    rand = random.Random(seed)
-    parts = []
-    for k in range(7):
-        a = 2 * math.pi * k / 7 + rand.uniform(-0.2, 0.2)
-        fp = curve_points((0, 0, 0.02), (math.cos(a) * 0.6, math.sin(a) * 0.6, 1), size, 4, 0.0, rand)
-        for i, p in enumerate(fp):
-            p.z = 0.02 + size * 0.55 * math.sin(math.pi * 0.85 * i / 4)
-            p.x, p.y = math.cos(a) * size * i / 4, math.sin(a) * size * i / 4
-        leaf = limb("frond", fp, [0.03, 0.1, 0.11, 0.07, 0.01], 4)
-        leaf.scale = (1, 1, 0.35)
-        parts.append(crown(leaf, rand, "leaves", 1.2, low=0, high=size * 0.6))
-    return join("fern", parts, smooth_angle=80)
-
-
-def mushrooms(seed):
-    rand = random.Random(seed)
-    parts = []
-    for i in range(5):
-        x, y, s = rand.uniform(-0.35, 0.35), rand.uniform(-0.35, 0.35), rand.uniform(0.6, 1.2)
-        st = lathe("stem", [(0.035 * s, -0.02), (0.03 * s, 0.12 * s), (0.0, 0.13 * s)], 8, at=(x, y, 0))
-        parts.append(paint(st, "paleStone", 0.4, rand, up=0, foot=0.4, foot_h=0.08))
-        cap = lathe("cap", [(0.0, 0.1 * s), (0.11 * s, 0.1 * s), (0.1 * s, 0.14 * s), (0.06 * s, 0.18 * s),
-                            (0.0, 0.19 * s)], 12, at=(x, y, 0))
-        parts.append(paint(cap, "autumn", 1.0, rand, up=0.6, foot=0))
-    return join("mushrooms", parts, smooth_angle=70)
-
-
-def reeds(seed, count=14, height=1.5):
-    rand = random.Random(seed)
-    parts = []
-    for i in range(count):
-        a, d = rand.uniform(0, 2 * math.pi), rand.uniform(0, 0.4)
-        h = height * rand.uniform(0.6, 1.1)
-        base = (math.cos(a) * d, math.sin(a) * d, -0.05)
-        tip = (base[0] + math.cos(a) * h * 0.18, base[1] + math.sin(a) * h * 0.18, h)
-        mid = ((base[0] + tip[0]) / 2, (base[1] + tip[1]) / 2, h * 0.5)
-        blade = limb("reed", [base, mid, tip], [0.035, 0.025, 0.004], 4)
-        parts.append(paint(blade, "moss", 0.9, rand, jitter=0.2, up=0.2, foot=0.6, foot_h=0.5,
-                           grade=lambda co: -0.35 * co.z / height))
-        if i % 4 == 0:
-            head = limb("head", [tip, (tip[0], tip[1], tip[2] + 0.22)], [0.05, 0.045], 6)
-            parts.append(paint(head, "wood", 1.6, rand, up=0, foot=0))
-    return join("reeds", parts, smooth_angle=80)
 
 
 def snag(seed, height=6.5, lean=0.15):
@@ -249,8 +192,6 @@ MODELS = {
     "arena-pine-a": lambda: pine(14, 9.5, 5),
     "arena-pine-b": lambda: pine(15, 7.0, 4),
     "arena-cypress": lambda: cypress(16),
-    "arena-shrub-a": lambda: shrub(17, 0.9),
-    "arena-shrub-b": lambda: shrub(18, 0.65, "grass", 1.2),
     "arena-rock-a": lambda: rock(19, 0.8, 0.0),
     "arena-rock-b": lambda: rock(20, 1.0, 0.5),
     "arena-rock-c": lambda: rock(21, 0.6, 0.3),
@@ -258,9 +199,6 @@ MODELS = {
     "arena-menhir-b": lambda: menhir(33, 2.1),
     "arena-stump": lambda: stump(23),
     "arena-log": lambda: log(24),
-    "arena-fern": lambda: fern(25),
-    "arena-mushrooms": lambda: mushrooms(26),
-    "arena-reeds": lambda: reeds(27),
     "arena-snag-a": lambda: snag(28, 6.5, 0.1),
     "arena-snag-b": lambda: snag(29, 5.0, 0.25),
     "arena-bog-stump": lambda: stump(30, "deadwood", 0.7),

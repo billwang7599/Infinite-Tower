@@ -12,6 +12,7 @@ import { puffTexture } from "../../textures.js";
 import type { ArenaLookDef } from "../index.js";
 import { rubble } from "../dressing.js";
 import { arenaPaint, placeArenaModels } from "../models.js";
+import { arenaGrowth } from "../plants.js";
 import { lookRoot, settle } from "../parts.js";
 import { patchy, rimmed, slabs } from "../floors.js";
 import { tone } from "../ramps.js";
@@ -79,6 +80,9 @@ function build(ctx: ArenaScene, radius: number) {
   raisedGround(ctx, root, groundMat, topY);
   farHills(ctx, root, { ramp: "pine", tone: 1.3, fromM: radius + 70, toM: radius + 94, heightM: 9, seed: 13, baseY: topY });
   bedrock(ctx, root, radius);
+  arenaGrowth(ctx, root, ground, [
+    { kind: "dryTuft", from: radius + 0.6, to: radius + 4, size: 1.6, density: 0.8, clumpM: 0.9, seed: 44 },
+  ]);
   void placeArenaModels(ctx, root, quarryLayout(radius), { "arena-quarry-terrace": layStrata });
   rubble(ctx, root, { count: 150, from: radius + 0.7, to: radius + 3.8, drift: 1.5, size: [0.12, 0.5],
     colors: [["quarryStone", 0.7, 1.5], ["quarryStone", 1.4, 2], ["wildStone", 0.8, 1.4]], seed: 43 });
