@@ -53,6 +53,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
       vignette: 1.3,
     },
     noon: 1.65,
+    midnight: 1.35,
   },
   // Dark: an old wet wood under grey cloud, colour drained to moss and slate, the air thick. Moody, never murky: a
   // soft cool fill and a lifted exposure keep you, foes, paths and piles readable, by day and under its dimmer moon.
@@ -84,7 +85,8 @@ export const MOODS: Record<MoodName, SkyLook> = {
     fogDensity: 0.018,
     ambient: rgb(0.3, 0.29, 0.29),
     skyLight: { color: rgb(0.7, 0.7, 0.78), ground: rgb(0.46, 0.4, 0.31), intensity: 0.52 },
-    sun: { color: rgb(1, 0.84, 0.64), intensity: 1.85 },
+    // A calmer low sun than the world's, which drew the walls it grazes at dawn rust-orange.
+    sun: { color: rgb(1, 0.84, 0.64), intensity: 1.85, leastShare: 0.75 },
     // A grey-blue moon and night sky: with no warm grade over everything any more, the wilds' blue moon and the pale day
     // sky darkened by the night's blue turned the stone, the ruins and the air royal blue.
     moon: { color: rgb(0.72, 0.77, 0.92), intensity: 0.95, nightFill: 1.35, skyTint: rgb(1.3, 1.12, 0.76),
@@ -99,5 +101,6 @@ export const MOODS: Record<MoodName, SkyLook> = {
       vignette: 1.2,
     },
     noon: 1.7,
+    midnight: 1.3,
   },
 };
