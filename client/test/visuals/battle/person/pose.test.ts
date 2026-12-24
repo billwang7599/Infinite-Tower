@@ -382,10 +382,11 @@ describe("the 3D player's other actions", () => {
     }
   });
 
-  test("defeated, to the knees, then over on its side", () => {
+  test("defeated, to the knees, then forward onto its face", () => {
     const at = (deadTime: number) => pose(playerDoing("none", 0), null, { alive: false, deadTime });
-    assert.ok(crouch(at(KEY_EASE_TIME)) > 0.5);
-    close(roll(at(2)), Math.PI / 2, "fallen");
+    const knees = at(0.2).joints;
+    assert.ok(knees["shin.R"].x > 1 && knees.root.x < 0.3, "on its knees first");
+    close(at(2).joints.root.x, Math.PI / 2, "fallen");
   });
 
   test("the feet stay flat whatever the legs do", () => {

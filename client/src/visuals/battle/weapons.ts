@@ -39,7 +39,7 @@ export function swingFrame(swing: SwingData): 0 | 1 | 2 {
 
 /** The trail left behind the blade, 0..1, fading over the follow-through; null when there's none. */
 function trailOf(swing: SwingData | null): number | null {
-  if (!swing || swing.way === "stab") return null;
+  if (!swing) return null;
   const { turn, follow } = strokeOf(swing);
   return turn < TRAIL_FROM_TURN || follow >= 1 ? null : 1 - follow * follow;
 }

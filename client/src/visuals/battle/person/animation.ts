@@ -1,4 +1,5 @@
 import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import {
   Body, damp, dampFactor, gripOf, guardOf, Health, itemDef, Player, smoothstep,
@@ -21,6 +22,7 @@ import { SHAPES, shownGear, wearOf, type ShownGear } from "./body.js";
 import { ROUNDNESS, type Section } from "./loft.js";
 import { buildPerson, disposePerson, personBuild, toMetres, type PersonBuild, type PersonModel } from "./model.js";
 import { flashPerson } from "./flash.js";
+import { fallenArms, keepArmsUp, restOnGround } from "./defeat.js";
 import { reactionAt } from "../clips/reactions.js";
 import { FLINCH, flinchOf, type Flinch } from "../flinch.js";
 import { overlayDanger } from "../danger.js";
@@ -51,6 +53,8 @@ export interface PersonDrawing {
   gait: number;
   time: number;
   deadTime: number;
+  /** The model's parts but its arms, found when first beaten: what lies on the ground. */
+  bodyParts: Mesh[] | null;
   sinceStep: number;
   /** Seconds since it last touched down; null in the air. */
   sinceLanding: number | null;
@@ -153,7 +157,7 @@ export type PersonStance = Pick<PlayerData, "action" | "actionTime" | "actionDir
 
 export const newPerson = (): PersonDrawing => ({
   look: null, equipment: null, shown: {}, build: null, model: null, blade: null, offBlade: null, shield: null,
-  bladeSide: 1, held: null, yaw: 0, gait: 0, time: 0, deadTime: 0, sinceStep: 0,
+  bladeSide: 1, held: null, yaw: 0, gait: 0, time: 0, deadTime: 0, bodyParts: null, sinceStep: 0,
   sinceLanding: LANDING.durationTime, hair: { sway: STILL_HAIR, at: null, vel: Vector3.Zero() }, bow: restingBow(),
   pose: null, offOnGrip: null, drawnSwing: null,
 });
@@ -164,7 +168,7 @@ export function dropPerson(p: PersonDrawing): void {
   dropShield(p.shield);
   p.blade = p.offBlade = p.shield = null;
   if (p.model) disposePerson(p.model);
-  p.model = null;
+  p.model = p.bodyParts = null;
 }
 
 const down = new Vector3(0, -1, 0), dir = new Vector3(), want = new Quaternion(), parentTurn = new Quaternion();
@@ -340,22 +344,31 @@ export function framePerson(
     const r = joints[name].rotation, to = pose.joints[name];
     r.set(ease(r.x, to.x), ease(r.y, to.y), ease(r.z, to.z));
   }
-  joints.root.position.y = pose.legsExact ? pose.rootY : damp(joints.root.position.y, pose.rootY, JOINT_RATE, jointDt);
+  joints.root.position.z = damp(joints.root.position.z, pose.slideZ ?? 0, JOINT_RATE, jointDt);
+  if (pose.fallen) restOnGround(joints.root, p.bodyParts ??= bodyParts(model), p.deadTime);
+  else joints.root.position.y = pose.legsExact ? pose.rootY : damp(joints.root.position.y, pose.rootY, JOINT_RATE, jointDt);
 
   wanted.hand.set(pose.hand.x, pose.hand.y, pose.hand.z);
   holdingOf(pose.blade, pose.edge, wanted.holding);
   wanted.offHand.set(pose.offHand.x, pose.offHand.y, pose.offHand.z);
   if (pose.off) holdingOf(pose.off.blade, pose.off.edge, wanted.offHolding);
   else wanted.offHolding.copyFrom(UNTURNED);
+  if (pose.fallen) fallenArms(pose.fallen, joints.root, wanted);
   p.held = p.blade?.bow ? null : easeArms(p.held, wanted, { key: heldKey(pose), side, swung: pose.swing && { swing:
     pose.swing.at, set: pose.swing.set }, shiftTime, returnTime: Math.max(shiftTime, SWING_RETURN_TIME), dt: shownDt,
     ...(pose.gripped && { ahead: { x: 0, y: 0, z: 1 } }) });
   const arms = p.held ?? wanted, offHeld = p.offBlade && WEAPON_LOOKS[p.offBlade.weapon];
+  const toTipM = (look: WeaponLook | null) => look && !look.bow ? BLADE_FROM_M + look.blade.lengthM : 0;
+  if (pose.fallen) keepArmsUp(arms, joints.root, toTipM(held), toTipM(offHeld));
   reachArms(joints, build.look.body, side, arms.hand, arms.holding, { hand: arms.offHand, holding: arms.offHolding,
     held: offHeld }, alive ? held : null, pose.grip);
   if (p.blade?.bow) pullString(p.blade.bow, p.bow.string, drawing?.nocked ?? false);
   swing(p, joints, shownDt);
 }
+
+/** Every part but the arms, which lie where their hands are put. */
+const bodyParts = ({ meshes, joints }: PersonModel): Mesh[] =>
+  meshes.filter((m) => !m.isDescendantOf(joints["upper_arm.R"]) && !m.isDescendantOf(joints["upper_arm.L"]));
 
 /** The flinch's bend and roll on the chest and neck, their signs as the skeleton's joints turn. */
 export const FLINCH_SIGN = { back: -1, roll: -1 } as const;

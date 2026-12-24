@@ -25,7 +25,9 @@ export const ELEMENT_LIGHT: Record<Look, { colour: Rgb; shadow?: boolean }> = {
 /** How each element's hit lands, beyond the skill kit's own burst (skills.ts). */
 export const ELEMENT_HITS: Record<Look, CardBurst[]> = {
   fire: [
-    { shape: "star", colour: [2.4, 1, 0.25], fromM: 0.5, toM: 1.1, lifeS: 0.16, count: 1 },
+    { shape: "star", colour: [2.4, 1, 0.25], fromM: 0.35, toM: 0.7, lifeS: 0.1, count: 1 },
+    { shape: "flame", colour: [1.25, 0.32, 0.04], fromM: 0.2, toM: 0.34, lifeS: 0.42, count: 6, speedMps: 1.3, gravityMps2: 3 },
+    { shape: "flame", colour: [1.05, 0.2, 0.03], fromM: 0.12, toM: 0.2, lifeS: 0.6, count: 6, speedMps: 2.1, gravityMps2: 2.5 },
     { shape: "dot", colour: [2.2, 0.8, 0.15], fromM: 0.1, toM: 0.03, lifeS: 0.7, count: 8, speedMps: 2.2, gravityMps2: 2.5 },
   ],
   water: [
@@ -78,7 +80,7 @@ export function createSkillFx(cards: Cards, rand: () => number): SkillFx {
         shape: b.shape, colour: b.colour, matte: b.matte, flat: b.flat, onTop: !b.matte && !b.flat,
         at: b.flat ? { x: at.x, y: floorY + 0.05, z: at.z } : at, fromM: b.fromM, toM: b.toM, lifeS: b.lifeS,
         vel: d && { x: d.x * v, y: d.y * v, z: d.z * v }, gravityMps2: b.gravityMps2, stretch: b.stretch,
-        along: d, spin: rand() * Math.PI, floorY: flying ? floorY + 0.02 : null, alpha: b.matte ? 1 : fxNow().flashShare,
+        along: d, spin: b.shape === "flame" ? (rand() - 0.5) * 0.8 : rand() * Math.PI, floorY: flying ? floorY + 0.02 : null, alpha: b.matte ? 1 : fxNow().flashShare,
       });
     }
   };
