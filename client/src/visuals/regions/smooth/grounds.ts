@@ -2,6 +2,8 @@ import type { Theme, TileKind } from "@infinite-tower/shared";
 import { noiseAt, patchAt } from "../../overworld/paint/field.js";
 import { hash2, smoothstep } from "../../overworld/paint/noise.js";
 import { mixRgb, RAMPS, rgbOf, scaleRgb, tone, type Ramp, type Rgb } from "../palette.js";
+import { marble } from "./hall.js";
+import { laidAt, quarryOf } from "./plaza.js";
 import { cobble, courseStone, flagstone, type StoneHit } from "./stones.js";
 
 /**
@@ -104,10 +106,19 @@ const riverbed: SmoothGround = (u, v) => {
 
 const PAVING = { heights: [0.62, 0.7, 0.66], minLength: 0.85, spanLength: 0.8, radius: 0.09, seed: 5 } as const;
 
-/** Highmere's paving: big pale cut stones in courses, quiet, joints in their own shade. */
-const paving: SmoothGround = (u, v) => {
-  const hit = courseStone(u, v, PAVING);
-  return stoneColour(hit, RAMPS.paleStone, 0.08 + patchAt(u * 0.07, v * 0.07) * 0.5, 0.42, 0.028, 0.07);
+/**
+ * Highmere's paving, laid as a designed floor (plaza.ts): big pale cut stones in courses, a stone here and there from
+ * another quarry, a kerb of cool grey stone along its edges, rings round a fountain inside a band of the kerb's stone,
+ * and a walk worn smooth and pale round it. Quiet: tone steps, never noise.
+ */
+const paving: SmoothGround = (u, v, at) => {
+  const laid = laidAt(u, v, at), patch = patchAt(u * 0.07, v * 0.07) * 0.5;
+  if (laid.part === "kerb" || laid.part === "band") return stoneColour(laid.hit, RAMPS.castleStone, -0.05 + patch * 0.4, 0.3, 0.026, 0.06);
+  if (laid.part === "ring") return stoneColour(laid.hit, RAMPS.paleStone, 0.18 + patch, 0.36, 0.026, 0.06);
+  const hit = courseStone(u, v, PAVING), stone = quarryOf(hit.id);
+  // A worn walk: the stones polished paler, their joints filled and soft.
+  const worn = { ...hit, inside: hit.inside + laid.wear * 0.02 };
+  return stoneColour(worn, stone.ramp, 0.02 + stone.lift + patch + laid.wear * 0.3, 0.42 * (1 - laid.wear * 0.5), 0.028, 0.07);
 };
 
 /** The side streets: smaller rounded cobbles, a step darker than the paving so the main ways read. */
@@ -121,12 +132,6 @@ const flagstones: SmoothGround = (u, v) => {
   return stoneColour(hit, RAMPS.wildStone, 0.1 + patchAt(u * 0.1, v * 0.1) * 0.5, 0.5, 0.03, 0.08);
 };
 
-const marble: SmoothGround = (u, v) => {
-  const sx = Math.floor(u), sy = Math.floor(v), dark = (sx + sy) % 2 !== 0;
-  const fx = u - sx - 0.5, fy = v - sy - 0.5, inside = 0.5 - Math.max(Math.abs(fx), Math.abs(fy));
-  const hit = { id: hash2(sx, sy, 31), inside, edgeY: fy < 0 ? -1 : 1 };
-  return stoneColour(hit, dark ? RAMPS.castleStone : RAMPS.paleStone, dark ? 0.55 : 0.6, 0.15, 0.018, 0.05);
-};
 
 const carpet: SmoothGround = (u, v, at) => {
   const fx = u - Math.floor(u);
