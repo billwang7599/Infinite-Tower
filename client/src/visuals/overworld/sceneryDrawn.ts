@@ -63,7 +63,7 @@ export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
       // Painted in vertex colours: the material only sets how much of the paint the light takes, and no pixels go
       // over it.
       if (isPainted(name)) (part.material as StandardMaterial).diffuseColor.setAll(SMOOTH_MODEL_TONE);
-      else if (FLOOR_ON) pixelSkinIn(part.material as StandardMaterial);
+      else if (FLOOR_ON && !SMOOTH_ON) pixelSkinIn(part.material as StandardMaterial);
     }
   }
   if (landCost().crowns) {
@@ -109,7 +109,7 @@ export function drawSceneryModels(
   const lit: Mesh[] = [], hiding: HidingTrees[] = [];
   for (const [name, spots] of placed) {
     // The smooth look's models carry no outline: only characters and fighters have one.
-    const toon = smooth && isPainted(name) ? null : models.toon;
+    const toon = smooth ? null : models.toon;
     const parts = instanceModel(models.parts.get(name)!, root, `${name}-${chunk.x},${chunk.z}`, spots, toon);
     lit.push(...parts);
     const size = models.hiding.get(name);
