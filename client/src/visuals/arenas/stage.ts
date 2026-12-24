@@ -31,9 +31,9 @@ export interface StageLook {
   /** Must wrap every GROUND_TILE_M (build it with `patchy(..., GROUND_TILE_M / sizeM)`). */
   ground: FloorColor;
   surface?: Partial<GroundLook>;
-  /** Its floor (and with `ground` its ground too) and its models, painted `wall`, are stone, and keep a stone's colour at
-   * every hour (stoneLight.ts). */
-  stone?: { wall: Color3; wallAtNight?: Color3; ground?: boolean };
+  /** Its models' stone, painted `wall`, and its floor if that's stone (`paved`, or `all`: its ground too) keep a stone's
+   * colour at every hour (stoneLight.ts). */
+  stone?: { wall: Color3; wallAtNight?: Color3; paved?: "floor" | "all" };
 }
 
 /** The ground's picture at a world spot: its texture's tile starts at the plane's corner. */
@@ -75,7 +75,7 @@ export function stage(
   }
   arenaGround([ground, floor], { ...CALM, ...look.surface });
   if (look.stone) {
-    keepStone(root, { floors: look.stone.ground ? [floor, ground] : [floor], floor: meanColor(look.floor, radius),
+    keepStone(root, { floors: { all: [floor, ground], floor: [floor], none: [] }[look.stone.paved ?? "none"], floor: meanColor(look.floor, radius),
       walls: arenaPaint(scene), wall: look.stone.wall, wallAtNight: look.stone.wallAtNight });
   }
   return ground;

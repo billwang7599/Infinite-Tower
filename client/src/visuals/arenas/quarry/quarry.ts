@@ -74,7 +74,7 @@ function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "quarry");
   const ground = patchy("quarryStone", 1.45, 1.75, 13, 3, GROUND_TILE_M / 3);
   const groundMat = stage(ctx, root, own, radius, { floor: rimmed(radius, slabs(radius), ground, 14), ground,
-    stone: { wall: WALL, wallAtNight: MOONLIT_WALL, ground: true } });
+    stone: { wall: WALL, wallAtNight: MOONLIT_WALL, paved: "all" } });
   const scale = radius / TERRACE.modelRadius, topY = TERRACE.steps * TERRACE.riseM * scale;
   raisedGround(ctx, root, groundMat, topY);
   farHills(ctx, root, { ramp: "pine", tone: 1.3, fromM: radius + 70, toM: radius + 94, heightM: 9, seed: 13, baseY: topY });
