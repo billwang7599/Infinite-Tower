@@ -150,6 +150,16 @@ describe("fallen, the view settles on your body, clear of the killer, wherever i
     checkSettled(calm.s, "calm");
   });
 
+  test("back from a lost connection already down, an ally fighting on, it settles on your body as any fall does", () => {
+    for (const [name, kind] of KINDS) for (const wallM of [0.36, 6]) {
+      const s = arena(kind);
+      s.place(0.4, wallM, kind.radius + 1, 0.3);
+      s.health.hp = 0;
+      for (let i = 0; i < 240; i++) s.frame();
+      checkSettled(s, `${name}, ${wallM} m from the wall`);
+    }
+  });
+
   test("alive again (the server saw you live), the shoulder view is back within half a second, without a jump", () => {
     const { s } = die(KOBOLD, 6, 1.5, 0), alive = arena(KOBOLD);
     alive.place(0.4, 6, 1.5, 0);
