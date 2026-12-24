@@ -36,7 +36,7 @@ export const ditherDrawn = (shown: number, x: number, y: number): boolean => sho
 export const BLENDED = 2;
 
 /** What shows through a blended part greys it (navy hair over warm stone), so it's this much purer for all it lets through. */
-export const BLENDED_CHROMA = 3;
+export const BLENDED_CHROMA = 7;
 
 /**
  * The same in GLSL, before the colour is written: `visibility` is the mesh's own (Babylon's), so each fighter dithers
@@ -54,7 +54,7 @@ const ditherGlsl = (blended: string): string => `if (visibility >= ${BLENDED.toF
   color.a = 1.0;
 }`;
 /** Blended, a surface is clearest where it faces the eye and closes up towards its edge, so its shape and colour hold. */
-export const DITHER_GLSL = ditherGlsl("mix(shown, 1.0, 0.3 + 0.5 * pow(1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0), 1.5))");
+export const DITHER_GLSL = ditherGlsl("mix(shown, 1.0, 0.42 + 0.4 * pow(1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0), 1.5))");
 /** Its ink outline keeps more of itself than what it's round. */
 export const DITHER_OUTLINE_GLSL = ditherGlsl("mix(shown, 1.0, 0.5)");
 
