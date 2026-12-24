@@ -23,7 +23,7 @@ const luminance = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 export const SUN_LEAST_SHARE = 0.6;
 
 /** `c` moved toward the grey of its own luminance until its weakest channel is `least` of its strongest. */
-function withLeastShare(c: Color3, least: number): Color3 {
+export function withLeastShare(c: Color3, least: number): Color3 {
   const hi = Math.max(c.r, c.g, c.b), lo = Math.min(c.r, c.g, c.b), grey = luminance(c);
   if (hi <= 0 || lo >= least * hi) return c;
   // (grey + k(lo - grey)) = least × (grey + k(hi - grey)), solved for k.
