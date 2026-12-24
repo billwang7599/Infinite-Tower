@@ -18,7 +18,7 @@ import type { Visual } from "../visuals.js";
 import { speechBubble, type Bubble } from "./bubble.js";
 import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./names.js";
 import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
-import { overHead, standingQuad, type OverworldScene } from "./scene.js";
+import { labelScale, overHead, standingQuad, type OverworldScene } from "./scene.js";
 
 /** Slower than this (tiles/s) counts as standing: no walk hop. */
 const MOVING_SPEED = 0.1;
@@ -198,18 +198,23 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
     w.alert.setEnabled(actor.alert);
     if (actor.alert) over(w.alert, w.sizeTiles * 0.9, 0.2 * w.mirror);
   }
+  const eye = w.view.camera.position, scale = labelScale(Math.hypot(eye.x - at.x, eye.y - w.sizeTiles, eye.z - at.z));
   let overHeadY = w.sizeTiles * 0.95;
   if (w.named) {
     const fighting = world.get(e, Peer)?.fighting ?? false;
     over(w.named.name, overHeadY);
     w.named.fighting.setEnabled(fighting);
-    over(w.named.fighting, overHeadY + NAME_HEIGHT_TILES);
-    overHeadY += NAME_HEIGHT_TILES + (fighting ? MARKER_TILES : 0);
+    over(w.named.fighting, overHeadY + NAME_HEIGHT_TILES * scale);
+    w.named.name.scaling.setAll(scale);
+    w.named.fighting.scaling.setAll(scale);
+    overHeadY += (NAME_HEIGHT_TILES + (fighting ? MARKER_TILES : 0)) * scale;
   }
   const said = world.get(e, Speech)?.text ?? null;
   if (said !== (w.bubble?.text ?? null)) {
     w.bubble?.dispose();
     w.bubble = said === null ? null : speechBubble(w.view.scene, said);
   }
-  if (w.bubble) over(w.bubble.mesh, overHeadY);
+  if (!w.bubble) return;
+  over(w.bubble.mesh, overHeadY);
+  w.bubble.mesh.scaling.setAll(scale);
 }

@@ -30,6 +30,12 @@ describe("what the camera makes room for", () => {
     }
   });
 
+  test("a gate is open underneath, high enough to walk through", () => {
+    const [gate] = cameraSolids([{ rect, topY: 5.4, look: "gate" }]);
+    assert.ok(gate!.bottomY! > 1.6 && gate!.bottomY! < 3.5, `${gate!.bottomY}`);
+    assert.equal(cameraSolids([{ rect, topY: 5.4, look: "castle" }])[0]!.bottomY, undefined);
+  });
+
   test("a yard's wall is its own block, with no eaves", () => {
     assert.deepEqual(cameraSolids([house(null)]), [{ rect, topY: 4 }]);
   });

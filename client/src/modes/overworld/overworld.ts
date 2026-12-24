@@ -73,7 +73,7 @@ export function createOverworld({ world, actions, hud, you, camera }: OverworldO
   world.add(player, LocalPlayer, true);
   const state: OverworldState = {
     world, player, map: null, held: nothingHeld(), cameraTurns: camera.get().overworldTurns,
-    cameraPitchRad: CAMERA_PITCH.startRad, cameraDistanceTiles: CAMERA_DISTANCE.maxTiles,
+    cameraPitchRad: CAMERA_PITCH.startRad, cameraDistanceTiles: CAMERA_DISTANCE.startTiles,
     playerFrom: { x: 0, z: 0 }, stepFraction: 1,
   };
   const actors = new ActorMirror(world);

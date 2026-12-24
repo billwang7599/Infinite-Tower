@@ -6,16 +6,15 @@ import {
   type WorldMap,
 } from "@infinite-tower/shared";
 import type { OverworldState } from "../../modes/overworld/components.js";
-import { CAMERA_DISTANCE, CAMERA_PITCH } from "../../modes/overworld/facing.js";
 import type { Solid } from "../../modes/overworld/cameraRoom.js";
 import { waterMap, WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
 import { campfireLights, REGION_LOOKS } from "../regions/index.js";
 import { blendLook, copyLook } from "../mood/look.js";
 import type { SkyLook } from "../sky/sky.js";
-import { CAMERA, type OverworldScene } from "./scene.js";
+import type { OverworldScene } from "./scene.js";
 import { loadSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { buildChunk, detach, type ChunkDrawing } from "./terrain.js";
-import { quality } from "../quality.js";
+import { quality, type ByTier } from "../quality.js";
 import { setBladeFrame } from "./bladeMaterial.js";
 import { walkerFeet } from "./grassChunk.js";
 import { landCost } from "./landTier.js";
@@ -25,16 +24,21 @@ import { warmSmithy, type SmithyWarm } from "./warmSmithy.js";
 
 /** Past the ground the camera sees: water's beds lie a little lower, so they're seen a little further. */
 const SEEN_MARGIN_TILES = 2;
-/** As far as the camera ever sees: what's built, and what the server sends, is reckoned from it. */
-export const SHOWN_TILES = Math.ceil(seenGround(CAMERA_PITCH.drawnForRad).fromFocusTiles) + SEEN_MARGIN_TILES;
+/**
+ * How far the land is drawn whole, at each tier; past it only its shape is (farLand.ts), out to the horizon. A level
+ * view takes in all of it, so this is most of what a long view costs.
+ */
+export const SHOWN_TILES: ByTier<number> = { low: 40, medium: 48, high: 56, ultra: 64 };
+/** The most any tier draws: what the server sends is reckoned from it. */
+export const SHOWN_MOST_TILES = Math.max(...Object.values(SHOWN_TILES));
 
 /** Nearer than this a chunk casts shadows and is updated every frame; further, one far chunk a frame. */
 export const NEAR_TILES = 32;
-/** Built ahead past SHOWN_TILES, so walking on never waits on a chunk. */
+/** Built ahead past what's drawn, so walking on never waits on a chunk. */
 export const AHEAD_TILES = CHUNK_TILES;
 /** So a chunk at an edge isn't put in and out as you step about. */
 export const HIDE_MARGIN_TILES = 2;
-const DROPPED_TILES = SHOWN_TILES + AHEAD_TILES + 2 * CHUNK_TILES;
+const DROPPED_TILES = AHEAD_TILES + 2 * CHUNK_TILES;
 /** A chunk straight ahead builds as if this much nearer, one behind as if this much further. */
 const AHEAD_BIAS_TILES = CHUNK_TILES;
 /** In play, a chunk this near that isn't built yet (after waking somewhere new) is built at once. */
@@ -50,17 +54,18 @@ const SKY_BLEND_RATE = 1.5;
 /** How far either side of where one region gives way to the next their skies blend. */
 export const SKY_BLEND_TILES = 12;
 const WALK_DIR_RATE = 4;
-const FOG_FADE_M = 16;
 /** The plain ground under the world, below the deepest water's bed so it never shows through it. */
-const SKIRT = { depthTiles: WATER_DEPTH_TILES.deep + 0.1, sizeTiles: 4 * SHOWN_TILES, shade: 0.8 };
+const SKIRT = { depthTiles: WATER_DEPTH_TILES.deep + 0.1, sizeTiles: 4 * SHOWN_MOST_TILES, shade: 0.8 };
 
-/** The screen's top corners on the ground, the farthest it sees: tiles from the focus, metres from the camera. */
-export function seenGround(pitchRad: number): { fromFocusTiles: number; fromCameraM: number } {
-  const up = Math.tan(CAMERA.fovRad / 2), side = up * VIEW.maxAspect;
-  const sin = Math.sin(pitchRad), cos = Math.cos(pitchRad);
-  const along = (CAMERA.pivotTiles + sin * CAMERA_DISTANCE.maxTiles) / (sin - cos * up);
-  const ahead = (cos + sin * up) * along - cos * CAMERA_DISTANCE.maxTiles;
-  return { fromFocusTiles: Math.hypot(ahead, side * along), fromCameraM: along * Math.hypot(1, up, side) };
+/** Where the camera is over the ground, how far it is out from the walker, how far down it looks and how wide. */
+export interface Outlook { eyeY: number; outTiles: number; viewRad: number; fovRad: number }
+
+/** The furthest ground in the frame, tiles from the walker: its top corners, or no end with the horizon in it. */
+export function seenGround({ eyeY, outTiles, viewRad, fovRad }: Outlook): number {
+  const up = Math.tan(fovRad / 2), side = up * VIEW.maxAspect, drop = Math.sin(viewRad) - Math.cos(viewRad) * up;
+  if (drop < 0.02) return Infinity;
+  const along = eyeY / drop, ahead = (Math.cos(viewRad) + Math.sin(viewRad) * up) * along - outTiles;
+  return Math.hypot(ahead, side * along);
 }
 
 export function skyBlendAt(map: Pick<WorldMap, "regions">, x: number, z: number) {
@@ -94,14 +99,10 @@ export function buildRank(rect: Rect, focus: Vec2, ahead: Vec2): number {
   return distToRect(rect, focus.x, focus.z) - AHEAD_BIAS_TILES * along;
 }
 
-/** Linear, on top of the region's own: full at the farthest ground the camera ever sees. */
-const fogEndM = seenGround(CAMERA_PITCH.drawnForRad).fromCameraM;
-export const FOG = { startM: fogEndM - FOG_FADE_M, endM: fogEndM };
-
 export interface WorldDrawing {
   readonly map: WorldMap;
   /** `covered`: the world isn't seen yet (see buildPlan). */
-  frame(dt: number, eye: Vec3, focus: Vec3, covered?: boolean): void;
+  frame(dt: number, view: Outlook & { eye: Vec3 }, focus: Vec3, covered?: boolean): void;
   warm(focus: Vec3): void;
   /** Every chunk within MUST_BUILD_TILES of where the last frame looked is built: nothing missing round you. */
   groundBuilt(): boolean;
@@ -143,8 +144,6 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
   // A new tier grows the grass again: every chunk is rebuilt with the new counts.
   let solids: Solid[] | null = null;
   const offTier = quality.onChange(() => { for (const c of chunks) drop(c); });
-  scene.fogStart = FOG.startM;
-  scene.fogEnd = FOG.endM;
   const skirt = MeshBuilder.CreateGround("world-skirt", { width: SKIRT.sizeTiles, height: SKIRT.sizeTiles }, scene);
   const skirtLook = new StandardMaterial("world-skirt", scene);
   skirtLook.specularColor = Color3.Black();
@@ -204,7 +203,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
     for (const c of chunks) {
       const dist = distToRect(c.rect, focus.x, focus.z);
       // The ground right round you first: under the title it's what the title waits for.
-      if (!done(c) && dist <= SHOWN_TILES + AHEAD_TILES && ready(c)) {
+      if (!done(c) && dist <= quality.pick(SHOWN_TILES) + AHEAD_TILES && ready(c)) {
         rank.set(c, buildRank(c.rect, focus, ahead) - (dist <= MUST_BUILD_TILES ? NEAR_FIRST_RANK : 0));
       }
     }
@@ -212,7 +211,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       while (!done(c) && performance.now() < untilMs) step(c);
     }
   };
-  const aim = (dt: number, eye: Vec3, focus: Vec3) => {
+  const aim = (dt: number, focus: Vec3) => {
     if (lastFocus && dt > 0) {
       const k = dampFactor(WALK_DIR_RATE, dt);
       walkDir.x += ((focus.x - lastFocus.x) / dt - walkDir.x) * k;
@@ -220,7 +219,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
     }
     lastFocus = { x: focus.x, z: focus.z };
     const walking = Math.hypot(walkDir.x, walkDir.z) > 0.5;
-    const x = walking ? walkDir.x : focus.x - eye.x, z = walking ? walkDir.z : focus.z - eye.z;
+    const x = walking ? walkDir.x : Math.sin(yawRad), z = walking ? walkDir.z : Math.cos(yawRad);
     const n = Math.hypot(x, z) || 1;
     ahead.x = x / n;
     ahead.z = z / n;
@@ -228,7 +227,8 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
 
   return {
     map,
-    frame(dt, eye, focus, covered = false) {
+    frame(dt, outlook, focus, covered = false) {
+      const { eye, viewRad, fovRad } = outlook, shownTiles = quality.pick(SHOWN_TILES);
       const plan = buildPlan(covered);
       const { near, next, nextShare } = skyBlendAt(map, focus.x, focus.z);
       const target = blendLook(copyLook(REGION_LOOKS[near.theme].env), REGION_LOOKS[next.theme].env, nextShare);
@@ -237,16 +237,16 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       skyLook.skyLight.ground.scaleToRef(SKIRT.shade, skirtLook.diffuseColor);
       skirt.position.x = focus.x;
       skirt.position.z = focus.z;
-      aim(dt, eye, focus);
-      const lookX = focus.x - eye.x, lookZ = focus.z - eye.z;
-      const pitchRad = Math.atan2(eye.y - focus.y, Math.hypot(lookX, lookZ));
-      const seenTiles = seenGround(pitchRad).fromFocusTiles + SEEN_MARGIN_TILES;
+      aim(dt, focus);
+      const seenTiles = Math.min(shownTiles, seenGround(outlook) + SEEN_MARGIN_TILES);
+      // Looking nearly straight down, the ground just behind the camera is in the frame too.
+      const lookX = Math.sin(yawRad), lookZ = Math.cos(yawRad), slack = viewRad + fovRad / 2 > 1.4 ? shownTiles : 0;
       const behindCamera = ({ x, z, w, h }: Rect) =>
-        [x, x + w].every((cx) => [z, z + h].every((cz) => (cx - eye.x) * lookX + (cz - eye.z) * lookZ < 0));
+        [x, x + w].every((cx) => [z, z + h].every((cz) => (cx - eye.x) * lookX + (cz - eye.z) * lookZ < -slack));
       const far: Chunk[] = [];
       for (const c of chunks) {
         const dist = distToRect(c.rect, focus.x, focus.z);
-        if (dist > DROPPED_TILES) {
+        if (dist > shownTiles + DROPPED_TILES) {
           if (c.drawing || c.job) drop(c);
           continue;
         }
@@ -285,7 +285,6 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       sky.clearShadows();
       skirt.dispose();
       skirtLook.dispose();
-      scene.fogStart = 0;
     },
   };
 }

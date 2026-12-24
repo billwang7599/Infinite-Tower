@@ -1,10 +1,12 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import { damp, dampFactor, wrapAngle } from "@infinite-tower/shared";
+import { clamp, damp, dampFactor, wrapAngle } from "@infinite-tower/shared";
 import { OverworldPos } from "../../modes/overworld/components.js";
 import { roomAhead } from "../../modes/overworld/cameraRoom.js";
 import { cameraSteady } from "../../modes/overworld/cameraSteady.js";
-import { floorReach, orbitBack } from "../../modes/orbit.js";
-import { CAMERA, leanFor, type OverworldScene } from "./scene.js";
+import { placeCamera } from "../../modes/overworld/cameraPlace.js";
+import { orbitFor } from "../../modes/overworld/lens.js";
+import { orbitBack } from "../../modes/orbit.js";
+import { leanFor, type OverworldScene } from "./scene.js";
 import { worldDrawing, type WorldDrawing } from "./chunks.js";
 import { terrainArt, type TerrainArt } from "./terrainArt.js";
 import { stepped } from "./motion.js";
@@ -13,11 +15,11 @@ import { createAmbient } from "./ambient/ambient.js";
 import { noteWaders } from "../water/wading.js";
 
 const CAMERA_FOLLOW_RATE = 10;
-/** Turning and tilting ease in over a few frames, so key turns stepped at the fixed rate don't judder. */
-const CAMERA_TURN_RATE = 20;
-const ZOOM_RATE = 6;
-/** Tilted under, the camera stays this far above the ground. */
-const FLOOR_MARGIN_TILES = 0.15;
+/** Turning and tilting answer the hand at once: eased over a frame or two, so key turns at the fixed rate don't judder. */
+const CAMERA_TURN_RATE = 50;
+const ZOOM_RATE = 8;
+/** Looking out level, most of what's in view is ahead: the sun's shadows are fitted round a point this far on. */
+const SHADOWS_AHEAD = { tiles: 12, fromRad: 0.9, toRad: 0.2 };
 
 export interface OverworldStage {
   /** `covered`: the world isn't seen yet, so the ground round you is built bit by bit (chunks.ts buildPlan). */
@@ -30,10 +32,10 @@ export interface OverworldStage {
 
 export function overworldStage(view: OverworldScene): OverworldStage {
   let art: TerrainArt | null = null, world: WorldDrawing | null = null;
-  const target = new Vector3(0, CAMERA.pivotTiles, 0), feet = { x: 0, y: 0, z: 0 };
+  const target = new Vector3(), feet = { x: 0, y: 0, z: 0 };
   const ambient = createAmbient(view);
   let facedYaw = NaN, distanceTiles = view.state.cameraDistanceTiles, pitchRad = view.state.cameraPitchRad;
-  const steady = cameraSteady(), look = new Vector3();
+  const steady = cameraSteady(), look = new Vector3(), lit = new Vector3();
   const follow = () => {
     if (view.state.map === world?.map) return false;
     world?.dispose();
@@ -60,20 +62,26 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     const k = fresh ? 1 : dampFactor(CAMERA_FOLLOW_RATE, dt);
     target.x += (player.x - target.x) * k;
     target.z += (player.z - target.z) * k;
-    distanceTiles = fresh ? state.cameraDistanceTiles : damp(distanceTiles, state.cameraDistanceTiles, ZOOM_RATE, dt);
+    // Zoomed by shares, so a notch eases the same close up and far out.
+    distanceTiles = fresh ? state.cameraDistanceTiles
+      : Math.exp(damp(Math.log(distanceTiles), Math.log(state.cameraDistanceTiles), ZOOM_RATE, dt));
     // What the player chose, less what a wall in the way takes from it.
-    const out = orbitBack(view.yawRad, 0), wish = { pitchRad, distanceTiles };
-    const drawn = steady.step(roomAhead(world.solids(), target, player, out, wish), pitchRad, dt, fresh);
-    view.leanRad = leanFor(drawn.pitchRad);
-    const back = orbitBack(view.yawRad, drawn.pitchRad);
-    const dist = floorReach(CAMERA.pivotTiles, back.y, 0, Math.min(distanceTiles, drawn.distanceTiles), FLOOR_MARGIN_TILES);
-    look.set(target.x - out.x * drawn.shiftTiles, target.y, target.z - out.z * drawn.shiftTiles);
-    camera.position.set(look.x + back.x * dist, look.y + back.y * dist, look.z + back.z * dist);
-    camera.setTarget(look);
-    view.sky.frame(Date.now(), camera.position, look);
+    const out = orbitBack(view.yawRad, 0), orbit = orbitFor(pitchRad, distanceTiles);
+    const drawn = steady.step(roomAhead(world.solids(), target, player, out, orbit), orbit, dt, fresh);
+    const { eye, viewRad, fovRad } = placeCamera(target, view.yawRad, pitchRad, orbit, drawn);
+    view.leanRad = leanFor(viewRad);
+    const ahead = orbitBack(view.yawRad, viewRad);
+    camera.position.set(eye.x, eye.y, eye.z);
+    camera.fov = fovRad;
+    // As far on as the walker is: what the air takes for how near they are (post/air.ts).
+    const { distanceTiles: dist } = drawn;
+    camera.setTarget(look.set(eye.x - ahead.x * dist, eye.y - ahead.y * dist, eye.z - ahead.z * dist));
+    const { tiles, fromRad, toRad } = SHADOWS_AHEAD, on = tiles * clamp((fromRad - viewRad) / (fromRad - toRad), 0, 1);
+    view.sky.frame(Date.now(), camera.position, lit.set(target.x - out.x * on, 0, target.z - out.z * on));
     feet.x = target.x;
     feet.z = target.z;
-    world.frame(dt, camera.position, feet, covered);
+    const outTiles = Math.hypot(eye.x - target.x, eye.z - target.z);
+    world.frame(dt, { eye: camera.position, eyeY: eye.y, outTiles, viewRad, fovRad }, feet, covered);
     ambient.frame(dt, feet, player);
     noteWaders(state, target, dt);
   };

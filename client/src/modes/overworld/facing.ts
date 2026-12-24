@@ -3,7 +3,6 @@
  * camera's turns right from north (in quarter turns, any part of one) tie together; and how the camera tilts and zooms.
  */
 import { clamp, OVERWORLD_CAMERA_ANGLES, type Heading } from "@infinite-tower/shared";
-import { PITCH } from "../orbit.js";
 
 export type Facing = "up" | "right" | "down" | "left";
 
@@ -37,18 +36,17 @@ export const facingOnScreen = (heading: Heading, turns: number): Facing =>
 /** -1 to mirror a picture drawn facing right (the side views), 1 for every other way. */
 export const mirrorFor = (facing: Facing): 1 | -1 => (facing === "left" ? -1 : 1);
 
-// The camera's angle above the ground, looking at you (straight down is π/2). The world is drawn as far as it sees at
-// `drawnForRad`; tilted lower, the far ground is in the fog. It tilts no lower than `minRad`, above the horizon: its
-// orbit is far out, so the arena's cap under the pivot would take it under the ground.
-export const CAMERA_PITCH = {
-  startRad: (50 * Math.PI) / 180, drawnForRad: (25 * Math.PI) / 180, minRad: (12 * Math.PI) / 180,
-} as const;
+const DEG = Math.PI / 180;
 
-/** The point the camera turns round is this far over the walker's feet. */
-export const CAMERA_PIVOT_TILES = 0.3;
+/**
+ * The view's angle over the ground, looking at you: straight down is 90°, 0 level, below 0 up at the sky. It starts
+ * low enough for the horizon and some sky, and high enough to see the ground you walk to. How the camera sits for each
+ * angle and distance is lens.ts's.
+ */
+export const CAMERA_PITCH = { startRad: 16 * DEG, minRad: -75 * DEG, maxRad: 85 * DEG } as const;
 
-/** From the point it turns round over the walker; it starts as far out as it goes. */
-export const CAMERA_DISTANCE = { minTiles: 7, maxTiles: 21 } as const;
+/** From the point it turns round over the walker. */
+export const CAMERA_DISTANCE = { minTiles: 3, startTiles: 10, maxTiles: 21 } as const;
 
 export const tiltOverworld = (pitchRad: number, byRad: number): number =>
-  clamp(pitchRad + byRad, CAMERA_PITCH.minRad, PITCH.aboveRad);
+  clamp(pitchRad + byRad, CAMERA_PITCH.minRad, CAMERA_PITCH.maxRad);

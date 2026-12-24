@@ -41,6 +41,7 @@ export interface OverworldState {
   held: Held;
   /** Quarter turns right from north. */
   cameraTurns: number;
+  /** What the player asks of the view (facing.ts CAMERA_PITCH) and the zoom; lens.ts turns them into a place. */
   cameraPitchRad: number;
   cameraDistanceTiles: number;
   /** The player before the last fixed step, and how far the frame is into the next: drawing goes between. */
