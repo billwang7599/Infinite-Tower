@@ -1,4 +1,4 @@
-import { hash2 } from "../../overworld/paint/noise.js";
+import { dist2, hash2 } from "../../overworld/paint/noise.js";
 
 /**
  * Laid stone, measured in tiles: where a point falls among courses of cut stones, rounded cobbles or irregular
@@ -11,7 +11,7 @@ export interface StoneHit { id: number; inside: number; edgeY: number }
 /** Signed distance inside a rounded rectangle of half-size (hx, hy), corner radius r: positive inside. */
 function roundedInside(dx: number, dy: number, hx: number, hy: number, r: number): number {
   const qx = Math.abs(dx) - (hx - r), qy = Math.abs(dy) - (hy - r);
-  const out = Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0);
+  const out = dist2(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0);
   return r - out;
 }
 
@@ -59,7 +59,7 @@ export function flagstone(u: number, v: number, size: number, seed: number): Sto
     for (let i = -1; i <= 1; i++) {
       const x = gx + i, y = gy + j;
       const px = (x + 0.2 + hash2(x, y, seed) * 0.6) * size, py = (y + 0.2 + hash2(x, y, seed + 9) * 0.6) * size;
-      const d = Math.hypot(u - px, v - py);
+      const d = dist2(u - px, v - py);
       if (d < d1) { d2 = d1; d1 = d; id = hash2(x, y, seed + 3); cy = py; }
       else if (d < d2) d2 = d;
     }

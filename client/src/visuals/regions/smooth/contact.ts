@@ -1,5 +1,5 @@
 import type { TileKind, WorldMap } from "@infinite-tower/shared";
-import { smoothstep } from "../../overworld/paint/noise.js";
+import { dist2, smoothstep } from "../../overworld/paint/noise.js";
 
 /**
  * Where things stand on the ground, the smooth look paints a soft contact shade at their foot, so nothing looks set
@@ -62,8 +62,8 @@ export function darkness(contacts: readonly Contact[], x: number, z: number): nu
   let k = 0;
   for (const c of contacts) {
     let d: number;
-    if (c.kind === "round") d = Math.hypot(x - c.x, z - c.z) - c.r;
-    else d = Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1));
+    if (c.kind === "round") d = dist2(x - c.x, z - c.z) - c.r;
+    else d = dist2(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1));
     if (d >= c.reach) continue;
     const s = c.strength * (1 - smoothstep(0, c.reach, Math.max(0, d)));
     if (s > k) k = s;
