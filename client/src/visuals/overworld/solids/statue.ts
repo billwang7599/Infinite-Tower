@@ -41,22 +41,7 @@ export function statueShape(): Geo {
   // A belt at the waist, and a mantle's edge over the shoulders.
   loft(g, [1.38, 1.4, 1.46, 1.48].map((y, i) => ringAt(0, y, 0, SIDES, () => (i % 3 ? [0.33, 0.27] : [0.3, 0.24]))), C.bronzeLight);
 
-  // The head, a little large so it reads from the street, under a plain circlet.
-  const HEAD = { y: 2.6, r: 0.2 };
-  const head: V[][] = [];
-  for (let k = 0; k <= 8; k++) {
-    const t = -Math.PI / 2 + (k / 8) * Math.PI, y = HEAD.y + Math.sin(t) * HEAD.r * 1.08, r = Math.cos(t) * HEAD.r;
-    head.push(ringAt(0, y, 0.01, SIDES, () => [r, r * 0.95]));
-  }
-  loft(g, head, C.bronze, (i) => (i < 3 ? 0.55 : 0.15));
-  // Hair falling to the nape, its crown well above the circlet, so from behind it's a head and not an empty ring: a second, fuller cap behind the face, so the head has a front and a back.
-  const hair: V[][] = [];
-  for (let k = 0; k <= 6; k++) {
-    const t = -Math.PI / 3.4 + (k / 6) * (Math.PI / 2 + Math.PI / 3.4), y = HEAD.y + Math.sin(t) * HEAD.r * 1.25, r = Math.cos(t) * HEAD.r * 1.07;
-    hair.push(ringAt(0, y, 0.045, SIDES, () => [r, r * 0.95]));
-  }
-  loft(g, hair, C.bronze, () => 0.75);
-  loft(g, [2.62, 2.633, 2.677, 2.69].map((y, i) => ringAt(0, y, 0.03, SIDES, () => (i % 3 ? [0.226, 0.22] : [0.208, 0.202]))), C.bronzeLight);
+  head(g);
 
   // The sword, planted point down before it: blade, guard, grip and pommel.
   const SWORD_Z = -0.47;
@@ -74,3 +59,50 @@ export function statueShape(): Geo {
   }
   return g;
 }
+
+/** The head: how high its middle stands, and how far each lock of hair stands out from the skull. */
+const HEAD = { y: 2.6, lock: 0.09, locks: 13 } as const;
+
+/**
+ * A head a little large, so it reads from the street: a face with a brow, a nose and a chin, and hair in locks that
+ * spread from a parting at the crown, frame the face and fall past the nape onto the shoulders. The game looks down on
+ * it from any side, so nothing rings it: a circlet there read as a blindfold, or as an empty ring from behind.
+ */
+function head(g: Geo): void {
+  const middle = HEAD.y;
+  // The face's outline by height: [height over the head's middle, radius across, front, how deep its shade].
+  const face: readonly [number, number, number, number][] = [
+    [-0.23, 0, 0, 0.6], [-0.225, 0.05, 0.1, 0.5], [-0.19, 0.1, 0.165, 0.25], [-0.13, 0.145, 0.185, 0.12], [-0.06, 0.17, 0.192, 0.05],
+    [0.0, 0.176, 0.184, 0.1], [0.035, 0.178, 0.176, 0.15], [0.06, 0.178, 0.186, 0], [0.12, 0.165, 0.165, 0.05], [0.19, 0.1, 0.09, 0.1],
+  ];
+  loft(g, face.map(([dy, rx, rz]) => ringAt(0, middle + dy, -0.02, SIDES, () => [rx, rz])), C.bronze, (i, j) => {
+    // The eyes lie in shade under the brow, either side of the nose.
+    const a = (j / SIDES) * Math.PI * 2, off = Math.abs(Math.min(a, Math.PI * 2 - a) - 0.45), eye = i === 5 || i === 6;
+    return eye && off < 0.2 ? 0.8 : face[i]![3];
+  });
+  limb(g, [0, middle + 0.06, -0.2], [0, middle - 0.055, -0.235], (f) => 0.016 + f * 0.014, C.bronze, 8, 2);
+
+  // The hair: open over the face up to the brow, its locks cut in as the robe's folds are.
+  const lock = (a: number) => Math.cos(a * HEAD.locks);
+  const cap: V[][] = [], N = SIDES * 3;
+  const hair: readonly [number, number, number, number][] = [
+    // Height over the middle, radius across, front to back, how far its middle lies behind the head's.
+    [0.262, 0, 0, 0.03], [0.255, 0.06, 0.06, 0.03], [0.225, 0.125, 0.13, 0.03], [0.17, 0.182, 0.195, 0.02], [0.115, 0.205, 0.222, 0.02], [0.08, 0.214, 0.218, 0.03],
+    [0.02, 0.225, 0.215, 0.05], [-0.08, 0.225, 0.2, 0.07], [-0.2, 0.215, 0.18, 0.085], [-0.32, 0.225, 0.165, 0.1], [-0.42, 0.2, 0.13, 0.12],
+    [-0.46, 0.1, 0.06, 0.13],
+  ];
+  for (const [dy, rx, rz, back] of hair) {
+    // Below the brow the front is swept aside to the temples, so the face stands clear of it.
+    const open = smoothstep(0.12, 0.03, dy);
+    cap.push(ringAt(0, middle + dy, back, N, (a) => {
+      const front = Math.max(0, Math.cos(a)), out = 1 + HEAD.lock * lock(a) * smoothstep(0.26, 0.1, dy);
+      return [rx * out, rz * out * (1 - open * 0.62 * front)];
+    }));
+  }
+  loft(g, cap, C.bronze, (i, j) => 0.62 - 0.3 * lock((j / N) * Math.PI * 2) * Math.min(1, i / 3));
+}
+
+const smoothstep = (from: number, to: number, x: number) => {
+  const t = Math.min(1, Math.max(0, (x - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
