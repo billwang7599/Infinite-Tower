@@ -13,16 +13,18 @@ import { CAMERA_DISTANCE, CAMERA_PIVOT_TILES } from "./facing.js";
 const DEG = Math.PI / 180;
 
 export const ROOM = {
-  /** As near as it comes on its own: the walker about a third of the screen's height. */
-  nearTiles: 6.5,
+  /** As near as it comes on its own: the walker about a quarter of the screen's height, with what's round them. */
+  nearTiles: 9,
   /** As high as it rises on its own: past this they'd be seen from straight above. */
   maxPitchRad: 80 * DEG,
-  /** What has to be in sight: this high up the walker, this far either side, this far behind their feet (they lean). */
-  chestTiles: 0.7,
+  /** What has to be in sight: from the walker's knees up, this far either side, and this far back (they lean). */
+  kneeTiles: 0.25,
   halfWidthTiles: 0.25,
-  leanTiles: 0.2,
+  leanTiles: 0.07,
   /** Kept between the eye and a face it stops in front of, so the near plane never cuts into it. */
   marginTiles: 0.3,
+  /** As far as an eave reaches over someone who stands against the wall. */
+  eaveTiles: 0.35,
   /** Risen this much, it has come in all the way. */
   fullLiftRad: 12 * DEG,
 } as const;
@@ -41,7 +43,10 @@ export interface CameraRoom {
 
 export const CLEAR: CameraRoom = { pitchRad: -Infinity, distanceTiles: CAMERA_DISTANCE.maxTiles, shiftTiles: 0 };
 
-/** How far along the unit way (dx, dz) from (x, z) the rect starts, or Infinity: it's missed, behind, or round (x, z). */
+/**
+ * How far along the unit way (dx, dz) from (x, z) the rect starts, a little behind them at most (they're under a
+ * roof's eave), or Infinity: it's missed, behind, or all round (x, z).
+ */
 function startsAt({ x: rx, z: rz, w, h }: Rect, x: number, z: number, dx: number, dz: number): number {
   let from = -Infinity, to = Infinity;
   for (const [at, d, lo, hi] of [[x, dx, rx, rx + w], [z, dz, rz, rz + h]] as const) {
@@ -52,18 +57,18 @@ function startsAt({ x: rx, z: rz, w, h }: Rect, x: number, z: number, dx: number
     from = Math.max(from, Math.min((lo - at) / d, (hi - at) / d));
     to = Math.min(to, Math.max((lo - at) / d, (hi - at) / d));
   }
-  return from < to && from > 0 ? from : Infinity;
+  return from < to && to > 0 && from > -ROOM.eaveTiles ? from : Infinity;
 }
 
-const CHEST_OVER_PIVOT = ROOM.chestTiles - CAMERA_PIVOT_TILES;
+const KNEE_OVER_PIVOT = ROOM.kneeTiles - CAMERA_PIVOT_TILES;
 
-/** The slope from the walker's chest up to an eye `dist` out at `pitchRad` round the pivot. */
-const chestSlope = (pitchRad: number, dist: number) =>
-  (dist * Math.sin(pitchRad) - CHEST_OVER_PIVOT) / (dist * Math.cos(pitchRad) + ROOM.leanTiles);
+/** The slope from the walker's knees up to an eye `dist` out at `pitchRad` round the pivot. */
+const kneeSlope = (pitchRad: number, dist: number) =>
+  (dist * Math.sin(pitchRad) - KNEE_OVER_PIVOT) / (dist * Math.cos(pitchRad) + ROOM.leanTiles);
 
-/** The pitch at which that slope is `slope`, from nearTiles out. */
-const pitchOver = (slope: number) =>
-  Math.atan(slope) + Math.asin((slope * ROOM.leanTiles + CHEST_OVER_PIVOT) / (ROOM.nearTiles * Math.hypot(1, slope)));
+/** The pitch at which that slope is `slope`, from `dist` out. */
+const pitchOver = (slope: number, dist: number) =>
+  Math.atan(slope) + Math.asin((slope * ROOM.leanTiles + KNEE_OVER_PIVOT) / (dist * Math.hypot(1, slope)));
 
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
 
@@ -71,32 +76,33 @@ const smoothstep = (t: number) => t * t * (3 - 2 * t);
 export function cameraRoom(
   solids: readonly Solid[], feet: Vec2, out: Vec2, wish: { pitchRad: number; distanceTiles: number },
 ): CameraRoom {
-  const reach = wish.distanceTiles * Math.cos(wish.pitchRad), wishSlope = chestSlope(wish.pitchRad, wish.distanceTiles);
-  // Each solid in the way: the room before it, the slope their chest is seen at just over its top, and the pitch that
+  const reach = wish.distanceTiles * Math.cos(wish.pitchRad), wishSlope = kneeSlope(wish.pitchRad, wish.distanceTiles);
+  const near = Math.min(ROOM.nearTiles, wish.distanceTiles);
+  // Each solid in the way: the room before it, the slope their knees are seen at just over its top, and the pitch that
   // gives with the camera near.
   const steps: { room: number; slope: number; overRad: number }[] = [];
   for (const { rect, topY } of solids) {
-    if (topY <= ROOM.chestTiles) continue;
+    if (topY <= ROOM.kneeTiles) continue;
     let start = Infinity;
     for (const side of [-ROOM.halfWidthTiles, 0, ROOM.halfWidthTiles]) {
       start = Math.min(start, startsAt(rect, feet.x + out.z * side, feet.z - out.x * side, out.x, out.z));
     }
     if (start >= reach) continue;
-    const slope = (topY - ROOM.chestTiles) / (start + ROOM.leanTiles);
+    const slope = (topY - ROOM.kneeTiles) / Math.max(start + ROOM.leanTiles, 0.05);
     if (slope <= wishSlope) continue;
-    steps.push({ room: start - Math.min(ROOM.marginTiles, start / 2), slope, overRad: pitchOver(slope) });
+    steps.push({ room: start - Math.min(ROOM.marginTiles, Math.max(0.05, start / 2)), slope, overRad: pitchOver(slope, near) });
   }
   if (steps.length === 0) return CLEAR;
 
-  // Past each: over its top, or in front of it with the camera no nearer than nearTiles, whichever is the lower.
-  const wanted = Math.max(...steps.map((s) => Math.min(s.overRad, Math.acos(clamp(s.room / ROOM.nearTiles, 0, 1)))));
+  // Past each: over its top, or in front of it with the camera no nearer than `near`, whichever is the lower.
+  const wanted = Math.max(...steps.map((s) => Math.min(s.overRad, Math.acos(clamp(s.room / near, 0, 1)))));
   const pitchRad = clamp(wanted, wish.pitchRad, Math.max(wish.pitchRad, ROOM.maxPitchRad));
   const cos = Math.cos(pitchRad);
   const lift = smoothstep(clamp((pitchRad - wish.pitchRad) / ROOM.fullLiftRad, 0, 1));
-  const pulled = CAMERA_DISTANCE.maxTiles * (ROOM.nearTiles / CAMERA_DISTANCE.maxTiles) ** lift;
+  const pulled = CAMERA_DISTANCE.maxTiles * (near / CAMERA_DISTANCE.maxTiles) ** lift;
   const under = steps.filter((s) => s.overRad > pitchRad + 1e-6);
-  const distanceTiles = Math.max(ROOM.nearTiles, Math.min(pulled, ...under.map((s) => s.room / cos)));
-  const along = distanceTiles * cos, up = distanceTiles * Math.sin(pitchRad) - CHEST_OVER_PIVOT;
+  const distanceTiles = Math.max(near, Math.min(pulled, ...under.map((s) => s.room / cos)));
+  const along = distanceTiles * cos, up = distanceTiles * Math.sin(pitchRad) - KNEE_OVER_PIVOT;
   const shiftTiles = Math.max(0, ...under.map((s) =>
     Math.min(along - s.room, along + ROOM.leanTiles - up / s.slope)));
   return { pitchRad, distanceTiles, shiftTiles };

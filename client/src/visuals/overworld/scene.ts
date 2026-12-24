@@ -41,6 +41,8 @@ export interface OverworldScene {
   };
   state: OverworldState;
   yawRad: number;
+  /** How far people lean back (leanFor). */
+  leanRad: number;
   /** Players drawn aside, so ones on one spot don't draw as one (spread.ts). */
   spread: Map<Entity, number>;
 }
@@ -50,6 +52,13 @@ export const CAMERA = { fovRad: 0.55, pivotTiles: CAMERA_PIVOT_TILES } as const;
 
 /** Radians every upright picture leans back from vertical, toward facing the camera. */
 export const SPRITE_TILT_RAD = 0.3;
+
+/**
+ * How far people, their names and what they say lean back: as every picture does, and further once the camera is so
+ * high that they'd be seen as little more than the tops of their heads.
+ */
+export const leanFor = (pitchRad: number): number => Math.max(SPRITE_TILT_RAD, pitchRad - MOST_FORESHORTENED_RAD);
+const MOST_FORESHORTENED_RAD = (40 * Math.PI) / 180;
 
 export function createOverworldScene(engine: AbstractEngine, state: OverworldState): OverworldScene {
   const scene = new Scene(engine);
@@ -63,7 +72,7 @@ export function createOverworldScene(engine: AbstractEngine, state: OverworldSta
   postProcess(camera);
   const sprite = (name: string, draw: SpriteDraw) => spriteMaterial(scene, name, draw);
   return {
-    scene, camera, sky, state, yawRad: 0, spread: new Map(),
+    scene, camera, sky, state, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(),
     materials: {
       player: {
         front: sprite("overworld-player-front", () => {}),

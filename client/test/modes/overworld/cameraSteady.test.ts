@@ -34,7 +34,7 @@ describe("the camera, steady while it makes room", () => {
     const run = play(() => tight, 1.5), last = run.at(-1)!;
     assert.ok(run.find((c) => c.t >= 0.9)!.distanceTiles < ROOM.nearTiles * 1.15);
     assert.ok(Math.abs(last.pitchRad - tight.pitchRad) < 0.02);
-    let before = FAR, step = 0;
+    let before: number = FAR, step = 0;
     for (const c of run) {
       const now = Math.log(before / c.distanceTiles);
       assert.ok(now >= -1e-9, "went back out on its way in");
