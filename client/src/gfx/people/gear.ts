@@ -2,7 +2,7 @@
 import type { ItemId, WornGear } from "@infinite-tower/shared";
 import { at } from "./body.js";
 import { headFrame } from "./head.js";
-import type { Limb, Skeleton } from "./pose.js";
+import type { Limb, Load, Skeleton } from "./pose.js";
 import type { Part } from "./render.js";
 import { ball, ringsIn, tube, type Ring } from "./shape.js";
 import { add, aimed, joint, placed, times, turned, unit, type Frame, type V3 } from "./space.js";
@@ -29,8 +29,8 @@ const LOW_CARRY = 26;
 
 function blade(arm: Limb, out: 1 | -1, h: Extract<Held, { kind: "blade" }>): Part[] {
   const palm = placed(arm.frame, [0, -2, 0.5]), low = h.long <= LOW_CARRY;
-  const way = low ? unit(add(turned(arm.frame, [0, -0.78, 0.6]), [out * 0.18, 0, 0])) : unit([out * 0.12, 0.86, -0.5]);
-  const f = aimed(palm, add(palm, way), low ? turned(arm.frame, [0, 0.6, 0.78]) : [0, 0.5, 0.86]), grip = h.grip ?? 4;
+  const way = low ? unit(add(turned(arm.frame, [0, -0.78, 0.6]), [out * 0.18, 0, 0])) : unit([out * 0.42, 0.86, -0.22]);
+  const f = aimed(palm, add(palm, way), low ? turned(arm.frame, [0, 0.6, 0.78]) : [0, 0.25, 0.96]), grip = h.grip ?? 4;
   // Its flat turned partly to the side, so from no way round is it only an edge.
   const flat = unit(add(times(f.x, 0.75), times(f.z, 0.66))), ring = (y: number, w: number, d: number): Ring => ({ at: placed(f, [0, y, 0]), w, d });
   return [
@@ -91,6 +91,14 @@ function book(arm: Limb, out: 1 | -1): Part[] {
   return [slab(1.5, 4, 3.2, 0, "wine"), slab(1, 4.2, 2.6, 0, "cream", -0.4), slab(1.7, 1, 1, 0, "gilt")];
 }
 
+/** How a hand is loaded by what it holds, for its arm's pose (pose.ts). */
+export function loadOf(item: ItemId | undefined): Load {
+  const thing = item && HELD[item];
+  if (!thing) return null;
+  if (thing.kind === "blade") return thing.long <= LOW_CARRY ? "blade" : "long blade";
+  return thing.kind === "shield" ? "shield" : "light";
+}
+
 /** What a hand holds; `hand` 0 the left, 1 the right. */
 export function held(s: Skeleton, item: ItemId | undefined, hand: 0 | 1): Part[] {
   const thing = item && HELD[item], arm = s.arms[hand], out = hand === 0 ? 1 : -1;
@@ -146,9 +154,9 @@ function quiver(s: Skeleton): Part[] {
 function woolCap(s: Skeleton): Part[] {
   const f = headFrame(s.head), rib = (u: number) => (Math.floor(u * 26) % 2 ? -0.7 : 0);
   return [
-    { shape: tube(ringsIn(f, [at(0, 17, -0.6, 11.4, 11), at(0, 21, -0.9, 9.8, 9.4), at(0, 24.6, -1.4, 5.8, 5.6), at(0, 26, -1.8, 0, 0)]), f.x, { sides: 26 }), ink: "ashen", bias: -0.3 },
-    { shape: tube(ringsIn(f, [at(0, 15, -0.3, 11.4, 11.2), at(0, 15.6, -0.4, 12.1, 11.8), at(0, 18, -0.6, 12, 11.6), at(0, 18.6, -0.7, 11.2, 10.8)]), f.x, { sides: 26, smooth: 1 }), ink: "ashen", paint: rib },
-    { shape: ball(f, [0, 27, -2], [2.4, 2.2, 2.4]), ink: "cream", bias: -0.3 },
+    { shape: tube(ringsIn(f, [at(0, 17, -0.6, 11.8, 11.4), at(0, 21, -0.9, 10.8, 10.4), at(0, 24.6, -1.4, 7, 6.8), at(0, 26.6, -1.8, 0, 0)]), f.x, { sides: 26 }), ink: "ashen", bias: -0.3, lift: 3 },
+    { shape: tube(ringsIn(f, [at(0, 15, -0.3, 11.4, 11.2), at(0, 15.6, -0.4, 12.1, 11.8), at(0, 18, -0.6, 12, 11.6), at(0, 18.6, -0.7, 11.2, 10.8)]), f.x, { sides: 26, smooth: 1 }), ink: "ashen", paint: rib, lift: 3.2 },
+    { shape: ball(f, [0, 27, -2], [2.4, 2.2, 2.4]), ink: "cream", bias: -0.3, lift: 3.4 },
   ];
 }
 

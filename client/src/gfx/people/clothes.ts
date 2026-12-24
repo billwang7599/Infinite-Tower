@@ -164,7 +164,7 @@ export function scarf(s: Skeleton, ink: string, long = 11): Part[] {
   });
   const tail = (x: number, len: number, by: number): Part => {
     const pts: Ring[] = [0, 0.35, 0.7, 1].map((t) => ({
-      at: placed(f, [x + sway * t * 1.6, 0.4 - len * t * (1 - 0.55 * stream) - t * t * 0.5, -4.2 - 1.2 * t - stream * len * 0.85 * t]),
+      at: placed(f, [x + sway * t * 1.6, 0.4 - len * t * (1 - 0.55 * stream) - t * t * 0.5 + stream * Math.sin(t * 4 + sway * 2) * 1.5, -4.2 - 1.2 * t - stream * len * 0.85 * t]),
       w: 1.5 + t * 0.7, d: 0.5,
     }));
     return { shape: tube(pts, f.x, { sides: 10, square: 3 }), ink, bias: by, group: "scarftail", paint: creased([[0.72, 0.2, 0.76, 1, 0.05, -0.8]]) };

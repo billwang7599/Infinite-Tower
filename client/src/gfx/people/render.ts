@@ -82,62 +82,62 @@ export function onPicture(p: V3, view: View): V3 {
   return [view.origin[0] + right, view.origin[1] - (p[1] * COS - near * SIN), near * COS + p[1] * SIN];
 }
 
-function toView(n: V3, yawRad: number): V3 {
-  const [c, s] = [Math.cos(yawRad), Math.sin(yawRad)];
-  const right = n[0] * c + n[2] * s, near = n[2] * c - n[0] * s;
-  return [right, n[1] * COS - near * SIN, near * COS + n[1] * SIN];
-}
-
 interface Fine { part: Int16Array; near: Float32Array; tone: Float32Array; right: Float32Array; up: Float32Array }
 
 function drawFine(parts: readonly Part[], view: View): Fine {
   const w = view.width * FINE, h = view.height * FINE, size = w * h;
-  const out: Fine = {
-    part: new Int16Array(size).fill(-1), near: new Float32Array(size).fill(-1e9), tone: new Float32Array(size),
-    right: new Float32Array(size), up: new Float32Array(size),
-  };
-  parts.forEach((part, index) => {
-    const { points, normals, uvs, triangles } = part.shape, count = points.length / 3;
+  const part = new Int16Array(size).fill(-1), near = new Float32Array(size).fill(-1e9), tone = new Float32Array(size);
+  const right = new Float32Array(size), up = new Float32Array(size), us = new Float32Array(size), vs = new Float32Array(size);
+  const [c, s] = [Math.cos(view.yawRad), Math.sin(view.yawRad)], [originX, originY] = view.origin;
+  parts.forEach(({ shape, lift = 0 }, index) => {
+    const { points, normals, uvs, triangles } = shape, count = points.length / 3;
     const xs = new Float32Array(count), ys = new Float32Array(count), zs = new Float32Array(count);
-    const ns = new Float32Array(count * 3), lift = part.lift ?? 0, form = part.form ?? 1, bias = part.bias ?? 0;
-    for (let i = 0; i < count; i++) {
-      const [x, y, z] = onPicture([points[i * 3]!, points[i * 3 + 1]!, points[i * 3 + 2]!], view);
-      xs[i] = x * FINE; ys[i] = y * FINE; zs[i] = z + lift;
-      ns.set(toView([normals[i * 3]!, normals[i * 3 + 1]!, normals[i * 3 + 2]!], view.yawRad), i * 3);
+    const nx = new Float32Array(count), ny = new Float32Array(count);
+    // As onPicture and toView, written out: this runs for every point of every drawing.
+    for (let i = 0, j = 0; i < count; i++, j += 3) {
+      const x = points[j]!, y = points[j + 1]!, z = points[j + 2]!, ahead = z * c - x * s;
+      xs[i] = (originX + x * c + z * s) * FINE;
+      ys[i] = (originY - (y * COS - ahead * SIN)) * FINE;
+      zs[i] = ahead * COS + y * SIN + lift;
+      const p = normals[j]!, q = normals[j + 1]!, o = normals[j + 2]!, to = o * c - p * s;
+      nx[i] = p * c + o * s;
+      ny[i] = q * COS - to * SIN;
+      // Seen from behind, an open shell (a cape's inside) turns its face to us.
+      if (to * COS + q * SIN < -0.35) nx[i] = -nx[i]!, ny[i] = -ny[i]!;
     }
     for (let t = 0; t < triangles.length; t += 3) {
-      const a = triangles[t]!, b = triangles[t + 1]!, c = triangles[t + 2]!;
-      const [ax, ay, bx, by, cx, cy] = [xs[a]!, ys[a]!, xs[b]!, ys[b]!, xs[c]!, ys[c]!];
+      const i = triangles[t]!, j = triangles[t + 1]!, k = triangles[t + 2]!;
+      const ax = xs[i]!, ay = ys[i]!, bx = xs[j]!, by = ys[j]!, cx = xs[k]!, cy = ys[k]!;
       const area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
       if (Math.abs(area) < 1e-6) continue;
       const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx))), x1 = Math.min(w - 1, Math.ceil(Math.max(ax, bx, cx)));
       const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy))), y1 = Math.min(h - 1, Math.ceil(Math.max(ay, by, cy)));
+      const bStep = (cy - ay) / area, cStep = -(by - ay) / area;
       for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) {
-          const px = x + 0.5, py = y + 0.5;
-          const kb = ((px - ax) * (cy - ay) - (cx - ax) * (py - ay)) / area;
-          const kc = ((bx - ax) * (py - ay) - (px - ax) * (by - ay)) / area;
+        const dx = x0 + 0.5 - ax, dy = y + 0.5 - ay;
+        let kb = (dx * (cy - ay) - (cx - ax) * dy) / area, kc = ((bx - ax) * dy - dx * (by - ay)) / area;
+        for (let x = x0, at = y * w + x0; x <= x1; x++, at++, kb += bStep, kc += cStep) {
           const ka = 1 - kb - kc;
           if (ka < 0 || kb < 0 || kc < 0) continue;
-          const at = y * w + x, near = zs[a]! * ka + zs[b]! * kb + zs[c]! * kc;
-          if (near <= out.near[at]!) continue;
-          const on = (k: number) => ns[a * 3 + k]! * ka + ns[b * 3 + k]! * kb + ns[c * 3 + k]! * kc;
-          let [nx, ny, nz] = [on(0), on(1), on(2)];
-          // Seen from behind, an open shell (a cape's inside) turns its face to us.
-          if (nz < 0) [nx, ny, nz] = [-nx, -ny, -nz];
-          const lit = nx * LIGHT_WAY[0] + ny * LIGHT_WAY[1] + nz * LIGHT_WAY[2];
-          const u = uvs[a * 2]! * ka + uvs[b * 2]! * kb + uvs[c * 2]! * kc;
-          const v = uvs[a * 2 + 1]! * ka + uvs[b * 2 + 1]! * kb + uvs[c * 2 + 1]! * kc;
-          out.near[at] = near;
-          out.part[at] = index;
-          out.right[at] = nx;
-          out.up[at] = ny;
-          out.tone[at] = toneOf(0.62 + (lit - 0.62) * form) + bias + (part.paint?.(u, v) ?? 0);
+          const z = zs[i]! * ka + zs[j]! * kb + zs[k]! * kc;
+          if (z <= near[at]!) continue;
+          near[at] = z;
+          part[at] = index;
+          right[at] = nx[i]! * ka + nx[j]! * kb + nx[k]! * kc;
+          up[at] = ny[i]! * ka + ny[j]! * kb + ny[k]! * kc;
+          us[at] = uvs[i * 2]! * ka + uvs[j * 2]! * kb + uvs[k * 2]! * kc;
+          vs[at] = uvs[i * 2 + 1]! * ka + uvs[j * 2 + 1]! * kb + uvs[k * 2 + 1]! * kc;
         }
       }
     }
   });
-  return out;
+  for (let at = 0; at < size; at++) {
+    if (part[at]! < 0) continue;
+    const { form = 1, bias = 0, paint } = parts[part[at]!]!, x = right[at]!, y = up[at]!;
+    const lit = x * LIGHT_WAY[0] + y * LIGHT_WAY[1] + Math.sqrt(Math.max(0, 1 - x * x - y * y)) * LIGHT_WAY[2];
+    tone[at] = toneOf(0.62 + (lit - 0.62) * form) + bias + (paint ? paint(us[at]!, vs[at]!) : 0);
+  }
+  return { part, near, tone, right, up };
 }
 
 /** The light on a surface as a place on its ramp, in tones; whole numbers where one gives way to the next. */

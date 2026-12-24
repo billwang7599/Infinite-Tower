@@ -18,6 +18,9 @@ import type { Visual } from "../visuals.js";
 import { speechBubble, type Bubble } from "./bubble.js";
 import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./names.js";
 import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
+import { inCast, type CastId } from "../../gfx/people/cast.js";
+import { drawFigure, dressFigure, dropFigure, newFigure, type Figure } from "./people/figure.js";
+import { NEW_PEOPLE } from "./people/flag.js";
 import { labelScale, overHead, standingQuad, type OverworldScene } from "./scene.js";
 
 /** Slower than this (tiles/s) counts as standing: no walk hop. */
@@ -51,6 +54,8 @@ interface Walker {
   blobs: Blobs;
   tint: Float32Array;
   facings: Record<ChibiFacing, StandardMaterial> | null;
+  /** Drawn in the new style (people/), if they have one and it's on; then `facings` go unused. */
+  figure: Figure | null;
   /** A player's worn gear, as their facings were drawn with. */
   gear: WornGear | null;
   /** Drawn this far along the screen's right of where they are (spread.ts). */
@@ -95,10 +100,12 @@ function walker(spec: {
       const name = peer?.name ?? npcLook?.name, look = peer ? PLAYER_LOOK : npcLook?.look;
       const named = name ? namedExtras(view, name) : null;
       const gear = world.get(e, Peer)?.gear ?? null;
-      const facings = look ? lookFacings(view, look, gear ?? {}) : spec.facings?.(view) ?? null;
+      const cast = NEW_PEOPLE ? castOf(world, e) : null;
+      const figure = cast && newFigure(view, cast, gear ?? (cast === "player" ? view.worn() : {}));
+      const facings = figure ? null : look ? lookFacings(view, look, gear ?? {}) : spec.facings?.(view) ?? null;
       mesh.material = facings?.front ?? spec.material(view);
       return {
-        view, mesh, blobs, tint, alert, named, bubble: null, mirror: 1, facings, gear, spreadTiles: 0, sizeTiles: size,
+        view, mesh, blobs, tint, alert, named, bubble: null, mirror: 1, facings, figure, gear, spreadTiles: 0, sizeTiles: size,
         drawn: { drawn: { x: pos.x, z: pos.z }, last: { x: pos.x, z: pos.z }, sinceSnapTime: 0 }, glide: spec.glide,
         breathes: spec.breathes ?? true, hopPhase: 0, time: 0,
       };
@@ -107,6 +114,7 @@ function walker(spec: {
     dispose(w) {
       w.mesh.dispose();
       w.blobs.dispose();
+      if (w.figure) dropFigure(w.figure);
       w.alert?.dispose();
       w.bubble?.dispose();
       if (!w.named) return;
@@ -129,6 +137,12 @@ export const WALKERS: Record<OverworldActorData["kind"], Visual<Walker, Overworl
     material: (v) => v.materials.enemies[id], sizeTiles: sprite.sizeTiles, glide: true, alert: true,
   })),
 };
+
+/** Who they are in the new style, if they're drawn in it. */
+function castOf(world: World, e: Entity): CastId | null {
+  const { kind } = world.require(e, OverworldActor), who = kind === "peer" ? "player" : world.get(e, Npc)?.id ?? kind;
+  return inCast(who) ? who : null;
+}
 
 /** Drawn once for each look and gear: everyone wearing the same shares them. */
 function lookFacings(
@@ -154,6 +168,7 @@ function placeWalker(w: Walker, world: World, e: Entity, dt: number): { actor: O
   } else g.drawn = { x: pos.x, z: pos.z };
   const moving = Math.hypot(actor.vx, actor.vz) > MOVING_SPEED;
   w.time += dt;
+  if (w.figure) return { actor, liftTiles: 0 };
   w.hopPhase = stepHop(w.hopPhase, moving, dt);
   const breath = w.breathes && w.hopPhase === 0 ? breathLiftTiles(w.time, e, w.sizeTiles, moving) : 0;
   return { actor, liftTiles: hopTiles(w.hopPhase) + breath };
@@ -163,9 +178,10 @@ const tint = new Color3();
 
 /** A player's gear, when it's changed since their facings were drawn. */
 function rewear(w: Walker, world: World, e: Entity): void {
-  const gear = world.get(e, Peer)?.gear;
+  const gear = world.get(e, Peer)?.gear ?? (w.figure?.id === "player" ? w.view.worn() : undefined);
   if (!gear || gear === w.gear) return;
   w.gear = gear;
+  if (w.figure) return dressFigure(w.figure, gear);
   w.facings = lookFacings(w.view, PLAYER_LOOK, gear);
 }
 
@@ -181,7 +197,7 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   w.mesh.position.set(at.x, liftTiles, at.z);
   w.mesh.rotation.y = yaw;
   w.mesh.rotation.x = leanRad;
-  w.mesh.scaling.x = w.mirror;
+  if (!w.figure) w.mesh.scaling.x = w.mirror;
   const here = world.get(w.view.state.player, OverworldPos) ?? at;
   const seen = Math.min(1, Math.max(0, (SENT_TILES - distXZ(at, here)) / FADE_TILES));
   for (const m of [w.mesh, w.alert, w.named?.name, w.named?.fighting]) if (m) m.visibility = seen;
@@ -189,6 +205,7 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   for (let i = 0; i < w.tint.length; i += 4) w.tint.set([tint.r, tint.g, tint.b], i);
   w.mesh.updateVerticesData(VertexBuffer.ColorKind, w.tint);
   w.blobs.place(distXZ(at, here) < BLOBS_TILES ? { x: at.x, y: 0, z: at.z } : null, w.sizeTiles / 2);
+  if (w.figure) drawFigure(w.figure, w.mesh, w.view, { at: w.drawn.drawn, vx: actor.vx, vz: actor.vz, heading: actor.heading }, e, w.time, dt);
   if (w.facings) {
     const material = w.facings[CHIBI_FACING[facing]];
     if (w.mesh.material !== material) w.mesh.material = material;

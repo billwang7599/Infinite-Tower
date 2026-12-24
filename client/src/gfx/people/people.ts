@@ -1,4 +1,12 @@
-/** Who's drawn in the new style: each person as the parts they're made of, in the order of a doll being dressed. */
+/**
+ * Who's drawn in the new style: each person as the parts they're made of, like a doll being dressed.
+ *
+ * To add someone: write a Person here (a build, a face, colours from ramps.ts, then a hair style and clothes, new ones
+ * where these don't do) and list them in cast.ts by their NPC or enemy id. Every view, step, light and size then comes by itself;
+ * there's nothing to draw but a new hair style, garment or face. A foe with its own shape (kobold.ts) is made of its own
+ * parts on the same skeleton, with its own measurements. Look at each in every view before listing it: hair over the
+ * eyes from the side and cloth cut through by a knee are what usually goes wrong.
+ */
 import type { WornGear } from "@infinite-tower/shared";
 import { fist, hand, neck, PERSON } from "./body.js";
 import {
@@ -9,7 +17,7 @@ import { beard, longHair, shortHair, sweptHair, tiedHair } from "./hair.js";
 import { skull, type FaceKind } from "./head.js";
 import { EYES, PEOPLE_RAMPS } from "./ramps.js";
 import type { Ramp } from "../look/palette.js";
-import type { Skeleton } from "./pose.js";
+import type { Load, Skeleton } from "./pose.js";
 import type { Part, Stamp, View } from "./render.js";
 
 /** What each part's `skin`, `hair` and `iris` are for this person; every other ink is a ramp's own name. */
@@ -18,6 +26,8 @@ export interface Person {
   face: FaceKind;
   colours: { skin: Ramp; hair: Ramp; iris: Ramp };
   parts(s: Skeleton, gear: WornGear): Part[];
+  /** What it always holds, [left, right], where that isn't gear. */
+  loads?: readonly [Load, Load];
   /** The face drawn over it, by hand; a person's own (head.ts) if left out. */
   stamps?(s: Skeleton, view: View): Stamp[];
 }

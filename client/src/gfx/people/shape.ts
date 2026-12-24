@@ -118,23 +118,29 @@ function finish(
 }
 
 function capped(shape: Shape, caps: { middle: V3; first: number; count: number; way: V3; v: number }[]): Shape {
-  const points = [...shape.points], normals = [...shape.normals], uvs = [...shape.uvs], triangles = [...shape.triangles];
+  const more = caps.reduce((n, cap) => n + cap.count + 2, 0), had = shape.points.length / 3;
+  const grown = (from: Float32Array, per: number) => {
+    const to = new Float32Array(from.length + more * per);
+    to.set(from);
+    return to;
+  };
+  const points = grown(shape.points, 3), normals = grown(shape.normals, 3), uvs = grown(shape.uvs, 2);
+  const triangles = new Uint16Array(shape.triangles.length + caps.reduce((n, cap) => n + cap.count * 3, 0));
+  triangles.set(shape.triangles);
+  let next = had, t = shape.triangles.length;
   for (const { middle, first, count, way, v } of caps) {
-    const start = points.length / 3;
-    points.push(...middle);
-    normals.push(...way);
-    uvs.push(0.25, v);
-    for (let i = 0; i <= count; i++) {
-      points.push(...shape.points.subarray((first + i) * 3, (first + i) * 3 + 3));
-      normals.push(...way);
-      uvs.push(shape.uvs[(first + i) * 2]!, v);
-      if (i > 0) triangles.push(start, start + i, start + i + 1);
+    const start = next++;
+    points.set(middle, start * 3);
+    normals.set(way, start * 3);
+    uvs.set([0.25, v], start * 2);
+    for (let i = 0; i <= count; i++, next++) {
+      points.set(shape.points.subarray((first + i) * 3, (first + i) * 3 + 3), next * 3);
+      normals.set(way, next * 3);
+      uvs.set([shape.uvs[(first + i) * 2]!, v], next * 2);
+      if (i > 0) triangles.set([start, next - 1, next], t), t += 3;
     }
   }
-  return {
-    points: Float32Array.from(points), normals: Float32Array.from(normals), uvs: Float32Array.from(uvs),
-    triangles: Uint16Array.from(triangles),
-  };
+  return { points, normals, uvs, triangles };
 }
 
 /** A ball, half as big as `half` each way in `f`. */

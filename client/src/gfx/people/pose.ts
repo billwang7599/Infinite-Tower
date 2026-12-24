@@ -51,7 +51,7 @@ export type Gait = "stand" | "walk" | "run";
 export const GAITS = {
   stand: { frames: 3 },
   walk: { frames: 8, reachPx: 11.5, planted: 0.56 },
-  run: { frames: 8, reachPx: 14, planted: 0.32 },
+  run: { frames: 8, reachPx: 15, planted: 0.3 },
 } as const;
 
 /** The ground covered in one round of steps, so a planted foot stays where it is on the ground. */
@@ -106,6 +106,23 @@ function moving(gait: "walk" | "run", t: number): Pose {
 export function poseOf(gait: Gait, frame: number): Pose {
   if (gait === "stand") return standing(frame === 1 ? 1 : 0, frame === 2 ? "shut" : "open");
   return moving(gait, frame / GAITS[gait].frames);
+}
+
+/** What a hand has in it, for how its arm hangs. */
+export type Load = "blade" | "long blade" | "shield" | "light" | null;
+
+/** Loaded arms swing less, each held the way its load is carried: a blade low, a long one up and out, a shield close. */
+export function carrying(pose: Pose, loads: readonly [Load, Load]): Pose {
+  const hold = (arm: Arm, load: Load): Arm => {
+    switch (load) {
+      case "blade": return { swing: arm.swing * 0.5 - 0.05, out: 0.3, bend: 0.35 + arm.bend * 0.12 };
+      case "long blade": return { swing: arm.swing * 0.3, out: 0.34, bend: 1.15 };
+      case "shield": return { swing: arm.swing * 0.3 + 0.1, out: 0.26, bend: 0.85 };
+      case "light": return { ...arm, swing: arm.swing * 0.6, bend: 0.3 + arm.bend * 0.3 };
+      case null: return arm;
+    }
+  };
+  return { ...pose, arms: [hold(pose.arms[0], loads[0]), hold(pose.arms[1], loads[1])] };
 }
 
 export interface Limb { from: V3; mid: V3; end: V3; frame: Frame }

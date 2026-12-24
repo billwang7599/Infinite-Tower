@@ -6,7 +6,7 @@ import { PEOPLE_RAMPS } from "./ramps.js";
 import type { Person } from "./people.js";
 import type { Skeleton } from "./pose.js";
 import { DEEP, onPicture, LIGHT, OUTLINE, BASE, SHINE, type Part, type Stamp, type View } from "./render.js";
-import { ball, ringsIn, tube, type Ring } from "./shape.js";
+import { ball, tube, type Ring } from "./shape.js";
 import { joint, mix, placed, type Frame, type V3 } from "./space.js";
 
 const scales = (u: number, v: number): number => ((Math.floor(v * 14) + Math.floor(u * 12)) % 4 === 0 ? -0.35 : 0);
@@ -83,16 +83,21 @@ const EYES = {
   front: ["LLLL.", "LgPeL", ".EPed", "..dd."], side: ["LLLLL", "LgPEe", "LEPed", ".ddd."],
 } as const;
 
-function eyes(s: Skeleton, view: View): Stamp[] {
+/** From the front: two nostrils at the snout's end and the lip under them. */
+const SNOUT = [".d..d.", "......", "dddddd"];
+
+function face(s: Skeleton, view: View): Stamp[] {
   const f = joint(s.head, [0, 0, 0], 0.06), turn = Math.atan2(Math.sin(view.yawRad), Math.cos(view.yawRad));
-  return ([1, -1] as const).flatMap((m): Stamp[] => {
+  const [tipX, tipY] = onPicture(placed(f, [0, 6.6, 15]), view);
+  const snout: Stamp[] = Math.abs(turn) < 0.4 ? [{ at: [Math.round(tipX), Math.round(tipY)], rows: SNOUT, inks: EYE, over: ["scale"] }] : [];
+  return snout.concat(([1, -1] as const).flatMap((m): Stamp[] => {
     // The eye looks out to its own side a little: it's seen from ahead of it to a little behind.
     const off = Math.atan2(Math.sin(turn + m * 0.95), Math.cos(turn + m * 0.95));
     if (Math.abs(off) > 1.42) return [];
     const [x, y] = onPicture(placed(f, [m * 6.6, 11.6, 4.8]), view), rows = Math.abs(off) < 0.75 ? EYES.side : EYES.front;
     const outward = m === 1 ? 1 : -1;
     return [{ at: [Math.round(x - 0.5), Math.round(y) - 1], rows: outward === 1 ? rows.map((r) => [...r].reverse().join("")) : rows, inks: EYE, over: ["scale"] }];
-  });
+  }));
 }
 
 export const koboldSwordsman: Person = {
@@ -118,5 +123,6 @@ export const koboldSwordsman: Person = {
       ...claws(s), ...held(s, "kobold-blade", 1), ...[[13, -4.6], [8.6, -5.4], [4, -5]].map(([y, z]) => spike(s.chest, [0, y! - 1, z! + 1], [0, y! + 2.4, z! - 3.4], 1.6, "rust")),
     ];
   },
-  stamps: eyes,
+  loads: [null, "blade"],
+  stamps: face,
 };
