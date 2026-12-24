@@ -62,7 +62,7 @@ export function BagDetails({ stack, usable, using, use, sale }: DetailsProps) {
             {def.description}{def.consumable ? ` ${effectsText(def.consumable.effects)}` : ""}
             {def.inscription ? ` ${INSCRIPTION_TEXT[def.inscription]}` : ""}
           </p>
-          <p className="mt-1 text-xs text-bone/45 tabular-nums">Weight {itemInfo(stack).weight}</p>
+          <p className="mt-1 text-xs text-bone/65 tabular-nums">Weight {itemInfo(stack).weight}</p>
         </div>
       </div>
       {(selling || carving || verb) && (

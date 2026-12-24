@@ -70,7 +70,7 @@ function Section({ title, rows }: { title: string; rows: readonly Row[] }) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-3">
         {rows.map(([label, value]) => (
           <Fragment key={label}>
-            <dt className="text-bone/55">{label}</dt>
+            <dt className="text-bone/65">{label}</dt>
             <dd className="text-right text-bone tabular-nums">{value}</dd>
           </Fragment>
         ))}
@@ -86,7 +86,7 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
       <Heading>
         {HAND_NAME[held.hand]} · {itemDef(held.item).name}{held.grip === "two" && " · both hands"}
       </Heading>
-      <p className="text-bone/55">
+      <p className="text-bone/65">
         Strength <span className="text-bone tabular-nums">{amount(held.appliedStrength)}</span>
         {" "}(needs <span className="text-bone tabular-nums">{amount(held.minStrength)}</span>)
         {" · "}weight <span className="text-bone tabular-nums">{amount(held.weight)}</span>
@@ -98,7 +98,7 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
       </p>
       {strikes && (
         <table className="mt-1 w-full">
-          <thead className="text-bone/55">
+          <thead className="text-bone/65">
             <tr>
               <th />
               {[...STRIKE_COLUMNS, ...DAMAGE_TYPES.map((type) => DAMAGE_NAME[type])].map((name) => (
@@ -111,7 +111,7 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
               const s = strikes[strike];
               return (
                 <tr key={strike} data-strike={strike}>
-                  <td className="py-px whitespace-nowrap text-bone/55">{STRIKE_NAME[strike]}</td>
+                  <td className="py-px whitespace-nowrap text-bone/65">{STRIKE_NAME[strike]}</td>
                   {[
                     seconds(s.windupTime), seconds(s.liveTime), seconds(s.recoverTime), amount(s.stamina),
                     amount(s.poiseDamage), ...DAMAGE_TYPES.map((type) => (s.damage[type] > 0 ? amount(s.damage[type]) : "–")),
@@ -123,7 +123,7 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
         </table>
       )}
       {draw && (
-        <p className="mt-1 text-bone/55">
+        <p className="mt-1 text-bone/65">
           Draw <span className="text-bone tabular-nums">{seconds(draw.minTime)}</span> at least,
           {" "}<span className="text-bone tabular-nums">{seconds(draw.fullTime)}</span> full
           {" · "}stamina <span className="text-bone tabular-nums">{amount(draw.stamina)}</span>
@@ -139,10 +139,10 @@ export function AdvancedStats({ gear, core, faith }: { gear: Carried; core: Core
   return (
     <div id="character-advanced" className="flex min-h-0 flex-1 gap-5 overflow-y-auto pr-1 text-xs">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        {numbers.held.length === 0 && <p className="text-bone/55">No weapon in hand.</p>}
+        {numbers.held.length === 0 && <p className="text-bone/65">No weapon in hand.</p>}
         {numbers.held.map((held) => <HeldWeapon key={held.hand} held={held} />)}
         {numbers.held.some((held) => held.strikes) && (
-          <p className="text-bone/45">A chain's first strike; chained swings wind up quicker.</p>
+          <p className="text-bone/65">A chain's first strike; chained swings wind up quicker.</p>
         )}
       </div>
       <div className="flex w-[216px] shrink-0 flex-col gap-3">

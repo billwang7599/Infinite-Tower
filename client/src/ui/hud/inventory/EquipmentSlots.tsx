@@ -79,7 +79,7 @@ export function EquipmentSlots(props: SlotsProps) {
       {row(WORN, SLOT_PX, SLOT_GAP_PX, SLOT_COLUMNS)}
       {row(JEWELLERY, SMALL_SLOT_PX, SMALL_SLOT_GAP_PX)}
       <div className="flex flex-col gap-1.5">
-        <h4 className="text-[11px] tracking-[0.2em] text-bone/50 uppercase">Cosmetics (looks only)</h4>
+        <h4 className="text-[11px] tracking-[0.2em] text-bone/65 uppercase">Cosmetics (looks only)</h4>
         {row(COSMETICS, SMALL_SLOT_PX, SMALL_SLOT_GAP_PX)}
       </div>
     </div>
@@ -129,7 +129,7 @@ function SlotBox({ gear, mouse, fits, area, shown: { slot, label, outline, mirro
           </svg>
         )}
       </div>
-      <span className={`tracking-[0.04em] text-bone/50 ${small ? "text-[10px]" : "text-xs"}`}>
+      <span className={`tracking-[0.04em] text-bone/65 ${small ? "text-[10px]" : "text-xs"}`}>
         {label}
       </span>
     </div>
