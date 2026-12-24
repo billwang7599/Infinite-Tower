@@ -29,7 +29,8 @@ export const SMOOTH_MODEL_PROPS: typeof MODEL_PROPS = {
   pine: { models: ["round-pine-a", "round-pine-b"], tilesPerM: 0.3, nominal: 0.6 },
   deadTree: MODEL_PROPS.deadTree,
   rock: { models: ["rock-soft-a", "rock-soft-b", "rock-soft-c"], tilesPerM: 0.5, nominal: 0.75 },
-  rubble: { models: ["rock-soft-c", "rock-soft-a"], tilesPerM: 0.5, nominal: 0.85 },
+  // The quarry's rubble is bare dug stone, no moss.
+  rubble: { models: ["rock-soft-bare-c", "rock-soft-bare-a"], tilesPerM: 0.5, nominal: 0.85 },
 };
 
 /** Props split into the sprites still drawn as pictures and the models' spots. */

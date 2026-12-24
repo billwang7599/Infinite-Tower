@@ -11,6 +11,8 @@ import { ARENA_MODELS } from "./arenaCatalog.js";
 export const PAINTED_MODELS = [
   "round-oak-a", "round-oak-b", "round-birch-a", "round-autumn-a", "round-pine-a", "round-pine-b",
   "rock-soft-a", "rock-soft-b", "rock-soft-c",
+  // The quarry's bare rubble (art-lab/blender/scenery_soft_bare.py).
+  "rock-soft-bare-a", "rock-soft-bare-c",
 ] as const;
 
 export const MODELS = [

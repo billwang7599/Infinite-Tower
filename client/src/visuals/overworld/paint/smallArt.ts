@@ -3,6 +3,7 @@ import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { RAMPS, toneHex } from "../../regions/palette.js";
 import type { PropKind } from "../scenery.js";
+import { LANDS_SMALL } from "./smallLands.js";
 import { SMOOTH_ANISOTROPY } from "./texture.js";
 
 /**
@@ -164,7 +165,7 @@ const meat: Paint = (ctx, w, h) => {
 
 /** Smooth pictures for the small plants and the stalls' goods; the rest keep the pixel ones. */
 export const SMOOTH_SMALL: Partial<Record<PropKind, Paint>> = {
-  flowers, tuft, tallGrass, mushrooms, reeds: tallGrass, produce, potions, scales, meat,
+  flowers, tuft, tallGrass, mushrooms, reeds: tallGrass, produce, potions, scales, meat, ...LANDS_SMALL,
 };
 
 export type { Paint };
