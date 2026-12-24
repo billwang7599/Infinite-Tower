@@ -11,6 +11,7 @@ import { cameraTuning, type CameraTuning } from "../../modes/battle/camera.js";
 import type { BattleContext } from "../../modes/battle/context.js";
 import type { PlayerLook } from "../characters.js";
 import { preloadModels } from "../models/load.js";
+import { bloomFollowsExposure } from "../post/bloomExposure.js";
 import { antialias } from "../post/antialias.js";
 import { atmosphere } from "../post/atmosphere.js";
 import { quality, tierRank } from "../quality.js";
@@ -95,6 +96,7 @@ function postProcess(scene: Scene, camera: Camera, pixel: PixelFlags, sky: Sky):
   pipeline.bloomKernel = pixel.scale !== null && pixel.fixed ? 16 : 64;
   // A quarter of the size, so the same few taps spread twice as wide: a soft glow round the sun, and cheaper.
   pipeline.bloomScale = 0.25;
+  bloomFollowsExposure(scene, pipeline);
   // Tone mapping and the grade are the place's mood (mood/), set on the scene's image processing by the sky.
   pipeline.imageProcessingEnabled = true;
   pixelPost(scene, camera, pixel, sky);
