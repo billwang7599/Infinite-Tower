@@ -78,7 +78,7 @@ export const ARENA_MOODS = {
     skyLight: { color: rgb(0.62, 0.72, 0.74), ground: rgb(0.3, 0.31, 0.22), intensity: 0.66 },
     sun: { color: rgb(1, 0.93, 0.76), intensity: 1.6 },
     grade: MIRE_GRADE,
-    moon: { ...gloam.moon, skyTint: rgb(0.68, 0.81, 0.84), airTint: rgb(0.37, 0.4, 0.42) },
+    moon: { ...gloam.moon, color: rgb(0.6, 0.7, 1), skyTint: rgb(0.68, 0.81, 0.84), airTint: rgb(0.37, 0.4, 0.42) },
     clouds: MIST,
     nightMost: { intensity: 0.95, nightFill: 1.1 },
     nightGrade: gloam.grade,

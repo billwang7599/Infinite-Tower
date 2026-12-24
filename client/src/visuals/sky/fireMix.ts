@@ -41,8 +41,16 @@ export const judgedLight = (plain: number, sky: number): number =>
 /** How strong a fire of brightness `fire` is against the judged light (both luma, × the picture), 0..1. */
 export function glowStrength(fire: number, judged: number): number {
   const t = Math.log(fire / (FIRE_GLOW.low * judged)) / Math.log(FIRE_GLOW.high / FIRE_GLOW.low);
-  return Math.min(Math.max(t, 0), 1);
+  return rimmed(Math.min(Math.max(t, 0), 1));
 }
+
+/**
+ * The glow's rim: strengths under this ease in from nothing instead of starting on a slope. On a dark wood's floor,
+ * where a little added light shows most, that start drew the pool as a disc with an edge. Past it nothing changes.
+ */
+const FIRE_RIM = 0.35;
+
+const rimmed = (t: number) => (t >= FIRE_RIM ? t : (t * t * (2 * FIRE_RIM - t)) / (FIRE_RIM * FIRE_RIM));
 
 /**
  * How far a strong glow pales toward yellow (each channel of its colour, over its brightest, toward its square root):
@@ -113,6 +121,7 @@ vec3 fireMix(vec3 sky, vec3 fire, vec3 base, out float fireShare) {
   float fireP = max(dot(firePlain, fireLuma), 1e-4);
   float fireJudged = fireP * max(1.0, ${f(FIRE_GLOW.floor)} / max(dot(sky, fireLuma), 1e-4));
   float fireT = clamp(log(fireOwn / (${f(FIRE_GLOW.low)} * fireJudged)) / ${f(Math.log(FIRE_GLOW.high / FIRE_GLOW.low))}, 0.0, 1.0);
+  if (fireT < ${f(FIRE_RIM)}) fireT = fireT * fireT * (${f(2 * FIRE_RIM)} - fireT) / ${f(FIRE_RIM * FIRE_RIM)};
   float fireAdded = min(dot(fireShown * base, fireLuma), ${f(FIRE_GLOW.share)} * fireJudged * fireT);
   float firePeak = max(max(max(fire.r, fire.g), fire.b), 1e-6);
   vec3 fireGlow = mix(fire, sqrt(max(fire, vec3(0.0)) / firePeak) * firePeak, ${f(FIRE_PALE)} * fireT);
