@@ -111,7 +111,7 @@ function Creation() {
   const out = step === "out";
   const system = (
     <SystemWindow
-      key={greeting ? "greet" : "after"} typed={typed} className={greeting ? "w-[min(620px,88vw)]" : "w-full"}
+      key={greeting ? "greet" : "after"} typed={typed} className={greeting ? "w-[min(620px,88vw)]" : ""}
       goesOn={greeting || step === "farewell"} onClick={greeting || step === "farewell" ? goOn : undefined}
       choices={step === "confirm"
         ? { labels: [CONFIRM_YES, CONFIRM_NO], picked: answer, pick: (i) => respond(i === 0) }
@@ -132,21 +132,21 @@ function Creation() {
       {active && greeting && <div className="absolute inset-0 flex items-center justify-center">{system}</div>}
       {active && !greeting && (
         <div
-          className={`absolute inset-0 flex items-center justify-center gap-[5vw] transition-opacity ${
+          className={`absolute inset-0 flex flex-col items-center justify-center gap-8 px-8 transition-opacity ${
             out ? "opacity-0" : ""
           }`}
           style={{ transitionDuration: `${CONTENT_OUT_MS[motion]}ms` }}
         >
-          <div className="flex w-[min(540px,46vw)] flex-col items-center gap-10">
-            <div className="animate-rise motion-reduce:animate-none"><SoulMark name={name} still={still} /></div>
+          <div className="animate-rise motion-reduce:animate-none"><SoulMark name={name} still={still} /></div>
+          {/* One row under the soul, as tall as each other. The maker stays (faded) after Yes, so nothing jumps. */}
+          <div className="grid w-full max-w-[960px] grid-cols-2 gap-5">
             {system}
+            <CharacterMaker
+              name={name} setName={(n) => { setName(n); setNameError(null); }} choices={choices}
+              setChoices={setChoices} begin={begin} error={nameError ?? scene.error} enabled={step === "make"}
+              shown={making} input={input}
+            />
           </div>
-          {/* Stays (faded) after Yes, so the portrait doesn't jump to the middle. */}
-          <CharacterMaker
-            name={name} setName={(n) => { setName(n); setNameError(null); }} choices={choices}
-            setChoices={setChoices} begin={begin} error={nameError ?? scene.error} enabled={step === "make"}
-            shown={making} input={input}
-          />
         </div>
       )}
     </div>

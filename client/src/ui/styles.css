@@ -24,7 +24,8 @@
   --color-ping-poor: #ff6a5c;
   /* The creation screen: dark text and a deeper gold, on white. */
   --color-ink: #23252e;
-  --color-gilt: #a8822a;
+  --color-gilt: #a8822a;        /* marks and lines; its text and buttons take the deep one */
+  --color-gilt-deep: #80601a;
   --color-ink-error: #b4302a;
   --color-rarity-common: #e6e1d6;
   --color-rarity-uncommon: #6fcf6a;

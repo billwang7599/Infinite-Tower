@@ -57,7 +57,7 @@ export function CharacterMaker({ name, setName, choices, setChoices, begin, erro
   return (
     <form
       id="character-maker" onSubmit={submit} aria-disabled={!enabled}
-      className={`flex w-[min(440px,40vw)] flex-col transition-opacity duration-500 ${SHEET} ${
+      className={`flex flex-col transition-opacity duration-500 ${SHEET} ${
         !shown ? "pointer-events-none opacity-0" : !enabled ? "pointer-events-none opacity-60" : ""
       }`}
     >
@@ -74,7 +74,7 @@ export function CharacterMaker({ name, setName, choices, setChoices, begin, erro
           className={NAME_INPUT}
         />
       </label>
-      <div className="flex flex-col border-y border-ink/8 py-1.5">
+      <div className="flex flex-col border-y border-ink/15 py-1.5">
         {ROWS.map((r, i) => (
           <ChoiceRow
             key={r.key} row={r} value={valueOf(choices, r.key)} picked={row === i + 1}
@@ -82,8 +82,8 @@ export function CharacterMaker({ name, setName, choices, setChoices, begin, erro
           />
         ))}
       </div>
-      <p id="creation-error" role="alert" className="min-h-6 px-5 pt-2 text-sm text-ink-error">{error}</p>
-      <footer className="flex items-center justify-end px-5 pt-1 pb-4">
+      <p id="creation-error" role="alert" className="min-h-6 px-5 pt-2 text-[15px] text-ink-error">{error}</p>
+      <footer className="mt-auto flex items-center justify-end px-5 pt-1 pb-5">
         <button type="submit" {...NO_FOCUS} className={BUTTON.primary}>Begin</button>
       </footer>
     </form>
@@ -91,9 +91,10 @@ export function CharacterMaker({ name, setName, choices, setChoices, begin, erro
 }
 
 const NAME_INPUT =
-  "border-b border-ink/20 bg-transparent py-1 text-xl tracking-wide text-ink outline-none focus:border-gilt";
-/** The picked row: a gold bar down its left edge, on a faint grey. */
-const PICKED = "bg-ink/[0.045] shadow-[inset_3px_0_0_var(--color-gilt)]";
+  "border-b-2 border-ink/35 bg-transparent py-1 text-[22px] tracking-wide text-ink outline-none hover:border-ink/60 "
+  + "focus:border-gilt-deep";
+/** The picked row: a gold bar down its left edge, on a faint gold. */
+const PICKED = "bg-gilt/12 shadow-[inset_4px_0_0_var(--color-gilt-deep)]";
 
 interface RowProps {
   row: Row;
@@ -107,32 +108,35 @@ function ChoiceRow({ row, value, picked, select, step }: RowProps) {
   return (
     <div
       data-row={row.key} data-value={value} role="group" aria-label={row.label} onMouseDown={select}
-      className={`grid h-9 grid-cols-[8.5rem_1fr] items-center px-5 ${picked ? PICKED : ""}`}
+      className={`grid h-13 grid-cols-[8.5rem_1fr] items-center px-5 ${picked ? PICKED : ""}`}
     >
       <span className={CAPS}>{row.label}</span>
       <div className="flex items-center justify-between text-ink">
-        <Arrow label="Previous" onClick={() => step(-1)}>‹</Arrow>
+        <Arrow label="Previous" onClick={() => step(-1)} path="M10 3 5 8l5 5" />
         <span className="flex flex-col items-center gap-1">
-          <span className="text-[15px] tracking-wide">{optionName(value)}</span>
+          <span className="text-lg/6 tracking-wide">{optionName(value)}</span>
           <span className="flex gap-1">
             {row.options.map((id) => (
-              <span key={id} className={`size-1 rounded-full ${id === value ? "bg-gilt" : "bg-ink/20"}`} />
+              <span key={id} className={`size-1.5 rounded-full ${id === value ? "bg-gilt-deep" : "bg-ink/30"}`} />
             ))}
           </span>
         </span>
-        <Arrow label="Next" onClick={() => step(1)}>›</Arrow>
+        <Arrow label="Next" onClick={() => step(1)} path="m6 3 5 5-5 5" />
       </div>
     </div>
   );
 }
 
-function Arrow({ label, onClick, children }: { label: string; onClick: () => void; children: string }) {
+function Arrow({ label, onClick, path }: { label: string; onClick: () => void; path: string }) {
   return (
     <button
       type="button" {...NO_FOCUS} aria-label={label} onClick={onClick}
-      className="flex size-7 cursor-pointer items-center justify-center text-xl text-ink/45 hover:text-gilt"
+      className={
+        "flex size-9 cursor-pointer items-center justify-center rounded-[2px] border border-ink/45 text-ink "
+        + "transition-colors hover:border-gilt-deep hover:bg-gilt-deep hover:text-white"
+      }
     >
-      {children}
+      <svg viewBox="0 0 16 16" className="size-4 fill-none stroke-current stroke-[2.2]" aria-hidden><path d={path} /></svg>
     </button>
   );
 }
