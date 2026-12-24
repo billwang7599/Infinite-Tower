@@ -22,7 +22,7 @@ const GLOW = { wrap: 0.1, toward: 0.95, sharpness: 5 };
  * a pixel (`finest`, a tile), and from `calmFrom` to `calmTo` (shares of the furthest) a lawn's dark feet and bright tips settle to the
  * ground's own colour, so nothing shimmers and nothing is seen to end.
  */
-const FAR = { widen: 0.05, finest: 0.0006, calmFrom: 0.2, calmTo: 0.8, shrinkFrom: 0.78 };
+const FAR = { widen: 0.05, finest: 0.0006, calmFrom: 0.3, calmTo: 0.95, shrinkFrom: 0.78 };
 /** A walker's grass parts and lies down within bladeMaterial.ts's radius, seen only this near. */
 const PRESS = { away: 0.75, down: 0.72, nearTiles: 26 };
 

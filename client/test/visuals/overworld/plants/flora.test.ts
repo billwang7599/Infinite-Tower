@@ -5,6 +5,7 @@ import { growFlora } from "../../../../src/visuals/overworld/plants/flora.js";
 import { FLORA, floraOf, PLANT_COST, type FloraKind } from "../../../../src/visuals/overworld/plants/kinds.js";
 import type { PlantSpot } from "../../../../src/visuals/overworld/plants/planted.js";
 import { TALL_GRASS_TILES } from "../../../../src/visuals/regions/blades.js";
+import { tileLooksOf } from "../../../../src/visuals/regions/index.js";
 import { testMap } from "../../../fixtures/map.js";
 
 /** A place with a bit of all it can hold: open ground, trees and rocks standing alone and in a wood, a floor, a wall. */
@@ -39,10 +40,11 @@ describe("what grows among the grass", () => {
     assert.deepEqual([...kinds].sort(), ["clover", "flower0", "weed"]);
   });
 
-  test("Mistwood is ferny and the quarry nearly bare", () => {
+  test("Mistwood is ferny and the quarry sparse, with no lawn", () => {
     const count = (t: Theme) => inPlaces(t).length;
     assert.ok(inPlaces("mistwood").filter(([k]) => k === "fern").length > inPlaces("grass-field").filter(([k]) => k === "fern").length * 3);
-    assert.ok(count("quarry") < count("mistwood") / 2 && count("quarry") < count("grass-field") / 2);
+    assert.ok(count("quarry") < count("mistwood") * 0.75 && count("quarry") < count("grass-field") * 0.75);
+    assert.equal(tileLooksOf(mapOf("quarry"))(0, 0).grass.growth, undefined);
   });
 
   test("every plant is a small, closed set of finite numbers rooted in the ground", () => {

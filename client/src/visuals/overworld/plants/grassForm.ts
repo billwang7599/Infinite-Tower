@@ -46,7 +46,7 @@ export const MEADOW_STAND: StandLook = {
 };
 /** Mistwood's reeds: stiff and upright, blue-green at the foot, with brown cattails. */
 export const REED_STAND: StandLook = {
-  root: wild(RAMPS.pine, -0.8), tip: tone(RAMPS.leaves, 0.7), blades: 10, width: 0.045, lean: 0.1, droop: 0.06,
+  root: wild(RAMPS.pine, -0.8), tip: tone(RAMPS.leaves, 0.7), blades: 13, width: 0.036, lean: 0.13, droop: 0.12,
   heads: 2, head: "cattail", headColour: tone(RAMPS.wood, -0.35), stalk: tone(RAMPS.pine, 0.4),
 };
 /** The quarry's dry straw, bleached toward the tips, its ears heavy. */
@@ -75,7 +75,7 @@ export function standForm(look: StandLook, segments: number, seed: number): Form
 }
 
 function addHead(f: Form, look: StandLook, x: number, z: number, way: number, high: number, rand: () => number): void {
-  const lean = look.head === "cattail" ? 0.04 : 0.14, longest = look.head === "plume" ? 0.24 : look.head === "ear" ? 0.16 : 0.2;
+  const lean = look.head === "cattail" ? 0.04 : 0.14, longest = look.head === "plume" ? 0.24 : look.head === "ear" ? 0.16 : 0.22;
   const top = high - longest * 0.75;
   for (const twist of [0, Math.PI / 2]) {
     addBlade(f, { x, z, way, lean, height: high, width: 0.016, segments: 3, twist, root: paint(look.root), tip: paint(look.stalk), plantHeight: 1, widestAt: 0.7 });
@@ -84,7 +84,7 @@ function addHead(f: Form, look: StandLook, x: number, z: number, way: number, hi
   if (look.head === "cattail") {
     // Two crossed lozenges, round from every side.
     for (const twist of [0, Math.PI / 2]) {
-      addBlade(f, { x: hx, z: hz, way, lean: 0.01, twist, fromY: top - 0.04, height: longest, width: 0.055, segments: 4, widestAt: 0.5,
+      addBlade(f, { x: hx, z: hz, way, lean: 0.01, twist, fromY: top - 0.04, height: longest, width: 0.042, segments: 4, widestAt: 0.5,
         root: paint(scaleRgb(look.headColour, 0.75)), tip: paint(look.headColour), plantHeight: 1 });
     }
     return;

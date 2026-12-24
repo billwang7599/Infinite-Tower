@@ -28,14 +28,17 @@ export function* plantChunk(scene: Scene, root: TransformNode, chunk: Rect, plan
   return out;
 }
 
-/** The feet whose shade the ground is painted with: all but the lawn's, whose own blades shade it. */
+/** Broad enough to shade the ground; the shade of the rest would lie about as spots once they're out of sight. */
+const BROAD = ["bush", "berryBush", "fern"] as const satisfies FloraKind[];
+
+/** The feet whose shade the ground is painted with. */
 export function* feetOf({ grass, flora }: ChunkPlants, cost: PlantCost): Generator<GrownFoot> {
   for (const [kind, spots] of grass.stands) {
     const { height } = standOf(kind, cost.stand.segments);
     for (const s of spots) yield { x: s.x, z: s.z, height: s.high * height };
   }
-  for (const [kind, spots] of flora) {
+  for (const kind of BROAD) {
     const { height } = floraOf(kind);
-    for (const s of spots) if (s.y <= 0) yield { x: s.x, z: s.z, height: s.high * height };
+    for (const s of flora.get(kind) ?? []) yield { x: s.x, z: s.z, height: s.high * height };
   }
 }

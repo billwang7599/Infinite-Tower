@@ -44,7 +44,7 @@ export function* buildGrass(
 
 /**
  * Where walkers stand, nearest the focus first, as x, z pairs into `out` (reused): the focus itself (the local player)
- * and up to `max` - 1 others on the overworld.
+ * and up to `max` - 1 others on the overworld, loot piles too, so the grass never hides one.
  */
 export function walkerFeet(state: OverworldState, focus: Vec2, max: number, out: number[]): number[] {
   out.length = 0;
@@ -52,7 +52,7 @@ export function walkerFeet(state: OverworldState, focus: Vec2, max: number, out:
   out.push(focus.x, focus.z);
   near.length = 0;
   for (const [, actor, pos] of state.world.query(OverworldActor, OverworldPos)) {
-    if (actor.kind === "pile" || actor.kind === "trace") continue;
+    if (actor.kind === "trace") continue;
     const d = (pos.x - focus.x) ** 2 + (pos.z - focus.z) ** 2;
     if (d > 0.04 && d < NEAR_FEET_TILES ** 2) near.push({ x: pos.x, z: pos.z, d });
   }
