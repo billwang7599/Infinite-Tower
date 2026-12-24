@@ -25,7 +25,7 @@ export const FIRE_LIGHT_ROOM = 0.3;
  * The glow's hold: a fire `low` × the surface's own light or weaker adds nothing; from there it adds a growing share
  * of that light, by the log of how much stronger it is, up to `share` at `high` × and past.
  */
-export const FIRE_GLOW = { share: 0.5, low: 0.3, high: 50 } as const;
+export const FIRE_GLOW = { share: 0.6, low: 0.35, high: 10 } as const;
 
 /** The most a fire of brightness `fire` may add to a surface whose own light is `plain` (both luma, × the picture). */
 export function glowHold(fire: number, plain: number): number {
