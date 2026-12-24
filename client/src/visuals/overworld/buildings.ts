@@ -1,10 +1,12 @@
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import type { Light } from "@babylonjs/core/Lights/light.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import { pixelCanvas } from "../sprites.js";
+import { castleSunIn } from "./castleSunPlugin.js";
 import { BASIN } from "../water/looks.js";
 import { setWater, waterMaterial, type WaterPoint } from "../water/water.js";
 import type { Pen } from "./props.js";
@@ -658,6 +660,9 @@ export function townArt(scene: Scene): TownArt {
   castle.ambientColor = new Color3(CASTLE_FILL, CASTLE_FILL, CASTLE_FILL);
   castle.diffuseColor = new Color3(CASTLE_DIRECT, CASTLE_DIRECT, CASTLE_DIRECT);
   castle.backFaceCulling = false;
+  // The sun or moon is sky.ts's light of that name; only a low sun's colour is changed (castleSun.ts).
+  let body: Light | null = null;
+  castleSunIn(castle, () => (body ??= scene.getLightByName("sky-body"))?.diffuse ?? null);
   // The world's one water (water/looks.ts), still and shallow.
   const waterMat = waterMaterial(scene, "town-water", BASIN);
   waterMat.backFaceCulling = false;
