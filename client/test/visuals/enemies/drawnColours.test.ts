@@ -8,6 +8,9 @@ import { drawnFighter, type Band } from "../../fixtures/drawnFighter.js";
 // Judged as they reach the screen, in the arena each is met in: the grade strengthens a colour's lean, so a slightly
 // cool grey in the palette was a periwinkle wolf, and a tan next to steel a gold statue.
 const HOURS = { noon: 0.5, midnight: 0 } as const;
+const DAWN = 0.25;
+/** The mire's floor at midnight, as filmed (its luma on screen): what lives there must stand off it. */
+const MIRE_FLOOR_AT_MIDNIGHT = 0.12;
 const WOODS = arenaSky("forest-clearing", "grass-field"), RUINS = arenaSky("stone-ruins", "grass-field");
 const MIRE = arenaSky("mire", "mistwood"), QUARRY = arenaSky("quarry", "quarry");
 const luma = (c: Rgb) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -31,6 +34,21 @@ describe("the grey wolf as drawn", () => {
       assert.ok(pale! - coat! >= 0.18, `coat ${coat!.toFixed(2)}, pale ${pale!.toFixed(2)}`);
     });
   }
+});
+
+// Dawn and dusk are one light to a fighter: a low warm sun, which pushes every colour toward pink and up in value.
+describe("the beasts by a low sun", () => {
+  test("the wolf stays grey, not cream", () => {
+    const coat = drawn("wolfCoat", WOODS, DAWN, "lit");
+    assert.ok(luma(coat) <= 0.73, `value ${luma(coat).toFixed(2)}`);
+    assert.ok(luma(drawn("wolfPale", WOODS, DAWN, "lit")) - luma(coat) >= 0.18, "its muzzle and belly paler");
+  });
+
+  test("the boar stays brown, not pink", () => {
+    const hide = toHsv(drawn("boarHide", WOODS, DAWN, "lit"));
+    assert.ok(hide.h >= 28 / 360 && hide.h <= 40 / 360, `hue ${(hide.h * 360).toFixed(0)}`);
+    assert.ok(hide.s <= 0.42, `saturation ${hide.s.toFixed(2)}`);
+  });
 });
 
 const gap = (a: Rgb, b: Rgb) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
@@ -62,6 +80,20 @@ describe("the bog lurker as drawn", () => {
       });
     }
   }
+});
+
+describe("the mire's own foes at midnight", () => {
+  test("the Bog Lurker's hide stands off the floor, lit or half lit, its lit side well off", () => {
+    const [lit, half] = (["lit", "half"] as const).map((band) => luma(drawn("lurkerHide", MIRE, HOURS.midnight, band)));
+    assert.ok(lit! - MIRE_FLOOR_AT_MIDNIGHT >= 0.12, `lit ${lit!.toFixed(2)}`);
+    assert.ok(half! - MIRE_FLOOR_AT_MIDNIGHT >= 0.05, `half lit ${half!.toFixed(2)}`);
+  });
+
+  test("the Goblin Warlock's robe is lighter than the floor, and still purple", () => {
+    const robe = drawn("goblinRobe", MIRE, HOURS.midnight, "lit");
+    assert.ok(luma(robe) - MIRE_FLOOR_AT_MIDNIGHT >= 0.05, `robe ${luma(robe).toFixed(2)}`);
+    assert.ok(robe.b > robe.r && robe.r > robe.g, "purple");
+  });
 });
 
 describe("the Quarry Warden as drawn", () => {
