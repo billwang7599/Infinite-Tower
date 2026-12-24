@@ -24,7 +24,7 @@ const SIGNS = 4;
  */
 const DRESSED = blendRamp(RAMPS.castleStone, RAMPS.paleStone, 0.5);
 /** The castle's ashlar has a block here and there of a warmer, honey stone, so a long wall is never one flat tone. */
-const WARM_ASHLAR = blendRamp(RAMPS.castleWall, RAMPS.autumn, 0.15);
+const WARM_ASHLAR = blendRamp(RAMPS.castleWall, RAMPS.autumn, 0.06);
 
 /** Half-timbering: plaster panels framed by soft wood beams (a post, a rail and two braces a cell). */
 const timber: CellPaint = (s, t) => {

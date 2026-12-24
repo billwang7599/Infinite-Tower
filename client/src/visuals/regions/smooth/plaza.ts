@@ -137,7 +137,7 @@ export function laidAt(u: number, v: number, at: GroundSpot): Laid {
 }
 
 /** Another quarry's stone, a little way from the plaza's own: a grey, a warmer buff. */
-const COOL = RAMPS.kerbStone, WARM = blendRamp(RAMPS.paleStone, RAMPS.earth, 0.3);
+const COOL = RAMPS.kerbStone, WARM = blendRamp(RAMPS.paleStone, RAMPS.earth, 0.16);
 
 /** The stone a cut stone of the open courses is cut from: mostly the plaza's, now and then another quarry's. */
 export function quarryOf(id: number): { ramp: Ramp; lift: number } {
