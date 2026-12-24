@@ -7,8 +7,6 @@ import { buildPerson, personBuild } from "../../../src/visuals/battle/person/mod
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { crownOf, STUN_HUD, starsOver, stunStars, vignetteAlpha } from "../../../src/visuals/battle/stunned.js";
 
-const WIDTH_PX = 1600, HEIGHT_PX = 900;
-
 function stunned(time: number, elapsed: number): Stun {
   const stun = noStun();
   followStun(stun, time, 0);
@@ -17,40 +15,22 @@ function stunned(time: number, elapsed: number): Stun {
 }
 
 describe("seeing stars", () => {
+  const head = { x: 800, y: 300, pxPerM: 300 };
+
   test("only while stunned, and only where they can be seen", () => {
-    assert.equal(stunStars(noStun(), "inHead", WIDTH_PX, HEIGHT_PX, 1).length, 0);
-    assert.equal(stunStars(stunned(0.8, 0.2), null, WIDTH_PX, HEIGHT_PX, 1).length, 0);
-    assert.ok(stunStars(stunned(0.8, 0.2), "inHead", WIDTH_PX, HEIGHT_PX, 1).length > 0);
+    assert.equal(stunStars(noStun(), head).length, 0);
+    assert.equal(stunStars(stunned(0.8, 0.2), null).length, 0);
+    assert.ok(stunStars(stunned(0.8, 0.2), head).length > 0);
   });
 
-  test("fewer on a short stun than a long one (counted from behind; with the eye in your head some are out of sight)", () => {
-    const head = { x: 800, y: 300, pxPerM: 300 };
-    assert.equal(stunStars(stunned(0.25, 0.1), head, WIDTH_PX, HEIGHT_PX, 1).length, STUN_HUD.fewestStars);
-    assert.equal(stunStars(stunned(STUN_CUE.fullStrengthTime, 0.2), head, WIDTH_PX, HEIGHT_PX, 1).length, STUN_HUD.mostStars);
-  });
-
-  test("with the eye in your head (backed to a wall) they circle it: dipping in at the sides, never over the foe in the middle", () => {
-    const middleThird = (x: number): boolean => Math.abs(x - WIDTH_PX / 2) < WIDTH_PX / 6;
-    let leftmost = WIDTH_PX, rightmost = 0, seen = 0;
-    for (let elapsed = 0.12; elapsed < 0.78; elapsed += 0.02) {
-      const stars = stunStars(stunned(0.8, elapsed), "inHead", WIDTH_PX, HEIGHT_PX, 1);
-      for (const star of stars) {
-        seen++;
-        assert.ok(star.y + star.radiusPx > 0, `drawn only when on screen: ${star.y}`);
-        assert.ok(!middleThird(star.x - star.radiusPx) && !middleThird(star.x + star.radiusPx), `over the foe: ${star.x}`);
-        assert.ok(star.y - star.radiusPx < HEIGHT_PX / 3, `in the top of the view: ${star.y}`);
-        leftmost = Math.min(leftmost, star.x);
-        rightmost = Math.max(rightmost, star.x);
-      }
-      for (let i = 1; i < stars.length; i++) assert.ok(stars[i]!.y >= stars[i - 1]!.y, "lower (nearer) drawn last");
-    }
-    assert.ok(seen > 0);
-    assert.ok(leftmost < WIDTH_PX / 4 && rightmost > (WIDTH_PX * 3) / 4, `both sides: ${leftmost} ${rightmost}`);
+  test("fewer on a short stun than a long one", () => {
+    assert.equal(stunStars(stunned(0.25, 0.1), head).length, STUN_HUD.fewestStars);
+    assert.equal(stunStars(stunned(STUN_CUE.fullStrengthTime, 0.2), head).length, STUN_HUD.mostStars);
   });
 
   test("fade out as the stun runs out", () => {
-    const [mid] = stunStars(stunned(0.8, 0.3), "inHead", WIDTH_PX, HEIGHT_PX, 1);
-    const [ending] = stunStars(stunned(0.8, 0.77), "inHead", WIDTH_PX, HEIGHT_PX, 1);
+    const [mid] = stunStars(stunned(0.8, 0.3), head);
+    const [ending] = stunStars(stunned(0.8, 0.77), head);
     assert.equal(mid!.alpha, 1);
     assert.ok(ending!.alpha > 0 && ending!.alpha < 0.5, `${ending!.alpha}`);
   });
@@ -60,19 +40,19 @@ describe("seeing stars over your head, from behind", () => {
   const head = { x: 1100, y: 300, pxPerM: 300 };
 
   test("they circle over your head's point on screen, sized by how near it is", () => {
-    const stars = stunStars(stunned(0.8, 0.3), head, WIDTH_PX, HEIGHT_PX, 1);
+    const stars = stunStars(stunned(0.8, 0.3), head);
     assert.ok(stars.length >= STUN_HUD.fewestStars);
     for (const star of stars) {
       assert.ok(Math.abs(star.x - head.x) <= STUN_HUD.headOrbitXM * head.pxPerM + 1e-9, `x ${star.x}`);
       assert.ok(Math.abs(star.y - head.y) <= STUN_HUD.headOrbitYM * head.pxPerM + 1e-9, `y ${star.y}`);
     }
     for (let i = 1; i < stars.length; i++) assert.ok(stars[i]!.y >= stars[i - 1]!.y, "near side drawn last");
-    const far = stunStars(stunned(0.8, 0.3), { ...head, pxPerM: 150 }, WIDTH_PX, HEIGHT_PX, 1);
+    const far = stunStars(stunned(0.8, 0.3), { ...head, pxPerM: 150 });
     assert.ok(far[0]!.radiusPx < stars[0]!.radiusPx);
   });
 
   test("none while not stunned", () => {
-    assert.equal(stunStars(noStun(), head, WIDTH_PX, HEIGHT_PX, 1).length, 0);
+    assert.equal(stunStars(noStun(), head).length, 0);
   });
 });
 

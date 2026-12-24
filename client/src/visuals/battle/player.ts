@@ -10,7 +10,7 @@ import {
 } from "@infinite-tower/shared";
 import { blocking, WEAR } from "@infinite-tower/shared/fight";
 import { VIEWS, type BattleFacing } from "../../gfx/look/art.js";
-import { blocksView, eyeInHead } from "../../modes/battle/camera.js";
+import { blocksView } from "../../modes/battle/camera.js";
 import { LocalPlayer } from "../../modes/components.js";
 import type { Blobs } from "../sky/blobs.js";
 import { fighter } from "./battle.js";
@@ -139,13 +139,10 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
   // A broken guard (wear.ts) reels open in a daze of its own until the blow or its time ends it.
   const broken = health.guardBroken > 0 ? WEAR.breakTime - health.guardBroken : undefined;
   const stagger = { left: health.hitstun, of: sprite.staggerTime, ...(broken !== undefined && { broken }) };
-  // Backed to the wall and aiming, the eye comes into your head: your own body isn't drawn then.
-  const hidden = world.has(e, LocalPlayer) && eyeInHead(ctx.battle.view.eye, world.require(e, Body).pos);
   if (sprite.person) framePerson(sprite.person, ctx, sprite.node, world, e, dt, player, stagger);
   else drawSprite(sprite, world, e, dt, player, stagger);
   if (sprite.person?.model) {
-    for (const m of sprite.person.model.holder.getChildMeshes()) m.isVisible = !hidden;
-    if (world.has(e, LocalPlayer) && !player.leaving) seeOverHead(sprite, world, hidden, dt);
+    if (world.has(e, LocalPlayer) && !player.leaving) seeOverHead(sprite, world, dt);
   }
 
   const blade = sprite.person?.blade ?? sprite.blade;
@@ -164,13 +161,13 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
 }
 
 /** Your own head goes see-through while it covers the locked foe, in a view from behind you (selfFade.ts). */
-function seeOverHead(sprite: PlayerSprite, world: World, hidden: boolean, dt: number): void {
+function seeOverHead(sprite: PlayerSprite, world: World, dt: number): void {
   const { ctx } = sprite, model = sprite.person!.model!, lock = ctx.battle.lock, foe = lock === null ? undefined : world.get(lock, Body);
   if (sprite.head?.of !== model) {
     sprite.head?.dispose();
     sprite.head = selfHead(model);
   }
-  const ball = !hidden && foe && lock !== null ? sprite.head.ball() : null;
+  const ball = foe && lock !== null ? sprite.head.ball() : null;
   let goal = 1;
   if (ball && foe && lock !== null) {
     const at = ctx.battle.blend.pos(world, lock);
@@ -236,7 +233,7 @@ function drawSprite(
   sprite.plane.position.x = pose.pose === "stagger" ? Math.sin(health.hitstun * 45) * 0.06 : 0;
 
   const blinked = blinkedOut(alive, health.invuln, world.has(e, LocalPlayer));
-  sprite.plane.isVisible = !blinked && !(world.has(e, LocalPlayer) && eyeInHead(ctx.battle.view.eye, body.pos));
+  sprite.plane.isVisible = !blinked;
 
   const facing = swing?.dir ?? aim, faceYaw = Math.atan2(facing.x, facing.z);
   if (weapon !== sprite.blade?.weapon) {

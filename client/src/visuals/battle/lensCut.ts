@@ -1,9 +1,10 @@
 /**
- * The lens cut: with the eye in your head (backed to the wall, aiming), a held weapon's pixels nearer the eye than the
- * lens fade's clear edge (occlusion.ts' LENS_FADE) aren't drawn. A foe pressed in swings its blade through where the eye
- * is: drawn whole there it's a slab across the view, faded it's a grey haze, hidden whole its wind-up is gone. Cut, the
- * hilt, the hand and the far blade still show. A plugin on the weapons' materials; each mesh is cut only if marked (a
- * material may be shared with a body). Shadow maps draw with their own shaders. Only drawing changes.
+ * The lens cut: a held weapon's pixels nearer the eye than the lens fade's clear edge (occlusion.ts' LENS_FADE) aren't
+ * drawn. Backed to the wall with a foe circling round beside you, the eye can be by its blade as it swings: drawn whole
+ * there it's a slab across the view, faded it's a grey haze, hidden whole its wind-up is gone. Cut, the hilt, the hand
+ * and the far blade still show. A plugin on the weapons' materials; each mesh is cut only if marked (a material may be
+ * shared with a body). Shadow maps draw with their own shaders, and so does the outline's depth (pixel.ts): a weapon
+ * reaching into the cut is left out of that (nearLens) rather than outlined whole. Only drawing changes.
  */
 import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { MaterialDefines } from "@babylonjs/core/Materials/materialDefines.js";
@@ -13,10 +14,10 @@ import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { SubMesh } from "@babylonjs/core/Meshes/subMesh.js";
 import type { Vec3 } from "@infinite-tower/shared";
-import { LENS_FADE } from "./occlusion.js";
+import { LENS_FADE, toBox } from "./occlusion.js";
 
 const cut = new WeakSet<AbstractMesh>();
-/** This frame's eye, and how far round it marked parts are cut (0: none, the eye isn't in your head). */
+/** This frame's eye, and how far round it marked parts are cut (0: none yet). */
 const lens = { eye: { x: 0, y: 0, z: 0 }, radiusM: 0 };
 
 export const LENS_CUT_GLSL = "if (lensCutM > 0.0 && distance(vPositionW, lensCutEye) < lensCutM) discard;";
@@ -32,10 +33,17 @@ export function cutAtLens<T extends AbstractMesh>(parts: readonly T[]): readonly
 
 export const cutsAtLens = (mesh: AbstractMesh): boolean => cut.has(mesh);
 
-/** Each frame: the eye when it's in your head, else null (nothing is cut). */
-export function aimLensCut(eye: Vec3 | null): void {
-  lens.eye = eye ?? lens.eye;
-  lens.radiusM = eye ? LENS_FADE.clearM : 0;
+/** Each frame: where the eye is. */
+export function lensEyeAt(eye: Vec3): void {
+  lens.eye = { ...eye };
+  lens.radiusM = LENS_FADE.clearM;
+}
+
+/** Whether a marked part reaches into the cut this frame (its box, nearer the eye than the cut's edge). */
+export function nearLens(mesh: AbstractMesh): boolean {
+  if (!cut.has(mesh) || lens.radiusM <= 0) return false;
+  const box = mesh.getBoundingInfo().boundingBox;
+  return toBox(lens.eye, box.minimumWorld, box.maximumWorld) < lens.radiusM;
 }
 
 /** The cut `mesh` is drawn with this frame. */

@@ -1,4 +1,5 @@
 import { clamp, dampFactor, smoothstep, wrapAngle, type Vec3 } from "@infinite-tower/shared";
+import { WALL_AIM, wallAimSide } from "./wallAim.js";
 
 /**
  * Backed to the arena's edge, the close view has no room behind you: craned up over your head it showed a sword tip and
@@ -138,7 +139,7 @@ export function blendRound(me: Vec3, a: Vec3, b: Vec3, foe: Vec3, share: number,
   const ax = a.x - me.x, az = a.z - me.z, bx = b.x - me.x, bz = b.z - me.z;
   const aFlat = Math.hypot(ax, az), bFlat = Math.hypot(bx, bz);
   const from = Math.atan2(ax, az), turn = roundTurn(from, Math.atan2(bx, bz), Math.atan2(foe.x - me.x, foe.z - me.z));
-  // One right on you (the eye behind you squeezed into your head by the wall) has no way round you of its own worth
+  // One right on you (the eye behind you squeezed in over you by the wall) has no way round you of its own worth
   // going by: the way is the other's, as much as it's in by you.
   const aOwn = smoothstep(0.05, 0.4, aFlat);
   const way = from + turn * (1 - (1 - share) * aOwn);
@@ -175,7 +176,7 @@ export function wallEdgeShare(s: WallEdgeState, may: boolean, roomM: number, fre
  * far the other way: no flip-flop about straight in.
  */
 export function besideEye(s: WallEdgeState, me: Vec3, foe: Vec3, foeNow: Vec3, yaw: number, floorY: number,
-  clearM: number, giant = false): Vec3 {
+  clearM: number, giant = false, aim: { share: number; reachM: number } | null = null): Vec3 {
   const tx = foe.x - me.x, tz = foe.z - me.z, tl = Math.hypot(tx, tz);
   const fx = tl > 1e-6 ? tx / tl : Math.sin(yaw), fz = tl > 1e-6 ? tz / tl : Math.cos(yaw);
   // The side goes by where the foe stands now (`foeNow`), not the eased spot the view follows, which lags behind it.
@@ -184,8 +185,11 @@ export function besideEye(s: WallEdgeState, me: Vec3, foe: Vec3, foeNow: Vec3, y
   if (inward < -Math.sin(SWAP_RAD)) s.side = s.side === 1 ? -1 : 1;
   const rx = fz * s.side, rz = -fx * s.side;
   const near = BESIDE.nearSideM + (BESIDE.farSideM - BESIDE.nearSideM) * smoothstep(BESIDE.nearM, BESIDE.farM, tl);
-  const side = giant ? Math.max(near, BESIDE.giantSideM) : near;
-  const eye = { x: me.x + rx * side + fx * BESIDE.aheadM, y: floorY + BESIDE.heightM, z: me.z + rz * side + fz * BESIDE.aheadM };
+  const own = giant ? Math.max(near, BESIDE.giantSideM) : near;
+  // Aiming, it stands further out along the wall and a little lower (wallAim.ts), `aim.share` of the way.
+  const t = aim?.share ?? 0, side = t > 0 ? own + (wallAimSide(own, aim!.reachM, giant) - own) * t : own;
+  const heightM = BESIDE.heightM + (WALL_AIM.heightM - BESIDE.heightM) * t;
+  const eye = { x: me.x + rx * side + fx * BESIDE.aheadM, y: floorY + heightM, z: me.z + rz * side + fz * BESIDE.aheadM };
   const out = Math.hypot(eye.x, eye.z);
   if (out > clearM) Object.assign(eye, { x: (eye.x * clearM) / out, z: (eye.z * clearM) / out });
   return eye;

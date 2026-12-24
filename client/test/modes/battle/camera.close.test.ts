@@ -4,9 +4,10 @@ import { Body, Player, World, type Entity, type Vec3 } from "@infinite-tower/sha
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
-import { arenaCamera, CAMERA_VIEWS, cameraTuning, eyeInHead, type ArenaView, type CameraTuning } from "../../../src/modes/battle/camera.js";
+import { arenaCamera, CAMERA_VIEWS, cameraTuning, type ArenaView, type CameraTuning } from "../../../src/modes/battle/camera.js";
 import { lockYaw } from "../../../src/modes/battle/lock.js";
 import { playerDoing } from "../../fixtures/players.js";
+import { nearHead } from "./wallview.harness.js";
 
 // A locked foe pressed up against you (closer than about a metre and a half): the close view keeps it readable, and
 // aiming puts the crosshair on it.
@@ -89,7 +90,7 @@ describe("locked, a foe pressed against you in the close view", () => {
   test("it stands whole in the frame, head to feet, and your eye is out of your head", () => {
     for (const gapM of PRESSED_M) {
       const { view, me, foe } = settled(CLOSE, gapM);
-      assert.ok(!eyeInHead(view.eye, me), `${gapM} m: in your head`);
+      assert.ok(!nearHead(view.eye, me), `${gapM} m: in your head`);
       for (const y of [0, 2 * CENTER_HEIGHT_M]) {
         const at = onScreen(view, { ...foe, y });
         assert.ok(Math.abs(at.x) < 0.6 && Math.abs(at.y) < 0.85, `${gapM} m, foe at ${y} m: ${JSON.stringify(at)}`);

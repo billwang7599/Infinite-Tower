@@ -4,8 +4,9 @@ import { Body, Player, PLAYER, World, type Entity, type Vec3 } from "@infinite-t
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
-import { arenaCamera, CAMERA_VIEWS, cameraTuning, eyeInHead, type ArenaView } from "../../../src/modes/battle/camera.js";
+import { arenaCamera, CAMERA_VIEWS, cameraTuning, type ArenaView } from "../../../src/modes/battle/camera.js";
 import { playerDoing } from "../../fixtures/players.js";
+import { nearHead } from "./wallview.harness.js";
 
 // The close view's framing while aiming (a drawn bow, a chant) and through a dodge.
 
@@ -91,7 +92,7 @@ describe("aiming in the close view (a drawn bow, a chant)", () => {
     assert.ok(view.fovRad < CLOSE.fovRad, `fov ${view.fovRad / DEG}°`);
     const flat = Math.hypot(view.eye.x - me.x, view.eye.z - me.z);
     assert.ok(flat < Math.hypot(CLOSE.distanceM, CLOSE.sideM), `${flat} m off you, not nearer`);
-    assert.ok(!eyeInHead(view.eye, me), "in your head");
+    assert.ok(!nearHead(view.eye, me), "in your head");
   });
 
   test("the crosshair keeps on the locked foe as it walks round you through the draw", () => {

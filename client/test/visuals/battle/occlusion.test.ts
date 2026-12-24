@@ -65,7 +65,7 @@ describe("the fade eases, never pops", () => {
   });
 });
 
-describe("the eye in your head: any part of a fighter right at the lens fades out", () => {
+describe("any part of a fighter right at the lens fades out", () => {
   const eyeFp = { x: 0, y: 1.5, z: 0.4 };
   const box = (cx: number, cy: number, cz: number, h = 0.1) => [
     { x: cx - h, y: cy - h, z: cz - h }, { x: cx + h, y: cy + h, z: cz + h },
