@@ -14,7 +14,8 @@ import type { CardShape, Rgb } from "./recipes.js";
  * Pooled cards: one quad each, turned to the camera (or laid flat, or stretched along a way) in the vertex shader, and
  * shaped in the fragment shader, clean-edged for the cel look: a four-point star, a thin ring, a streak, a shard, a
  * soft dot, a lumpy dust puff, a tongue of flame. Every shape is nothing at its quad's edge, so no halo is ever cut off square. Glow
- * cards add light; matte ones (dust) cover what's behind. Both shaders are compiled at load.
+ * cards add light, but a flame covers what's behind it (added to bright ground, fire goes pale and pink); matte ones
+ * (dust) cover too, and are lit. Both shaders are compiled at load.
  */
 /**
  * No card washes over the view: one whose near edge (its centre less half its size) comes within LENS_FADE of the
@@ -74,7 +75,7 @@ varying float vShape;
 varying vec2 vUp;
 float edge(float d) { return smoothstep(0.0, fwidth(d) * 1.5 + 0.002, d); }
 void main() {
-  vec2 u = vUv; float r = length(u), t = 0.0, hot = 0.0, shape = vShape, alpha = vColour.a;
+  vec2 u = vUv; float r = length(u), t = 0.0, hot = 0.0, tip = 0.0, shape = vShape, alpha = vColour.a;
   vec3 colour = vColour.rgb;
   if (shape < 0.5) {
     float rays = max(1.0 - abs(u.x) * 9.0 - abs(u.y), 0.0) + max(1.0 - abs(u.y) * 9.0 - abs(u.x), 0.0);
@@ -101,7 +102,8 @@ void main() {
     float hw = 0.95 * sqrt(h) * (1.0 - h) * (1.0 + 0.18 * sin(h * 14.0 + vUp.x * 20.0 + alpha * 9.0));
     float d = hw - abs(u.x - sway) - 0.5 * (1.0 - alpha) * (1.0 - h);
     t = smoothstep(0.0, 0.09, d) * step(0.001, h) * step(h, 0.999);
-    hot = smoothstep(0.08, 0.3, d);
+    hot = smoothstep(0.1, 0.34, d) * (1.0 - smoothstep(0.35, 0.75, h));
+    tip = max(smoothstep(0.45, 0.95, h), 0.7 * (1.0 - smoothstep(0.0, 0.16, d)));
     alpha = min(1.0, alpha * 1.8);
   } else if (shape > 4.5) {
     // A dust puff: a lumpy blob, lit on top and shaded under, that breaks into holes as it fades.
@@ -124,10 +126,14 @@ void main() {
   vec3 shaded = shape > 4.5 ? colour * (0.78 + 0.34 * hot) : colour * (0.85 + 0.15 * hot);
   gl_FragColor = vec4(shaded, t * alpha);
 #else
-  // A flame's heart is yellow; the rest go white.
-  vec3 heart = shape > 5.5 ? vec3(colour.r, colour.r * 0.72, colour.r * 0.25) : vec3(max(colour.r, max(colour.g, colour.b)));
-  vec3 c = mix(colour, heart, hot * 0.6);
-  gl_FragColor = vec4(c * t * alpha, t * alpha);
+  // A flame: a yellow heart low in it, its own colour round that, darker and redder at its edge and tip. The rest go
+  // white at the heart, a dot least: it's small, and its colour is all it tells.
+  bool flame = shape > 5.5;
+  vec3 heart = flame ? vec3(colour.r * 1.1, colour.r * 0.74, colour.r * 0.1) : vec3(max(colour.r, max(colour.g, colour.b)));
+  vec3 c = mix(colour, heart, hot * (flame ? 1.0 : shape > 3.5 ? 0.3 : 0.6));
+  if (flame) c = mix(c, colour * vec3(0.62, 0.3, 0.5), tip);
+  // Premultiplied: with no alpha it only adds light.
+  gl_FragColor = vec4(c * t * alpha, flame ? t * alpha : 0.0);
 #endif
 }`;
 
@@ -199,7 +205,7 @@ export function createCards(scene: Scene, maxCards: () => number): Cards {
       defines: matte ? ["#define MATTE"] : [],
       needAlphaBlending: true,
     });
-    m.alphaMode = matte ? Constants.ALPHA_COMBINE : Constants.ALPHA_ONEONE;
+    m.alphaMode = matte ? Constants.ALPHA_COMBINE : Constants.ALPHA_PREMULTIPLIED_PORTERDUFF;
     m.backFaceCulling = false;
     m.disableDepthWrite = true;
     return m;

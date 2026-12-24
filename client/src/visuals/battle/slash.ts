@@ -61,8 +61,8 @@ export function updateRibbon({ mesh, positions, colors }: Ribbon): void {
  */
 export type TrailKind = "light" | "heavy" | "stab";
 export const TRAIL_SHAPES: Record<TrailKind, { bandM: number; alpha: number; heat: number }> = {
-  light: { bandM: 0.26, alpha: 0.85, heat: 1.05 },
-  heavy: { bandM: 0.46, alpha: 1, heat: 1.4 },
+  light: { bandM: 0.24, alpha: 0.95, heat: 1.05 },
+  heavy: { bandM: 0.34, alpha: 1, heat: 1.4 },
   stab: { bandM: 0.09, alpha: 0.8, heat: 1.1 },
 };
 
@@ -71,7 +71,7 @@ export const TRAIL_SHAPES: Record<TrailKind, { bandM: number; alpha: number; hea
  * the row's alpha it has. Nothing at both edges, so neither shows as an edge; brightest by the tip.
  */
 export const TRAIL_ACROSS: readonly { at: number; alpha: number }[] = [
-  { at: -0.12, alpha: 0 }, { at: 0.08, alpha: 1 }, { at: 0.3, alpha: 0.5 }, { at: 0.62, alpha: 0.16 }, { at: 1, alpha: 0 },
+  { at: -0.12, alpha: 0 }, { at: 0.08, alpha: 1 }, { at: 0.3, alpha: 0.4 }, { at: 0.62, alpha: 0.08 }, { at: 1, alpha: 0 },
 ];
 
 /** How much of its band a row keeps at `ageShare` (0 new, 1 at the trail's end): down to a point. */
@@ -84,6 +84,13 @@ export const trailFade = (ageShare: number): number => Math.max(0, 1 - ageShare)
 const LOOSE_FRONT_SHARE = 0.5;
 /** A row this near the eye (m) is gone, whole from the second: a blade swung past the lens would cover the view. */
 const TRAIL_LENS_M = [0.7, 1.6] as const;
+
+/**
+ * A streak has its whole band this far (m) from the eye and further; nearer, the band narrows in step, so it's no wider
+ * in the view: a foe's cut swept past the lens stays a streak, not a slab over you both.
+ */
+export const TRAIL_WHOLE_BAND_M = 5;
+export const trailBandShare = (eyeToTipM: number): number => Math.min(1, eyeToTipM / TRAIL_WHOLE_BAND_M);
 
 export const trailKindOf = (swing: { attack: string; way: string } | null | undefined): TrailKind =>
   swing?.way === "stab" ? "stab" : swing?.attack === "heavy" ? "heavy" : "light";
@@ -159,10 +166,11 @@ function shapeSlash(
     while (at > 1 && samples[at - 1]!.time > t) at--;
     const a = samples[at - 1]!, b = samples[at]!, k = (t - a.time) / Math.max(1e-6, b.time - a.time);
     const { base, tip } = bladeBetween(a, b, Math.max(0, Math.min(1, k)));
-    const age = Math.min(1, (time - t) / TRAIL_TIME), bandM = shape.bandM * trailWidthShare(Math.max(age, back));
+    const age = Math.min(1, (time - t) / TRAIL_TIME), eyeM = eye ? lengthOf(sub(eye, tip)) : Infinity;
+    const bandM = shape.bandM * trailWidthShare(Math.max(age, back)) * trailBandShare(eyeM);
     const inward = sub(base, tip), bladeM = lengthOf(inward) || 1;
     const front = loose ? smoothstep(0, LOOSE_FRONT_SHARE, back) : 1;
-    const near = eye ? smoothstep(TRAIL_LENS_M[0], TRAIL_LENS_M[1], lengthOf(sub(eye, tip))) : 1;
+    const near = smoothstep(TRAIL_LENS_M[0], TRAIL_LENS_M[1], eyeM);
     const fade = trailFade(Math.max(age, back)), alpha = (a.alpha + (b.alpha - a.alpha) * k) * shape.alpha * fade * front * near;
     const hot = 0.6 + (shape.heat - 0.6) * fade;
     TRAIL_ACROSS.forEach((line, l) => {

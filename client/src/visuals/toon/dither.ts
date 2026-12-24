@@ -35,6 +35,9 @@ export const ditherDrawn = (shown: number, x: number, y: number): boolean => sho
  */
 export const BLENDED = 2;
 
+/** What shows through a blended part greys it (navy hair over warm stone), so it's this much purer for all it lets through. */
+export const BLENDED_CHROMA = 3;
+
 /**
  * The same in GLSL, before the colour is written: `visibility` is the mesh's own (Babylon's), so each fighter dithers
  * by its own fade though its materials are shared. Drawn pixels are opaque.
@@ -42,6 +45,7 @@ export const BLENDED = 2;
 const ditherGlsl = (blended: string): string => `if (visibility >= ${BLENDED.toFixed(1)}) {
   float shown = visibility - ${BLENDED.toFixed(1)};
   color.a = shown > 0.0 ? ${blended} : 0.0;
+  color.rgb = max(vec3(0.0), mix(vec3(dot(color.rgb, vec3(0.299, 0.587, 0.114))), color.rgb, 1.0 + ${BLENDED_CHROMA.toFixed(1)} * (1.0 - color.a)));
 } else if (visibility < 1.0) {
   vec2 ditherP = mod(floor(gl_FragCoord.xy), 4.0);
   vec2 ditherLo = mod(ditherP, 2.0), ditherHi = floor(ditherP * 0.5);
