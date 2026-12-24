@@ -41,3 +41,10 @@ export const TEXT = {
   hint: "text-[13px]/[18px] text-bone/55",
   small: "text-xs text-bone/45",
 } as const;
+
+/** What the HUD's loose text stands on over the world, so it reads on the brightest noon sky as at night (a test works
+ * out the contrast). A small stone plate for a line of its own, and a shade, softer at its edges, behind the bars. */
+export const HUD_PLATE = "cut-6 clip-cut bg-stone/80";
+export const HUD_SHADE = "bg-pit/75";
+/** A quieter line on either. */
+export const HUD_QUIET = "text-bone/80";

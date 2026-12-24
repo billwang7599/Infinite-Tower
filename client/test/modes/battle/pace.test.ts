@@ -172,4 +172,18 @@ describe("the client's fight clock", () => {
     c.jump(60);
     assert.deepEqual(c.frames(4), [0, 1, 1, 1], "on from there, not waiting 30 steps for its clock");
   });
+  test("before its first frame (the fight held back under the black), nothing starts the clock", () => {
+    const told = client();
+    told.pace.report(300, 0, 0);
+    told.stall(2000);
+    assert.deepEqual(told.frames(3), [1, 1, 1], "the server's news about a silence before it began: no catch-up");
+    const loadedAtStart = client();
+    loadedAtStart.jump(0);
+    loadedAtStart.stall(2000);
+    assert.deepEqual(loadedAtStart.frames(3), [1, 1, 1], "the server's fight at its start: no catch-up");
+    const loadedAhead = client();
+    loadedAhead.jump(40);
+    loadedAhead.stall(2000);
+    assert.deepEqual(loadedAhead.frames(3), [0, 1, 1], "from a step ahead: on from there, as once started");
+  });
 });

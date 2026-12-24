@@ -124,7 +124,11 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
   const frame = (dt: number, frameMs: number) => {
     if (transition) {
       // Judged on the frame just gone: the arena ready and drawn quickly through it.
-      if (battleWait && battleSettled(battleWait, drawing.arenaReady(), frameMs)) battleWait = null;
+      if (battleWait && battleSettled(battleWait, drawing.arenaReady(), frameMs)) {
+        battleWait = null;
+        // The fade begins: a fresh fight begins with it, so it runs only once it can be seen.
+        battle.open();
+      }
       const fade = stepTransition(transition, dt, battleWait !== null);
       ui.screen.set({ fadeColor: fade.color, fadeOpacity: fade.opacity });
       if (fade.swapNow) {
@@ -152,7 +156,7 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
       }
     }
     drawing.frame(dt, groundWait !== null || battleWait !== null);
-    if (groundWait && groundSettled(drawing.groundBuilt(), (performance.now() - groundWait.sinceMs) / 1000)) {
+    if (groundWait && groundSettled(drawing.groundBuilt(), (performance.now() - groundWait.sinceMs) / 1000, mode)) {
       groundWait.resolve();
       groundWait = null;
     }

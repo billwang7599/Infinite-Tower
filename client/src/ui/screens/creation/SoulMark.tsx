@@ -10,8 +10,8 @@ export function SoulMark({ name, still }: { name: string; still: boolean }) {
           still ? "" : "animate-breathe [animation-duration:5s]"
         }`} />
         <span className="absolute inset-[30%] rounded-full bg-radial from-white from-20% via-[#f6ead0] to-gilt/0 to-75%" />
-        <span className="absolute inset-[18%] rounded-full border border-gilt/30" />
-        <span className="absolute inset-[6%] rotate-45 border border-gilt/15" />
+        <span className="absolute inset-[18%] rounded-full border border-gilt/60" />
+        <span className="absolute inset-[6%] rotate-45 border border-gilt/35" />
       </div>
       <figcaption className="flex min-h-10 flex-col items-center">
         <span className="text-[28px]/10 tracking-[0.18em] text-ink uppercase">{name.trim() || "\u00a0"}</span>

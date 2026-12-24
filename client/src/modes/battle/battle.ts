@@ -27,7 +27,10 @@ const START_WAY = "tb";
 
 export interface Battle {
   ctx: BattleContext;
+  /** A fresh fight is held (not run, nothing sent: the server waits) until `open`; one already running isn't. */
   start(encounter: ServerMsgOf<"encounter">, net: Pick<Net, "send" | "on">): void;
+  /** The player can see the arena: a held fight begins. */
+  open(): void;
   /** battleResult: now the result shows. */
   onResult(result: ServerMsgOf<"battleResult">): void;
   /** Leaving the arena: the fight's copy is dropped. */
@@ -47,7 +50,7 @@ interface BattleOptions {
 
 export function createBattle(opts: BattleOptions): Battle {
   const { actions, settings } = opts;
-  const tuning = cameraTuning(import.meta.env.DEV ? location.search : "");
+  const tuning = cameraTuning(import.meta.env?.DEV ? location.search : "");
   const ctx: BattleContext = {
     polled: actions.poll(), actions, settings,
     view: { ...START_VIEW, fovRad: tuning.fovRad, eye: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 } },
@@ -74,6 +77,10 @@ export function createBattle(opts: BattleOptions): Battle {
   /** Syncs land between frames; the next frame's `corrections` are theirs. */
   let corrected: Correction[] = [];
   let unsubscribe: (() => void)[] = [];
+  /** A fresh fight not yet shown: the server starts it on the first input, so none goes until the player sees it. */
+  let held = false;
+  /** A fresh fight with several players: once shown, it waits for the server to say all are there. */
+  let waitsForAll = false;
 
   const input = copyInput(IDLE_INPUT);
   let casting: Skill | null = null;
@@ -189,8 +196,15 @@ export function createBattle(opts: BattleOptions): Battle {
       const target = foes.find((f) => f.e === ctx.lock)?.pos;
       Object.assign(ctx.view, START_VIEW, { yaw: (target && lockYaw(me, target)) ?? START_VIEW.yaw });
       ctx.polled = actions.poll();
+      held = !joined;
+      waitsForAll = held && setup.players.length > 1;
       // The last fight's result off the HUD before it shows again (its systems write it from the next frame on).
       opts.hud.set({ result: "fighting", showResult: false });
+    },
+    open() {
+      if (!held) return;
+      held = false;
+      if (waitsForAll && ctx.sync && !ctx.sync.begun) ctx.sync.here();
     },
     onResult({ won, afterFightMs }) {
       ctx.afterFightMs = afterFightMs;
@@ -215,7 +229,9 @@ export function createBattle(opts: BattleOptions): Battle {
         ctx.events = [];
         return;
       }
-      runFight(fight, sync);
+      // Held (or waiting for the others), keys are dropped: they were pressed at nothing yet.
+      if (held || (waitsForAll && !sync.begun)) ctx.polled = actions.poll();
+      else runFight(fight, sync);
       ctx.events = sync.events.splice(0);
       const health = fight.world.first(LocalPlayer, Health)?.[2];
       followStun(ctx.stun, health && health.hp > 0 ? health.hitstun : 0, dt);
