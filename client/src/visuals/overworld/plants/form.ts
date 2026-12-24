@@ -74,7 +74,7 @@ export function addBlade(f: Form, b: Blade): void {
   const first = f.positions.length / 3;
   for (let s = 0; s <= segments; s++) {
     const t = s / segments, out = lean * t * (0.35 + 0.65 * t), y = fromY + height * (t - droop * t * t * t);
-    const share = t < widestAt ? 0.35 + 0.65 * Math.sin((t / widestAt) * Math.PI / 2)
+    const share = t < widestAt ? 0.5 + 0.5 * Math.sin((t / widestAt) * Math.PI / 2)
       : 1 - ((t - widestAt) / (1 - widestAt)) ** 1.9;
     const half = s === segments ? 0 : (width / 2) * share, up = Math.min(1, Math.max(0, y / whole));
     // A blade's face is round about level where it hangs over, so light comes from above and from the way it leans.

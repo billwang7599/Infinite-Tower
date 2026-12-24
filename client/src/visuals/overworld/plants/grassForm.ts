@@ -23,10 +23,10 @@ export function lawnForm({ blades, segments, width }: LawnShape, seed: number): 
     const r = LAWN_REACH * Math.sqrt((b + 0.5) / blades), a = b * 2.39996 + rand() * 0.7;
     const dry = rand() < 0.09, light = 0.88 + rand() * 0.26, arch = rand();
     addBlade(f, {
-      x: Math.cos(a) * r, z: Math.sin(a) * r, way: rand() * Math.PI * 2, lean: 0.03 + 0.13 * arch * arch, twist: (rand() - 0.5) * 1.4,
-      height: 0.5 + 0.5 * rand(), width: width * (0.75 + rand() * 0.5), segments, droop: 0.12 + 0.3 * arch,
-      root: over(0.5 * light), tip: dry ? over(1.38 * light, 0.32) : over((1.22 + rand() * 0.16) * light, 0.06 + rand() * 0.1),
-      plantHeight: 1,
+      x: Math.cos(a) * r, z: Math.sin(a) * r, way: rand() * Math.PI * 2, lean: 0.04 + 0.16 * arch, twist: (rand() - 0.5) * 1.4,
+      height: 0.45 + 0.55 * rand(), width: width * (0.75 + rand() * 0.5), segments, droop: 0.12 + 0.3 * arch,
+      root: over(0.72 * light), tip: dry ? over(1.32 * light, 0.3) : over((1.2 + rand() * 0.14) * light, 0.06 + rand() * 0.1),
+      plantHeight: 1, widestAt: 0.3,
     });
   }
   return f;

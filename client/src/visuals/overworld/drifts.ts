@@ -2,7 +2,7 @@ import { landNoise } from "./landNoise.js";
 
 /**
  * A lawn covers its ground, but not evenly: thicker and taller in some swells, thinner and lower in others, and thinning
- * out over most of a tile toward a path, water or the pad, as worn ground does.
+ * out over half a tile toward a path, water or the pad, as worn ground does.
  */
 export const DRIFT = {
   /** Drift size: noise cycles a tile (about one swell every four tiles). */
@@ -10,7 +10,7 @@ export const DRIFT = {
   /** The share of a lawn's patches kept, and how tall they grow, in the thinnest and the thickest drifts. */
   share: [0.55, 1] as const, height: [0.62, 1] as const,
   /** Within this many tiles of bare ground a lawn thins out; at its very edge this share is kept. */
-  bareTiles: 0.85, bareKeep: 0.12,
+  bareTiles: 0.55, bareKeep: 0.3,
 };
 
 /** How deep in a drift (x, z) lies: 0 between them, 1 at the thickest. */

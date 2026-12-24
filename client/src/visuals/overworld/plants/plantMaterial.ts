@@ -18,11 +18,11 @@ const CREST = 0.2;
 /** Light through leaves: a little all round, more looking toward the sun. Short of a glare over a whole meadow. */
 const GLOW = { wrap: 0.1, toward: 0.95, sharpness: 5 };
 /**
- * With distance: what's left as others thin out grows wider (`widen` a tile), never thinner on the screen than a pixel or
- * so, and from `calmFrom` to `calmTo` (shares of the furthest) a lawn's dark feet and bright tips settle to the
+ * With distance: what's left as others thin out grows wider (`widen` a tile), never much thinner on the screen than
+ * a pixel (`finest`, a tile), and from `calmFrom` to `calmTo` (shares of the furthest) a lawn's dark feet and bright tips settle to the
  * ground's own colour, so nothing shimmers and nothing is seen to end.
  */
-const FAR = { widen: 0.05, calmFrom: 0.2, calmTo: 0.8, shrinkFrom: 0.78 };
+const FAR = { widen: 0.05, finest: 0.0006, calmFrom: 0.2, calmTo: 0.8, shrinkFrom: 0.78 };
 /** A walker's grass parts and lies down within bladeMaterial.ts's radius, seen only this near. */
 const PRESS = { away: 0.75, down: 0.72, nearTiles: 26 };
 
@@ -52,9 +52,14 @@ const BEND = `{
     vec2 plantLook = normalize(plantFoot.xz - plantEye.xz + vec2(0.0001)), plantRight = vec2(plantLook.y, -plantLook.x);
     float plantFaces = dot(plantOff.xz / plantHalf, plantRight);
     worldPos.xz += plantOff.xz * plantDist * ${f(FAR.widen)}
-      + plantRight * (plantFaces < 0.0 ? -1.0 : 1.0) * plantHalf * (1.0 - abs(plantFaces)) * (0.45 + plantDist * ${f(FAR.widen)});
+      + plantRight * (plantFaces < 0.0 ? -1.0 : 1.0) * plantHalf * (1.0 - abs(plantFaces)) * (0.45 + plantDist * ${f(FAR.widen)})
+      + plantOff.xz / plantHalf * max(0.0, plantDist * ${f(FAR.finest)} - plantHalf);
   }
   vec2 plantWind = windAt(plantFoot.xz, plantClock.x), plantWay = vec2(${f(WIND.dirX)}, ${f(WIND.dirZ)});
+  // Drawn at its own height, a form is squashed: undone for its normals, or every blade would be lit from the side.
+  #ifdef NORMAL
+  vNormalW = normalize(mat3(finalWorld) * (normal / vec3(length(finalWorld[0].xyz), plantTall, length(finalWorld[2].xyz))));
+  #endif
   float plantFlex = plantBend.w * plantTall;
   vec2 plantLean = (plantWay * plantWind.x * ${f(LEAN.gust)} + vec2(-plantWay.y, plantWay.x) * plantWind.y * ${f(LEAN.flutter)}) * plantFlex;
   float plantPress = 0.0;

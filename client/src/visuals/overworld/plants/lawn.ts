@@ -73,7 +73,7 @@ export function* growGrass(map: WorldMap, chunk: Rect, looksAt: LooksAt, cost: P
           if (keep > share) continue;
           const tall = lawn ? driftHeight(px, pz) * (0.55 + 0.45 * bareKeep(inside)) : standHeight(inside);
           into.push({
-            x: px, y: 0, z: pz, yaw, wide: lawn ? 0.7 + 0.3 * bareKeep(inside) : 1,
+            x: px, y: 0, z: pz, yaw, wide: lawn ? Math.min(1, 0.35 + inside * 1.2) : 1,
             high: look.heightTiles * tall * (HEIGHT_RANGE[0] + (HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) * h),
             land: landColour(theme, px, pz), gone: goneBy(rank, reach),
           });

@@ -42,8 +42,8 @@ export const PLANT_COST: ByTier<PlantCost> = {
     stand: { perTile: 6, segments: 3, reach: { from: 14, to: 46, curve: 1.4 } }, flora: { share: 0.8, reach: { from: 14, to: 32, curve: 1 } },
   },
   high: {
-    lawn: { perTile: 5, shape: { blades: 18, segments: 2, width: 0.032 }, reach: { from: 9, to: 32, curve: 1 } },
-    close: { perTile: 8, shape: { blades: 18, segments: 3, width: 0.026 }, reach: { from: 5, to: 14, curve: 1 } },
+    lawn: { perTile: 7, shape: { blades: 24, segments: 2, width: 0.024 }, reach: { from: 9, to: 32, curve: 1 } },
+    close: { perTile: 12, shape: { blades: 26, segments: 3, width: 0.018 }, reach: { from: 5, to: 14, curve: 1 } },
     stand: { perTile: 9, segments: 4, reach: { from: 16, to: 54, curve: 1.4 } }, flora: { share: 1, reach: { from: 18, to: 38, curve: 1 } },
   },
   ultra: {
