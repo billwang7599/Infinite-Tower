@@ -10,7 +10,7 @@ import { skull, type FaceKind } from "./head.js";
 import { EYES, PEOPLE_RAMPS } from "./ramps.js";
 import type { Ramp } from "../look/palette.js";
 import type { Skeleton } from "./pose.js";
-import type { Part } from "./render.js";
+import type { Part, Stamp, View } from "./render.js";
 
 /** What each part's `skin`, `hair` and `iris` are for this person; every other ink is a ramp's own name. */
 export interface Person {
@@ -18,6 +18,8 @@ export interface Person {
   face: FaceKind;
   colours: { skin: Ramp; hair: Ramp; iris: Ramp };
   parts(s: Skeleton, gear: WornGear): Part[];
+  /** The face drawn over it, by hand; a person's own (head.ts) if left out. */
+  stamps?(s: Skeleton, view: View): Stamp[];
 }
 
 /** Bare hands, or fists round what they hold. */
@@ -30,7 +32,7 @@ export const wanderer: Person = {
   parts: (s, gear) => [
     ...skull(s.head, 0.95), neck(s), ...shortHair(s), ...trousers(s, "coal"), ...boots(s, "bark", "hide"),
     top(s, "navy"), ...coatTail(s, "navy", 5, 2.2, 0.03, "gilt"), ...sleeves(s, "dove", 1.5, 0.15),
-    strip(s, "gilt", 0.235, 0.262, 5.4, 14.6), ...(gear.back ? [] : [strap(s, "hide", 1)]), ...belt(s, "bark", "gilt"), ...pouch(s, -1.25, "hide", "gilt"),
+    strip(s, "gilt", 0.235, 0.262, 5.4, 14.6), ...belt(s, "bark", "gilt"), ...pouch(s, -1.25, "hide", "gilt"),
     ...(gear.back ? [] : pauldron(s, 1, "hide", "gilt")), ...scarf(s, "scarlet", gear.back ? 0 : 11),
     ...s.arms.map((a) => band(a, s.chest.x, 1.42, 1.98, 2.5, "hide", 0, 2.1)), ...hands(s, gear), ...gearParts(s, gear),
   ],
@@ -41,7 +43,7 @@ export const hollis: Person = {
   build: { ...PERSON, bulk: 1.1, shoulderX: 8.7 }, face: { eyes: "sleepy", mouth: "flat", brow: "line" },
   colours: { skin: PEOPLE_RAMPS.umber, hair: PEOPLE_RAMPS.hoar, iris: EYES.amber },
   parts: (s, gear) => [
-    ...skull(s.head, 1.04), neck(s), ...longHair(s), ...trousers(s, "bark"), ...boots(s, "hide", "fur", 1.24),
+    ...skull(s.head, 1.04), neck(s), ...longHair(s), ...beard(s, 1.2), ...trousers(s, "bark"), ...boots(s, "hide", "fur", 1.24),
     top(s, "sack"), ...coatTail(s, "sack", 7, 2.4, 0.03), ...sleeves(s, "sack", 1.5, 0.3),
     ...belt(s, "rust", null, 4.4, 1.7, 1.5), ...belt(s, "bark", "gilt", 2.8, 0.8, 1.9), ...flap(s, "rust", true, 1.5, 11, 3.2), ...pouch(s, -1.1, "bark", "gilt"),
     strap(s, "bark", -1, 1.2), ...cloak(s, "fern", 32, 0.42), ...furCollar(s, "fur"),
@@ -54,7 +56,7 @@ export const aldric: Person = {
   build: { ...PERSON, bulk: 0.94, shoulderX: 7.6 }, face: { eyes: "sharp", mouth: "flat", brow: "line" },
   colours: { skin: PEOPLE_RAMPS.pale, hair: PEOPLE_RAMPS.flaxen, iris: EYES.blue },
   parts: (s, gear) => [
-    ...skull(s.head, 0.9), neck(s), ...sweptHair(s), ...trousers(s, "cream"), ...boots(s, "coal", "gilt", 1.05),
+    ...skull(s.head, 0.9), neck(s), ...sweptHair(s), ...trousers(s, "cream"), ...boots(s, "coal", "wine", 1.2),
     top(s, "wine"), ...coatTail(s, "wine", 8, 2, 0.02, "gilt"), ...flap(s, "scarlet", true, 2.7, 14, 0, "gilt"),
     strip(s, "scarlet", 0.17, 0.33, 4, 15.4, 0.85), strip(s, "gilt", 0.155, 0.175, 4, 15.4, 0.95), strip(s, "gilt", 0.325, 0.345, 4, 15.4, 0.95),
     ...belt(s, "coal", "gilt"), ...sleeves(s, "cream", 1.75, 0.5), collar(s, "gilt", 2.9, -0.2),
@@ -70,7 +72,7 @@ export const bram: Person = {
   colours: { skin: PEOPLE_RAMPS.tan, hair: PEOPLE_RAMPS.hoar, iris: EYES.amber },
   parts: (s, gear) => [
     ...skull(s.head, 1), neck(s), ...tiedHair(s), ...beard(s, 4.4), ...trousers(s, "coal"),
-    ...boots(s, "bark", "bark", 1.62), ...s.legs.map((l) => wraps(l, s.hips.x, 1.08, 1.7, 3.1, "cream")),
+    ...boots(s, "bark", "bark", 1.62), ...s.legs.map((l) => ({ ...wraps(l, s.hips.x, 1.1, 1.7, 3.3, "cream"), lift: 0.7 })),
     { ...top(s, "dove"), bias: -0.4, paint: (u, v) => ((Math.floor(u * 16) + Math.floor(v * 9)) % 2 ? -0.45 : 0.1) },
     ...coatTail(s, "dove", 9, 2.6, 0.035).map((p): Part => ({ ...p, bias: -0.4 })), strip(s, "coal", 0.2, 0.225, 5.4, 14.8, 0.9),
     ...sleeves(s, "coal", 1.4, 0.4), ...belt(s, "cream", null, 4, 1.8, 1.4), ...flap(s, "cream", true, 1.3, 10, -3.4), ...flap(s, "cream", true, 1.1, 7.4, -1),

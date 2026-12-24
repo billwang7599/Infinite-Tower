@@ -137,15 +137,16 @@ export const sweptHair: HairStyle = (s) => {
     { through: [[60, 23, 0.4], [150, 23.6, 1], [178, 19.6, 1.6]], wide: 2.6 },
     { through: [[-20, 23.4, 0.6], [-100, 23.2, 1.4], [-138, 18.4, 1.8]], wide: 2.8, bias: 0.1 },
   ];
-  return [cap(s, 3, 0.4), ...[...back, ...sides, ...crown, ...locks].map((l, i) => lock(s, l, i))];
+  return [cap(s, 3, 0.5), ...[...back, ...sides, ...crown, ...locks].map((l, i) => lock(s, l, i))];
 };
 
 /** Long, parted in the middle, over the shoulders in front and down the back in heavy clumps. */
 export const longHair: HairStyle = (s) => {
   const front = ([1, -1] as const).flatMap((m): Lock[] => [
-    { through: [[m * 5, 23.4], [m * 28, 20.8], [m * 48, 16], [m * 60, 9, 0.6]], wide: 2.9, bias: 0.12, loose: 0.4 },
-    { through: [[m * 12, 23.4], [m * 46, 21], [m * 70, 15], [m * 76, 5, 1], [m * 68, -5, 1.6], [m * 60, -13, 1]], wide: 2.9, loose: 1.2 },
-    { through: [[m * 40, 23], [m * 84, 19.4], [m * 98, 12], [m * 98, 2, 1.4], [m * 92, -9, 2]], wide: 3.2, bias: -0.12, loose: 1.6 },
+    { through: [[m * 1, 23.6], [m * 12, 20.6], [m * 25, 16.6], [m * 40, 11.6, 0.4]], wide: 2.6, bias: 0.12, loose: 0.3 },
+    { through: [[m * 4, 23.6], [m * 32, 20.8], [m * 52, 16], [m * 66, 7.4, 0.6]], wide: 2.8, loose: 0.4 },
+    { through: [[m * 30, 23.2], [m * 66, 20.4], [m * 86, 14.6], [m * 86, 5, 1], [m * 76, -5, 1.4], [m * 66, -13, 1]], wide: 2.3, bias: 0.05, loose: 1.2 },
+    { through: [[m * 60, 23], [m * 100, 19.4], [m * 108, 12], [m * 106, 2, 1.2], [m * 100, -10, 1.6]], wide: 3.2, bias: -0.12, loose: 1.6 },
   ]);
   const back = [-168, 168, -140, 140, -118, 118, 180].map((az, i): Lock =>
     ({ through: [[az, 23.4], [az, 17.4], [az, 8, 1.2], [az, -4, 1.6], [az * 0.99, -17 + Math.abs(180 - Math.abs(az)) * 0.1, 0.6]], wide: 3.9, deep: 1.5, bias: [0.1, 0, -0.1, 0.05, -0.05][i % 5]!, loose: 3 }));
@@ -155,11 +156,11 @@ export const longHair: HairStyle = (s) => {
 /** Thin, drawn back from a high brow into a short tail. */
 export const tiedHair: HairStyle = (s) => {
   const over = [-72, -48, -24, 0, 24, 48, 72].map((az, i): Lock =>
-    ({ through: [[az, 17.4 - Math.abs(az) * 0.03, 0.3], [az * 1.1, 21.4, 0.8], [az < 0 ? -140 : 140, 21.6, 0.8], [180, 15.4, 0.8]], wide: 2.6, root: 0.8, bias: i % 2 ? 0.15 : -0.1 }));
+    ({ through: [[az, 17.2 - Math.abs(az) * 0.025, 0.2], [az * 1.1, 20 + (1 - Math.abs(az) / 72) * 3, 0.7], [az < 0 ? -140 : 140, 20.6, 0.9], [180, 14.6, 0.9]], wide: 2.6, root: 0.8, bias: i % 2 ? 0.15 : -0.1 }));
   const sides = ([1, -1] as const).map((m): Lock => ({ through: [[m * 80, 17], [m * 90, 14.6], [m * 88, 10], [m * 86, 6.6, 0.3]], wide: 1.6, bias: -0.1 }));
   const tail: Lock[] = [174, -170].map((az, i) =>
     ({ through: [[az, 15.6, 0.6], [az, 14.6, 3.4], [az, 8, 3.8], [az, 0 + i * 2, 2.4]], wide: 1.9 - i * 0.3, deep: 1.7, loose: 2 }));
-  return [cap(s, 4, 0.2), ...[...over, ...sides, ...tail].map((l, i) => lock(s, l, i))];
+  return [cap(s, 4, 0.4), ...[...over, ...sides, ...tail].map((l, i) => lock(s, l, i))];
 };
 
 /** A trimmed beard along the jaw to a short point, and a moustache over the mouth. */

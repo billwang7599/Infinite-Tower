@@ -15,8 +15,8 @@ export function skull(neck: Frame, jaw = 1): Part[] {
   const f = headFrame(neck);
   const rings = [
     at(0, 0, 5, 0.6, 1, 1), at(0, 0.7, 4, 2.4 * jaw, 3.2, 3), at(0, 2.4, 2.4, 5.2 * jaw, 5.3, 5), at(0, 5, 1, 8 * jaw, 7, 7),
-    at(0, 8, 0.4, 9.3, 8, 8.4), at(0, 12, 0, 9.8, 8.8, 9.6), at(0, 16.5, 0, 9.2, 8.6, 9.4), at(0, 20.5, -0.2, 6.6, 6.4, 7),
-    at(0, 23, -0.4, 0, 0, 0),
+    at(0, 8, 0.4, 9.3, 8, 8.4), at(0, 12, 0, 9.8, 8.8, 9.6), at(0, 16.5, 0, 8.8, 8.4, 8.8), at(0, 20, -0.2, 6, 6, 6.2),
+    at(0, 22, -0.4, 0, 0, 0),
   ];
   const ear = (s: 1 | -1): Part => ({
     shape: tube([[4.6, -0.2, 0.3], [6, 0, 1.1], [8, -0.3, 1.5], [9.6, -0.7, 1.3], [10.4, -0.9, 0]].map(([y, z, d]) =>
@@ -195,7 +195,7 @@ const EYES: Record<FaceKind["eyes"], Record<FaceView, Drawing>> = {
         "LLLLLL...LLLLLL",
         ".wgpI.....gpIw.",
         ".WIij.....IijW.",
-        "..rr.......rr..",
+        "..ljl.....ljl..",
       ],
       shut: [
         ".bbbb.....bbbb.",
@@ -215,7 +215,7 @@ const EYES: Record<FaceKind["eyes"], Record<FaceView, Drawing>> = {
         "LLLLLL.LLLL.",
         ".wgpI...gpI.",
         ".WIij...Iij.",
-        "..rr.....r..",
+        "..ljl...lj..",
       ],
       shut: [
         ".bbbb....bbb",
@@ -235,7 +235,7 @@ const EYES: Record<FaceKind["eyes"], Record<FaceView, Drawing>> = {
         "LLLLL",
         ".wgpI",
         ".WIij",
-        "..r..",
+        "..lj.",
       ],
       shut: [
         ".bbb.",

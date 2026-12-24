@@ -20,6 +20,9 @@ export const creased = (creases: readonly Crease[]) => (u: number, v: number): n
   return sum;
 };
 
+/** For a cloth whose rings go up from its hem: its creases are still given from the top down. */
+const hanging = (paint: (u: number, v: number) => number) => (u: number, v: number): number => paint(u, 1 - v);
+
 const grown = (rings: readonly Ring[], by: number): Ring[] =>
   rings.map((r) => ({ ...r, w: r.w + by, d: r.d + by, ...(r.back === undefined ? {} : { back: r.back + by }) }));
 
@@ -41,20 +44,20 @@ export function boots(s: Skeleton, ink: string, trim: string, high = 1.3): Part[
     const f = leg.frame, foot = (y: number, z: number, w: number, d: number): Ring => ({ at: placed(f, [0, y, z]), w, d });
     return [
       {
-        shape: along(leg, [[high, 3.3], [high + 0.2, 3.2], [1.75, 2.5], [2.02, 2.3]], s.hips.x), ink, group: `boot${i}`,
+        shape: along(leg, [[high, 3.3], [high + 0.2, 3.2], [1.75, 2.5], [2.02, 2.3]], s.hips.x), ink, group: `boot${i}`, lift: 0.8,
         paint: creased([[0.1, 0.62, 0.4, 0.72, 0.06, -0.7], [0.4, 0.78, 0.15, 0.86, 0.06, -0.6]]),
       },
       {
         shape: tube([foot(-1.3, -3, 0.6, 0.8), foot(-1.2, -2.2, 2.1, 2.4), foot(-1.1, 0, 2.4, 2.8), foot(-1.7, 3.2, 2.6, 2.1),
           foot(-2.2, 5.8, 2.2, 1.6), foot(-2.5, 7.2, 0.6, 0.8)], f.x, { square: 2.4 }),
-        ink, group: `boot${i}`, weight: 1.1,
+        ink, group: `boot${i}`, weight: 1.1, lift: 0.8,
       },
       {
         shape: tube([foot(-3.5, -3, 1.4, 0.7), foot(-3.5, 0, 2.3, 0.7), foot(-3.5, 4, 2.6, 0.7), foot(-3.4, 7.2, 1.2, 0.6)], f.x, { square: 4 }),
         ink, bias: -1.4, group: `boot${i}`,
       },
-      { shape: along(leg, [[high - 0.1, 3.5], [high + 0.06, 3.75], [high + 0.12, 3.6]], s.hips.x, { smooth: 1 }), ink: trim, bias: 0.2 },
-      { shape: along(leg, [[1.84, 2.75], [1.93, 2.75]], s.hips.x, { smooth: 1 }), ink: trim, bias: -0.4 },
+      { shape: along(leg, [[high - 0.1, 3.5], [high + 0.06, 3.75], [high + 0.12, 3.6]], s.hips.x, { smooth: 1 }), ink: trim, bias: 0.2, lift: 0.9 },
+      { shape: along(leg, [[1.84, 2.75], [1.93, 2.75]], s.hips.x, { smooth: 1 }), ink: trim, bias: -0.4, lift: 0.9 },
     ];
   });
 }
@@ -77,9 +80,10 @@ export function coatTail(s: Skeleton, ink: string, drop: number, flare: number, 
     [0.25 + gap * (0.4 + t), 1.25 - gap * (0.4 + t)]);
   const folds: Crease[] = [0.36, 0.47, 0.6, 0.71, 0.8, 0.9, 1.03, 1.14].map((u, i) => [u, 0.25 + (i % 3) * 0.1, u + 0.012, 1, 0.016, -0.95]);
   const parts: Part[] = [{
-    shape: trunk(s, [ring(0), ring(0.35), ring(0.7), ring(1)], { sides: 36 }), ink, group: "coat", lift: 2.2, paint: creased(folds),
+    shape: trunk(s, [ring(1), ring(0.7), ring(0.35), ring(0)], { sides: 36 }), ink, group: "coat", lift: 2.2,
+    paint: hanging(creased(folds)),
   }];
-  if (trim) parts.push({ shape: trunk(s, [ring(0.88, 0.3), ring(1.02, 0.3)], { sides: 36, smooth: 1 }), ink: trim, group: "coat", lift: 2.3, weight: 1.2 });
+  if (trim) parts.push({ shape: trunk(s, [ring(1.02, 0.3), ring(0.88, 0.3)], { sides: 36, smooth: 1 }), ink: trim, group: "coat", lift: 2.3, weight: 1.2 });
   return parts;
 }
 
@@ -174,14 +178,14 @@ export function cloak(s: Skeleton, ink: string, drop: number, round: number, tri
   const ring = (t: number, more = 0): Ring => {
     const y = 16.8 - t * drop, flow = Math.max(0, t - 0.25), wide = t < 0.12 ? 5 + t * 40 : 9.8 + t * 3.4;
     return at(sway * flow * 1.6, y, -0.4 - stream * flow * flow * 13, wide + by + more, Math.min(wide * 0.62, 7) + by + more,
-      Math.min(wide * 0.66, 7.4) + by + stream * flow * 2 + more, arc);
+      Math.min(wide * 0.8, 9.4) + by + stream * flow * 2 + more, arc);
   };
   const folds: Crease[] = [0.44, 0.53, 0.61, 0.7, 0.78, 0.87, 0.96, 1.06].map((u, i) => [u, 0.22 + (i % 3) * 0.12, u + 0.01, 1, 0.014, -1]);
   const lit: Crease[] = [0.48, 0.65, 0.82, 1.01].map((u) => [u, 0.3, u + 0.01, 0.95, 0.012, 0.6]);
-  const steps = [0, 0.05, 0.12, 0.25, 0.45, 0.7, 1].map((t) => ring(t));
-  const parts: Part[] = [{ shape: tube(steps.map((r) => ({ ...r, at: placed(s.chest, r.at) })), s.chest.x, { sides: 40, smooth: 2 }), ink, group: "cloak", lift: 0.6, paint: creased([...folds, ...lit]) }];
+  const steps = [1, 0.7, 0.45, 0.25, 0.12, 0.05, 0].map((t) => ring(t));
+  const parts: Part[] = [{ shape: tube(steps.map((r) => ({ ...r, at: placed(s.chest, r.at) })), s.chest.x, { sides: 40, smooth: 2 }), ink, group: "cloak", lift: 1.5, paint: hanging(creased([...folds, ...lit])) }];
   if (trim) parts.push({
-    shape: tube([ring(0.955, 0.25), ring(1.005, 0.25)].map((r) => ({ ...r, at: placed(s.chest, r.at) })), s.chest.x, { sides: 40, smooth: 1 }), ink: trim, group: "cloak", lift: 0.9, weight: 1.2,
+    shape: tube([ring(1.005, 0.25), ring(0.955, 0.25)].map((r) => ({ ...r, at: placed(s.chest, r.at) })), s.chest.x, { sides: 40, smooth: 1 }), ink: trim, group: "cloak", lift: 1.8, weight: 1.2,
   });
   return parts;
 }

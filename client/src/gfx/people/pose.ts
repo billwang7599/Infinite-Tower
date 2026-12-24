@@ -17,6 +17,12 @@ export interface Build {
   foreArm: number;
   /** How broad the trunk and limbs are, against the first one drawn. */
   bulk: number;
+  /** How long its steps are, against a person's. */
+  stride: number;
+  /** Where the ankle is over the ball of the foot, standing: up, and how far back. */
+  ankle: readonly [up: number, back: number];
+  /** How far the head is carried ahead of the neck. */
+  headAhead: number;
 }
 
 export interface Leg { footZ: number; footY: number; toe: number; out: number }
@@ -49,7 +55,8 @@ export const GAITS = {
 } as const;
 
 /** The ground covered in one round of steps, so a planted foot stays where it is on the ground. */
-export const strideOf = (gait: "walk" | "run"): number => (2 * GAITS[gait].reachPx) / GAITS[gait].planted;
+export const strideOf = (gait: "walk" | "run", build: Build): number =>
+  (2 * GAITS[gait].reachPx * build.stride) / GAITS[gait].planted;
 
 const TURN = Math.PI * 2;
 const wrap = (t: number) => t - Math.floor(t);
@@ -122,10 +129,10 @@ export function skeletonOf(build: Build, pose: Pose): Skeleton {
   const chest = { ...spine, at: spine.at };
   const neck = joint(WORLD, [0, build.hipY + pose.rise, 0], pose.lean, 0);
   const top = joint(neck, [0, build.neckUp + lift, 0]).at;
-  const head: Frame = { ...WORLD, at: [0, Math.round(top[1]), Math.round(top[2]) + 1] };
+  const head: Frame = { ...WORLD, at: [0, Math.round(top[1]), Math.round(top[2] + build.headAhead) + 1] };
   const leg = (s: 1 | -1, { footZ, footY, toe, out }: Leg): Limb => {
     const from = joint(hips, [s * build.hipX, 0, 0]).at;
-    const ankle: V3 = [s * (build.hipX * 0.9), 4 + footY, footZ - 1];
+    const ankle: V3 = [s * (build.hipX * 0.9), build.ankle[0] + footY * build.stride, footZ * build.stride - build.ankle[1]];
     const { mid, end } = reach(from, ankle, build.thigh, build.shin, [s * 0.15, 0, 1]);
     return { from, mid, end, frame: joint({ ...WORLD, at: end }, [0, 0, 0], toe, s * out) };
   };

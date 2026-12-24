@@ -186,11 +186,22 @@ export function render(parts: readonly Part[], view: View, stamps: readonly Stam
     facing[at * 2] = Math.round((vote.right / vote.n) * 127);
     facing[at * 2 + 1] = Math.round((vote.up / vote.n) * 127);
   }
+  trimFoot(w, h, part, ink);
   tidy(w, h, part, tone);
   innerLines(w, h, parts, part, near, tone);
   for (const s of stamps) stamp(s, w, h, ink, tone, inks, inkOf);
   outerLine(w, h, ink, tone, facing);
   return { width: w, height: h, ink, tone, inks, facing };
+}
+
+/** A lone pixel hanging under the lowest row (a toe's very tip) reads as dirt under the feet: it goes. */
+function trimFoot(w: number, h: number, part: Int16Array, ink: Uint8Array): void {
+  for (let y = h - 1; y > 0; y--) {
+    const row = Array.from({ length: w }, (_, x) => y * w + x).filter((at) => part[at]! >= 0);
+    if (row.length === 0) continue;
+    if (row.length > 2) return;
+    for (const at of row) part[at] = -1, ink[at] = 0;
+  }
 }
 
 /** A pixel alone in its tone takes the tone most of its part's pixels round it have, so tones make clean clusters. */
