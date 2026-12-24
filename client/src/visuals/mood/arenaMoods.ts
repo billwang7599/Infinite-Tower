@@ -26,6 +26,12 @@ const nightOf = (day: Grade, saturation: number): Grade => ({
 });
 
 const { meadow, gloam, dust } = MOODS;
+const RUINS_GRADE: Grade = {
+  ...dust.grade, contrast: 1.18, global: { hue: 38, density: 5, saturation: 10 }, shadows: { hue: 218, density: 30, saturation: 4 },
+};
+const QUARRY_GRADE: Grade = {
+  ...dust.grade, global: { hue: 36, density: 4, saturation: 6 }, shadows: { hue: 220, density: 30, saturation: 5 },
+};
 /** The mire by day: pale mist, not dusk. */
 const MIRE_GRADE: Grade = {
   exposure: 1.12, contrast: 1.12, global: { hue: 95, density: 4, saturation: -4 }, shadows: { hue: 195, density: 26, saturation: 0 },
@@ -43,17 +49,24 @@ export const ARENA_MOODS = {
     nightMost: { intensity: 1.2, nightFill: 1.25 },
     nightGrade: nightOf(meadow.grade, -34),
   },
+  // Late warm sun on old stone, cool shade, clear enough air that the groves stand behind one another.
   ruins: {
     ...dust,
+    sky: rgb(0.55, 0.66, 0.8), fogDensity: 0.012,
+    skyLight: { color: rgb(0.6, 0.68, 0.88), ground: rgb(0.46, 0.38, 0.28), intensity: 0.5 },
+    sun: { color: rgb(1, 0.85, 0.63), intensity: 2 },
+    grade: RUINS_GRADE,
     moon: { color: rgb(0.74, 0.79, 0.94), intensity: 1, nightFill: 1, skyTint: rgb(1.2, 1.02, 0.76), airTint: rgb(0.66, 0.58, 0.36) },
-    nightMost: { intensity: 1.4, nightFill: 1.05 },
-    nightGrade: nightOf(dust.grade, -26),
+    nightMost: { intensity: 1.4, nightFill: 1.2 },
+    nightGrade: nightOf(RUINS_GRADE, -26),
   },
   quarry: {
     ...dust,
+    skyLight: { color: rgb(0.6, 0.67, 0.88), ground: rgb(0.44, 0.38, 0.32), intensity: 0.5 },
+    grade: QUARRY_GRADE,
     moon: { color: rgb(0.74, 0.79, 0.94), intensity: 1, nightFill: 1, skyTint: rgb(1.2, 1.02, 0.76), airTint: rgb(0.58, 0.55, 0.36) },
-    nightMost: { intensity: 1.4, nightFill: 1.05 },
-    nightGrade: nightOf(dust.grade, -22),
+    nightMost: { intensity: 1.4, nightFill: 1.2 },
+    nightGrade: nightOf(QUARRY_GRADE, -22),
   },
   // By day a bog in bright mist; by night the Mistwood's own, as it was: the tints undo the day's paler sky.
   mire: {

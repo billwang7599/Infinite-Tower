@@ -14,6 +14,9 @@ import type { PropSpot } from "../models/place.js";
 /** One arena model standing at one spot; `shadow: false` for what's too far or small to be worth a shadow. */
 export interface Placed { name: ModelName; spot: PropSpot; shadow?: boolean }
 
+/** What a place paints over a model's own colours once, as it's first loaded: its vertices, their colours and normals. */
+export type Repaint = (positions: ArrayLike<number>, colors: Float32Array | number[], normals: ArrayLike<number> | null) => void;
+
 const painted = new WeakSet<Model>();
 const paints = new WeakMap<Scene, StandardMaterial>();
 
@@ -35,7 +38,7 @@ export function arenaPaint(scene: Scene): StandardMaterial {
 }
 
 /** glTF keeps vertex colours linear; every colour in the client is sRGB, so they're turned once a model. */
-export function srgbVertexColors(model: Model): void {
+export function srgbVertexColors(model: Model, repaint?: Repaint): void {
   if (painted.has(model)) return;
   painted.add(model);
   for (const mesh of model) {
@@ -47,12 +50,15 @@ export function srgbVertexColors(model: Model): void {
       colors[i + 1] = c.g;
       colors[i + 2] = c.b;
     }
+    repaint?.(mesh.getVerticesData(VertexBuffer.PositionKind)!, colors, mesh.getVerticesData(VertexBuffer.NormalKind));
     mesh.setVerticesData(VertexBuffer.ColorKind, colors, false, 4);
   }
 }
 
 /** The models at their spots under `root`, painted, unoutlined, frozen; drawn once loaded, nothing if the root's gone. */
-export async function placeArenaModels(ctx: ArenaScene, root: TransformNode, placed: readonly Placed[]): Promise<void> {
+export async function placeArenaModels(
+  ctx: ArenaScene, root: TransformNode, placed: readonly Placed[], repaints: Partial<Record<ModelName, Repaint>> = {},
+): Promise<void> {
   const groups = new Map<string, { name: ModelName; shadow: boolean; spots: PropSpot[] }>();
   for (const { name, spot, shadow = true } of placed) {
     const key = `${name}|${shadow}`;
@@ -69,7 +75,7 @@ export async function placeArenaModels(ctx: ArenaScene, root: TransformNode, pla
       return;
     }
     if (root.isDisposed()) return;
-    srgbVertexColors(model);
+    srgbVertexColors(model, repaints[name]);
     for (const mesh of instanceModel(model, root, name, spots, null)) {
       paintMesh(ctx.scene, mesh);
       if (shadow) ctx.sky.castShadows(mesh);

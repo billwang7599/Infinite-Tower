@@ -80,47 +80,60 @@ export const dabbed = (under: FloorColor, over: FloorColor, share: (x: number, z
   };
 const flat = (ramp: RampName, at: number): FloorColor => { const c = t(ramp, at); return () => c; };
 
-/** The ruins: a round plaza of dressed stone, a medallion at its heart, then rings of stones; the outer ring broken. */
+/** The plaza's middle: an eight-pointed star of pale stone in a darker round. */
+const STAR = { reachM: 2.5, waistM: 1.25, roundM: 2.9 };
+/** The band of darker cut stone round the plaza, metres in from its edge. */
+const BAND = { fromM: 3.4, toM: 2.7 };
+
+/**
+ * The ruins: a round plaza of broad dressed stones in few rings, warm and cool ones side by side, a star at its heart
+ * and a darker band near its rim; moss and blown earth creep in from the edge, where stones have gone.
+ */
 export function plaza(radius: number): FloorColor {
-  const ring0M = 1.4, ringM = 1.5, stoneM = 1.9, warmJoint = warmed(t("wildStone", 1.55), RUIN_STONE_HUE);
-  const grass = patchy("grass", 1.35, 1.6, 31, 2), earth = t("earth", 1.55);
+  const ringM = 2.3, stoneM = 2.7, joint = warmed(t("wildStone", 1.35), RUIN_STONE_HUE);
+  const grass = patchy("grass", 1.35, 1.6, 31, 2), earth = t("earth", 1.3), moss = t("moss", 0.75), cool = warmed(t("wildStone", 0.9), 34);
+  const mossy = dab(1.7, 0.42, 61), dusty = dab(2.6, 0.36, 62), gone = dab(1.1, 0.5, 63);
+  const pale = warmed(t("wildStone", 0.5), RUIN_STONE_HUE), dark = warmed(t("wildStone", 1.08), RUIN_STONE_HUE);
   return (x, z) => {
     const r = Math.hypot(x, z), a = Math.atan2(z, x);
-    const worn = smoothstep(radius * 0.8, 0, r) * softNoise(x * 0.25, z * 0.25, 4);
-    let ring = -1, d: number, id = 0;
-    if (r < ring0M) d = Math.min(ring0M - r, Math.abs(r - 0.8));
-    else {
-      ring = Math.floor((r - ring0M) / ringM);
-      const inRing = r - ring0M - ring * ringM, mid = ring0M + (ring + 0.5) * ringM;
-      const n = Math.max(6, Math.round((2 * Math.PI * mid) / stoneM)), turn = (a / (2 * Math.PI) + 1 + hash(ring, 0, 9)) * n;
-      id = Math.floor(turn);
-      const along = (turn - id) * (2 * Math.PI * r / n);
-      d = Math.min(inRing, ringM - inRing, along, 2 * Math.PI * r / n - along);
+    if (r < STAR.roundM) {
+      const turn = Math.abs((((a / (2 * Math.PI)) * 8 + 8.5) % 1) - 0.5) * 2;
+      const edge = STAR.waistM + (STAR.reachM - STAR.waistM) * (1 - turn) ** 1.6;
+      const c = lerpRgb(dark, pale, smoothstep(0.07, -0.07, r - edge));
+      return lerpRgb(c, joint, 0.8 * jointShare(STAR.roundM - r));
     }
-    const h = hash(ring, id, 3), outer = r > radius - 1.4;
-    if (outer && h < 0.3) {
-      // A stone gone: earth, going to grass.
-      return lerpRgb(earth, grass(x, z), smoothstep(0.3, 0.7, softNoise(x, z, 12)));
-    }
-    const stone = t("wildStone", 0.72 + 0.28 * h - 0.18 * worn + 0.08 * (softNoise(x * 0.6, z * 0.6, 8) - 0.5));
-    const mossy = smoothstep(radius - 5, radius, r) * smoothstep(0.45, 0.7, softNoise(x * 0.4, z * 0.4, 2));
-    const seam = lerpRgb(warmJoint, t("moss", 1.5), mossy);
-    return lerpRgb(warmed(stone, RUIN_STONE_HUE), seam, jointShare(d) * (1 - 0.5 * worn));
+    const ring = Math.floor((r - STAR.roundM) / ringM), inRing = r - STAR.roundM - ring * ringM;
+    const mid = STAR.roundM + (ring + 0.5) * ringM, n = Math.max(6, Math.round((2 * Math.PI * mid) / stoneM));
+    const turn = (a / (2 * Math.PI) + 1 + hash(ring, 0, 9)) * n, id = Math.floor(turn);
+    const wide = 2 * Math.PI * r / n, along = (turn - id) * wide, d = Math.min(inRing, ringM - inRing, along, wide - along);
+    const h = hash(ring, id, 3), edge = smoothstep(radius - 6, radius - 0.5, r);
+    if (r > radius - 1.5 && h < 0.3) return lerpRgb(earth, grass(x, z), gone(x, z));
+    let c = t("wildStone", 0.72 + 0.26 * h + 0.06 * (softNoise(x * 0.6, z * 0.6, 8) - 0.5));
+    // One stone in three was cut from a greyer bed.
+    c = hash(ring, id, 4) < 0.3 ? lerpRgb(warmed(c, RUIN_STONE_HUE), cool, 0.4) : warmed(c, RUIN_STONE_HUE);
+    const inBand = smoothstep(0, 0.1, r - (radius - BAND.fromM)) * smoothstep(0, 0.1, radius - BAND.toM - r);
+    c = lerpRgb(c, dark, 0.6 * inBand);
+    c = lerpRgb(c, joint, 0.75 * jointShare(d));
+    if (edge <= 0) return c;
+    c = lerpRgb(c, earth, 0.4 * edge * dusty(x, z));
+    return lerpRgb(c, moss, 0.65 * edge * mossy(x, z));
   };
 }
 
-/** The quarry: long cut slabs in staggered rows, pale dust worn into the middle. */
+/** The quarry: long cut slabs in staggered rows, some from a rosier bed, drifts of pale dust blown over them. */
 export function slabs(radius: number): FloorColor {
-  const rowM = 1.7, joint = t("quarryStone", 1.75), dust = t("quarryStone", 0.45);
+  const rowM = 2.1, joint = t("quarryStone", 1.6), dust = t("quarryStone", 0.5), rosy = t("earth", 0.75);
+  const drifts = dab(3.4, 0.4, 71), grit = dab(1.3, 0.34, 72);
   return (x, z) => {
     const row = Math.floor(z / rowM), inRow = z - row * rowM;
-    const shift = hash(row, 0, 5) * 3, lengthM = 2.4 + hash(row, 1, 5) * 1.2;
+    const shift = hash(row, 0, 5) * 3, lengthM = 3 + hash(row, 1, 5) * 1.4;
     const along = x + shift, id = Math.floor(along / lengthM), inSlab = along - id * lengthM;
     const d = Math.min(inRow, rowM - inRow, inSlab, lengthM - inSlab), h = hash(row, id, 6);
-    const r = Math.hypot(x, z), worn = smoothstep(radius * 0.9, 0, r) * softNoise(x * 0.2, z * 0.2, 7);
-    const slab = t("quarryStone", 1.2 + 0.25 * h + 0.06 * (softNoise(x * 0.7, z * 0.7, 3) - 0.5));
-    const dusty = lerpRgb(slab, dust, 0.35 * worn);
-    return lerpRgb(dusty, joint, jointShare(d) * (1 - 0.6 * worn));
+    let c = t("quarryStone", 1.12 + 0.28 * h + 0.06 * (softNoise(x * 0.7, z * 0.7, 3) - 0.5));
+    if (hash(row, id, 7) < 0.4) c = lerpRgb(c, rosy, 0.45);
+    c = lerpRgb(c, joint, 0.85 * jointShare(d));
+    c = lerpRgb(c, dust, 0.32 * drifts(x, z));
+    return lerpRgb(c, joint, 0.4 * smoothstep(radius - 4, radius, Math.hypot(x, z)) * grit(x, z));
   };
 }
 
