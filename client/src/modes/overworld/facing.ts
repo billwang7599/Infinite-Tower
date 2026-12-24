@@ -44,6 +44,9 @@ export const CAMERA_PITCH = {
   startRad: (50 * Math.PI) / 180, drawnForRad: (25 * Math.PI) / 180, minRad: (12 * Math.PI) / 180,
 } as const;
 
+/** The point the camera turns round is this far over the walker's feet. */
+export const CAMERA_PIVOT_TILES = 0.3;
+
 /** From the point it turns round over the walker; it starts as far out as it goes. */
 export const CAMERA_DISTANCE = { minTiles: 7, maxTiles: 21 } as const;
 

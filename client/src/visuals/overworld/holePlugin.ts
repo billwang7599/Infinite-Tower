@@ -1,8 +1,8 @@
 /**
- * The hole a building opens round a walker it hides (hole.ts), as a plugin on the materials buildings, walls, statues
- * and awnings are drawn with. Each mesh opens on its own (a material is shared by every house); a mesh not open is
- * drawn exactly as before, opaque, in the opaque pass. Shadow maps and depth passes draw with their own shaders, so a
- * building keeps its whole shadow.
+ * The hole a thing opens round a walker it hides (hole.ts), as a plugin on the materials buildings, walls, statues,
+ * awnings and trees are drawn with. Each mesh opens on its own (a material is shared by every house); a mesh not open
+ * is drawn exactly as before, opaque, in the opaque pass. Shadow maps and depth passes draw with their own shaders, so
+ * a building keeps its whole shadow.
  */
 import type { Material } from "@babylonjs/core/Materials/material.js";
 import type { MaterialDefines } from "@babylonjs/core/Materials/materialDefines.js";

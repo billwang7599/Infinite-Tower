@@ -138,15 +138,19 @@ describe("a building in the way of the walker", () => {
     meshes.filter((m) => m.name.startsWith("building-") && midZ(m) > -2.1 && midZ(m) < -0.9);
   const run = (frame: (dt: number) => void, seconds: number) => { for (let t = 0; t < seconds; t += 1 / 60) frame(1 / 60); };
 
-  test("opens a hole round them, and stays opaque: drawn whole, never blended", () => {
+  test("a wall never opens: the camera makes room for it instead", () => {
     const { scene, drawing } = chunk();
-    const sky = skyStub();
-    run((dt) => drawing.frame(dt, eye, behind, sky), 1);
+    run((dt) => drawing.frame(dt, eye, behind, skyStub()), 1);
     assert.ok(walls(drawing.meshes).length > 0);
-    for (const m of walls(drawing.meshes)) assert.equal(holeOpenOf(m), 1, m.name);
-    for (const m of drawing.meshes.filter((m) => !walls(drawing.meshes).includes(m))) {
-      assert.equal(holeOpenOf(m), 0, `${m.name}, not in the way, opened`);
-    }
+    for (const m of drawing.meshes) assert.equal(holeOpenOf(m), 0, m.name);
+    assert.deepEqual(drawing.solids.map((s) => s.rect), [{ x: -4, z: -2, w: 8, h: 1 }]);
+    scene.dispose();
+  });
+
+  test("a statue that hides them opens, and stays opaque: drawn whole, never blended", () => {
+    const { scene, drawing } = chunk();
+    run((dt) => drawing.frame(dt, { x: -0.5, y: 6, z: 9 }, { x: -0.5, y: 0, z: -0.5 }, skyStub()), 1);
+    assert.ok(drawing.meshes.some((m) => holeOpenOf(m) === 1));
     for (const m of drawing.meshes) {
       assert.equal(m.visibility, 1, `${m.name} faded`);
       assert.equal(m.material?.needAlphaBlendingForMesh(m) ?? false, m.material?.needAlphaBlending() ?? false,
@@ -159,7 +163,7 @@ describe("a building in the way of the walker", () => {
     const { scene, drawing } = chunk();
     const sky = skyStub();
     const blendedBefore = drawing.meshes.map((m) => m.material?.needAlphaBlendingForMesh(m) ?? false);
-    run((dt) => drawing.frame(dt, eye, behind, sky), 1);
+    run((dt) => drawing.frame(dt, { x: -0.5, y: 6, z: 9 }, { x: -0.5, y: 0, z: -0.5 }, sky), 1);
     run((dt) => drawing.frame(dt, eye, clear, sky), 2);
     for (const m of drawing.meshes) {
       assert.equal(holeOpenOf(m), 0, m.name);
