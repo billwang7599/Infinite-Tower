@@ -13,7 +13,7 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import { shadowsFragmentFunctions } from "@babylonjs/core/Shaders/ShadersInclude/shadowsFragmentFunctions.js";
 
 /** The edge's added half-width over a caster's distance along the light, both as shares (of the map; of its depth). */
-export const WIDEN = 0.06;
+export const WIDEN = 0.03;
 
 const FUNCTION = "float computeShadowWithPCSS(";
 const PATCHES: [from: string, to: string][] = [
