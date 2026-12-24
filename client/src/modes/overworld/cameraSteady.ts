@@ -12,7 +12,7 @@ export const STEADY = {
   /** Clear for less than this, the camera stays where it is. */
   holdTime: 0.5,
   /** About how long it takes to come in, and to go back out. */
-  inTime: 0.22,
+  inTime: 0.3,
   outTime: 0.75,
 } as const;
 
