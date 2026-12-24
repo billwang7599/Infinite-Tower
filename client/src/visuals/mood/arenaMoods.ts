@@ -5,6 +5,7 @@
  * Never a blue wash: the fill leans grey, and fighters keep their own colours (toon/plugin.ts).
  */
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { CloudLook } from "../sky/cloudLook.js";
 import type { SkyLook } from "../sky/sky.js";
 import type { Grade } from "./grade.js";
 import { MOODS } from "./moods.js";
@@ -19,18 +20,27 @@ const rgb = (r: number, g: number, b: number) => new Color3(r, g, b);
 
 /** The night's grade from the day's: less colour (greens most of all look lit), bluer shadows, closer corners. */
 const nightOf = (day: Grade, saturation: number): Grade => ({
-  ...day, contrast: day.contrast + 0.04, vignette: day.vignette + 0.6,
+  ...day, vignette: day.vignette + 0.4,
   global: { hue: 225, density: 6, saturation }, shadows: { hue: 222, density: 34, saturation: -6 },
   highlights: { hue: 215, density: 6, saturation: -4 },
 });
 
 const { meadow, gloam, dust } = MOODS;
+/** The mire by day: pale mist, not dusk. */
+const MIRE_GRADE: Grade = {
+  exposure: 1.12, contrast: 1.12, global: { hue: 95, density: 4, saturation: -4 }, shadows: { hue: 195, density: 26, saturation: 0 },
+  highlights: { hue: 55, density: 12, saturation: -4 }, vignette: 1.2,
+};
+/** Low bright mist with a few torn gaps. */
+const MIST: CloudLook = {
+  cover: 0.74, baseM: 170, thicknessM: 230, density: 0.05, lit: [0.98, 1, 0.97], shade: [0.74, 0.79, 0.8], shadow: 0.14,
+};
 
 export const ARENA_MOODS = {
   clearing: {
     ...meadow,
     moon: { color: rgb(0.7, 0.76, 0.94), intensity: 1, nightFill: 1, skyTint: rgb(1.12, 0.96, 0.7), airTint: rgb(0.62, 0.6, 0.45) },
-    nightMost: { intensity: 1.2, nightFill: 1.1 },
+    nightMost: { intensity: 1.2, nightFill: 1.25 },
     nightGrade: nightOf(meadow.grade, -34),
   },
   ruins: {
@@ -45,6 +55,17 @@ export const ARENA_MOODS = {
     nightMost: { intensity: 1.4, nightFill: 1.05 },
     nightGrade: nightOf(dust.grade, -22),
   },
-  // Its night already reads as one.
-  mire: { ...gloam, nightMost: { intensity: 0.95, nightFill: 1.1 }, nightGrade: gloam.grade },
+  // By day a bog in bright mist; by night the Mistwood's own, as it was: the tints undo the day's paler sky.
+  mire: {
+    ...gloam,
+    sky: rgb(0.6, 0.68, 0.67), fogDensity: 0.024,
+    ambient: rgb(0.27, 0.3, 0.3),
+    skyLight: { color: rgb(0.62, 0.72, 0.74), ground: rgb(0.3, 0.31, 0.22), intensity: 0.66 },
+    sun: { color: rgb(1, 0.93, 0.76), intensity: 1.6 },
+    grade: MIRE_GRADE,
+    moon: { ...gloam.moon, skyTint: rgb(0.68, 0.81, 0.84), airTint: rgb(0.37, 0.4, 0.42) },
+    clouds: MIST,
+    nightMost: { intensity: 0.95, nightFill: 1.1 },
+    nightGrade: gloam.grade,
+  },
 } satisfies Record<string, ArenaMood>;

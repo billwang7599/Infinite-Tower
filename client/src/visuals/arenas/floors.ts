@@ -134,13 +134,23 @@ export function clearing(radius: number): FloorColor {
   };
 }
 
-/** The mire: soft peat, a little darker where it's damp, moss creeping in from its edge. */
-export function bog(radius: number): FloorColor {
-  const moss = patchy("moss", 1.45, 1.6, 33, 3);
+/** Round pieces of the mire's floor lying wet, a puddle in each (mire/layout.ts). */
+export interface WetSpot { x: number; z: number; scale: number }
+
+/** The mire: peat in dry and damp tones, moss in islands and creeping in from the edge, black mud round each puddle. */
+export function bog(radius: number, puddles: readonly WetSpot[] = []): FloorColor {
+  const moss = dabbed(flat("moss", 1.3), flat("moss", 1.0), dab(1.4, 0.4, 33)), mud = t("peat", 1.7);
+  const dry = dab(2.2, 0.42, 34), damp = dab(1.5, 0.3, 35), islands = dab(2.4, 0.28, 37);
+  const peat = t("peat", 1.0), pale = t("peat", 0.75), dark = t("peat", 1.3);
   return (x, z) => {
-    const r = Math.hypot(x, z);
-    const peat = t("peat", 1.15 + 0.15 * smoothstep(0.45, 0.7, softNoise(x / 4, z / 4, 34)));
-    const creep = smoothstep(radius - 6, radius - 0.5, r + (softNoise(x * 0.3, z * 0.3, 36) - 0.5) * 7);
-    return lerpRgb(peat, moss(x, z), creep);
+    const r = Math.hypot(x, z), wander = 1.4 * (noise(x * 0.9, z * 0.9, 36) - 0.5);
+    let c = lerpRgb(lerpRgb(peat, pale, dry(x, z)), dark, 0.55 * damp(x, z));
+    const creep = smoothstep(radius - 2.6, radius - 2.2, r + wander * 2);
+    c = lerpRgb(c, moss(x, z), Math.max(0.85 * creep, 0.6 * islands(x, z)));
+    for (const p of puddles) {
+      const off = Math.hypot(x - p.x, z - p.z) / p.scale + wander * 0.12;
+      if (off < 1.5) c = lerpRgb(c, mud, 0.75 * smoothstep(1.42, 1.2, off));
+    }
+    return c;
   };
 }
