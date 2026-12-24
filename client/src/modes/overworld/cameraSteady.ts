@@ -36,7 +36,7 @@ const FREE = Math.log(CAMERA_DISTANCE.maxTiles);
 export function cameraSteady(): CameraSteady {
   let time = 0, seen: { time: number; tight: [number, number, number] }[] = [], heldTo: typeof seen = [];
   let lastPitch = NaN;
-  const lift: Follow = { value: 0, speed: 0 }, pull: Follow = { value: 0, speed: 0 }, shift: Follow = { value: 0, speed: 0 };
+  const still = (): Follow => ({ value: 0, speed: 0 }), lift = still(), pull = still(), shift = still();
   /** The tightest it has been over the hold, of what lasted longer than a moment. */
   const goalFor = (room: CameraRoom): [number, number, number] => {
     seen.push({ time, tight: [room.pitchRad, FREE - Math.log(room.distanceTiles), room.shiftTiles] });
@@ -51,12 +51,13 @@ export function cameraSteady(): CameraSteady {
       time += dt;
       if (fresh) { seen = []; heldTo = []; }
       const [floorRad, pulled, shifted] = goalFor(room), lifted = Math.max(0, floorRad - pitchRad);
+      const goals = [[lift, lifted], [pull, pulled], [shift, shifted]] as const;
       if (fresh) {
-        for (const [f, goal] of [[lift, lifted], [pull, pulled], [shift, shifted]] as const) { f.value = goal; f.speed = 0; }
+        for (const [f, goal] of goals) Object.assign(f, { value: goal, speed: 0 });
       } else {
         // Tilted by the player while it has to be up, it stays at the angle it's at.
         if (lifted > 0) lift.value = Math.max(0, lift.value - (pitchRad - lastPitch));
-        for (const [f, goal] of [[lift, lifted], [pull, pulled], [shift, shifted]] as const) {
+        for (const [f, goal] of goals) {
           follow(f, goal, goal > f.value ? STEADY.inTime : STEADY.outTime, dt);
         }
       }

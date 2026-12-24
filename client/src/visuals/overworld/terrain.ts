@@ -173,8 +173,10 @@ export function* buildChunk(
       for (const s of standing) {
         s.boxes ??= s.parts.map(boxOf);
         // Inside it, or with the walker under a gate's arch, all of it goes: nothing of it could look solid.
-        const holds = s.boxes.some((b) => eyeInside(b, eye)) || (s.ledge.look === "gate" && inRect(archOf(s.ledge), feet.x, feet.z));
-        const hides = !makesRoom(s.ledge) && (hidesWalker(s.ledge, eye, feet) || (s.also && hidesWalker(s.also, eye, feet)));
+        const under = s.ledge.look === "gate" && inRect(archOf(s.ledge), feet.x, feet.z);
+        const holds = under || s.boxes.some((b) => eyeInside(b, eye));
+        const hides = !makesRoom(s.ledge)
+          && (hidesWalker(s.ledge, eye, feet) || (s.also && hidesWalker(s.also, eye, feet)));
         const want = holds || hides ? 1 : 0;
         if (want === 0 && s.open === 0) continue;
         s.open = easeOpen(s.open, want, dt);

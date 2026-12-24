@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { cameraRoom, CLEAR, ROOM, seenPoint, type CameraRoom, type Solid } from "../../../src/modes/overworld/cameraRoom.js";
+import {
+  cameraRoom, CLEAR, ROOM, seenPoint, type CameraRoom, type Solid,
+} from "../../../src/modes/overworld/cameraRoom.js";
 import { CAMERA_PIVOT_TILES } from "../../../src/modes/overworld/facing.js";
 
 const DEG = Math.PI / 180;
@@ -11,7 +13,10 @@ const wall = (gap: number, topY: number, thick = 1): Solid => ({ rect: { x: -10,
 const room = (solids: Solid[], wish = start) => cameraRoom(solids, feet, south, wish);
 
 /** The eye, from the side: out south, and up. */
-const eyeOf = (r: CameraRoom) => ({ out: r.distanceTiles * Math.cos(r.pitchRad) - r.shiftTiles, up: CAMERA_PIVOT_TILES + r.distanceTiles * Math.sin(r.pitchRad) });
+const eyeOf = (r: CameraRoom) => ({
+  out: r.distanceTiles * Math.cos(r.pitchRad) - r.shiftTiles,
+  up: CAMERA_PIVOT_TILES + r.distanceTiles * Math.sin(r.pitchRad),
+});
 /** The wall is crossed by neither the eye nor the line from it to the walker's seen. */
 function sees(r: CameraRoom, gap: number, topY: number): boolean {
   const eye = eyeOf(r), seen = seenPoint(gap);
@@ -68,8 +73,10 @@ describe("the room the camera has", () => {
 
   test("zoomed all the way in by the player, it still sees them past a wall, and comes no nearer", () => {
     for (let gap = 0.3; gap < 5; gap += 0.1) {
-      const r = room([wall(gap, 3.8)], { ...start, distanceTiles: 7 }), drawn = { ...r, distanceTiles: Math.min(7, r.distanceTiles) };
-      if (r !== CLEAR) assert.ok(sees(drawn, gap, 3.8) && drawn.distanceTiles === 7, `${gap}`);
+      const r = room([wall(gap, 3.8)], { ...start, distanceTiles: 7 });
+      if (r === CLEAR) continue;
+      const distanceTiles = Math.min(7, r.distanceTiles);
+      assert.ok(sees({ ...r, distanceTiles }, gap, 3.8) && distanceTiles === 7, `${gap}`);
     }
   });
 

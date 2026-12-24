@@ -290,7 +290,9 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   head slightly big, the arms and legs long, the shapes simple. It must look natural standing and in every swing.
   Height, reach and hitbox stay the same, so fights don't change.
 - **The overworld** is HD-2D: people stay pixel sprites for good. Anything built or solid (houses, walls, statues,
-  props) is 3D with pixel-art textures; people and small plants stay 2D. The camera turns freely and tilts.
+  props) is 3D with pixel-art textures; people and small plants stay 2D. The camera turns freely and tilts. When a
+  building, wall or cliff hides you it comes in close and rises (Bill: "move camera into the player like other games"),
+  never cutting a hole in the wall; trees and small things turn see-through round you.
 - **Screens**: the HUD and menus are "Inscribed" (carved stone). The player is told things in a small corner notice,
   never a centre banner. No on-screen control hints or fps counters. Every screen sees at most 16:9. The game holds
   the mouse in fights (a setting); on the overworld the pointer is free.

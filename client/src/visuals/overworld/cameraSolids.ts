@@ -27,7 +27,8 @@ export function cameraSolids(ledges: readonly Ledge[]): Solid[] {
     const roof = grown(l.rect, EAVES_TILES);
     const steps: Solid[] = [{ rect: roof, topY: h.wallY }];
     for (let i = 1; i <= ROOF_STEPS; i++) {
-      steps.push({ rect: narrowed(roof, h.ridge, (i - 0.5) / ROOF_STEPS), topY: h.wallY + ((l.topY - h.wallY) * i) / ROOF_STEPS });
+      const topY = h.wallY + ((l.topY - h.wallY) * i) / ROOF_STEPS;
+      steps.push({ rect: narrowed(roof, h.ridge, (i - 0.5) / ROOF_STEPS), topY });
     }
     return steps;
   });

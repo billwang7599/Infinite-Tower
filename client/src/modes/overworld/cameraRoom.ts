@@ -98,7 +98,8 @@ export function cameraRoom(
     const seen = seenPoint(start), slope = (topY - seen.up) / Math.max(start - seen.out, 0.02);
     if (slope <= slopeFrom(seen, wish.pitchRad, wish.distanceTiles)) continue;
     const room = start - Math.min(ROOM.marginTiles, Math.max(0.05, start / 2));
-    steps.push({ room, seen, slope, overRad: Math.max(...[near, wish.distanceTiles].map((d) => pitchFor(seen, slope, d))) });
+    const overRad = Math.max(pitchFor(seen, slope, near), pitchFor(seen, slope, wish.distanceTiles));
+    steps.push({ room, seen, slope, overRad });
   }
   if (steps.length === 0) return CLEAR;
 
