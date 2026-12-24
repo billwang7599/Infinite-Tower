@@ -110,11 +110,12 @@
     calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)
   );
 }
-/* The plate is a ::before, so tooltips and dragged items can still leave the frame. */
+/* Solid: the world's name labels are bright enough to show through the least gap.
+   The plate is a ::before, so tooltips and dragged items can still leave the frame. */
 @utility engraved {
   isolation: isolate;
   &::before {
-    @apply pointer-events-none absolute inset-0 -z-10 clip-cut bg-stone/96 content-[''];
+    @apply pointer-events-none absolute inset-0 -z-10 clip-cut bg-stone content-[''];
     box-shadow: inset 0 0 0 1px #e8dfc838, inset 0 0 0 5px var(--color-stone), inset 0 0 0 6px #e8dfc81a;
   }
 }

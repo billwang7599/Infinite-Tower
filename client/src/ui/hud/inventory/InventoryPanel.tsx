@@ -18,7 +18,7 @@ import type { GameRequests } from "../../state.js";
 import { useStore } from "../../useStore.js";
 import { stacksGrids, useStageSize } from "../layout.js";
 import { PanelFrame } from "../PanelFrame.js";
-import { BagDetails, type Carving, type Sale } from "./BagDetails.js";
+import { BagDetails, EmptyBagHint, type Carving, type Sale } from "./BagDetails.js";
 import { BagGrid, Placed } from "./BagGrid.js";
 import { ItemTooltip } from "./ItemTooltip.js";
 import {
@@ -160,7 +160,7 @@ export function InventoryPanel(props: PanelProps) {
   const hovered = hoveredStack(mouse, gear);
   const details = (
     <BagDetails
-      gear={gear} stack={selectedStack(mouse, gear)} using={using !== null}
+      stack={selectedStack(mouse, gear)} using={using !== null}
       usable={(!using && itemToUse(mouse, gear, !canHeal) !== null) || bookInHand(mouse)}
       use={() => applyUse(current())} sale={trade ? saleOf(mouse.selected, trade, request) : null}
     />
@@ -191,6 +191,7 @@ export function InventoryPanel(props: PanelProps) {
       <Row>
         <Column title="Bag">
           <BagGrid name="bag" gear={gear} mouse={mouse} fits={fits} area={area("bag")} />
+          <EmptyBagHint gear={gear} />
         </Column>
         <Column title="Backpack">
           {gear.pack.cols > 0 ? <BagGrid name="pack" gear={gear} mouse={mouse} fits={fits} area={area("pack")} /> : (
