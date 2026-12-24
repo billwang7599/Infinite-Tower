@@ -59,7 +59,7 @@ export function lock(s: Skeleton, l: Lock, index = 0): Part {
     paint: (u, v) => {
       const y = heightAt(v) + wave, across = Math.cos(u * 2 * Math.PI);
       // A clump's shine narrows to a point at its foot, so the band round the head is teeth, never a stripe.
-      const deepIn = (y - SHINE.from) / (SHINE.to - SHINE.from), outer = Math.sin(u * 2 * Math.PI) > 0;
+      const deepIn = (y - SHINE.from) / (SHINE.to - SHINE.from), outer = Math.sin(u * 2 * Math.PI) < 0;
       const shine = outer && deepIn > 0 && deepIn < 1 && Math.abs(across + 0.2) < 0.16 + 0.55 * deepIn ? 1 : 0;
       // Each clump is a fold of its own: out of the light down its right side, and darker into the root, low and at the tip.
       const fold = across > 0.5 ? -0.85 : 0, low = Math.max(0, Math.min(1, (9 - y) / 9)) * 0.7;

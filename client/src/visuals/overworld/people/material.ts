@@ -39,7 +39,7 @@ const LIGHT = `{
   // Two clean steps: into the light, and out of it. Cloth, steel and hair go cooler there; what's warm, skin above all,
   // stays warm, or a shaded face turns grey.
   float personWarm = smoothstep(0.0, 0.13, (baseColor.r - baseColor.b) / max(baseColor.r, 0.01));
-  vec3 personShade = mix(vec3(0.8, 0.77, 0.86), vec3(0.93, 0.76, 0.72), personWarm);
+  vec3 personShade = mix(vec3(0.8, 0.77, 0.86), vec3(0.96, 0.84, 0.8), personWarm);
   baseColor.rgb *= personLit > PERSON_LIT ? vec3(1.12, 1.1, 1.05) : (personLit < PERSON_SHADE ? personShade : vec3(1.0));
 }`.replace("PERSON_LIT", "0.34").replace("PERSON_SHADE", "-0.12");
 
