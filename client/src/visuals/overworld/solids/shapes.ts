@@ -1,35 +1,10 @@
 import { SOLID_CELL as C } from "./atlas.js";
-import { bake, beam, cone, drum, Geo, type V } from "./geo.js";
+import { bake, beam, drum, Geo, type V } from "./geo.js";
 
 /**
  * Each solid prop's low-poly shape, in tiles, standing on the origin and facing -z (the camera's side at its first
  * turn). Sizes follow each old sprite's: its width and height at 16 pixels a tile.
  */
-
-/** The statue's figure: a robed, crowned bronze figure holding a sword up, on a bronze base. */
-export const STATUE = { widthTiles: 1.3, heightTiles: 3.8 } as const;
-
-export function statueShape(): Geo {
-  const g = new Geo();
-  g.box([-0.62, 0, -0.5], [0.62, 0.12, 0.5], C.bronzeDark, C.bronzeDark);
-  cone(g, 0, 0, 8, 0.56, 0.12, 0.3, 2.3, C.bronze);
-  cone(g, 0, 0, 8, 0.3, 2.3, 0.35, 2.45, C.bronze);
-  cone(g, 0, 0, 8, 0.35, 2.45, 0.12, 2.56, C.bronze);
-  cone(g, 0, 0, 8, 0.12, 2.56, 0.2, 2.66, C.bronzeLight);
-  cone(g, 0, 0, 8, 0.2, 2.66, 0.2, 2.92, C.bronzeLight);
-  cone(g, 0, 0, 8, 0.24, 2.92, 0.24, 3.0, C.bronze);
-  cone(g, 0, 0, 8, 0.17, 3.0, 0.08, 3.14, C.bronzeDark);
-  g.box([-0.08, 2.92, -0.25], [0.08, 3.12, -0.2], C.bronzeLight);
-  // The left arm hangs at its side; the right holds the sword upright by its head.
-  beam(g, [-0.33, 2.4, 0], [-0.42, 1.72, -0.06], 0.16, C.bronze);
-  beam(g, [0.32, 2.4, 0], [0.47, 2.04, -0.08], 0.16, C.bronze);
-  beam(g, [0.47, 2.04, -0.08], [0.44, 2.33, -0.16], 0.14, C.bronze);
-  beam(g, [0.44, 2.18, -0.17], [0.44, 2.46, -0.17], 0.06, C.bronzeDark);
-  g.box([0.28, 2.46, -0.21], [0.6, 2.53, -0.13], C.bronzeDark, C.bronzeDark);
-  g.box([0.4, 2.53, -0.19], [0.48, 3.75, -0.15], C.bronzeLight, C.bronzeLight);
-  cone(g, 0, 0, 8, 0.58, 0.12, 0.58, 0.2, C.bronzeDark);
-  return g;
-}
 
 /** The ways from a tile toward its neighbours of the same kind, as (dx, dz) steps. */
 export type Ways = readonly (readonly [number, number])[];

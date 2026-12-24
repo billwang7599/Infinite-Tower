@@ -1,5 +1,5 @@
 import type { ArenaScene } from "../../battle/scene.js";
-import { MOODS } from "../../mood/moods.js";
+import { ARENA_MOODS } from "../../mood/arenaMoods.js";
 import type { ArenaLookDef } from "../index.js";
 import { arenaGrass } from "../land.js";
 import { placeArenaModels } from "../models.js";
@@ -19,7 +19,7 @@ const TALL = {
 };
 
 /**
- * A woodland clearing on a summer day: trodden earth with grass creeping in, a ring of old standing stones, a smith's
+ * A woodland clearing on a summer day: trodden earth with grass creeping in, the last of a ring of old standing stones, a smith's
  * forge on one side and the great oak on the other, a wood thickening outward and fading into blue hills.
  */
 function build(ctx: ArenaScene, radius: number) {
@@ -36,7 +36,7 @@ function build(ctx: ArenaScene, radius: number) {
 }
 
 export const FOREST_CLEARING: ArenaLookDef = {
-  env: MOODS.meadow,
+  env: ARENA_MOODS.clearing,
   floor: tone("earth", 1.3),
   build,
 };

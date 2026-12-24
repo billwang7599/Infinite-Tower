@@ -1,4 +1,6 @@
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Material } from "@babylonjs/core/Materials/material.js";
@@ -14,9 +16,9 @@ import { lookRoot, ringSpots, scatter, settle } from "../parts.js";
 import { bog, patchy, rimmed } from "../floors.js";
 import { tone, toneHex } from "../ramps.js";
 import { farHills, GROUND_TILE_M, stage } from "../stage.js";
-import { MOODS } from "../../mood/moods.js";
+import { ARENA_MOODS } from "../../mood/arenaMoods.js";
 import { bogMushroom } from "./mushroom.js";
-import { CLUMPS_RAD, mireLayout, mirePools } from "./layout.js";
+import { CLUMPS_RAD, mireLayout, mirePools, mirePuddles } from "./layout.js";
 
 const CLUMP_CAPS = 7;
 const POOL_DEPTH = 0.5;
@@ -24,13 +26,17 @@ const POOL_DEPTH = 0.5;
 const POOLS: WaterLook = {
   body: tone("water", 2).scale(0.22),
   murkPerTile: 9,
-  reflectivity: 0.22,
+  reflectivity: 0.3,
   glint: tone("paleStone", 0),
   rippleSlope: 0.035,
   waveHeightTiles: 0,
   foam: tone("moss", 1.6),
   foamTiles: 0.05,
   scum: { color: tone("moss", 2).scale(0.6), share: 0.32 },
+};
+/** Rain lying on the peat: a mirror of the sky, no scum. */
+const PUDDLES: WaterLook = {
+  ...POOLS, body: new Color3(0.13, 0.15, 0.13), murkPerTile: 6, reflectivity: 0.42, rippleSlope: 0.02, foamTiles: 0, scum: undefined,
 };
 const SEDGE = {
   root: toneHex("moss", 2), tip: toneHex("moss", 0.6), patch: toneHex("peat", 0.8), heightTiles: 0.7, density: 1,
@@ -44,21 +50,37 @@ function lights(radius: number): MapLight[] {
   }));
 }
 
-/** The bog's dark pools, with a few lily pads on each. */
-function pools(ctx: ArenaScene, root: TransformNode, own: <M extends Material>(m: M) => M, radius: number): void {
-  const rand = seededRandom(32), water = own(waterMaterial(ctx.scene, "mire-water", POOLS));
-  water.zOffset = -2;
-  const pool = MeshBuilder.CreateDisc("mire-pool", { radius: 1, tessellation: 24 }, ctx.scene);
-  pool.rotation.x = Math.PI / 2;
-  pool.bakeCurrentTransformIntoVertices();
-  setWater(pool, (x, z) => {
-    const shore = 1 - Math.hypot(x, z);
+/** How far a pool's bank lies this way round, against a circle's 1: a lobed, uneven shape. */
+export const poolEdge = (rad: number) => 0.86 + 0.13 * Math.sin(2 * rad + 0.6) + 0.09 * Math.sin(3 * rad + 2.1) + 0.04 * Math.sin(5 * rad);
+
+function pool(ctx: ArenaScene, name: string, water: Material): Mesh {
+  const mesh = MeshBuilder.CreateDisc(name, { radius: 1, tessellation: 40, updatable: true }, ctx.scene);
+  mesh.rotation.x = Math.PI / 2;
+  mesh.bakeCurrentTransformIntoVertices();
+  const at = mesh.getVerticesData(VertexBuffer.PositionKind)!;
+  for (let i = 0; i < at.length; i += 3) {
+    const k = poolEdge(Math.atan2(at[i]!, at[i + 2]!));
+    at[i]! *= k;
+    at[i + 2]! *= k;
+  }
+  mesh.setVerticesData(VertexBuffer.PositionKind, at);
+  setWater(mesh, (x, z) => {
+    const shore = Math.max(0, 1 - Math.hypot(x, z) / poolEdge(Math.atan2(x, z)));
     return { flowX: 0, flowZ: 0, shore, column: POOL_DEPTH * shore };
   });
-  pool.material = water;
-  pool.receiveShadows = true;
+  mesh.material = water;
+  mesh.receiveShadows = true;
+  return mesh;
+}
+
+/** The bog's dark pools, with a few lily pads on each, and the clear shallow puddles on the fight's floor. */
+function pools(ctx: ArenaScene, root: TransformNode, own: <M extends Material>(m: M) => M, radius: number): void {
+  const rand = seededRandom(32), water = own(waterMaterial(ctx.scene, "mire-water", POOLS));
+  const shallow = own(waterMaterial(ctx.scene, "mire-puddle", PUDDLES));
+  water.zOffset = shallow.zOffset = -2;
   const spots = mirePools(radius);
-  scatter(ctx, root, [[pool, 0.02]], spots, false);
+  scatter(ctx, root, [[pool(ctx, "mire-pool", water), 0.02]], spots, false);
+  scatter(ctx, root, [[pool(ctx, "mire-puddle", shallow), 0.02]], mirePuddles(radius), false);
   const pad = MeshBuilder.CreateDisc("mire-pad", { radius: 0.24, tessellation: 9, arc: 0.85 }, ctx.scene);
   pad.rotation.x = Math.PI / 2;
   pad.bakeCurrentTransformIntoVertices();
@@ -71,14 +93,14 @@ function pools(ctx: ArenaScene, root: TransformNode, own: <M extends Material>(m
 
 /**
  * A grey-green bog: soft peat with moss creeping over it, rotten stumps and reeds at its edge, glowing mushrooms in
- * clumps, dark pools, the drowned giant leaning over it all and dead snags fading into the murk.
+ * clumps, dark pools, puddles full of sky, the drowned giant leaning over it all and dead snags fading into the murk.
  */
 function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "mire");
   const rand = seededRandom(31);
   const ground = patchy("moss", 1.4, 1.75, 9, 3, GROUND_TILE_M / 3);
-  stage(ctx, root, own, radius, { floor: rimmed(radius, bog(radius), ground, 10), ground, surface: { wet: 0.5 } });
-  arenaGrass(ctx, root, [{ look: SEDGE, from: radius + 1.5, to: radius + 12, density: 0.45, clumpM: 1.2, seed: 31 }]);
+  stage(ctx, root, own, radius, { floor: rimmed(radius, bog(radius, mirePuddles(radius)), ground, 10), ground, surface: { wet: 0.5 } });
+  arenaGrass(ctx, root, [{ look: SEDGE, from: radius + 1.5, to: radius + 12, density: 0.65, clumpM: 1.3, seed: 31 }]);
   farHills(ctx, root, { ramp: "moss", tone: 1.5, fromM: radius + 60, toM: radius + 84, heightM: 10, seed: 9 });
   pools(ctx, root, own, radius);
   const cap = bogMushroom(ctx.scene, own);
@@ -92,7 +114,7 @@ function build(ctx: ArenaScene, radius: number) {
 }
 
 export const MIRE: ArenaLookDef = {
-  env: MOODS.gloam,
+  env: ARENA_MOODS.mire,
   floor: tone("peat", 1.1),
   lights,
   build,

@@ -66,6 +66,8 @@ export class Pace {
 
   /** The server says the input up to `heardStep` came `lateSteps` late; the fight has run `step`. */
   report(lateSteps: number, heardStep: number, step: number): void {
+    // Not begun (held under the black): the news is of a silence before the first input, not of lateness.
+    if (this.startMs === null) return;
     this.noteStall(step);
     if (heardStep < this.settledAt) return;
     const off = lateSteps - (this.lagAt.get(heardStep) ?? 0);
@@ -77,6 +79,12 @@ export class Pace {
 
   /** The fight jumped to `step` (it loaded the server's from ahead): the clock goes at least that far. */
   jumped(step: number): void {
+    if (this.startMs === null) {
+      // Not begun: the first frame's clock goes at least that far, but doesn't start before it.
+      this.offset += Math.max(0, step - Math.floor(FIRST_FRAME_STEPS + this.offset + EDGE_STEPS));
+      this.settledAt = Math.max(this.settledAt, step + 1);
+      return;
+    }
     const due = this.due();
     if (due < step) this.offset += step - due;
     this.settledAt = Math.max(this.settledAt, step + 1);

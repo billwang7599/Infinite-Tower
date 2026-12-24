@@ -65,5 +65,12 @@ export function tone(r: Ramp, t: number): Rgb {
 export const hexOf = (c: Rgb): string =>
   `#${c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("")}`;
 
+/** A ramp `k` of the way from `a` to `b`, tone by tone: a stone between two quarries'. */
+export const blendRamp = (a: Ramp, b: Ramp, k: number): Ramp => ({
+  light: hexOf(mixRgb(rgbOf(a.light), rgbOf(b.light), k)),
+  mid: hexOf(mixRgb(rgbOf(a.mid), rgbOf(b.mid), k)),
+  shade: hexOf(mixRgb(rgbOf(a.shade), rgbOf(b.shade), k)),
+});
+
 /** A ramp's tone as hex, for code that takes CSS colours. */
 export const toneHex = (r: Ramp, t: number): string => hexOf(tone(r, t));

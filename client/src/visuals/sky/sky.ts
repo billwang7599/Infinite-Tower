@@ -17,16 +17,18 @@ import type { Vec3 } from "@infinite-tower/shared";
 import { moonLightAt as moonAt, sunLightAt as sunAt } from "./bodies.js";
 import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
 import { dayFractionAt, daylightAt, directLightAt, sunHeightAt } from "./daylight.js";
+import type { CloudLook } from "./cloudLook.js";
 import { farSideCasting } from "./backFaceCasters.js";
+import { sunkCasting } from "./sunkCasters.js";
 import { createHeavens } from "./heavens.js";
 import { lightsAt, skyColorAt } from "./lights.js";
 import { sunFrameAt } from "./sunFrame.js";
 import type { SkyColorUniforms } from "./skyColor.js";
-import { applyGrade, type Grade } from "../mood/grade.js";
+import { applyGrade, blendGrade, copyGrade, type Grade } from "../mood/grade.js";
 import { gradeUnder } from "../mood/noon.js";
 import { fireLevel } from "./fireLight.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
-import { LOW_SUN, sunShadowDarkness, sunShadowOffset } from "./lowSun.js";
+import { LOW_SUN, sunShadowDarkness, shadowOffset } from "./lowSun.js";
 
 export interface SkyLook {
   sky: Color3;
@@ -37,15 +39,18 @@ export interface SkyLook {
   /** `nightFill`: × the sky light and ambient once the sun is down. `skyTint`: × the sky light's colour once the sun is
    * down, white for the world's moonlit blue (a pale-stone city takes a greyer night, or its paving glows blue).
    * `airTint`: × the sky's (and so the fog's) colour once the sun is down, white for the day sky simply darkened.
-   * `nightLift`: an arena's × on its region's moon (pale stone drawn dark loses the fighters).
    * `fight`: a region's moon and night fill in its fights, where they're kept brighter than its own (foes stay readable). */
   moon: {
-    color: Color3; intensity: number; nightFill: number; skyTint: Color3; airTint: Color3; nightLift?: number;
+    color: Color3; intensity: number; nightFill: number; skyTint: Color3; airTint: Color3;
     fight?: { intensity: number; nightFill: number };
   };
   grade: Grade;
   /** × the exposure on the overworld with the sun high (mood/noon.ts); none for the grade's own all day. */
   noon?: number;
+  /** The grade once the sun is down, eased into over dusk; none: the day's, all night. Its exposure is the day's. */
+  nightGrade?: Grade;
+  /** Clouds of its own; none: its mood's (cloudLook.ts). */
+  clouds?: CloudLook;
   /** The colour of most of the ground in view (an arena's floor), so the evening's light is lifted to draw it as bright
    * as at midnight (lights.ts). */
   floor?: Color3;
@@ -167,6 +172,7 @@ export function createSky(scene: Scene): Sky {
   bodyShadows.darkness = LOW_SUN.shade;
   seeThroughShadows(bodyShadows);
   farSideCasting(bodyShadows);
+  sunkCasting(bodyShadows);
 
   const disc = (name: string, { color, radiusM }: { color: Color3; radiusM: number }) => {
     const mesh = MeshBuilder.CreateDisc(name, { radius: radiusM, tessellation: 32 }, scene);
@@ -189,8 +195,16 @@ export function createSky(scene: Scene): Sky {
 
   const casters = new Set<AbstractMesh>(), watched = new WeakSet<AbstractMesh>();
   let place: SkyLook | null = null;
-  // The overworld's broad flat ground stripes itself under a low sun; an arena keeps its fighters' shadows tight.
-  let offsets = false;
+  // Set by tint(), the overworld's: its low sun's long shadows lighten and its broad flat ground isn't striped by them
+  // (lowSun.ts); an arena keeps its fighters' shadows dark and tight.
+  let overworld = false;
+  /** How far into the night the grade was last drawn, for a look with one of its own. */
+  let gradedNight = -1;
+  const setGrade = (look: SkyLook, night: number) => {
+    gradedNight = night;
+    applyGrade(scene.imageProcessingConfiguration,
+      look.nightGrade && night > 0 ? blendGrade(copyGrade(look.grade), look.nightGrade, night) : look.grade);
+  };
   // Kept and reused between looks: making or dropping a light makes every material in the scene check its shaders.
   const pool: Lamp[] = [];
   // A lamp's shadows are on or off for good (turning them changes every material's shader, a long stall in Firefox):
@@ -209,7 +223,7 @@ export function createSky(scene: Scene): Sky {
   return {
     look(look, lights) {
       place = look;
-      applyGrade(scene.imageProcessingConfiguration, look.grade);
+      setGrade(look, 0);
       shadowed = [];
       lamps = lights.slice(0, MAX_MAP_LIGHTS).map((def, i) => {
         let lamp = pool[i];
@@ -240,8 +254,8 @@ export function createSky(scene: Scene): Sky {
 
     tint(look) {
       place = look;
-      offsets = true;
-      applyGrade(scene.imageProcessingConfiguration, gradeUnder(look, sunHeightAt(dayFractionAt(Date.now())).altDeg));
+      overworld = true;
+      setGrade({ ...look, grade: gradeUnder(look, sunHeightAt(dayFractionAt(Date.now())).altDeg) }, 0);
     },
 
     castShadows(mesh, only) {
@@ -289,9 +303,11 @@ export function createSky(scene: Scene): Sky {
       const day = daylightAt(fraction);
       const { toLight } = direct;
       body.direction.set(-toLight.x, -toLight.y, -toLight.z);
-      const sunHeight = toLight.y / Math.max(Math.hypot(toLight.x, toLight.y, toLight.z), 1e-6);
-      bodyShadows.darkness = direct.body === "sun" ? sunShadowDarkness(sunHeight) : LOW_SUN.shade;
-      if (offsets) bodyShadows.normalBias = direct.body === "sun" ? sunShadowOffset(sunHeight) : sunShadowOffset(1);
+      const lightHeight = toLight.y / Math.max(Math.hypot(toLight.x, toLight.y, toLight.z), 1e-6);
+      if (overworld) {
+        bodyShadows.darkness = direct.body === "sun" ? sunShadowDarkness(lightHeight) : LOW_SUN.shade;
+        bodyShadows.normalBias = shadowOffset(lightHeight);
+      }
       if (focus) {
         const map = bodyShadows.getShadowMap(), px = map?.getSize().width ?? 2048;
         const fit = sunFrameAt(toLight, focus, Math.hypot(camera.x - focus.x, camera.y - focus.y, camera.z - focus.z), px);
@@ -307,6 +323,7 @@ export function createSky(scene: Scene): Sky {
       const sun = sunAt(fraction), moon = moonAt(fraction);
       glow.toSun = sun;
       if (place) {
+        if (place.nightGrade && day.night !== gradedNight) setGrade(place, day.night);
         const sky = skyColorAt(place, fraction);
         scene.clearColor = new Color4(sky.r, sky.g, sky.b, 1);
         scene.fogColor = sky;

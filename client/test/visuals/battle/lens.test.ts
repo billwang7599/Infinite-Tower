@@ -2,14 +2,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NullEngine, Scene, TransformNode, type AbstractMesh } from "@babylonjs/core";
 import { PLAYER_LOOK, type Vec3 } from "@infinite-tower/shared";
-import { lensFade } from "../../../src/visuals/battle/lens.js";
-import { toBox } from "../../../src/visuals/battle/occlusion.js";
+import { lensFade, toTrunk, trunkOf } from "../../../src/visuals/battle/lens.js";
+import { toBox, trunkShown } from "../../../src/visuals/battle/occlusion.js";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
 import { buildLurker } from "../../../src/visuals/enemies/bog-lurker/model.js";
 import { buildGoblin } from "../../../src/visuals/enemies/goblin-warlock/model.js";
 import { buildWolf } from "../../../src/visuals/enemies/grey-wolf/model.js";
 import { buildKobold, SWORDSMAN_BUILD } from "../../../src/visuals/enemies/kobold-swordsman/model.js";
 import { WEAPON_LOOKS } from "../../../src/visuals/battle/weapons.js";
+import { buildWarden } from "../../../src/visuals/enemies/quarry-warden/model.js";
 import { buildBoar } from "../../../src/visuals/enemies/wild-boar/model.js";
 
 type Built = { head: TransformNode };
@@ -143,4 +144,24 @@ describe("a Wild Boar pressed close by the eye still fades at the lens (night 2:
       assert.ok(s < 0.35, `yaw ${yaw}: head shown ${s}`);
     }
   });
+});
+
+describe("the eye in a fighter's body: all of it goes, so it's never drawn from the inside (the boar's charge)", () => {
+  const TRUNKS: Record<string, string> = { boar: "b-body", wolf: "w-body", Kobold: "k-torso", "Bog Lurker": "l-body", Warden: "w-trunk-1" };
+  const all: [string, (scene: Scene, node: TransformNode) => unknown][] = [...MODELS.filter(([n]) => n in TRUNKS),
+    ["Warden", (scene, node) => buildWarden({ scene, sky } as never, 1, node, { radius: 1.6 } as never, 0)]];
+  for (const [name, build] of all) {
+    test(`a ${name}: gone with the eye in its trunk or among its legs, whole with the eye a metre clear of it`, () => {
+      const scene = new Scene(new NullEngine()), node = new TransformNode("fighter", scene);
+      build(scene, node);
+      for (const m of node.getChildMeshes()) m.computeWorldMatrix(true);
+      const trunk = trunkOf(node)!, box = trunk.getBoundingInfo().boundingBox, c = box.centerWorld;
+      assert.equal(trunk.name, TRUNKS[name]);
+      assert.equal(trunkShown(toTrunk({ x: c.x, y: c.y, z: c.z }, node)), 0, "in it");
+      assert.equal(trunkShown(toTrunk({ x: c.x, y: c.y - 1.5, z: c.z }, node)), 0, "down among its legs");
+      assert.equal(trunkShown(toTrunk({ x: c.x, y: c.y, z: box.maximumWorld.z + 1 }, node)), 1, "a metre before it");
+      assert.equal(trunkShown(toTrunk({ x: box.minimumWorld.x - 1, y: c.y, z: c.z }, node)), 1, "a metre beside it");
+      scene.dispose();
+    });
+  }
 });

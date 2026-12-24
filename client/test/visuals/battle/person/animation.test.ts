@@ -490,13 +490,13 @@ describe("a 3D person's hit flash", () => {
     return { meshes, enabled, fills };
   }
 
-  test("just hit, every part is washed with white at the flash's peak, its colour still showing through; colour and lighting stay as they were", () => {
+  test("just hit, every part is tinted a hot red at the flash's peak, its colour still showing through; colour and lighting stay as they were", () => {
     const hit = framed(HIT_FLASH_TIME), calm = framed(0);
     assert.ok(hit.enabled, "the body stays shown");
     assert.ok(hit.meshes.length > 10);
     for (const m of hit.meshes) {
       assert.ok(m.renderOverlay, m.name);
-      assert.ok(m.overlayColor.r > 0.95 && m.overlayColor.g > 0.95 && m.overlayColor.b > 0.95, m.name);
+      assert.ok(m.overlayColor.r > 0.5 && m.overlayColor.g < 0.3 && m.overlayColor.b < 0.3, m.name);
       assert.ok(m.overlayAlpha >= 0.35 && m.overlayAlpha <= 0.5, `${m.name} ${m.overlayAlpha}`);
     }
     for (const m of calm.meshes) assert.equal(m.renderOverlay, false, m.name);

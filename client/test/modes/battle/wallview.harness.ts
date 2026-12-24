@@ -1,4 +1,4 @@
-import { Body, Enemy, Fighter, newWielder, Wielder, World, type EnemyData, type Entity, type Vec3 } from "@infinite-tower/shared";
+import { Body, Enemy, Fighter, Health, newWielder, Wielder, World, type EnemyData, type Entity, type HealthData, type Vec3 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
@@ -27,16 +27,18 @@ export function arena(kind: Kind) {
   };
   const self = add(ME.center, ME.height, ME.radius, 1);
   world.add(self, LocalPlayer, true);
+  const health = world.add(self, Health, { hp: 100, max: 100, floor: 0 } as HealthData);
   const lock = add(kind.center, kind.height, kind.radius, -1);
   const enemy = { yaw: 0 } as EnemyData;
   world.add(lock, Enemy, enemy);
   if (kind.armed) world.add(lock, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
+  let calmFx = false;
   const close = CAMERA_VIEWS.close;
   const view: ArenaView = { yaw: 0, pitch: close.lockPitchRad, fovRad: close.fovRad, eye: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 } };
   const ctx = {
     view, lock, freeCamera: null as null | "aim", blend: new Blend(), actions: { lookDelta: () => ({ dx: 0, dy: 0 }) },
     polled: { held: new Set(), pressed: [], flicks: [], move: { x: 0, z: 0 }, turn: 0, look: 0, dragging: false, zoom: 0 },
-    settings: { camera: { get: () => ({ sensitivity: 1 }) } },
+    settings: { camera: { get: () => ({ sensitivity: 1, calmFx }) } },
   };
   const fight = { world, arena: { radius: RADIUS_M } } as unknown as Fight;
   const camera = arenaCamera(ctx as unknown as BattleContext, close);
@@ -50,7 +52,8 @@ export function arena(kind: Kind) {
     enemy.yaw = Math.atan2(me.x - foe.x, me.z - foe.z);
   };
   return {
-    view, me, foe, kind, ctx,
+    view, me, foe, kind, ctx, fight, health,
+    calm: (on: boolean) => { calmFx = on; },
     place,
     aim: (on: boolean) => { ctx.freeCamera = on ? "aim" : null; },
     frame: (dt = FRAME_TIME) => camera(fight, dt),

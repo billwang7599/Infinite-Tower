@@ -28,19 +28,34 @@ export const ditherThreshold = (x: number, y: number): number => (bayerStep(x, y
 export const ditherDrawn = (shown: number, x: number, y: number): boolean => shown > ditherThreshold(x, y);
 
 /**
+ * A mesh whose `visibility` is this plus how whole it is (your own head, battle/seeThrough.ts) is blended at that share
+ * instead, by a draw that has already laid its depth down: smooth, but still one surface with nothing inside showing.
+ * Carried in `visibility`, so it takes no shader of its own to compile mid-fight. Exactly this: only its depth, none of
+ * its colour.
+ */
+export const BLENDED = 2;
+
+/**
  * The same in GLSL, before the colour is written: `visibility` is the mesh's own (Babylon's), so each fighter dithers
  * by its own fade though its materials are shared. Drawn pixels are opaque.
  */
-export const DITHER_GLSL = `if (visibility < 1.0) {
+const ditherGlsl = (blended: string): string => `if (visibility >= ${BLENDED.toFixed(1)}) {
+  float shown = visibility - ${BLENDED.toFixed(1)};
+  color.a = shown > 0.0 ? ${blended} : 0.0;
+} else if (visibility < 1.0) {
   vec2 ditherP = mod(floor(gl_FragCoord.xy), 4.0);
   vec2 ditherLo = mod(ditherP, 2.0), ditherHi = floor(ditherP * 0.5);
   float ditherStep = 4.0 * mod(2.0 * ditherLo.x + 3.0 * ditherLo.y, 4.0) + mod(2.0 * ditherHi.x + 3.0 * ditherHi.y, 4.0);
   if (visibility <= (ditherStep + 0.5) / 16.0) discard;
   color.a = 1.0;
 }`;
+/** Blended, a surface is clearest where it faces the eye and closes up towards its edge, so its shape and colour hold. */
+export const DITHER_GLSL = ditherGlsl("mix(shown, 1.0, 0.3 + 0.5 * pow(1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0), 1.5))");
+/** Its ink outline keeps more of itself than what it's round. */
+export const DITHER_OUTLINE_GLSL = ditherGlsl("mix(shown, 1.0, 0.5)");
 
 /**
  * A fighter's unlit part (an eye) leaves out every pixel while its body is faded at all: a lone bright part dithered
  * reads as a whole spot, floating where the faded body is.
  */
-export const DITHER_PLAIN_GLSL = `if (visibility < 1.0) discard;`;
+export const DITHER_PLAIN_GLSL = `if (visibility != 1.0) discard;`;

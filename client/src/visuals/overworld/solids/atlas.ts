@@ -8,6 +8,7 @@ import type { Pen } from "../props.js";
 export const SOLID_CELL = {
   bronze: 0, bronzeDark: 1, bronzeLight: 2, wood: 3, woodDark: 4, planks: 5, cutBlocks: 6, cutPlain: 7,
   ruin: 8, ruinTop: 9, iron: 10, ironDark: 11, rope: 12, footing: 13,
+  sacking: 14, target: 15,
 } as const;
 export const SOLID_ATLAS_PX = 256;
 
@@ -106,4 +107,14 @@ export function paintSolidAtlas(pen: Pen): void {
     for (let k = 0; k < 32; k += 2) pen.rect(x, y + k, 32, 1, "#a8925f");
   });
   cell(SOLID_CELL.footing, (x, y) => courses(x, y, 16, 16, CUT.deep, [CUT.mid, CUT.dark], CUT.light, CUT.deep));
+  // A training dummy's sacking, and the round target on its chest (rings about the cell's middle).
+  cell(SOLID_CELL.sacking, (x, y) => {
+    pen.rect(x, y, 32, 32, "#b89a52");
+    speckle(x, y, 30, ["#d2b46a", "#97793c"]);
+  });
+  cell(SOLID_CELL.target, (x, y) => {
+    for (const [r, colour] of [[16, "#d8c9a0"], [6, "#9c3b30"], [4, "#d8c9a0"], [2, "#9c3b30"]] as const) {
+      pen.rect(x + 16 - r, y + 16 - r, r * 2, r * 2, colour);
+    }
+  });
 }

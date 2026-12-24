@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { NullEngine, Scene, VertexBuffer } from "@babylonjs/core";
 import { HIT_FLASH_TIME } from "@infinite-tower/shared/fight";
 import {
-  breathOf, easePace, ENEMY_FILL, ENEMY_SHADE_TINT, enemyMaterial, flashMaterials, flickOf, HIT_FLASH_COLOR,
+  breathOf, cutRibs, easePace, ENEMY_FILL, ENEMY_SHADE_TINT, enemyMaterial, flashMaterials, flickOf, HIT_FLASH_COLOR,
   holdLeg, lengthwise, newLegHold,
 } from "../../../src/visuals/enemies/shape.js";
 
@@ -22,6 +22,13 @@ describe("enemy shapes", () => {
     const top = [...Array(positions.length / 3).keys()].find((i) => positions[i * 3 + 1]! > 0.69)!;
     assert.ok(normals[top * 3 + 1]! > 0.5, "the top's normal faces up");
     scene.dispose();
+  });
+
+  test("ribs cut in two meet at the cut, and keep the shape", () => {
+    const { back, front } = cutRibs([{ z: 0, w: 0.2, h: 0.4 }, { z: 1, w: 0.4, h: 0.2, dy: 0.1 }, { z: 2, w: 0, h: 0 }], 0.5);
+    assert.deepEqual(back.at(-1), front[0]);
+    assert.ok(Math.abs(front[0]!.w - 0.3) < 1e-9 && Math.abs(front[0]!.h - 0.3) < 1e-9 && front[0]!.z === 0.5);
+    assert.deepEqual([back.length, front.length], [2, 3]);
   });
 
   test("the shade keeps a share of the part's own colour, cooler than its lit side", () => {

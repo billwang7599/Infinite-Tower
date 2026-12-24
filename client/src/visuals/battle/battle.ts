@@ -2,20 +2,23 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 import {
-  Body, clamp, dampFactor, Enemy, Health, Player, PLAYER, REACTIONS, Skilled, Statuses, type Entity,
+  Body, clamp, dampFactor, Enemy, Fighter as Combatant, Health, Player, PLAYER, REACTIONS, Skilled, Statuses, type Entity,
   type Reaction, type Theme, type Vec3, type World,
 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
+import { GIANT_HEIGHT_M } from "../../modes/battle/giantView.js";
+import { fallen, seenOverFallen } from "../../modes/battle/deathView.js";
 import { LocalPlayer } from "../../modes/components.js";
 import { showArena } from "../arenas/index.js";
+import { keepShadow } from "../toon/ditherPass.js";
 import type { Visual } from "../visuals.js";
 import { eyeTurn, placeEye } from "./eye.js";
 import { followCalm } from "./fx/tier.js";
 import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js";
-import { lensFade } from "./lens.js";
+import { lensFade, toTrunk } from "./lens.js";
 import { createPileSacks } from "./pile.js";
-import { lensEyeAt } from "./lensCut.js";
-import { easeSeen, LENS_FADE, seenGoal } from "./occlusion.js";
+import { cutsAtLens, lensEyeAt } from "./lensCut.js";
+import { easeSeen, LENS_BULK, LENS_FADE, lockedSeenGoal, seenGoal, trunkShown } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
 
@@ -54,6 +57,9 @@ interface Fighter<S> {
   faded: boolean;
   /** How whole it's drawn for being in the close view's way (1: not in the way; see occlusion.ts). */
   seen: number;
+  /** Faded for being in the way, its weapon stays whole: the locked foe's tells. */
+  weaponWhole: boolean;
+  giant: boolean;
   ash: ParticleSystem | null;
   drawing: S;
 }
@@ -72,7 +78,8 @@ export function fighter<S>(name: string, own: {
       node.position.set(at.x, at.y, at.z);
       ctx.nodes.set(e, node);
       return {
-        ctx, e, node, offset: { x: 0, y: 0, z: 0 }, cooldowns: null, chant: null, goneTime: 0, faded: false, seen: 1, ash: null,
+        ctx, e, node, offset: { x: 0, y: 0, z: 0 }, cooldowns: null, chant: null, goneTime: 0, faded: false, seen: 1,
+        weaponWhole: false, giant: (world.get(e, Combatant)?.heightM ?? 0) > GIANT_HEIGHT_M, ash: null,
         drawing: own.spawn(ctx, world, e, node),
       };
     },
@@ -97,6 +104,7 @@ export function fighter<S>(name: string, own: {
       const jolt = hit?.offset ?? { x: 0, y: 0, z: 0 }, sinkM = dissolving ? DISSOLVE_SINK_M * gone : 0;
       f.node.position.set(pos.x + offset.x + jolt.x, pos.y + offset.y + jolt.y - sinkM, pos.z + offset.z + jolt.z);
       own.frame(f.drawing, world, e, dt);
+      f.weaponWhole = e === f.ctx.battle.lock && !youFell(world);
       f.seen = easeSeen(f.seen, inTheWay(f.ctx, world, e) ? seenOf(f.ctx, world, e) : 1, dt);
       vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius : null, lensEye(f.ctx, world, e));
       const shift = own.drawnShift?.(f.drawing), np = f.node.position;
@@ -141,15 +149,22 @@ function placeContact(ctx: ArenaScene, e: Entity, at: Vec3, centerHeight: number
 
 const radiusOf = (world: World, e: Entity): number => world.get(e, Enemy)?.def.radius ?? PLAYER.radius;
 
-/** Whether this fighter may be faded for standing in the view's way: anyone but you and the locked foe. */
+const youFell = (world: World): boolean => {
+  const me = world.first(LocalPlayer, Body);
+  return me !== undefined && fallen(world, me[0]);
+};
+
+/** Whether this fighter may be faded for standing in the view's way: anyone but you. */
 function inTheWay(ctx: ArenaScene, world: World, e: Entity): boolean {
   const me = world.first(LocalPlayer, Body);
-  if (me === undefined || me[0] === e || e === ctx.battle.lock) return false;
+  if (me === undefined || me[0] === e) return false;
   return ctx.tuning().fadeOthers;
 }
 
 function seenOf(ctx: ArenaScene, world: World, e: Entity): number {
   const { blend, lock, view } = ctx.battle, me = world.first(LocalPlayer, Body)!;
+  if (fallen(world, me[0])) return seenOverFallen(world, blend, view.eye, me[0], e);
+  if (e === lock) return lockedSeenGoal(view.eye, blend.pos(world, me[0]), blend.pos(world, e), radiusOf(world, e));
   const foe = lock !== null && world.has(lock, Body) ? { ...blend.pos(world, lock), radiusM: radiusOf(world, lock) } : null;
   return seenGoal({
     eye: view.eye, me: blend.pos(world, me[0]), other: blend.pos(world, e), otherRadiusM: radiusOf(world, e), foe,
@@ -165,18 +180,20 @@ function lensEye(ctx: ArenaScene, world: World, e: Entity): Vec3 | null {
   if (me === undefined || me[0] === e) return null;
   const { eye } = ctx.battle.view;
   const at = ctx.battle.blend.pos(world, e);
-  return Math.hypot(at.x - eye.x, at.z - eye.z) - radiusOf(world, e) < LENS_CHECK_REACH_M + LENS_FADE.clearM ? eye : null;
+  return Math.hypot(at.x - eye.x, at.z - eye.z) - radiusOf(world, e) < LENS_CHECK_REACH_M + LENS_FADE.clearM + LENS_BULK.mostM ? eye : null;
 }
 
 function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null, lens: Vec3 | null): void {
   // Back to whole once, if a resync brings it back (or it steps out of the view's way, or away from the lens).
-  const alpha = (1 - gone) * f.seen;
+  // The eye in its trunk or among its legs, all of it goes (occlusion.ts' TRUNK_FADE): never drawn from the inside.
+  const there = (1 - gone) * (lens ? trunkShown(toTrunk(lens, f.node)) : 1), alpha = there * f.seen;
   let faded = alpha < 1;
   if (faded || f.faded || lens) {
-    const near = lens && alpha > 0 ? lensFade(f.node, lens) : null;
+    const near = lens && alpha > 0 ? lensFade(f.node, lens, f.giant) : null;
     for (const mesh of f.node.getChildMeshes()) {
-      const shown = alpha * (near?.get(mesh) ?? 1);
+      const shown = (f.weaponWhole && cutsAtLens(mesh) ? there : alpha) * (near?.get(mesh) ?? 1);
       mesh.visibility = shown;
+      keepShadow(mesh, gone === 0);
       faded ||= shown < 1;
     }
   }

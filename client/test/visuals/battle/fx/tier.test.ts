@@ -5,7 +5,7 @@ import { CALM, FX_TIERS, fxBudget, fxFlag } from "../../../../src/visuals/battle
 describe("fight effects by tier", () => {
   test("low is the game as it was: nothing new drawn", () => {
     const low = FX_TIERS.low;
-    assert.deepEqual([low.contact, low.footwork, low.trailShape, low.skillGlow, low.maxCards], [false, false, false, false, 0]);
+    assert.deepEqual([low.contact, low.footwork, low.skillGlow, low.maxCards], [false, false, false, 0]);
   });
 
   test("each tier up allows at least as much", () => {

@@ -12,4 +12,6 @@ export const OVERWORLD_AIR: AirSettings = {
 /** The arena's camera stands in the air: none within reach, so a foe stays crisp; haze and beams past it. */
 export const ARENA_AIR: AirSettings = {
   thickness: 0.7, falloffM: 6, baseY: 0, sunGain: 0.55, haze: 0.25, dim: 0.3, shafts: 1.0, clearM: 9,
+  // About 4 cm on the floor: a texel and a half each way on high, so no step of it shows from the close camera.
+  shadowEdge: 0.0008,
 };

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sunLightAt as sunAt } from "../../../src/visuals/sky/bodies.js";
-import { LOW_SUN, sunShadowDarkness, sunShadowOffset } from "../../../src/visuals/sky/lowSun.js";
+import { LOW_SUN, sunShadowDarkness, shadowOffset } from "../../../src/visuals/sky/lowSun.js";
 
 const heightAt = (fraction: number) => { const s = sunAt(fraction); return s.y / Math.hypot(s.x, s.y, s.z); };
 
@@ -14,6 +14,6 @@ test("the sun's shadows keep their full shade by day and lighten as it sets, nev
 });
 
 test("a low sun's shadows are offset enough not to stripe flat ground; a high sun's stay tight to what casts them", () => {
-  assert.ok(sunShadowOffset(heightAt(0.77)) >= 0.06, `dusk ${sunShadowOffset(heightAt(0.77)).toFixed(3)}`);
-  assert.ok(sunShadowOffset(heightAt(0.5)) <= 0.02 + 1e-9);
+  assert.ok(shadowOffset(heightAt(0.77)) >= 0.06, `dusk ${shadowOffset(heightAt(0.77)).toFixed(3)}`);
+  assert.ok(shadowOffset(heightAt(0.5)) <= 0.02 + 1e-9);
 });

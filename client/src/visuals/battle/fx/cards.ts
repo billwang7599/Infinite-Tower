@@ -13,7 +13,7 @@ import type { CardShape, Rgb } from "./recipes.js";
 /**
  * Pooled cards: one quad each, turned to the camera (or laid flat, or stretched along a way) in the vertex shader, and
  * shaped in the fragment shader, clean-edged for the cel look: a four-point star, a thin ring, a streak, a shard, a
- * soft dot, a lumpy dust puff. Every shape is nothing at its quad's edge, so no halo is ever cut off square. Glow
+ * soft dot, a lumpy dust puff, a tongue of flame. Every shape is nothing at its quad's edge, so no halo is ever cut off square. Glow
  * cards add light; matte ones (dust) cover what's behind. Both shaders are compiled at load.
  */
 /**
@@ -24,7 +24,7 @@ import type { CardShape, Rgb } from "./recipes.js";
 export const cardLensShown = (eyeToCentreM: number, sizeM: number): number =>
   smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, eyeToCentreM - sizeM / 2);
 
-const SHAPE_ID: Record<CardShape, number> = { star: 0, ring: 1, streak: 2, shard: 3, dot: 4, puff: 5 };
+const SHAPE_ID: Record<CardShape, number> = { star: 0, ring: 1, streak: 2, shard: 3, dot: 4, puff: 5, flame: 6 };
 
 const VERTEX = `
 precision highp float;
@@ -94,6 +94,15 @@ void main() {
     float d = min(u.y + 0.55, (1.0 - u.y) * 0.5 - abs(u.x));
     t = edge(d);
     hot = edge(d - 0.2) * 0.4;
+  } else if (shape > 5.5) {
+    // A tongue of flame: round at the foot, licking to a point that sways, its foot burning away as it fades.
+    float h = clamp((u.y + 0.85) / 1.75, 0.0, 1.0);
+    float sway = 0.3 * h * h * sin(vUp.x * 9.0 + h * 5.0 + alpha * 6.0);
+    float hw = 0.95 * sqrt(h) * (1.0 - h) * (1.0 + 0.18 * sin(h * 14.0 + vUp.x * 20.0 + alpha * 9.0));
+    float d = hw - abs(u.x - sway) - 0.5 * (1.0 - alpha) * (1.0 - h);
+    t = smoothstep(0.0, 0.09, d) * step(0.001, h) * step(h, 0.999);
+    hot = smoothstep(0.08, 0.3, d);
+    alpha = min(1.0, alpha * 1.8);
   } else if (shape > 4.5) {
     // A dust puff: a lumpy blob, lit on top and shaded under, that breaks into holes as it fades.
     float a = atan(u.y, u.x), lit = dot(u, vUp);
@@ -115,7 +124,9 @@ void main() {
   vec3 shaded = shape > 4.5 ? colour * (0.78 + 0.34 * hot) : colour * (0.85 + 0.15 * hot);
   gl_FragColor = vec4(shaded, t * alpha);
 #else
-  vec3 c = mix(colour, vec3(max(colour.r, max(colour.g, colour.b))), hot * 0.6);
+  // A flame's heart is yellow; the rest go white.
+  vec3 heart = shape > 5.5 ? vec3(colour.r, colour.r * 0.72, colour.r * 0.25) : vec3(max(colour.r, max(colour.g, colour.b)));
+  vec3 c = mix(colour, heart, hot * 0.6);
   gl_FragColor = vec4(c * t * alpha, t * alpha);
 #endif
 }`;

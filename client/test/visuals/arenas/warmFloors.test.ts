@@ -54,8 +54,9 @@ function hue([r, g, b]: Rgb): number {
 function average(floor: FloorColor): Rgb {
   const sum: Rgb = [0, 0, 0];
   let n = 0;
+  // The open floor: the ring of moss and earth near the rim is meant to lean green.
   for (let x = -11; x <= 11; x += 0.73) for (let z = -11; z <= 11; z += 0.61) {
-    if (Math.hypot(x, z) > RADIUS - 2) continue;
+    if (Math.hypot(x, z) > RADIUS - 6) continue;
     const c = floor(x, z);
     sum[0] += c[0]; sum[1] += c[1]; sum[2] += c[2]; n++;
   }

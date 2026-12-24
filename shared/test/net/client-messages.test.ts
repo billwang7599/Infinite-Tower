@@ -92,11 +92,12 @@ describe("parseClientMsg", () => {
     assert.equal(parse({ t: "battleInput", inputs: [STEP] }), null, "no upTo");
   });
 
-  test("battleInput: steps and upTo are whole numbers from 1", () => {
+  test("battleInput: steps are whole numbers from 1, upTo from 0 (nothing run yet: the player is there)", () => {
     for (const step of [0, -1, 1.5, "2", null]) assert.equal(battleInput({ ...STEP, step }), null, `step ${step}`);
-    for (const upTo of [0, -1, 1.5, "2", null]) {
+    for (const upTo of [-1, 1.5, "2", null]) {
       assert.equal(parse({ t: "battleInput", upTo, inputs: [] }), null, `upTo ${upTo}`);
     }
+    assert.deepEqual(parse({ t: "battleInput", upTo: 0, inputs: [] }), { t: "battleInput", upTo: 0, inputs: [] });
   });
 
   test("battleInput: the changes come in step order, none after upTo", () => {

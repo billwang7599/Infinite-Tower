@@ -1,7 +1,8 @@
 import type { ArenaScene } from "../../battle/scene.js";
-import { MOODS } from "../../mood/moods.js";
+import { ARENA_MOODS } from "../../mood/arenaMoods.js";
 import type { ArenaLookDef } from "../index.js";
 import { arenaGrass } from "../land.js";
+import { fallenLeaves, rubble } from "../dressing.js";
 import { placeArenaModels } from "../models.js";
 import { lookRoot, settle } from "../parts.js";
 import { patchy, plaza, rimmed } from "../floors.js";
@@ -23,13 +24,19 @@ function build(ctx: ArenaScene, radius: number) {
   const ground = patchy("grass", 1.35, 1.65, 5, 4, GROUND_TILE_M / 4);
   stage(ctx, root, own, radius, { floor: rimmed(radius, plaza(radius), ground, 6), ground });
   arenaGrass(ctx, root, [{ look: DRY_GRASS, from: radius + 1, to: radius + 14, density: 0.55, clumpM: 1.4, seed: 21 }]);
-  farHills(ctx, root, { ramp: "grass", tone: 1.3, fromM: radius + 68, toM: radius + 92, heightM: 9, seed: 3 });
+  farHills(ctx, root, { ramp: "pine", tone: 1.2, fromM: radius + 68, toM: radius + 92, heightM: 15, seed: 3 });
+  // A nearer, lower fold of land before the far one, so the groves stand against depth, not one flat band.
+  farHills(ctx, root, { ramp: "pine", tone: 0.9, fromM: radius + 40, toM: radius + 58, heightM: 4.5, seed: 17 });
+  fallenLeaves(ctx, root, { count: 210, from: radius - 6, to: radius + 4, drift: 2, size: [0.12, 0.22],
+    colors: [["autumn", 0.4, 1.4], ["autumn", 1.2, 2], ["leaves", 0.6, 1.2]], seed: 27 });
+  rubble(ctx, root, { count: 70, from: radius + 0.7, to: radius + 6, size: [0.14, 0.5],
+    colors: [["paleStone", 0.8, 1.6], ["wildStone", 0.5, 1.4]], seed: 28 });
   void placeArenaModels(ctx, root, ruinsLayout(radius));
   return settle(ctx, root);
 }
 
 export const STONE_RUINS: ArenaLookDef = {
-  env: MOODS.dust,
+  env: ARENA_MOODS.ruins,
   floor: tone("wildStone", 0.85),
   build,
 };

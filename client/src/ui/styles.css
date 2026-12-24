@@ -13,6 +13,7 @@
   --color-chip: #f6ead0;   /* souls-style damage lag chip */
   --color-hp: #e2664a;
   --color-hp-dark: #c24a32;
+  --color-hp-text: #ff9078;   /* a low HP number: the bar's red is too dark to read as text */
   --color-stamina: #ece2c8;
   --color-stamina-dark: #cfc3a4;
   --color-boss: #c8352b;
@@ -23,7 +24,8 @@
   --color-ping-poor: #ff6a5c;
   /* The creation screen: dark text and a deeper gold, on white. */
   --color-ink: #23252e;
-  --color-gilt: #a8822a;
+  --color-gilt: #a8822a;        /* marks and lines; its text and buttons take the deep one */
+  --color-gilt-deep: #80601a;
   --color-ink-error: #b4302a;
   --color-rarity-common: #e6e1d6;
   --color-rarity-uncommon: #6fcf6a;
@@ -108,11 +110,12 @@
     calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)
   );
 }
-/* The plate is a ::before, so tooltips and dragged items can still leave the frame. */
+/* Solid: the world's name labels are bright enough to show through the least gap.
+   The plate is a ::before, so tooltips and dragged items can still leave the frame. */
 @utility engraved {
   isolation: isolate;
   &::before {
-    @apply pointer-events-none absolute inset-0 -z-10 clip-cut bg-stone/96 content-[''];
+    @apply pointer-events-none absolute inset-0 -z-10 clip-cut bg-stone content-[''];
     box-shadow: inset 0 0 0 1px #e8dfc838, inset 0 0 0 5px var(--color-stone), inset 0 0 0 6px #e8dfc81a;
   }
 }

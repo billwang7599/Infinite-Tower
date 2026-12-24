@@ -81,7 +81,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     // A grey-blue moon and night sky: with no warm grade over everything any more, the wilds' blue moon and the pale day
     // sky darkened by the night's blue turned the stone, the ruins and the air royal blue.
     moon: { color: rgb(0.72, 0.77, 0.92), intensity: 0.95, nightFill: 1.3, skyTint: rgb(1.18, 1.1, 0.88),
-      airTint: rgb(1.15, 1, 0.64), nightLift: 1.8 },
+      airTint: rgb(1.15, 1, 0.64) },
     grade: {
       exposure: 1, contrast: 1.16,
       global: { hue: 38, density: 5, saturation: 2 },

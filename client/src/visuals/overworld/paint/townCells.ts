@@ -1,4 +1,4 @@
-import { mixRgb, RAMPS, rgbOf, tone, type Rgb } from "../../regions/palette.js";
+import { blendRamp, mixRgb, RAMPS, rgbOf, tone, type Rgb } from "../../regions/palette.js";
 import type { CellPaint } from "./atlas.js";
 import { band, boards, bond, inside, layer, plaster, roofTiles, wash } from "./cellKit.js";
 import { smoothstep } from "./noise.js";
@@ -17,6 +17,14 @@ export interface TownCellIds {
 }
 
 const SIGNS = 4;
+
+/**
+ * Dressed stone for caps, kerbs and bases in the town (a plinth's cap, the fountain's rim): the castle's grey warmed
+ * toward the paving's buff, so under a blue sky its shade reads cool grey, never lilac.
+ */
+const DRESSED = blendRamp(RAMPS.castleStone, RAMPS.paleStone, 0.5);
+/** The castle's ashlar has a block here and there of a warmer, honey stone, so a long wall is never one flat tone. */
+const WARM_ASHLAR = blendRamp(RAMPS.castleWall, RAMPS.autumn, 0.15);
 
 /** Half-timbering: plaster panels framed by soft wood beams (a post, a rail and two braces a cell). */
 const timber: CellPaint = (s, t) => {
@@ -95,14 +103,17 @@ const banner: CellPaint = (s, t) => {
   return c;
 };
 
+/** The hall's pillars: the castle wall's stone, a little paler, so their shade is a warm grey, never pink. */
+const PILLAR = blendRamp(RAMPS.castleWall, RAMPS.paleStone, 0.25);
+
 const shaft: CellPaint = (s, t) => {
   const flute = Math.cos(s * Math.PI * 2 * 8);
-  return tone(RAMPS.paleStone, 0.35 + flute * 0.18 + wash(s, t, 2, 29) * 0.2);
+  return tone(PILLAR, 0.35 + flute * 0.18 + wash(s, t, 2, 29) * 0.2);
 };
 
 const marble: CellPaint = (s, t) => {
   const vein = 1 - smoothstep(0.0, 0.025, Math.abs(wash(s, t, 3, 31) + 0.15 * Math.sin((s + t) * 6.283)));
-  return mixRgb(tone(RAMPS.paleStone, 0.5 + wash(s, t, 2, 33) * 0.25), tone(RAMPS.paleStone, -0.1), vein * 0.4);
+  return mixRgb(tone(PILLAR, 0.5 + wash(s, t, 2, 33) * 0.25), tone(PILLAR, -0.1), vein * 0.4);
 };
 
 const iron: CellPaint = (s, t) => tone(RAMPS.iron, 0.05 + wash(s, t, 3, 35) * 0.4 + (t > 0.85 ? 0.3 : 0));
@@ -141,12 +152,12 @@ function sign(kind: number): CellPaint {
 export function townCells(c: TownCellIds): Map<number, CellPaint> {
   const cells = new Map<number, CellPaint>([
     [c.timber, timber],
-    [c.stone, bond({ ramp: RAMPS.castleStone, courses: 4, blocks: 3, joint: 0.012, bevel: 0.035, round: 0.035, base: 0.1, spread: 0.35, seed: 1 })],
+    [c.stone, bond({ ramp: RAMPS.castleStone, courses: 4, blocks: 3, joint: 0.012, bevel: 0.05, round: 0.035, base: 0.1, spread: 0.42, seed: 1, alt: { ramp: DRESSED, share: 0.3 } })],
     [c.ochre, ochre],
     [c.brick, bond({ ramp: RAMPS.brick, courses: 10, blocks: 5, joint: 0.009, bevel: 0.02, round: 0.02, base: 0, spread: 0.3, seed: 2 })],
-    [c.ashlar, bond({ ramp: RAMPS.castleWall, courses: 4, blocks: 2, joint: 0.012, bevel: 0.035, round: 0.03, base: 0.15, spread: 0.3, seed: 4 })],
-    [c.walk, bond({ ramp: RAMPS.castleStone, courses: 2, blocks: 2, joint: 0.012, bevel: 0.03, round: 0.03, base: 0.35, spread: 0.25, seed: 6 })],
-    [c.plinth, bond({ ramp: RAMPS.castleStone, courses: 2, blocks: 2, joint: 0.014, bevel: 0.04, round: 0.04, base: -0.2, spread: 0.3, seed: 7 })],
+    [c.ashlar, bond({ ramp: RAMPS.castleWall, courses: 4, blocks: 2, joint: 0.012, bevel: 0.05, round: 0.03, base: 0.1, spread: 0.36, seed: 4, alt: { ramp: WARM_ASHLAR, share: 0.18 } })],
+    [c.walk, bond({ ramp: DRESSED, courses: 2, blocks: 2, joint: 0.014, bevel: 0.05, round: 0.03, base: 0.1, spread: 0.3, seed: 6 })],
+    [c.plinth, bond({ ramp: DRESSED, courses: 2, blocks: 2, joint: 0.014, bevel: 0.04, round: 0.04, base: -0.35, spread: 0.3, seed: 7 })],
     [c.castleWalk, bond({ ramp: RAMPS.castleWall, courses: 2, blocks: 2, joint: 0.012, bevel: 0.03, round: 0.03, base: 0.35, spread: 0.25, seed: 6 })],
     [c.castlePlinth, bond({ ramp: RAMPS.castleWall, courses: 2, blocks: 2, joint: 0.014, bevel: 0.04, round: 0.04, base: -0.2, spread: 0.3, seed: 7 })],
     [c.trim, boards(RAMPS.wood, 2, -0.3, 8)],

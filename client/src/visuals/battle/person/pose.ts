@@ -15,6 +15,7 @@ import type { PersonBuild } from "./model.js";
 import { BREATH, breathOf, plantLegs, strideOf, WALK, walkKey } from "./motion.js";
 import { restAt, type JointName } from "./skeleton.js";
 import { frameReach, frameShoulder, keptInWorld, rootRise } from "./frame.js";
+import { defeatBody, fallenHands, type Fallen } from "./defeat.js";
 import { burstLook } from "../burstLook.js";
 
 export const KEY_EASE_TIME = 0.07;
@@ -72,7 +73,6 @@ export const CLIPS = {
     at: [0, 0.5], end: 1, joints: { root: { x: [0, -0.35, -0.15], z: [0, 0.08, -0.12] }, neck: { x: [0, -0.3, 0] } },
   },
   block: { at: [0], joints: { ...crouch([0, 0.25]), root: { x: [-0.05, -0.05] } } },
-  defeat: { at: [0, 0.3], joints: { ...crouch([0, 1.1, 1.1]), root: { x: [0, 0.35, 0.1], z: [0, 0, Math.PI / 2] } } },
   /** Keyed at the swing's own steps: its start, the drive, going live, the follow-through. */
   swing: {
     at: [0, 1, 2, 3],
@@ -190,6 +190,9 @@ export interface PersonPose {
   joints: Record<PosedJoint, Vec3>;
   /** The root's height (m), down as the knees bend so the feet stay on the ground. */
   rootY: number;
+  /** Beaten: where the hands and what's in them fall to, on the ground, and how far (m) the root slides. */
+  fallen?: Fallen;
+  slideZ?: number;
   /** Walking: the legs and root's height are exact, so a planted foot stays put. */
   legsExact: boolean;
   /** How much higher (m) the body's legs hold the root than the swing frame's (frame.ts); the hands make up for it. */
@@ -292,7 +295,9 @@ export function personPose(
   const walking = alive && player.grounded && o.walk.speed > 0 && (player.action === "none" || player.action === "run");
   let clipped = false, ownGrip = false;
   if (!alive) {
-    play(joints, CLIPS.defeat, o.deadTime);
+    p.slideZ = defeatBody(joints, o.deadTime, side);
+    p.fallen = fallenHands(b, o.deadTime, side);
+    return p;
   } else if (swing && swung) {
     // With the other hand on the grip, the two-handed cut: its hilt already rides where both arms reach.
     const clip = grippedClipPose(swing, alpha, side, p.grip);
@@ -401,7 +406,7 @@ export function personPose(
   p.legsExact = walking;
   p.rootY = walking ? walkY
     : -Math.min(legDrop(joints["thigh.R"], joints["shin.R"]), legDrop(joints["thigh.L"], joints["shin.L"]))
-      + (alive ? 0 : Math.abs(Math.sin(joints.root.z)) * b.shoulderM) + (burst?.leapM ?? 0);
+      + (burst?.leapM ?? 0);
   // The body's legs aren't the swing frame's: the hands stay where the frame's body would put them (frame.ts).
   const rise = rootRise({ thighR: joints["thigh.R"], shinR: joints["shin.R"], thighL: joints["thigh.L"],
     shinL: joints["shin.L"] }, walking ? { s: strideOf(o.walk.speed, Math.abs(o.walk.way.x)), lean: joints.root.x,

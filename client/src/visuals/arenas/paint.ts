@@ -27,11 +27,18 @@ export function hash(x: number, y: number, seed = 0): number {
  * Smooth value noise, 0–1, one lattice cell a unit. With `period` it wraps every that many cells, for a tiling picture.
  */
 export function noise(x: number, y: number, seed = 0, period = 0): number {
-  const x0 = Math.floor(x), y0 = Math.floor(y), fx = x - x0, fy = y - y0;
-  const w = (v: number) => (period ? ((v % period) + period) % period : v);
-  const at = (i: number, j: number) => hash(w(x0 + i), w(y0 + j), seed);
+  // Called tens of millions of times as an arena is painted: the plain sums, with nothing made on the way.
+  let x0 = Math.floor(x), y0 = Math.floor(y), x1 = x0 + 1, y1 = y0 + 1;
+  const fx = x - x0, fy = y - y0;
+  if (period) {
+    x0 = ((x0 % period) + period) % period;
+    x1 = ((x1 % period) + period) % period;
+    y0 = ((y0 % period) + period) % period;
+    y1 = ((y1 % period) + period) % period;
+  }
   const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-  const top = at(0, 0) + (at(1, 0) - at(0, 0)) * sx, bottom = at(0, 1) + (at(1, 1) - at(0, 1)) * sx;
+  const a = hash(x0, y0, seed), c = hash(x0, y1, seed);
+  const top = a + (hash(x1, y0, seed) - a) * sx, bottom = c + (hash(x1, y1, seed) - c) * sx;
   return top + (bottom - top) * sy;
 }
 

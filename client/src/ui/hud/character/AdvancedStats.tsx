@@ -21,7 +21,7 @@ const STRIKE_NAME: Record<Strike, string> = { light: "Light", heavy: "Heavy", st
 const GUARD_NAME: Record<Grip, string> = {
   shield: "Shield", one: "One blade", two: "One blade, both hands", dual: "Two blades",
 };
-const CELL = "py-px pl-3 text-right tabular-nums";
+const CELL = "py-px pl-2.5 text-right whitespace-nowrap tabular-nums";
 const STRIKE_COLUMNS = ["Wind-up", "Live", "Recovery", "Stamina", "Poise"];
 
 function guardRows(guard: GuardNumbers | null): Row[] {
@@ -111,7 +111,7 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
               const s = strikes[strike];
               return (
                 <tr key={strike} data-strike={strike}>
-                  <td className="py-px text-bone/55">{STRIKE_NAME[strike]}</td>
+                  <td className="py-px whitespace-nowrap text-bone/55">{STRIKE_NAME[strike]}</td>
                   {[
                     seconds(s.windupTime), seconds(s.liveTime), seconds(s.recoverTime), amount(s.stamina),
                     amount(s.poiseDamage), ...DAMAGE_TYPES.map((type) => (s.damage[type] > 0 ? amount(s.damage[type]) : "–")),
@@ -137,7 +137,7 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
 export function AdvancedStats({ gear, core, faith }: { gear: Carried; core: CoreState; faith: Faith }) {
   const numbers = combatNumbers(gear, core, faith, useStore(useGame().ui.admin, (s) => s.pace));
   return (
-    <div id="character-advanced" className="flex min-h-0 flex-1 gap-6 overflow-y-auto pr-1 text-xs">
+    <div id="character-advanced" className="flex min-h-0 flex-1 gap-5 overflow-y-auto pr-1 text-xs">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         {numbers.held.length === 0 && <p className="text-bone/55">No weapon in hand.</p>}
         {numbers.held.map((held) => <HeldWeapon key={held.hand} held={held} />)}
@@ -145,7 +145,7 @@ export function AdvancedStats({ gear, core, faith }: { gear: Carried; core: Core
           <p className="text-bone/45">A chain's first strike; chained swings wind up quicker.</p>
         )}
       </div>
-      <div className="flex w-[230px] shrink-0 flex-col gap-3">
+      <div className="flex w-[216px] shrink-0 flex-col gap-3">
         <Section title="Guard" rows={guardRows(numbers.guard)} />
         <Section title="Dodge" rows={dodgeRows(numbers)} />
         <Section title="Body" rows={bodyRows(numbers)} />

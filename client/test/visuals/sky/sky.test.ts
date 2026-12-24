@@ -68,11 +68,11 @@ describe("the moon", () => {
     assert.ok(Math.abs(lit.body - env.sun.intensity * daylightAt(0.5).sunScale) < 1e-9);
   });
 
-  test("a fight's night is as bright as the region it's in, or its fights' (the Mistwood's stays dark)", () => {
+  test("a fight's night is never brighter than the region it's in, or its fights' (the Mistwood's stays dark)", () => {
     for (const theme of ["grass-field", "mistwood"] as const) {
       const { moon } = arenaSky("forest-clearing", theme), own = REGION_LOOKS[theme].env.moon, region = own.fight ?? own;
-      assert.equal(moon.intensity, region.intensity, theme);
-      assert.equal(moon.nightFill, region.nightFill, theme);
+      assert.ok(moon.intensity <= region.intensity, theme);
+      assert.ok(moon.nightFill <= region.nightFill, theme);
     }
   });
 });

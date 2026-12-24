@@ -30,6 +30,8 @@ export interface AirSettings {
   clearM: number;
   /** If set, no air either until this far past what the camera looks at (the player), wherever it's zoomed. */
   clearPastTargetM?: number;
+  /** The least half-width of a sun shadow's edge, as a share of the shadow map (softEdge.ts); none: Babylon's own. */
+  shadowEdge?: number;
 }
 
 export function updateAir(scene: Scene, camera: Camera, body: DirectionalLight, s: AirSettings, out: AirState): void {

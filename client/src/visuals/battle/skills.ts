@@ -383,8 +383,10 @@ function createBursts(
       for (const key of particleKeysOf(elements)) particles.burst(key, at, 30, 1, 0.6);
     },
     impact(elements, at) {
-      fade("sphere", "shell", lookOf(elements), at, { lifeS: 0.25, fromScale: 0.2, toScale: 0.7 });
-      for (const key of particleKeysOf(elements)) particles.burst(key, at, 18, 0.15, 1.6);
+      // Fire bursts into tongues (fx/skillFx.ts) and more sparks: a clear ball of it round a body reads as a shield.
+      const look = lookOf(elements), flames = look === "fire";
+      if (!flames) fade("sphere", "shell", look, at, { lifeS: 0.25, fromScale: 0.2, toScale: 0.7 });
+      for (const key of particleKeysOf(elements)) particles.burst(key, at, flames ? 34 : 18, 0.15, 1.6);
       extras(elements, at, 1);
     },
     reaction(reaction, at) {

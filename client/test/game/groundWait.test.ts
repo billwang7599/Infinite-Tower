@@ -15,4 +15,9 @@ describe("the title waits for the ground round you", () => {
     assert.equal(groundSettled(false, GROUND_WAIT_CAP_TIME), true);
     assert.ok(GROUND_WAIT_CAP_TIME > 0 && GROUND_WAIT_CAP_TIME <= 10);
   });
+
+  test("back in a fight (a reload mid-fight), it doesn't wait for the overworld's ground: the fight runs on", () => {
+    assert.equal(groundSettled(false, 0, "battle"), true);
+    assert.equal(groundSettled(false, 0, "overworld"), false);
+  });
 });

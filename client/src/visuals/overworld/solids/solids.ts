@@ -1,19 +1,23 @@
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Light } from "@babylonjs/core/Lights/light.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom, type WorldMap } from "@infinite-tower/shared";
 import { pixelCanvas } from "../../sprites.js";
 import { statueBlock, type Ledge, type Prop } from "../scenery.js";
 import { paintSolidAtlas, SOLID_ATLAS_PX } from "./atlas.js";
+import { dummyShape } from "./dummy.js";
 import { bake, Geo } from "./geo.js";
 import { smoothAtlas } from "../paint/atlas.js";
 import { solidCells } from "../paint/solidCells.js";
 import { SMOOTH_ON } from "../smooth.js";
+import { townNightIn } from "../townNightPlugin.js";
 import { solidSpots, type SolidSpot } from "./place.js";
 import {
-  cartShape, craneShape, fenceShape, rubbleShape, ruinShape, shackShape, STATUE, statueShape,
+  cartShape, craneShape, fenceShape, rubbleShape, ruinShape, shackShape,
 } from "./shapes.js";
+import { STATUE, statueShape } from "./statue.js";
 
 /** × the sky's ambient, as the town's: faces in shade keep their own colour. */
 const SHADE_FILL = 1.2;
@@ -32,6 +36,8 @@ export function solidArt(scene: Scene): SolidArt {
   material.ambientColor = new Color3(SHADE_FILL, SHADE_FILL, SHADE_FILL);
   // Their faces are wound either way (as the town's), so both sides draw.
   material.backFaceCulling = false;
+  let body: Light | null = null;
+  townNightIn(material, () => body ??= scene.getLightByName("sky-body"));
   return { material, statue: statueShape() };
 }
 
@@ -52,6 +58,7 @@ function shapeOf(spot: SolidSpot): Geo {
     case "ruin": return ruinShape(spot.ways, rand);
     case "cart": return cartShape(rand);
     case "crane": return craneShape();
+    case "dummy": return dummyShape();
     default: return rubbleShape(rand);
   }
 }

@@ -34,4 +34,10 @@ describe("the Reduce flashes and shake setting dims both hit flashes: yours and 
     assert.ok(Math.abs(enemyAtHit() - HIT_FLASH_COLOR.r * CALM.flashShare) < 1e-6, `enemy ${enemyAtHit()}`);
     assert.ok(Math.abs(meshAtHit() - PERSON_FLASH.peakAlpha * CALM.flashShare) < 1e-6, `you ${meshAtHit()}`);
   });
+
+  test("yours tints and never whites out: a warm colour well short of white, and most of the body's own left", () => {
+    const { color, peakAlpha } = PERSON_FLASH;
+    assert.ok(color.r > 3 * color.g && color.r > 3 * color.b, "warm");
+    assert.ok(peakAlpha <= 0.5, `${peakAlpha}`);
+  });
 });

@@ -9,6 +9,7 @@ import { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGenerator.
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { ByTier, QualityTier } from "../quality.js";
 import { lightOff } from "./lightOff.js";
+import { softenEdges } from "./softEdge.js";
 
 interface SunShadowCost {
   filter: number;
@@ -24,7 +25,8 @@ const SUN_SHADOWS: ByTier<SunShadowCost> = {
   ultra: { filter: ShadowGenerator.QUALITY_HIGH, mapPx: 4096, softness: 0.014 },
 };
 
-export function sunShadowsFor(scene: Scene, tier: QualityTier): void {
+/** `edge`: the least half-width of a soft shadow's edge, as a share of the map (softEdge.ts); 0 leaves it Babylon's. */
+export function sunShadowsFor(scene: Scene, tier: QualityTier, edge = 0): void {
   const body = scene.getLightByName("sky-body") as DirectionalLight | null;
   const shadows = body?.getShadowGenerator() as ShadowGenerator | null;
   if (!shadows) return;
@@ -32,6 +34,7 @@ export function sunShadowsFor(scene: Scene, tier: QualityTier): void {
   const soft = cost.softness > 0 && !lightOff("soft");
   if (soft !== shadows.useContactHardeningShadow) shadows.useContactHardeningShadow = soft;
   if (soft) shadows.contactHardeningLightSizeUVRatio = cost.softness;
+  softenEdges(shadows, soft ? edge : 0);
   if (shadows.filteringQuality !== cost.filter) shadows.filteringQuality = cost.filter;
   const map = shadows.getShadowMap();
   if (cost.mapPx && map && map.getSize().width !== cost.mapPx) map.resize(cost.mapPx);

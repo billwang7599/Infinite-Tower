@@ -34,8 +34,8 @@ describe("the arenas' floors", () => {
   });
 
   test("joints are soft over several of the floor picture's texels, so slanted ones don't stair-step", () => {
-    // stage.ts: a 1024-texel picture across the ring and 3 m past it.
-    const texelM = (2 * (RADIUS + 3)) / 1024;
+    // stage.ts: a 1280-texel picture across the ring and 3 m past it.
+    const texelM = (2 * (RADIUS + 3)) / 1280;
     assert.ok(JOINT_SOFT_M >= 2.5 * texelM, `a joint fades over ${(JOINT_SOFT_M / texelM).toFixed(1)} texels`);
     for (const [name, floor] of Object.entries({ plaza: plaza(RADIUS), slabs: slabs(RADIUS) })) {
       let worst = 0;

@@ -8,9 +8,10 @@ export type Rgb = readonly [number, number, number];
 
 /**
  * A card's shape (cards.ts draws them): a four-point star, a thin ring, a streak, a triangle shard, a soft dot, a
- * lumpy dust puff (lit on top, shaded under, breaking up as it fades).
+ * lumpy dust puff (lit on top, shaded under, breaking up as it fades), a tongue of flame (upright, burning away from
+ * its foot).
  */
-export type CardShape = "star" | "ring" | "streak" | "shard" | "dot" | "puff";
+export type CardShape = "star" | "ring" | "streak" | "shard" | "dot" | "puff" | "flame";
 
 export interface CardBurst {
   shape: CardShape;
