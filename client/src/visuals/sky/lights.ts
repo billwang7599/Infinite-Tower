@@ -31,6 +31,23 @@ function withLeastShare(c: Color3, least: number): Color3 {
   return new Color3(grey + k * (c.r - grey), grey + k * (c.g - grey), grey + k * (c.b - grey));
 }
 
+/** How far toward violet the sky light may lean, as a share of the gap between its red and blue that its green may fall
+ * below their mean: a third keeps the moods' sky blues (hue about 230 or less) as they are. */
+export const SKY_VIOLET_SHARE = 1 / 3;
+
+/**
+ * `c` at its own luminance, with its green lifted to at least the mean of its red and blue less SKY_VIOLET_SHARE of
+ * their gap: never violet or pink. In the sun's shadow the ground has only the sky light, and the dust mood's lavender
+ * sky by the low sun's peach or mauve light drew the ruins' warm grey flagstones red-pink in every long shadow, at dusk
+ * and dawn; shade is the cool side of a warm key over a cool fill (moods.ts), so a sky blue or grey.
+ */
+export function withoutPink(c: Color3): Color3 {
+  const least = (c.r + c.b) / 2 - SKY_VIOLET_SHARE * Math.abs(c.b - c.r);
+  if (c.g >= least) return c;
+  const lifted = new Color3(c.r, least, c.b), y = luminance(lifted);
+  return y > 0 ? lifted.scaleInPlace(luminance(c) / y) : lifted;
+}
+
 function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   const direct = directLightAt(fraction), day = daylightAt(fraction), { toLight } = direct;
   const fill = 1 + (look.moon.nightFill - 1) * day.night;
@@ -42,7 +59,7 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   return {
     ambient: look.ambient.multiply(day.skyLight).scaleInPlace(fill),
     skyLight: {
-      diffuse: look.skyLight.color.multiply(day.skyLight).multiplyInPlace(tint), ground: look.skyLight.ground.multiply(day.skyLight),
+      diffuse: withoutPink(look.skyLight.color.multiply(day.skyLight).multiplyInPlace(tint)), ground: look.skyLight.ground.multiply(day.skyLight),
       intensity: look.skyLight.intensity * day.skyLightScale * fill,
     },
     body: { toLight, diffuse: sunLit ? withLeastShare(look.sun.color.multiply(day.sunTint), SUN_LEAST_SHARE) : look.moon.color.clone(),
