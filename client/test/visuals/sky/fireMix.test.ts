@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { FIRE_LIGHT_ROOM, fireMix, type Rgb } from "../../../src/visuals/sky/fireMix.js";
+import { FIRE_LIGHT_ROOM, fireMix, fireShare, type Rgb } from "../../../src/visuals/sky/fireMix.js";
+import { poolFalloff } from "../../../src/visuals/sky/lampFalloff.js";
 import { capScale } from "../../../src/visuals/toon/cap.js";
 
 const times = (a: Rgb, b: Rgb): Rgb => [a[0] * b[0], a[1] * b[1], a[2] * b[2]];
@@ -68,11 +69,16 @@ describe("a fire's light on scenery", () => {
         }
   });
 
-  test("where nothing clips, a fire lights as before", () => {
+  test("where nothing clips, a fire's light is its own, toned down: the same hue, never brighter than before", () => {
     for (const base of [floor, grass])
       for (const k of [0.05, 0.2]) {
-        const fire = scale(fireColour, k), a = after(moon, fire, base), b = before(moon, fire, base);
-        a.forEach((v, c) => assert.ok(Math.abs(v - b[c]!) < 1e-9, `×${k} channel ${c}`));
+        const fire = scale(fireColour, k), a = after(moon, fire, base), b = before(moon, fire, base), sky = after(moon, [0, 0, 0], base);
+        a.forEach((v, c) => assert.ok(v <= b[c]! + 1e-9 && v >= sky[c]! - 1e-9, `×${k} channel ${c}`));
+        // What it adds is the fire's own colour (× the picture), paled toward yellow only as far as the strong glow's
+        // rule takes it: never redder, never past its square root.
+        const add = a.map((v, c) => v - sky[c]!), own = fire;
+        const ownRatio = (own[1] * base[1]) / (own[0] * base[0]), paleRatio = (Math.sqrt(own[1] / own[0]) * base[1]) / base[0];
+        if (add[0]! > 1e-6) assert.ok(add[1]! / add[0]! >= ownRatio - 1e-6 && add[1]! / add[0]! <= paleRatio + 1e-6, `×${k} hue`);
       }
   });
 
@@ -90,5 +96,79 @@ describe("a fire's light on scenery", () => {
     const pale: Rgb = [0.86, 0.82, 0.72];
     for (const light of [dusk, moon, [1.3, 1.2, 1.05], [0.9, 0.7, 0.6]] as Rgb[])
       for (const base of [floor, pale, grass]) assert.deepEqual(after(light, [0, 0, 0], base), before(light, [0, 0, 0], base));
+  });
+
+  // A campfire (its light: the fire's colour × 3, falling off as lampFalloff.ts's pool) on the open ground of a dark
+  // night, moonlit or in the moon's shadow, and of a bright one (Grass Field's night before it was darkened).
+  const darkNight: Rgb = [0.53, 0.57, 0.68], nightShade: Rgb = [0.31, 0.33, 0.39], brightNight: Rgb = [0.88, 0.94, 1];
+  const path: Rgb = [0.45, 0.33, 0.22], stone: Rgb = [0.62, 0.6, 0.56];
+  const lum = (c: Rgb) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  /** How much the campfire brightens a surface at `x` of its reach, as a share of the night's own light there. */
+  const gain = (light: Rgb, base: Rgb, x: number) =>
+    lum(after(light, times(scale(fireColour, 3 * poolFalloff(x)), base), base)) / lum(after(light, [0, 0, 0], base)) - 1;
+
+  test("at night a campfire lights a pool that fades from its heart, never a flat disc to the edge of its reach", () => {
+    for (const light of [darkNight, nightShade])
+      for (const base of [grass, path, stone]) {
+        const g = [0, 0.2, 0.4, 0.6, 0.8].map((x) => gain(light, base, x));
+        const tag = `${light} on ${base}: ${g.map((v) => v.toFixed(3))}`;
+        // The raw light is nearly flat round the flame, so the heart may be too; past it, it keeps falling.
+        for (let i = 2; i < g.length; i++) assert.ok(g[i]! <= 0.9 * g[i - 1]!, tag);
+        assert.ok(g[1]! <= g[0]! && g[3]! <= 0.6 * g[0]!, tag);
+      }
+  });
+
+  test("on moonlit ground a campfire's heart lifts it by about half its own light at most", () => {
+    for (const light of [darkNight, brightNight])
+      for (const base of [grass, path, stone]) {
+        const g = gain(light, base, 0);
+        assert.ok(g <= 0.6, `${light} on ${base}: +${(100 * g).toFixed(0)}%`);
+      }
+  });
+
+  test("most of the way to the edge of its reach, a campfire leaves a hint at most", () => {
+    for (const light of [darkNight, nightShade])
+      for (const base of [grass, path, stone]) {
+        const g = gain(light, base, 0.8);
+        assert.ok(g <= 0.06, `${light} on ${base}: +${(100 * g).toFixed(1)}%`);
+      }
+  });
+
+  test("by the flame a strong glow pales toward yellow, as bright light does: the ground warms, never dyed red", () => {
+    for (const light of [darkNight, nightShade])
+      for (const base of [path, stone]) {
+        // The fire as passed here (× the picture) lights × the picture again: its own green over red is this.
+        const sky = after(light, [0, 0, 0], base), own = times(times(fireColour, base), base);
+        const heart = after(light, times(scale(fireColour, 3 * poolFalloff(0.1)), base), base);
+        const add = heart.map((v, c) => v - sky[c]!);
+        assert.ok(add[1]! / add[0]! >= 1.25 * (own[1] / own[0]), `${light} on ${base}: green/red ${(add[1]! / add[0]!).toFixed(3)}`);
+        assert.ok(add[1]! / add[0]! < sky[1]! / sky[0]!, "still warmer than the night");
+      }
+  });
+
+  test("in a dark wood or the moon's shadow the pool ends where it ends on a moonlit field, and adds no more light", () => {
+    const darkWood: Rgb = [0.15, 0.17, 0.22];
+    const added = (light: Rgb, base: Rgb, x: number) =>
+      lum(after(light, times(scale(fireColour, 3 * poolFalloff(x)), base), base)) - lum(after(light, [0, 0, 0], base));
+    for (const dark of [darkWood, nightShade])
+      for (const base of [grass, path, stone])
+        for (const x of [0, 0.2, 0.4, 0.6, 0.7, 0.8, 0.9]) {
+          const tag = `${dark} on ${base} at ${x}`;
+          if (gain(darkNight, base, x) === 0) assert.equal(gain(dark, base, x), 0, tag);
+          assert.ok(added(dark, base, x) <= 1.1 * added(darkNight, base, x) + 1e-9, tag);
+        }
+  });
+
+  test("the plugins that read the light afterwards (grass, crowns, wet ground) get the fire as drawn, not its raw light", () => {
+    for (const light of [darkNight, nightShade, dusk])
+      for (const base of [grass, stone])
+        for (const x of [0, 0.4, 0.8]) {
+          const fire = times(scale(fireColour, 3 * poolFalloff(x)), base), k = fireShare(skyLight(light, base), fire, base);
+          const added = lum(after(light, fire, base)) - lum(after(light, [0, 0, 0], base));
+          assert.ok(k >= 0 && k <= 1, `share ${k}`);
+          // That share of the fire, lit on the picture, is about what was drawn (the soft caps aside).
+          assert.ok(lum(times(scale(fire, k), base)) >= added - 1e-6, `${light} ${base} ${x}`);
+          assert.ok(lum(times(scale(fire, k), base)) <= Math.max(added * 1.5, 1e-4), `${light} ${base} ${x}`);
+        }
   });
 });

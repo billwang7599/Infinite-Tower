@@ -2,7 +2,8 @@
  * fireMix.ts on every StandardMaterial: inside Babylon's light loop, each point light's diffuse (the map's fires and
  * lamps, the only point lights: sky.ts) goes into its own sum, not into diffuseBase, so the sun, moon, sky and ambient
  * are drawn exactly as before (air's soft cap and the castle's own sun included); the fire is added to the drawn colour
- * after, then put back into diffuseBase for the plugins that read it later (grass glow, crowns, wet ground, water).
+ * after, then put back into diffuseBase, as much of it as was drawn, for the plugins that read it later (grass glow,
+ * crowns, wet ground, water).
  * Fighters (TOON) keep the fire in their light as before. Nothing here changes at run time, so it never recompiles.
  * Registered for every material made after this module loads (airFog.ts imports it).
  */
@@ -39,8 +40,9 @@ fireLamp=false;
 vec3 finalDiffuse=fireSkyLight*baseColor.rgb;
 #ifndef TOON
 if (fireBase.r > 0.0 || fireBase.g > 0.0 || fireBase.b > 0.0) {
-  finalDiffuse = fireMix(fireSkyLight, fireBase * diffuseColor, baseColor.rgb);
-  diffuseBase += fireBase;
+  float fireShare;
+  finalDiffuse = fireMix(fireSkyLight, fireBase * diffuseColor, baseColor.rgb, fireShare);
+  diffuseBase += fireBase * fireShare;
 }
 #endif
 `,
