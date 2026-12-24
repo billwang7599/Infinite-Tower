@@ -72,6 +72,7 @@ function moodWeights(look: SkyLook): number[] {
 const SNAP = 1e-6;
 
 export function cloudLookFor(look: SkyLook): CloudLook {
+  if (look.clouds) return look.clouds;
   const w = moodWeights(look);
   const only = w.findIndex((v) => v > 1 - SNAP);
   if (only >= 0) return CLOUD_LOOKS[MOOD_NAMES[only]!];

@@ -14,7 +14,7 @@ import { lookRoot, ringSpots, scatter, settle } from "../parts.js";
 import { bog, patchy, rimmed } from "../floors.js";
 import { tone, toneHex } from "../ramps.js";
 import { farHills, GROUND_TILE_M, stage } from "../stage.js";
-import { MOODS } from "../../mood/moods.js";
+import { ARENA_MOODS } from "../../mood/arenaMoods.js";
 import { bogMushroom } from "./mushroom.js";
 import { CLUMPS_RAD, mireLayout, mirePools } from "./layout.js";
 
@@ -92,7 +92,7 @@ function build(ctx: ArenaScene, radius: number) {
 }
 
 export const MIRE: ArenaLookDef = {
-  env: MOODS.gloam,
+  env: ARENA_MOODS.mire,
   floor: tone("peat", 1.1),
   lights,
   build,

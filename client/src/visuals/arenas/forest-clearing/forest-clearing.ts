@@ -1,5 +1,5 @@
 import type { ArenaScene } from "../../battle/scene.js";
-import { MOODS } from "../../mood/moods.js";
+import { ARENA_MOODS } from "../../mood/arenaMoods.js";
 import type { ArenaLookDef } from "../index.js";
 import { arenaGrass } from "../land.js";
 import { placeArenaModels } from "../models.js";
@@ -36,7 +36,7 @@ function build(ctx: ArenaScene, radius: number) {
 }
 
 export const FOREST_CLEARING: ArenaLookDef = {
-  env: MOODS.meadow,
+  env: ARENA_MOODS.clearing,
   floor: tone("earth", 1.3),
   build,
 };

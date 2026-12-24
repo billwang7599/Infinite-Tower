@@ -37,23 +37,26 @@ describe("a place's night sky light", () => {
     assert.ok(light.b / light.r < 1.6, `blue over red ${(light.b / light.r).toFixed(2)}`);
   });
 
-  test("a fight in the ruins takes the arena's night colours and the region's night brightness, lifted by its own", () => {
-    const own = REGION_LOOKS["grass-field"].env.moon, region = own.fight ?? own;
-    const sky = arenaSky("stone-ruins", "grass-field");
-    assert.ok(sky.moon.color.equals(MOODS.dust.moon.color) && sky.moon.skyTint.equals(MOODS.dust.moon.skyTint));
-    assert.ok(sky.moon.airTint.equals(MOODS.dust.moon.airTint));
-    const lift = MOODS.dust.moon.nightLift ?? 1;
-    assert.equal(sky.moon.intensity, region.intensity * lift);
-    assert.equal(sky.moon.nightFill, region.nightFill, "the lift is the moon's alone");
+  test("a fight takes its arena's own night colours, lit no brighter than the arena allows nor than the region's fights", () => {
+    for (const look of Object.keys(ARENA_LOOKS) as ArenaLook[]) for (const theme of THEMES) {
+      const own = REGION_LOOKS[theme].env.moon, region = own.fight ?? own, { env } = ARENA_LOOKS[look];
+      const { moon } = arenaSky(look, theme);
+      assert.ok(moon.color.equals(env.moon.color) && moon.skyTint.equals(env.moon.skyTint) && moon.airTint.equals(env.moon.airTint));
+      assert.equal(moon.intensity, Math.min(region.intensity, env.nightMost.intensity), `${look} in ${theme}`);
+      assert.equal(moon.nightFill, Math.min(region.nightFill, env.nightMost.nightFill), `${look} in ${theme}`);
+    }
   });
 
-  test("the ruins' moonlit floor at midnight is drawn brighter than the region's own night (it drew darker than before the redesign)", () => {
-    const own = REGION_LOOKS["grass-field"].env.moon, region = own.fight ?? own;
-    const ruins = arenaSky("stone-ruins", "grass-field"), plain = { ...ruins, moon: { ...ruins.moon,
-      intensity: region.intensity, nightFill: region.nightFill } };
-    const lit = drawn(onFloor(lightsAt(ruins, 0))), before = drawn(onFloor(lightsAt(plain, 0)));
-    assert.ok(lit > before, `lifted ${lit.toFixed(3)} over ${before.toFixed(3)}`);
-    assert.ok(lum(onFloor(lightsAt(arenaSky("stone-ruins", "mistwood"), 0))) < lum(onFloor(lightsAt(ruins, 0))), "the Mistwood stays darker");
+  // At midnight the ruins and the clearing drew like an overcast noon: the moon filled the material's clamp.
+  test("every arena's midnight reads as night: its floor lit well under its noon, its sky darker still, yet never black", () => {
+    for (const look of Object.keys(ARENA_LOOKS) as ArenaLook[]) {
+      const sky = arenaSky(look, "grass-field"), at = (f: number) => drawn(onFloor(lightsAt(sky, f)));
+      assert.ok(at(0) <= 0.8 * at(0.5), `${look}: ${at(0).toFixed(2)} at midnight against noon's ${at(0.5).toFixed(2)}`);
+      assert.ok(at(0) >= 0.4, `${look}: ${at(0).toFixed(2)} at midnight loses the fighters`);
+      assert.ok(lum(skyColorAt(sky, 0)) <= 0.45 * lum(skyColorAt(sky, 0.5)), `${look}'s sky`);
+    }
+    const ruins = (theme: Theme) => lum(onFloor(lightsAt(arenaSky("stone-ruins", theme), 0)));
+    assert.ok(ruins("mistwood") < ruins("grass-field"), "the Mistwood stays darker");
   });
 
   test("a fight's shadows show at every hour with a sun or moon to cast them: the shade's own light stays under the material's clamp (the ruins' lifted sky light drew shade and moonlight the same, at midnight and again before dawn and after dusk)", () => {
@@ -115,11 +118,7 @@ describe("a place's night sky light", () => {
     const region = REGION_LOOKS["grass-field"].env.moon, fight = region.fight!;
     assert.ok(fight.intensity > region.intensity && fight.nightFill > region.nightFill);
     const clearing = arenaSky("forest-clearing", "grass-field").moon;
-    assert.equal(clearing.intensity, fight.intensity);
-    assert.equal(clearing.nightFill, fight.nightFill);
-    // As bright as before the field's night was darkened.
-    assert.equal(fight.intensity, 1.2);
-    assert.equal(fight.nightFill, 1.8);
+    assert.ok(clearing.intensity > region.intensity && clearing.nightFill > region.nightFill);
   });
 
   test("only the Mistwood keeps the world's moonlit blue: the city, the meadows and the arenas' stone have a night tint of their own", () => {

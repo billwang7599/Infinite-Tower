@@ -12,7 +12,7 @@ import { lookRoot, settle } from "../parts.js";
 import { patchy, rimmed, slabs } from "../floors.js";
 import { tone } from "../ramps.js";
 import { farHills, GROUND_TILE_M, raisedGround, stage } from "../stage.js";
-import { MOODS } from "../../mood/moods.js";
+import { ARENA_MOODS } from "../../mood/arenaMoods.js";
 import { LANTERN_M, LANTERNS_RAD, quarryLayout, TERRACE } from "./layout.js";
 
 const DUST = { perSec: 7, lifeS: [6, 11], sizeM: [0.5, 1.6], driftMps: 0.35 } as const;
@@ -64,7 +64,7 @@ function lights(radius: number): MapLight[] {
 }
 
 export const QUARRY: ArenaLookDef = {
-  env: MOODS.dust,
+  env: ARENA_MOODS.quarry,
   floor: tone("quarryStone", 1.3),
   lights,
   build,

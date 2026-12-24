@@ -1,5 +1,5 @@
 import type { ArenaScene } from "../../battle/scene.js";
-import { MOODS } from "../../mood/moods.js";
+import { ARENA_MOODS } from "../../mood/arenaMoods.js";
 import type { ArenaLookDef } from "../index.js";
 import { arenaGrass } from "../land.js";
 import { placeArenaModels } from "../models.js";
@@ -29,7 +29,7 @@ function build(ctx: ArenaScene, radius: number) {
 }
 
 export const STONE_RUINS: ArenaLookDef = {
-  env: MOODS.dust,
+  env: ARENA_MOODS.ruins,
   floor: tone("wildStone", 0.85),
   build,
 };
