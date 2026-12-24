@@ -1,7 +1,8 @@
 import { seededRandom, type Rect } from "@infinite-tower/shared";
 import type { ModelName } from "../models/catalog.js";
 import type { PropSpot } from "../models/place.js";
-import type { Prop, PropKind } from "./scenery.js";
+import type { Vec3 } from "@infinite-tower/shared";
+import { hidesWalker, type Ledge, type Prop, type PropKind } from "./scenery.js";
 
 /**
  * The overworld props drawn as Blender models (models/) once those have loaded: which models stand in for each, and
@@ -33,6 +34,31 @@ export const SMOOTH_MODEL_PROPS: typeof MODEL_PROPS = {
   // The quarry's rubble is bare dug stone, no moss.
   rubble: { models: ["rock-soft-bare-c", "rock-soft-bare-a"], tilesPerM: 0.5, nominal: 0.85 },
 };
+
+/** The props tall enough to hide the walker: their models open the walker's hole round them (hole.ts), as buildings do. */
+const HIDING_PROPS: readonly PropKind[] = ["tree", "pine", "deadTree"];
+
+export const hidingModels = (table: typeof MODEL_PROPS): ReadonlySet<ModelName> =>
+  new Set(HIDING_PROPS.flatMap((kind) => table[kind]?.models ?? []));
+
+/** A model's size in metres: how far its widest part reaches from its middle, and its height. */
+export interface ModelSize { halfWidthM: number; heightM: number }
+
+/** The box a model fills at its spot (turned any way, so square round its middle), as a ledge to test with hidesWalker. */
+export function modelBlock(spot: PropSpot, size: ModelSize): Ledge {
+  const half = size.halfWidthM * spot.scale, y = spot.y ?? 0;
+  return { rect: { x: spot.x - half, z: spot.z - half, w: half * 2, h: half * 2 }, topY: y + size.heightM * spot.scale };
+}
+
+/** Whether any of `blocks` stands between the camera and the walker. Only those nearer the walker than the camera
+ * are tested: a wood's worth of trees round the view costs nothing. */
+export function anyHidesWalker(blocks: readonly Ledge[], eye: Vec3, feet: Vec3): boolean {
+  const reach = Math.hypot(eye.x - feet.x, eye.z - feet.z);
+  return blocks.some((b) => {
+    const mx = b.rect.x + b.rect.w / 2, mz = b.rect.z + b.rect.h / 2;
+    return Math.hypot(mx - feet.x, mz - feet.z) - b.rect.w <= reach && hidesWalker(b, eye, feet);
+  });
+}
 
 /** Props split into the sprites still drawn as pictures and the models' spots. */
 export interface ModelProps { sprites: Prop[]; models: Map<ModelName, PropSpot[]> }

@@ -9,6 +9,7 @@ import type { ModelName } from "../../../src/visuals/models/catalog.js";
 import { loadModels, modelFrom } from "../../../src/visuals/models/load.js";
 import { MODEL_PROPS, SMOOTH_MODEL_PROPS } from "../../../src/visuals/overworld/sceneryModels.js";
 import { waterMap } from "../../../src/modes/overworld/water.js";
+import { hidingTrees } from "../../../src/visuals/overworld/sceneryDrawn.js";
 import { buildChunk } from "../../../src/visuals/overworld/terrain.js";
 import { terrainArt } from "../../../src/visuals/overworld/terrainArt.js";
 import { stubCanvas } from "../../fixtures/canvas.js";
@@ -41,12 +42,12 @@ async function drawnWithModels(tiles: string[], theme: "grass-field" | "kingdom"
   const names = [...new Set([...[MODEL_PROPS, SMOOTH_MODEL_PROPS].flatMap((t) => Object.values(t).flatMap((p) => p.models)), "forge", "anvil"])] as ModelName[];
   const parts = await loadModels(scene, names, 10_000,
     (s, name) => modelFrom(s, new Uint8Array(readFileSync(`${PUBLIC}${name}.glb`))));
-  const job = buildChunk(scene, map, waterMap(map), map.bounds, terrainArt(scene), [], { parts, toon: null });
+  const job = buildChunk(scene, map, waterMap(map), map.bounds, terrainArt(scene), [], { parts, toon: null, hiding: hidingTrees(parts) });
   let step = job.next();
   while (!step.done) step = job.next();
   const meshes = step.value.meshes as Mesh[];
   const models = (prefix: string) => meshes.filter((m) => m.name.startsWith(prefix));
-  return { meshes, models, casters: step.value.casters.map(([m]) => m), scene };
+  return { meshes, models, casters: step.value.casters.map(([m]) => m), scene, drawing: step.value };
 }
 
 describe("a chunk's scenery models", () => {
@@ -62,6 +63,25 @@ describe("a chunk's scenery models", () => {
     assert.ok(models("rock-").length > 0, "no rock");
     assert.equal(meshes.some((m) => /^props-prop-(tree|pine|rock)/.test(m.name)), false, "a tree or rock still a sprite");
     for (const m of trunks) assert.ok(casters.includes(m), `${m.name} casts no shadow`);
+    scene.dispose();
+  });
+
+  test("a tree between the camera and the walker opens round them, and shuts once they're clear; the rest never open", async () => {
+    // A tree on the tile at x -1..0, z -1..0; the camera up and behind (+z).
+    const tiles = OPEN.map((row, i) => (i === 3 ? "...T...." : row));
+    const { meshes, drawing, scene } = await drawnWithModels(tiles);
+    const trees = [MODEL_PROPS, SMOOTH_MODEL_PROPS].flatMap((t) => t.tree!.models);
+    const tree = meshes.filter((m) => trees.some((t) => m.name.startsWith(`${t}-`)));
+    assert.ok(tree.length > 0, "no tree model");
+    const eye = { x: -0.5, y: 8, z: 10 }, sky = skyStub(), step = (feet: { x: number; y: number; z: number }) => {
+      for (let t = 0; t < 1; t += 1 / 60) drawing.frame(1 / 60, eye, feet, sky);
+    };
+    step({ x: -0.5, y: 0, z: -2.5 });
+    for (const m of tree) assert.equal(holeOpenOf(m), 1, `${m.name} shut with the walker behind it`);
+    for (const m of meshes.filter((m) => !tree.includes(m))) assert.equal(holeOpenOf(m), 0, `${m.name} opened`);
+    step({ x: -0.5, y: 0, z: 2 });
+    step({ x: -0.5, y: 0, z: 2 });
+    for (const m of meshes) assert.equal(holeOpenOf(m), 0, `${m.name} left open`);
     scene.dispose();
   });
 

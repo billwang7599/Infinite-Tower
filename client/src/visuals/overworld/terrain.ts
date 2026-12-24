@@ -28,6 +28,7 @@ import { cutoutMaterial, standingQuad } from "./scene.js";
 import { easeOpen, eyeInside, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
 import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
+import { anyHidesWalker } from "./sceneryModels.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
@@ -136,6 +137,8 @@ export function* buildChunk(
     s.also = statue.block;
   }
   for (const s of standing) for (const m of s.parts) holeIn(m.material);
+  // A chunk's trees of a model open together; the hole cuts only what's round the walker and nearer the eye.
+  const trees = drawn.hiding.map((t) => ({ ...t, open: 0 }));
   // Short grass never casts: dense blades in the shadow map cost too much for what they'd show.
   const grass = yield* buildGrass(scene, map, chunk, looksAt, landCost(), root);
   receivers.push(...grass);
@@ -160,6 +163,12 @@ export function* buildChunk(
         s.open = easeOpen(s.open, want, dt);
         s.wide = s.open === 0 ? 0 : easeOpen(s.wide, holds ? 1 : 0, dt);
         for (const m of s.parts) setHoleOpen(m, s.open, s.wide);
+      }
+      for (const t of trees) {
+        const want = anyHidesWalker(t.blocks, eye, feet) ? 1 : 0;
+        if (want === 0 && t.open === 0) continue;
+        t.open = easeOpen(t.open, want, dt);
+        for (const m of t.parts) setHoleOpen(m, t.open);
       }
       campfires.flicker(dt);
       props.light(sky);
