@@ -33,6 +33,7 @@ float cloudCover(vec2 xz, sampler2D map, vec4 shape, vec2 drift) {
  * well as from below; big billows are pushed into that, then small ones into its thin edge.
  */
 export const DENSITY_GLSL = `
+float cloudFar = 0.0; // 0 near, 1 where a cloud is too far off for its small puffs
 vec3 cloudAt(vec3 p) { return vec3(p.x + cloudDrift.x * ${f(CLOUD_MAP_M)}, p.y, p.z + cloudDrift.y * ${f(CLOUD_MAP_M)}); }
 // The cover without its finest octaves: stretched up through a cloud, those stood on its sides as streaks.
 float cloudSmoothNoise(vec2 xz) {
@@ -62,6 +63,8 @@ float cloudDensityAt(vec3 p, out float hf, out float crease) {
   vec3 q = cloudAt(p) / ${f(CLOUD_PUFFS_M.edge)};
   q.y -= cloudChurn * 3.0;
   crease = textureLod(cloudPuffs, q, 0.0).r * 0.62 + textureLod(cloudPuffs, q * 3.0, 0.0).r * 0.38;
+  // Far off, the small puffs are finer than the picture's texels and would be only a scribble.
+  crease = mix(crease, 0.62, cloudFar);
   return clamp((d - (1.0 - crease) * 0.95 * (1.0 - 0.55 * d)) * 3.2, 0.0, 1.0);
 }`;
 

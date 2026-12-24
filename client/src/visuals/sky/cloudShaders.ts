@@ -50,6 +50,7 @@ void main(void) {
   for (int i = 0; i < ${steps}; i++) {
     if (t > t1) break;
     vec3 p = eye + rd * t;
+    cloudFar = smoothstep(1100.0, 3200.0, t);
     float d = cloudDensityAt(p, hf, crease);
     if (d <= 0.002) { t += fine-- > 0 ? near : far; continue; }
     if (fine <= 0 && t - far * 0.8 > t0) { t -= far * 0.8; fine = 4; continue; }
@@ -92,6 +93,6 @@ vec4 cloudsToward(vec3 d, vec3 behind, vec3 low, vec3 top) {
   float mu = dot(d, toCloudLight);
   vec3 lit = cloudLight * (b.r * (0.76 + 0.12 * mu * mu) + b.b * (0.02 + 0.13 * forward(mu, 0.72)));
   lit += low * cloudShade * (b.a - b.g) * 0.5 + mix(low, top, 0.5) * b.g * 0.5;
-  float h = 1.0 - exp(-cloudBaseM / d.y * 0.00028);
-  return vec4(mix(lit, behind * b.a, h), b.a * (1.0 - 0.3 * h)) * cloudBlend.y * smoothstep(0.012, 0.11, d.y);
+  float h = 1.0 - exp(-cloudBaseM / d.y * 0.0004);
+  return vec4(mix(lit, behind * b.a, h) * mix(1.0, 0.25, h * h), b.a * mix(1.0, 0.25, h * h)) * cloudBlend.y * smoothstep(0.012, 0.11, d.y);
 }`;

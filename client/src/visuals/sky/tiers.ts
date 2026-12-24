@@ -17,8 +17,8 @@ export interface SkyCost {
 export const SKY_TIERS: Record<SkyTier, SkyCost> = {
   low: { clouds: "none", mapPx: 0, strips: 1, steps: 0, lightSteps: 0, shadows: false },
   medium: { clouds: "baked", mapPx: 1024, strips: 64, steps: 40, lightSteps: 4, shadows: true },
-  high: { clouds: "baked", mapPx: 1536, strips: 64, steps: 56, lightSteps: 5, shadows: true },
-  ultra: { clouds: "baked", mapPx: 2048, strips: 48, steps: 72, lightSteps: 6, shadows: true },
+  high: { clouds: "baked", mapPx: 2048, strips: 64, steps: 56, lightSteps: 5, shadows: true },
+  ultra: { clouds: "baked", mapPx: 2560, strips: 72, steps: 72, lightSteps: 6, shadows: true },
 };
 
 const TIERS = Object.keys(SKY_TIERS) as SkyTier[];
