@@ -38,7 +38,7 @@ export function ItemTooltip({ stack, at, panelWidth, equipment }: TooltipProps) 
       {info.effect && <div className="mt-1 text-verdigris">{info.effect}</div>}
       {compared && compared.lines.length > 0 && (
         <div id="bag-tooltip-compare" className="mt-1.5 border-t border-bone/13 pt-1.5">
-          <div className="text-xs text-bone/50">Against your {itemDef(compared.worn).name.toLowerCase()}</div>
+          <div className="text-xs text-bone/65">Against your {itemDef(compared.worn).name.toLowerCase()}</div>
           <div className="flex flex-wrap gap-x-3 tabular-nums">
             {compared.lines.map((line) => (
               <span key={line.label} data-better={line.better}>

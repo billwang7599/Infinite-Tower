@@ -35,7 +35,7 @@ export function CoreTab({ core }: { core: CoreState }) {
           <span className="text-xs tabular-nums">{core.inscriptions.length} / {inscriptionSlots(core)}</span>
         </div>
         {core.inscriptions.length === 0 && (
-          <p className="mt-2 text-xs text-bone/45 italic">
+          <p className="mt-2 text-xs text-bone/65 italic">
             Nothing carved yet. The Collegium carves sigils into a core.
           </p>
         )}

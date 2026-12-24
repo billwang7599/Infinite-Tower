@@ -48,7 +48,7 @@ export function ShopColumn({ shop, gear, core }: ShopColumnProps) {
                   <div className="text-[13px] tabular-nums">
                     <span className={`font-semibold ${short ? "text-error" : "text-bone"}`}>{formatPrice(price)}</span>
                     {price < fullPrice && (
-                      <span className="ml-1.5 text-bone/40 line-through">{formatPrice(fullPrice)}</span>
+                      <span className="ml-1.5 text-bone/65 line-through">{formatPrice(fullPrice)}</span>
                     )}
                   </div>
                 </div>
@@ -72,12 +72,12 @@ export function ShopColumn({ shop, gear, core }: ShopColumnProps) {
       {/* Its room is kept once the discount is spent: the panel is scaled to fit its height, so a line coming and
           going would resize the whole panel, and the bag under the pointer with it. */}
       {shop.stock.length > 0 && (
-        <p className={`text-xs text-bone/50 italic ${discounted ? "" : "invisible"}`} aria-hidden={!discounted}>
+        <p className={`text-xs text-bone/65 italic ${discounted ? "" : "invisible"}`} aria-hidden={!discounted}>
           Your first purchase here is cheaper.
         </p>
       )}
       {buys.length > 0 && (
-        <p className="text-xs text-bone/50">
+        <p className="text-xs text-bone/65">
           Buys {buys.map((item) => itemDef(item).name.toLowerCase()).join(", ")}: pick one in your bag to sell it.
         </p>
       )}
@@ -124,7 +124,7 @@ function Rings({ core, remove, uncarve }: RingsProps) {
             <li key={id} data-inscription={id} className={`items-start ${ROW}`}>
               <div className="min-w-0 flex-1">
                 <div className={RARITY_TEXT[inscriptionRarity(id)]}>{inscriptionName(id)}</div>
-                <p className="text-xs text-bone/55">{INSCRIPTION_TEXT[id]}</p>
+                <p className="text-xs text-bone/65">{INSCRIPTION_TEXT[id]}</p>
               </div>
               <button
                 type="button" {...NO_FOCUS} className={SMALL_BUTTON} data-uncarve={id} onClick={() => uncarve(id)}
@@ -136,7 +136,7 @@ function Rings({ core, remove, uncarve }: RingsProps) {
           );
         })}
       </ul>
-      <p className="text-xs text-bone/50">Pick a sigil in your bag to carve it.</p>
+      <p className="text-xs text-bone/65">Pick a sigil in your bag to carve it.</p>
     </div>
   );
 }

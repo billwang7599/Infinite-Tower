@@ -177,13 +177,13 @@ export function InventoryPanel(props: PanelProps) {
   const pile = gear.pile.cols > 0 && (
     <Column title="Pile">
       <BagGrid name="pile" gear={gear} mouse={mouse} fits={fits} area={area("pile")} />
-      <p className="max-w-56 text-xs text-bone/50 italic">Anyone nearby can take from it too.</p>
+      <p className="max-w-56 text-xs text-bone/65 italic">Anyone nearby can take from it too.</p>
     </Column>
   );
   const cloth = gear.cloth.cols > 0 && (
     <Column title="Cloth">
       <BagGrid name="cloth" gear={gear} mouse={mouse} fits={fits} area={area("cloth")} />
-      <p className="w-0 min-w-full text-xs text-bone/50 italic">Left behind when you close the bag. Weighs nothing.</p>
+      <p className="w-0 min-w-full text-xs text-bone/65 italic">Left behind when you close the bag. Weighs nothing.</p>
     </Column>
   );
   const bag = (
@@ -195,7 +195,7 @@ export function InventoryPanel(props: PanelProps) {
         </Column>
         <Column title="Backpack">
           {gear.pack.cols > 0 ? <BagGrid name="pack" gear={gear} mouse={mouse} fits={fits} area={area("pack")} /> : (
-            <p id="no-backpack" className="max-w-36 text-xs text-bone/50 italic">
+            <p id="no-backpack" className="max-w-36 text-xs text-bone/65 italic">
               None on. Wear one on your back for more room.
             </p>
           )}
@@ -314,7 +314,7 @@ function Weight({ gear, stats }: { gear: Gear; stats: Stats }) {
         <span className={LABEL}>Weight</span>
         <span className="tabular-nums">
           <span className={`font-semibold ${look.text}`}>{formatWeight(weight)}</span>
-          <span className="text-bone/45"> / {formatWeight(limit)}</span>
+          <span className="text-bone/65"> / {formatWeight(limit)}</span>
         </span>
       </div>
       <Bar fraction={Math.min(1, weight / limit)} fill={look.fill} className="mt-1.5 h-1.5" />
