@@ -26,7 +26,7 @@ export const jointShare = (d: number) => 1 - smoothstep(0, JOINT_SOFT_M, d);
  */
 export const WARM_STONE_HUE = 28;
 /** The ruins: a grey stone, so its little colour is turned further for the drawn floor to read warm. */
-const RUIN_STONE_HUE = 24;
+const RUIN_STONE_HUE = 12;
 export function warmed(c: Rgb, hueDeg = WARM_STONE_HUE): Rgb {
   const [r, g, b] = c;
   if (!(r >= g && g >= b) || r === b) return c;
@@ -36,6 +36,20 @@ export function warmed(c: Rgb, hueDeg = WARM_STONE_HUE): Rgb {
   const out: Rgb = [r, ng, b], k = (lum(c) / lum(out)) ** (1 / 2.2);
   return [Math.min(1, r * k), Math.min(1, ng * k), Math.min(1, b * k)];
 }
+
+/** `c` with `share` of its colour taken out: its hue and brightness stay, so a warm stone goes creamier, not khaki. */
+export function greyed([r, g, b]: Rgb, share: number): Rgb {
+  const grey = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return [lerp(r, grey, share), lerp(g, grey, share), lerp(b, grey, share)];
+}
+const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
+/**
+ * The sun and the grade put most of a floor's colour in: painted as warm as the stone round it, a floor in the noon sun
+ * drew orange. So much of its paint's colour goes. The quarry keeps more: its warmth sets the Warden's slate apart.
+ */
+const RUIN_GREY = 0.5, QUARRY_GREY = 0.1;
+/** The ruins' stone at a tone of its ramp, as its floor is painted. */
+const ruinStone = (c: Rgb, hueDeg = RUIN_STONE_HUE) => greyed(warmed(c, hueDeg), RUIN_GREY);
 
 /** Past the ring the floor gives way to `ground` along a soft, wandering edge. */
 export function rimmed(radius: number, inner: FloorColor, ground: FloorColor, seed: number): FloorColor {
@@ -90,10 +104,10 @@ const BAND = { fromM: 3.4, toM: 2.7 };
  * and a darker band near its rim; moss and blown earth creep in from the edge, where stones have gone.
  */
 export function plaza(radius: number): FloorColor {
-  const ringM = 2.3, stoneM = 2.7, joint = warmed(t("wildStone", 1.35), RUIN_STONE_HUE);
-  const grass = patchy("grass", 1.35, 1.6, 31, 2), earth = t("earth", 1.3), moss = t("moss", 0.75), cool = warmed(t("wildStone", 0.9), 34);
+  const ringM = 2.3, stoneM = 2.7, joint = ruinStone(t("wildStone", 1.35));
+  const grass = patchy("grass", 1.35, 1.6, 31, 2), earth = t("earth", 1.3), moss = t("moss", 0.75), cool = ruinStone(t("wildStone", 0.9), 34);
   const mossy = dab(1.7, 0.42, 61), dusty = dab(2.6, 0.36, 62), gone = dab(1.1, 0.5, 63);
-  const pale = warmed(t("wildStone", 0.5), RUIN_STONE_HUE), dark = warmed(t("wildStone", 1.08), RUIN_STONE_HUE);
+  const pale = ruinStone(t("wildStone", 0.5)), dark = ruinStone(t("wildStone", 1.08));
   return (x, z) => {
     const r = Math.hypot(x, z), a = Math.atan2(z, x);
     if (r < STAR.roundM) {
@@ -110,7 +124,7 @@ export function plaza(radius: number): FloorColor {
     if (r > radius - 1.5 && h < 0.3) return lerpRgb(earth, grass(x, z), gone(x, z));
     let c = t("wildStone", 0.72 + 0.26 * h + 0.06 * (softNoise(x * 0.6, z * 0.6, 8) - 0.5));
     // One stone in three was cut from a greyer bed.
-    c = hash(ring, id, 4) < 0.3 ? lerpRgb(warmed(c, RUIN_STONE_HUE), cool, 0.4) : warmed(c, RUIN_STONE_HUE);
+    c = hash(ring, id, 4) < 0.3 ? lerpRgb(ruinStone(c), cool, 0.4) : ruinStone(c);
     const inBand = smoothstep(0, 0.1, r - (radius - BAND.fromM)) * smoothstep(0, 0.1, radius - BAND.toM - r);
     c = lerpRgb(c, dark, 0.6 * inBand);
     c = lerpRgb(c, joint, 0.75 * jointShare(d));
@@ -133,7 +147,7 @@ export function slabs(radius: number): FloorColor {
     if (hash(row, id, 7) < 0.4) c = lerpRgb(c, rosy, 0.45);
     c = lerpRgb(c, joint, 0.85 * jointShare(d));
     c = lerpRgb(c, dust, 0.32 * drifts(x, z));
-    return lerpRgb(c, joint, 0.4 * smoothstep(radius - 4, radius, Math.hypot(x, z)) * grit(x, z));
+    return greyed(lerpRgb(c, joint, 0.4 * smoothstep(radius - 4, radius, Math.hypot(x, z)) * grit(x, z)), QUARRY_GREY);
   };
 }
 

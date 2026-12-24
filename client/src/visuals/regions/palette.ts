@@ -8,14 +8,16 @@ export interface Ramp { light: string; mid: string; shade: string }
 const ramp = (light: string, mid: string, shade: string): Ramp => ({ light, mid, shade });
 
 export const RAMPS = {
-  paleStone: ramp("#d8ccb4", "#bfb199", "#978b7d"),
+  // A cream limestone: its lit tones only a little warm (a buffer stone in the warm noon sun drew the city peach), its
+  // shade tones warmer, or the cool sky drew them lilac.
+  paleStone: ramp("#d7cdba", "#beb29c", "#978b7d"),
   castleStone: ramp("#c3bcb6", "#a19a99", "#777380"),
   // Kerbs and dark marble laid in pale paving: greys that lean as warm as it does, or the cool shade light and the tone
   // mapper's toe draw them violet at dusk and royal blue at night (test: stoneHue).
-  kerbStone: ramp("#bdb09a", "#a49986", "#85796a"),
-  darkMarble: ramp("#b0a390", "#978c7b", "#756b5d"),
+  kerbStone: ramp("#bcb19e", "#a39988", "#85796a"),
+  darkMarble: ramp("#afa493", "#968c7c", "#756b5d"),
   // The Castle Ward's walls and gates: a warm light stone, so its shade reads grey-blue under the sky, not lilac.
-  castleWall: ramp("#c6b9a3", "#a69885", "#7d7064"),
+  castleWall: ramp("#c5bbaa", "#a69a89", "#7d7064"),
   wildStone: ramp("#b9b3a4", "#969183", "#6c6b6a"),
   plaster: ramp("#ecdfc4", "#d8c6a4", "#b09c82"),
   brick: ramp("#c98263", "#ad664c", "#824b42"),

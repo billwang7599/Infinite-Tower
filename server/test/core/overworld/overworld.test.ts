@@ -148,7 +148,8 @@ describe("Overworld walking", () => {
     const { overworld, me } = overworldIn();
     overworld.acted(me);
     overworld.endFight(me, EMPTY_WORLD.safeTime);
-    overworld.wake(me);
+    overworld.wake(me, "east");
+    assert.equal(overworld.playerData(me).heading, "east");
     assert.equal(overworld.playerData(me).safeTime, EMPTY_WORLD.wakeTime);
     overworld.input(me, 1, 0, 1);
     overworld.step(FIXED_DT);

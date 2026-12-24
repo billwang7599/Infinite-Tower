@@ -4,10 +4,10 @@
  */
 import {
   addFaith, blessingsOf, chunkData, chunkKey, chunksNear, CHUNK_SEND_TILES, CLOSE_CODES, coreStats, distXZ, emptyCloth,
-  farChunks, finishUse, FIXED_DT, gearBurden, grownVitals, Health, heldIn, hpRegenPerSec, JOIN_RANGE_TILES, maxHpOf,
+  farChunks, finishUse, FIXED_DT, gearBurden, grownVitals, headingToward, Health, heldIn, hpRegenPerSec, JOIN_RANGE_TILES, maxHpOf,
   moveGear, nearCampfire, NO_PILE, overworldPace, placePoint, roundTo, sameWorn, shedUnwieldable, skillOf, Stamina,
   staminaMaxOf, startUse, stepUse, takeBackPoint, validateSkill, wornGear, type Bag, type Burden, type Character, type ChunkData, type Cheat,
-  type CoinId, type CoreState, type Entity, type Faith, type Gear, type God, type InscriptionId, type ItemId,
+  type CoinId, type CoreState, type Entity, type Faith, type Gear, type God, type Heading, type InscriptionId, type ItemId,
   type SavedSettings, type ShownStat, type Skill, type Skillbook, type Spot, type StepInput, type Stats, type UseSpot,
   type Using, type Vec2, type Vitals, type Word, DEFAULT_PACE, type PaceName,
 } from "@infinite-tower/shared";
@@ -238,8 +238,13 @@ export class GameSession {
     this.closeBag();
     this.battle = null;
     this.overworld.endFight(this.me, this.overworld.map.safeTime);
-    if (this.wokeOnPad) this.overworld.wake(this.me);
+    if (this.wokeOnPad) this.overworld.wake(this.me, this.wakingWay);
     this.wokeOnPad = false;
+  }
+
+  /** The way they face as they wake: out over their pad's view, as their camera does. */
+  private get wakingWay(): Heading {
+    return headingToward(getRegion(this.pad).view);
   }
 
   get region(): string {
@@ -655,6 +660,7 @@ export class GameSession {
     const { pad } = this, overworld = this.overworldOf();
     const me = overworld.join(
       this.character, (source, enemy, spawn) => startBattle(this, source, enemy, spawn), getRegion(pad).spawn,
+      this.wakingWay,
     );
     this.walking = { overworld, me };
     this.regionId = this.region;

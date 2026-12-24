@@ -94,7 +94,7 @@ describe("emitters from the map", () => {
     ";;;;;;;;;;;;",
     ";;;;@;;;;;;;",
     ";;;;;;;;;;;;",
-  ], "kingdom", { campfires: [{ x: 3, z: -1 }], pads: [{ x: -1.5, z: -2.5 }] });
+  ], "kingdom", { campfires: [{ x: 3, z: -1 }], pads: [{ x: -1.5, z: -2.5, view: 0 }] });
   const e = emittersOf(TOWN, TOWN.pads);
 
   test("a lamp post's light is at its lantern, one per lamp tile; the forge glows from each of its tiles", () => {

@@ -1,19 +1,19 @@
 /**
- * The sky above medium quality and the clouds everywhere: the rich dome, the cloud pass, the clouds' shadows, and the
+ * The sky above medium quality and the clouds everywhere: the rich dome, the baked clouds, the clouds' shadows, and the
  * sky colour other shaders share (skyColor.ts). The shaders are chosen when the scene is made; a tier change after
- * that only resizes the cloud pass or turns clouds and shadows off by uniform (no shader is rebuilt mid-fight).
+ * that only turns clouds and shadows off by uniform (no shader is rebuilt mid-fight).
  */
-import type { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import type { Vec3 } from "@infinite-tower/shared";
+import { smoothstep, type Vec3 } from "@infinite-tower/shared";
 import { highSun } from "../mood/noon.js";
 import { airOf } from "../post/airFog.js";
 import { quality, type QualityTier } from "../quality.js";
+import { cloudShape } from "./cloudField.js";
 import { CLOUD_LOOKS, cloudLookFor, type CloudLook } from "./cloudLook.js";
-import { cloudDrift, coverTexture, createCloudPass, type CloudFrame } from "./clouds.js";
+import { cloudDrift, coverTexture, createCloudPass } from "./clouds.js";
 import { aimShadows, cloudShadeAt, cloudShadowState, shadeWithClouds } from "./cloudShadow.js";
 import { sunHeightAt } from "./daylight.js";
 import { createDome, type Dome, type DomeColors } from "./dome.js";
@@ -30,6 +30,8 @@ const MOON_ON_CLOUDS = 0.22;
 const MIRRORED_GREY = 0.55;
 /** × the sun's colour and strength on the clouds. */
 const SUN_ON_CLOUDS = 0.75;
+/** × the sunlight on clouds once the sun is low, eased in between these heights (degrees). */
+const GILT = new Color3(1.12, 0.78, 0.5), GILDED_DEG = [6, 26] as const;
 /** × the ground's coordinates for clouds' shadows: an arena is in metres under its own sky; the overworld (no `floor`)
  * is seen from high up, a few dozen tiles across, so its shadows come smaller and slower to pass in patches. */
 const SHADOW_SCALE = { arena: 3, overworld: 6 };
@@ -87,7 +89,6 @@ export function createHeavens(scene: Scene): Heavens {
     : null;
   const off = quality.onChange(() => {
     const now = SKY_TIERS[tierNow()];
-    cost.scale = now.scale;
     cloudsOn = rich && now.clouds !== "none";
     shadowsOn = SKY_TIERS[built].shadows && now.shadows;
   });
@@ -104,9 +105,8 @@ export function createHeavens(scene: Scene): Heavens {
   const lightColor = new Color3(), toLight = new Vector3(), starTurn = new Matrix(), sunV = new Vector3();
   const zenith = new Color3(), horizon = new Color3(), mirrored = new Color3(), tmp = new Color3(), white = new Color3(1, 1, 1);
   const painted: DomeColors = { horizon, zenith, toSun: sunV, glow: new Color3(), night: 0 };
-  const cloudFrame: CloudFrame = {
-    shape: [0, 0, 0, 0], lit: [1, 1, 1], shade: [1, 1, 1], toLight, lightColor, skyTop: zenith, skyLow: horizon,
-  };
+  let shape = cloudShape(CLOUD_LOOKS.meadow);
+  const cloudLight = new Color3();
   const colorUniforms: SkyColorUniforms = {
     horizon, zenith: mirrored, toSun: sunV, glow: new Color3(), night: 0, cloudShape: shadows.shape, cloudDrift: shadows.drift,
     cloudLit: new Color3(), cloudShade: new Color3(), lightColor, toLight, cloudMap: cover,
@@ -132,14 +132,15 @@ export function createHeavens(scene: Scene): Heavens {
     f.colors.glow.scaleToRef(1 / f.open, painted.glow);
     painted.night = f.colors.night;
     const colors = painted;
-    const camera: Camera | null = scene.activeCamera;
-    if (pass && camera) {
-      if (cloudsOn) pass.frame(nowMs, camera, cloudFrame);
-      else if (pass.texture) pass.texture.isEnabled = false;
-    }
+    const camera = scene.activeCamera;
+    if (pass && camera && cloudsOn) pass.frame(nowMs, camera.globalPosition, shape, toLight);
+    const baked = cloudsOn ? pass?.baked : null;
     dome.paint(colors, rich ? {
       toMoon: f.moon, sunDisc: f.sunDisc, moonDisc: f.moonDisc, timeSec: (nowMs / 1000) % 3600, starTurn, air: airOf(scene),
-      clouds: cloudsOn ? pass?.texture ?? null : null, cloudMap: cover,
+      cloudMap: cover, clouds: baked ? {
+        baked, light: lightColor.multiplyToRef(colorUniforms.cloudLit, cloudLight), shade: colorUniforms.cloudShade,
+        toLight, baseM: shape[1],
+      } : null,
     } : undefined);
   });
 
@@ -152,10 +153,8 @@ export function createHeavens(scene: Scene): Heavens {
         clouds = cloudLookFor(look);
         Object.assign(seen, { r: look.sky.r, g: look.sky.g, b: look.sky.b, fog: look.fogDensity });
       }
-      cloudFrame.shape = [coverOverride ?? clouds.cover, clouds.baseM, clouds.thicknessM, clouds.density];
-      cloudFrame.lit = clouds.lit;
-      cloudFrame.shade = clouds.shade;
-      shadows.shape.set(...cloudFrame.shape);
+      shape = cloudShape(clouds, coverOverride);
+      shadows.shape.set(...shape);
       cloudDrift(nowMs, shadows.drift);
       colorUniforms.cloudLit.set(...clouds.lit);
       colorUniforms.cloudShade.set(...clouds.shade);
@@ -166,6 +165,10 @@ export function createHeavens(scene: Scene): Heavens {
       if (byDay) look.sun.color.scaleToRef(look.sun.intensity * SUN_ON_CLOUDS * Math.max(f.direct.strength, 0.25), lightColor);
       else look.moon.color.scaleToRef(MOON_ON_CLOUDS * Math.max(f.direct.strength, 0.3), lightColor);
       if (byDay) lightColor.multiplyInPlace(f.colors.glow.addToRef(white, tmp).scaleInPlace(0.5 / f.open));
+      // A low sun's light has come through so much air that it gilds the clouds, deeper than it does the ground.
+      const low = byDay ? 1 - smoothstep(...GILDED_DEG, sunHeightAt(f.fraction).altDeg) : 0;
+      Color3.LerpToRef(white, GILT, low, tmp);
+      lightColor.multiplyInPlace(tmp);
       const shade = cloudShadowStrength({
         shadow: clouds.shadow, sunStrength: f.direct.strength, byDay, arena: !!look.floor,
         highSun: highSun(sunHeightAt(f.fraction).altDeg),
