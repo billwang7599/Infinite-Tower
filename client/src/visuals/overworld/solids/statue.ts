@@ -49,14 +49,14 @@ export function statueShape(): Geo {
     head.push(ringAt(0, y, 0.01, SIDES, () => [r, r * 0.95]));
   }
   loft(g, head, C.bronze, (i) => (i < 3 ? 0.55 : 0.15));
-  // Hair falling to the nape: a second, fuller cap behind the face, so the head has a front and a back.
+  // Hair falling to the nape, its crown well above the circlet, so from behind it's a head and not an empty ring: a second, fuller cap behind the face, so the head has a front and a back.
   const hair: V[][] = [];
   for (let k = 0; k <= 6; k++) {
-    const t = -Math.PI / 6 + (k / 6) * (Math.PI * 2 / 3), y = HEAD.y + Math.sin(t) * HEAD.r * 1.12, r = Math.cos(t) * HEAD.r * 1.07;
+    const t = -Math.PI / 3.4 + (k / 6) * (Math.PI / 2 + Math.PI / 3.4), y = HEAD.y + Math.sin(t) * HEAD.r * 1.25, r = Math.cos(t) * HEAD.r * 1.07;
     hair.push(ringAt(0, y, 0.045, SIDES, () => [r, r * 0.95]));
   }
-  loft(g, hair, C.bronzeDark);
-  loft(g, [2.67, 2.69, 2.75, 2.77].map((y, i) => ringAt(0, y, 0.025, SIDES, () => (i % 3 ? [0.222, 0.212] : [0.205, 0.195]))), C.bronzeLight);
+  loft(g, hair, C.bronze, () => 0.75);
+  loft(g, [2.62, 2.633, 2.677, 2.69].map((y, i) => ringAt(0, y, 0.03, SIDES, () => (i % 3 ? [0.226, 0.22] : [0.208, 0.202]))), C.bronzeLight);
 
   // The sword, planted point down before it: blade, guard, grip and pommel.
   const SWORD_Z = -0.47;
