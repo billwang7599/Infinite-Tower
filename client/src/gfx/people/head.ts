@@ -127,17 +127,17 @@ const EYES: Record<FaceKind["eyes"], Record<FaceView, Drawing>> = {
   sharp: {
     front: {
       open: [
-        ".bb.........bb.",
-        "...bb.....bb...",
-        "LLL.........LLL",
+        "..bbb.....bbb..",
+        ".b...........b.",
+        "LL...........LL",
         ".LLLLL...LLLLL.",
         "..wgpI...IgpW..",
         "..WIij...jiIW..",
         "...ll.....ll...",
       ],
       shut: [
-        ".bb.........bb.",
-        "...bb.....bb...",
+        "..bbb.....bbb..",
+        ".b...........b.",
         "...............",
         "...............",
         "LL...........LL",
@@ -147,17 +147,17 @@ const EYES: Record<FaceKind["eyes"], Record<FaceView, Drawing>> = {
     },
     quarter: {
       open: [
-        ".bb.......b.",
-        "...bb...bb..",
-        "LLL.......L.",
+        "..bbb..bbb..",
+        ".b..........",
+        "LL........L.",
         ".LLLLL.LLLL.",
         "..wgpI.IgpW.",
         "..WIij.jiI..",
         "...ll...l...",
       ],
       shut: [
-        ".bb.......b.",
-        "...bb...bb..",
+        "..bbb..bbb..",
+        ".b..........",
         "............",
         "............",
         "LL........L.",
@@ -167,8 +167,8 @@ const EYES: Record<FaceKind["eyes"], Record<FaceView, Drawing>> = {
     },
     side: {
       open: [
-        ".bb..",
-        "...bb",
+        "..bbb",
+        ".b...",
         "LL...",
         ".LLLL",
         ".wgpI",
@@ -176,8 +176,8 @@ const EYES: Record<FaceKind["eyes"], Record<FaceView, Drawing>> = {
         "..ll.",
       ],
       shut: [
-        ".bb..",
-        "...bb",
+        "..bbb",
+        ".b...",
         ".....",
         ".....",
         "LL...",

@@ -158,9 +158,12 @@ export const tiedHair: HairStyle = (s) => {
   const over = [-72, -48, -24, 0, 24, 48, 72].map((az, i): Lock =>
     ({ through: [[az, 17.2 - Math.abs(az) * 0.025, 0.2], [az * 1.1, 20 + (1 - Math.abs(az) / 72) * 3, 0.7], [az < 0 ? -140 : 140, 20.6, 0.9], [180, 14.6, 0.9]], wide: 2.6, root: 0.8, bias: i % 2 ? 0.15 : -0.1 }));
   const sides = ([1, -1] as const).map((m): Lock => ({ through: [[m * 80, 17], [m * 90, 14.6], [m * 88, 10], [m * 86, 6.6, 0.3]], wide: 1.6, bias: -0.1 }));
+  // Combed up from the neck into the tie.
+  const nape = [-124, -150, 150, 124, 180].map((az, i): Lock =>
+    ({ through: [[az, 3.4 + (180 - Math.abs(az)) * 0.03, -0.4], [az, 7.6, 0], [az * 1.01, 11.6, 0.2], [180, 14.6, 0.4]], wide: 3.2, deep: 0.8, root: 0.8, bias: i % 2 ? 0 : -0.2 }));
   const tail: Lock[] = [174, -170].map((az, i) =>
     ({ through: [[az, 15.6, 0.6], [az, 14.6, 3.4], [az, 8, 3.8], [az, 0 + i * 2, 2.4]], wide: 1.9 - i * 0.3, deep: 1.7, loose: 2 }));
-  return [cap(s, 4, 0.4), ...[...over, ...sides, ...tail].map((l, i) => lock(s, l, i))];
+  return [cap(s, 2, 0.4), ...[...nape, ...over, ...sides, ...tail].map((l, i) => lock(s, l, i))];
 };
 
 /** A trimmed beard along the jaw to a short point, and a moustache over the mouth. */
