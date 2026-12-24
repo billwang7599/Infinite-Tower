@@ -45,7 +45,11 @@ const HOUSE = {
 const SHADE_FILL = 1.2;
 /** The castle's walls and gates take far less: with the town's, a wall turned from the sun summed past the clamp
  * at noon, as bright as one in the sun, so the pale stone showed no shading and read near white. */
-export const CASTLE_FILL = 0.45;
+export const CASTLE_FILL = 0.6;
+/** And this share of the sun or moon, the sky light and the fill: at night the moon, the sky and the ambient summed past
+ * the clamp on a wall facing the moon, drawing it in the paint's day colour, so its moon shadows (only the night's blue
+ * sky) were blue-violet patches on a day-lit wall. */
+export const CASTLE_DIRECT = 0.8;
 const LAMP = { postY: 2.15, lanternY: 2.6 };
 /** `pierW` tiles beside the way, `out` past the wall's faces, `jambIn` into the way; `lintelY` from the arch's top to its spring. */
 const GATE = { pierW: 1.2, out: 0.35, jambIn: 0.12, lintelY: 1.9 };
@@ -652,6 +656,7 @@ export function townArt(scene: Scene): TownArt {
   castle.emissiveTexture = material.emissiveTexture;
   castle.specularColor = Color3.Black();
   castle.ambientColor = new Color3(CASTLE_FILL, CASTLE_FILL, CASTLE_FILL);
+  castle.diffuseColor = new Color3(CASTLE_DIRECT, CASTLE_DIRECT, CASTLE_DIRECT);
   castle.backFaceCulling = false;
   // The world's one water (water/looks.ts), still and shallow.
   const waterMat = waterMaterial(scene, "town-water", BASIN);
