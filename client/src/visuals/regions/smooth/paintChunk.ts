@@ -52,10 +52,15 @@ export function* paintSmoothChunk(
 
   // One sample: the ground at (wx, wz) (`warped`: the point moved by the noise, for soft borders) at the point itself.
   // `shares`: near a border, each place's share, painted from its own grounds for the tile's kind.
+  // `homeX`, `homeZ`: the pixel's own tile. A sample never crosses the pad's edge either way, so the pad's carved
+  // lines and its edge stay crisp (four offset samples drew each line four times, and smeared stone and grass).
   const sample = (
     wx: number, wz: number, warpX: number, warpZ: number, home: SmoothGround, shares: ThemeShare[] | null,
+    homeX: number, homeZ: number,
   ) => {
-    let tx = Math.floor(wx), tz = Math.floor(wz), g = groundOf(tx, tz) ?? home;
+    let tx = Math.floor(wx), tz = Math.floor(wz);
+    if ((groundKindOf(tx, tz) === "pad") !== (groundKindOf(homeX, homeZ) === "pad")) { tx = homeX; tz = homeZ; }
+    let g = groundOf(tx, tz) ?? home;
     const mx = Math.floor(wx + warpX), mz = Math.floor(wz + warpZ), moved = groundOf(mx, mz);
     if (moved && moved !== g && (SOFT_EVERYWHERE.has(moved) || SOFT_EVERYWHERE.has(g))
       && groundKindOf(mx, mz) !== "pad" && groundKindOf(tx, tz) !== "pad") {
@@ -100,9 +105,12 @@ export function* paintSmoothChunk(
         if (cell.soft) {
           const warpX = (noiseAt(wx * 0.9 + 3.3, wz * 0.9) - 0.5) * 2 * WARP_TILES;
           const warpZ = (noiseAt(wx * 0.9, wz * 0.9 + 7.7) - 0.5) * 2 * WARP_TILES;
-          for (const [sx, sz] of SAMPLES) sample(wx + sx * SOFT_TILES, wz + sz * SOFT_TILES, warpX, warpZ, home, shares);
-          out[0] /= 4; out[1] /= 4; out[2] /= 4;
-        } else sample(wx, wz, 0, 0, home, shares);
+          if (groundKindOf(tx, tz) === "pad") sample(wx, wz, 0, 0, home, shares, tx, tz);
+          else {
+            for (const [sx, sz] of SAMPLES) sample(wx + sx * SOFT_TILES, wz + sz * SOFT_TILES, warpX, warpZ, home, shares, tx, tz);
+            out[0] /= 4; out[1] /= 4; out[2] /= 4;
+          }
+        } else sample(wx, wz, 0, 0, home, shares, tx, tz);
         let r = out[0], g = out[1], b = out[2];
         if (cell.contacts.length > 0) {
           const k = darkness(cell.contacts, wx, wz);
