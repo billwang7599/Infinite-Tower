@@ -17,12 +17,13 @@ import { clearingLayout } from "./layout.js";
 function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "forest-clearing");
   const ground = patchy("meadow", 1.15, 1.4, 7, 4, GROUND_TILE_M / 4);
-  stage(ctx, root, own, radius, { floor: rimmed(radius, clearing(radius), ground, 8), ground,
+  const floor = rimmed(radius, clearing(radius), ground, 8);
+  stage(ctx, root, own, radius, { floor, ground,
     // Its standing stones, lilac at nightfall else.
     stone: { wall: tone("wildStone", 1) } });
+  arenaGrowth(ctx, root, floor, [{ kind: "lawn", from: 0, to: radius + 1, size: SHORT_COVER_M, density: 1, onGreen: true, seed: 10 }]);
   arenaGrowth(ctx, root, ground, [
-    { kind: "lawn", from: radius - 4, to: radius + 0.9, size: SHORT_COVER_M, density: 0.35, clumpM: 0.9, seed: 10 },
-    { kind: "lawn", from: radius + 0.9, to: radius + 15, size: 0.3, density: 0.75, seed: 11 },
+    { kind: "lawn", from: radius + 0.9, to: radius + 15, size: 0.36, density: 1, seed: 11 },
     { kind: "lawn", from: radius + 3, to: radius + 14, size: 0.62, density: 0.3, clumpM: 1.6, seed: 12 },
     { kind: "clover", from: radius + 0.8, to: radius + 8, size: 1.2, density: 0.25, clumpM: 1.3, seed: 13 },
     { kind: "flower0", from: radius + 1.4, to: radius + 10, size: 1.15, density: 0.16, clumpM: 1.4, seed: 14 },

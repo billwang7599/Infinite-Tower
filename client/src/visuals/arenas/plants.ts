@@ -4,20 +4,34 @@ import type { ArenaScene } from "../battle/scene.js";
 import type { PropSpot } from "../models/place.js";
 import { setBladeFrame } from "../overworld/bladeMaterial.js";
 import type { Form } from "../overworld/plants/form.js";
-import { floraOf, FLORA, lawnOf, PLANT_COST, standOf, STANDS, type FloraKind, type StandKind } from "../overworld/plants/kinds.js";
+import { floraOf, lawnOf, PLANT_COST, standOf, STANDS, type FloraKind, type StandKind } from "../overworld/plants/kinds.js";
+import type { LawnShape } from "../overworld/plants/grassForm.js";
 import { BERRY_BUSH, bushForm, HEDGE_BUSH } from "../overworld/plants/leafForm.js";
 import { plantAll, type Planted, type PlantSpot } from "../overworld/plants/planted.js";
 import { goneBy } from "../overworld/plants/thinning.js";
 import { quality } from "../quality.js";
 import type { FloorColor } from "./floors.js";
 
+/** The wild land's plants are painted dark, as its ground is (grassForm.ts' `wild`); an arena's ground is lighter, so they are too. */
+const SUNLIT = 1.38;
+const lit = new Map<string, Form>();
+function sunlit(key: string, make: () => Form): Form {
+  let form = lit.get(key);
+  if (!form) {
+    const f = make();
+    // Not what wears the ground's own colour (a colour's last number: the land's share).
+    lit.set(key, form = { ...f, colors: f.colors.map((v, i) => (i % 4 === 3 ? v : v * (1 + (SUNLIT - 1) * (1 - f.colors[i - (i % 4) + 3]!)))) });
+  }
+  return form;
+}
+
 /** The plants an arena's layout can place beside its models, sized for a fight: grown in code, as the overworld's are. */
 export const ARENA_PLANTS = {
-  "plant-bush": { form: () => bushForm({ ...HEDGE_BUSH, leaves: 760, leaf: 0.075 }, 41), size: 2 },
-  "plant-scrub": { form: () => bushForm({ ...BERRY_BUSH, leaves: 520, leaf: 0.07 }, 42), size: 2 },
-  "plant-fern": { form: () => floraOf("fern"), size: 1.5 },
-  "plant-reeds": { form: () => standOf("reed", 4), size: 1.35 },
-  "plant-mushrooms": { form: () => floraOf("mushroom1"), size: 1.7 },
+  "plant-bush": { form: () => sunlit("bush", () => bushForm({ ...HEDGE_BUSH, leaves: 760, leaf: 0.075 }, 41)), size: 2 },
+  "plant-scrub": { form: () => sunlit("scrub", () => bushForm({ ...BERRY_BUSH, leaves: 520, leaf: 0.07 }, 42)), size: 2 },
+  "plant-fern": { form: () => sunlit("fern", () => floraOf("fern")), size: 1.5 },
+  "plant-reeds": { form: () => sunlit("reed", () => standOf("reed", 4)), size: 1.35 },
+  "plant-mushrooms": { form: () => sunlit("mushroom1", () => floraOf("mushroom1")), size: 1.7 },
 } as const satisfies Record<string, { form: () => Form; size: number }>;
 export type ArenaPlant = keyof typeof ARENA_PLANTS;
 export const isArenaPlant = (name: string): name is ArenaPlant => name in ARENA_PLANTS;
@@ -31,6 +45,8 @@ export interface GrowthRing {
   size: number;
   /** Plants a square metre; a lawn's or a stand's, × the tier's patches a tile. */
   density: number;
+  /** Only where the ground shown is green: the grassy patches of a trodden floor. */
+  onGreen?: boolean;
   /** Grows in clumps this many metres across instead of evenly (0: evenly). */
   clumpM?: number;
   seed: number;
@@ -42,6 +58,8 @@ export const SHORT_COVER_M = 0.07;
 const CELL_M = 20;
 /** Fights are seen from further back than a walk: everything lasts this much further. */
 const REACH = 1.5;
+/** Ground this much greener than it's red is grass. */
+const GREEN_BY = 1.04;
 const NO_FEET: number[] = [];
 const ALWAYS = 1000;
 
@@ -71,10 +89,12 @@ export function arenaGrowth(ctx: ArenaScene, root: TransformNode, ground: FloorC
     const { form, perM2, reach, wide, high } = howItGrows(ring, cost), cells = new Map<string, { area: Rect; spots: PlantSpot[] }>();
     const size = ring.kind === "lawn" && ring.to > CELL_M ? CELL_M : 200;
     for (const { x, z, rand } of ringSpots(ring, perM2)) {
+      const c = ground(x, z);
+      if (ring.onGreen && c[1] < c[0] * GREEN_BY) continue;
       const cx = Math.floor(x / size + 0.5), cz = Math.floor(z / size + 0.5), key = `${cx},${cz}`;
       let cell = cells.get(key);
       if (!cell) cells.set(key, cell = { area: { x: (cx - 0.5) * size, z: (cz - 0.5) * size, w: size, h: size }, spots: [] });
-      const c = ground(x, z), own = 0.65 + 0.35 * rand();
+      const own = 0.65 + 0.35 * rand();
       cell.spots.push({ x, y: 0, z, yaw: rand() * Math.PI * 2, wide, high: high * own, land: [c[0], c[1], c[2]], gone: goneBy(rand(), reach) * REACH });
     }
     for (const [key, { area, spots }] of cells) {
@@ -91,11 +111,13 @@ export function arenaGrowth(ctx: ArenaScene, root: TransformNode, ground: FloorC
   root.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(keep));
 }
 
+/** Cropped turf: finer, more of it and upright, or blades drawn this short lie flat as slivers. */
+const turf = (s: LawnShape): LawnShape => ({ blades: s.blades * 2, segments: 2, width: s.width * 0.75, lean: 0.25, contrast: 0.6 });
 const isStand = (kind: string): kind is StandKind => kind in STANDS;
 function howItGrows({ kind, size, density }: GrowthRing, cost: (typeof PLANT_COST)["high"]) {
-  if (kind === "lawn") return { form: lawnOf(cost.lawn.shape), perM2: cost.lawn.perTile * density, reach: cost.lawn.reach, wide: 1.25, high: size };
-  if (isStand(kind)) return { form: standOf(kind, cost.stand.segments), perM2: cost.stand.perTile * density, reach: cost.stand.reach, wide: 1.1, high: size };
-  return { form: floraOf(kind as keyof typeof FLORA), perM2: cost.flora.share * density, reach: cost.flora.reach, wide: size, high: size };
+  if (kind === "lawn") return { form: size <= SHORT_COVER_M ? lawnOf(turf(cost.lawn.shape)) : lawnOf(cost.lawn.shape), perM2: cost.lawn.perTile * density, reach: cost.lawn.reach, wide: 1.25, high: size };
+  if (isStand(kind)) return { form: sunlit(kind, () => standOf(kind, cost.stand.segments)), perM2: cost.stand.perTile * density, reach: cost.stand.reach, wide: 1.1, high: size };
+  return { form: sunlit(kind, () => floraOf(kind)), perM2: cost.flora.share * density, reach: cost.flora.reach, wide: size, high: size };
 }
 
 /** Spots over a ring, evenly by area or in clumps, the same for the same seed. */

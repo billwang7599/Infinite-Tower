@@ -60,6 +60,6 @@ const kept = (key: string, make: () => Form): Form => {
   return form;
 };
 
-export const lawnOf = (shape: LawnShape): Form => kept(`lawn-${shape.blades}-${shape.segments}-${shape.width}`, () => lawnForm(shape, 3));
+export const lawnOf = (shape: LawnShape): Form => kept(`lawn-${Object.values(shape).join("-")}`, () => lawnForm(shape, 3));
 export const standOf = (kind: StandKind, segments: number): Form => kept(`${kind}-${segments}`, () => standForm(STANDS[kind], segments, 4));
 export const floraOf = (kind: FloraKind): Form => kept(kind, FLORA[kind]);

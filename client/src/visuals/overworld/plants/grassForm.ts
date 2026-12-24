@@ -9,23 +9,27 @@ export const wild = (r: { light: string; mid: string; shade: string }, t: number
 /** Paint over the land's own colour: 0.5 leaves it as it is. */
 const over = (light: number, warm = 0): Rgba => [0.5 * light * (1 + warm), 0.5 * light * (1 + warm * 0.35), 0.5 * light * (1 - warm * 0.6), 1];
 
-export interface LawnShape { blades: number; segments: number; width: number }
+export interface LawnShape {
+  blades: number; segments: number; width: number;
+  /** × how far its blades lean, and how far their feet and tips differ from the ground: under 1 for cropped turf. */
+  lean?: number; contrast?: number;
+}
 export const LAWN_REACH = 0.46;
 
 /**
  * A patch of lawn, height 1 (each is drawn at its own): thin blades spread evenly over the patch, each its own height,
  * lean and green, a few gone dry. Dark at the foot, where the others shade it.
  */
-export function lawnForm({ blades, segments, width }: LawnShape, seed: number): Form {
+export function lawnForm({ blades, segments, width, lean = 1, contrast = 1 }: LawnShape, seed: number): Form {
   const f = emptyForm(), rand = seededRandom(seed);
   for (let b = 0; b < blades; b++) {
     // Evenly spread: each a golden turn on from the last.
     const r = LAWN_REACH * Math.sqrt((b + 0.5) / blades), a = b * 2.39996 + rand() * 0.7;
-    const dry = rand() < 0.09, light = 0.88 + rand() * 0.26, arch = rand();
+    const dry = rand() < 0.09, light = 1 + (rand() - 0.5) * 0.26 * contrast, arch = rand();
     addBlade(f, {
-      x: Math.cos(a) * r, z: Math.sin(a) * r, way: rand() * Math.PI * 2, lean: 0.04 + 0.16 * arch, twist: (rand() - 0.5) * 1.4,
+      x: Math.cos(a) * r, z: Math.sin(a) * r, way: rand() * Math.PI * 2, lean: (0.04 + 0.16 * arch) * lean, twist: (rand() - 0.5) * 1.4,
       height: 0.45 + 0.55 * rand(), width: width * (0.75 + rand() * 0.5), segments, droop: 0.12 + 0.3 * arch,
-      root: over(0.72 * light), tip: dry ? over(1.32 * light, 0.3) : over((1.2 + rand() * 0.14) * light, 0.06 + rand() * 0.1),
+      root: over((1 - 0.28 * contrast) * light), tip: dry ? over((1 + 0.32 * contrast) * light, 0.3 * contrast) : over((1 + (0.2 + rand() * 0.14) * contrast) * light, (0.06 + rand() * 0.1) * contrast),
       plantHeight: 1, widestAt: 0.3,
     });
   }

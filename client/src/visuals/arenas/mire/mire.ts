@@ -11,7 +11,7 @@ import type { MapLight } from "../../sky/sky.js";
 import { mirrorSky } from "../../water/skyShare.js";
 import { setWater, waterMaterial, type WaterLook } from "../../water/water.js";
 import type { ArenaLookDef } from "../index.js";
-import { arenaGrowth } from "../plants.js";
+import { arenaGrowth, SHORT_COVER_M } from "../plants.js";
 import { placeArenaModels } from "../models.js";
 import { lookRoot, ringSpots, scatter, settle } from "../parts.js";
 import { bog, patchy, rimmed } from "../floors.js";
@@ -97,7 +97,9 @@ function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "mire");
   const rand = seededRandom(31);
   const ground = patchy("moss", 1.4, 1.75, 9, 3, GROUND_TILE_M / 3);
-  stage(ctx, root, own, radius, { floor: rimmed(radius, bog(radius, mirePuddles(radius)), ground, 10), ground, surface: { wet: 0.5 } });
+  const floor = rimmed(radius, bog(radius, mirePuddles(radius)), ground, 10);
+  stage(ctx, root, own, radius, { floor, ground, surface: { wet: 0.5 } });
+  arenaGrowth(ctx, root, floor, [{ kind: "lawn", from: 0, to: radius + 1, size: SHORT_COVER_M, density: 0.8, onGreen: true, seed: 30 }]);
   arenaGrowth(ctx, root, ground, [
     { kind: "lawn", from: radius + 0.8, to: radius + 13, size: 0.3, density: 0.6, clumpM: 2.4, seed: 31 },
     { kind: "reed", from: radius + 2, to: radius + 14, size: 1.1, density: 0.16, clumpM: 1.3, seed: 33 },
