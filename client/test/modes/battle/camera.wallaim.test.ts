@@ -4,10 +4,10 @@ import { Body, World, type Entity, type Vec3 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
-import { arenaCamera, CAMERA_SWING, CAMERA_VIEWS, insideSelf, type ArenaView } from "../../../src/modes/battle/camera.js";
+import { arenaCamera, CAMERA_SWING, CAMERA_VIEWS, eyeInHead, type ArenaView } from "../../../src/modes/battle/camera.js";
 
 // Aiming (a drawn bow, a chant) with your back to the arena's wall, the close view drops its lift over your head: the
-// eye comes down into first person, so your arms, your bow and a close foe stay on screen. It eases down and back up
+// eye comes down into your head (your body isn't drawn), so a close foe stays on screen. It eases down and back up
 // on the aim's clock, with no snap; letting go returns to the lifted wall view.
 
 const DEG = Math.PI / 180;
@@ -15,9 +15,6 @@ const FRAME_TIME = 1 / 60;
 const CENTER_HEIGHT_M = 0.9;
 const RADIUS_M = 6;
 const CLOSE = CAMERA_VIEWS.close;
-/** First person's eye sits this high over your middle; within FP_ARMS_FULL_M of it the arms are wholly drawn. */
-const FP_EYE_M = CAMERA_VIEWS.fp.orbitHeightM;
-const FP_ARMS_FULL_M = 0.5;
 /** Close foes, from pressed in to sword's reach in front of you (unaimed, these sat 2–22° below the screen). */
 const FOES_M = [0.9, 1.1, 1.3];
 
@@ -66,21 +63,18 @@ function pinned(a: number, foeM = 1.1) {
   return { ...set, me, foe, face };
 }
 
-const fpEyeOff = (eye: Vec3, me: Vec3) => Math.hypot(eye.x - me.x, eye.y - (me.y + FP_EYE_M), eye.z - me.z);
-
 describe("aiming with your back to the wall drops the lift over your head", () => {
-  test("pinned and aiming: first person, the arms in view, a close foe's body on screen", () => {
+  test("pinned and aiming: the eye in your head, a close foe's body on screen", () => {
     for (let n = 0; n < 8 * FOES_M.length; n++) {
       const k = n % 8, s = pinned((k / 8) * 2 * Math.PI, FOES_M[Math.floor(n / 8)]);
-      assert.ok(!insideSelf(s.view.eye, s.me), `${k}: locked, the wall view is out of first person first`);
+      assert.ok(!eyeInHead(s.view.eye, s.me), `${k}: locked, the wall view is out of your head first`);
       s.ctx.freeCamera = "aim";
       for (let i = 0; i < 60; i++) {
         s.face();
         s.camera(s.fight, FRAME_TIME);
       }
       const what = `${k} (foe ${FOES_M[Math.floor(n / 8)]} m): eye ${JSON.stringify(s.view.eye)}`;
-      assert.ok(insideSelf(s.view.eye, s.me), `${what}: not in first person`);
-      assert.ok(fpEyeOff(s.view.eye, s.me) < FP_ARMS_FULL_M, `${what}: ${fpEyeOff(s.view.eye, s.me)} m off first person's eye, the arms not drawn`);
+      assert.ok(eyeInHead(s.view.eye, s.me), `${what}: not in your head, your body in the way`);
       // The foe's chest and head (its middle up to the top of its head) on screen.
       for (const y of [s.foe.y, s.foe.y + CENTER_HEIGHT_M * 0.8]) {
         assert.ok(inView(s.view, { ...s.foe, y }), `${what}: the foe at ${y.toFixed(2)} m is off screen`);
@@ -122,6 +116,6 @@ describe("aiming with your back to the wall drops the lift over your head", () =
     const me = { x: 0, y: CENTER_HEIGHT_M, z: 0 }, s = arena(me, { x: 0, y: CENTER_HEIGHT_M, z: 4 });
     s.ctx.freeCamera = "aim";
     for (let i = 0; i < 120; i++) s.camera(s.fight, FRAME_TIME);
-    assert.ok(!insideSelf(s.view.eye, me), "out over your shoulder, as ever");
+    assert.ok(!eyeInHead(s.view.eye, me), "out over your shoulder, as ever");
   });
 });

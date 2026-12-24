@@ -100,7 +100,7 @@ describe("pixels sized by depth", () => {
     }
   });
 
-  test("a wider view (first person) brings the bands nearer, as much as it shrinks what's seen", () => {
+  test("a wider view brings the bands nearer, as much as it shrinks what's seen", () => {
     const wide = 75 * Math.PI / 180, narrow = pixelBands(base, fovRad), near = pixelBands(base, wide);
     const shrink = Math.tan(fovRad / 2) / Math.tan(wide / 2);
     near.forEach((l, i) => assert.ok(Math.abs(l - narrow[i]! * shrink) < 1e-9));

@@ -3,7 +3,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { isSolid, type Rect, type WorldMap } from "@infinite-tower/shared";
-import type { ModelName } from "../models/catalog.js";
+import { isPainted, type ModelName } from "../models/catalog.js";
 import { instanceModel, loadModels, type Model } from "../models/load.js";
 import type { PropSpot } from "../models/place.js";
 import { TOON_ON } from "../toon/flag.js";
@@ -31,19 +31,16 @@ const NAMES: readonly ModelName[] = [
   ] as ModelName[]),
 ];
 
-/** The smooth look's own models are painted already: no pixels laid over them. */
-const isSoft = (name: string) => name.startsWith("soft");
-
 export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
   const parts = await loadModels(scene, NAMES, LOAD_TIMEOUT_MS);
-  for (const model of parts.values()) {
+  for (const [name, model] of parts) {
     for (const part of model) {
-      // Painted in vertex colours: the material only sets how much of the paint the light takes.
-      if (part.material && isSoft(part.material.name)) (part.material as StandardMaterial).diffuseColor.setAll(SMOOTH_MODEL_TONE);
+      if (!part.material) continue;
+      // Painted in vertex colours: the material only sets how much of the paint the light takes, and no pixels go
+      // over it.
+      if (isPainted(name)) (part.material as StandardMaterial).diffuseColor.setAll(SMOOTH_MODEL_TONE);
+      else if (FLOOR_ON) pixelSkinIn(part.material as StandardMaterial);
     }
-  }
-  if (FLOOR_ON) {
-    for (const model of parts.values()) for (const part of model) if (part.material && !isSoft(part.material.name)) pixelSkinIn(part.material as StandardMaterial);
   }
   if (landCost().crowns) {
     for (const model of parts.values()) for (const part of model) if (part.material) crownIn(part.material as StandardMaterial);
@@ -74,7 +71,7 @@ export function drawSceneryModels(
   const lit: Mesh[] = [];
   for (const [name, spots] of placed) {
     // The smooth look's models carry no outline: only characters and fighters have one.
-    const toon = smooth && name.includes("-soft-") ? null : models.toon;
+    const toon = smooth && isPainted(name) ? null : models.toon;
     lit.push(...instanceModel(models.parts.get(name)!, root, `${name}-${chunk.x},${chunk.z}`, spots, toon));
   }
   return { scenery: { ledges: kept.ledges, props: [] }, sprites: split.sprites, lit };

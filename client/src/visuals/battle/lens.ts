@@ -1,29 +1,25 @@
 /**
- * First person's lens fade (occlusion.ts' LENS_FADE): how whole each part of another fighter is drawn with the eye
+ * The lens fade, with the eye in your head (occlusion.ts' LENS_FADE): how whole each part of another fighter is drawn with the eye
  * where it is. Each part goes by its own nearness, but a node marked `fadesWhole` (a head) fades as one, by its part
  * nearest the eye: its eyes, ears and jaw go with the snout, never left floating solid; a neck marked `fadesWith` its
  * head goes with it, never a stump. Nearness is to the part's world-axis box, except in a head marked `tapered` (a
  * long thin snout, the Kobold's) and its neck: there it is to the part's own box, then its real surface (nearest.ts), so
  * a turned snout doesn't take its head off a step early. A broad head (the boar's) keeps the box, which fades it while
  * it covers the view, as it should. Every other part goes by its own (oriented) box, so a long tilted limb fades only
- * where it is. Only drawing changes.
+ * where it is. A held weapon is never faded: it's cut at the lens (lensCut.ts). Only drawing changes.
  */
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { Node } from "@babylonjs/core/node.js";
 import type { Vec3 } from "@infinite-tower/shared";
 import type { BoundingBox } from "@babylonjs/core/Culling/boundingBox.js";
 import { toSurface } from "./nearest.js";
+import { cutsAtLens } from "./lensCut.js";
 import { LENS_FADE, lensShown } from "./occlusion.js";
 import { smoothstep } from "@infinite-tower/shared";
 
 const whole = new WeakSet<Node>();
 /** Heads whose nearness is their real surface: long, thin, tapered snouts, whose boxes are far looser than they are. */
 const exact = new WeakSet<Node>();
-/**
- * Held weapons: all their parts go at once and never half (whole, or gone while any part is inside the band). A long
- * blade is one mesh, so a dithered blade sweeping past the eye lays a grey screen-door haze over much of the view.
- */
-const snapped = new WeakMap<Node, Node>();
 /** A part outside a head (a neck) that fades with it, so a faded head never leaves a stump. */
 const joined = new WeakMap<Node, Node>();
 
@@ -32,15 +28,6 @@ export function fadesWith<T extends Node>(part: T, head: Node): T {
   joined.set(part, head);
   return part;
 }
-
-/** Marks a held weapon's parts (`weapon` names the one they make up): whole or not at all at the lens, as one. */
-export function fadesSnapped<T extends Node>(parts: readonly T[], weapon: Node): readonly T[] {
-  for (const p of parts) snapped.set(p, weapon);
-  return parts;
-}
-
-/** The held weapon `mesh` is part of, if any. */
-const snappedOver = (mesh: AbstractMesh): Node | null => snapped.get(mesh) ?? null;
 
 /**
  * How far the eye is from the nearest point of the part's own (oriented) box, not the world-axis box around it: a long
@@ -90,6 +77,8 @@ function wholeOver(mesh: AbstractMesh, root: Node): Node | null {
 export function lensFade(root: Node, eye: Vec3): Map<AbstractMesh, number> {
   const own = new Map<AbstractMesh, number>(), group = new Map<Node, number>(), groupOf = new Map<AbstractMesh, Node>();
   for (const mesh of root.getChildMeshes()) {
+    // A held weapon is never faded: it's cut at the lens instead (lensCut.ts).
+    if (cutsAtLens(mesh)) continue;
     // Where its part is this frame: the pose was just set, the render hasn't placed it yet.
     mesh.computeWorldMatrix(true);
     const g = wholeOver(mesh, root), box = mesh.getBoundingInfo().boundingBox;
@@ -104,15 +93,9 @@ export function lensFade(root: Node, eye: Vec3): Map<AbstractMesh, number> {
       group.set(g, Math.min(group.get(g) ?? 1, s));
     }
   }
-  const weapon = new Map<Node, number>();
-  for (const [mesh, s] of own) {
-    const w = mesh.isEnabled() ? snappedOver(mesh) : null;
-    if (w) weapon.set(w, Math.min(weapon.get(w) ?? 1, s));
-  }
   const shown = new Map<AbstractMesh, number>();
   for (const [mesh, s] of own) {
-    const g = groupOf.get(mesh), w = snappedOver(mesh);
-    const at = w ? ((weapon.get(w) ?? 1) < 1 ? 0 : 1) : g ? Math.min(s, group.get(g)!) : s;
+    const g = groupOf.get(mesh), at = g ? Math.min(s, group.get(g)!) : s;
     if (at < 1) shown.set(mesh, at);
   }
   return shown;

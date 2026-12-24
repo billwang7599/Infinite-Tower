@@ -2,7 +2,7 @@ import type { Npc, Talk } from "./index.js";
 
 const QUEST = "bram-yard";
 
-/** Said, with a new one, to someone mid-yard who has no weapon left at all, so nobody is stuck without one. */
+/** Said, with a new one, to someone who has no weapon left at all, in the yard or after it, so nobody is stuck. */
 const SPARE: Talk = {
   hands: "weaponless",
   lines: [
@@ -96,6 +96,7 @@ export const BRAM: Npc = {
           ],
           offer: { train: "bram" },
         },
+        { ...SPARE, when: { done: QUEST } },
         {
           when: { canStart: "butcher-chickens" },
           lines: [

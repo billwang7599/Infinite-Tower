@@ -147,22 +147,21 @@ Reading the other side:
   stays.
 - Your own aim shows as a ring with a wedge per way at the bottom centre, as HUD, the same in every view; only you see
   it.
-- Being stunned shows: a Stunned status tile, stars circling the view, darkened edges and a camera sway.
+- Being stunned shows: a Stunned status tile, stars circling over your head and darkened edges.
 - The guard looks real: aimed, the edge faces the foe and the blade lies in the plane its cut sweeps through. One blade
   blocks across the body, the other hand under it; two cross in an X (SAO-style); a shield is raised in front. Every
   change of guard or hand eases, never teleports, and enemies hold the same stances.
 
 Camera and aim:
 
-- Fights are seen in third person, from close behind you (Bill's call after A/B testing, replacing first person only),
+- Fights have one view, close third person from behind you (Bill's call; there is no first person),
   framed like For Honor (Bill's call): you near the middle, nudged a little left, the eye just over your right shoulder,
   so your whole body, its swings, guards and dodges are in view, and the locked foe stands past your shoulder,
   centre-right; with the foe at sword's reach the view slides a little further out so your head doesn't hide it. Backed
   to the arena's wall, the view never goes out among the stones: as the room behind you runs out, the eye steps out
   beside you along the wall and looks across at you and the locked foe together, near or far, easing with your steps;
-  aiming drops it into first person. A setting (Battle view, saved with the account) picks first person instead (Bill's call); it switches at once,
-  easing, mid-fight too. The dev flag `?cam=` overrides the setting. The view never rolls: a stun's wobble is first
-  person's; from behind, the body shows it, with stars circling over your head.
+  aiming puts the eye in your head, where your own body isn't drawn. The dev flags `?cam=` tune the view. The view
+  never rolls: the body shows a stun, with stars circling over your head.
 - Always locked on: a fight starts on the closest enemy, Right Shift switches to the closest, nothing lets go. A right
   or middle drag (or the arrows) pans by hand; while panned you walk by the camera and attack where it looks; let go,
   it eases to the enemy in view nearest the middle. A dead target passes the lock the same way.

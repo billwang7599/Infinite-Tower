@@ -34,7 +34,7 @@ const centerOf = (m: AbstractMesh): Vec3 => {
 };
 const named = (model: WardenModel, part: string) => model.root.getChildMeshes().find((m) => m.name.startsWith(`${part}-`))!;
 
-describe("in first person, a giant's parts fade only where they really are at the lens", () => {
+describe("with the eye in your head, a giant's parts fade only where they really are at the lens", () => {
   test("the raised fist of a Hammer wind-up is whole with the eye at its feet, where a fighter stands", () => {
     const { node, model } = warden();
     pose(model, RAISED);

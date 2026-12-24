@@ -9,7 +9,7 @@ It builds the rig (the joints of client/src/visuals/battle/person/skeleton.ts, a
 control the right arm reaches for by IK and a tip control the sword aims at, keys each swing on them and the body's
 joints, then samples every action and writes the TypeScript data file. With `out.blend` it saves the scene, so the
 curves can be opened and edited in Blender's Graph Editor; `--from <file.blend>` bakes an edited scene instead of
-the keys in swing_keys.py. With `render_dir` it renders a still strip per swing from the first-person eye (no mesh:
+the keys in swing_keys.py. With `render_dir` it renders a still strip per swing from an eye in the head (no mesh:
 bones as sticks, the sword as a bar), a fallback look at the motion without the game.
 
 The keys (swing_keys.py) are in seconds of each swing's reference: the sword's own light, heavy or stab at the
@@ -244,7 +244,7 @@ def write_ts(path, clips):
 
 
 def render_strips(scene, rig, hand_ctrl, tip_ctrl, out_dir):
-    """Stills from the first-person eye (client firstPerson.ts POSED_FOR: 12° down, 75° tall view, 16:9)."""
+    """Stills from an eye in the head (12° down, 75° tall view, 16:9)."""
     os.makedirs(out_dir, exist_ok=True)
     cam = bpy.data.objects.new("Eye", bpy.data.cameras.new("Eye"))
     scene.collection.objects.link(cam)

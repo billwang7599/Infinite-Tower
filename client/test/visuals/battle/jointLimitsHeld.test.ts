@@ -3,20 +3,17 @@ import { afterEach, describe, test } from "node:test";
 import { NullEngine, Quaternion, Scene, StandardMaterial, TransformNode, Vector3, type AbstractMesh } from "@babylonjs/core";
 import {
   BASE_STATS, Body, PLAYER_LOOK, Enemy, FighterStats, FIXED_DT, Health, newWielder, PLAYER, Skilled, WAYS,
-  WeaponAttack, WEAPONS, Wielder, World, type EnemyData, type EnemyState, type Entity, type GuardKind, type PlayerData,
+  WeaponAttack, WEAPONS, Wielder, World, type EnemyData, type EnemyState, type GuardKind, type PlayerData,
   type SkilledData, type SwingData, type Vec2, type WeaponAttackData, type WeaponId,
 } from "@infinite-tower/shared";
-import { CAMERA_VIEWS } from "../../../src/modes/battle/camera.js";
 import { Blend } from "../../../src/modes/battle/context.js";
-import { orbitBack } from "../../../src/modes/orbit.js";
 import { JOINT_LIMITS } from "../../../src/visuals/battle/arm.js";
-import { BLADE_FROM_M, holdBlade, holdingOf } from "../../../src/visuals/battle/blade.js";
+import { holdingOf } from "../../../src/visuals/battle/blade.js";
 import { setMotionClips } from "../../../src/visuals/battle/clips/clip.js";
 import { heldAt, type HeldSample } from "../../../src/visuals/battle/clips/heldClip.js";
 import { react, type ReactionKind } from "../../../src/visuals/battle/clips/reactions.js";
-import { holdInView, restShoulders } from "../../../src/visuals/battle/firstPerson.js";
 import {
-  easeArms, guardShiftTime, heldKey, newPerson, reachArms, type PersonDrawing, type ShownArms,
+  easeArms, guardShiftTime, heldKey, reachArms, type ShownArms,
 } from "../../../src/visuals/battle/person/animation.js";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
 import { easeGrip, personPose, POSED_JOINTS, type PersonPose } from "../../../src/visuals/battle/person/pose.js";
@@ -164,11 +161,12 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
     const { joints } = buildPerson({ scene, sky }, 1, new TransformNode("player", scene), BUILD);
     const worst = newWorst(), wanted = { hand: new Vector3(), holding: new Quaternion(), offHand: new Vector3(),
       offHolding: new Quaternion() };
+    let mostTurnRad = 0, turnAt = "";
     for (const guard of guards) {
       for (const side of [1, -1] as const) {
         const s = side === 1 ? "R" : "L";
         for (const run of sequences(swings)) {
-          let held: ShownArms | null = null, grip: number | null = null;
+          let held: ShownArms | null = null, grip: number | null = null, last: Vector3 | null = null;
           for (const f of run) {
             // The other hand eases on and off the hilt as the game eases it (framePerson).
             const p = poseOf(f, side, guard, twoHanded, grip ?? undefined);
@@ -188,12 +186,20 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
             const what = `${guard} ${side} ${f.what}`;
             noteArm(worst, joints, s, what);
             if (p.grip > 0) noteArm(worst, joints, s === "R" ? "L" : "R", `${what}, the other hand`);
+            const hilt = joints[`grip.${s}`];
+            hilt.computeWorldMatrix(true);
+            const way = Vector3.TransformNormal(Vector3.Up(), hilt.getWorldMatrix()).normalize();
+            const turned = last ? Math.acos(Math.min(1, Vector3.Dot(way, last))) : 0;
+            if (turned > mostTurnRad) [mostTurnRad, turnAt] = [turned, what];
+            last = way;
           }
         }
       }
     }
     scene.dispose();
     within(worst, `its body${twoHanded ? ", both hands on the hilt" : ""}`);
+    // No jump: a blade changing its way round mid-turn would jump by most of a half turn.
+    assert.ok(mostTurnRad < 1.2, `the blade turned ${mostTurnRad.toFixed(2)} rad in a frame at ${turnAt}`);
   }
 
   test("its body: block, hits on the block, stagger and dodge, each guard, either hand", () => body(GUARDS, false));
@@ -202,68 +208,6 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
   // Both hands on the hilt, the block's blade lies toward the sword side; a stagger knocks the other hand off it.
   test("its body with both hands on the hilt: block, hits on the block, stagger and dodge", () =>
     body(["one"], false, true));
-
-  const fp = CAMERA_VIEWS.fp, feet = { x: 2, y: 0.7, z: -1 }, back = orbitBack(0, fp.lockPitchRad);
-  const o = { ...feet, y: feet.y + fp.orbitHeightM };
-  const view = { yaw: 0, pitch: fp.lockPitchRad, fovRad: fp.fovRad,
-    eye: { x: o.x + back.x * fp.distanceM, y: o.y + back.y * fp.distanceM, z: o.z + back.z * fp.distanceM },
-    at: { x: o.x - back.x, y: o.y - back.y, z: o.z - back.z } };
-
-  // Your own body isn't drawn in first person, only the arms.
-  function firstPerson(guards: readonly GuardKind[], swings: boolean): void {
-    const scene = new Scene(new NullEngine()), node = new TransformNode("player", scene);
-    node.position.set(feet.x, feet.y, feet.z);
-    const model = buildPerson({ scene, sky }, 1, node, BUILD);
-    const ctx = { scene, sky, bows: new Map() } as unknown as ArenaScene;
-    const worst = newWorst(), eye = new Vector3(view.eye.x, view.eye.y, view.eye.z);
-    const ahead = new Vector3(view.at.x, view.at.y, view.at.z).subtract(eye).normalize();
-    let nearest = { depthM: Infinity, at: "" }, mostTurnRad = 0, turnAt = "";
-    for (const guard of guards) {
-      for (const side of [1, -1] as const) {
-        const s = side === 1 ? "R" : "L", blade = holdBlade(ctx, 1 as Entity, model.joints[`grip.${s}`], "sword", 0);
-        const grip = model.joints[`grip.${s}`], tipM = BLADE_FROM_M + WEAPON_LOOKS.sword.blade.lengthM;
-        const offBlade = guard === "dual"
-          ? holdBlade(ctx, 1 as Entity, model.joints[side === 1 ? "grip.L" : "grip.R"], "kobold-blade", 0) : null;
-        for (const run of sequences(swings)) {
-          const p: PersonDrawing = { ...newPerson(), model, look: PLAYER_LOOK, bladeSide: side, blade, offBlade };
-          let last: Vector3 | null = null;
-          for (const f of run) {
-            p.pose = poseOf(f, side, guard, false);
-            for (const name of POSED_JOINTS) {
-              model.joints[name].rotation.set(p.pose.joints[name].x, p.pose.joints[name].y, p.pose.joints[name].z);
-            }
-            restShoulders(p);
-            holdInView(p, view, 1, DT);
-            const what = `${guard} ${side} ${f.what}`;
-            noteArm(worst, model.joints, s, what);
-            const from = grip.getAbsolutePosition(), way = Vector3.TransformNormal(Vector3.Up(), grip.getWorldMatrix())
-              .normalize();
-            for (let m = BLADE_FROM_M; m <= tipM + 1e-9; m += 0.1) {
-              const depthM = Vector3.Dot(from.add(way.scale(m)).subtract(eye), ahead);
-              if (depthM < nearest.depthM) nearest = { depthM, at: what };
-            }
-            const turned = last ? Math.acos(Math.min(1, Vector3.Dot(way, last))) : 0;
-            if (turned > mostTurnRad) [mostTurnRad, turnAt] = [turned, what];
-            last = way;
-          }
-        }
-        blade.root.dispose();
-        offBlade?.root.dispose();
-      }
-    }
-    scene.dispose();
-    within(worst, "first person");
-    // The eye is the camera's distance behind the head's middle.
-    assert.ok(nearest.depthM > fp.distanceM, `the blade ${nearest.depthM.toFixed(3)} m ahead of the eye at ${nearest.at}`);
-    // No jump: a blade changing its way round mid-turn would jump by most of a half turn.
-    assert.ok(mostTurnRad < 1.2, `the blade turned ${mostTurnRad.toFixed(2)} rad in a frame at ${turnAt}`);
-  }
-
-  test("first person: block, hits on the block, stagger and dodge, each guard, either hand, the blade ahead of the eye",
-    () =>
-    firstPerson(GUARDS, false));
-  test("first person: into and out of every swing (to a block, from a feint, staggered, parried, dodging), no jumps",
-    () => firstPerson(["one"], true));
 });
 
 // --- the Kobolds, drawn frame by frame as in a fight -------------------------------------------------------------

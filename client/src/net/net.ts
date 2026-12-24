@@ -7,6 +7,9 @@ export const LOAD_FAILED = "The server couldn't load your character. Try again i
 export const SAVE_RESET = "Your save was reset.";
 export const CONNECT_TIMEOUT_MS = 10_000;
 
+/** The server's own closes (and flooding's, 1008): none of them leaves a seat held. */
+const SERVER_CLOSES = new Set<number>([...Object.values(CLOSE_CODES), 1008]);
+
 type GameMsgType = Exclude<ServerMsg["t"], "welcome" | "pong">;
 type Listener = (msg: ServerMsg) => void;
 
@@ -26,6 +29,7 @@ export class Net {
   private flushQueued = false;
   private readonly lostListeners = new Set<(reason: string) => void>();
   private lostReason: string | null = null;
+  private lostCode: number | null = null;
   private hungUp = false;
   private readonly pingListeners = new Set<(ms: number) => void>();
   private readonly pinging = startPinging(this, (ms) => { for (const fn of this.pingListeners) fn(ms); });
@@ -51,7 +55,7 @@ export class Net {
         }
       };
       ws.onclose = (ev) => {
-        if (welcomed) net.lose(closeReason(ev.code));
+        if (welcomed) net.lose(closeReason(ev.code), ev.code);
         else {
           clearTimeout(giveUp);
           net.pinging.stop();
@@ -113,9 +117,15 @@ export class Net {
     for (const fn of this.listeners.get(msg.t) ?? []) fn(msg);
   }
 
-  private lose(reason: string): void {
+  /** Lost, not closed by the server on purpose: a fight it was in still holds the seat for a while. */
+  get mayComeBack(): boolean {
+    return this.lostCode !== null && !SERVER_CLOSES.has(this.lostCode);
+  }
+
+  private lose(reason: string, code: number): void {
     if (this.hungUp || this.lostReason !== null) return;
     this.lostReason = reason;
+    this.lostCode = code;
     const lostListeners = [...this.lostListeners];
     this.stop();
     for (const fn of lostListeners) fn(reason);

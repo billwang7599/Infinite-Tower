@@ -1,10 +1,8 @@
 /**
- * The arena camera's sensitivity (one multiplier, for the mouse and keys alike), the overworld camera's turns and how
- * a fight is seen.
+ * The arena camera's sensitivity (one multiplier, for the mouse and keys alike), the overworld camera's turns and
+ * fewer flashes in fights. A battle view in an old save is dropped: fights have one view.
  */
-import {
-  BATTLE_VIEWS, CAMERA_SENSITIVITY, OVERWORLD_CAMERA_ANGLES, type BattleView, type SavedSettings,
-} from "@infinite-tower/shared";
+import { CAMERA_SENSITIVITY, OVERWORLD_CAMERA_ANGLES, type SavedSettings } from "@infinite-tower/shared";
 import { Store } from "../ui/store.js";
 import { savedOnSlider, snapToSlider } from "./slider.js";
 
@@ -13,16 +11,13 @@ type SavedCamera = SavedSettings["camera"];
 interface CameraPrefs {
   sensitivity: number;
   overworldTurns: number;
-  battleView: BattleView;
   /** Fewer flashes and less shake in fights (visuals/battle/fx/tier.ts). */
   calmFx: boolean;
 }
 
-const BATTLE_VIEW_DEFAULT: BattleView = "shoulder";
-
 export class CameraSettings extends Store<CameraPrefs> {
   constructor() {
-    super({ sensitivity: CAMERA_SENSITIVITY.default, overworldTurns: 0, battleView: BATTLE_VIEW_DEFAULT, calmFx: false });
+    super({ sensitivity: CAMERA_SENSITIVITY.default, overworldTurns: 0, calmFx: false });
   }
 
   /** Anything unreadable or out of range falls back to the default. */
@@ -32,25 +27,20 @@ export class CameraSettings extends Store<CameraPrefs> {
     this.set({
       sensitivity: savedOnSlider(CAMERA_SENSITIVITY, saved?.sensitivity, CAMERA_SENSITIVITY.default),
       overworldTurns: turnsOk ? turns! : 0,
-      battleView: BATTLE_VIEWS.find((view) => view === saved?.battleView) ?? BATTLE_VIEW_DEFAULT,
       calmFx: saved?.calmFx === true,
     });
   }
 
   toSaved(): NonNullable<SavedCamera> {
-    const { sensitivity, overworldTurns, battleView, calmFx } = this.get();
+    const { sensitivity, overworldTurns, calmFx } = this.get();
     return {
       ...(this.sensitivityIsDefault() ? {} : { sensitivity }), ...(overworldTurns === 0 ? {} : { overworldTurns }),
-      ...(battleView === BATTLE_VIEW_DEFAULT ? {} : { battleView }), ...(calmFx ? { calmFx } : {}),
+      ...(calmFx ? { calmFx } : {}),
     };
   }
 
   setCalmFx(calmFx: boolean): void {
     this.set({ calmFx });
-  }
-
-  setBattleView(battleView: BattleView): void {
-    this.set({ battleView });
   }
 
   setSensitivity(value: number): void {

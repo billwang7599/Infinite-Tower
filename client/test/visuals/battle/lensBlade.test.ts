@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { NullEngine, Scene, TransformNode } from "@babylonjs/core";
+import { MeshBuilder, NullEngine, Scene, StandardMaterial, TransformNode } from "@babylonjs/core";
 import { lensFade } from "../../../src/visuals/battle/lens.js";
+import { aimLensCut, cutsAtLens, LENS_CUT_GLSL, lensCutIn, lensCutOf } from "../../../src/visuals/battle/lensCut.js";
 import { LENS_FADE } from "../../../src/visuals/battle/occlusion.js";
 import { holdBlade } from "../../../src/visuals/battle/blade.js";
 
@@ -13,42 +14,63 @@ function heldBlade() {
   // The weapon itself (grip, guard, blade); its cue glint is an effect of its own.
   const meshes = blade.root.getChildMeshes().filter((m) => ["grip", "guard", "blade"].includes(m.name));
   for (const m of meshes) m.computeWorldMatrix(true);
-  return { node, meshes };
+  return { scene, node, meshes };
 }
 
+async function swordsman() {
+  const { buildKobold, SWORDSMAN_BUILD } = await import("../../../src/visuals/enemies/kobold-swordsman/model.js");
+  const { WEAPON_LOOKS } = await import("../../../src/visuals/battle/weapons.js");
+  const scene = new Scene(new NullEngine()), node = new TransformNode("fighter", scene);
+  buildKobold({ scene, sky: { castShadows: () => {} } } as never, 1, node, { radius: 0.5 } as never, 0,
+    WEAPON_LOOKS["kobold-blade"], 0.8, SWORDSMAN_BUILD);
+  return node;
+}
+
+// With the eye in your head (backed to a wall, aiming), a foe pressed in swings its blade through where the eye is.
+// Hidden whole, its wind-up is gone (the tell you read); faded, a long blade is a grey haze over the view.
 describe("a foe's weapon at the lens", () => {
-  test("is never drawn half faded: a long blade dithered across the view is a grey haze over the screen", () => {
+  test("is never faded or hidden as a whole: at every gap, through the band and either side of it", () => {
     const { node, meshes } = heldBlade();
-    // The eye beside the blade at every gap through the fade band and either side of it.
     for (let gapM = 0; gapM <= 0.6; gapM += 0.02) {
       const shown = lensFade(node, { x: gapM + 0.05, y: 0, z: 0.4 });
-      for (const m of meshes) {
-        const s = shown.get(m) ?? 1;
-        assert.ok(s === 0 || s === 1, `${m.name} shown at ${s.toFixed(2)} with the eye ${gapM.toFixed(2)} m off`);
-      }
+      for (const m of meshes) assert.equal(shown.get(m) ?? 1, 1, `${m.name} with the eye ${gapM.toFixed(2)} m off`);
     }
   });
 
-  test("the Kobold Swordsman's own sword too: never half faded by the eye", async () => {
-    const { buildKobold, SWORDSMAN_BUILD } = await import("../../../src/visuals/enemies/kobold-swordsman/model.js");
-    const { WEAPON_LOOKS } = await import("../../../src/visuals/battle/weapons.js");
-    const scene = new Scene(new NullEngine()), node = new TransformNode("fighter", scene);
-    buildKobold({ scene, sky: { castShadows: () => {} } } as never, 1, node, { radius: 0.5 } as never, 0,
-      WEAPON_LOOKS["kobold-blade"], 0.8, SWORDSMAN_BUILD);
-    const blade = node.getChildMeshes().find((m) => m.name === "blade")!;
+  test("the Kobold Swordsman's own sword too", async () => {
+    const node = await swordsman(), blade = node.getChildMeshes().find((m) => m.name === "blade")!;
     blade.computeWorldMatrix(true);
     const c = blade.getBoundingInfo().boundingBox.centerWorld;
     for (let gapM = 0; gapM <= 0.6; gapM += 0.02) {
-      const s = lensFade(node, { x: c.x + gapM + 0.03, y: c.y, z: c.z }).get(blade) ?? 1;
-      assert.ok(s === 0 || s === 1, `blade shown at ${s.toFixed(2)} with the eye ${gapM.toFixed(2)} m off`);
+      assert.equal(lensFade(node, { x: c.x + gapM + 0.03, y: c.y, z: c.z }).get(blade) ?? 1, 1, `${gapM.toFixed(2)} m off`);
     }
   });
 
-  test("goes as one, so no hilt floats where its blade went, and is whole once clear of the band", () => {
-    const { node, meshes } = heldBlade();
-    const near = lensFade(node, { x: 0.15, y: 0, z: 0.4 });
-    assert.ok(meshes.every((m) => near.get(m) === 0), "every part of the weapon gone with its blade by the eye");
-    const far = lensFade(node, { x: LENS_FADE.clearM + 0.2, y: 0, z: 0.4 });
-    assert.ok(meshes.every((m) => (far.get(m) ?? 1) === 1), "whole at fighting distance");
+  test("is cut instead, only where it is nearer the eye than the band's clear edge: its parts are marked for it", async () => {
+    const { meshes } = heldBlade();
+    assert.ok(meshes.length === 3 && meshes.every(cutsAtLens), "grip, guard and blade");
+    const node = await swordsman();
+    assert.equal(node.getChildMeshes().filter(cutsAtLens).map((m) => m.name).sort().join(), "blade,grip,guard");
+  });
+});
+
+describe("the lens cut", () => {
+  test("is on only with the eye in your head, out to the fade band's clear edge, and only on marked parts", () => {
+    const { meshes, scene } = heldBlade(), arm = MeshBuilder.CreateBox("arm", { size: 0.1 }, scene);
+    const eye = { x: 1, y: 1.6, z: 2 };
+    aimLensCut(eye);
+    assert.deepEqual(lensCutOf(meshes[0]!), { eye, radiusM: LENS_FADE.clearM });
+    assert.equal(lensCutOf(arm).radiusM, 0, "a body part keeps the mesh fade");
+    aimLensCut(null);
+    assert.equal(lensCutOf(meshes[0]!).radiusM, 0, "from behind you, nothing is cut");
+  });
+
+  test("goes on a material once, and the shader drops what's inside it", () => {
+    const scene = new Scene(new NullEngine()), m = new StandardMaterial("steel", scene);
+    lensCutIn(m);
+    lensCutIn(m);
+    const plugins = (m.pluginManager as unknown as { _plugins: { name: string }[] })._plugins;
+    assert.equal(plugins.filter((p) => p.name === "LensCut").length, 1);
+    assert.match(LENS_CUT_GLSL, /discard/);
   });
 });

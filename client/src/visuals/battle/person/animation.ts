@@ -58,7 +58,6 @@ export interface PersonDrawing {
   bow: BowMotion;
   pose: PersonPose | null;
   offOnGrip: number | null;
-  inView: ShownArms | null;
   drawnSwing: Swung | null;
 }
 
@@ -156,7 +155,7 @@ export const newPerson = (): PersonDrawing => ({
   look: null, equipment: null, shown: {}, build: null, model: null, blade: null, offBlade: null, shield: null,
   bladeSide: 1, held: null, yaw: 0, gait: 0, time: 0, deadTime: 0, sinceStep: 0,
   sinceLanding: LANDING.durationTime, hair: { sway: STILL_HAIR, at: null, vel: Vector3.Zero() }, bow: restingBow(),
-  pose: null, offOnGrip: null, inView: null, drawnSwing: null,
+  pose: null, offOnGrip: null, drawnSwing: null,
 });
 
 export function dropPerson(p: PersonDrawing): void {
@@ -219,7 +218,7 @@ function clearanceOf(joints: Joints, type: Look["body"]): Clearance {
 
 const ahead = new Vector3(), bladeWay = new Vector3();
 
-/** An arm's bones as long as they're drawn now: the body's own, or first person's shorter ones (firstPerson.ts). */
+/** An arm's bones as they're drawn now. */
 const armBones = (joints: Joints, side: "R" | "L") =>
   ({ upperM: -joints[`forearm.${side}`].position.y, foreM: -joints[`hand.${side}`].position.y });
 

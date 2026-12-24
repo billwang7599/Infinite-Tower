@@ -12,12 +12,9 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
   Arknights: Endfield and Genshin). Clean anime faces, big eyes, tiny noses and mouths, bodies long-limbed under a slightly big head, never heavy;
   clothes muted with one accent; the eyes the brightest thing on a character. The world is lit, not painted: real
   light and shadow, fog for depth, a colour grade on top.
-- **Minecraft with shaders** (Bill's decision): simple, cartoonish, pixel-textured assets; the light is what makes them
-  beautiful. When choosing between a more detailed model and better light on a simple one, choose the light.
-- **The overworld is HD-2D.** Its people stay pixel sprites for good (Bill's call after a 3D test). Anything built or
-  solid (houses, walls, statues, carts, fences, ruins) is 3D with pixel-art textures; people and small plants stay
-  2D. Trees, grass, rocks and the ground take pixel textures too. Fights stay smooth 3D, in the colours, light and
-  plants of the place they started in.
+- **Minecraft with shaders** (Bill's decision): simple, cartoonish assets; the light is what makes them beautiful. When choosing between a more detailed model and better light on a simple one, choose the light.
+- **The overworld is a smooth painted world with round, chunky trees, and its people stay pixel sprites** (Bill's
+  pick). Fights stay smooth 3D, in the colours, light and plants of the place they started in.
 - **Never one tone** (Bill: "we can have a bright-fantasy world too. just a mixure of both so we're no locked in"): a
   sunlit meadow or a pale city in warm light sits beside a drowned wood under grey cloud. Each place picks a **mood**
   (`client/src/visuals/mood/`): its sky, sun, fill, fog and colour grade together. A new floor or place picks the mood
@@ -34,8 +31,8 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
   motion and physics, not heads, faces or hats; the one default body must still look decent.
 - **Graphics tiers**: one Graphics setting (Auto, Low to Ultra). Low looks and costs like the game before the tiers;
   anything heavy goes on a higher tier, and nothing may cost the fight its frame rate.
-- **Over the shoulder**: the fight is tuned to read from close behind your shoulder, your whole body in view; first
-  person (a setting) must read too, but the shoulder view comes first.
+- **Over the shoulder**: a fight has one view, from close behind your shoulder, your whole body in view; it's tuned
+  to read from there.
 
 ## Characters
 
@@ -66,9 +63,8 @@ changes no art, and colour options cost no drawings. Keep body types, views and 
 proportions; the creator's face is painted on the head; hair and clothes are swappable parts; worn gear shows on
 them. The face is drawn as smooth shapes for each eye and mouth type, not the sprite's pixels scaled up. Poses are
 data (`CLIPS`), written for the right hand and mirrored. Motion matters most: keys reached and then crept, swings
-along one arc, feet planted, every change of pose eased so nothing pops. In first person (the setting, or pinned to
-the arena's wall) only the arms and what they hold show, always in view, and a blade never swings back through your
-head.
+along one arc, feet planted, every change of pose eased so nothing pops. When the eye ends up in your head (aiming
+with your back to the arena's wall), your own body isn't drawn, and a foe's parts at the lens fade.
 
 **The 3D fighters are one family**: smooth shapes that grow into each other (shoulders, hips, haunches, snouts), with
 clean normals so the light bands run smooth, each foe in muted colours from one file of light / mid / shade ramps
@@ -86,8 +82,8 @@ Characters tab, from the front too.
   with pointed ends, cut corners, Gill Sans capitals, bone text and a cinnabar accent, the foe's bar red. The tokens
   are in `client/src/ui/styles.css`.
 - **The overworld**: 3D ground under the place's mood. Anything built or solid is a 3D volume, its depth from
-  geometry, never painted shading: houses, walls, statues, fences, carts and ruins with pixel-art textures, trees and
-  rocks as cel-shaded models; people and small plants are pixel sprites. It lives by small motion: plants lean in the
+  geometry, never painted shading: houses, walls, statues, fences, carts, ruins, trees and rocks in smooth painted
+  colours from one palette; people and small plants are pixel sprites. It lives by small motion: plants lean in the
   wind, people standing breathe, and anything that moves or turns is eased, never snapped.
 - **The arena**: smooth, outlined 3D under its mood (the old pixel-art render is `?pixel=3`). What reads as HUD (the aim
   ring, crosshair, lock-on, chant words) is drawn sharp over it. Arenas keep the fight's ring clear and put their

@@ -20,6 +20,14 @@ describe("say", () => {
     assert.deepEqual(heard, ["rested", "rested", "challenge"]);
   });
 
+  test("a lost connection and coming back are plain corner notices", () => {
+    const to = new Notifications();
+    say(to, { kind: "reconnecting" });
+    say(to, { kind: "reconnected" });
+    assert.equal(notices(to).length, 2);
+    assert.match(notices(to)[0]!, /connection/i);
+  });
+
   test("a fight starting shows no message, but is still heard", () => {
     const to = new Notifications(), heard: string[] = [];
     to.said.subscribe(() => heard.push(to.said.get().event!.kind));

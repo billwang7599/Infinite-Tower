@@ -30,11 +30,11 @@ export function gameSockets(online: OnlinePlayers, ping: PingOptions) {
       void online.join(conn, account).then((session) => {
         if (!session) return;
         conn.onMessage((msg) => {
-          if (!online.isOn(session)) return;
+          if (!online.isOn(session, conn)) return;
           online.heard(session, msg);
           dispatch(handlers, msg, session);
         });
-        conn.onClose(() => online.leave(session));
+        conn.onClose(() => online.closed(session, conn, conn.closedOnPurpose));
       });
     },
   };

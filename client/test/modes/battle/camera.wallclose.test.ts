@@ -4,11 +4,11 @@ import { Body, newWielder, Wielder, World, type Entity, type Vec3 } from "@infin
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
-import { arenaCamera, CAMERA_SWING, CAMERA_VIEWS, insideSelf, type ArenaView } from "../../../src/modes/battle/camera.js";
+import { arenaCamera, CAMERA_SWING, CAMERA_VIEWS, eyeInHead, type ArenaView } from "../../../src/modes/battle/camera.js";
 
 // Backed to the arena's wall and not aiming, the close view lifted over your head; a locked foe pressed in close then
-// sat in the bottom fifth of the frame, under its own bar, its wind-ups unreadable. That became first person, which
-// hid your own fighter; now the eye steps out beside you along the wall and looks across at you both (wallEdge.ts,
+// sat in the bottom fifth of the frame, under its own bar, its wind-ups unreadable. Coming into your head instead
+// hid your own fighter; the eye steps out beside you along the wall and looks across at you both (wallEdge.ts,
 // camera.edge.test.ts), however near the foe: no bobbing as it steps in and out.
 
 const DEG = Math.PI / 180;
@@ -102,9 +102,9 @@ describe("backed to the wall and not aiming, a close foe stays readable", () => 
     }
   });
 
-  test("pressed in close or stepped back past sword's reach, the eye stays out beside you, never first person", () => {
+  test("pressed in close or stepped back past sword's reach, the eye stays out beside you, never in your head", () => {
     const s = pinned(0.4, 0.9);
-    assert.ok(!insideSelf(s.view.eye, s.me), `pressed in, first person: eye ${JSON.stringify(s.view.eye)}`);
+    assert.ok(!eyeInHead(s.view.eye, s.me), `pressed in, in your head: eye ${JSON.stringify(s.view.eye)}`);
     assert.ok(Math.hypot(s.view.eye.x - s.me.x, s.view.eye.z - s.me.z) > 0.9, `pressed in, not beside you: ${JSON.stringify(s.view.eye)}`);
     const away = { x: Math.sin(0.4) * (PINNED_M - 3), z: Math.cos(0.4) * (PINNED_M - 3) };
     Object.assign(s.foe, away);
@@ -156,13 +156,13 @@ describe("backed to the wall and not aiming, a close foe stays readable", () => 
   // A beast (an enemy with no weapon) steps the eye out beside you instead: camera.wallbeast.test.ts.
   test("a foe with no weapon that isn't an enemy (an ally, a sparring player) pressed in close: out beside you too", () => {
     const s = pinned(0.7, 1.2, 240, false);
-    assert.ok(Math.hypot(s.view.eye.x - s.me.x, s.view.eye.z - s.me.z) > 0.9 && !insideSelf(s.view.eye, s.me), `not beside you: ${JSON.stringify(s.view.eye)}`);
+    assert.ok(Math.hypot(s.view.eye.x - s.me.x, s.view.eye.z - s.me.z) > 0.9 && !eyeInHead(s.view.eye, s.me), `not beside you: ${JSON.stringify(s.view.eye)}`);
   });
 
   test("in the open, a foe pressed in close changes nothing: the eye stays out over your shoulder", () => {
     const me = { x: 0, y: ME_CENTER_M, z: 0 }, s = arena(me, { x: 0, y: FOE_CENTER_M, z: 0.9 });
     for (let i = 0; i < 240; i++) s.camera(s.fight, FRAME_TIME);
-    assert.ok(!insideSelf(s.view.eye, me), "out over your shoulder, as ever");
+    assert.ok(!eyeInHead(s.view.eye, me), "out over your shoulder, as ever");
     assert.ok(s.view.eye.y < me.y + 1.2, "and not lifted");
   });
 });

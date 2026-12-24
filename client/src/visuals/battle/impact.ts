@@ -137,9 +137,9 @@ export function strike(scene: ArenaScene, world: World, by: Entity, target: Enti
   spray(scene, world, target, struck, way, kind !== "hit" && kind !== "stabHit");
 }
 
-/** Closer than this, the eye is in your own head: first person. */
+/** Closer than this, the eye is in your own head (backed to the wall, aiming). */
 const OWN_HEAD_M = 0.45;
-/** Seen from behind, a hit on you is the hit's own look this big on your near shoulder; in first person, the small cut. */
+/** Seen from behind, a hit on you is the hit's own look this big on your near shoulder; from in your head, the small cut. */
 const HURT_BEHIND_SCALE = 0.75;
 
 export function markHurt(scene: ArenaScene, eye: Vec3, at: Vec3, you: Vec3, cut: Cut | null, behind: ContactKind): void {
@@ -147,13 +147,13 @@ export function markHurt(scene: ArenaScene, eye: Vec3, at: Vec3, you: Vec3, cut:
   if (own) scene.skills.fx.contact("hurt", mark.at, mark.way);
   else scene.skills.fx.contact(behind, mark.at, mark.way, HURT_BEHIND_SCALE);
 }
-/** First person: the cut is marked this far ahead of the eye (m), off to the side the blade came from and a little up. */
+/** The eye in your head: the cut is marked this far ahead of it (m), off to the side the blade came from and a little up. */
 const HURT_AHEAD_M = 0.9;
 const HURT_SIDE_M = 0.34;
 const HURT_UP_M = 0.08;
 
 /**
- * Where a hit on you is marked, and its slant. In first person, off to one side of the view, a little above its
+ * Where a hit on you is marked, and its slant. With the eye in your head, off to one side of the view, a little above its
  * middle: never on the floor, never over the locked foe at the centre. Seen from behind, on your own near shoulder.
  * The cut always lies slanted, so a vertical swing never draws a column over the foe.
  */

@@ -10,14 +10,14 @@ const dist = (a: { x: number; y: number; z: number }, b: { x: number; y: number;
   Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 
 describe("where a chant's light is drawn", () => {
-  test("seen from outside (third person, or anyone else's chant), it gathers at the chest with the wisps on", () => {
+  test("seen from outside (from behind you, or anyone else's chant), it gathers at the chest with the wisps on", () => {
     const s = chantSpots(node, null);
     assert.deepEqual(s.gatherTo, { x: 2, y: 0.9 + 0.25, z: -8 });
     assert.equal(s.gatherNear, false);
     assert.equal(s.wisps, true);
   });
 
-  test("your own chant in first person gathers at your hands, ahead of and well below the eye, with no wisps", () => {
+  test("your own chant with the eye in your head (backed to a wall) gathers at your hands, ahead of and well below the eye, with no wisps", () => {
     for (const ahead of [{ x: 0, z: 1 }, { x: 1, z: 0 }, { x: -0.6, z: -0.8 }]) {
       const eye = { x: node.x, y: node.y + 0.4, z: node.z };
       const s = chantSpots(node, { eye, ahead });

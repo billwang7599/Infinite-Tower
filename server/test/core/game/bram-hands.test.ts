@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
-  bagCounts, emptyBag, emptyEquipment, stow, type Equipment, type ItemCounts, type ItemId,
+  addItem, bagCounts, carriedCounts, emptyBag, emptyEquipment, stow, type Equipment, type ItemCounts, type ItemId,
 } from "@infinite-tower/shared";
 import { initPhysics } from "@infinite-tower/shared/fight";
+import { newPlayer } from "../../../src/core/content/player.js";
 import { QUESTS } from "../../../src/core/content/quests.js";
 import { SHOPS } from "../../../src/core/content/shops.js";
 import { DUMMY_SPOTS } from "../../../src/core/game/training.js";
@@ -90,29 +91,42 @@ describe("Bram won't start a fight while your hands hold no weapon", () => {
   });
 });
 
-describe("a sword lost before the yard is done", () => {
-  for (const step of ["dummy", "spar"]) {
-    test(`on the ${step} step with no weapon at all, Bram hands over one more, and only while you have none`, () => {
-      const { session, link } = fresh({ story: onStep(step) });
+describe("a lost wooden sword", () => {
+  const cases: [string, Story][] = [
+    ["the dummy step", onStep("dummy")], ["the spar step", onStep("spar")],
+    ["the yard done, the butcher's work not yet taken", onStep(null)], ["the yard long behind", yardBehind()],
+  ];
+  for (const [when, story] of cases) {
+    test(`${when}, with no weapon at all: Bram hands over one more, and only while you have none`, () => {
+      const { session, link } = fresh({ story });
       const said = talkTo(session, link, "bram");
       assert.equal(said.offer, null);
       assert.deepEqual(carried(session), { "wooden-sword": 1 });
+      assert.match(said.lines.join(" "), /Lost it already/);
       assert.match(said.lines.join(" "), /talk to me again/i);
       talkTo(session, link, "bram");
       assert.deepEqual(carried(session), { "wooden-sword": 1 }, "not another while one's in the bag");
       equipFromBag(session, "rightHand");
-      assert.equal(talkTo(session, link, "bram").offer?.kind, "train");
+      talkTo(session, link, "bram");
       assert.deepEqual(carried(session), { "wooden-sword": 1 });
     });
   }
 
-  test("once the yard's done he gives no more", () => {
-    const { session, link } = fresh({ story: yardBehind() });
-    assert.equal(talkTo(session, link, "bram").offer, null);
-    assert.deepEqual(carried(session), {});
+  test("after the yard, no spare while any weapon is carried: in a hand, the bag or the backpack", () => {
+    const { equipment, pack } = newPlayer();
+    for (const saved of [
+      { equipment: { ...equipment, leftHand: "sword" }, pack },
+      { equipment, pack, bag: addItem(emptyBag(), "sword", 1).bag },
+      { equipment, pack: addItem(pack, "greatsword", 1).bag },
+    ] satisfies Partial<PlayerSave>[]) {
+      const { session, link } = fresh({ story: yardBehind(), ...saved });
+      const before = carriedCounts(session.gear);
+      talkTo(session, link, "bram");
+      assert.deepEqual(carriedCounts(session.gear), before, JSON.stringify(saved));
+    }
   });
 
-  test("the forge won't buy Wooden swords, so his spares can't be sold for coin", () => {
-    assert.ok(!SHOPS.smith.buys.includes("wooden-sword"));
+  test("no shop buys Wooden swords, so his spares can't be sold for coin", () => {
+    for (const [id, shop] of Object.entries(SHOPS)) assert.ok(!shop.buys.includes("wooden-sword"), id);
   });
 });

@@ -99,7 +99,7 @@ describe("the aim HUD: the ring at the bottom centre, the crosshair at the centr
     assert.equal((meter.left + meter.right) / 2, 1250);
   });
 
-  test("from behind, the ring circles your body by its metres, never smaller than first person's", () => {
+  test("from behind, the ring circles your body by its metres, never smaller than with the eye in your head", () => {
     assert.equal(aimLayout(1920, 1080, 2).ringRadiusPx, 2 * AIM_HUD.ringRadiusPx);
     const near = aimLayout(1920, 1080, 1, { x: 900, y: 500, pxPerM: 300 }).ringRadiusPx;
     assert.equal(near, AIM_HUD.bodyRingRadiusM * 300);
@@ -150,25 +150,25 @@ describe("the aim HUD: the ring at the bottom centre, the crosshair at the centr
 });
 
 describe("the ring's marks from behind: big enough to read, on any ground, round the chest", () => {
-  const fp = aimLayout(1920, 1080, 1);
+  const inHead = aimLayout(1920, 1080, 1);
   const behind = (pxPerM: number, scale = 1) => aimLayout(1920, 1080, scale, { x: 900, y: 500, pxPerM });
 
-  test("in first person the marks keep their size", () => {
-    assert.equal(fp.wedgeLengthPx, AIM_HUD.wedgeLengthPx);
-    assert.equal(fp.wedgeThickPx, AIM_HUD.wedgeThickPx);
-    assert.equal(fp.edgePx, AIM_HUD.ringEdgePx);
+  test("with the eye in your head (no body on screen) the marks keep their size", () => {
+    assert.equal(inHead.wedgeLengthPx, AIM_HUD.wedgeLengthPx);
+    assert.equal(inHead.wedgeThickPx, AIM_HUD.wedgeThickPx);
+    assert.equal(inHead.edgePx, AIM_HUD.ringEdgePx);
   });
 
   test("from behind the marks grow with the ring, keeping their shape", () => {
     const near = behind(140);
-    const grew = near.ringRadiusPx / fp.ringRadiusPx;
+    const grew = near.ringRadiusPx / inHead.ringRadiusPx;
     assert.ok(grew > 1 && grew < AIM_HUD.markGrowMost, String(grew));
     assert.ok(Math.abs(near.wedgeLengthPx - AIM_HUD.wedgeLengthPx * grew) < 1e-9);
     assert.ok(Math.abs(near.wedgeThickPx - AIM_HUD.wedgeThickPx * grew) < 1e-9);
     assert.ok(Math.abs(near.edgePx - AIM_HUD.ringEdgePx * grew) < 1e-9);
   });
 
-  test("however near the eye, the marks grow only so far; never smaller than first person's", () => {
+  test("however near the eye, the marks grow only so far; never smaller than with the eye in your head", () => {
     assert.equal(behind(1e5).wedgeLengthPx, AIM_HUD.wedgeLengthPx * AIM_HUD.markGrowMost);
     assert.equal(behind(1e5, 2).wedgeLengthPx, 2 * AIM_HUD.wedgeLengthPx * AIM_HUD.markGrowMost);
     assert.equal(behind(10).wedgeLengthPx, AIM_HUD.wedgeLengthPx);
@@ -308,7 +308,7 @@ describe("the lock marker over the foe", () => {
     assert.equal(markedFoe(7, "won"), null);
   });
 
-  test("from close up (first person at sword's reach) it's shrunk to a cap, its lower tip kept where it was", () => {
+  test("from close up (the eye in your head, the foe at sword's reach) it's shrunk to a cap, its lower tip kept where it was", () => {
     const heightPx = 720, maxPx = MARKER_MAX_SHARE * heightPx;
     const top = { x: 640, y: 0, pxPerM: 280 }, bottom = { x: 640, y: 170, pxPerM: 280 };
     const waist = [{ x: 600, y: 85, pxPerM: 280 }, { x: 680, y: 85, pxPerM: 280 }];

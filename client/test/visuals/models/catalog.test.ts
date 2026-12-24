@@ -3,7 +3,7 @@ import { existsSync, statSync } from "node:fs";
 import { describe, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { ARENA_MODELS } from "../../../src/visuals/models/arenaCatalog.js";
-import { MODELS, modelUrl } from "../../../src/visuals/models/catalog.js";
+import { isPainted, MODELS, modelUrl } from "../../../src/visuals/models/catalog.js";
 
 const PUBLIC = fileURLToPath(new URL("../../../public/", import.meta.url));
 /** A prop is low poly and flat coloured: a big file means something went wrong in the script. */
@@ -21,11 +21,16 @@ describe("the model catalog", () => {
   test("every model is a GLB in the client's public folder, and small", () => {
     for (const name of MODELS) {
       const path = `${PUBLIC}models/${name}.glb`;
-      assert.ok(existsSync(path), `${name}: run art-lab/blender/scenery.py`);
-      assert.ok(statSync(path).size < (isArena(name) ? ARENA_MAX_BYTES : name.includes("-soft-") ? MAX_SOFT_BYTES : MAX_BYTES), `${name} is ${statSync(path).size} bytes`);
+      assert.ok(existsSync(path), `${name}: run art-lab/blender/scenery.py (scenery_soft.py for a painted one)`);
+      assert.ok(statSync(path).size < (isArena(name) ? ARENA_MAX_BYTES : isPainted(name) ? MAX_SOFT_BYTES : MAX_BYTES), `${name} is ${statSync(path).size} bytes`);
     }
     const arenaBytes = ARENA_MODELS.reduce((sum, name) => sum + statSync(`${PUBLIC}models/${name}.glb`).size, 0);
     assert.ok(arenaBytes < ARENA_ALL_BYTES, `the arenas' models are ${arenaBytes} bytes`);
+  });
+
+  test("a painted model is known by its name, so a new one needs no list of its own", () => {
+    for (const name of ["round-oak-a", "round-pine-b", "rock-soft-a", "rock-soft-bare-c"]) assert.ok(isPainted(name), name);
+    for (const name of ["oak-a", "pine-a", "rock-c", "anvil", "arena-pine-a"]) assert.ok(!isPainted(name), name);
   });
 
   test("models are fetched from the page's base", () => {

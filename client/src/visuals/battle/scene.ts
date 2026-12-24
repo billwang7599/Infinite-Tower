@@ -7,7 +7,7 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import type { Entity, Vec3 } from "@infinite-tower/shared";
-import { battleViews, type CameraTuning } from "../../modes/battle/camera.js";
+import { cameraTuning, type CameraTuning } from "../../modes/battle/camera.js";
 import type { BattleContext } from "../../modes/battle/context.js";
 import type { PlayerLook } from "../characters.js";
 import { preloadModels } from "../models/load.js";
@@ -57,8 +57,8 @@ export function createBattleScene(engine: AbstractEngine, battle: BattleContext)
   const scene = new Scene(engine);
 
   const camera = new UniversalCamera("camera", new Vector3(0, 4, -16), scene);
-  const search = import.meta.env.DEV ? location.search : "", views = battleViews(search);
-  const tuning = () => views[battle.settings.camera.get().battleView];
+  const search = import.meta.env.DEV ? location.search : "", view = cameraTuning(search);
+  const tuning = () => view;
   camera.inputs.clear(); // it follows the battle mode's view
 
   const sky = createSky(scene);

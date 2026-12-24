@@ -8,8 +8,8 @@ import { KOBOLDS, koboldSwing, settledView, watchWindup, type KoboldKind } from 
 // A locked Kobold's wind-up at sword range, as far as picking rays can tell: in the close view your body and backpack
 // (below the head) don't cover its head, sword hand or hilt for long, nor its whole blade; your head covers them at
 // most a glance, and wherever it covers them longer the game draws it see-through. How much really shows through the
-// head is a picture's question (measured in the browser), not these tests'. In first person its stab's blade shows as
-// a blade, not a point. (A low rising cut's tip, down by your legs, may hide behind them.)
+// head is a picture's question (measured in the browser), not these tests'. Its stab's blade shows as a blade, not a
+// point. (A low rising cut's tip, down by your legs, may hide behind them.)
 
 const SWINGS: readonly [AttackKind, Way][] = [
   ["light", "tb"], ["light", "bt"], ["light", "lr"], ["light", "rl"], ["heavy", "tb"], ["heavy", "bt"], ["heavy", "lr"],
@@ -60,12 +60,12 @@ describe("the close view: your own body below the head doesn't hide a Kobold's w
   }
 });
 
-describe("first person: the stab's wind-up shows its blade", () => {
+describe("the close view: the stab's wind-up shows its blade", () => {
   for (const kind of KINDS) {
     test(`${kind}: at the edge of its reach the stab's blade is as long on screen late in its wind-up as the overhead's`, () => {
-      const gapM = 2.4, view = settledView(CAMERA_VIEWS.fp, gapM), weapon = KOBOLDS[kind].weapon;
-      const stab = watchWindup(kind, koboldSwing(weapon, "light", "stab"), view, gapM, true);
-      const over = watchWindup(kind, koboldSwing(weapon, "light", "tb"), view, gapM, true);
+      const gapM = 2.4, view = settledView(CAMERA_VIEWS.close, gapM), weapon = KOBOLDS[kind].weapon;
+      const stab = watchWindup(kind, koboldSwing(weapon, "light", "stab"), view, gapM);
+      const over = watchWindup(kind, koboldSwing(weapon, "light", "tb"), view, gapM);
       assert.ok(stab.bladeShown.late >= 0.9 * over.bladeShown.late,
         `stab ${stab.bladeShown.late.toFixed(3)}, overhead ${over.bladeShown.late.toFixed(3)}`);
       assert.ok(stab.tellAt <= 0.35, `shows as a blade ${stab.tellAt.toFixed(2)} into its wind-up`);

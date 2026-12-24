@@ -4,9 +4,9 @@ import type { Vec3 } from "@infinite-tower/shared";
 const GATHER_UP_M = 0.25;
 
 /**
- * Your own chant seen in first person: the eye sits just above the chest, so light gathered there (and the wisps
- * rising round you) would pass right by the lens and wash over the view. Instead it gathers in a small cloud at the
- * hands, this far ahead of the eye and below it (m), and never nearer the eye than `clearM`.
+ * Your own chant seen with the eye in your head (backed to the wall, aiming): light gathered at the chest (and the
+ * wisps rising round you) would pass right by the lens and wash over the view. Instead it gathers in a small cloud
+ * this far ahead of the eye and below it (m), where the hands would be, and never nearer the eye than `clearM`.
  */
 export const CHANT_NEAR = { aheadM: 0.5, downM: 0.42, spreadM: 0.12, clearM: 0.4 } as const;
 
@@ -19,7 +19,7 @@ export interface ChantSpots {
   wisps: boolean;
 }
 
-/** `near`: the eye and the flat way it looks, when this is your own chant seen in first person; otherwise null. */
+/** `near`: the eye and the flat way it looks, when this is your own chant seen with the eye in your head; else null. */
 export function chantSpots(body: Vec3, near: { eye: Vec3; ahead: { x: number; z: number } } | null): ChantSpots {
   if (!near) return { gatherTo: { x: body.x, y: body.y + GATHER_UP_M, z: body.z }, gatherNear: false, wisps: true };
   const { eye, ahead } = near, l = Math.hypot(ahead.x, ahead.z) || 1;

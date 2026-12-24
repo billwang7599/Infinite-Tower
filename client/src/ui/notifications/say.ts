@@ -29,7 +29,9 @@ export type GameEvent =
   | { kind: "quest"; news: QuestNews }
   | { kind: "breakthrough"; core: CoreState }
   | { kind: "faith"; gained: Faith; blessed: BlessingGod[] }
-  | { kind: "trade"; news: TradeNews };
+  | { kind: "trade"; news: TradeNews }
+  | { kind: "reconnecting" }
+  | { kind: "reconnected" };
 
 type EventKind = GameEvent["kind"];
 type EventOf<K extends EventKind> = Extract<GameEvent, { kind: K }>;
@@ -67,6 +69,8 @@ export const EVENT_MESSAGES: { readonly [K in EventKind]: EventMessage<EventOf<K
   breakthrough: ({ core }) => [`Your core breaks through: ${coreName(core)}.`],
   faith:        faithLines,
   trade:        ({ news }) => tradeLines(news),
+  reconnecting: () => ["Lost the connection. Getting you back into the fight…"],
+  reconnected:  () => ["Connected again."],
 };
 
 export function say(to: Notifications, event: GameEvent): void {

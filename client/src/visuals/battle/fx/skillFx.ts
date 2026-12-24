@@ -59,7 +59,7 @@ export const ELEMENT_HITS: Record<Look, CardBurst[]> = {
 export const WAKE = { everyS: 0.025, lifeS: 0.28 };
 /** The chant draws a mote in this often (s), from this far out (m), each taking this long to arrive. */
 export const GATHER = { everyS: 0.05, fromM: 0.8, lifeS: 0.5, sizeM: 0.05 };
-/** Your own chant in first person: motes appear this near the hands (m) and drift in (m/s); see chantLook.ts. */
+/** Your own chant seen with the eye in your head: motes appear this near the hands (m) and drift in (m/s); see chantLook.ts. */
 export const GATHER_NEAR = { fromM: 0.08, lifeS: 0.4, driftMps: 0.1 };
 
 export interface SkillFx {
@@ -67,7 +67,7 @@ export interface SkillFx {
   pool(look: Look): HeldCard | null;
   wake(look: Look, at: Vec3, sizeM: number): void;
   hit(look: Look, at: Vec3, floorY: number): void;
-  /** `near`: a small cloud round `to` (your hands, in first person) rather than motes homing in from all round. */
+  /** `near`: a small cloud round `to` (ahead of the eye in your head) rather than motes homing in from all round. */
   gather(look: Look, to: Vec3, near?: boolean): void;
 }
 

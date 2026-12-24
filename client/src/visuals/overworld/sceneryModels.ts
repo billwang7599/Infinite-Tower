@@ -16,14 +16,17 @@ export const MODEL_PROPS: Partial<Record<PropKind, { models: readonly ModelName[
   rubble: { models: ["rock-c", "rock-a"], tilesPerM: 0.5, nominal: 0.85 },
 };
 
-/** The same props in the smooth look: rounded, painted models with no outline (art-lab/blender/scenery_soft.py). */
+/**
+ * The same props in the smooth look: painted models with no outline (art-lab/blender/scenery_soft.py), the trees in
+ * look A's round shapes, at the same sizes as the old look's.
+ */
 export const SMOOTH_MODEL_PROPS: typeof MODEL_PROPS = {
   // One autumn crown in eight, as the palette's accent.
   tree: {
-    models: ["oak-soft-a", "oak-soft-b", "oak-soft-c", "birch-soft-b", "oak-soft-a", "oak-soft-c", "oak-soft-b", "birch-soft-a"],
+    models: ["round-oak-a", "round-oak-b", "round-birch-a", "round-oak-a", "round-oak-b", "round-birch-a", "round-oak-a", "round-autumn-a"],
     tilesPerM: 0.42, nominal: 0.6,
   },
-  pine: { models: ["pine-soft-a", "pine-soft-b", "pine-soft-c"], tilesPerM: 0.3, nominal: 0.6 },
+  pine: { models: ["round-pine-a", "round-pine-b"], tilesPerM: 0.3, nominal: 0.6 },
   deadTree: MODEL_PROPS.deadTree,
   rock: { models: ["rock-soft-a", "rock-soft-b", "rock-soft-c"], tilesPerM: 0.5, nominal: 0.75 },
   // The quarry's rubble is bare dug stone, no moss.

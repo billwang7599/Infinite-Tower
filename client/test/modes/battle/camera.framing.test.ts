@@ -4,7 +4,7 @@ import { Body, Player, PLAYER, World, type Entity, type Vec3 } from "@infinite-t
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
-import { arenaCamera, CAMERA_VIEWS, cameraTuning, insideSelf, type ArenaView } from "../../../src/modes/battle/camera.js";
+import { arenaCamera, CAMERA_VIEWS, cameraTuning, eyeInHead, type ArenaView } from "../../../src/modes/battle/camera.js";
 import { playerDoing } from "../../fixtures/players.js";
 
 // The close view's framing while aiming (a drawn bow, a chant) and through a dodge.
@@ -16,7 +16,6 @@ const CENTER_HEIGHT_M = 0.9;
 const BODY_HALF_WIDTH_M = 0.3;
 const HEAD_ABOVE_CENTER_M = 0.75;
 const CLOSE = CAMERA_VIEWS.close;
-const FP = CAMERA_VIEWS.fp;
 const ASPECT = 16 / 9;
 
 function arena(me: Vec3, foe: Vec3 | null, radiusM = 20) {
@@ -92,7 +91,7 @@ describe("aiming in the close view (a drawn bow, a chant)", () => {
     assert.ok(view.fovRad < CLOSE.fovRad, `fov ${view.fovRad / DEG}°`);
     const flat = Math.hypot(view.eye.x - me.x, view.eye.z - me.z);
     assert.ok(flat < Math.hypot(CLOSE.distanceM, CLOSE.sideM), `${flat} m off you, not nearer`);
-    assert.ok(!insideSelf(view.eye, me), "in your head");
+    assert.ok(!eyeInHead(view.eye, me), "in your head");
   });
 
   test("the crosshair keeps on the locked foe as it walks round you through the draw", () => {
@@ -175,15 +174,7 @@ describe("aiming in the close view (a drawn bow, a chant)", () => {
     assert.ok(Math.abs(settled - quarter) < 0.1 * Math.abs(settled), `${quarter} of ${settled} m out`);
   });
 
-  test("first person, a pan, and the dev views keep their own framing while aiming", () => {
-    const fpRun = arena({ ...me }, foe), fpCamera = arenaCamera(fpRun.ctx, FP);
-    for (let i = 0; i < 240; i++) fpCamera(fpRun.fight, FRAME_TIME);
-    const fpEye = { ...fpRun.view.eye };
-    fpRun.ctx.freeCamera = "aim";
-    for (let i = 0; i < 240; i++) fpCamera(fpRun.fight, FRAME_TIME);
-    const fp = fpRun.view;
-    assert.ok(eyeStep(fp.eye, fpEye) < 1e-6, "first person moved");
-    assert.equal(fp.fovRad, FP.fovRad);
+  test("a pan and the dev views keep their own framing while aiming", () => {
     for (const name of ["shoulder", "high", "both"] as const) {
       const tuning = cameraTuning(`?cam=${name}`);
       assert.equal(aimed(tuning).view.fovRad, tuning.fovRad, name);

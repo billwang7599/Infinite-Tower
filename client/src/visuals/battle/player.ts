@@ -6,11 +6,11 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import {
   Body, clamp, damp, Enemy, Fighter, Health, Player, PLAYER, SkillObject, Skilled, weaponItemIn, Wielder, type Entity,
-  type PlayerData, type Vec2, type Vec3, type World,
+  type PlayerData, type Vec2, type World,
 } from "@infinite-tower/shared";
 import { blocking, WEAR } from "@infinite-tower/shared/fight";
 import { VIEWS, type BattleFacing } from "../../gfx/look/art.js";
-import { blocksView, insideSelf } from "../../modes/battle/camera.js";
+import { blocksView, eyeInHead } from "../../modes/battle/camera.js";
 import { LocalPlayer } from "../../modes/components.js";
 import type { Blobs } from "../sky/blobs.js";
 import { fighter } from "./battle.js";
@@ -18,8 +18,6 @@ import { blinkedOut } from "./blink.js";
 import { bladeEdge, dropBlade, holdBlade, placeBlade, showCue, type HeldBlade } from "./blade.js";
 import { pullString } from "./bow.js";
 import { bowDrawOf } from "./bowMotion.js";
-import { fpShare, holdInView, restShoulders } from "./firstPerson.js";
-import { newFpSway, swayArms, type FpSway } from "./fpSway.js";
 import { facingSeen, playerBlade, SPRITE_SIZE, spritePose, STAGGERED } from "./pose.js";
 import type { ArenaScene } from "./scene.js";
 import { dropPerson, framePerson, newPerson, type PersonDrawing } from "./person/animation.js";
@@ -56,8 +54,6 @@ interface PlayerSprite {
   sword: StandardMaterial;
   blade: HeldBlade | null;
   person: PersonDrawing | null;
-  armsInView: boolean;
-  sway: FpSway;
   /** How whole your own head is drawn (selfFade.ts), eased; its parts and all that's drawn for them (selfHead.ts). */
   headSeen: number;
   head: SelfHead | null;
@@ -107,7 +103,7 @@ function spawn(ctx: ArenaScene, _world: World, e: Entity, node: TransformNode): 
   return {
     ctx, node, plane, shadows, slash: buildSlash(scene, `${e}`, materials.slashFx), walkPhase: 0, stretch: 1,
     staggerTime: 0, fading: null, facing: "back",
-    sword: materials.slashFx, blade: null, person: ctx.pixel.player3d ? newPerson() : null, armsInView: false, sway: newFpSway(),
+    sword: materials.slashFx, blade: null, person: ctx.pixel.player3d ? newPerson() : null,
     headSeen: 1, head: null, foeSeen: null,
   };
 }
@@ -143,18 +139,12 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
   // A broken guard (wear.ts) reels open in a daze of its own until the blow or its time ends it.
   const broken = health.guardBroken > 0 ? WEAR.breakTime - health.guardBroken : undefined;
   const stagger = { left: health.hitstun, of: sprite.staggerTime, ...(broken !== undefined && { broken }) };
-  const hidden = world.has(e, LocalPlayer) && insideSelf(ctx.battle.view.eye, world.require(e, Body).pos);
-  if (sprite.person) {
-    if (sprite.armsInView) restShoulders(sprite.person);
-    framePerson(sprite.person, ctx, sprite.node, world, e, dt, player, stagger);
-    const share = hidden && ctx.pixel.steps === null ? fpShare(ctx.battle.view.eye, ctx.battle.blend.pos(world, e)) : 0;
-    sprite.armsInView = share > 0;
-    if (sprite.armsInView) holdInView(sprite.person, ctx.battle.view, share, dt, swayOf(sprite, world, e, player, dt));
-    else sprite.person.inView = null;
-  } else drawSprite(sprite, world, e, dt, player, stagger);
+  // Backed to the wall and aiming, the eye comes into your head: your own body isn't drawn then.
+  const hidden = world.has(e, LocalPlayer) && eyeInHead(ctx.battle.view.eye, world.require(e, Body).pos);
+  if (sprite.person) framePerson(sprite.person, ctx, sprite.node, world, e, dt, player, stagger);
+  else drawSprite(sprite, world, e, dt, player, stagger);
   if (sprite.person?.model) {
-    const { holder, joints } = sprite.person.model, arms = [joints["upper_arm.R"], joints["upper_arm.L"]];
-    for (const m of holder.getChildMeshes()) m.isVisible = !hidden || arms.some((arm) => m.isDescendantOf(arm));
+    for (const m of sprite.person.model.holder.getChildMeshes()) m.isVisible = !hidden;
     if (world.has(e, LocalPlayer) && !player.leaving) seeOverHead(sprite, world, hidden, dt);
   }
 
@@ -206,14 +196,6 @@ function seeOverHead(sprite: PlayerSprite, world: World, hidden: boolean, dt: nu
   }
 }
 
-function swayOf(sprite: PlayerSprite, world: World, e: Entity, player: Stance, dt: number): Vec3 {
-  const { vel } = world.require(e, Body), pose = sprite.person?.pose, { yaw, pitch } = sprite.ctx.battle.view;
-  const free = player.action === "none" && !pose?.swing && !pose?.held?.block;
-  return swayArms(sprite.sway, {
-    speed: Math.hypot(vel.x, vel.z), stridePhase: sprite.person?.gait ?? 0, grounded: player.grounded, free, yaw, pitch,
-  }, dt);
-}
-
 function drawSprite(
   sprite: PlayerSprite, world: World, e: Entity, dt: number, player: Stance, stagger: { left: number; of: number; broken?: number },
 ): void {
@@ -254,7 +236,7 @@ function drawSprite(
   sprite.plane.position.x = pose.pose === "stagger" ? Math.sin(health.hitstun * 45) * 0.06 : 0;
 
   const blinked = blinkedOut(alive, health.invuln, world.has(e, LocalPlayer));
-  sprite.plane.isVisible = !blinked && !(world.has(e, LocalPlayer) && insideSelf(ctx.battle.view.eye, body.pos));
+  sprite.plane.isVisible = !blinked && !(world.has(e, LocalPlayer) && eyeInHead(ctx.battle.view.eye, body.pos));
 
   const facing = swing?.dir ?? aim, faceYaw = Math.atan2(facing.x, facing.z);
   if (weapon !== sprite.blade?.weapon) {

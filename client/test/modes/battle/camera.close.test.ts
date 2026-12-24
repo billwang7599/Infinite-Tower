@@ -4,7 +4,7 @@ import { Body, Player, World, type Entity, type Vec3 } from "@infinite-tower/sha
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
 import { Blend, type BattleContext } from "../../../src/modes/battle/context.js";
-import { arenaCamera, CAMERA_VIEWS, cameraTuning, insideSelf, type ArenaView, type CameraTuning } from "../../../src/modes/battle/camera.js";
+import { arenaCamera, CAMERA_VIEWS, cameraTuning, eyeInHead, type ArenaView, type CameraTuning } from "../../../src/modes/battle/camera.js";
 import { lockYaw } from "../../../src/modes/battle/lock.js";
 import { playerDoing } from "../../fixtures/players.js";
 
@@ -16,7 +16,6 @@ const FRAME_TIME = 1 / 60;
 const CENTER_HEIGHT_M = 0.9;
 const HEAD_ABOVE_CENTER_M = 0.75;
 const CLOSE = CAMERA_VIEWS.close;
-const FP = CAMERA_VIEWS.fp;
 const ASPECT = 16 / 9;
 /** Pressed against you: a Kobold's body touches yours at about 0.75 m; a shove can bring it nearer. */
 const PRESSED_M = [0.6, 0.8, 1, 1.2, 1.4];
@@ -90,7 +89,7 @@ describe("locked, a foe pressed against you in the close view", () => {
   test("it stands whole in the frame, head to feet, and your eye is out of your head", () => {
     for (const gapM of PRESSED_M) {
       const { view, me, foe } = settled(CLOSE, gapM);
-      assert.ok(!insideSelf(view.eye, me), `${gapM} m: in your head`);
+      assert.ok(!eyeInHead(view.eye, me), `${gapM} m: in your head`);
       for (const y of [0, 2 * CENTER_HEIGHT_M]) {
         const at = onScreen(view, { ...foe, y });
         assert.ok(Math.abs(at.x) < 0.6 && Math.abs(at.y) < 0.85, `${gapM} m, foe at ${y} m: ${JSON.stringify(at)}`);
@@ -126,8 +125,8 @@ describe("locked, a foe pressed against you in the close view", () => {
     assert.ok(Math.abs(wrap(view.yaw - lockYaw(me, foe)!)) < 1e-3, `turned ${view.yaw / DEG}°`);
   });
 
-  test("first person and the dev presets keep looking straight at it", () => {
-    for (const tuning of [FP, cameraTuning("?cam=shoulder"), cameraTuning("?cam=high")]) {
+  test("the dev presets keep looking straight at it", () => {
+    for (const tuning of [cameraTuning("?cam=shoulder"), cameraTuning("?cam=high")]) {
       const { view, me, foe } = settled(tuning, 0.8);
       assert.ok(Math.abs(wrap(view.yaw - lockYaw(me, foe)!)) < 1e-3, `turned ${view.yaw / DEG}°`);
     }

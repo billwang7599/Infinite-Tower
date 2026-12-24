@@ -7,11 +7,8 @@ import {
   type SwingDir, type WeaponId, type WielderData,
 } from "@infinite-tower/shared";
 import { HIT_FLASH_TIME } from "@infinite-tower/shared/fight";
-import { CAMERA_VIEWS } from "../../../../src/modes/battle/camera.js";
-import { orbitBack } from "../../../../src/modes/orbit.js";
 import { BATTLE_BUILDS } from "../../../../src/gfx/look/body.js";
 import { BLADE_FROM_M, holdingOf } from "../../../../src/visuals/battle/blade.js";
-import { holdInView, restShoulders } from "../../../../src/visuals/battle/firstPerson.js";
 import { HIT_STOP_EASE_MS, HIT_STOP_MS, type HitStop } from "../../../../src/visuals/battle/impact.js";
 import {
   dropPerson, framePerson, handSide, newPerson, reachArms, reachWith, type PersonDrawing,
@@ -233,14 +230,10 @@ describe("the 3D person's arms go round its body", () => {
 describe("switching hands with a blade in each", () => {
   const scene = new Scene(new NullEngine()), node = new TransformNode("player", scene), feet = { x: 2, y: 0.7, z: -1 };
   node.position.set(feet.x, feet.y, feet.z);
-  const fp = CAMERA_VIEWS.fp, back = orbitBack(0, fp.lockPitchRad), o = { ...feet, y: feet.y + fp.orbitHeightM };
-  const view = { yaw: 0, pitch: fp.lockPitchRad, fovRad: fp.fovRad,
-    eye: { x: o.x + back.x * fp.distanceM, y: o.y + back.y * fp.distanceM, z: o.z + back.z * fp.distanceM },
-    at: { x: o.x - back.x, y: o.y - back.y, z: o.z - back.z } };
   // A body just built eases in from its rest pose first.
   const SETTLED_TIME = 0.2, SWITCH_TIME = 0.3;
 
-  function run(firstPerson: boolean, midSwing: boolean, perSec: number) {
+  function run(midSwing: boolean, perSec: number) {
     const world = new World(), e = world.spawn();
     const blend = { alpha: 1 }, ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: PLAYER_LOOK }]]),
       battle: { blend }, pixel: { steps: null }, hitStops: new Map() } as unknown as ArenaScene;
@@ -264,10 +257,8 @@ describe("switching hands with a blade in each", () => {
       swing.step = Math.floor(clock) + 1;
       blend.alpha = clock - Math.floor(clock);
       wielder.swing = midSwing && clock >= 0 && swing.step <= swing.endAt ? swing : null;
-      if (firstPerson) restShoulders(p);
       framePerson(p, ctx, node, world, e, 1 / perSec, { action: wielder.swing ? "attack" : "none", actionTime: 0,
         actionDir: { x: 0, z: 1 }, way: "lr", grounded: true, aim: { x: 0, z: 1 } }, { left: 0, of: 0 });
-      if (firstPerson) holdInView(p, view, 1, 1 / perSec);
       if (held.length) kept &&= p.blade === held[1] && p.offBlade === held[0];
       const grips = (["grip.R", "grip.L"] as const).map((g) =>
         p.model!.joints[g].computeWorldMatrix(true).getTranslation());
@@ -278,24 +269,20 @@ describe("switching hands with a blade in each", () => {
     return { handM, kept };
   }
 
-  test("each hand keeps its blade, and both ease to their new places, at rest or mid-swing, in first person or not", () => {
-    for (const firstPerson of [true, false]) {
-      for (const midSwing of [false, true]) {
-        const what = `${firstPerson ? "first" : "third"} person${midSwing ? ", mid-swing" : ""}`;
-        const at60 = run(firstPerson, midSwing, 60), at240 = run(firstPerson, midSwing, 240);
-        assert.ok(at60.kept, `${what}: the blades were rebuilt`);
-        assert.ok(at240.handM < at60.handM / 2.5, `${what}: ${at60.handM} m a frame at 60 fps, ${at240.handM} at 240`);
-      }
+  test("each hand keeps its blade, and both ease to their new places, at rest or mid-swing", () => {
+    for (const midSwing of [false, true]) {
+      const what = midSwing ? "mid-swing" : "at rest";
+      const at60 = run(midSwing, 60), at240 = run(midSwing, 240);
+      assert.ok(at60.kept, `${what}: the blades were rebuilt`);
+      assert.ok(at240.handM < at60.handM / 2.5, `${what}: ${at60.handM} m a frame at 60 fps, ${at240.handM} at 240`);
     }
   });
 });
 
 describe("a hit-stop on a 3D person: its arms and blade hold, then go on with no jump", () => {
-  const PER_SEC = 240, dt = 1 / PER_SEC, view = {
-    yaw: 0, pitch: 0, fovRad: CAMERA_VIEWS.fp.fovRad, eye: { x: 0, y: 1.6, z: -0.1 }, at: { x: 0, y: 1.3, z: 3 },
-  };
+  const PER_SEC = 240, dt = 1 / PER_SEC;
 
-  function run(contact: "hit" | "blocked" | null, firstPerson: boolean) {
+  function run(contact: "hit" | "blocked" | null) {
     const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
     world.add(e, Health, { hp: 100, max: 100, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
@@ -321,10 +308,8 @@ describe("a hit-stop on a 3D person: its arms and blade hold, then go on with no
         if (stop) stop.ageMs += dt * 1000;
       }
       wielder.swing = !ended && step < swing.endAt ? swing : null;
-      if (firstPerson) restShoulders(p);
       framePerson(p, ctx, node, world, e, dt, { ...playerDoing(wielder.swing ? "attack" : "none", 0, "lr"),
         aim: { x: 0, z: 1 } }, { left: 0, of: 0 });
-      if (firstPerson) holdInView(p, view, 1, dt);
       const grip = p.model!.joints["grip.R"].computeWorldMatrix(true);
       frames.push({ s, grip: Vector3.TransformCoordinates(Vector3.Zero(), grip),
         tip: Vector3.TransformCoordinates(new Vector3(0, BLADE_FROM_M + WEAPON_LOOKS.sword.blade.lengthM, 0), grip),
@@ -337,40 +322,34 @@ describe("a hit-stop on a 3D person: its arms and blade hold, then go on with no
   const moved = (a: { grip: Vector3; tip: Vector3 }, b: { grip: Vector3; tip: Vector3 }) =>
     Math.max(Vector3.Distance(a.grip, b.grip), Vector3.Distance(a.tip, b.tip));
 
-  for (const firstPerson of [true, false]) {
-    for (const contact of ["hit", "blocked"] as const) {
-      test(`${firstPerson ? "first person" : "its body"}, a ${contact} swing`, () => {
-        const free = run(null, firstPerson), stopped = run(contact, firstPerson);
-        const fastest = Math.max(...free.slice(1).map((f, i) => moved(f, free[i]!)));
-        const held = stopped.flatMap((f, i) => f.held ? [i] : []);
-        assert.ok(held.length >= Math.floor((HIT_STOP_MS / 1000) * PER_SEC) - 1, `${held.length} frames held`);
-        for (const i of held.slice(1)) {
-          assert.ok(moved(stopped[i]!, stopped[i - 1]!) < 1e-6, `still at ${stopped[i]!.s.toFixed(2)}`);
-        }
-        for (let i = held[0]!; i < stopped.length; i++) {
-          const m = moved(stopped[i]!, stopped[i - 1]!);
-          assert.ok(m <= 3 * fastest, `${m.toFixed(3)} m in a frame at ${stopped[i]!.s.toFixed(2)}: a jump`);
-        }
-        if (contact === "hit") {
-          // The body's joints ease after the pose, so it's back in step a little later.
-          const after = held.at(-1)! + Math.ceil(((HIT_STOP_EASE_MS + (firstPerson ? 0 : 100)) / 1000) * PER_SEC) + 2;
-          assert.ok(moved(stopped[after]!, free[after]!) < (firstPerson ? 1e-6 : 0.002), "back in step with the fight");
-        }
-      });
-    }
+  for (const contact of ["hit", "blocked"] as const) {
+    test(`its body, a ${contact} swing`, () => {
+      const free = run(null), stopped = run(contact);
+      const fastest = Math.max(...free.slice(1).map((f, i) => moved(f, free[i]!)));
+      const held = stopped.flatMap((f, i) => f.held ? [i] : []);
+      assert.ok(held.length >= Math.floor((HIT_STOP_MS / 1000) * PER_SEC) - 1, `${held.length} frames held`);
+      for (const i of held.slice(1)) {
+        assert.ok(moved(stopped[i]!, stopped[i - 1]!) < 1e-6, `still at ${stopped[i]!.s.toFixed(2)}`);
+      }
+      for (let i = held[0]!; i < stopped.length; i++) {
+        const m = moved(stopped[i]!, stopped[i - 1]!);
+        assert.ok(m <= 3 * fastest, `${m.toFixed(3)} m in a frame at ${stopped[i]!.s.toFixed(2)}: a jump`);
+      }
+      if (contact === "hit") {
+        // The body's joints ease after the pose, so it's back in step a little later.
+        const after = held.at(-1)! + Math.ceil(((HIT_STOP_EASE_MS + 100) / 1000) * PER_SEC) + 2;
+        assert.ok(moved(stopped[after]!, free[after]!) < 0.002, "back in step with the fight");
+      }
+    });
   }
 });
 
 describe("a lone blade is held in both hands", () => {
   const scene = new Scene(new NullEngine()), node = new TransformNode("player", scene), feet = { x: 2, y: 0.7, z: -1 };
   node.position.set(feet.x, feet.y, feet.z);
-  const fp = CAMERA_VIEWS.fp, back = orbitBack(0, fp.lockPitchRad), o = { ...feet, y: feet.y + fp.orbitHeightM };
-  const view = { yaw: 0, pitch: fp.lockPitchRad, fovRad: fp.fovRad,
-    eye: { x: o.x + back.x * fp.distanceM, y: o.y + back.y * fp.distanceM, z: o.z + back.z * fp.distanceM },
-    at: { x: o.x - back.x, y: o.y - back.y, z: o.z - back.z } };
   const SETTLED_TIME = 0.3, ON_GRIP_M = 0.02;
 
-  function fighter(hands: WielderData["hands"], firstPerson: boolean) {
+  function fighter(hands: WielderData["hands"]) {
     const world = new World(), e = world.spawn();
     const blend = { alpha: 1 }, ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: PLAYER_LOOK }]]),
       battle: { blend }, pixel: { steps: null }, hitStops: new Map() } as unknown as ArenaScene;
@@ -384,10 +363,8 @@ describe("a lone blade is held in both hands", () => {
       alpha = 1) => {
       wielder.swing = swing;
       blend.alpha = alpha;
-      if (firstPerson) restShoulders(p);
       framePerson(p, ctx, node, world, e, dt, { action, actionTime: 1, actionDir: { x: 0, z: 1 }, way, grounded: true,
         aim: { x: 0, z: 1 } }, { left: 0, of: 0 });
-      if (firstPerson) holdInView(p, view, 1, dt);
     };
     return { p, wielder, frame };
   }
@@ -424,40 +401,36 @@ describe("a lone blade is held in both hands", () => {
   }
 
   test("the off hand is on the hilt a hand-width under the sword hand: guards, swings, stabs, blocks, either hand", () => {
-    for (const firstPerson of [false, true]) {
-      for (const hand of ["rightHand", "leftHand"] as const) {
-        const f = fighter({ rightHand: hand === "rightHand" ? "sword" : null,
-          leftHand: hand === "leftHand" ? "sword" : null, active: hand }, firstPerson);
-        let worst = { m: 0, at: "" }, t = 0;
-        script(f.frame, 120, (what) => {
-          const { underM } = grips(f.p);
-          if ((t += 1 / 120) > SETTLED_TIME && underM > worst.m) worst = { m: underM, at: what };
-        });
-        assert.ok(worst.m < ON_GRIP_M,
-          `${firstPerson ? "first" : "third"} person, ${hand}: ${worst.m.toFixed(3)} m off the grip at ${worst.at}`);
-        dropPerson(f.p);
-      }
+    for (const hand of ["rightHand", "leftHand"] as const) {
+      const f = fighter({ rightHand: hand === "rightHand" ? "sword" : null,
+        leftHand: hand === "leftHand" ? "sword" : null, active: hand });
+      let worst = { m: 0, at: "" }, t = 0;
+      script(f.frame, 120, (what) => {
+        const { underM } = grips(f.p);
+        if ((t += 1 / 120) > SETTLED_TIME && underM > worst.m) worst = { m: underM, at: what };
+      });
+      assert.ok(worst.m < ON_GRIP_M,
+        `${hand}: ${worst.m.toFixed(3)} m off the grip at ${worst.at}`);
+      dropPerson(f.p);
     }
   });
 
   test("with anything in the other hand it's free, as one-handed", () => {
-    for (const firstPerson of [false, true]) {
-      const f = fighter({ rightHand: "sword", leftHand: "skillbook", active: "rightHand" }, firstPerson);
-      let nearest = Infinity, t = 0;
-      script(f.frame, 60, () => {
-        const { main, off } = grips(f.p);
-        if ((t += 1 / 60) > SETTLED_TIME) nearest = Math.min(nearest, Vector3.Distance(main, off));
-      });
-      assert.ok(nearest > 2 * OFF_GRIP_M, `${firstPerson ? "first" : "third"} person: ${nearest} m from the sword hand`);
-      dropPerson(f.p);
-    }
+    const f = fighter({ rightHand: "sword", leftHand: "skillbook", active: "rightHand" });
+    let nearest = Infinity, t = 0;
+    script(f.frame, 60, () => {
+      const { main, off } = grips(f.p);
+      if ((t += 1 / 60) > SETTLED_TIME) nearest = Math.min(nearest, Vector3.Distance(main, off));
+    });
+    assert.ok(nearest > 2 * OFF_GRIP_M, `${nearest} m from the sword hand`);
+    dropPerson(f.p);
   });
 
   test("taking up or putting down the other hand's thing eases the hand onto or off the grip, at rest or mid-swing", () => {
     const CHANGE_TIME = 0.4, END_TIME = 0.9, MID_SWING_MARGIN = 1.3;
     type Hold = "taking up" | "putting down" | "one" | "two";
-    const run = (firstPerson: boolean, midSwing: boolean, perSec: number, hold: Hold) => {
-      const f = fighter({ rightHand: "sword", leftHand: null, active: "rightHand" }, firstPerson);
+    const run = (midSwing: boolean, perSec: number, hold: Hold) => {
+      const f = fighter({ rightHand: "sword", leftHand: null, active: "rightHand" });
       const swing = swingAt("light", "lr", 0), oneAt = (t: number) =>
         hold === "one" || (hold === "taking up" && t >= CHANGE_TIME) || (hold === "putting down" && t < CHANGE_TIME);
       let most = 0, last: Vector3[] | null = null;
@@ -478,22 +451,20 @@ describe("a lone blade is held in both hands", () => {
       dropPerson(f.p);
       return { most, underM };
     };
-    for (const firstPerson of [false, true]) {
-      for (const midSwing of [false, true]) {
-        // Mid-swing the arms move fast anyway: no faster than the same swing held either way, but for a hair (the clip's
-        // hand goes between its one- and two-handed paths as the grip changes, and the other hand leaves or takes the
-        // hilt as it sweeps, from further down a long arm's hang).
-        const swingM = midSwing
-          ? MID_SWING_MARGIN * Math.max(run(firstPerson, true, 240, "one").most, run(firstPerson, true, 240, "two").most)
-          : 0;
-        for (const hold of ["taking up", "putting down"] as const) {
-          const what = `${firstPerson ? "first" : "third"} person${midSwing ? ", mid-swing" : ""}, ${hold}`;
-          const at60 = run(firstPerson, midSwing, 60, hold), at240 = run(firstPerson, midSwing, 240, hold);
-          assert.ok(midSwing ? at240.most <= swingM : at240.most < at60.most / 2.5,
-            `${what}: ${at60.most} m a frame at 60 fps, ${at240.most} at 240${midSwing ? ` (the swing: ${swingM})` : ""}`);
-          const { before, after } = at240.underM, [gripped, free] = hold === "taking up" ? [before, after] : [after, before];
-          assert.ok(gripped < ON_GRIP_M && free > 2 * OFF_GRIP_M, `${what}: ${gripped} m off the grip, then ${free}`);
-        }
+    for (const midSwing of [false, true]) {
+      // Mid-swing the arms move fast anyway: no faster than the same swing held either way, but for a hair (the clip's
+      // hand goes between its one- and two-handed paths as the grip changes, and the other hand leaves or takes the
+      // hilt as it sweeps, from further down a long arm's hang).
+      const swingM = midSwing
+        ? MID_SWING_MARGIN * Math.max(run(true, 240, "one").most, run(true, 240, "two").most)
+        : 0;
+      for (const hold of ["taking up", "putting down"] as const) {
+        const what = `${midSwing ? "mid-swing" : "at rest"}, ${hold}`;
+        const at60 = run(midSwing, 60, hold), at240 = run(midSwing, 240, hold);
+        assert.ok(midSwing ? at240.most <= swingM : at240.most < at60.most / 2.5,
+          `${what}: ${at60.most} m a frame at 60 fps, ${at240.most} at 240${midSwing ? ` (the swing: ${swingM})` : ""}`);
+        const { before, after } = at240.underM, [gripped, free] = hold === "taking up" ? [before, after] : [after, before];
+        assert.ok(gripped < ON_GRIP_M && free > 2 * OFF_GRIP_M, `${what}: ${gripped} m off the grip, then ${free}`);
       }
     }
   });

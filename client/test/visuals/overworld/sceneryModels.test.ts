@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { isSolid } from "@infinite-tower/shared";
-import { MODELS } from "../../../src/visuals/models/catalog.js";
+import { isPainted, MODELS } from "../../../src/visuals/models/catalog.js";
 import type { Prop, PropKind } from "../../../src/visuals/overworld/scenery.js";
-import { MODEL_PROPS, modelProps, smithySpots } from "../../../src/visuals/overworld/sceneryModels.js";
+import { MODEL_PROPS, modelProps, smithySpots, SMOOTH_MODEL_PROPS } from "../../../src/visuals/overworld/sceneryModels.js";
 import { testMap } from "../../fixtures/map.js";
 
 // x ∈ [-4, 4], z ∈ [-2, 2]: a tree on the tile at (-4, 1), a rock at (0, 1), flowers at (2, -2).
@@ -46,8 +46,22 @@ describe("overworld props drawn as models", () => {
     assert.ok(spot.scale > 0.3 && spot.scale < 0.55, `${spot.scale}`);
   });
 
+  test("the smooth look's trees are look A's round ones, painted, with one autumn crown in eight", () => {
+    const trees = SMOOTH_MODEL_PROPS.tree!.models, pines = SMOOTH_MODEL_PROPS.pine!.models;
+    for (const name of [...trees, ...pines]) assert.ok(name.startsWith("round-") && isPainted(name), name);
+    assert.equal(trees.length, 8);
+    assert.equal(trees.filter((n) => n.includes("autumn")).length, 1);
+  });
+
+  test("the smooth look's trees and rocks stand on the same tiles at the same size as the old look's", () => {
+    for (const kind of ["tree", "pine", "rock", "rubble"] as const) {
+      const { tilesPerM, nominal } = SMOOTH_MODEL_PROPS[kind]!;
+      assert.deepEqual({ tilesPerM, nominal }, { tilesPerM: MODEL_PROPS[kind]!.tilesPerM, nominal: MODEL_PROPS[kind]!.nominal });
+    }
+  });
+
   test("every model named is a real one", () => {
-    for (const { models } of Object.values(MODEL_PROPS)) {
+    for (const { models } of [...Object.values(MODEL_PROPS), ...Object.values(SMOOTH_MODEL_PROPS)]) {
       for (const name of models) assert.ok((MODELS as readonly string[]).includes(name), name);
     }
   });
