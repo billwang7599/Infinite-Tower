@@ -22,8 +22,9 @@ const swellTerms = SWELL.map(([dx, dz, length, share]) => {
 
 /** The mirror: how fast it takes over as the eye sinks (Schlick's 5 is too shy for a painted world), how much of the
  * surface's slope bends the banks' reflection and how much the fine ripples do; and the body: how far the light on it
- * is greyed, how strongly its swell shades. */
-const MIRRORED = { power: 2.1, calm: 0.4, streak: 1.2, greyed: 0.6, roll: 0.3 };
+ * is greyed, how strongly its swell shades. `filmed`: how far a bog's
+ * film cools and greys the sky it mirrors: a warm sky on brown water was mud. */
+const MIRRORED = { power: 2.1, calm: 0.4, streak: 1.2, greyed: 0.6, roll: 0.3, filmed: 0.7 };
 
 /** By night: how much brighter the mirrored sky and the moon's drawn glints are, and how far that sky is greyed (a night sky alone is royal blue), or the water is a hole in the land. */
 const NIGHT = { sky: 1.1, greyed: 0.45, glint: 1.4 };
@@ -96,7 +97,7 @@ if (waterTier.x > 0.5) {
   seenDir.y = max(seenDir.y, 0.02);
   vec4 seen = waterMirrorAt(vPositionW, seenDir);
   sky *= 1.0 + waterSkySun.w * ${NIGHT.sky.toFixed(2)};
-  sky = mix(sky, vec3(dot(sky, vec3(0.25, 0.5, 0.25))), waterSkySun.w * ${NIGHT.greyed.toFixed(2)});
+  sky = mix(sky, dot(sky, vec3(0.25, 0.5, 0.25)) * mix(vec3(1.0), vec3(0.78, 1.02, 1.12), step(0.0001, waterScum.a)), max(waterSkySun.w * ${NIGHT.greyed.toFixed(2)}, ${MIRRORED.filmed.toFixed(2)} * step(0.0001, waterScum.a)));
   sky = mix(sky, seen.rgb, seen.a);
   // The sun's path: facets that catch it, tight and bright, in a softer sheen; long toward a low sun.
   vec3 sparkleN = normalize(vec3(-waterSlope.x - fine.x * 0.24 * waterCalmHere, 1.0, -waterSlope.y - fine.y * 0.24 * waterCalmHere));

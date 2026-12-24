@@ -8,6 +8,7 @@ import type { ArenaScene } from "../battle/scene.js";
 import { ownOutline } from "../battle/pixel.js";
 import type { ModelName } from "../models/catalog.js";
 import { srgbFromLinear } from "../models/finish.js";
+import { crownInPaint } from "../overworld/crowns.js";
 import { instanceModel, loadModel, type Model } from "../models/load.js";
 import type { PropSpot } from "../models/place.js";
 
@@ -32,6 +33,7 @@ export function arenaPaint(scene: Scene): StandardMaterial {
     m.specularColor = Color3.Black();
     // The world has no outlines (the style sheet): the pixel post's depth outline passes over it.
     ownOutline(m);
+    crownInPaint(m);
     paints.set(scene, m);
   }
   return m;

@@ -31,9 +31,9 @@ export const WATER_LOOKS: Record<Theme, WaterLook> = {
   kingdom: CLEAR,
   quarry: { ...CLEAR, murkPerTile: 1.1, rippleSlope: 0.2, waveHeightTiles: 0.006 },
   mistwood: {
-    ...CLEAR, body: new Color3(0.17, 0.22, 0.16), bed: new Color3(0.34, 0.34, 0.2), absorb: new Color3(2.6, 2.3, 2.9),
-    murkPerTile: 2.6, reflectivity: 0.55, rippleSlope: 0.09, waveHeightTiles: 0.004, foamTiles: 0,
-    scum: { color: new Color3(0.36, 0.42, 0.18), share: 0.46 },
+    ...CLEAR, body: new Color3(0.08, 0.19, 0.19), bed: new Color3(0.24, 0.3, 0.2), absorb: new Color3(2.6, 2.3, 2.9),
+    murkPerTile: 2.6, reflectivity: 0.46, rippleSlope: 0.09, waveHeightTiles: 0.004, foamTiles: 0,
+    scum: { color: new Color3(0.27, 0.32, 0.17), share: 0.42 },
   },
 };
 

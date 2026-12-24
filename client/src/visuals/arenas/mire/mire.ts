@@ -28,6 +28,7 @@ const POOLS: WaterLook = {
   body: tone("water", 2).scale(0.22),
   murkPerTile: 9,
   reflectivity: 0.3,
+  bed: tone("water", 2).scale(0.45),
   glint: tone("paleStone", 0),
   rippleSlope: 0.035,
   waveHeightTiles: 0,
@@ -37,7 +38,7 @@ const POOLS: WaterLook = {
 };
 /** Rain lying on the peat: a mirror of the sky, no scum. */
 const PUDDLES: WaterLook = {
-  ...POOLS, body: new Color3(0.13, 0.15, 0.13), murkPerTile: 6, reflectivity: 0.42, rippleSlope: 0.02, foamTiles: 0, scum: undefined,
+  ...POOLS, body: new Color3(0.13, 0.15, 0.13), murkPerTile: 6, reflectivity: 0.2, bed: new Color3(0.24, 0.29, 0.26), rippleSlope: 0.02, foamTiles: 0, scum: undefined,
 };
 const SEDGE = {
   root: toneHex("moss", 2), tip: toneHex("moss", 0.6), patch: toneHex("peat", 0.8), heightTiles: 0.7, density: 1,

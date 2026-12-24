@@ -38,7 +38,7 @@ export const trainingDummyVisual = fighter<DummyModel>("enemy", {
       materials.push(m);
       return m;
     };
-    const wood = mat("dummy-wood", "#6a4b30"), straw = mat("dummy-straw", "#8f7750");
+    const wood = mat("dummy-wood", "#6a4b30"), straw = mat("dummy-straw", "#6f5a3c");
     const rope = mat("dummy-rope", "#4a3a26");
     const mark = (name: string) => colorMaterial(scene, name, Color3.FromHexString("#3a3026"));
     const marks = { light: mark("dummy-light"), heavy: mark("dummy-heavy"), stab: mark("dummy-stab") };

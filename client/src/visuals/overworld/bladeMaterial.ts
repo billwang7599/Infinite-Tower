@@ -18,7 +18,7 @@ export const PUSH_RADIUS_TILES = 0.55;
 const GLOW = { wrap: 0.2, toward: 2.4, sharpness: 4 };
 /** A blade's own light, foot to tip: the foot stands in its tuft's shade
  * (a lawn's thin tufts let more light in, or from above each reads as a dark speck), the tip in the sun, warmed by its colour. */
-const STEM = { foot: { short: 0.96, tall: 0.4 }, tip: 1.36, from: 0, to: 0.7, warm: 0.35 };
+const STEM = { foot: { short: 0.96, tall: 0.4 }, tip: 1.28, from: 0, to: 0.7, warm: 0.35 };
 
 /**
  * What every blade material reads each frame: the wind's clock, the eye (and how far blades reach), the way to the sun
