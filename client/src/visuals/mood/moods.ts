@@ -25,7 +25,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
     // beside the ruins' and the quarry's grey-blue nights. Dimmer than the city's night:
     // the grass reflects next to no blue, and under the old bright moon the field at midnight drew as bright as its
     // dusk, a green day. Its fights keep the old brighter night, so foes stay readable.
-    moon: { color: rgb(0.68, 0.72, 0.9), intensity: 0.9, nightFill: 1.2, skyTint: rgb(1.3, 1, 0.6),
+    moon: { color: rgb(0.68, 0.72, 0.9), intensity: 0.75, nightFill: 1.05, skyTint: rgb(1.3, 1, 0.6),
       airTint: rgb(1.22, 1.04, 0.66), fight: { intensity: 1.2, nightFill: 1.8 } },
     grade: {
       exposure: 1.14, contrast: 1.12,

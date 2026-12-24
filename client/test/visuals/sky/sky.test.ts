@@ -13,6 +13,7 @@ import {
 } from "../../../src/visuals/sky/sky.js";
 import { arenaSky } from "../../../src/visuals/arenas/index.js";
 import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
+import { lightsAt } from "../../../src/visuals/sky/lights.js";
 
 const MIRE = arenaSky("mire", "mistwood");
 
@@ -43,10 +44,21 @@ describe("the moon", () => {
 
   test("an open region's night is lit brighter than the Mistwood's, by its moon and the night sky", () => {
     const wood = litAt(REGION_LOOKS.mistwood.env, 0);
-    for (const theme of ["grass-field", "kingdom", "quarry"] as const) {
+    for (const theme of ["kingdom", "quarry"] as const) {
       const open = litAt(REGION_LOOKS[theme].env, 0);
       assert.ok(open.body > wood.body && open.skyLight > wood.skyLight && open.ambient > wood.ambient, theme);
     }
+  });
+
+  // The Grass Field's moon and night sky, each under the Mistwood's, light its open ground a little brighter all told
+  // (its light is grey, the wood's blue): light by light, its midnight drew as bright as its dusk.
+  test("the Grass Field's open ground at midnight is lit brighter than the Mistwood's, all told", () => {
+    const onGround = (look: SkyLook) => {
+      const l = lightsAt(look, 0), h = Math.max(0, l.body.toLight.y);
+      const c = l.skyLight.diffuse.scale(l.skyLight.intensity).add(l.body.diffuse.scale(l.body.intensity * h));
+      return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    };
+    assert.ok(onGround(REGION_LOOKS["grass-field"].env) > onGround(REGION_LOOKS.mistwood.env));
   });
 
   test("by day the moon's settings change nothing", () => {
