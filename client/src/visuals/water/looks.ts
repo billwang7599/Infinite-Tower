@@ -1,17 +1,15 @@
 /**
- * The world's one water look, from the style sheet's water ramp (shallow #7cc0bd, mid #3f93a3, deep #265f80): calm,
- * a soft pale edge where it meets the bank, the deep ramp in its body. A place's mood lights it (Mistwood's grey
- * light darkens it, never a hand-painted darker water); only how clear it is changes by place.
+ * The world's one water look: river water with little colour of its own, pale over the shelf, deeper out, mirroring
+ * the sky and the banks. A place's mood lights it (never a hand-painted darker water); only how clear it is changes by
+ * place, and Mistwood's bog has a film on it.
  */
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Theme } from "@infinite-tower/shared";
 import type { WaterLook } from "./water.js";
 
-const hex = (h: string) => Color3.FromHexString(h);
-export const WATER_RAMP = { shallow: hex("#7cc0bd"), mid: hex("#3f93a3"), deep: hex("#265f80") } as const;
 
 const CLEAR: WaterLook = {
-  // Little colour of its own: river water, greener and greyer than the ramp's deep blue; the blue it shows is the sky's.
+  // Little colour of its own: river water, green and grey; the blue it shows is the sky's.
   body: new Color3(0.09, 0.24, 0.27),
   murkPerTile: 1.3,
   reflectivity: 0.24,
