@@ -1,34 +1,41 @@
 /**
  * Draws the far land (farLand.ts): a mesh for each stretch of 4 x 4 chunks, one material for all of it, and a ring of
- * hills round the horizon. A square whose chunk is drawn whole is left out of its stretch, so the two never overlap.
+ * hills round the horizon. Its trees are another mesh a stretch, always whole: they fold away by themselves near you.
+ * A square whose chunk is drawn whole is left out of its stretch, so the two never overlap.
  * Built a square at a time, so no frame waits on it.
  */
+import type { Material } from "@babylonjs/core/Materials/material.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { CHUNK_TILES, chunkKey, type Rect, type Vec3 } from "@infinite-tower/shared";
+import { CHUNK_TILES, chunkKey, distToRect, type Rect, type Vec3 } from "@infinite-tower/shared";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import { quality, type ByTier } from "../quality.js";
-import { FAR, farCell, inWorld, RANGE_ALPHA, rangeAt, rangeColor } from "./farLand.js";
-import type { Shape } from "./farShape.js";
+import { farTreesMesh, type PlacedTree } from "../trees/farTrees.js";
+import { FAR, farCell, inWorld, RANGE_ALPHA, rangeAt, rangeColor, type FarCell } from "./farLand.js";
 
 const STRETCH_CHUNKS = 4;
 /** How many of the made-up woods' trees stand. */
 const WILD_SHARE: ByTier<number> = { low: 0.4, medium: 0.7, high: 1, ultra: 1 };
 const RANGE = { radiusM: 520, heightM: 62, baseY: 0, parts: 96 };
 
-interface Cell { rect: Rect; shape: Shape | null; known: boolean; whole: boolean }
-interface Stretch { cells: Cell[]; mesh: Mesh | null; stale: "no" | "shown" | "built" }
+interface Cell { rect: Rect; land: FarCell | null; known: boolean; whole: boolean }
+interface Stretch { cells: Cell[]; mesh: Mesh | null; trees: Mesh | null; stale: "no" | "shown" | "built" }
 
 export interface FarLand {
   /** `whole`: the chunk there (by chunkKey) is drawn by itself. */
   frame(eye: Vec3, whole: (key: string) => boolean, budgetMs: number): void;
+  /** The trees past the world's edge within `tiles` of the eye, by square: no chunk holds them, and near you they're drawn whole. */
+  wildNear(eye: Vec3, tiles: number): ReadonlyMap<string, readonly PlacedTree[]>;
+  /** The far trees' meshes, for the walker's hole. */
+  trees(): readonly Mesh[];
   dispose(): void;
 }
 
-export function farLand(scene: Scene, state: OverworldState): FarLand {
+/** `treeMaterial`: the far trees' (trees/treeMaterials.ts), the caller's to dispose of. */
+export function farLand(scene: Scene, state: OverworldState, treeMaterial: Material): FarLand {
   const map = state.map!, { bounds: b } = map;
   const material = new StandardMaterial("far-land", scene);
   material.specularColor = Color3.Black();
@@ -39,9 +46,9 @@ export function farLand(scene: Scene, state: OverworldState): FarLand {
         rect: {
           x: sx + (i % STRETCH_CHUNKS) * CHUNK_TILES, z: sz + Math.floor(i / STRETCH_CHUNKS) * CHUNK_TILES, w: CHUNK_TILES, h: CHUNK_TILES,
         },
-        shape: null, known: false, whole: false,
+        land: null, known: false, whole: false,
       }));
-      stretches.push({ cells, mesh: null, stale: "built" });
+      stretches.push({ cells, mesh: null, trees: null, stale: "built" });
     }
   }
   const range = rangeMesh(scene), rangeLook = range.material as StandardMaterial;
@@ -55,18 +62,21 @@ export function farLand(scene: Scene, state: OverworldState): FarLand {
     for (const s of stretches) {
       for (const c of s.cells) {
         const known = c.known || (inWorld(map, c.rect) && knows(c.rect));
-        if (c.shape && known === c.known) continue;
+        if (c.land && known === c.known) continue;
         if (performance.now() >= untilMs) return;
-        c.shape = farCell(map, c.rect, known, quality.pick(WILD_SHARE));
+        c.land = farCell(map, c.rect, known, quality.pick(WILD_SHARE));
         c.known = known;
         s.stale = "built";
       }
     }
   };
   const join = (s: Stretch) => {
-    if (s.stale === "built" && s.cells.every((c) => c.shape)) {
-      s.mesh ??= stretchMesh(scene, material, `far-${s.cells[0]!.rect.x},${s.cells[0]!.rect.z}`);
+    if (s.stale === "built" && s.cells.every((c) => c.land)) {
+      const at = `${s.cells[0]!.rect.x},${s.cells[0]!.rect.z}`;
+      s.mesh ??= stretchMesh(scene, material, `far-${at}`);
       fill(s.mesh, s.cells);
+      s.trees?.dispose();
+      s.trees = farTreesMesh(scene, `far-trees-${at}`, treeMaterial, s.cells.flatMap((c) => [...c.land!.own, ...c.land!.wild]));
     } else if (s.stale !== "shown" || !s.mesh) return;
     s.stale = "no";
     s.mesh!.updateIndices(shownIndices(s.cells));
@@ -92,8 +102,18 @@ export function farLand(scene: Scene, state: OverworldState): FarLand {
       const { r, g, b: blue } = scene.fogColor;
       rangeLook.emissiveColor.set(...rangeColor([r, g, blue]));
     },
+    wildNear(eye, tiles) {
+      const near = new Map<string, readonly PlacedTree[]>();
+      for (const { cells } of stretches) {
+        for (const { rect, land } of cells) {
+          if (land?.wild.length && distToRect(rect, eye.x, eye.z) < tiles) near.set(`wild-${rect.x},${rect.z}`, land.wild);
+        }
+      }
+      return near;
+    },
+    trees: () => stretches.flatMap((s) => s.trees ?? []),
     dispose() {
-      for (const s of stretches) s.mesh?.dispose();
+      for (const s of stretches) { s.mesh?.dispose(); s.trees?.dispose(); }
       material.dispose();
       range.dispose(false, true);
     },
@@ -109,7 +129,7 @@ function stretchMesh(scene: Scene, material: StandardMaterial, name: string): Me
 }
 
 function fill(mesh: Mesh, cells: readonly Cell[]): void {
-  const data = new VertexData(), shapes = cells.map((c) => c.shape!);
+  const data = new VertexData(), shapes = cells.map((c) => c.land!.shape);
   data.positions = shapes.flatMap((s) => s.positions);
   data.normals = shapes.flatMap((s) => s.normals);
   data.colors = shapes.flatMap((s) => s.colors);
@@ -122,9 +142,10 @@ function fill(mesh: Mesh, cells: readonly Cell[]): void {
 function shownIndices(cells: readonly Cell[]): Uint32Array {
   const shown: number[] = [];
   let from = 0;
-  for (const { shape, whole } of cells) {
-    if (!whole) for (const i of shape!.indices) shown.push(i + from);
-    from += shape!.positions.length / 3;
+  for (const { land, whole } of cells) {
+    const { shape } = land!;
+    if (!whole) for (const i of shape.indices) shown.push(i + from);
+    from += shape.positions.length / 3;
   }
   return new Uint32Array(shown.length ? shown : [0, 0, 0]);
 }

@@ -6,9 +6,9 @@ import type { ArenaThing, Placed } from "../models.js";
 export const GIANT_RAD = 0.28;
 /** Where the glowing mushrooms crowd (and their lights stand), round the edge. */
 export const CLUMPS_RAD = [0.5, 2.1, 3.6, 5.2];
-const EDGE = { "arena-bog-stump": 3, "plant-reeds": 5, "arena-rock-b": 2, "plant-scrub": 1 };
-const SNAGS = { "arena-snag-a": 3, "arena-snag-b": 3, "arena-bog-stump": 1 };
-const SEDGE = { "plant-reeds": 5, "arena-rock-c": 1, "arena-bog-log": 1 };
+const EDGE = { "tree-bog-stump": 3, "plant-reeds": 5, "arena-rock-b": 2, "plant-scrub": 1 };
+const SNAGS = { "tree-dead-moss": 4, "tree-dead-a": 1, "tree-dead-b": 1, "tree-fir-b": 1, "tree-bog-stump": 1 };
+const SEDGE = { "plant-reeds": 5, "arena-rock-c": 1, "tree-bog-log": 1 };
 
 const at = (a: number, r: number) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r });
 
@@ -31,7 +31,7 @@ export function mirePuddles(radius: number) {
 export function mireLayout(radius: number): Placed[] {
   const rand = seededRandom(31), placed: Placed[] = [];
   const pick = (w: Record<string, number>) => pickVariant(rand, w as Record<ArenaThing, number>);
-  placed.push({ name: "arena-drowned-giant", spot: { ...at(GIANT_RAD, radius + 5.5), scale: 1.6, yaw: GIANT_RAD + Math.PI } });
+  placed.push({ name: "tree-drowned-giant", spot: { ...at(GIANT_RAD, radius + 5.5), scale: 1.6, yaw: GIANT_RAD + Math.PI } });
   const edge = 44;
   for (let i = 0; i < edge; i++) {
     const a = ((i + rand() * 0.6) / edge) * Math.PI * 2, r = radius + 2 + rand() * 0.9;

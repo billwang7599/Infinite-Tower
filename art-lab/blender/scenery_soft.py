@@ -1,4 +1,4 @@
-"""The overworld's trees and rocks in the smooth painted look: rounded, chunky, smooth shaded, painted in the palette's
+"""The overworld's rocks in the smooth painted look: rounded, smooth shaded, painted in the palette's
 ramps (client/src/visuals/regions/palette.ts) as vertex colours, with no outlines and no pixels.
 
 Run from the repo root (Blender isn't on PATH on macOS):
@@ -7,8 +7,7 @@ Run from the repo root (Blender isn't on PATH on macOS):
         [out_dir] [preview_dir]
 
 These are new files beside scenery.py's (the arenas keep using those). Each model is one object; its parts' materials
-are named `<thing>-<part>` as there, white, so the vertex colours carry the paint: a soft gradient up each crown from
-the ramp's shade to its light, darker toward the crown's inside, a quiet wobble between clumps.
+are named `<thing>-<part>` as there, white, so the vertex colours carry the paint. The trees are trees/trees.py's.
 """
 import math
 import os
@@ -25,19 +24,8 @@ PREVIEW_DIR = ARGS[1] if len(ARGS) > 1 else None
 
 # The palette's ramps (light, mid, shade), as in regions/palette.ts.
 RAMPS = {
-    "leaves": ("#9cc05a", "#70a04a", "#467646"),
-    "pine": ("#6a9a62", "#4a7a55", "#335a4b"),
-    "autumn": ("#e0bb5c", "#c5943f", "#936636"),
-    "wood": ("#b48860", "#8d6545", "#644736"),
-    "birch": ("#ecdfc4", "#d8c6a4", "#b09c82"),
     "stone": ("#b9b3a4", "#969183", "#6c6b6a"),
     "moss": ("#93b85c", "#6d9a4b", "#477347"),
-    # The crowns' own ramps: a few neighbouring greens, each sunlit warm yellow-green on top and cool blue-green in
-    # its shade, and one muted russet as the rare warm accent (not the palette's pure autumn orange).
-    "crown-oak": ("#a3bf5c", "#609345", "#2e5846"),
-    "crown-deep": ("#8fb45a", "#518443", "#2a5045"),
-    "crown-birch": ("#b2c264", "#739c48", "#3f6347"),
-    "crown-russet": ("#bfa85c", "#937f42", "#4f5c3b"),
 }
 
 
@@ -149,118 +137,11 @@ def bounds(obj):
     return Vector(((min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2, (min(zs) + max(zs)) / 2)), min(zs), max(zs)
 
 
-def crown_paint(obj, ramp, seed):
-    """Lit from above like a handful of leaf clumps: each clump's top catches the sun and its underside turns to the
-    ramp's cool shade, the crown darker low and inside, lighter out at the rim; slow clumps of tone, never speckle."""
-    centre, lo, hi = bounds(obj)
-    radius = max((v.co - centre).length for v in obj.data.vertices)
-
-    def at(p, n):
-        up = (p.z - lo) / max(hi - lo, 1e-3)
-        out = (p - centre).length / radius
-        clump = noise.noise(p * 0.9 + Vector((seed, 0, seed))) * 0.3
-        t = -0.95 + 1.5 * up ** 0.85 + 0.4 * (out - 0.7) + 0.45 * max(n.z, 0) + 0.45 * min(n.z, 0) + clump
-        return tone(ramp, t)
-    return at
-
-
-def bark_paint(ramp, lift=0.0):
-    def at(p, n):
-        return tone(ramp, -0.55 + lift + 0.3 * min(p.z / 3.0, 1) + 0.15 * noise.noise(p * Vector((3, 3, 0.6))))
-    return at
-
-
 def apply_paint(obj, mat_name, at):
     return paint(obj, mat_name, at)
 
 
 # --- Trees: look A's round shapes (Bill's pick), painted in the smooth look --------------------------------------
-
-def lumpy(name, radius, at, rand, squash, seed):
-    """A round clump: an icosphere nudged by slow noise (a few broad swells, never per-corner jitter, which shades as
-    facets) and squashed. Draws one number per corner from `rand`, as look A's did, so every later clump lands where
-    it did there and the silhouette is A's."""
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=radius, location=at)
-    obj = bpy.context.object
-    obj.name = name
-    for v in obj.data.vertices:
-        rand.random()
-        v.co *= 1 + noise.noise(v.co * (1.4 / radius) + Vector((seed, seed * 0.7, 0))) * 0.06
-        v.co.x *= squash[0]
-        v.co.y *= squash[1]
-        v.co.z *= squash[2]
-    for p in obj.data.polygons:
-        p.use_smooth = True
-    return obj
-
-
-def rooted_cone(name, r1, r2, depth, verts, lean=0.0):
-    """A cone with its origin at its base, leaning about its root."""
-    obj = cone(name, r1, r2, depth, verts)
-    obj.data.transform(Matrix.Translation((0, 0, depth / 2)))
-    obj.location = (0, 0, 0)
-    obj.rotation_euler = (lean, 0, 0)
-    for p in obj.data.polygons:
-        p.use_smooth = True
-    return obj
-
-
-def round_broadleaf(seed, ramp, bark, height, crown, clumps, lean):
-    """Look A's broadleaf: a chunky trunk with a flared foot under one big crown and a ring of a few big clumps, each
-    clump kept its own round shape (no remesh), so the crown reads as a handful of fat balls."""
-    rand = random.Random(seed)
-    trunk_h = height * 0.42
-    foot = cone("foot", 0.62, 0.38, 0.32, 10)
-    for p in foot.data.polygons:
-        p.use_smooth = True
-    wood = merge("wood", [rooted_cone("trunk", 0.42, 0.26, trunk_h, 10, lean), foot])
-    apply_paint(wood, f"soft{bark}-bark", bark_paint(bark, 0.25 if bark == "birch" else 0.0))
-    top = Matrix.Rotation(lean, 4, "X") @ Vector((0, 0, trunk_h))
-    centre = top + Vector((0, 0, crown * 0.62))
-    blobs = [lumpy("crown", crown * 0.86, centre, rand, (1, 1, 0.86), seed)]
-    for i in range(clumps):
-        a = (i / clumps) * 2 * math.pi + rand.random() * 0.5
-        ring = crown * rand.uniform(0.55, 0.68)
-        at = centre + Vector((math.cos(a) * ring, math.sin(a) * ring, rand.uniform(-0.3, 0.25) * crown))
-        size = crown * rand.uniform(0.5, 0.6)
-        blobs.append(lumpy(f"clump{i}", size, at, rand, (1, 1, 0.84), seed + i + 1))
-    leaves = merge("leaves", blobs)
-    apply_paint(leaves, f"soft{ramp}-leaves", crown_paint(leaves, ramp, seed))
-    return merge("round_broadleaf", [wood, leaves])
-
-
-def round_pine(seed, tiers, height, spread):
-    """Look A's pine: stacked skirts, each a rounded cone with a notched hem."""
-    rand = random.Random(seed)
-    trunk = cone("trunk", 0.3, 0.14, height * 0.45, 10)
-    for p in trunk.data.polygons:
-        p.use_smooth = True
-    apply_paint(trunk, "softwood-bark", bark_paint("wood", -0.2))
-    base_z = height * 0.24
-    skirts = []
-    for i in range(tiers):
-        t = i / max(1, tiers - 1)
-        r = spread * (1 - 0.6 * t) * (0.96 + rand.random() * 0.08)
-        h = height * (0.36 - 0.1 * t)
-        z = base_z + (height - base_z - h) * t * 0.92
-        # A's seven notches round the hem, rounded: twice the corners, each dip a smooth scallop.
-        tier = cone(f"tier{i}", r, r * 0.12, h, 28, at=(0, 0, z))
-        for v in tier.data.vertices:
-            if abs(v.co.z + h / 2) < 1e-4:
-                v.co.z -= h * 0.035 * (1 + math.cos(math.atan2(v.co.y, v.co.x) * 7))
-        for p in tier.data.polygons:
-            p.use_smooth = True
-        tier.rotation_euler = (0, 0, rand.uniform(0, math.pi))
-        skirts.append(tier)
-    needles = merge("needles", skirts)
-
-    def at(p, n):
-        up = p.z / height
-        # Each skirt lighter on its top, shaded under the one above.
-        band = 0.35 * max(n.z, -0.4)
-        return tone("pine", -0.45 + 1.2 * up + band + 0.2 * noise.noise(p * 0.8 + Vector((seed, 0, 0))))
-    apply_paint(needles, "softpine-needles", at)
-    return merge("round_pine", [trunk, needles])
 
 # --- Rocks -------------------------------------------------------------------------------------------------------
 
@@ -300,12 +181,6 @@ def rock_cluster(seed):
 
 MODELS = {
     # Look A's shapes and seeds; one autumn crown as the palette's accent.
-    "round-oak-a": lambda: round_broadleaf(61, "crown-oak", "wood", 6.0, 1.7, 4, 0.04),
-    "round-oak-b": lambda: round_broadleaf(62, "crown-deep", "wood", 5.0, 1.5, 3, -0.06),
-    "round-birch-a": lambda: round_broadleaf(63, "crown-birch", "birch", 6.5, 1.45, 4, 0.05),
-    "round-autumn-a": lambda: round_broadleaf(61, "crown-russet", "birch", 6.0, 1.7, 4, 0.04),
-    "round-pine-a": lambda: round_pine(64, 4, 8.0, 2.0),
-    "round-pine-b": lambda: round_pine(65, 3, 6.0, 1.9),
     "rock-soft-a": lambda: boulder(31, 0.9, (1.3, 1.0, 0.75)),
     "rock-soft-b": lambda: boulder(32, 0.75, (0.9, 0.8, 1.35)),
     "rock-soft-c": lambda: rock_cluster(33),

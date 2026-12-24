@@ -12,6 +12,7 @@ import { waterMaterial } from "../water/water.js";
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import { pixelCanvas } from "../sprites.js";
 import { PROP_ART, type Pen } from "./props.js";
+import { SHADOW_ONLY_LAYER } from "./layers.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
 import { holeIn } from "./holePlugin.js";
 import { swayIn } from "./sway.js";
@@ -23,9 +24,6 @@ import { smoothFire } from "./paint/campfire.js";
 import { smoothSprite, SMOOTH_SMALL } from "./paint/smallArt.js";
 import { SMOOTH_ON } from "./smooth.js";
 import { smoothLedgeTextures } from "./paint/ledgeLook.js";
-
-/** Seen only by shadow maps: the camera's layer mask leaves this bit out. */
-export const SHADOW_ONLY_LAYER = 0x10000000;
 
 export interface PropTemplate { quad: Mesh; card: Mesh | null; height: number }
 

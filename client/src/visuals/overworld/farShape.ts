@@ -1,9 +1,9 @@
 /**
- * The far land's shapes (farLand.ts): a handful of triangles for a tree, a wall or a roof, all painted in vertex
+ * The far land's shapes (farLand.ts): a handful of triangles for a wall or a roof, all painted in vertex
  * colours, so a whole stretch of land is one mesh. Seen from fifty tiles off or more, that is all that shows.
  */
 import type { Rect } from "@infinite-tower/shared";
-import { scaleRgb, type Rgb } from "../regions/palette.js";
+import type { Rgb } from "../regions/palette.js";
 
 export interface Shape { positions: number[]; normals: number[]; colors: number[]; indices: number[] }
 
@@ -50,47 +50,4 @@ export function addRoof(s: Shape, rect: Rect, ridge: "x" | "z", eaveY: number, t
     const end = side < 0 ? 0 : long;
     face(s, [at(end, eaveY, -half), at(end, eaveY, half), at(end, topY, 0)], way(side, 0, 0), wall);
   }
-}
-
-const ROUND = 6;
-
-/** Rings of points round an upright middle, each `[radius, height, normal's rise, shade]`, joined into a skin. */
-function lathe(s: Shape, at: P, rings: readonly (readonly [number, number, number, number])[], c: Rgb, turn: number): void {
-  const first = s.positions.length / 3;
-  for (const [r, up, rise, shade] of rings) {
-    for (let i = 0; i < ROUND; i++) {
-      const a = turn + (i / ROUND) * Math.PI * 2, dx = Math.cos(a), dz = Math.sin(a), flat = Math.sqrt(1 - rise * rise);
-      vertex(s, [at[0] + dx * r, at[1] + up, at[2] + dz * r], [dx * flat, rise, dz * flat], scaleRgb(c, shade));
-    }
-  }
-  for (let k = 0; k + 1 < rings.length; k++) {
-    for (let i = 0; i < ROUND; i++) {
-      const a = first + k * ROUND + i, b = first + k * ROUND + ((i + 1) % ROUND);
-      s.indices.push(a, b, a + ROUND, b, b + ROUND, a + ROUND);
-    }
-  }
-}
-
-export interface FarTree { x: number; y: number; z: number; halfWidth: number; height: number; turn: number }
-
-/** A round-crowned tree: its trunk to a third of its height, then a flattened ball. */
-export function addRoundTree(s: Shape, t: FarTree, leaves: Rgb, bark: Rgb): void {
-  const at: P = [t.x, t.y, t.z], r = t.halfWidth, from = t.height * 0.36, up = t.height - from;
-  lathe(s, at, [[r * 0.17, 0, 0, 1], [r * 0.13, from + 0.1, 0, 0.8]], bark, t.turn);
-  lathe(s, at, [
-    [r * 0.45, from, -0.85, 0.66], [r * 0.98, from + up * 0.3, -0.1, 0.86], [r * 0.86, from + up * 0.68, 0.55, 1], [r * 0.12, t.height, 0.98, 1.06],
-  ], leaves, t.turn);
-}
-
-/** A pine: two skirts, one over the other, down to a stub of trunk. */
-export function addPine(s: Shape, t: FarTree, needles: Rgb, bark: Rgb): void {
-  const at: P = [t.x, t.y, t.z], r = t.halfWidth, h = t.height;
-  lathe(s, at, [[r * 0.16, 0, 0, 1], [r * 0.14, h * 0.2, 0, 0.8]], bark, t.turn);
-  lathe(s, at, [[r, h * 0.13, 0.25, 0.72], [r * 0.32, h * 0.58, 0.4, 0.95]], needles, t.turn);
-  lathe(s, at, [[r * 0.72, h * 0.46, 0.25, 0.84], [r * 0.03, h, 0.5, 1.08]], needles, t.turn + 0.5);
-}
-
-/** A bare tree: a leaning trunk and little else. */
-export function addDeadTree(s: Shape, t: FarTree, bark: Rgb): void {
-  lathe(s, [t.x, t.y, t.z], [[t.halfWidth * 0.2, 0, 0, 0.8], [t.halfWidth * 0.1, t.height * 0.6, 0.2, 1], [0.01, t.height, 0.4, 1]], bark, t.turn);
 }

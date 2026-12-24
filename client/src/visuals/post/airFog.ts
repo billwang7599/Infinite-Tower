@@ -111,7 +111,7 @@ vec3 airCap(vec3 light, vec3 colour) {
   "!diffuseBase\\*diffuseColor\\+": "airCap(diffuseBase, diffuseColor * baseColor.rgb)*diffuseColor+",
   CUSTOM_FRAGMENT_BEFORE_FOG: `
 #ifdef PLUGIN_CROWN
-// What shines through a tree's leaves (overworld/crowns.ts) adds the sun's whole light: held here, or a wood before a
+// What shines through a plant's leaves (overworld/crowns.ts) adds the sun's whole light: held here, or a wood before a
 // low sun glowed neon instead of standing dark in the haze.
 color.rgb = finalDiffuse + lightCeil(max(color.rgb - finalDiffuse, 0.0)) * ${f(THROUGH_LEAVES)};
 #endif

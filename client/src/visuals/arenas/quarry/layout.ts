@@ -15,7 +15,7 @@ const at = (a: number, r: number) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r }
 const SHELF = { "arena-quarry-stack-a": 3, "arena-quarry-stack-b": 3, "arena-quarry-barrels": 1, "arena-rock-a": 2,
   "plant-scrub": 2 };
 const LEDGE = { "plant-scrub": 3, "arena-rock-c": 2, "arena-quarry-stack-a": 1 };
-const RIM = { "arena-pine-a": 2, "arena-pine-b": 3, "arena-tree-b": 1 };
+const RIM = { "tree-pine-a": 2, "tree-pine-b": 2, "tree-pine-c": 2, "tree-dead-a": 1 };
 
 /** A spot's terrace: the ledge height it stands on, if it's on the steps. */
 export function ledgeY(radius: number, r: number): number {

@@ -8,6 +8,7 @@ import { CRANE_RAD, quarryLayout, TERRACE } from "../../../src/visuals/arenas/qu
 import { ARENA_PLANTS, isArenaPlant, ringSpots, type ArenaPlant } from "../../../src/visuals/arenas/plants.js";
 import { ARCH_RAD, ruinsLayout } from "../../../src/visuals/arenas/stone-ruins/layout.js";
 import { MODELS } from "../../../src/visuals/models/catalog.js";
+import { TREES } from "../../../src/visuals/trees/treeCatalog.js";
 
 /** A plant's own reach (m), from its form. */
 const plantReach = (name: ArenaPlant) => ARENA_PLANTS[name].form().reach * ARENA_PLANTS[name].size;
@@ -17,8 +18,8 @@ const REACH_M: Partial<Record<ArenaThing, number>> = {
   "arena-ruin-arch": 1.4, "arena-ruin-wall-a": 1.1, "arena-ruin-wall-b": 1.1, "arena-ruin-wall-c": 1.1,
   "arena-ruin-column": 0.8, "arena-ruin-column-broken": 0.8, "arena-ruin-drums": 1.1, "arena-ruin-blocks": 1.3,
   "arena-rock-a": 1.1, "arena-rock-b": 1.4, "arena-rock-c": 1.0,
-  "arena-menhir": 0.7, "arena-menhir-b": 0.7, "arena-bog-stump": 1.2,
-  "arena-bog-log": 1.7, "arena-log": 1.7, "arena-stump": 1.2, anvil: 0.5,
+  "arena-menhir": 0.7, "arena-menhir-b": 0.7, "tree-bog-stump": 1.2,
+  "tree-bog-log": 1.7, "tree-log": 1.7, "tree-stump": 1.2, anvil: 0.5,
   "arena-quarry-stack-a": 0.95, "arena-quarry-stack-b": 0.95, "arena-quarry-barrels": 0.8, "arena-quarry-lantern": 0.7,
   "arena-quarry-cart": 1.0, "arena-quarry-track": 0.7, "arena-quarry-crane": 1.25,
 };
@@ -62,9 +63,9 @@ describe("the arenas' scenery", () => {
       assert.ok(Math.abs(wrapAngle(angleOf(p.spot) - rad)) < 0.1 && Math.abs(rad) < 0.8, name);
     };
     landmark(LAYOUTS.ruins!, "arena-ruin-arch", ARCH_RAD);
-    landmark(LAYOUTS.clearing!, "arena-oak-great", OAK_ANGLE);
+    landmark(LAYOUTS.clearing!, "tree-oak-great", OAK_ANGLE);
     landmark(LAYOUTS.clearing!, "forge", SMITHY_ANGLE);
-    landmark(LAYOUTS.mire!, "arena-drowned-giant", GIANT_RAD);
+    landmark(LAYOUTS.mire!, "tree-drowned-giant", GIANT_RAD);
     landmark(LAYOUTS.quarry!, "arena-quarry-crane", CRANE_RAD);
   });
 
@@ -85,7 +86,7 @@ describe("the arenas' scenery", () => {
 
   test("only models and plants there are, the same every time", () => {
     for (const layout of Object.values(LAYOUTS)) {
-      for (const p of layout) assert.ok((MODELS as readonly string[]).includes(p.name) || isArenaPlant(p.name), p.name);
+      for (const p of layout) assert.ok(([...MODELS, ...TREES] as string[]).includes(p.name) || isArenaPlant(p.name), p.name);
     }
     assert.deepEqual(ruinsLayout(RADIUS), LAYOUTS.ruins);
     assert.deepEqual(quarryLayout(RADIUS), LAYOUTS.quarry);

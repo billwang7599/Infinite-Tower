@@ -13,8 +13,10 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
   clothes muted with one accent; the eyes the brightest thing on a character. The world is lit, not painted: real
   light and shadow, fog for depth, a colour grade on top.
 - **Minecraft with shaders** (Bill's decision): simple, cartoonish assets; the light is what makes them beautiful. When choosing between a more detailed model and better light on a simple one, choose the light.
-- **The overworld is a smooth painted world with round, chunky trees, and its people stay pixel sprites** (Bill's
-  pick). Fights stay smooth 3D, in the colours, light and plants of the place they started in.
+- **Foliage is the exception: high fidelity** (Bill: "make the trees look more realistic/better. i think foliage should
+  be high fidelity"). Trees have irregular crowns of real leaf clusters with sky between them, limbs that branch and
+  taper, barked trunks with flared roots; lush, in the world's palette and light, never photo-scanned or plastic.
+- **The overworld is a smooth painted world, and its people stay pixel sprites** (Bill's pick). Fights stay smooth 3D, in the colours, light and plants of the place they started in.
 - **Never one tone** (Bill: "we can have a bright-fantasy world too. just a mixure of both so we're no locked in"): a
   sunlit meadow or a pale city in warm light sits beside a drowned wood under grey cloud. Each place picks a **mood**
   (`client/src/visuals/mood/`): its sky, sun, fill, fog and colour grade together. A new floor or place picks the mood
@@ -86,9 +88,8 @@ Characters tab, from the front too.
   geometry, never painted shading: houses, walls, statues, fences, carts, ruins, trees and rocks in smooth painted
   colours from one palette; people are pixel sprites. It lives by small motion: plants lean in the
   wind, people standing breathe, and anything that moves or turns is eased, never snapped.
-- **Ground plants are high fidelity** (Bill: "i think foliage should be high fidelity"), in fights too: dense, soft
-  grass, wildflowers, ferns and bushes grown in 3D by code (`client/src/visuals/overworld/plants/`), in the land's own
-  colours. Tall grass, where monsters hide, stands taller and brighter than any lawn at every hour and quality.
+- **Ground plants are high fidelity** too, in fights as well: dense, soft grass, wildflowers, ferns and bushes
+  grown in 3D by code (`client/src/visuals/overworld/plants/`), in the land's own colours. Tall grass, where monsters hide, stands taller and brighter than any lawn at every hour and quality.
 - **The arena**: smooth, outlined 3D under its mood (the old pixel-art render is `?pixel=3`). What reads as HUD (the aim
   ring, crosshair, lock-on, chant words) is drawn sharp over it. Arenas keep the fight's ring clear and put their
   depth outside it, with far cards that face the camera and fade into the mood's sky.
@@ -141,8 +142,11 @@ low poly, one flat colour per part and no textures, so the game's cel look and o
 fighters' finish. A part's material is named `<thing>-<part>`, and the name says what it is: `-iron` and the other
 metals are worn metal, `-glow` shines unlit. `client/src/visuals/models/` loads them and places them. On the overworld
 a model stands only on a tile the server already counts as solid (a tree, a rock, the forge), so what looks in the way
-is what blocks; in an arena they stand outside the ring. Being made here, they're no licence row; a bought or
-downloaded model would be one, CC0 only.
+is what blocks; in an arena they stand outside the ring. The trees are apart: `art-lab/blender/trees/trees.py` (how is
+in its header) grows each from a seed and draws their pictures too (leaf clusters, bark and its relief), the one place
+models have textures. Each has a fine shape, a middling one and a picture of itself for far off, faded into each other
+by dither (`client/src/visuals/trees/`). A tree's trunk is what blocks; its crown may hang over the tiles round it.
+Being made here, models are no licence row; a bought or downloaded model would be one, CC0 only.
 
 ## Image assets
 

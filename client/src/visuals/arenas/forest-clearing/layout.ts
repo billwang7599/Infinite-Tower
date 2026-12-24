@@ -18,12 +18,12 @@ const SUNK_M = 0.12;
 /** Low growth and stone between the groups. */
 const BETWEEN = 30;
 const LOW = { "plant-bush": 3, "plant-scrub": 3, "plant-fern": 4, "arena-rock-a": 2, "arena-rock-b": 2, "arena-rock-c": 2,
-  "plant-mushrooms": 2, "arena-stump": 1 };
+  "plant-mushrooms": 2, "tree-stump": 1 };
 /** The ring opens this far either side of the smithy and the oak, so they're seen from inside. */
 const GAP_RAD = 0.24;
 const NEAR_GREEN = { "plant-fern": 3, "plant-bush": 2, "plant-scrub": 2, "plant-mushrooms": 1, "arena-rock-c": 1 };
-const TREES = { "arena-pine-a": 4, "arena-pine-b": 3, "arena-tree-a": 3, "arena-tree-b": 2 };
-const GROUND = { "arena-rock-a": 2, "arena-rock-b": 2, "arena-stump": 2, "arena-log": 1, "plant-bush": 3 };
+const TREES = { "tree-pine-a": 3, "tree-pine-b": 2, "tree-pine-c": 2, "tree-oak-a": 2, "tree-oak-b": 2, "tree-oak-c": 1, "tree-birch-a": 1, "tree-birch-b": 1 };
+const GROUND = { "arena-rock-a": 2, "arena-rock-b": 2, "tree-stump": 2, "tree-log": 1, "plant-bush": 3 };
 
 const at = (a: number, r: number) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r });
 
@@ -57,7 +57,7 @@ export function clearingLayout(radius: number): Placed[] {
 
   put("forge", at(SMITHY_ANGLE, radius + 4.6), 1, SMITHY_ANGLE);
   put("anvil", at(SMITHY_ANGLE - 0.05, radius + 2.6), 1, SMITHY_ANGLE + 0.9);
-  put("arena-oak-great", at(OAK_ANGLE, radius + 7.5), 1.05, 0.4);
+  put("tree-oak-great", at(OAK_ANGLE, radius + 7.5), 1.05, 0.4);
   const keep: KeepOut[] = [{ ...at(SMITHY_ANGLE, radius + 3.8), radius: 4 }, { ...at(OAK_ANGLE, radius + 7.5), radius: 7 }];
 
   const ground = clearSpots(rand, {
