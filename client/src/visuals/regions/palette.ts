@@ -62,9 +62,11 @@ export const scaleRgb = (a: Rgb, k: number): Rgb => [a[0] * k, a[1] * k, a[2] * 
  * the ramp's own hue).
  */
 export function tone(r: Ramp, t: number): Rgb {
-  const mid = rgbOf(r.mid);
-  return t >= 0 ? mixRgb(mid, rgbOf(r.light), t) : mixRgb(mid, rgbOf(r.shade), -t);
+  // Painting asks at every point, for the same ramp many times running, so the last one's tones are kept read.
+  if (r !== lastRamp) { lastRamp = r; light = rgbOf(r.light); mid = rgbOf(r.mid); shade = rgbOf(r.shade); }
+  return t >= 0 ? mixRgb(mid, light, t) : mixRgb(mid, shade, -t);
 }
+let lastRamp: Ramp | null = null, light: Rgb = [0, 0, 0], mid = light, shade = light;
 
 export const hexOf = (c: Rgb): string =>
   `#${c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("")}`;

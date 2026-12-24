@@ -117,8 +117,8 @@ const paving: SmoothGround = (u, v, at) => {
   if (laid.part === "ring") return stoneColour(laid.hit, RAMPS.paleStone, 0.18 + patch, 0.36, 0.026, 0.06);
   const hit = courseStone(u, v, PAVING), stone = quarryOf(hit.id);
   // A worn walk: the stones polished paler, their joints filled and soft.
-  const worn = { ...hit, inside: hit.inside + laid.wear * 0.02 };
-  return stoneColour(worn, stone.ramp, 0.02 + stone.lift + patch + laid.wear * 0.3, 0.42 * (1 - laid.wear * 0.5), 0.028, 0.07);
+  hit.inside += laid.wear * 0.02;
+  return stoneColour(hit, stone.ramp, 0.02 + stone.lift + patch + laid.wear * 0.3, 0.42 * (1 - laid.wear * 0.5), 0.028, 0.07);
 };
 
 /** The side streets: smaller rounded cobbles, a step darker than the paving so the main ways read. */

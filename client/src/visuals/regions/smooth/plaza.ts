@@ -1,6 +1,6 @@
 import type { TileKind } from "@infinite-tower/shared";
 import { patchAt } from "../../overworld/paint/field.js";
-import { hash2, smoothstep } from "../../overworld/paint/noise.js";
+import { dist2, hash2, smoothstep } from "../../overworld/paint/noise.js";
 import { blendRamp, RAMPS, type Ramp } from "../palette.js";
 import type { GroundSpot } from "./grounds.js";
 import type { StoneHit } from "./stones.js";
@@ -76,7 +76,7 @@ function layoutOf(at: GroundSpot): TileLayout {
   const corners: TileLayout["corners"] = [street(-1, -1), street(1, -1), street(-1, 1), street(1, 1)];
   let fountain: TileLayout["fountain"] = null, best = RINGS_REACH;
   for (const f of fountainsOf(at.kindAt, at.tx, at.tz)) {
-    const d = Math.hypot(f.x - at.tx - 0.5, f.z - at.tz - 0.5);
+    const d = dist2(f.x - at.tx - 0.5, f.z - at.tz - 0.5);
     if (d < best) { best = d; fountain = f; }
   }
   const layout = { open, corners, fountain };
@@ -115,7 +115,7 @@ export function laidAt(u: number, v: number, at: GroundSpot): Laid {
   }
   const f = layout.fountain;
   if (!f) return OPEN;
-  const dx = u - f.x, dz = wz - f.z, r = Math.hypot(dx, dz);
+  const dx = u - f.x, dz = wz - f.z, r = dist2(dx, dz);
   if (r < PLAZA.ringFrom - 0.2) return OPEN;
   if (r < PLAZA.ringTo) {
     const ring = Math.floor((r - PLAZA.ringFrom) / PLAZA.ringDepth), r0 = PLAZA.ringFrom + ring * PLAZA.ringDepth;
@@ -142,7 +142,6 @@ const COOL = RAMPS.kerbStone, WARM = blendRamp(RAMPS.paleStone, RAMPS.earth, 0.3
 /** The stone a cut stone of the open courses is cut from: mostly the plaza's, now and then another quarry's. */
 export function quarryOf(id: number): { ramp: Ramp; lift: number } {
   const pick = hash2(Math.floor(id * 9973), 1, 85);
-  if (pick < 0.06) return { ramp: COOL, lift: 0.05 };
-  if (pick < 0.1) return { ramp: WARM, lift: 0 };
-  return { ramp: RAMPS.paleStone, lift: 0 };
+  return pick < 0.06 ? COOL_STONE : pick < 0.1 ? WARM_STONE : PLAIN_STONE;
 }
+const COOL_STONE = { ramp: COOL, lift: 0.05 }, WARM_STONE = { ramp: WARM, lift: 0 }, PLAIN_STONE = { ramp: RAMPS.paleStone, lift: 0 };
