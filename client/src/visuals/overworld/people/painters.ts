@@ -17,27 +17,29 @@ export const newPainter = (): Painter =>
   new Worker(new URL("./painter.worker.ts", import.meta.url), { type: "module" }) as Painter;
 
 export function paintersOf(hire: () => Painter, count = PAINTERS): Paint {
-  interface Seat { painter: Painter; waiting: Map<string, (sheet: Sheet | null) => void> }
-  const seat = (): Seat => {
-    const at: Seat = { painter: hire(), waiting: new Map() };
-    at.painter.onmessage = ({ data: { key, sheet } }) => {
+  interface Seat { painter: Painter | null; waiting: Map<string, (sheet: Sheet | null) => void> }
+  const seats: Seat[] = Array.from({ length: count }, () => ({ painter: null, waiting: new Map() }));
+  // Hired only once there's work: one whose file can't be loaded would otherwise be replaced without end.
+  const hired = (at: Seat): Painter => {
+    const painter = hire();
+    painter.onmessage = ({ data: { key, sheet } }) => {
       const done = at.waiting.get(key);
       at.waiting.delete(key);
       done?.(sheet);
     };
     // It couldn't be loaded, or fell over: all it had is given back, to be asked for again.
-    at.painter.onerror = () => {
-      at.painter.terminate();
-      seats[seats.indexOf(at)] = seat();
-      for (const done of at.waiting.values()) done(null);
+    painter.onerror = () => {
+      painter.terminate();
+      const given = [...at.waiting.values()];
+      at.painter = null;
+      at.waiting.clear();
+      for (const done of given) done(null);
     };
-    return at;
+    return painter;
   };
-  const seats: Seat[] = [];
-  for (let i = 0; i < count; i++) seats.push(seat());
   return (asked, done) => {
-    const { painter, waiting } = seats.reduce((a, b) => (b.waiting.size < a.waiting.size ? b : a));
-    waiting.set(asked.key, done);
-    painter.postMessage(asked);
+    const at = seats.reduce((a, b) => (b.waiting.size < a.waiting.size ? b : a));
+    at.waiting.set(asked.key, done);
+    (at.painter ??= hired(at)).postMessage(asked);
   };
 }

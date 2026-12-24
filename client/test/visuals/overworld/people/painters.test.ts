@@ -47,3 +47,12 @@ test("a painter that breaks down gives up all it had, and another takes its plac
   made[1]!.answer("c", SHEET);
   assert.deepEqual(got, { a: null, b: null, c: SHEET });
 });
+
+test("a painter is only hired for work, so one that can't be loaded isn't replaced over and over", () => {
+  const { made, got, ask } = studio(1);
+  assert.equal(made.length, 0);
+  ask("a");
+  made[0]!.onerror?.();
+  assert.deepEqual(got, { a: null });
+  assert.equal(made.length, 1);
+});
