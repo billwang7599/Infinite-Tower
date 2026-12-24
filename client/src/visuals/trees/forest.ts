@@ -12,6 +12,7 @@ import { aimHole, setHoleOpen } from "../overworld/holePlugin.js";
 import { easeOpen, inFaceOf, type Box } from "../overworld/hole.js";
 import { anyHidesWalker, modelBlock } from "../overworld/sceneryModels.js";
 import type { Ledge } from "../overworld/scenery.js";
+import { quality, type ByTier } from "../quality.js";
 import { SHADOW_ONLY_LAYER } from "../overworld/terrainArt.js";
 import { depthDrawnBy } from "../post/depth.js";
 import { shadesView } from "../sky/shadowCull.js";
@@ -27,7 +28,7 @@ import { clearSpace, type TreeUse } from "./treePlugin.js";
 import type { TreeModel } from "./treeModels.js";
 
 /** Trees this near the walker cast shadows. */
-const CASTS_TILES = 30;
+const CASTS_TILES: ByTier<number> = { low: 14, medium: 18, high: 24, ultra: 32 };
 /** The view as trees are picked for it is a little wider than it is, for the camera's next step. */
 const EDGE_TILES = 0.8;
 
@@ -102,7 +103,7 @@ export function createForest(
       const seen = ({ centre: c, radius }: Standing) => !sides || sides.every(({ normal: n, d }) =>
         n.x * c.x + n.y * c.y + n.z * c.z + d > -radius - EDGE_TILES);
       const shades = ({ centre, radius }: Standing) => !sides || shadesView(sides, centre, radius + EDGE_TILES, toSun);
-      const full = spanOf("full", r), mid = spanOf("mid", r), near: Span = { in: -1, whole: 0, out: CASTS_TILES, gone: CASTS_TILES };
+      const full = spanOf("full", r), mid = spanOf("mid", r), casts = quality.pick(CASTS_TILES), near: Span = { in: -1, whole: 0, out: casts, gone: casts };
       for (const kind of kinds.values()) {
         const show = (crowds: Crowd[], s: Span, from: Vec3, test: (t: Standing) => boolean) => {
           const now = drawnNow(kind.trees, from, s, test);

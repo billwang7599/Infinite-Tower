@@ -120,7 +120,7 @@ def bark_parts(s, crown, bark, trunk_r, least, tint, seed, flare, tip=0.012, mos
         if thick > mid_least and keep(mid_least) > 1:
             n = keep(mid_least)
             pick = sorted(set(list(range(0, n, 2)) + [n - 1])) if n > 3 else list(range(n))
-            limb(mid, path[:n][pick], radii[:n][pick], bark, 7, flare=flare if k == 0 else 0, **opts)
+            limb(mid, path[:n][pick], radii[:n][pick], bark, 7 if k == 0 else 4, flare=flare if k == 0 else 0, **opts)
     return full, mid, r, kids
 
 
@@ -167,7 +167,7 @@ def leaves(rng, sites, crown, cells, hulls, size, center, share=1.0, grow_by=1.0
 
 def broadleaf(seed, hulls, height=6.6, spread=5.6, base=1.75, lobes=6, trunk=0.24, cells=("oak-a", "oak-b"), bark="oak",
               count=260, size=1.12, squash=0.74, tint=(1, 1, 1), bark_tint=(1, 1, 1), hanging=False, lean=(0, 0), flare=0.36,
-              step=0.3, moss=0.0, twig=0.05, trunk_top=None, mid_share=0.34, mid_grow=1.5, least=(0.026, 0.055)):
+              step=0.3, moss=0.0, twig=0.05, trunk_top=None, mid_share=0.34, mid_grow=1.5, least=(0.026, 0.085)):
     rng = np.random.default_rng(seed)
     crown = lobes_for(rng, height, spread, base, lobes, squash, lean)
     s = grow(rng, crown, trunk_top or base * 0.8, step)
