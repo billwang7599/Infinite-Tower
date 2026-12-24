@@ -15,6 +15,7 @@ export const FIGHTER_RAMPS = {
   wood: ramp("#7c6248", "#5e4834", "#40322a"),
   brass: ramp("#d9b46a", "#b48a43", "#7c5e33"),
   bone: ramp("#e8dcbc", "#cbbb96", "#9a8a72"),
+  sackcloth: ramp("#8a8172", "#6b6559", "#474138"),
   horn: ramp("#857158", "#5f5040", "#3f3530"),
   eye: ramp("#ffe08a", "#f2c84a", "#b98a2a"),
   pupil: ramp("#2a1d16", "#1a120e", "#0f0a08"),

@@ -4,8 +4,7 @@
  * out screen-door (it would stand through your legs), and it's whole again a
  * step away. The overworld keeps its pixel sprite. Only drawing changes.
  */
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
@@ -13,9 +12,10 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { smoothstep, type Vec3 } from "@infinite-tower/shared";
 import type { Cards, HeldCard } from "./fx/cards.js";
-import { markToon } from "../toon/marks.js";
+import { rampMaterial } from "../enemies/shape.js";
 import type { ToonMesh } from "../toon/fighters.js";
 import { FIGHTER_RAMPS } from "../toon/palette.js";
+import { ToonPlugin } from "../toon/plugin.js";
 import { ringMesh, ringSurface } from "../toon/rings.js";
 import { SACK_NECK_M, SACK_SIDES, SACK_TOP_M, sackRings } from "./sackShape.js";
 
@@ -40,25 +40,13 @@ export interface PileSacks {
 
 interface Sack { root: TransformNode; parts: AbstractMesh[]; glint: HeldCard | null; yaw: number }
 
-const tone = (hex: string) => Color3.FromHexString(hex);
-
-function toonMaterial(scene: Scene, name: string, mid: string, shade: string): StandardMaterial {
-  const m = new StandardMaterial(name, scene);
-  m.diffuseColor = tone(mid);
-  m.specularColor = Color3.Black();
-  const s = tone(shade);
-  markToon(m, { shadow: { r: s.r, g: s.g, b: s.b } });
-  return m;
-}
-
 export function createPileSacks(
   scene: Scene, look: { toon: ToonMesh | null; castShadows(mesh: AbstractMesh): void; glint: Cards | null },
 ): PileSacks {
-  // Undyed sackcloth: a dull grey-brown, paler than the forest's earth and far from the grass; the cord and bone are
-  // the fighters' leather and bone.
-  const canvas = toonMaterial(scene, "pile-canvas", "#8c7f6a", "#5a5042");
-  const cord = toonMaterial(scene, "pile-cord", FIGHTER_RAMPS.darkLeather.mid, FIGHTER_RAMPS.darkLeather.shade);
-  const bone = toonMaterial(scene, "pile-bone", FIGHTER_RAMPS.bone.mid, FIGHTER_RAMPS.bone.shade);
+  // The fighters' own materials, and lit as they are (below): in scenery's full light the sack was white at midnight.
+  const canvas = rampMaterial(scene, "pile-canvas", FIGHTER_RAMPS.sackcloth, 0);
+  const cord = rampMaterial(scene, "pile-cord", FIGHTER_RAMPS.darkLeather, 0);
+  const bone = rampMaterial(scene, "pile-bone", FIGHTER_RAMPS.bone, 0);
   const sacks = new Map<number, Sack>();
 
   const make = (id: number): Sack => {
@@ -85,6 +73,8 @@ export function createPileSacks(
     for (const mesh of parts) {
       look.castShadows(mesh);
       look.toon?.(mesh);
+      const toon = mesh.material?.pluginManager?.getPlugin<ToonPlugin>(ToonPlugin.NAME);
+      if (toon) toon.fighter = true;
     }
     const glint = look.glint?.hold({ shape: "star", colour: GLINT_COLOUR }) ?? null;
     // Each pile turned its own way, so two side by side aren't twins.

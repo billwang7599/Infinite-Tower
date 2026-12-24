@@ -75,6 +75,20 @@ describe("the Quarry Warden as drawn", () => {
   }
 });
 
+describe("the loot sack as drawn", () => {
+  for (const [where, look] of [["the woods", WOODS], ["the ruins", RUINS], ["the mire", MIRE], ["the quarry", QUARRY]] as const) {
+    for (const [hour, at] of Object.entries(HOURS)) {
+      test(`is undyed canvas in ${where} at ${hour}: brown-grey, never white, its bone paler`, () => {
+        const sack = drawn("sackcloth", look, at, "lit"), bone = drawn("bone", look, at, "lit");
+        assert.ok(sack.r > sack.g && sack.g > sack.b && toHsv(sack).s >= 0.08 && toHsv(sack).s <= 0.36,
+          `saturation ${toHsv(sack).s.toFixed(2)}`);
+        assert.ok(luma(sack) <= 0.72, `value ${luma(sack).toFixed(2)}`);
+        assert.ok(luma(bone) - luma(sack) >= 0.15, `bone ${luma(bone).toFixed(2)}, sack ${luma(sack).toFixed(2)}`);
+      });
+    }
+  }
+});
+
 describe("the greatsword Kobold as drawn", () => {
   for (const [hour, at] of Object.entries(HOURS)) {
     test(`its hide stands off its steel at ${hour} by value and hue, and isn't gold`, () => {
