@@ -36,8 +36,11 @@ const LIGHT = `{
   vec2 personFace = (texture2D(personFacing, vDiffuseUV).rg * 255.0 - 128.0) / 127.0;
   vec3 personOut = vec3(personFace, sqrt(max(0.0, 1.0 - dot(personFace, personFace))));
   float personLit = dot(personOut, personLight);
-  // Two clean steps: into the light, and out of it, cooler.
-  baseColor.rgb *= personLit > PERSON_LIT ? vec3(1.12, 1.1, 1.05) : (personLit < PERSON_SHADE ? vec3(0.8, 0.77, 0.86) : vec3(1.0));
+  // Two clean steps: into the light, and out of it. Cloth, steel and hair go cooler there; what's warm, skin above all,
+  // stays warm, or a shaded face turns grey.
+  float personWarm = smoothstep(0.0, 0.13, (baseColor.r - baseColor.b) / max(baseColor.r, 0.01));
+  vec3 personShade = mix(vec3(0.8, 0.77, 0.86), vec3(0.93, 0.76, 0.72), personWarm);
+  baseColor.rgb *= personLit > PERSON_LIT ? vec3(1.12, 1.1, 1.05) : (personLit < PERSON_SHADE ? personShade : vec3(1.0));
 }`.replace("PERSON_LIT", "0.34").replace("PERSON_SHADE", "-0.12");
 
 class PersonPlugin extends MaterialPluginBase {

@@ -27,10 +27,10 @@ export const STANCES = {
     shift: 0.9, tilt: -0.07, legs: [foot(-0.8, 0.2), foot(2, 0.42, 1.4)],
     arms: [rests([2.6, 11, 7.2], [1, -0.8, -0.2]), rests([-5, 4.8, 7], [-1, -0.2, -0.4], [0.6, 0.6, 0])],
   },
-  /** Aldric: upright, a scroll held to his chest, the other hand open to whoever's coming. */
+  /** Aldric: upright, a scroll held before him, the other hand open to whoever's coming. */
   aldric: {
-    shift: -0.7, tilt: 0.05, legs: [foot(2.2, 0.55, 0.8), foot(-1, 0.3)],
-    arms: [rests([4.6, 8.6, 7.4], [1, -0.9, 0]), rests([-13.4, 5.6, 6.4], [-0.3, -1, -0.6], [-0.6, 0.8, 0])],
+    shift: -0.7, tilt: 0.05, legs: [foot(0.8, 0.5, 0.4), foot(-1, 0.3)],
+    arms: [rests([5.4, 5.6, 7.6], [1, -0.5, -0.4]), rests([-15.6, 7.4, 4.6], [-0.2, -1, -0.5], [-0.3, 0.6, 1])],
   },
   /** Bram: feet apart, arms folded, waiting for you to get it right. */
   bram: {
@@ -40,7 +40,7 @@ export const STANCES = {
   /** The Kobold: low and sideways on, its blade up between you and it. */
   kobold: {
     shift: 0, tilt: 0, lean: 0.12, chestTurn: 0.24, legs: [foot(-4.4, 0.4, 1.2), foot(3.4, 0.3, 1)],
-    arms: [hangs(0.55, 0.5, 1.5), hangs(0.55, 0.42, 0.9)],
+    arms: [hangs(0.55, 0.5, 1.5), hangs(0.3, 0.75, 1.3)],
   },
 } as const satisfies Record<string, Stance>;
 

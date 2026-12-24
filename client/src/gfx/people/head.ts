@@ -21,7 +21,7 @@ export function skull(neck: Frame, jaw = 1): Part[] {
   const ear = (s: 1 | -1): Part => ({
     shape: tube([[4.6, -0.2, 0.3], [6, 0, 1.1], [8, -0.3, 1.5], [9.6, -0.7, 1.3], [10.4, -0.9, 0]].map(([y, z, d]) =>
       ({ at: placed(f, [s * 9.5, y!, z! - 0.4]), w: Math.min(0.9, d!), d: d! })), f.x, { sides: 10 }),
-    ink: "skin", group: "face", bias: -0.3, paint: (_, v) => (v > 0.25 && v < 0.75 ? -0.5 : 0),
+    ink: "skin", group: "face", form: 0.4, paint: (_, v) => (v > 0.3 && v < 0.7 ? -0.9 : 0),
   });
   return [
     // Its form is kept flat: a face shaded like a ball is a pillow. Only the jaw's underside and far cheek turn away.

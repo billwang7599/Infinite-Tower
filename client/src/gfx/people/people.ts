@@ -16,6 +16,7 @@ import type { FaceKind } from "./face.js";
 import { gearParts } from "./gear.js";
 import { beard, longHair, shortHair, sweptHair, tiedHair } from "./hair.js";
 import { skull } from "./head.js";
+import { scroll } from "./props.js";
 import { EYES, PEOPLE_RAMPS } from "./ramps.js";
 import type { Ramp } from "../look/palette.js";
 import type { Load, Skeleton } from "./pose.js";
@@ -67,19 +68,19 @@ export const hollis: Person = {
   ],
 };
 
-/** Aldric, the city's herald: slim and exact, in a wine tabard edged with gold and a short cape off one shoulder. */
+/** Aldric, the city's herald: slim and exact, in a long wine tabard edged with gold, a cape, and a scroll in hand. */
 export const aldric: Person = {
   build: { ...PERSON, bulk: 0.94, shoulderX: 7.6 }, face: { eyes: "proud", mouth: "smile" },
   colours: { skin: PEOPLE_RAMPS.pale, hair: PEOPLE_RAMPS.flaxen, iris: EYES.blue },
   stance: STANCES.aldric,
   parts: (s, gear) => [
-    ...skull(s.head, 0.9), neck(s), ...sweptHair(s), ...trousers(s, "cream"), ...boots(s, "coal", "wine", 1.2),
-    top(s, "wine"), ...coatTail(s, "wine", 8, 2, 0.02, "gilt"), ...flap(s, "scarlet", true, 2.7, 14, 0, "gilt"),
+    ...skull(s.head, 0.92), neck(s), ...sweptHair(s), ...trousers(s, "coal"), ...boots(s, "hide", "gilt", 1.3),
+    top(s, "wine"), ...coatTail(s, "wine", 17, 3, 0.02, "gilt"), ...flap(s, "scarlet", true, 3.8, 19, 0, "gilt"),
     strip(s, "scarlet", 0.17, 0.33, 4, 15.4, 0.85), strip(s, "gilt", 0.155, 0.175, 4, 15.4, 0.95), strip(s, "gilt", 0.325, 0.345, 4, 15.4, 0.95),
-    ...belt(s, "coal", "gilt"), ...sleeves(s, "cream", 1.75, 0.5), collar(s, "gilt", 2.9, -0.2),
-    ...cloak(s, "wine", 23, 0.02, "gilt", -1.6), ...pauldron(s, 1, "gilt", "wine"), ...pauldron(s, -1, "gilt", "wine"),
-    ...s.arms.flatMap((a) => [band(a, s.chest.x, 1.6, 1.98, 2.5, "wine", 0, 2.4), band(a, s.chest.x, 1.52, 1.62, 2.7, "gilt")]),
-    ...hands(s, gear, "cream"), ...gearParts(s, gear),
+    ...belt(s, "hide", "gilt"), ...sleeves(s, "cream", 1.75, 0.5), collar(s, "gilt", 2.9, -0.2),
+    ...cloak(s, "scarlet", 30, 0.02, "gilt", -1.6), ...pauldron(s, 1, "gilt", "wine"), ...pauldron(s, -1, "gilt", "wine"),
+    ...s.arms.flatMap((a) => [band(a, s.chest.x, 1.14, 1.98, 2.9, "wine", 0, 2.4), band(a, s.chest.x, 1.08, 1.2, 3.1, "gilt")]),
+    ...hands(s, gear), ...scroll(s, s.arms[0]), ...gearParts(s, gear),
   ],
 };
 

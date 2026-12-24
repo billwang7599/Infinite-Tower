@@ -64,7 +64,7 @@ const bright: Eyes = {
 /** Soft and low-lidded, the outer corners down and the brows raised in the middle. */
 const kind: Eyes = {
   front: {
-    brow: ["..bbbb.....bbbb..", ".bb...........bb."],
+    brow: ["..bbbbb...bbbbb..", ".b.............b."],
     open: [
       ".................",
       "..rrrrr...rrrrr..",
@@ -85,7 +85,7 @@ const kind: Eyes = {
     ],
   },
   quarter: {
-    brow: ["..bbbb..bbb...", ".bb.........b."],
+    brow: ["..bbbbb.bbbb..", ".b............"],
     open: [
       "..............",
       "..rrrrr.rrrr..",
@@ -106,7 +106,7 @@ const kind: Eyes = {
     ],
   },
   side: {
-    brow: ["..bbb.", ".bb..."],
+    brow: ["..bbbb", ".b...."],
     open: ["......", "..rrrr", "..LLLL", ".LLIII", "LLwgpI", "..wIpj", "...ll."],
     shut: ["......", "..rrrr", "......", "...LL.", ".LL..L", "L.....", "......"],
   },

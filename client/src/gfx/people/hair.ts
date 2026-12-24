@@ -104,12 +104,12 @@ const layers = (under: readonly Tip[], over: readonly Tip[], loose = 1): Lock[] 
 /** Short and a little wild: a parted fringe, the ears clear, and a back in two layers whose tips flick every way. */
 export const shortHair: HairStyle = (s) => {
   const fringe: Lock[] = [
-    { through: [[-20, 23.4], [-40, 20.4], [-54, 16.4], [-62, 11.4, 1]], wide: 3.2, loose: 0.4 },
+    { through: [[-20, 23.4], [-40, 20.4], [-56, 16.2], [-62, 11.4, 1]], wide: 3.2, loose: 0.4 },
     { through: [[-4, 23.6], [-20, 21], [-33, 16.8], [-44, 10.6, 0.6]], wide: 3.2, bias: 0.15, loose: 0.3 },
     { through: [[8, 23.6], [0, 21], [-10, 16.8], [-22, 10.8, 0.6]], wide: 3.1, bias: -0.1, loose: 0.3 },
     { through: [[14, 23.4], [14, 21], [9, 16.6], [-3, 9.6, 0.5]], wide: 2.5, bias: 0.1, loose: 0.3 },
     { through: [[20, 23.4], [30, 20.6], [34, 16.4], [28, 11.4, 0.5]], wide: 3, loose: 0.3 },
-    { through: [[28, 23.2], [46, 20], [56, 15.8], [60, 10.8, 0.9]], wide: 3.1, bias: 0.1, loose: 0.3 },
+    { through: [[28, 23.2], [46, 20], [56, 16.2], [62, 11.4, 1]], wide: 3.2, bias: 0.1, loose: 0.3 },
   ];
   const sides = both((m) => [
     { through: [[m * 60, 21], [m * 72, 16], [m * 74, 11.4], [m * 68, 6.6, 0.8]], wide: 1.6, loose: 0.6 },
@@ -152,7 +152,7 @@ export const sweptHair: HairStyle = (s) => {
 export const longHair: HairStyle = (s) => {
   const front = both((m) => [
     { through: [[m * 1, 23.6], [m * 14, 20.8], [m * 30, 17.4], [m * 48, 13, 0.8]], wide: 2.6, bias: 0.12, loose: 0.3 },
-    { through: [[m * 4, 23.6], [m * 36, 21], [m * 58, 17], [m * 72, 11.4, 1], [m * 76, 3, 1.4], [m * 70, -6, 2]], wide: 1.9, loose: 0.8 },
+    { through: [[m * 4, 23.6], [m * 36, 21], [m * 60, 17], [m * 78, 11.4, 1], [m * 82, 3, 1.4], [m * 74, -6, 2]], wide: 1.6, loose: 0.8 },
     { through: [[m * 20, 23.4], [m * 62, 21.4, 1.3], [m * 88, 16.6, 1.6], [m * 112, 9, 1.8], [m * 116, -2, 1.8], [m * 108, -12, 1.4]], wide: 3, bias: 0.1, loose: 1.4 },
   ]);
   const back = ([[-172, -14], [166, -18], [-146, -17.4], [142, -13], [-124, -12], [122, -15], [180, -19]] as const).map(([az, tip], i): Lock =>

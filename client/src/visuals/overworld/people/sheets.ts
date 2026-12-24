@@ -9,14 +9,19 @@ import { wornKey } from "../../../gfx/look/worn/index.js";
 import type { CastId } from "../../../gfx/people/cast.js";
 import type { Sheet, SheetPlan } from "../../../gfx/people/sheet.js";
 import { personMaterial } from "./material.js";
+import { newPainter, paintersOf } from "./painters.js";
 
 export interface PaintAsked { key: string; id: CastId; gear: WornGear }
-export interface PaintDone { key: string; sheet: Sheet }
+/** No sheet if it couldn't be painted. */
+export interface PaintDone { key: string; sheet: Sheet | null }
 
 export interface Drawn { plan: SheetPlan; material: StandardMaterial }
 
-/** Asks for a sheet to be painted; `done` comes later, once a sheet. */
-export type Paint = (asked: PaintAsked, done: (sheet: Sheet) => void) => void;
+/** Asks for a sheet to be painted; `done` comes later, once a sheet, with none if it couldn't be. */
+export type Paint = (asked: PaintAsked, done: (sheet: Sheet | null) => void) => void;
+
+/** How often a sheet is tried before it's given up. */
+const TRIES = 2;
 
 /** Sheets nobody has on are kept for this many looks, for a sword put away and drawn again. */
 const SPARE = 6;
@@ -27,6 +32,7 @@ export const PLAIN_PLAYER = sheetKey("player", {});
 export class SheetShelf<T> {
   private readonly made = new Map<string, T>();
   private readonly asked = new Set<string>();
+  private readonly lost = new Set<string>();
   private readonly users = new Map<string, number>();
 
   constructor(
@@ -39,13 +45,26 @@ export class SheetShelf<T> {
     this.users.set(key, (this.users.get(key) ?? 0) + 1);
     if (!this.made.has(key) && !this.asked.has(key)) {
       this.asked.add(key);
-      this.paint({ key, id, gear }, (sheet) => {
-        this.asked.delete(key);
-        this.made.set(key, this.make(key, sheet));
-        this.tidy();
-      });
+      this.lost.delete(key);
+      this.ask({ key, id, gear }, TRIES);
     }
     return key;
+  }
+
+  private ask(asked: PaintAsked, tries: number): void {
+    const { key } = asked;
+    this.paint(asked, (sheet) => {
+      if (!sheet && tries > 1) return this.ask(asked, tries - 1);
+      this.asked.delete(key);
+      if (!sheet) return void this.lost.add(key);
+      this.made.set(key, this.make(key, sheet));
+      this.tidy();
+    });
+  }
+
+  /** Whether it was tried and couldn't be painted. */
+  failed(key: string): boolean {
+    return this.lost.has(key);
   }
 
   let(key: string): void {
@@ -69,29 +88,6 @@ export class SheetShelf<T> {
   }
 }
 
-/** Two painters, so a crowd coming into view is dressed sooner without taking the whole machine. */
-const PAINTERS = 2;
-
-function paintAway(): Paint {
-  const waiting = new Map<string, (sheet: Sheet) => void>();
-  const workers = Array.from({ length: PAINTERS }, () => {
-    const worker = new Worker(new URL("./painter.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = ({ data }: MessageEvent<PaintDone>) => {
-      waiting.get(data.key)?.(data.sheet);
-      waiting.delete(data.key);
-      busy.set(worker, busy.get(worker)! - 1);
-    };
-    return worker;
-  });
-  const busy = new Map(workers.map((w) => [w, 0]));
-  return (asked, done) => {
-    waiting.set(asked.key, done);
-    const worker = workers.reduce((a, b) => (busy.get(b)! < busy.get(a)! ? b : a));
-    busy.set(worker, busy.get(worker)! + 1);
-    worker.postMessage(asked);
-  };
-}
-
 export type PeopleSheets = SheetShelf<Drawn>;
 
 const shelves = new WeakMap<Scene, PeopleSheets>();
@@ -100,7 +96,7 @@ const shelves = new WeakMap<Scene, PeopleSheets>();
 export function peopleSheets(scene: Scene): PeopleSheets {
   let shelf = shelves.get(scene);
   if (!shelf) {
-    shelf = new SheetShelf<Drawn>(paintAway(), (key, sheet) => ({ plan: sheet.plan, material: personMaterial(scene, `person-${key}`, sheet) }),
+    shelf = new SheetShelf<Drawn>(paintersOf(newPainter), (key, sheet) => ({ plan: sheet.plan, material: personMaterial(scene, `person-${key}`, sheet) }),
       ({ material }) => material.dispose(false, true));
     shelves.set(scene, shelf);
     shelf.take("player", {});
