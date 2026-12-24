@@ -18,6 +18,7 @@ import { quality } from "../quality.js";
 import { setBladeFrame } from "./bladeMaterial.js";
 import { walkerFeet } from "./grassChunk.js";
 import { landCost } from "./landTier.js";
+import { mirrorSky } from "../water/skyShare.js";
 import type { TerrainArt } from "./terrainArt.js";
 import { warmSmithy, type SmithyWarm } from "./warmSmithy.js";
 
@@ -124,7 +125,9 @@ function anyTile(map: WorldMap, r: Rect): boolean {
 }
 
 export function worldDrawing(view: OverworldScene, state: OverworldState, art: TerrainArt): WorldDrawing {
-  const { scene, sky } = view, map = state.map!, lights = campfireLights(map);
+  const { scene, sky } = view;
+  mirrorSky(scene, sky.colorUniforms);
+  const map = state.map!, lights = campfireLights(map);
   const chunks: Chunk[] = chunksNear(map.bounds, 0, 0, Infinity)
     .map((rect) => ({ rect, job: null, drawing: null, empty: false, level: "none", idleTime: 0 }));
   let yawRad = NaN, skyLook: SkyLook | null = null, water: { revision: number; map: WaterMap } | null = null;

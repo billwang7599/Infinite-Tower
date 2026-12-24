@@ -11,25 +11,29 @@ const hex = (h: string) => Color3.FromHexString(h);
 export const WATER_RAMP = { shallow: hex("#7cc0bd"), mid: hex("#3f93a3"), deep: hex("#265f80") } as const;
 
 const CLEAR: WaterLook = {
-  body: WATER_RAMP.deep,
+  // Little colour of its own: river water, greener and greyer than the ramp's deep blue; the blue it shows is the sky's.
+  body: new Color3(0.14, 0.29, 0.29),
   murkPerTile: 1.3,
-  reflectivity: 0.1,
+  reflectivity: 0.24,
   glint: new Color3(1.15, 1.1, 1),
   // Gentle: steeper ripples mirrored the sky as a bright web of lines over all the water.
   rippleSlope: 0.13,
   waveHeightTiles: 0.012,
   foam: new Color3(0.8, 0.9, 0.88),
   foamTiles: 0.24,
-  // Red goes first, then green: shallows read as the ramp's pale teal, deep water as its blue.
-  absorb: new Color3(1.1, 0.45, 0.36),
-  bed: WATER_RAMP.shallow,
+  // Red goes first, then blue: a pale silty green over the shelf, deepening to the body's own colour.
+  absorb: new Color3(2.6, 1.7, 1.9),
+  bed: new Color3(0.4, 0.55, 0.42),
 };
 
 export const WATER_LOOKS: Record<Theme, WaterLook> = {
   "grass-field": CLEAR,
   kingdom: CLEAR,
   quarry: { ...CLEAR, murkPerTile: 1.1, rippleSlope: 0.2, waveHeightTiles: 0.006 },
-  mistwood: { ...CLEAR, murkPerTile: 2.6, reflectivity: 0.14, rippleSlope: 0.16, waveHeightTiles: 0.006, foamTiles: 0.1 },
+  mistwood: {
+    ...CLEAR, body: new Color3(0.13, 0.18, 0.13), bed: new Color3(0.2, 0.22, 0.14), absorb: new Color3(2.6, 2.3, 2.9),
+    murkPerTile: 2.6, reflectivity: 0.36, rippleSlope: 0.08, waveHeightTiles: 0.004, foamTiles: 0,
+  },
 };
 
 /** A town basin (the fountain's): still, shallow, its bank everywhere just out of reach of foam. */

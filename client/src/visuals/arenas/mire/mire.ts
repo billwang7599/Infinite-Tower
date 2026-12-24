@@ -8,6 +8,7 @@ import { seededRandom } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
 import { colorMaterial } from "../../materials.js";
 import type { MapLight } from "../../sky/sky.js";
+import { mirrorSky } from "../../water/skyShare.js";
 import { setWater, waterMaterial, type WaterLook } from "../../water/water.js";
 import type { ArenaLookDef } from "../index.js";
 import { arenaGrass } from "../land.js";
@@ -102,6 +103,7 @@ function build(ctx: ArenaScene, radius: number) {
   stage(ctx, root, own, radius, { floor: rimmed(radius, bog(radius, mirePuddles(radius)), ground, 10), ground, surface: { wet: 0.5 } });
   arenaGrass(ctx, root, [{ look: SEDGE, from: radius + 1.5, to: radius + 12, density: 0.65, clumpM: 1.3, seed: 31 }]);
   farHills(ctx, root, { ramp: "moss", tone: 1.5, fromM: radius + 60, toM: radius + 84, heightM: 10, seed: 9 });
+  mirrorSky(ctx.scene, ctx.sky.colorUniforms);
   pools(ctx, root, own, radius);
   const cap = bogMushroom(ctx.scene, own);
   const clumps = lights(radius).flatMap(({ at }) => Array.from({ length: CLUMP_CAPS }, () => {
