@@ -25,7 +25,7 @@ export const FIGHTER_RAMPS = {
   koboldBelly: ramp("#c9b68e", "#a6936c", "#776a54"),
   koboldRidge: ramp("#6f6a45", "#525236", "#383d2e"),
   koboldRed: ramp("#9a4d44", "#73363a", "#4e282e"),
-  greatswordScales: ramp("#9c8a64", "#76664a", "#504538"),
+  greatswordScales: ramp("#887662", "#645748", "#443b32"),
   greatswordAccent: ramp("#7a5a7e", "#5a4060", "#3c2c45"),
   shieldScales: ramp("#7f9686", "#5c7465", "#41554d"),
   shieldBlue: ramp("#5b7fae", "#3f5d8a", "#2c4166"),
