@@ -9,7 +9,7 @@ import type { LawnShape } from "../overworld/plants/grassForm.js";
 import { BERRY_BUSH, bushForm, HEDGE_BUSH } from "../overworld/plants/leafForm.js";
 import { plantAll, type Planted, type PlantSpot } from "../overworld/plants/planted.js";
 import { goneBy } from "../overworld/plants/thinning.js";
-import { quality } from "../quality.js";
+import { quality, type ByTier } from "../quality.js";
 import type { FloorColor } from "./floors.js";
 
 /** The wild land's plants are painted dark, as its ground is (grassForm.ts' `wild`); an arena's ground is lighter, so they are too. */
@@ -56,6 +56,10 @@ export const SHORT_COVER_M = 0.07;
 
 /** A lawn is drawn and thinned by patches this wide, so only those in view and near enough cost anything; the few other plants, whole. */
 const CELL_M = 20;
+/** How much of it all grows at each tier; Low keeps the lawn alone, and less of it. */
+const SHARE: ByTier<{ lawn: number; rest: boolean }> = {
+  low: { lawn: 0.45, rest: false }, medium: { lawn: 0.8, rest: true }, high: { lawn: 1, rest: true }, ultra: { lawn: 1, rest: true },
+};
 /** Fights are seen from further back than a walk: everything lasts this much further. */
 const REACH = 1.5;
 /** Ground this much greener than it's red is grass. */
@@ -75,7 +79,7 @@ export function placeArenaPlants(ctx: ArenaScene, root: TransformNode, placed: r
   for (const { name, shadow, spots } of groups.values()) {
     const { mesh } = plantAll(ctx.scene, root, `grass-${name}${shadow ? "" : "-far"}`, ARENA_PLANTS[name].form(), spots, around(spots));
     mesh.receiveShadows = true;
-    if (shadow) ctx.sky.castShadows(mesh);
+    if (shadow && quality.pick(SHARE).rest) ctx.sky.castShadows(mesh);
   }
 }
 
@@ -85,10 +89,12 @@ export function placeArenaPlants(ctx: ArenaScene, root: TransformNode, placed: r
  */
 export function arenaGrowth(ctx: ArenaScene, root: TransformNode, ground: FloorColor, rings: readonly GrowthRing[]): void {
   const cost = quality.pick(PLANT_COST), { scene, camera } = ctx, planted: Planted[] = [];
+  const share = quality.pick(SHARE);
   for (const ring of rings) {
+    if (ring.kind !== "lawn" && !share.rest) continue;
     const { form, perM2, reach, wide, high } = howItGrows(ring, cost), cells = new Map<string, { area: Rect; spots: PlantSpot[] }>();
     const size = ring.kind === "lawn" && ring.to > CELL_M ? CELL_M : 200;
-    for (const { x, z, rand } of ringSpots(ring, perM2)) {
+    for (const { x, z, rand } of ringSpots(ring, ring.kind === "lawn" ? perM2 * share.lawn : perM2)) {
       const c = ground(x, z);
       if (ring.onGreen && c[1] < c[0] * GREEN_BY) continue;
       const cx = Math.floor(x / size + 0.5), cz = Math.floor(z / size + 0.5), key = `${cx},${cz}`;
