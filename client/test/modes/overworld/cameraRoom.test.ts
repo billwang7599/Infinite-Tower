@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  cameraRoom, CLEAR, ROOM, seenPoint, type CameraRoom, type Solid,
+  cameraRoom, CLEAR, ROOM, roomAhead, seenPoint, type CameraRoom, type Solid,
 } from "../../../src/modes/overworld/cameraRoom.js";
 import { CAMERA_PIVOT_TILES } from "../../../src/modes/overworld/facing.js";
 
@@ -84,6 +84,15 @@ describe("the room the camera has", () => {
     const steps = [wall(1, 1.2, 2), wall(3, 2.4, 2), wall(5, 3.6, 2), wall(7, 4.8, 9)];
     const r = room(steps, { pitchRad: 20 * DEG, distanceTiles: 21 });
     for (const [gap, topY] of [[1, 1.2], [3, 2.4], [5, 3.6], [7, 4.8]] as const) assert.ok(sees(r, gap, topY), `${topY}`);
+  });
+
+  test("walking toward a wall, it makes room before they get there; walking off, it waits till they're clear", () => {
+    const solids = [wall(0, 3.8)], at = (z: number) => ({ x: 0, z });
+    // In the open at 3 tiles from it, hidden at 1.
+    assert.deepEqual(cameraRoom(solids, at(3.4), south, start), CLEAR);
+    assert.deepEqual(roomAhead(solids, at(3.4), at(3.4), south, start), CLEAR, "standing");
+    assert.ok(roomAhead(solids, at(3.8), at(3.3), south, start).pitchRad > start.pitchRad, "walking to it");
+    assert.ok(roomAhead(solids, at(1), at(3.4), south, start).pitchRad > start.pitchRad, "walking off");
   });
 
   test("turned any way it sees a wall the same", () => {

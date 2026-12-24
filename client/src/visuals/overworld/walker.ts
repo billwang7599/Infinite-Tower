@@ -18,7 +18,7 @@ import type { Visual } from "../visuals.js";
 import { speechBubble, type Bubble } from "./bubble.js";
 import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./names.js";
 import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
-import { SPRITE_TILT_RAD, standingQuad, type OverworldScene } from "./scene.js";
+import { overHead, standingQuad, type OverworldScene } from "./scene.js";
 
 /** Slower than this (tiles/s) counts as standing: no walk hop. */
 const MOVING_SPEED = 0.1;
@@ -188,10 +188,9 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   }
   // What's over their head goes with it as they lean further than usual (the camera high over them).
   const over = (mesh: Mesh, upTiles: number, sideTiles = 0) => {
-    const back = upTiles * (Math.sin(leanRad) - Math.sin(SPRITE_TILT_RAD));
+    const { back, up } = overHead(upTiles, leanRad);
     mesh.position.set(
-      at.x + sideTiles * Math.cos(yaw) + back * Math.sin(yaw), upTiles * (Math.cos(leanRad) / Math.cos(SPRITE_TILT_RAD)),
-      at.z - sideTiles * Math.sin(yaw) + back * Math.cos(yaw));
+      at.x + sideTiles * Math.cos(yaw) + back * Math.sin(yaw), up, at.z - sideTiles * Math.sin(yaw) + back * Math.cos(yaw));
     mesh.rotation.x = leanRad;
     mesh.rotation.y = yaw;
   };

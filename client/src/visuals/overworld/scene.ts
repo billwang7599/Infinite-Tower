@@ -60,6 +60,18 @@ export const SPRITE_TILT_RAD = 0.3;
 export const leanFor = (pitchRad: number): number => Math.max(SPRITE_TILT_RAD, pitchRad - MOST_FORESHORTENED_RAD);
 const MOST_FORESHORTENED_RAD = (40 * Math.PI) / 180;
 
+/**
+ * Where what's `tiles` up someone's picture goes: straight over their feet as they usually lean, and along their lean,
+ * so it clears their head, once they lean much further.
+ */
+export function overHead(tiles: number, leanRad: number): { back: number; up: number } {
+  const further = Math.min(1, (leanRad - SPRITE_TILT_RAD) / SPRITE_TILT_RAD);
+  return {
+    back: tiles * (Math.sin(leanRad) - Math.sin(SPRITE_TILT_RAD) * (1 - further)),
+    up: tiles * (Math.cos(leanRad) / Math.cos(SPRITE_TILT_RAD)),
+  };
+}
+
 export function createOverworldScene(engine: AbstractEngine, state: OverworldState): OverworldScene {
   const scene = new Scene(engine);
   scene.skipPointerMovePicking = true;

@@ -116,3 +116,24 @@ export function cameraRoom(
     Math.min(along - s.room, along - s.seen.out - (eyeY - s.seen.up) / s.slope)));
   return { pitchRad, distanceTiles, shiftTiles };
 }
+
+/** How much further on than they have got from the camera's focus, which trails them, the walker is looked for. */
+const LEAD = 2.5;
+
+/**
+ * The room for a walker on their way: where the camera's focus is, where they are, and where they'll soon be, whichever
+ * is the tightest, so it has already come in by the time a wall would hide them.
+ */
+export function roomAhead(
+  solids: readonly Solid[], focus: Vec2, walker: Vec2, out: Vec2, wish: { pitchRad: number; distanceTiles: number },
+): CameraRoom {
+  const dx = walker.x - focus.x, dz = walker.z - focus.z;
+  if (Math.hypot(dx, dz) < 1e-3) return cameraRoom(solids, walker, out, wish);
+  const rooms = [0, 1, 1 + LEAD / 2, 1 + LEAD]
+    .map((k) => cameraRoom(solids, { x: focus.x + dx * k, z: focus.z + dz * k }, out, wish));
+  return {
+    pitchRad: Math.max(...rooms.map((r) => r.pitchRad)),
+    distanceTiles: Math.min(...rooms.map((r) => r.distanceTiles)),
+    shiftTiles: Math.max(...rooms.map((r) => r.shiftTiles)),
+  };
+}

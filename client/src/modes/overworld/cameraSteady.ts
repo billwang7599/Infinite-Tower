@@ -8,11 +8,11 @@ import type { CameraRoom } from "./cameraRoom.js";
 
 export const STEADY = {
   /** In the way for less than this, a thing is ignored. */
-  briefTime: 0.12,
+  briefTime: 0.1,
   /** Clear for less than this, the camera stays where it is. */
   holdTime: 0.5,
   /** About how long it takes to come in, and to go back out. */
-  inTime: 0.28,
+  inTime: 0.22,
   outTime: 0.75,
 } as const;
 
