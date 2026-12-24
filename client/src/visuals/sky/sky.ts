@@ -25,6 +25,7 @@ import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, type Grade } from "../mood/grade.js";
 import { fireLevel } from "./fireLight.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
+import { LOW_SUN, sunShadowDarkness } from "./lowSun.js";
 
 export interface SkyLook {
   sky: Color3;
@@ -158,8 +159,9 @@ export function createSky(scene: Scene): Sky {
   bodyShadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   bodyShadows.bias = 0.0006;
   bodyShadows.normalBias = 0.02;
-  // Shade keeps only the cool sky's light, so light and shadow read as two clear shapes, warm on cool.
-  bodyShadows.darkness = 0.1;
+  // Shade keeps only the cool sky's light, so light and shadow read as two clear shapes, warm on cool; lighter as the
+  // sun sets (lowSun.ts).
+  bodyShadows.darkness = LOW_SUN.shade;
   seeThroughShadows(bodyShadows);
   farSideCasting(bodyShadows);
 
@@ -281,6 +283,8 @@ export function createSky(scene: Scene): Sky {
       const day = daylightAt(fraction);
       const { toLight } = direct;
       body.direction.set(-toLight.x, -toLight.y, -toLight.z);
+      const sunHeight = toLight.y / Math.max(Math.hypot(toLight.x, toLight.y, toLight.z), 1e-6);
+      bodyShadows.darkness = direct.body === "sun" ? sunShadowDarkness(sunHeight) : LOW_SUN.shade;
       if (focus) {
         const map = bodyShadows.getShadowMap(), px = map?.getSize().width ?? 2048;
         const fit = sunFrameAt(toLight, focus, Math.hypot(camera.x - focus.x, camera.y - focus.y, camera.z - focus.z), px);
