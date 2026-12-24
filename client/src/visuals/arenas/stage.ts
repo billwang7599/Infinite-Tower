@@ -14,6 +14,7 @@ import { arenaPaint } from "./models.js";
 import { noise, paintTexture, smoothstep, softNoise, type Rgb } from "./paint.js";
 import type { FloorColor } from "./floors.js";
 import { tone, type RampName } from "./ramps.js";
+import { keepStone, meanColor } from "./stoneFloor.js";
 
 const GROUND_M = 228;
 /** One tile of the ground's picture, metres; its patches wrap at this. */
@@ -30,6 +31,8 @@ export interface StageLook {
   /** Must wrap every GROUND_TILE_M (build it with `patchy(..., GROUND_TILE_M / sizeM)`). */
   ground: FloorColor;
   surface?: Partial<GroundLook>;
+  /** Its floor is stone, and keeps a stone's colour at every hour (stoneFloor.ts); `all`: its ground too. */
+  stone?: "floor" | "all";
 }
 
 /** The ground's picture at a world spot: its texture's tile starts at the plane's corner. */
@@ -70,6 +73,7 @@ export function stage(
     m.parent = root;
   }
   arenaGround([ground, floor], { ...CALM, ...look.surface });
+  if (look.stone) keepStone(root, look.stone === "all" ? [floor, ground] : [floor], meanColor(look.floor, radius));
   return ground;
 }
 
