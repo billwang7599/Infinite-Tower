@@ -34,6 +34,8 @@ const PILE_SIZE_TILES = 1.4;
 const BEDROLL_SIZE_TILES = 1.4;
 /** How quickly a spread player (spread.ts) slides to their place, per second. */
 const SPREAD_RATE = 8;
+/** The server sends who's about as far as this (its VIEW_RADIUS_TILES); they fade in over the last of it. */
+const SENT_TILES = 40, FADE_TILES = 5;
 export const QUARTER_TURN_RAD = Math.PI / 2;
 
 /** The chibi's picture for each way it walks: the front faces the camera, "down" the screen. */
@@ -178,6 +180,9 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   w.mesh.rotation.y = yaw;
   w.mesh.rotation.x = leanRad;
   w.mesh.scaling.x = w.mirror;
+  const here = world.get(w.view.state.player, OverworldPos) ?? at;
+  const seen = Math.min(1, Math.max(0, (SENT_TILES - distXZ(at, here)) / FADE_TILES));
+  for (const m of [w.mesh, w.alert, w.named?.name, w.named?.fighting]) if (m) m.visibility = seen;
   sky.tintAt({ x: at.x, y: w.sizeTiles / 2, z: at.z }, tint);
   for (let i = 0; i < w.tint.length; i += 4) w.tint.set([tint.r, tint.g, tint.b], i);
   w.mesh.updateVerticesData(VertexBuffer.ColorKind, w.tint);

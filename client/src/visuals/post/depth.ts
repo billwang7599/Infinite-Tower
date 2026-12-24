@@ -26,7 +26,8 @@ export function sceneDepth(scene: Scene, camera: Camera): (on: boolean) => Depth
     // terraces striped flat stone and ground in fine bands. Only high and ultra make this depth at all.
     const renderer = scene.enableDepthRenderer(camera, false, true, Constants.TEXTURE_NEAREST_SAMPLINGMODE, true);
     // The water's surface counts (the shade and the shafts lie on it, not on its bed), the grass doesn't (its blades
-    // crowded round each other shaded the whole field), nor anything else see-through.
+    // crowded round each other shaded the whole field), nor the
+    // far land (too far for either to show), nor anything else see-through.
     renderer.forceDepthWriteTransparentMeshes = true;
     renderer.getDepthMap().renderListPredicate = inDepth;
     return () => renderer.getDepthMap();
@@ -36,7 +37,7 @@ export function sceneDepth(scene: Scene, camera: Camera): (on: boolean) => Depth
 const isWater = (name: string) => name.startsWith("water-") || name.endsWith("-water");
 
 function inDepth(mesh: AbstractMesh): boolean {
-  if (mesh.name.startsWith("grass-")) return false;
+  if (mesh.name.startsWith("grass-") || mesh.name.startsWith("far-")) return false;
   const material = mesh.material;
   if (material && isWater(material.name)) return true;
   return mesh.visibility >= 1 && !material?.needAlphaBlending();

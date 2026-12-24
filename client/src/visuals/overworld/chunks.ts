@@ -1,13 +1,10 @@
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import {
   CHUNK_TILES, chunkKey, chunksNear, dampFactor, distToRect, tileAt, VIEW, type Rect, type Vec2, type Vec3,
   type WorldMap,
 } from "@infinite-tower/shared";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import type { Solid } from "../../modes/overworld/cameraRoom.js";
-import { waterMap, WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
+import { waterMap, type WaterMap } from "../../modes/overworld/water.js";
 import { campfireLights, REGION_LOOKS } from "../regions/index.js";
 import { blendLook, copyLook } from "../mood/look.js";
 import type { SkyLook } from "../sky/sky.js";
@@ -15,6 +12,7 @@ import type { OverworldScene } from "./scene.js";
 import { loadSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { buildChunk, detach, type ChunkDrawing } from "./terrain.js";
 import { quality, type ByTier } from "../quality.js";
+import { farLand } from "./farLandDrawn.js";
 import { setBladeFrame } from "./bladeMaterial.js";
 import { walkerFeet } from "./grassChunk.js";
 import { landCost } from "./landTier.js";
@@ -54,8 +52,8 @@ const SKY_BLEND_RATE = 1.5;
 /** How far either side of where one region gives way to the next their skies blend. */
 export const SKY_BLEND_TILES = 12;
 const WALK_DIR_RATE = 4;
-/** The plain ground under the world, below the deepest water's bed so it never shows through it. */
-const SKIRT = { depthTiles: WATER_DEPTH_TILES.deep + 0.1, sizeTiles: 4 * SHOWN_MOST_TILES, shade: 0.8 };
+/** The far land (farLandDrawn.ts) is built this long a frame, when there's any to build. */
+const FAR_BUDGET_MS = 2;
 
 /** Where the camera is over the ground, how far it is out from the walker, how far down it looks and how wide. */
 export interface Outlook { eyeY: number; outTiles: number; viewRad: number; fovRad: number }
@@ -144,12 +142,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
   // A new tier grows the grass again: every chunk is rebuilt with the new counts.
   let solids: Solid[] | null = null;
   const offTier = quality.onChange(() => { for (const c of chunks) drop(c); });
-  const skirt = MeshBuilder.CreateGround("world-skirt", { width: SKIRT.sizeTiles, height: SKIRT.sizeTiles }, scene);
-  const skirtLook = new StandardMaterial("world-skirt", scene);
-  skirtLook.specularColor = Color3.Black();
-  skirt.material = skirtLook;
-  skirt.position.y = -SKIRT.depthTiles;
-  skirt.isPickable = false;
+  const far = farLand(scene, state);
 
   const waterNow = () => {
     const { revision, flow } = state.held;
@@ -234,16 +227,13 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       const target = blendLook(copyLook(REGION_LOOKS[near.theme].env), REGION_LOOKS[next.theme].env, nextShare);
       if (!skyLook) sky.look(skyLook = copyLook(target), lights);
       else sky.tint(blendLook(skyLook, target, dampFactor(SKY_BLEND_RATE, dt)));
-      skyLook.skyLight.ground.scaleToRef(SKIRT.shade, skirtLook.diffuseColor);
-      skirt.position.x = focus.x;
-      skirt.position.z = focus.z;
       aim(dt, focus);
       const seenTiles = Math.min(shownTiles, seenGround(outlook) + SEEN_MARGIN_TILES);
       // Looking nearly straight down, the ground just behind the camera is in the frame too.
       const lookX = Math.sin(yawRad), lookZ = Math.cos(yawRad), slack = viewRad + fovRad / 2 > 1.4 ? shownTiles : 0;
       const behindCamera = ({ x, z, w, h }: Rect) =>
         [x, x + w].every((cx) => [z, z + h].every((cz) => (cx - eye.x) * lookX + (cz - eye.z) * lookZ < -slack));
-      const far: Chunk[] = [];
+      const distant: Chunk[] = [], whole = new Set<string>();
       for (const c of chunks) {
         const dist = distToRect(c.rect, focus.x, focus.z);
         if (dist > shownTiles + DROPPED_TILES) {
@@ -254,17 +244,20 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
         if (level === "far" && behindCamera(c.rect)) level = "none";
         if (level !== "none" && !done(c) && dist <= plan.atOnceTiles && ready(c)) build(c);
         if (level !== c.level && (level === "none" || done(c))) setLevel(c, level);
-        if (c.level === "far" && c.drawing) far.push(c);
+        if (c.level === "far" && c.drawing) distant.push(c);
+        // One out of view counts too: turning round changes nothing in the far land.
+        if (c.drawing && (c.level !== "none" || dist <= shownTiles)) whole.add(chunkKey(c.rect.x, c.rect.z));
       }
       buildAhead(focus, plan.budgetMs);
+      far.frame(eye, (key) => whole.has(key), covered ? COVERED_BUDGET_MS / 2 : FAR_BUDGET_MS);
       // Once a chunk near you casts: the lights and whether they cast yet pick the shader.
       if (covered && !smithyBuilt && models !== undefined && chunks.some((c) => c.level === "near" && c.drawing?.casters.length)) {
         smithyBuilt = (smithy ??= warmSmithy(scene, models)).step(COVERED_SHADERS_MS);
       }
       setBladeFrame(scene, eye, landCost().bladeFadeTiles, walkerFeet(state, focus, landCost().pushers, feet));
       for (const c of chunks) if (c.level === "near" && c.drawing) c.drawing.frame(dt, eye, focus, sky);
-      for (const c of far) c.idleTime += dt;
-      const turn = far[farTurn++ % Math.max(far.length, 1)];
+      for (const c of distant) c.idleTime += dt;
+      const turn = distant[farTurn++ % Math.max(distant.length, 1)];
       if (turn) {
         turn.drawing!.frame(turn.idleTime, eye, focus, sky);
         turn.idleTime = 0;
@@ -283,8 +276,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       smithy?.dispose();
       for (const c of chunks) drop(c);
       sky.clearShadows();
-      skirt.dispose();
-      skirtLook.dispose();
+      far.dispose();
     },
   };
 }
