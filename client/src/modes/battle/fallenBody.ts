@@ -1,5 +1,5 @@
 import {
-  isWeapon, itemDef, Player, Skilled, weaponHandIn, weaponIn, WEAPONS, Wielder, wrapAngle, type Entity, type Vec3, type WielderData, type World,
+  Health, isWeapon, itemDef, Player, Skilled, weaponHandIn, weaponIn, WEAPONS, Wielder, wrapAngle, type Entity, type Vec2, type Vec3, type WielderData, type World,
 } from "@infinite-tower/shared";
 
 /**
@@ -67,10 +67,30 @@ function sideOf(hands: Hands): 1 | -1 {
   return shieldIn(hands.rightHand) && !shieldIn(hands.leftHand) ? -1 : 1;
 }
 
-/** `me` as they lie, their feet's old spot on the floor at `at`; facing as they're drawn (person/animation.ts). */
+const fellFacing = new WeakMap<World, Map<Entity, Vec2>>();
+
+/**
+ * The way a fighter is drawn facing (person/animation.ts): its swing's, its run's or its aim's. Beaten, the way it faced
+ * as it fell: its aim goes on after the foe, and the body on the ground would spin round with it.
+ */
+export function facingOf(world: World, e: Entity): Vec2 {
+  const player = world.get(e, Player), health = world.get(e, Health), at = fellFacing.get(world);
+  const now = world.get(e, Wielder)?.swing?.dir ?? (player?.action === "run" ? player.actionDir : world.get(e, Skilled)?.aim) ?? { x: 0, z: 1 };
+  if (!health || health.hp > health.floor) {
+    at?.delete(e);
+    return now;
+  }
+  const fell = at?.get(e);
+  if (fell) return fell;
+  const kept = { x: now.x, z: now.z };
+  if (at) at.set(e, kept);
+  else fellFacing.set(world, new Map([[e, kept]]));
+  return kept;
+}
+
+/** `me` as they lie, their feet's old spot on the floor at `at`. */
 export function lyingOf(world: World, me: Entity, at: Vec3): Lying {
-  const wielder = world.get(me, Wielder), player = world.get(me, Player);
-  const { x, z } = wielder?.swing?.dir ?? (player?.action === "run" ? player.actionDir : world.get(me, Skilled)?.aim) ?? { x: 0, z: 1 };
+  const wielder = world.get(me, Wielder), { x, z } = facingOf(world, me);
   const lying = { at, yaw: Math.atan2(x, z) };
   if (!wielder) return { ...lying, side: 1, bladeM: 0, offBladeM: 0 };
   const { hands } = wielder, main = weaponHandIn(hands) ?? "rightHand";

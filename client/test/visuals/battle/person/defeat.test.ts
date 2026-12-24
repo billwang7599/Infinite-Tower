@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NullEngine, Scene, TransformNode, Vector3, type AbstractMesh, type Mesh } from "@babylonjs/core";
 import {
-  BASE_STATS, Body, FighterStats, Health, newWielder, Player, PLAYER, PLAYER_LOOK, Wielder, World, type WielderData,
+  BASE_STATS, Body, FighterStats, Health, newWielder, Player, PLAYER, PLAYER_LOOK, Skilled, Wielder, World, type HealthData, type SkilledData, type WielderData,
 } from "@infinite-tower/shared";
-import { lyingMiddle, lyingOf, lyingSpots } from "../../../../src/modes/battle/fallenBody.js";
+import { facingOf, lyingMiddle, lyingOf, lyingSpots } from "../../../../src/modes/battle/fallenBody.js";
 import { bladeEdge } from "../../../../src/visuals/battle/blade.js";
 import { framePerson, newPerson } from "../../../../src/visuals/battle/person/animation.js";
 import type { ArenaScene } from "../../../../src/visuals/battle/scene.js";
@@ -91,6 +91,22 @@ for (const name of ["hips", "chest"] as const) near(name, joints[name].getAbsolu
       });
     });
   }
+});
+
+describe("the way a beaten person faces", () => {
+  test("is kept from the moment it fell, though its aim goes on after the foe; up again, it's the aim's", () => {
+    const world = new World(), e = world.spawn(), skilled = world.add(e, Skilled, { aim: { x: 1, z: 0 } } as SkilledData);
+    const health = world.add(e, Health, { hp: 20, max: 100, floor: 10 } as HealthData);
+    assert.deepEqual(facingOf(world, e), { x: 1, z: 0 });
+    health.hp = 10;
+    facingOf(world, e);
+    skilled.aim = { x: 0, z: -1 };
+    assert.deepEqual(facingOf(world, e), { x: 1, z: 0 });
+    health.hp = 100;
+    assert.deepEqual(facingOf(world, e), { x: 0, z: -1 });
+    health.hp = 0;
+    assert.deepEqual(facingOf(world, e), { x: 0, z: -1 }, "the next fall is its own");
+  });
 });
 
 describe("a beaten person", () => {
