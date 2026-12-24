@@ -5,7 +5,7 @@ import {
   BASE_STATS, Body, FighterStats, Health, newWielder, Player, PLAYER, PLAYER_LOOK, Wielder, World, type WielderData,
 } from "@infinite-tower/shared";
 import { bladeEdge } from "../../../../src/visuals/battle/blade.js";
-import { DEFEAT } from "../../../../src/visuals/battle/person/defeat.js";
+import { DEFEAT, lyingShift } from "../../../../src/visuals/battle/person/defeat.js";
 import { framePerson, newPerson } from "../../../../src/visuals/battle/person/animation.js";
 import type { ArenaScene } from "../../../../src/visuals/battle/scene.js";
 import { WEAPON_LOOKS } from "../../../../src/visuals/battle/weapons.js";
@@ -40,15 +40,16 @@ function heights(mesh: Mesh | AbstractMesh): { low: number; high: number } {
 }
 
 function fall(hands: WielderData["hands"], each: (f: ReturnType<typeof frameOf>, t: number) => void,
-  drawn?: (p: ReturnType<typeof newPerson>, t: number) => void) {
+  drawn?: (p: ReturnType<typeof newPerson>, t: number) => void,
+  centerHeight = PLAYER.height / 2) {
   const scene = new Scene(new NullEngine()), node = new TransformNode("player", scene), world = new World(), e = world.spawn();
-  const pos = { x: 1, y: FLOOR_M + PLAYER.height / 2, z: -3 };
+  const pos = { x: 1, y: FLOOR_M + centerHeight, z: -3 };
   node.position.set(pos.x, pos.y, pos.z);
   const ctx = { scene, sky, bows: new Map(), looks: new Map([[e, { current: PLAYER_LOOK }]]),
     battle: { blend: { alpha: 1 } }, pixel: { steps: null }, hitStops: new Map() } as unknown as ArenaScene;
   const player = world.add(e, Player, playerDoing("none", 0));
   player.gear.equipment.back = "canvas-backpack";
-  world.add(e, Body, { pos, vel: { x: 0, y: 0, z: 0 }, centerHeight: PLAYER.height / 2, collider: 0 });
+  world.add(e, Body, { pos, vel: { x: 0, y: 0, z: 0 }, centerHeight, collider: 0 });
   const health = world.add(e, Health, { hp: 100, max: 100, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
     wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
   world.add(e, FighterStats, BASE_STATS);
@@ -74,6 +75,27 @@ function frameOf(p: ReturnType<typeof newPerson>) {
 }
 
 describe("a beaten person", () => {
+  test("a human foe, whose body's middle is lower than a player's, stands and lies on the ground too", () => {
+    const lows: number[] = [], highs: number[] = [];
+    fall(HELD["a sword in one hand"]!, (f) => {
+      lows.push(Math.min(...f.parts.map((x) => x.low)));
+      highs.push(Math.max(...f.parts.map((x) => x.high)));
+    }, undefined, 0.45);
+    assert.ok(Math.abs(lows[0]!) < 0.05, `standing, ${lows[0]} m off the ground`);
+    assert.ok(Math.abs(lows.at(-1)!) < SUNK_M, `lying, ${lows.at(-1)} m off the ground`);
+    assert.ok(highs.at(-1)! > 0.15, "all of it over the ground");
+  });
+
+  test("its middle moves off its feet as it falls, for the patch on the ground under it; standing, not at all", () => {
+    let off = 0;
+    fall(HELD["a sword and shield"]!, () => {}, (p) => {
+      const s = lyingShift(p, p.model!.holder.parent as TransformNode);
+      off = Math.hypot(s.x, s.z);
+      assert.deepEqual(lyingShift({ ...p, deadTime: 0 }, p.model!.holder.parent as TransformNode), { x: 0, z: 0 });
+    });
+    assert.ok(off > 0.2 && off < 1.2, `${off.toFixed(2)} m`);
+  });
+
   test("at rest, its body is measured no more: lying there costs nothing extra", () => {
     let reads = 0, still = 0;
     fall(HELD["a sword and shield"]!, () => (reads = 0), (p, t) => {

@@ -313,6 +313,8 @@ export function framePerson(
   const facing = wielder.swing?.dir ?? (stance.action === "run" ? stance.actionDir : stance.aim);
   p.yaw += wrapAngle(Math.atan2(facing.x, facing.z) - p.yaw) * dampFactor(YAW_RATE, shownDt);
   model.holder.rotation.y = p.yaw;
+  // Its feet on the ground whatever its body's middle: a human foe's (its radius up) isn't a player's (half its height).
+  model.holder.position.y = -body.centerHeight;
   const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw), d = stance.actionDir, v = body.vel;
   const way = speed > 0 ? { x: (v.x * cos - v.z * sin) / speed, z: (v.x * sin + v.z * cos) / speed } : { x: 0, z: 1 };
   p.gait += shownDt * 2 * Math.PI * strideOf(speed, Math.abs(way.x)).cyclesPerSec;

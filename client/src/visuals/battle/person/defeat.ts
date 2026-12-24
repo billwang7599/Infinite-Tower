@@ -3,7 +3,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { clamp, smoothstep, type Vec3 } from "@infinite-tower/shared";
 import { holdingOf } from "../blade.js";
-import type { HeldArms } from "./animation.js";
+import type { HeldArms, PersonDrawing } from "./animation.js";
 import type { PersonBuild } from "./model.js";
 import type { PersonPose, PosedJoint } from "./pose.js";
 
@@ -152,4 +152,12 @@ export function restOnGround(root: TransformNode, meshes: readonly Mesh[], deadT
   root.computeWorldMatrix(true);
   const lowest = lowestPart(meshes, root.parent!.getWorldMatrix().clone().invert());
   if (Number.isFinite(lowest)) root.position.y -= lowest + LIE_SINK_M * defeatShares(deadTime).fall;
+}
+
+/** Where the body's middle is off its holder on the ground (m): nothing till it's beaten, then as it falls forward. */
+export function lyingShift(p: Pick<PersonDrawing, "model" | "deadTime"> | null, holder: TransformNode): { x: number; z: number } {
+  if (!p?.model || p.deadTime === 0) return { x: 0, z: 0 };
+  p.model.joints.spine.getWorldMatrix().getTranslationToRef(at);
+  const from = holder.getAbsolutePosition();
+  return { x: at.x - from.x, z: at.z - from.z };
 }

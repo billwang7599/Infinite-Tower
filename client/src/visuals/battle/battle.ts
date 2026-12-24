@@ -37,6 +37,8 @@ const FLOOR_PROBE_M = 5;
 const DISSOLVE_DELAY_TIME = 0.5;
 const DISSOLVE_TIME = 1;
 const DISSOLVE_SINK_M = 0.3;
+/** One lying flat (a person) is no thicker than that: it sinks less, and its ash rises from the ground it lies along. */
+const LYING = { sinkM: 0.08, ashUpM: 0.12, ashSpread: 1.6 } as const;
 const ASH_PER_SEC = 160;
 const LEAVE_FADE_TIME = 1;
 const NEAR_CLIP_M = 0.1;
@@ -70,6 +72,8 @@ export function fighter<S>(name: string, own: {
   dispose(s: S): void;
   /** Where the drawn body's middle sits off its node, on the ground (a beast standing back: snoutRoom.ts). */
   drawnShift?(s: S): { x: number; z: number };
+  /** Beaten, it lies flat along the ground. */
+  liesFlat?: boolean;
 }): Visual<Fighter<S>> {
   return {
     spawn(ctx, world, e) {
@@ -101,14 +105,15 @@ export function fighter<S>(name: string, own: {
       const stop = f.ctx.hitStops.get(e);
       if (stop && hitStopDone(stop)) f.ctx.hitStops.delete(e);
       else if (stop) stop.ageMs += dt * 1000;
-      const jolt = hit?.offset ?? { x: 0, y: 0, z: 0 }, sinkM = dissolving ? DISSOLVE_SINK_M * gone : 0;
+      const jolt = hit?.offset ?? { x: 0, y: 0, z: 0 }, sinkM = dissolving ? (own.liesFlat ? LYING.sinkM : DISSOLVE_SINK_M) * gone : 0;
       f.node.position.set(pos.x + offset.x + jolt.x, pos.y + offset.y + jolt.y - sinkM, pos.z + offset.z + jolt.z);
       own.frame(f.drawing, world, e, dt);
       f.weaponWhole = e === f.ctx.battle.lock && !youFell(world);
       f.seen = easeSeen(f.seen, inTheWay(f.ctx, world, e) ? seenOf(f.ctx, world, e) : 1, dt);
-      vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius : null, lensEye(f.ctx, world, e));
+      vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius * (own.liesFlat ? LYING.ashSpread : 1) : null, lensEye(f.ctx, world, e));
       const shift = own.drawnShift?.(f.drawing), np = f.node.position;
       const under = shift ? { x: np.x + shift.x, y: np.y, z: np.z + shift.z } : np;
+      if (f.ash) (f.ash.emitter as Vector3).set(under.x, own.liesFlat ? np.y - body.centerHeight + LYING.ashUpM : np.y, under.z);
       placeContact(f.ctx, e, under, body.centerHeight, radiusOf(world, e), 1 - gone);
       f.ctx.skills.fx.watch(world, e, pos, f.ctx.battle.fight?.arena.look, dt);
       const skilled = world.require(e, Skilled);
@@ -205,7 +210,6 @@ function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null, le
     f.ctx.skills.particles.release(f.ash);
     f.ash = null;
   }
-  if (f.ash) (f.ash.emitter as Vector3).copyFrom(f.node.position);
 }
 
 /** The body was just moved by `moved`: the drawing stays where it was, to ease over (or jumps, for a big move). */
