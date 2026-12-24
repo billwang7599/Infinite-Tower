@@ -13,6 +13,7 @@ import {
 } from "@infinite-tower/shared";
 import { WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
 import { FLICKER_ORDER, FLICKER_TIME, tileLooksOf } from "../regions/index.js";
+import type { Solid } from "../../modes/overworld/cameraRoom.js";
 import { tileProps } from "../regions/tiles.js";
 import { pixelChunkCanvas, smoothChunkCanvas } from "./groundCanvas.js";
 import { cardYawRad, type MapLight, type Sky } from "../sky/sky.js";
@@ -27,6 +28,7 @@ import { wetCorners } from "./groundWet.js";
 import { landCost } from "./landTier.js";
 import { smoothGround, smoothTheme } from "./smooth.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
+import { archOf, cameraSolids, makesRoom } from "./cameraSolids.js";
 import { easeOpen, eyeInside, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
 import { scattered } from "./scatter.js";
@@ -55,6 +57,8 @@ export interface ChunkDrawing {
   meshes: AbstractMesh[];
   casters: Caster[];
   receivers: Mesh[];
+  /** What the camera makes room for. */
+  solids: Solid[];
   /** Drawn only while the chunk is near (grass). */
   detail: Mesh[];
   frame(dt: number, eye: Vec3, feet: Vec3, sky: Sky): void;
@@ -162,13 +166,18 @@ export function* buildChunk(
     meshes,
     casters,
     receivers,
+    solids: cameraSolids(scenery.ledges),
     detail: grass,
     frame(dt, eye, feet, sky) {
       aimHole(eye, feet);
       for (const s of standing) {
         s.boxes ??= s.parts.map(boxOf);
-        const holds = s.boxes.some((b) => eyeInside(b, eye));
-        const want = holds || hidesWalker(s.ledge, eye, feet) || (s.also && hidesWalker(s.also, eye, feet)) ? 1 : 0;
+        // Inside it, or with the walker under a gate's arch, all of it goes: nothing of it could look solid.
+        const under = s.ledge.look === "gate" && inRect(archOf(s.ledge), feet.x, feet.z);
+        const holds = under || s.boxes.some((b) => eyeInside(b, eye));
+        const hides = !makesRoom(s.ledge)
+          && (hidesWalker(s.ledge, eye, feet) || (s.also && hidesWalker(s.also, eye, feet)));
+        const want = holds || hides ? 1 : 0;
         if (want === 0 && s.open === 0) continue;
         s.open = easeOpen(s.open, want, dt);
         s.wide = s.open === 0 ? 0 : easeOpen(s.wide, holds ? 1 : 0, dt);

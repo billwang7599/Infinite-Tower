@@ -12,6 +12,7 @@ import { Scene } from "@babylonjs/core/scene.js";
 import type { EnemyId, Entity } from "@infinite-tower/shared";
 import type { ChibiFacing } from "../../gfx/look/look.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
+import { CAMERA_PIVOT_TILES } from "../../modes/overworld/facing.js";
 import { drawAlert, drawCrossedSwords } from "../characters.js";
 import { byEnemy } from "../enemies/index.js";
 import { antialias } from "../post/antialias.js";
@@ -40,15 +41,36 @@ export interface OverworldScene {
   };
   state: OverworldState;
   yawRad: number;
+  /** How far people lean back (leanFor). */
+  leanRad: number;
   /** Players drawn aside, so ones on one spot don't draw as one (spread.ts). */
   spread: Map<Entity, number>;
 }
 
 /** `fovRad` top to bottom; it turns round the point `pivotTiles` over the walker's feet. */
-export const CAMERA = { fovRad: 0.55, pivotTiles: 0.3 } as const;
+export const CAMERA = { fovRad: 0.55, pivotTiles: CAMERA_PIVOT_TILES } as const;
 
 /** Radians every upright picture leans back from vertical, toward facing the camera. */
 export const SPRITE_TILT_RAD = 0.3;
+
+/**
+ * How far people, their names and what they say lean back: as every picture does, and further once the camera is so
+ * high that they'd be seen as little more than the tops of their heads.
+ */
+export const leanFor = (pitchRad: number): number => Math.max(SPRITE_TILT_RAD, pitchRad - MOST_FORESHORTENED_RAD);
+const MOST_FORESHORTENED_RAD = (40 * Math.PI) / 180;
+
+/**
+ * Where what's `tiles` up someone's picture goes: straight over their feet as they usually lean, and along their lean,
+ * so it clears their head, once they lean much further.
+ */
+export function overHead(tiles: number, leanRad: number): { back: number; up: number } {
+  const further = Math.min(1, (leanRad - SPRITE_TILT_RAD) / SPRITE_TILT_RAD);
+  return {
+    back: tiles * (Math.sin(leanRad) - Math.sin(SPRITE_TILT_RAD) * (1 - further)),
+    up: tiles * (Math.cos(leanRad) / Math.cos(SPRITE_TILT_RAD)),
+  };
+}
 
 export function createOverworldScene(engine: AbstractEngine, state: OverworldState): OverworldScene {
   const scene = new Scene(engine);
@@ -62,7 +84,7 @@ export function createOverworldScene(engine: AbstractEngine, state: OverworldSta
   postProcess(camera);
   const sprite = (name: string, draw: SpriteDraw) => spriteMaterial(scene, name, draw);
   return {
-    scene, camera, sky, state, yawRad: 0, spread: new Map(),
+    scene, camera, sky, state, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(),
     materials: {
       player: {
         front: sprite("overworld-player-front", () => {}),
