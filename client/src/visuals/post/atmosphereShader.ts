@@ -58,7 +58,7 @@ void main(void) {
   // the horizon's colour (scene.fogColor, which the sky dome meets), so there only what's shadowed is taken away: rays
   // cut into the sky by what stands before the sun, never a lifted band above the tree line.
   float extra = z > 0.0 ? sunlit * march.z - all : (sunlit - all) * march.z;
-  vec3 glow = lightColor * airPhase(dot(dir, toLight)) * air.w;
+  vec3 glow = airSun(lightColor, dot(dir, toLight), air.w);
   gl_FragColor = vec4(glow * extra, 1.0);
 }`;
 

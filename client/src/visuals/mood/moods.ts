@@ -34,7 +34,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
       highlights: { hue: 48, density: 10, saturation: 4 },
       vignette: 1.1,
     },
-    noon: 1.5,
+    noon: 1.9,
   },
   // Bright and warm: a city of pale stone in the late sun, gold in the lights, blue in the shade.
   hearth: {
@@ -53,6 +53,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
       highlights: { hue: 42, density: 10, saturation: 4 },
       vignette: 1.3,
     },
+    noon: 1.45,
   },
   // Dark: an old wet wood under grey cloud, colour drained to moss and slate, the air thick. Moody, never murky: a
   // soft cool fill and a lifted exposure keep you, foes, paths and piles readable, by day and under its dimmer moon.
@@ -74,6 +75,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
       highlights: { hue: 55, density: 12, saturation: -10 },
       vignette: 1.7,
     },
+    noon: 1.35,
   },
   // Warm and dry: sunlit stone under a pale, clear sky, a little dust in the air; the warmth is the sun's, not a haze.
   dust: {
@@ -95,5 +97,6 @@ export const MOODS: Record<MoodName, SkyLook> = {
       // whose toe takes the blue out of a darkened warm colour first, so the quarry's sandstone read olive at noon.
       vignette: 1.2,
     },
+    noon: 1.5,
   },
 };

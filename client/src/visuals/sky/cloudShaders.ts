@@ -82,11 +82,11 @@ void main(void) {
   float t1 = (cloudShape.y + cloudShape.z - eye.y) / rd.y;
   // Fine steps through the layer; a low, long ray takes longer ones and stops after its budget.
   float dt = max((t1 - t0) / float(${steps}), cloudShape.z / float(${steps}));
-  // Each pixel starts its march a random share of a step in (white noise: no pattern to line up into hatching or
-  // stripes, as a fixed 2×2 or gradient pattern did), and the dome's soft taps average neighbours into a clean edge.
-  vec3 jp = fract(vec3(gl_FragCoord.xyx) * vec3(0.1031, 0.1030, 0.0973));
-  jp += dot(jp, jp.yzx + 33.33);
-  float jitter = fract((jp.x + jp.y) * jp.z);
+  // Each pixel starts its march another sixteenth of a step in, a 4×4 ordered pattern: the dome averages exactly four
+  // texels a side (domeShader.ts), so it cancels out. Random starts didn't, and showed as a faint grid of squares.
+  ivec2 jp = ivec2(gl_FragCoord.xy) & 3;
+  int jx = jp.x ^ jp.y;
+  float jitter = (float(((jx & 1) << 3) | ((jp.y & 1) << 2) | (jx & 2) | (jp.y >> 1)) + 0.5) / 16.0;
   float mu = dot(rd, toLight), ph = phase(mu);
   vec3 lit = vec3(0.0);
   float trans = 1.0, firstT = t1, hf;

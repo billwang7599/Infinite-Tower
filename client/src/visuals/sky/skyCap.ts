@@ -8,7 +8,7 @@ export const SKY_CAP = {
   /** Brightest channel at which the ceiling starts to bend. */
   knee: 0.62,
   /** What it bends toward: well under white after the grade (its contrast lifts it), and under bloom.s threshold. */
-  ceiling: 0.8,
+  ceiling: 0.93,
 };
 
 type Rgb = readonly [number, number, number];

@@ -91,8 +91,10 @@ function postProcess(scene: Scene, camera: Camera, pixel: PixelFlags, sky: Sky):
   // Only what's brighter than lit white blooms: the sun, fire, glints and skill light, never a lit wall.
   pipeline.bloomEnabled = true;
   pipeline.bloomThreshold = 0.95;
-  pipeline.bloomWeight = 0.3;
-  pipeline.bloomKernel = pixel.scale !== null && pixel.fixed ? 16 : 48;
+  pipeline.bloomWeight = 0.5;
+  pipeline.bloomKernel = pixel.scale !== null && pixel.fixed ? 16 : 64;
+  // A quarter of the size, so the same few taps spread twice as wide: a soft glow round the sun, and cheaper.
+  pipeline.bloomScale = 0.25;
   // Tone mapping and the grade are the place's mood (mood/), set on the scene's image processing by the sky.
   pipeline.imageProcessingEnabled = true;
   pixelPost(scene, camera, pixel, sky);

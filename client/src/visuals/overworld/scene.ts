@@ -161,9 +161,9 @@ function postProcess(camera: UniversalCamera): void {
   // Only what's brighter than lit white blooms: the sun, fire and glints, never a lit wall.
   post.bloomEnabled = true;
   post.bloomThreshold = 0.95;
-  post.bloomWeight = 0.35;
+  post.bloomWeight = 0.5;
   post.bloomKernel = 64;
-  post.bloomScale = 0.5;
+  post.bloomScale = 0.25;
   // Tone mapping and the grade are the place's mood (mood/), set on the scene's image processing by the sky.
   post.imageProcessingEnabled = true;
   tiltShift(camera);

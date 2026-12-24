@@ -41,6 +41,8 @@ export interface HeavensFrame {
   colors: DomeColors;
   sunDisc: number;
   moonDisc: number;
+  /** × the exposure by day (mood/noon.ts), which the sky gives back. */
+  open: number;
 }
 
 export interface Heavens {
@@ -114,10 +116,12 @@ export function createHeavens(scene: Scene): Heavens {
     const { nowMs, f } = latest;
     // The zenith keeps its share of the horizon's colour, so a fog tinted elsewhere tints the whole sky alike.
     const h = f.colors.horizon, z = f.colors.zenith, fog = scene.fogColor;
-    horizon.copyFrom(fog);
-    zenith.set(z.r * fog.r / Math.max(h.r, 1e-4), z.g * fog.g / Math.max(h.g, 1e-4), z.b * fog.b / Math.max(h.b, 1e-4));
+    // What the fog has given back of the opened exposure already, and the rest.
+    const rest = f.open ** (1 / 2.2 - 1);
+    fog.scaleToRef(rest, horizon);
+    zenith.set(z.r * horizon.r / Math.max(h.r, 1e-4), z.g * horizon.g / Math.max(h.g, 1e-4), z.b * horizon.b / Math.max(h.b, 1e-4));
     painted.toSun = f.colors.toSun;
-    painted.glow = f.colors.glow;
+    f.colors.glow.scaleToRef(1 / f.open, painted.glow);
     painted.night = f.colors.night;
     const colors = painted;
     const camera: Camera | null = scene.activeCamera;
@@ -153,7 +157,7 @@ export function createHeavens(scene: Scene): Heavens {
       toLight.set(lightDir.x, lightDir.y, lightDir.z);
       if (byDay) look.sun.color.scaleToRef(look.sun.intensity * SUN_ON_CLOUDS * Math.max(f.direct.strength, 0.25), lightColor);
       else look.moon.color.scaleToRef(MOON_ON_CLOUDS * Math.max(f.direct.strength, 0.3), lightColor);
-      if (byDay) lightColor.multiplyInPlace(f.colors.glow.addToRef(white, tmp).scaleInPlace(0.5));
+      if (byDay) lightColor.multiplyInPlace(f.colors.glow.addToRef(white, tmp).scaleInPlace(0.5 / f.open));
       const shade = cloudShadowStrength({
         shadow: clouds.shadow, sunStrength: f.direct.strength, byDay, arena: !!look.floor,
         highSun: highSun(sunHeightAt(f.fraction).altDeg),
@@ -162,7 +166,7 @@ export function createHeavens(scene: Scene): Heavens {
         look.floor ? SHADOW_SCALE.arena : SHADOW_SCALE.overworld);
       Matrix.RotationAxisToRef(STAR_POLE, f.fraction * Math.PI * 2, starTurn);
       sunV.set(f.sun.x, f.sun.y, f.sun.z);
-      colorUniforms.glow.copyFrom(f.colors.glow);
+      f.colors.glow.scaleToRef(1 / f.open, colorUniforms.glow);
       colorUniforms.night = f.colors.night;
     },
     shadeAt: (at) => cloudShadeAt(shadows, at),

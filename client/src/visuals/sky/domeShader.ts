@@ -101,6 +101,18 @@ vec3 moonAt(vec3 d, float alpha) {
   return col * alpha;
 }
 
+// The cloud pass averaged over a box four of its texels a side, in nine filtered reads. The march's jitter repeats every
+// four texels (cloudShaders.ts), so the box holds every start once wherever it lies and the jitter cancels out: no grid.
+vec4 softClouds(vec2 uv) {
+  vec2 size = vec2(textureSize(clouds, 0)), at = uv * size - 2.0, first = floor(at), g = at - first;
+  // Five texels each way, the outer two shared by weight: 1 - g, 1, 1, 1, g.
+  vec2 a = (first + 0.5 + 1.0 / (2.0 - g)) / size, b = (first + 3.0) / size, c = (first + 4.5) / size, w = 2.0 - g;
+  vec4 r0 = texture(clouds, a) * w.x + texture(clouds, vec2(b.x, a.y)) * 2.0 + texture(clouds, vec2(c.x, a.y)) * g.x;
+  vec4 r1 = texture(clouds, vec2(a.x, b.y)) * w.x + texture(clouds, b) * 2.0 + texture(clouds, vec2(c.x, b.y)) * g.x;
+  vec4 r2 = texture(clouds, vec2(a.x, c.y)) * w.x + texture(clouds, vec2(b.x, c.y)) * 2.0 + texture(clouds, c) * g.x;
+  return (r0 * w.y + r1 * 2.0 + r2 * g.y) / 16.0;
+}
+
 void main(void) {
   vec3 d = normalize(vDir);
   float aboveHorizon = smoothstep(0.0, 0.04, d.y);
@@ -120,23 +132,17 @@ void main(void) {
     nightCol *= step(0.0012, 1.0 - dot(d, toMoon));
   }
   bodiesCol += moonAt(d, bodies.y);
-  // The sky and its clouds are capped softly (skyCap.ts), the discs go on after; at the horizon it eases back to the
-  // fog's colour exactly, so the fogged ground still meets it with no seam.
-  float capped = smoothstep(0.0, 0.06, d.y);
-  vec3 sky = mix(c, skyCap(c), capped) + (bodiesCol + nightCol) * aboveHorizon;
+  // The sky and its clouds are capped softly (skyCap.ts), the discs go on after.
+  vec3 sky = skyCap(c) + (bodiesCol + nightCol) * aboveHorizon;
   if (bodies.w > 0.5) {
-    // Four taps a texel out, each filtered: a soft 4×4 average that hides the march's per-pixel jitter and leaves
-    // painted, clean edges (the pass is a fraction of the screen's resolution, so this costs four reads per sky pixel).
-    vec2 uv = vClip.xy / vClip.w * 0.5 + 0.5, px = 1.0 / vec2(textureSize(clouds, 0));
-    vec4 cl = 0.25 * (texture(clouds, uv + vec2(px.x, px.y)) + texture(clouds, uv + vec2(-px.x, px.y))
-      + texture(clouds, uv + vec2(px.x, -px.y)) + texture(clouds, uv - px));
+    vec4 cl = softClouds(vClip.xy / vClip.w * 0.5 + 0.5);
     // A thick cloud's alpha stays a little under one, so what lies behind it fades by steeper curves than the sky:
     // stars and the milky band are gone once a cloud is half solid, the discs only glow softly through thin cloud.
     float clear = 1.0 - cl.a;
     float starsThrough = clear * (1.0 - smoothstep(0.0, 0.45, cl.a));
     float discsThrough = clear * (1.0 - smoothstep(0.15, 0.7, cl.a));
     vec3 behind = c * clear + cl.rgb;
-    sky = mix(behind, skyCap(behind), capped) + (bodiesCol * discsThrough + nightCol * starsThrough) * aboveHorizon;
+    sky = skyCap(behind) + (bodiesCol * discsThrough + nightCol * starsThrough) * aboveHorizon;
   }
-  gl_FragColor = vec4(d.y <= 0.0 ? horizon : sky, 1.0);
+  gl_FragColor = vec4(sky, 1.0);
 }`;

@@ -25,7 +25,7 @@ import { lightsAt, skyColorAt } from "./lights.js";
 import { sunFrameAt } from "./sunFrame.js";
 import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, blendGrade, copyGrade, type Grade } from "../mood/grade.js";
-import { gradeUnder } from "../mood/noon.js";
+import { dayOpening, gradeUnder } from "../mood/noon.js";
 import { fireLevel } from "./fireLight.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
 import { LOW_SUN, sunShadowDarkness, shadowOffset } from "./lowSun.js";
@@ -69,6 +69,8 @@ export { FILL } from "./lights.js";
 const SPRITE_LIGHT = { sky: 1.3, direct: 0.7, map: 0.6 }, LOW_LIGHT = { sky: 1, map: 0.35 };
 const SUN_DISC = { color: new Color3(3, 2.6, 2), radiusM: 7 };
 const MOON_DISC = { color: new Color3(1.2, 1.3, 1.5), radiusM: 3.5 };
+/** × the day's glow (which the lamps go by too) for the halo the sky, the clouds and the rays take. */
+const HALO = 1.3;
 const DISC_DISTANCE_M = 400;
 const BODY_DISTANCE_M = 40;
 const POINT_SHADOW_MAP_PX = 512;
@@ -200,12 +202,13 @@ export function createSky(scene: Scene): Sky {
   // Set by tint(), the overworld's: its low sun's long shadows lighten and its broad flat ground isn't striped by them
   // (lowSun.ts); an arena keeps its fighters' shadows dark and tight.
   let overworld = false;
-  /** How far into the night the grade was last drawn, for a look with one of its own. */
-  let gradedNight = -1;
-  const setGrade = (look: SkyLook, night: number) => {
-    gradedNight = night;
+  /** The sun's height an arena's grade was last drawn for; the overworld's is set as it's tinted. */
+  let gradedAlt = NaN;
+  const setGrade = (look: SkyLook, { altDeg, night }: { altDeg: number; night: number }) => {
+    gradedAlt = altDeg;
+    const day = gradeUnder(look, altDeg);
     applyGrade(scene.imageProcessingConfiguration,
-      look.nightGrade && night > 0 ? blendGrade(copyGrade(look.grade), look.nightGrade, night) : look.grade);
+      look.nightGrade && night > 0 ? blendGrade(copyGrade(day), look.nightGrade, night) : day);
   };
   // Kept and reused between looks: making or dropping a light makes every material in the scene check its shaders.
   const pool: Lamp[] = [];
@@ -225,7 +228,7 @@ export function createSky(scene: Scene): Sky {
   return {
     look(look, lights) {
       place = look;
-      setGrade(look, 0);
+      setGrade(look, sunHeightAt(dayFractionAt(Date.now())));
       shadowed = [];
       lamps = lights.slice(0, MAX_MAP_LIGHTS).map((def, i) => {
         let lamp = pool[i];
@@ -257,7 +260,7 @@ export function createSky(scene: Scene): Sky {
     tint(look) {
       place = look;
       overworld = true;
-      setGrade({ ...look, grade: gradeUnder(look, sunHeightAt(dayFractionAt(Date.now())).altDeg) }, 0);
+      setGrade(look, sunHeightAt(dayFractionAt(Date.now())));
     },
 
     castShadows(mesh, only) {
@@ -325,8 +328,12 @@ export function createSky(scene: Scene): Sky {
       const sun = sunAt(fraction), moon = moonAt(fraction);
       glow.toSun = sun;
       if (place) {
-        if (place.nightGrade && day.night !== gradedNight) setGrade(place, day.night);
-        const sky = skyColorAt(place, fraction);
+        const height = sunHeightAt(fraction);
+        if (!overworld && height.altDeg !== gradedAlt) setGrade(place, height);
+        // The exposure opens by day for what the sun lights (mood/noon.ts); the sky and the air are lights themselves, so
+        // they give it back, or the haze would burn to white. The air is mixed in gamma space, the dome drawn linear.
+        const open = dayOpening(place, height.altDeg);
+        const sky = skyColorAt(place, fraction).scaleInPlace(open ** (-1 / 2.2));
         scene.clearColor = new Color4(sky.r, sky.g, sky.b, 1);
         scene.fogColor = sky;
         scene.fogDensity = place.fogDensity;
@@ -343,9 +350,9 @@ export function createSky(scene: Scene): Sky {
         fillLight.direction.set(f.x, f.y, f.z);
         fillLight.diffuse = skyLight.diffuse;
         fillLight.intensity = lit.fill.intensity;
-        place.sun.color.multiplyToRef(day.sunTint, glow.color).scaleInPlace(day.glow);
+        place.sun.color.multiplyToRef(day.sunTint, glow.color).scaleInPlace(day.glow * HALO);
         heavens.frame(nowMs, {
-          look: place, fraction, sun, moon, direct,
+          look: place, fraction, sun, moon, direct, open,
           colors: { horizon: sky, zenith: sky.multiply(day.zenith), toSun: glow.toSun, glow: glow.color, night: day.night },
           sunDisc: day.sunDiscAlpha, moonDisc: day.moonDiscAlpha,
         });
