@@ -9,6 +9,7 @@ import { statueBlock, type Ledge, type Prop } from "../scenery.js";
 import { paintSolidAtlas, SOLID_ATLAS_PX } from "./atlas.js";
 import { dummyShape } from "./dummy.js";
 import { bake, Geo } from "./geo.js";
+import { holeIn } from "../holePlugin.js";
 import { smoothAtlas } from "../paint/atlas.js";
 import { solidCells } from "../paint/solidCells.js";
 import { SMOOTH_ON } from "../smooth.js";
@@ -38,6 +39,7 @@ export function solidArt(scene: Scene): SolidArt {
   material.backFaceCulling = false;
   let body: Light | null = null;
   townNightIn(material, () => body ??= scene.getLightByName("sky-body"));
+  holeIn(material);
   return { material, statue: statueShape() };
 }
 

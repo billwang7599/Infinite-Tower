@@ -13,6 +13,7 @@ import { PX_PER_TILE } from "../../gfx/grid.js";
 import { pixelCanvas } from "../sprites.js";
 import { PROP_ART, type Pen } from "./props.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
+import { holeIn } from "./holePlugin.js";
 import { swayIn } from "./sway.js";
 import { townArt, type TownArt } from "./buildings.js";
 import { isTall, type PropKind } from "./scenery.js";
@@ -58,15 +59,17 @@ export function terrainArt(scene: Scene): TerrainArt {
   const stalls = stallLooks(scene, (name, tex) => lit(scene, name, tex), tile("brick", drawBricks));
   const waters = new Map<Theme, StandardMaterial>(), materials = new Map<PropKind, StandardMaterial>();
   const templates = new Map<string, PropTemplate>();
+  const looks: TerrainArt["looks"] = {
+    counter: stalls.counter, hearth: stalls.hearth,
+    quarry: SMOOTH_ON
+      ? smoothLedgeTextures(scene).map((t, k) => lit(scene, `overworld-cut-${k ? "face" : "top"}`, t)) as [StandardMaterial, StandardMaterial]
+      : [tile("cut-top", drawCutTop), tile("cut-face", drawCutFace)],
+  };
+  for (const pair of Object.values(looks)) for (const m of pair) holeIn(m);
   return {
     town: townArt(scene),
     solids: solidArt(scene),
-    looks: {
-      counter: stalls.counter, hearth: stalls.hearth,
-      quarry: SMOOTH_ON
-        ? smoothLedgeTextures(scene).map((t, k) => lit(scene, `overworld-cut-${k ? "face" : "top"}`, t)) as [StandardMaterial, StandardMaterial]
-        : [tile("cut-top", drawCutTop), tile("cut-face", drawCutFace)],
-    },
+    looks,
     stalls,
     fire: SMOOTH_ON ? smoothFireOutOfFog(scene) : {
       base: spriteMaterial(scene, "campfire-base", drawCampfire(0, "base")),

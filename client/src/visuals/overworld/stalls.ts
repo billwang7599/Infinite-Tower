@@ -8,6 +8,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom } from "@infinite-tower/shared";
 import { pixelCanvas } from "../sprites.js";
+import { holeIn } from "./holePlugin.js";
 import type { Pen } from "./props.js";
 import type { Awning, Ledge } from "./scenery.js";
 import { mixRgb, RAMPS, rgbOf, scaleRgb, tone } from "../regions/palette.js";
@@ -61,6 +62,7 @@ export function stallLooks(scene: Scene, lit: Lit, stone: StandardMaterial): Sta
   const post = new StandardMaterial("stall-post", scene);
   post.diffuseColor = Color3.FromHexString(SMOOTH_ON ? RAMPS.wood.shade : "#3e2a1c");
   post.specularColor = Color3.Black();
+  holeIn(post);
   const awnings = new Map<string, StandardMaterial>();
   const awningMaterial = ([a, b]: readonly [string, string]) => {
     const key = `${a}${b}`;
