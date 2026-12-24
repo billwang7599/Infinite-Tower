@@ -18,6 +18,7 @@ import { fogFragmentDeclaration } from "@babylonjs/core/Shaders/ShadersInclude/f
 import type { Vec3 } from "@infinite-tower/shared";
 import { moonLightAt as moonAt, sunLightAt as sunAt } from "./bodies.js";
 import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
+import { lightWayAt } from "./lightWay.js";
 import { dayFractionAt, daylightAt, directLightAt, sunHeightAt } from "./daylight.js";
 import type { CloudLook } from "./cloudLook.js";
 import { farSideCasting } from "./backFaceCasters.js";
@@ -143,6 +144,8 @@ export interface Sky {
   frame(nowMs: number, camera: Vec3, focus?: Vec3): void;
   /** The light on an unlit picture. `low`: on something lying on the ground, just what the ground there takes. */
   tintAt(at: Vec3, out: Color3, low?: boolean): Color3;
+  /** Where the light at a spot comes from: a way as long as the share of it that has one (0 all sky, 1 all one lamp). */
+  lightWay(at: Vec3, out: Vector3): Vector3;
   blobs(material: Material, lengthM: number, widthM: number): Blobs;
   cardYaw(): number;
   /** The halo round the sun, in HDR; black once it's well down. */
@@ -424,6 +427,7 @@ export function createSky(scene: Scene): Sky {
       return holdSpriteLight(out.scaleInPlace(heavens.shadeAt(at)), scene.imageProcessingConfiguration.exposure);
     },
 
+    lightWay: (at, out) => lightWayAt(at, lighting, out),
     blobs: (material, lengthM, widthM) => createBlobs(scene, lighting, material, lengthM, widthM),
     cardYaw: () => cardYawRad(direct.toLight),
     glow,
