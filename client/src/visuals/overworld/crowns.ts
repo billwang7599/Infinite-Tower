@@ -14,15 +14,16 @@ import { WIND, WIND_GLSL } from "./wind.js";
  */
 export const CROWN = { leanM: 0.05, flutterM: 0.015, underShade: 0.32 };
 /** Sunlight through the leaves, from behind (as Minecraft's shader packs do it): × the sun's light and the leaf's
- * colour, within a cone round the sun and only at the crown's thin rim, so its middle stays dark against the light. */
-const GLOW = { share: 0.9, sharpness: 5, rim: 1.6 };
+ * colour, within a cone round the sun mostly at the crown's thin rim (`through`: the little its thick
+ * middle lets by), so its middle stays dark against the light. */
+const GLOW = { share: 1.2, sharpness: 4, rim: 1.3, through: 0.1 };
 /**
  * The crown's two sides. The scene's lights together pass the lit colour's clamp over most of a crown, so it drew one
  * even green; this shapes it again by the way it faces the sun: lit sides warm toward the sun's own colour, the side
  * turned away deep and cool (what the sun's colour lacks). `sunFull`: the sun's light at which it shows in full; a
  * dimmer moon shapes it less. `dapple`: soft blotches of leaf shade, on the lit side most.
  */
-const SIDES = { shade: 0.42, lit: 1.12, warm: 0.4, cool: 0.55, sunFull: 1.4, least: 0.5, dapple: 0.26 };
+const SIDES = { shade: 0.78, lit: 1.16, warm: 0.45, cool: 0.8, sunFull: 1.4, least: 0.5, dapple: 0.36 };
 
 /** Leaf and needle materials, by the name the models give them. */
 export const isCrown = (materialName: string) => /(leaves|needles)$/.test(materialName);
@@ -56,7 +57,7 @@ const THROUGH = `{
   float crownLight = max(crownSunLight.r, max(crownSunLight.g, crownSunLight.b));
   vec3 crownWarm = crownSunLight / max(crownLight, 0.0001);
   float crownFacing = dot(normalW, crownSun.xyz);
-  float crownSide = smoothstep(-0.45, 0.8, crownFacing);
+  float crownSide = smoothstep(-0.4, 0.95, crownFacing);
   float crownLeaf = crownDapple(vCrownAt);
   // Lit sides are broken by leaf shade; the shaded side keeps a few paler leaves.
   crownSide = clamp(crownSide - ${f(SIDES.dapple)} * (1.0 - crownLeaf) + ${f(SIDES.dapple * 0.35)} * crownLeaf, 0.0, 1.0);
@@ -67,7 +68,8 @@ const THROUGH = `{
   color.rgb *= mix(vec3(1.0), crownTone, crownShown);
   float crownEdge = 1.0 - abs(dot(normalW, viewDirectionW));
   float crownBack = pow(max(dot(-viewDirectionW, crownSun.xyz), 0.0), ${f(GLOW.sharpness)});
-  float crownThin = pow(crownEdge, ${f(GLOW.rim)}) * (0.6 + 0.4 * crownLeaf) * clamp(crownSun.y * 4.0 + 0.2, 0.0, 1.0);
+  // Most at the crown's top edge: every lobe has a thin rim, and lit all alike they drew as rings.
+  float crownThin = (pow(crownEdge, ${f(GLOW.rim)}) * smoothstep(-0.15, 0.75, normalW.y) + ${f(GLOW.through)}) * (0.6 + 0.4 * crownLeaf) * clamp(crownSun.y * 4.0 + 0.2, 0.0, 1.0);
   color.rgb += baseColor.rgb * crownSunLight * crownBack * crownThin * ${f(GLOW.share)};
 }`;
 

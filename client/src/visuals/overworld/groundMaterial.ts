@@ -37,7 +37,7 @@ export const GROUND_LOOKS: Record<Theme | "arena", GroundLook> = {
  * each at the height its ray has there. `reach`: the longest slant, tiles along per tile up, so a low sun's stay on the
  * lawn beside their tuft. `dark`: the most taken off, per channel.
  */
-const TUFT_SHADOW = { heights: [0.05, 0.12, 0.21, 0.34, 0.52], reach: 2.4, dark: [0.5, 0.44, 0.32] } as const;
+const TUFT_SHADOW = { heights: [0.05, 0.12, 0.21, 0.34, 0.52], reach: 2.4, dark: [0.36, 0.3, 0.18] } as const;
 
 /** Sunk this deep (tiles), overworld ground has lost all its bump; the water's surface is lower still. */
 const SUNK_FLAT_TILES = 0.06;
