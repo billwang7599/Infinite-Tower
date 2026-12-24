@@ -8,6 +8,7 @@ import {
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../modes/components.js";
 import { showArena } from "../arenas/index.js";
+import { keepShadow } from "../toon/ditherPass.js";
 import type { Visual } from "../visuals.js";
 import { eyeTurn, placeEye } from "./eye.js";
 import { followCalm } from "./fx/tier.js";
@@ -183,6 +184,7 @@ function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null, le
     for (const mesh of f.node.getChildMeshes()) {
       const shown = (f.weaponWhole && cutsAtLens(mesh) ? there : alpha) * (near?.get(mesh) ?? 1);
       mesh.visibility = shown;
+      keepShadow(mesh, gone === 0);
       faded ||= shown < 1;
     }
   }

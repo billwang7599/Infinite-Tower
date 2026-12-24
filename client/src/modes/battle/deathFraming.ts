@@ -8,9 +8,9 @@ import { GIANT_HEIGHT_M } from "./giantView.js";
  * the arena. Only where the eye goes; the killer stays wherever the fight left it.
  */
 export const DEATH_FRAMING = {
-  distanceM: 3.8, giantDistanceM: 5.6, leastM: 2.4, heightM: 1.9,
+  distanceM: 3.2, giantDistanceM: 5, leastM: 2.3, heightM: 1.8,
   /** Where no side is clear at that height (the killer over the body), from higher up. */
-  highM: 3.1,
+  highM: 2.9,
   stepRad: 10 * (Math.PI / 180), fovRad: 62 * (Math.PI / 180), giantFovRad: 76 * (Math.PI / 180),
   /** The fallen body is taken as this far round its middle, this high off the floor. */
   bodyM: 0.7, bodyUpM: 0.2,
@@ -25,18 +25,23 @@ export interface Standing { at: Vec3; yaw: number; radiusM: number; heightM: num
 const isGiant = (s: Standing | null): boolean => s !== null && s.heightM > GIANT_HEIGHT_M;
 /** The view's width with this killer in it: a giant's takes a wider one. */
 export const fovFor = (killer: Standing | null): number => isGiant(killer) ? DEATH_FRAMING.giantFovRad : DEATH_FRAMING.fovRad;
-interface Disc { x: number; z: number; r: number; topM: number }
+interface Disc { x: number; z: number; r: number; topM: number; underM: number }
 
-/** A beast's drawn body, tail to snout, as discs along its facing: radii ahead of its middle, and round. */
-const BEAST: readonly (readonly [number, number])[] = [[-1.6, 0.35], [-0.6, 0.75], [0.4, 0.75], [1.2, 0.5], [1.9, 0.3]];
+/**
+ * A beast's drawn body, tail to snout, as discs along its facing: radii ahead of its middle, radii round, and the share
+ * of its height clear under it (you see your body under its head).
+ */
+const BEAST: readonly (readonly [number, number, number])[] =
+  [[-1.6, 0.35, 0], [-0.6, 0.75, 0], [0.4, 0.75, 0], [1.2, 0.5, 0.35], [1.9, 0.3, 0.35]];
 /** A giant's arms hang out past its radius. */
 const GIANT_ARMS = 1.35;
 
 function discsOf({ at, yaw, radiusM, heightM, beast }: Standing, body: Vec3): Disc[] {
-  if (!beast) return [{ x: at.x, z: at.z, r: radiusM * (heightM > GIANT_HEIGHT_M ? GIANT_ARMS : 1), topM: at.y + heightM }];
+  if (!beast) return [{ x: at.x, z: at.z, r: radiusM * (heightM > GIANT_HEIGHT_M ? GIANT_ARMS : 1), topM: at.y + heightM, underM: at.y }];
   const way = { x: Math.sin(yaw), z: Math.cos(yaw) }, back = standsBackM(at, way, radiusM, body);
-  return BEAST.map(([ahead, r]) => ({
-    x: at.x + way.x * (ahead * radiusM - back), z: at.z + way.z * (ahead * radiusM - back), r: r * radiusM, topM: at.y + heightM,
+  return BEAST.map(([ahead, r, under]) => ({
+    x: at.x + way.x * (ahead * radiusM - back), z: at.z + way.z * (ahead * radiusM - back), r: r * radiusM,
+    topM: at.y + heightM, underM: at.y + under * heightM,
   }));
 }
 
@@ -58,7 +63,7 @@ export function hiddenShare(eye: Vec3, body: Vec3, standing: readonly Standing[]
       const upTo = Math.max(0, 1 - (0.6 * d.r) / Math.sqrt(len2));
       const t = Math.min(upTo, Math.max(0, ((d.x - eye.x) * lx + (d.z - eye.z) * lz) / len2));
       const off = Math.hypot(d.x - eye.x - lx * t, d.z - eye.z - lz * t), line = eye.y + (p.y - eye.y) * t;
-      if (line < d.topM) hidden = Math.max(hidden, 1 - smoothstep(d.r - 0.1, d.r + 0.1, off));
+      if (line < d.topM && line >= d.underM) hidden = Math.max(hidden, 1 - smoothstep(d.r - 0.1, d.r + 0.1, off));
     }
     sum += hidden;
   }

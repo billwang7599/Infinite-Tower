@@ -279,7 +279,7 @@ export function pixelPost(scene: Scene, camera: Camera, flags: PixelFlags, sky: 
     gbuffer.renderTransparentMeshes = false;
     gbuffer.getGBuffer().renderListPredicate = depthPassHas;
     // A fighter dithered out of the view's way stays out of the depth, as a see-through one would.
-    seeThroughWhile(gbuffer.getGBuffer());
+    seeThroughWhile(gbuffer.getGBuffer(), "depth");
     const textures = gbuffer.getGBuffer().textures;
     const depth = textures[gbuffer.getTextureIndex(GeometryBufferRenderer.DEPTH_TEXTURE_TYPE)]!;
     const normal = textures[gbuffer.getTextureIndex(GeometryBufferRenderer.NORMAL_TEXTURE_TYPE)]!;
