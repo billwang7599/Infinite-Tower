@@ -1,0 +1,59 @@
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { MaterialDefines } from "@babylonjs/core/Materials/materialDefines.js";
+import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
+import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage.js";
+import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
+import { bladeFrame } from "../overworld/bladeMaterial.js";
+import { lightOff } from "../post/lightOff.js";
+import type { Span } from "./detail.js";
+import { FADE, LEAF_EDGE, LEAF_LIGHT, TINT, UNIFORMS, VERTEX, VERTEX_DEFS } from "./treeShader.js";
+
+export type TreePart = "bark" | "leaves";
+
+/** The trees' own share of a bark or leaf material's shader (treeShader.ts). `span`: where it's drawn now. */
+class TreePlugin extends MaterialPluginBase {
+  constructor(material: Material, private readonly part: TreePart, private readonly span: () => Span) {
+    super(material, "Tree", 215, { TREE: true, TREE_LEAVES: part === "leaves" }, true, true);
+  }
+
+  override getClassName(): string { return "TreePlugin"; }
+
+  override isCompatible(language: ShaderLanguage): boolean { return language === ShaderLanguage.GLSL; }
+
+  // Its own defines even when it isn't the last plugin added (materialPlugins.test.ts).
+  override prepareDefines(defines: MaterialDefines): void {
+    defines["TREE"] = true;
+    defines["TREE_LEAVES"] = this.part === "leaves";
+  }
+
+  override getUniforms() {
+    return {
+      ubo: ["treeTime", "treeEye", "treeSpan", "treeSun", "treeSunLight"].map((name) => ({ name, size: 4, type: "vec4" })),
+      vertex: UNIFORMS,
+      fragment: UNIFORMS,
+    };
+  }
+
+  override bindForSubMesh(ubo: UniformBuffer): void {
+    const { eye, toSun: s } = bladeFrame, span = this.span();
+    ubo.updateFloat4("treeTime", bladeFrame.time, 0, 0, 0);
+    ubo.updateFloat4("treeEye", eye[0], eye[1], eye[2], 0);
+    ubo.updateFloat4("treeSpan", span.in, span.whole, span.out, span.gone);
+    ubo.updateFloat4("treeSun", s[0], s[1], s[2], 0);
+    const l = lightOff("leaves") ? [0, 0, 0] as const : bladeFrame.sunLight;
+    ubo.updateFloat4("treeSunLight", l[0], l[1], l[2], 0);
+  }
+
+  override getCustomCode(shaderType: string): Record<string, string> | null {
+    if (shaderType === "vertex") return { CUSTOM_VERTEX_DEFINITIONS: VERTEX_DEFS, CUSTOM_VERTEX_UPDATE_WORLDPOS: VERTEX };
+    const code: Record<string, string> = {
+      CUSTOM_FRAGMENT_DEFINITIONS: "varying vec4 vTree;\nvarying vec3 vTreeOut;", CUSTOM_FRAGMENT_MAIN_BEGIN: FADE, CUSTOM_FRAGMENT_UPDATE_DIFFUSE: TINT,
+    };
+    if (this.part === "bark") return code;
+    return { ...code, "!if\\s*\\(baseColor\\.a<alphaCutOff\\)\\s*discard;": LEAF_EDGE, CUSTOM_FRAGMENT_BEFORE_FOG: LEAF_LIGHT };
+  }
+}
+
+export function treeIn(material: Material, part: TreePart, span: () => Span): void {
+  new TreePlugin(material, part, span);
+}

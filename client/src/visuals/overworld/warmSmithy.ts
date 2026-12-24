@@ -4,6 +4,7 @@
  * view, up to a fifth of a second in Firefox, which compiles in the frame.
  */
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { ShaderWarmer } from "../battle/warm.js";
 import type { ModelName } from "../models/catalog.js";
@@ -20,8 +21,8 @@ export interface SmithyWarm {
 }
 
 /** Each part once, placed as a chunk places it, so it builds the very shader the chunk will ask for; never drawn. They're
- * kept while the world is, or the shaders would go with them. */
-export function warmSmithy(scene: Scene, models: Pick<SceneryModels, "parts"> | null): SmithyWarm {
+ * kept while the world is, or the shaders would go with them. `also`: other shapes to ready with them (the trees). */
+export function warmSmithy(scene: Scene, models: Pick<SceneryModels, "parts"> | null, also: readonly Mesh[] = []): SmithyWarm {
   const root = new TransformNode("smithy-warm", scene), warmer = new ShaderWarmer();
   for (const name of SMITHY) {
     const model = models?.parts.get(name);
@@ -29,6 +30,6 @@ export function warmSmithy(scene: Scene, models: Pick<SceneryModels, "parts"> | 
   }
   const meshes = root.getChildMeshes();
   detach(scene, meshes);
-  warmer.reset(meshes);
+  warmer.reset([...meshes, ...also]);
   return { step: (budgetMs) => warmer.step(budgetMs), dispose: () => root.dispose(false, false) };
 }

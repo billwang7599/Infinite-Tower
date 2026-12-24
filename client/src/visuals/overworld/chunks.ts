@@ -12,6 +12,7 @@ import type { OverworldScene } from "./scene.js";
 import { loadSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { buildChunk, detach, type ChunkDrawing } from "./terrain.js";
 import { quality, type ByTier } from "../quality.js";
+import { createForest, type Forest } from "../trees/forest.js";
 import { farLand } from "./farLandDrawn.js";
 import { setBladeFrame } from "./bladeMaterial.js";
 import { walkerFeet } from "./grassChunk.js";
@@ -137,9 +138,12 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
   let yawRad = NaN, skyLook: SkyLook | null = null, water: { revision: number; map: WaterMap } | null = null;
   let farTurn = 0, lastFocus: Vec2 | null = null;
   // Chunks wait for the scenery models (a moment, once), so a tree never turns from a sprite into a model.
-  let models: SceneryModels | null | undefined;
+  let models: SceneryModels | null | undefined, forest: Forest | null = null, gone = false;
   let smithy: SmithyWarm | null = null, smithyBuilt = false;
-  void loadSceneryModels(scene).then((m) => { models = m; }, () => { models = null; });
+  void loadSceneryModels(scene).then((m) => {
+    models = m;
+    if (!gone) forest = createForest(scene, m.trees, sky);
+  }, () => { models = null; });
   const walkDir = { x: 0, z: 0 }, ahead = { x: 0, z: 0 }, feet: number[] = [];
   // A new tier grows the grass again: every chunk is rebuilt with the new counts.
   let solids: Solid[] | null = null;
@@ -181,6 +185,8 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
     if (d && level !== "none" && (level === "near") !== (c.level === "near")) {
       for (const m of d.receivers) m.receiveShadows = level === "near";
     }
+    if (d && level !== "none" && c.level === "none") forest?.hold(chunkKey(c.rect.x, c.rect.z), d.trees);
+    if (level === "none" && c.level !== "none") forest?.release(chunkKey(c.rect.x, c.rect.z));
     if (d) for (const m of d.detail) m.setEnabled(level === "near");
     if (d) for (const m of d.coarse) m.layerMask = level === "near" ? SHADOW_ONLY_LAYER : EVERY_VIEW_LAYER;
     c.level = level;
@@ -255,10 +261,11 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       far.frame(eye, (key) => whole.has(key), covered ? COVERED_BUDGET_MS / 2 : FAR_BUDGET_MS);
       // Once a chunk near you casts: the lights and whether they cast yet pick the shader.
       if (covered && !smithyBuilt && models !== undefined && chunks.some((c) => c.level === "near" && c.drawing?.casters.length)) {
-        smithyBuilt = (smithy ??= warmSmithy(scene, models)).step(COVERED_SHADERS_MS);
+        smithyBuilt = (smithy ??= warmSmithy(scene, models, forest?.parts())).step(COVERED_SHADERS_MS);
       }
       setBladeFrame(scene, eye, landCost().bladeFadeTiles, walkerFeet(state, focus, landCost().pushers, feet));
       for (const c of chunks) if (c.level === "near" && c.drawing) c.drawing.frame(dt, eye, focus, sky);
+      forest?.frame(dt, eye, focus);
       for (const c of distant) c.idleTime += dt;
       const turn = distant[farTurn++ % Math.max(distant.length, 1)];
       if (turn) {
@@ -280,6 +287,8 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       for (const c of chunks) drop(c);
       sky.clearShadows();
       far.dispose();
+      gone = true;
+      forest?.dispose();
     },
   };
 }
