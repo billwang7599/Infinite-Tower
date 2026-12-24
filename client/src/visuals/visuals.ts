@@ -192,7 +192,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
   const arena = createBattleScene(engine, from.battle);
   // Dev only: the arena's scene for browser measurements (frame times, blade paths).
   if (import.meta.env.DEV) Object.assign(window, { arenaScene: arena.scene });
-  const overworld = createOverworldScene(engine, from.overworld);
+  const overworld = createOverworldScene(engine, from.overworld, from.worn);
   const stage = arenaStage(arena);
   const overlay = arenaOverlay(arena, overlayCanvas);
   const land = overworldStage(overworld);

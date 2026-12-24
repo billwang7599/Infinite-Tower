@@ -9,7 +9,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import type { EnemyId, Entity } from "@infinite-tower/shared";
+import type { EnemyId, Entity, WornGear } from "@infinite-tower/shared";
 import type { ChibiFacing } from "../../gfx/look/look.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import { LENS } from "../../modes/overworld/lens.js";
@@ -22,6 +22,8 @@ import { OVERWORLD_AIR } from "../post/places.js";
 import { sceneDepth } from "../post/depth.js";
 import { tiltShift } from "../post/tiltShift.js";
 import { createSky, type Sky } from "../sky/sky.js";
+import { NEW_PEOPLE } from "./people/flag.js";
+import { peopleSheets } from "./people/sheets.js";
 import { spriteMaterial, type SpriteDraw } from "../sprites.js";
 import { blobTexture } from "../textures.js";
 
@@ -41,6 +43,8 @@ export interface OverworldScene {
     names: Map<string, StandardMaterial>;
   };
   state: OverworldState;
+  /** What the local player wears, as others see it: the same object until it changes. */
+  worn: () => WornGear;
   yawRad: number;
   /** How far people lean back (leanFor). */
   leanRad: number;
@@ -77,7 +81,9 @@ export function overHead(tiles: number, leanRad: number): { back: number; up: nu
 export const labelScale = (distTiles: number): number => Math.min(2.2, Math.max(0.4, distTiles / LABEL_SIZED_AT_TILES));
 const LABEL_SIZED_AT_TILES = 11;
 
-export function createOverworldScene(engine: AbstractEngine, state: OverworldState): OverworldScene {
+export function createOverworldScene(
+  engine: AbstractEngine, state: OverworldState, worn: () => WornGear = () => ({}),
+): OverworldScene {
   const scene = new Scene(engine);
   scene.skipPointerMovePicking = true;
   const camera = new UniversalCamera("overworld-camera", new Vector3(0, 15, -13), scene);
@@ -88,9 +94,11 @@ export function createOverworldScene(engine: AbstractEngine, state: OverworldSta
   camera.inputs.clear();
   const sky = createSky(scene);
   postProcess(camera);
+  // Asked for as the scene is made, so the player is painted by the time the title lifts.
+  if (NEW_PEOPLE) peopleSheets(scene);
   const sprite = (name: string, draw: SpriteDraw) => spriteMaterial(scene, name, draw);
   return {
-    scene, camera, sky, state, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(),
+    scene, camera, sky, state, worn, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(),
     materials: {
       player: {
         front: sprite("overworld-player-front", () => {}),
