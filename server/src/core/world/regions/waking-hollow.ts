@@ -39,6 +39,8 @@ export const WAKING_HOLLOW: RegionDef = {
   ],
   campfires: [{ x: -0.5, z: 6.5 }],
   spawn: { x: -10, z: 6 },
+  // Out between the old stones to the river.
+  view: 1.25,
   arenaId: GRASS_FIELD_ARENA.id,
   duelArenaId: KOBOLD_RUINS_ARENA.id,
   spawns: [
