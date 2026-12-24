@@ -14,6 +14,7 @@ import { seededRandom } from "@infinite-tower/shared";
 import { DETAIL_COLOUR, DETAIL_FRAGMENT_DEFINITIONS, DETAIL_NORMAL } from "./detail.js";
 import { followWaterTier, pinWaterTier, WATER_TIERS, waterTier, type WaterTierName } from "./tiers.js";
 import { bindMirror, MIRROR_FRAGMENT, MIRROR_SAMPLERS, MIRROR_UBO, MIRROR_UNIFORMS } from "./mirror.js";
+import { bindSky, SKY_SHARE_FRAGMENT, SKY_SHARE_SAMPLERS, SKY_SHARE_UBO, SKY_SHARE_UNIFORMS } from "./skyShare.js";
 import { MAX_WADERS, WADERS } from "./waders.js";
 
 export interface WaterLook {
@@ -83,7 +84,6 @@ const UNIFORMS = `uniform float waterTime;
 uniform vec3 waterSky;
 uniform vec4 waterLook;
 uniform vec4 waterFoam;
-uniform vec3 waterZenith;
 uniform vec4 waterSun;
 uniform vec3 waterSunColor;
 uniform vec4 waterScum;
@@ -91,7 +91,8 @@ uniform vec4 waterTier;
 uniform vec3 waterAbsorb;
 uniform vec3 waterBed;
 uniform vec4 waterWaders[${MAX_WADERS}];
-${MIRROR_UNIFORMS}`;
+${MIRROR_UNIFORMS}
+${SKY_SHARE_UNIFORMS}`;
 
 // waterLook: murk per tile, reflectivity, wave height, ripple slope. waterFoam: colour, width in tiles.
 // The waves stand (they rise and fall in place), so still water never seems to drift.
@@ -119,6 +120,7 @@ const [TURN_COS, TURN_SIN] = [Math.cos(RIPPLE.turnRad).toFixed(4), Math.sin(RIPP
 const FRAGMENT = {
   CUSTOM_FRAGMENT_DEFINITIONS: `uniform sampler2D waterRipples;
 ${MIRROR_FRAGMENT}
+${SKY_SHARE_FRAGMENT}
 ${DETAIL_FRAGMENT_DEFINITIONS}
 varying vec2 vWaterFlow;
 varying vec2 vWaterShoreSigned;
@@ -177,7 +179,7 @@ ${DETAIL_NORMAL}`,
   CUSTOM_FRAGMENT_BEFORE_FOG: `float waterCos = clamp(dot(normalW, viewDirectionW), 0.0, 1.0);
 float waterFresnel = waterLook.y + (1.0 - waterLook.y) * pow(1.0 - waterCos, 3.0);
 vec3 waterUp = reflect(-viewDirectionW, normalW);
-vec3 waterMirror = waterSky * mix(2.8, 0.7, clamp(waterUp.y, 0.0, 1.0));
+vec3 waterMirror = waterSky * mix(1.25, 0.62, clamp(waterUp.y, 0.0, 1.0));
 float waterThrough = exp(-waterLook.x * vWaterShore.y / max(viewDirectionW.y, 0.2));
 vec3 waterLit = finalDiffuse * (1.0 - waterThrough) * (1.0 - waterFresnel) + waterMirror * waterFresnel + finalSpecular;
 float waterSeen = waterThrough * (1.0 - waterFresnel);
@@ -239,12 +241,12 @@ class WaterPlugin extends MaterialPluginBase {
       ubo: [
         { name: "waterTime", size: 1, type: "float" }, { name: "waterSky", size: 3, type: "vec3" },
         { name: "waterLook", size: 4, type: "vec4" }, { name: "waterFoam", size: 4, type: "vec4" },
-        { name: "waterZenith", size: 3, type: "vec3" }, { name: "waterSun", size: 4, type: "vec4" },
+        { name: "waterSun", size: 4, type: "vec4" },
         { name: "waterSunColor", size: 3, type: "vec3" }, { name: "waterScum", size: 4, type: "vec4" },
         { name: "waterTier", size: 4, type: "vec4" },
         { name: "waterAbsorb", size: 3, type: "vec3" }, { name: "waterBed", size: 3, type: "vec3" },
         { name: "waterWaders", size: 4, type: "vec4", arraySize: MAX_WADERS },
-        ...MIRROR_UBO,
+        ...MIRROR_UBO, ...SKY_SHARE_UBO,
       ],
       vertex: UNIFORMS,
       fragment: UNIFORMS,
@@ -252,7 +254,7 @@ class WaterPlugin extends MaterialPluginBase {
   }
 
   override getSamplers(samplers: string[]): void {
-    samplers.push("waterRipples", ...MIRROR_SAMPLERS);
+    samplers.push("waterRipples", ...MIRROR_SAMPLERS, ...SKY_SHARE_SAMPLERS);
   }
 
   override getAttributes(attributes: string[]): void {
@@ -260,9 +262,9 @@ class WaterPlugin extends MaterialPluginBase {
   }
 
   override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {
-    const { look } = this, fog = scene.fogColor;
+    const { look } = this;
     ubo.updateFloat("waterTime", (performance.now() / 1000) % LOOP_SEC);
-    ubo.updateColor3("waterSky", fog);
+    bindSky(ubo, scene, this.ripples);
     ubo.updateFloat4("waterLook", look.murkPerTile, look.reflectivity, look.waveHeightTiles, look.rippleSlope);
     ubo.updateFloat4("waterFoam", look.foam.r, look.foam.g, look.foam.b, look.foamTiles);
     ubo.setTexture("waterRipples", this.ripples);
@@ -274,8 +276,6 @@ class WaterPlugin extends MaterialPluginBase {
     ubo.updateFloat3("waterAbsorb", ...this.absorb);
     const bed = look.bed ?? BED;
     ubo.updateFloat3("waterBed", bed.r, bed.g, bed.b);
-    // The sky overhead: deeper and bluer than the horizon's haze, as dark as it is at night.
-    ubo.updateFloat3("waterZenith", fog.r * ZENITH.r, fog.g * ZENITH.g, fog.b * ZENITH.b);
     const sun = this.sun ??= scene.getLightByName("sky-body") as DirectionalLight | null;
     if (sun?.isEnabled()) {
       const d = sun.direction, c = sun.diffuse, k = sun.intensity;
@@ -300,7 +300,6 @@ class WaterPlugin extends MaterialPluginBase {
   }
 }
 
-const ZENITH = { r: 0.62, g: 0.8, b: 1.12 };
 /** A guess at the bed's colour (the riverbed's sand and silt), for the light the water takes off it. */
 const BED = new Color3(0.42, 0.37, 0.27);
 

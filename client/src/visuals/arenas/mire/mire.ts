@@ -8,6 +8,7 @@ import { seededRandom } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
 import { colorMaterial } from "../../materials.js";
 import type { MapLight } from "../../sky/sky.js";
+import { mirrorSky } from "../../water/skyShare.js";
 import { setWater, waterMaterial, type WaterLook } from "../../water/water.js";
 import type { ArenaLookDef } from "../index.js";
 import { arenaGrass } from "../land.js";
@@ -27,6 +28,7 @@ const POOLS: WaterLook = {
   body: tone("water", 2).scale(0.22),
   murkPerTile: 9,
   reflectivity: 0.3,
+  bed: tone("water", 2).scale(0.45),
   glint: tone("paleStone", 0),
   rippleSlope: 0.035,
   waveHeightTiles: 0,
@@ -36,7 +38,7 @@ const POOLS: WaterLook = {
 };
 /** Rain lying on the peat: a mirror of the sky, no scum. */
 const PUDDLES: WaterLook = {
-  ...POOLS, body: new Color3(0.13, 0.15, 0.13), murkPerTile: 6, reflectivity: 0.42, rippleSlope: 0.02, foamTiles: 0, scum: undefined,
+  ...POOLS, body: new Color3(0.13, 0.15, 0.13), murkPerTile: 6, reflectivity: 0.2, bed: new Color3(0.24, 0.29, 0.26), rippleSlope: 0.02, foamTiles: 0, scum: undefined,
 };
 const SEDGE = {
   root: toneHex("moss", 2), tip: toneHex("moss", 0.6), patch: toneHex("peat", 0.8), heightTiles: 0.7, density: 1,
@@ -102,6 +104,7 @@ function build(ctx: ArenaScene, radius: number) {
   stage(ctx, root, own, radius, { floor: rimmed(radius, bog(radius, mirePuddles(radius)), ground, 10), ground, surface: { wet: 0.5 } });
   arenaGrass(ctx, root, [{ look: SEDGE, from: radius + 1.5, to: radius + 12, density: 0.65, clumpM: 1.3, seed: 31 }]);
   farHills(ctx, root, { ramp: "moss", tone: 1.5, fromM: radius + 60, toM: radius + 84, heightM: 10, seed: 9 });
+  mirrorSky(ctx.scene, ctx.sky.colorUniforms);
   pools(ctx, root, own, radius);
   const cap = bogMushroom(ctx.scene, own);
   const clumps = lights(radius).flatMap(({ at }) => Array.from({ length: CLUMP_CAPS }, () => {

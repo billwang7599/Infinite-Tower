@@ -83,7 +83,7 @@ export const grassAt = (u: number, v: number, lift = 0, meadow = true): Rgb => {
   const big = patchAt(u * 0.09, v * 0.09), mid = patchAt(u * 0.45 + 3.1, v * 0.45 + 8.2);
   // Brush strokes: stretched noise, a little finer one way than the other.
   const stroke = noiseAt(u * 3.2 + 1.7, v * 1.4 + 4.4) - 0.5;
-  const t = 0.05 + lift + big * 0.75 + mid * 0.35 + stroke * 0.12;
+  const t = 0.05 + lift + big * 0.75 + mid * 0.45 + stroke * 0.26;
   let sun = 0, hollow = 0;
   if (meadow) {
     const land = landPatch(u, -v);
