@@ -74,9 +74,11 @@ describe("a fire's light on scenery", () => {
       for (const k of [0.05, 0.2]) {
         const fire = scale(fireColour, k), a = after(moon, fire, base), b = before(moon, fire, base), sky = after(moon, [0, 0, 0], base);
         a.forEach((v, c) => assert.ok(v <= b[c]! + 1e-9 && v >= sky[c]! - 1e-9, `×${k} channel ${c}`));
-        // What it adds is the fire's own colour: the added channels keep the fire's ratios.
-        const add = a.map((v, c) => v - sky[c]!), own = times(fire, base);
-        if (add[0]! > 1e-6) assert.ok(Math.abs(add[1]! / add[0]! - own[1] / own[0]) < 1e-6, `×${k} hue`);
+        // What it adds is the fire's own colour (× the picture), paled toward yellow only as far as the strong glow's
+        // rule takes it: never redder, never past its square root.
+        const add = a.map((v, c) => v - sky[c]!), own = fire;
+        const ownRatio = (own[1] * base[1]) / (own[0] * base[0]), paleRatio = (Math.sqrt(own[1] / own[0]) * base[1]) / base[0];
+        if (add[0]! > 1e-6) assert.ok(add[1]! / add[0]! >= ownRatio - 1e-6 && add[1]! / add[0]! <= paleRatio + 1e-6, `×${k} hue`);
       }
   });
 
@@ -129,6 +131,18 @@ describe("a fire's light on scenery", () => {
       for (const base of [grass, path, stone]) {
         const g = gain(light, base, 0.8);
         assert.ok(g <= 0.06, `${light} on ${base}: +${(100 * g).toFixed(1)}%`);
+      }
+  });
+
+  test("by the flame a strong glow pales toward yellow, as bright light does: the ground warms, never dyed red", () => {
+    for (const light of [darkNight, nightShade])
+      for (const base of [path, stone]) {
+        // The fire as passed here (× the picture) lights × the picture again: its own green over red is this.
+        const sky = after(light, [0, 0, 0], base), own = times(times(fireColour, base), base);
+        const heart = after(light, times(scale(fireColour, 3 * poolFalloff(0.1)), base), base);
+        const add = heart.map((v, c) => v - sky[c]!);
+        assert.ok(add[1]! / add[0]! >= 1.25 * (own[1] / own[0]), `${light} on ${base}: green/red ${(add[1]! / add[0]!).toFixed(3)}`);
+        assert.ok(add[1]! / add[0]! < sky[1]! / sky[0]!, "still warmer than the night");
       }
   });
 });

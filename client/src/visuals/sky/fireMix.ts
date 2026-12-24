@@ -12,7 +12,8 @@
  * over most of its reach, so with the clamp's room alone, a darker night (more room under 1) showed a flat, bright
  * disc as wide as its reach. The fire's strength against the light already on the surface is read on a log scale, so
  * the pool fades from its heart to nothing near its reach and lifts the ground the same share in any region's night.
- * By day the clamp's room is the tighter limit, so dawn, noon and dusk in the sun are as before.
+ * By day the clamp's room is the tighter limit, so dawn, noon and dusk in the sun are as before. A strong glow also
+ * pales toward yellow by the flame (`FIRE_PALE`), as bright light does, so pale ground there isn't dyed red.
  */
 import { CAP } from "../toon/cap.js";
 
@@ -27,11 +28,26 @@ export const FIRE_LIGHT_ROOM = 0.3;
  */
 export const FIRE_GLOW = { share: 0.6, low: 0.35, high: 10 } as const;
 
-/** The most a fire of brightness `fire` may add to a surface whose own light is `plain` (both luma, × the picture). */
-export function glowHold(fire: number, plain: number): number {
-  const p = Math.max(plain, 1e-4);
-  const t = Math.log(fire / (FIRE_GLOW.low * p)) / Math.log(FIRE_GLOW.high / FIRE_GLOW.low);
-  return FIRE_GLOW.share * p * Math.min(Math.max(t, 0), 1);
+/** How strong a fire of brightness `fire` is against a surface's own light `plain` (both luma, × the picture), 0..1. */
+export function glowStrength(fire: number, plain: number): number {
+  const t = Math.log(fire / (FIRE_GLOW.low * Math.max(plain, 1e-4))) / Math.log(FIRE_GLOW.high / FIRE_GLOW.low);
+  return Math.min(Math.max(t, 0), 1);
+}
+
+/** The most a fire of brightness `fire` may add to a surface whose own light is `plain`. */
+export const glowHold = (fire: number, plain: number): number =>
+  FIRE_GLOW.share * Math.max(plain, 1e-4) * glowStrength(fire, plain);
+
+/**
+ * How far a strong glow pales toward yellow (each channel of its colour, over its brightest, toward its square root):
+ * bright light reads paler, so the ground by the flame warms rather than being dyed the fire's red.
+ */
+export const FIRE_PALE = 0.7;
+
+/** The fire's colour as it lights at `strength` (glowStrength): its own when faint, paler toward the flame. */
+function paled(fire: Rgb, strength: number): Rgb {
+  const top = Math.max(peak(fire), 1e-6), a = FIRE_PALE * strength;
+  return fire.map((v) => v + (Math.sqrt(v / top) * top - v) * a) as unknown as Rgb;
 }
 
 const peak = (c: Rgb) => Math.max(c[0], c[1], c[2]);
@@ -51,9 +67,10 @@ export function fireMix(sky: Rgb, fire: Rgb, base: Rgb): Rgb {
   if (fire[0] <= 0 && fire[1] <= 0 && fire[2] <= 0) return plain;
   // What the old clamp let the fire show, and the fire scaled to that brightness.
   const shown: Rgb = [Math.min(sky[0] + fire[0], 1) - sky[0], Math.min(sky[1] + fire[1], 1) - sky[1], Math.min(sky[2] + fire[2], 1) - sky[2]];
-  const fireLuma = Math.max(luma(times(fire, base)), 1e-6);
-  const s = Math.min(luma(times(shown, base)), glowHold(fireLuma, luma(plain))) / fireLuma;
-  const light: Rgb = [sky[0] + fire[0] * s, sky[1] + fire[1] * s, sky[2] + fire[2] * s];
+  const strength = glowStrength(Math.max(luma(times(fire, base)), 1e-6), luma(plain));
+  const glow = paled(fire, strength), glowLuma = Math.max(luma(times(glow, base)), 1e-6);
+  const s = Math.min(luma(times(shown, base)), glowHold(luma(times(fire, base)), luma(plain))) / glowLuma;
+  const light: Rgb = [sky[0] + glow[0] * s, sky[1] + glow[1] * s, sky[2] + glow[2] * s];
   const top = peak(light), k = top <= 1 ? 1 : bend(top, 1, FIRE_LIGHT_ROOM) / top;
   const lit: Rgb = [light[0] * k * base[0], light[1] * k * base[1], light[2] * k * base[2]];
   const litTop = peak(lit), knee = Math.max(CAP.knee, peak(plain));
@@ -76,7 +93,10 @@ vec3 fireMix(vec3 sky, vec3 fire, vec3 base) {
   float fireP = max(dot(firePlain, fireLuma), 1e-4);
   float fireT = clamp(log(fireOwn / (${f(FIRE_GLOW.low)} * fireP)) / ${f(Math.log(FIRE_GLOW.high / FIRE_GLOW.low))}, 0.0, 1.0);
   float fireHold = ${f(FIRE_GLOW.share)} * fireP * fireT;
-  vec3 fireLight = sky + fire * (min(dot(fireShown * base, fireLuma), fireHold) / fireOwn);
+  float firePeak = max(max(max(fire.r, fire.g), fire.b), 1e-6);
+  vec3 fireGlow = mix(fire, sqrt(max(fire, vec3(0.0)) / firePeak) * firePeak, ${f(FIRE_PALE)} * fireT);
+  float fireGlowLuma = max(dot(fireGlow * base, fireLuma), 1e-6);
+  vec3 fireLight = sky + fireGlow * (min(dot(fireShown * base, fireLuma), fireHold) / fireGlowLuma);
   float fireTop = max(max(fireLight.r, fireLight.g), fireLight.b);
   if (fireTop > 1.0) fireLight *= fireBend(fireTop, 1.0, ${f(FIRE_LIGHT_ROOM)}) / fireTop;
   vec3 fireLit = fireLight * base;
