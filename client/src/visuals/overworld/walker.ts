@@ -19,7 +19,7 @@ import { speechBubble, type Bubble } from "./bubble.js";
 import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./names.js";
 import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
 import { inCast, type CastId } from "../../gfx/people/cast.js";
-import { drawFigure, dressFigure, dropFigure, newFigure, type Figure } from "./people/figure.js";
+import { drawFigure, dressFigure, dropFigure, needsStandIn, newFigure, type Figure } from "./people/figure.js";
 import { NEW_PEOPLE } from "./people/flag.js";
 import { labelScale, overHead, standingQuad, type OverworldScene } from "./scene.js";
 
@@ -181,8 +181,24 @@ function rewear(w: Walker, world: World, e: Entity): void {
   const gear = world.get(e, Peer)?.gear ?? (w.figure?.id === "player" ? w.view.worn() : undefined);
   if (!gear || gear === w.gear) return;
   w.gear = gear;
-  if (w.figure) return dressFigure(w.figure, gear);
+  if (w.figure) {
+    w.facings = null;
+    return dressFigure(w.figure, gear);
+  }
   w.facings = lookFacings(w.view, PLAYER_LOOK, gear);
+}
+
+/** The old sprite in a new figure's place, while there's no drawing of it. */
+function standIn(w: Walker, world: World, e: Entity, on: boolean): void {
+  if (!on) {
+    w.facings = null;
+    w.mesh.scaling.x = 1;
+    return;
+  }
+  const npc = world.get(e, Npc), look = w.figure!.id === "player" ? PLAYER_LOOK : npc && NPC_LOOKS[npc.id].look;
+  if (look) w.facings ??= lookFacings(w.view, look, w.gear ?? {});
+  w.mesh.scaling.x = w.mirror;
+  w.mesh.setEnabled(true);
 }
 
 function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
@@ -205,7 +221,10 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   for (let i = 0; i < w.tint.length; i += 4) w.tint.set([tint.r, tint.g, tint.b], i);
   w.mesh.updateVerticesData(VertexBuffer.ColorKind, w.tint);
   w.blobs.place(distXZ(at, here) < BLOBS_TILES ? { x: at.x, y: 0, z: at.z } : null, w.sizeTiles / 2);
-  if (w.figure) drawFigure(w.figure, w.mesh, w.view, { at: w.drawn.drawn, vx: actor.vx, vz: actor.vz, heading: actor.heading }, e, w.time, dt);
+  if (w.figure) {
+    drawFigure(w.figure, w.mesh, w.view, { at: w.drawn.drawn, vx: actor.vx, vz: actor.vz, heading: actor.heading }, e, w.time, dt);
+    standIn(w, world, e, needsStandIn(w.figure));
+  }
   if (w.facings) {
     const material = w.facings[CHIBI_FACING[facing]];
     if (w.mesh.material !== material) w.mesh.material = material;

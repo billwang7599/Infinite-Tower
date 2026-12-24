@@ -16,6 +16,8 @@ const WAY: Readonly<Record<Heading, number>> = { north: 0, east: Math.PI / 2, so
 const SAME_WAY_RAD = Math.PI / 4 + 0.05;
 /** Moved further than this in a frame, they were set down there, not walked. */
 const SET_DOWN_TILES = 1;
+/** Someone whose drawing is this long in coming is shown the old way until it's there. */
+const LATE_TIME = 6;
 /** The drawn soles lie this much under the point the feet stand on; lifted, the ground doesn't cut them. */
 const LIFT_PX = 2;
 
@@ -31,12 +33,14 @@ export interface Figure {
   wayRad: number | null;
   last: Vec2 | null;
   light: Vector3;
+  /** How long there's been no drawing of them to show. */
+  unseenTime: number;
 }
 
 export function newFigure(view: OverworldScene, id: CastId, gear: WornGear): Figure {
   const sheets = peopleSheets(view.scene);
   return {
-    id, sheets, key: sheets.take(id, gear), shown: null, cell: -1, gait: "stand", phase: 0, view: null, wayRad: null, last: null, light: new Vector3(),
+    id, sheets, key: sheets.take(id, gear), shown: null, cell: -1, gait: "stand", phase: 0, view: null, wayRad: null, last: null, light: new Vector3(), unseenTime: 0,
   };
 }
 
@@ -50,13 +54,16 @@ export const dropFigure = (f: Figure): void => f.sheets.let(f.key);
 
 export interface Going { at: Vec2; vx: number; vz: number; heading: Heading }
 
+/** Whether they need the old sprite in their place: their drawing couldn't be painted, or is long in coming. */
+export const needsStandIn = (f: Figure): boolean => !f.shown && (f.unseenTime > LATE_TIME || f.sheets.failed(f.key));
+
 /** Steps, turns and shows the figure for this frame. Hidden until there's a drawing of it. */
 export function drawFigure(f: Figure, mesh: Mesh, view: OverworldScene, going: Going, e: Entity, time: number, dt: number): void {
   wear(f, mesh);
   mesh.setEnabled(f.shown !== null);
   const { at, vx, vz, heading } = going, moved = f.last ? Math.hypot(at.x - f.last.x, at.z - f.last.z) : 0;
   f.last = { x: at.x, z: at.z };
-  if (!f.shown) return;
+  if (!f.shown) return void (f.unseenTime += dt);
   const { plan } = f.shown, gait = gaitFor(Math.hypot(vx, vz), f.gait, plan.gaits);
   f.gait = gait;
   if (moved < SET_DOWN_TILES) f.phase = (f.phase + stepShare(moved, gait, CAST[f.id].person.build)) % 1;

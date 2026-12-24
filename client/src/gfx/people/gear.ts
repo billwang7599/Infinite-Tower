@@ -29,7 +29,7 @@ const LOW_CARRY = 26;
 
 function blade(arm: Limb, out: 1 | -1, h: Extract<Held, { kind: "blade" }>): Part[] {
   const palm = placed(arm.frame, [0, -2, 0.5]), low = h.long <= LOW_CARRY;
-  const way = low ? unit(add(turned(arm.frame, [0, -0.78, 0.6]), [out * 0.18, 0, 0])) : unit([out * 0.42, 0.86, -0.22]);
+  const way = low ? unit(add(turned(arm.frame, [0, -0.78, 0.6]), [out * 0.18, 0, 0])) : unit([out * 0.4, 0.82, -0.46]);
   const f = aimed(palm, add(palm, way), low ? turned(arm.frame, [0, 0.6, 0.78]) : [0, 0.25, 0.96]), grip = h.grip ?? 4;
   // Its flat turned partly to the side, so from no way round is it only an edge.
   const flat = unit(add(times(f.x, 0.75), times(f.z, 0.66))), ring = (y: number, w: number, d: number): Ring => ({ at: placed(f, [0, y, 0]), w, d });
@@ -164,11 +164,11 @@ function featheredHat(s: Skeleton): Part[] {
   const f = joint(headFrame(s.head), [0, 17.6, -0.6], -0.1, 0, 0.08);
   const plume: V3[] = [[8, 2, 2], [11.6, 6, -2], [12, 9.4, -8], [9.6, 9.8, -14], [6.4, 7, -18]];
   return [
-    { shape: tube(ringsIn(f, [at(0, 0, 0, 10.8, 10.4), at(0, 4.6, 0, 10, 9.6), at(0, 8.6, -0.6, 7.6, 7.4), at(0, 9.8, -0.8, 0, 0)]), f.x, { sides: 26 }), ink: "wine", bias: 0.25 },
-    { shape: tube(ringsIn(f, [at(0, 0.1, 0, 11.2, 10.8), at(0, 2.2, 0, 11, 10.5)]), f.x, { sides: 26, smooth: 1 }), ink: "gilt", bias: -0.3 },
-    { shape: tube(ringsIn(f, [at(0, -0.5, 0, 10, 10), at(0, 0.1, 0, 17, 15.6), at(0, 0.6, 0, 16.6, 15.2), at(0, 0.8, 0, 10, 10)]), f.x, { sides: 30, smooth: 1 }), ink: "wine" },
+    { shape: tube(ringsIn(f, [at(0, 0, 0, 10.8, 10.4), at(0, 4.6, 0, 10, 9.6), at(0, 8.6, -0.6, 7.6, 7.4), at(0, 9.8, -0.8, 0, 0)]), f.x, { sides: 26 }), ink: "wine", bias: 0.25, lift: 3 },
+    { shape: tube(ringsIn(f, [at(0, 0.1, 0, 11.2, 10.8), at(0, 2.2, 0, 11, 10.5)]), f.x, { sides: 26, smooth: 1 }), ink: "gilt", bias: -0.3, lift: 3.2 },
+    { shape: tube(ringsIn(f, [at(0, -0.5, 0, 10, 10), at(0, 0.1, 0, 17, 15.6), at(0, 0.6, 0, 16.6, 15.2), at(0, 0.8, 0, 10, 10)]), f.x, { sides: 30, smooth: 1 }), ink: "wine", lift: 3 },
     {
-      shape: tube(plume.map((p, i) => ({ at: placed(f, p), w: [1, 2.2, 2.7, 2.2, 0][i]!, d: 0.8 })), unit([0.5, 0.86, 0]), { sides: 8 }), ink: "cream", bias: 0.2,
+      shape: tube(plume.map((p, i) => ({ at: placed(f, p), w: [1, 2.2, 2.7, 2.2, 0][i]!, d: 0.8 })), unit([0.5, 0.86, 0]), { sides: 8 }), ink: "cream", bias: 0.2, lift: 3,
       paint: (u, v) => (Math.floor(v * 9 + (u % 0.5) * 2) % 3 === 0 ? -0.8 : 0), weight: 1.2,
     },
   ];

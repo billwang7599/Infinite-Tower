@@ -5,7 +5,7 @@ import { ball, tube, type Ring, type Shape, type TubeOptions } from "./shape.js"
 import { mix, placed, type Frame, type V3 } from "./space.js";
 
 export const PERSON: Build = {
-  hipY: 33, thigh: 15, shin: 14.4, hipX: 3.5, shoulderX: 7.9, shoulderUp: 14.8, neckUp: 18.2, upperArm: 10.6, foreArm: 9.8, bulk: 1, stride: 1,
+  hipY: 30.6, thigh: 14, shin: 13.2, hipX: 3.5, shoulderX: 7.9, shoulderUp: 14.8, neckUp: 17.4, upperArm: 10.2, foreArm: 9.4, bulk: 1, stride: 1,
   ankle: [4, 1], headAhead: 0,
 };
 

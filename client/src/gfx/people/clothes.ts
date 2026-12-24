@@ -72,7 +72,7 @@ export function top(s: Skeleton, ink: string, creases: readonly Crease[] = [], b
 }
 
 /** The skirt of a coat below the belt, open in front: `drop` long, flared by `flare`, its back streaming in a run. */
-export function coatTail(s: Skeleton, ink: string, drop: number, flare: number, gap = 0.03, trim?: string): Part[] {
+export function coatTail(s: Skeleton, ink: string, drop: number, flare: number, gap = 0.03, trim?: string, trimFrom = 0.88): Part[] {
   const { stream, sway } = s.pose, [l, r] = [s.legs[0].mid[2], s.legs[1].mid[2]];
   const ahead = Math.max(l, r, 0) * 0.35, behind = Math.min(l, r, 0) * -0.35;
   const ring = (t: number, by = 0): Ring => at(sway * t * 0.8, 4 - t * (drop + 4), 0.2 - stream * t * 1.6,
@@ -83,7 +83,7 @@ export function coatTail(s: Skeleton, ink: string, drop: number, flare: number, 
     shape: trunk(s, [ring(1), ring(0.7), ring(0.35), ring(0)], { sides: 36 }), ink, group: "coat", lift: 2.2,
     paint: hanging(creased(folds)),
   }];
-  if (trim) parts.push({ shape: trunk(s, [ring(1.02, 0.3), ring(0.88, 0.3)], { sides: 36, smooth: 1 }), ink: trim, group: "coat", lift: 2.3, weight: 1.2 });
+  if (trim) parts.push({ shape: trunk(s, [ring(1.02, 0.3), ring(trimFrom, 0.3)], { sides: 36, smooth: 1 }), ink: trim, group: "coat", lift: 2.3, weight: 1.2 });
   return parts;
 }
 

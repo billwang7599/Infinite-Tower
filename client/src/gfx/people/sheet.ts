@@ -4,12 +4,13 @@
  */
 import type { WornGear } from "@infinite-tower/shared";
 import { CAST, type Cast, type CastId } from "./cast.js";
-import { face } from "./head.js";
+import { face } from "./face.js";
 import { loadOf } from "./gear.js";
 import type { Person } from "./people.js";
 import { carrying, GAITS, poseOf, skeletonOf, type Gait } from "./pose.js";
 import { PEOPLE_RAMPS } from "./ramps.js";
 import { render, type Picture } from "./render.js";
+import { standingAs } from "./stances.js";
 
 /** Ways round, an eighth of a turn apart: 0 faces us, 2 the screen's right, 4 away, 6 its left. */
 export const VIEWS = 8;
@@ -51,7 +52,9 @@ export function cellOf(plan: Pick<SheetPlan, "gaits">, gait: Gait, frame: number
 
 export function drawPerson(person: Person, gear: WornGear, gait: Gait, frame: number, yawRad: number): Picture {
   const loads = person.loads ?? [loadOf(gear.leftHand), loadOf(gear.rightHand)];
-  const s = skeletonOf(person.build, carrying(poseOf(gait, frame), loads));
+  // What's a person's own to hold is part of how they stand; gear is held its own way.
+  const held = carrying(poseOf(gait, frame), loads), own = person.loads ? [null, null] as const : loads;
+  const s = skeletonOf(person.build, person.stance && gait === "stand" ? standingAs(held, person.stance, own) : held);
   const view = { width: ROOM.width, height: ROOM.height, origin: [ROOM.x, ROOM.y] as const, yawRad, size: person.build.size };
   const stamps = person.stamps?.(s, view) ?? face(s.head, person.face, s.pose.eyes === "shut", view);
   return render(person.parts(s, gear), view, stamps);

@@ -5,6 +5,7 @@ import { held } from "./gear.js";
 import { PEOPLE_RAMPS } from "./ramps.js";
 import type { Person } from "./people.js";
 import type { Skeleton } from "./pose.js";
+import { STANCES } from "./stances.js";
 import { DEEP, onPicture, LIGHT, OUTLINE, BASE, SHINE, type Part, type Stamp, type View } from "./render.js";
 import { ball, tube, type Ring } from "./shape.js";
 import { joint, mix, placed, type Frame, type V3 } from "./space.js";
@@ -105,7 +106,7 @@ export const koboldSwordsman: Person = {
     hipY: 20, thigh: 9.6, shin: 9, hipX: 4.2, shoulderX: 7.6, shoulderUp: 11.4, neckUp: 12.6, upperArm: 8.6, foreArm: 8.2, bulk: 1,
     stride: 0.72, ankle: [7, 5], headAhead: 3.4, size: 1.2,
   },
-  face: { eyes: "round", mouth: "flat", brow: "line" },
+  face: { eyes: "bright", mouth: "firm" },
   colours: { skin: PEOPLE_RAMPS.scale, hair: PEOPLE_RAMPS.rust, iris: PEOPLE_RAMPS.ember },
   parts: (s) => {
     const trunk = TORSO.map((r) => ({ ...r, at: placed(s.chest, [r.at[0], r.at[1] + s.pose.breath * 0.6, r.at[2]]) }));
@@ -123,6 +124,6 @@ export const koboldSwordsman: Person = {
       ...claws(s), ...held(s, "kobold-blade", 1), ...[[13, -4.6], [8.6, -5.4], [4, -5]].map(([y, z]) => spike(s.chest, [0, y! - 1, z! + 1], [0, y! + 2.4, z! - 3.4], 1.6, "rust")),
     ];
   },
-  loads: [null, "blade"],
+  loads: [null, "blade"], stance: STANCES.kobold,
   stamps: face,
 };

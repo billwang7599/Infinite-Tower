@@ -17,6 +17,8 @@ export const PEOPLE_RAMPS = {
   pale: ["#7d3442", "#c87a80", "#f1b3ab", "#fde6da", "#fff5ee", "#ffffff"],
   tan: ["#6b2a22", "#ab5a48", "#d58d6e", "#f0be98", "#fad9b9", "#ffeedd"],
   umber: ["#3f1a1a", "#733a2e", "#9d5f42", "#bf855b", "#d9a679", "#efc9a0"],
+  tanBlush: ["#6b2a22", "#ab5a48", "#d58d6e", "#e39c7c", "#e8a585", "#ffeedd"],
+  umberBlush: ["#3f1a1a", "#733a2e", "#9d5f42", "#b4704b", "#bd744f", "#efc9a0"],
   // Cloth.
   navy: ["#121426", "#232842", "#354063", "#4a5c86", "#6a84ab", "#a0b8d3"],
   coal: ["#14131d", "#252634", "#373949", "#4e5162", "#6c7183", "#989eac"],
