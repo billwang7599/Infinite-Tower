@@ -14,6 +14,7 @@ import { whoHasTheKeys, type GameRequests, type UiState } from "../ui/state.js";
 import { quality, type Drawing } from "../visuals/visuals.js";
 import { addJoiner } from "./addJoiner.js";
 import { exposeDebugHandles } from "./debug.js";
+import { battleSettled, startBattleWait, type BattleWait } from "./battleWait.js";
 import { groundSettled } from "./groundWait.js";
 import { hear } from "./hear.js";
 import { createRequests, type Session } from "./requests.js";
@@ -57,6 +58,8 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
   let lastUsedStep = -Infinity;
   /** Waiting for the ground before the title lets go: since when (ms), and who's waiting. */
   let groundWait: { sinceMs: number; resolve: () => void } | null = null;
+  /** Into a fight, held black after the switch until the arena is ready (battleWait.ts). */
+  let battleWait: BattleWait | null = null;
 
   /**
    * The game only gets input during a session with no screen over it (not even the title, still clearing off the
@@ -112,20 +115,24 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
   const loop = (atMs: number) => {
     // Auto quality judges only steady play: not a fade or the title (a scene being built), nor a hidden tab.
     quality.frame(atMs - lastFrameMs, transition !== null || groundWait !== null || document.hidden);
-    frame(Math.min(Math.max(0, atMs - lastFrameMs) / 1000, MAX_FRAME_TIME));
+    const frameMs = Math.max(0, atMs - lastFrameMs);
+    frame(Math.min(frameMs / 1000, MAX_FRAME_TIME), frameMs);
     lastFrameMs = atMs;
     frameRequest = requestAnimationFrame(loop);
   };
 
-  const frame = (dt: number) => {
+  const frame = (dt: number, frameMs: number) => {
     if (transition) {
-      const fade = stepTransition(transition, dt);
+      // Judged on the frame just gone: the arena ready and drawn quickly through it.
+      if (battleWait && battleSettled(battleWait, drawing.arenaReady(), frameMs)) battleWait = null;
+      const fade = stepTransition(transition, dt, battleWait !== null);
       ui.screen.set({ fadeColor: fade.color, fadeOpacity: fade.opacity });
       if (fade.swapNow) {
         if (transition.to === "overworld") enterOverworld();
         else if (encounter) {
           enterBattle(encounter);
           encounter = null;
+          battleWait = startBattleWait();
         }
       }
       if (fade.done) transition = null;
@@ -144,7 +151,7 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
         if (event.brokeThrough) say(ui.notifications, { kind: "breakthrough", core });
       }
     }
-    drawing.frame(dt, groundWait !== null);
+    drawing.frame(dt, groundWait !== null || battleWait !== null);
     if (groundWait && groundSettled(drawing.groundBuilt(), (performance.now() - groundWait.sinceMs) / 1000)) {
       groundWait.resolve();
       groundWait = null;
@@ -218,7 +225,7 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
       net.close();
       net = null;
       if (mode === "battle") battle.end();
-      transition = encounter = result = null;
+      transition = encounter = result = battleWait = null;
       overworld.leave();
       ui.resetSession();
       setMode(null);

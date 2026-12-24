@@ -26,6 +26,8 @@ import { PARRY_TIME, PERFECT_TIME, pushTime, react } from "./battle/clips/reacti
 import { damageNumbers } from "./battle/numbers.js";
 import { playerFrames } from "./battle/materials.js";
 import { arenaOverlay } from "./battle/overlay.js";
+import { ShaderWarmer } from "./battle/warm.js";
+import { warmParts } from "./battle/warmParts.js";
 import { renderScale } from "./battle/pixel.js";
 import { playerVisual } from "./battle/player.js";
 import { createBattleScene, type ArenaScene } from "./battle/scene.js";
@@ -46,6 +48,8 @@ export { quality } from "./quality.js";
 
 /** While the title covers the overworld, it's drawn one frame in this many. */
 const COVERED_DRAW_EVERY = 2;
+/** Held black into a fight: time a frame spends readying the arena's shaders before drawing it. */
+const WARM_BUDGET_MS = 30;
 
 /** `S` is the drawing's own state (meshes, smoothing), never game state. */
 export interface Visual<S, Scene = ArenaScene> {
@@ -170,8 +174,13 @@ export interface DrawnState {
 
 export interface Drawing {
   show(mode: Mode | null): void;
-  /** `covered`: the title is still over the world (see OverworldStage.frame). */
+  /**
+   * `covered`: the title is still over the world (see OverworldStage.frame), or into a fight, the screen held black
+   * while the arena readies its shaders (drawn only once they're ready).
+   */
   frame(dt: number, covered?: boolean): void;
+  /** Out of the arena, or its shaders readied for the fight it shows. */
+  arenaReady(): boolean;
   /** The overworld's ground round the player is all built. */
   groundBuilt(): boolean;
   setDayClock(change: DayChange): void;
@@ -202,6 +211,8 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
   let worn: Look | null = null, wornGear: WornGear | null = null;
   let painted: Painted = null;
   let drawnFight: Fight | null = null;
+  const warmer = new ShaderWarmer();
+  let warmDue = false;
 
   const paintHeld = (look: Pick<PlayerLook<unknown>, "hold" | "finish">, was: Painted, fight: Fight, e: Entity) => {
     const { hands } = fight.world.require(e, Wielder);
@@ -247,7 +258,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
     return map && at ? regionAt(map, at.x, at.z).theme : "grass-field";
   };
 
-  const drawArena = (dt: number) => {
+  const drawArena = (dt: number, covered: boolean) => {
     const fight = from.battle.fight;
     if (fight !== drawnFight) {
       for (const d of fighters.values()) VISUALS[d.kind].dispose(d.state);
@@ -257,6 +268,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
       fired = new FiredEffects();
       if (fight) stage.newFight(fight, fightTheme());
       drawnFight = fight;
+      warmDue = fight !== null;
     }
     if (fight) {
       const { world } = fight, kinds = new Map<Entity, VisualKind>();
@@ -275,6 +287,9 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
       arena.skills.tick(dt);
     }
     land.warm();
+    if (warmDue) warmer.reset(warmParts(arena.scene));
+    warmDue = false;
+    if (covered && !warmer.step(WARM_BUDGET_MS)) return;
     arena.scene.render();
   };
 
@@ -298,6 +313,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
       shown = mode;
     },
     groundBuilt: land.groundBuilt,
+    arenaReady: () => shown !== "battle" || warmer.done,
     frame(dt, covered = false) {
       const scalingLevel = shown === "battle" ? renderScale(arena.pixel, canvas.clientHeight) : 1;
       if (engine.getHardwareScalingLevel() !== scalingLevel) {
@@ -306,7 +322,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
       }
       engine.beginFrame();
       paintPlayer();
-      if (shown === "battle") drawArena(dt);
+      if (shown === "battle") drawArena(dt, covered);
       else if (shown === "overworld") drawOverworld(dt, covered);
       overlay.frame(shown === "battle" ? from.battle.fight?.world ?? null : null, dt);
       engine.endFrame();

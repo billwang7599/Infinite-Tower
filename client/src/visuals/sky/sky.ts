@@ -64,7 +64,7 @@ const BODY_DISTANCE_M = 40;
 const POINT_SHADOW_MAP_PX = 512;
 /**
  * Babylon gives a material a light's shadows only while that light's shadow map has something in it, so a lamp's first
- * caster coming (or its last going) changes the shader of every material it lights, a second-long stall in Firefox.
+ * caster coming (or its last going) changes the shader of every material it lights, a stall of about 0.4 s in Firefox.
  * Every shadowed lamp holds this stand-in for good: empty and off, it draws nothing and casts no shadow.
  */
 export const SHADOW_ANCHOR = "shadow-anchor";

@@ -31,9 +31,10 @@ export function startTransition(to: Mode): Transition {
   return { to, time: 0, swapped: false };
 }
 
-export function stepTransition(tr: Transition, dt: number): TransitionFrame {
-  tr.time += dt;
+/** `hold`: after the switch, stay fully black (the next mode isn't ready to show) and pick up from there after. */
+export function stepTransition(tr: Transition, dt: number, hold = false): TransitionFrame {
   const { swapTime, endTime } = TIMING[tr.to];
+  tr.time = hold && tr.swapped ? swapTime : tr.time + dt;
   let color = "#000", opacity: number;
   if (tr.to === "battle" && tr.time < FLASH_END_TIME) {
     color = "#fff";
