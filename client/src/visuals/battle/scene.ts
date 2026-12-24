@@ -11,6 +11,7 @@ import { cameraTuning, type CameraTuning } from "../../modes/battle/camera.js";
 import type { BattleContext } from "../../modes/battle/context.js";
 import type { PlayerLook } from "../characters.js";
 import { preloadModels } from "../models/load.js";
+import { preloadTrees } from "../trees/treeModels.js";
 import { bloomFollowsExposure } from "../post/bloomExposure.js";
 import { antialias } from "../post/antialias.js";
 import { atmosphere } from "../post/atmosphere.js";
@@ -74,6 +75,7 @@ export function createBattleScene(engine: AbstractEngine, battle: BattleContext)
     : null;
   if (toon) toonFighters(scene, nodes, toon);
   preloadModels(scene);
+  preloadTrees(scene);
   return {
     scene, camera, sky, materials, skills: createSkillKit(scene, floorY, materials.slashFx),
     nodes, looks: new Map(), bows: new Map(), shake: 0, impacts: new Map(), hitStops: new Map(), numbers: [],

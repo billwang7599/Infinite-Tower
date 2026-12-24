@@ -12,7 +12,7 @@ export interface Reaches { mid: number; far: number; band: number }
 const REACHES: ByTier<Reaches> = {
   low: { mid: 0, far: 11, band: 2 },
   medium: { mid: 6, far: 20, band: 2.5 },
-  high: { mid: 11, far: 60, band: 3 },
+  high: { mid: 11, far: 30, band: 3 },
   ultra: { mid: 18, far: 40, band: 4 },
 };
 
@@ -30,6 +30,15 @@ export function spanOf(detail: Detail, { mid, far, band }: Reaches): Span {
     out: to <= 0 ? NEVER - 2 : to === ALWAYS ? ALWAYS : to - band, gone: to <= 0 ? NEVER - 1 : to === ALWAYS ? ALWAYS + 1 : to,
   };
 }
+
+/** How much of the way from the eye to the walker is kept clear of leaves, and how far at most: in a wood the camera's
+ * often inside a crown. */
+const CLEAR = { share: 0.6, mostTiles: 6 };
+
+export const clearTiles = (eyeToWalker: number): number => Math.min(CLEAR.mostTiles, eyeToWalker * CLEAR.share);
+
+/** Drawn whole however far off: a tree whose detail never changes. */
+export const EVERYWHERE: Span = { in: NEVER - 1, whole: NEVER, out: ALWAYS, gone: ALWAYS + 1 };
 
 /** Whether any of a tree `dist` off is drawn at a detail. */
 export const drawnAt = (dist: number, s: Span): boolean => dist > s.in && dist < s.gone;

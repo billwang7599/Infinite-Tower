@@ -9,11 +9,13 @@ import { ownOutline } from "../battle/pixel.js";
 import type { ModelName } from "../models/catalog.js";
 import { srgbFromLinear } from "../models/finish.js";
 import { crownInPaint } from "../overworld/crowns.js";
+import { placeArenaTrees, type ArenaTree } from "../trees/arenaTrees.js";
+import { isTree, type TreeName } from "../trees/treeCatalog.js";
 import { instanceModel, loadModel, type Model } from "../models/load.js";
 import type { PropSpot } from "../models/place.js";
 
 /** One arena model standing at one spot; `shadow: false` for what's too far or small to be worth a shadow. */
-export interface Placed { name: ModelName; spot: PropSpot; shadow?: boolean }
+export interface Placed { name: ModelName | TreeName; spot: PropSpot; shadow?: boolean }
 
 /** What a place paints over a model's own colours once, as it's first loaded: its vertices, their colours and normals. */
 export type Repaint = (positions: ArrayLike<number>, colors: Float32Array | number[], normals: ArrayLike<number> | null) => void;
@@ -62,12 +64,15 @@ export async function placeArenaModels(
   ctx: ArenaScene, root: TransformNode, placed: readonly Placed[], repaints: Partial<Record<ModelName, Repaint>> = {},
 ): Promise<void> {
   const groups = new Map<string, { name: ModelName; shadow: boolean; spots: PropSpot[] }>();
+  const trees: ArenaTree[] = [];
   for (const { name, spot, shadow = true } of placed) {
+    if (isTree(name)) { trees.push({ name, spot, shadow }); continue; }
     const key = `${name}|${shadow}`;
     const group = groups.get(key) ?? { name, shadow, spots: [] };
     group.spots.push(spot);
     groups.set(key, group);
   }
+  placeArenaTrees(ctx, root, trees);
   await Promise.all([...groups.values()].map(async ({ name, shadow, spots }) => {
     let model: Model;
     try {

@@ -1,36 +1,25 @@
-import { seededRandom, type Rect } from "@infinite-tower/shared";
+import { seededRandom, type Rect, type Theme, type Vec3 } from "@infinite-tower/shared";
 import type { ModelName } from "../models/catalog.js";
-import type { TreeName } from "../trees/treeCatalog.js";
 import type { PropSpot } from "../models/place.js";
-import type { Vec3 } from "@infinite-tower/shared";
+import type { PlacedTree } from "../trees/farTrees.js";
+import { isTreeKind, treeAt } from "../trees/species.js";
+import type { TreeName } from "../trees/treeCatalog.js";
 import { hidesWalker, type Ledge, type Prop, type PropKind } from "./scenery.js";
 
-/** What stands in for a prop: a model (models/), or one of the trees (trees/). */
-export type PropModel = ModelName | TreeName;
-
-/** `vary`: × a tree's size, from least to most, so a wood isn't all one height. */
-interface PropModels { models: readonly PropModel[]; tilesPerM: number; nominal: number; vary?: readonly [number, number] }
-
-/** The trees, in either look: a wood of several oaks and pines, one autumn crown in eight as the palette's accent. */
-const TREE_PROPS: Partial<Record<PropKind, PropModels>> = {
-  tree: { models: ["tree-oak-a"], tilesPerM: 0.5, nominal: 0.6, vary: [0.72, 1.3] },
-  pine: { models: ["tree-pine-a"], tilesPerM: 0.42, nominal: 0.6, vary: [0.6, 1.3] },
-};
+interface PropModels { models: readonly ModelName[]; tilesPerM: number; nominal: number }
 
 /**
  * The overworld props drawn as Blender models (models/) once those have loaded: which models stand in for each, and
- * how big. `tilesPerM`: a model is made in metres, the overworld in tiles; `nominal`: the sprite scale a region's
+ * how big (its trees: trees/species.ts). `tilesPerM`: a model is made in metres, the overworld in tiles; `nominal`: the sprite scale a region's
  * tiles usually give it, so a region that draws its trees smaller gets smaller models too.
  */
 export const MODEL_PROPS: Partial<Record<PropKind, PropModels>> = {
-  ...TREE_PROPS,
   rock: { models: ["rock-a", "rock-b", "rock-c"], tilesPerM: 0.5, nominal: 0.75 },
   rubble: { models: ["rock-c", "rock-a"], tilesPerM: 0.5, nominal: 0.85 },
 };
 
 /** The same props in the smooth look: painted rocks with no outline (art-lab/blender/scenery_soft.py). */
 export const SMOOTH_MODEL_PROPS: typeof MODEL_PROPS = {
-  ...TREE_PROPS,
   rock: { models: ["rock-soft-a", "rock-soft-b", "rock-soft-c"], tilesPerM: 0.5, nominal: 0.75 },
   // The quarry's rubble is bare dug stone, no moss.
   rubble: { models: ["rock-soft-bare-c", "rock-soft-bare-a"], tilesPerM: 0.5, nominal: 0.85 },
@@ -55,8 +44,15 @@ export function anyHidesWalker(blocks: readonly Ledge[], eye: Vec3, feet: Vec3):
   });
 }
 
-/** Props split into the sprites still drawn as pictures and the models' spots. */
-export interface ModelProps { sprites: Prop[]; models: Map<PropModel, PropSpot[]> }
+/** Props split into the sprites still drawn as pictures, the models' spots and the trees. */
+export interface ModelProps { sprites: Prop[]; models: Map<ModelName, PropSpot[]>; trees: PlacedTree[] }
+
+/** Which models and trees have loaded, and what a place is like. */
+export interface PropWorld {
+  loaded(name: ModelName | TreeName): boolean;
+  solidAt(x: number, z: number): boolean;
+  themeAt(x: number, z: number): Theme;
+}
 
 /**
  * Each prop with a model that has loaded, standing on a solid tile, becomes that model; the rest stay sprites. Only on
@@ -65,24 +61,31 @@ export interface ModelProps { sprites: Prop[]; models: Map<PropModel, PropSpot[]
  * again draws the same.
  */
 export function modelProps(
-  props: readonly Prop[], loaded: (name: PropModel) => boolean, solidAt: (x: number, z: number) => boolean,
-  table: typeof MODEL_PROPS = MODEL_PROPS,
+  props: readonly Prop[], { loaded, solidAt, themeAt }: PropWorld, table: typeof MODEL_PROPS = MODEL_PROPS,
 ): ModelProps {
-  const sprites: Prop[] = [], models = new Map<PropModel, PropSpot[]>();
+  const sprites: Prop[] = [], models = new Map<ModelName, PropSpot[]>(), trees: PlacedTree[] = [];
   for (const p of props) {
-    const spec = table[p.kind];
-    const choices = spec?.models.filter(loaded) ?? [];
-    if (!spec || choices.length === 0 || !solidAt(p.x, p.z)) {
+    if (!solidAt(p.x, p.z)) {
+      sprites.push(p);
+      continue;
+    }
+    if (isTreeKind(p.kind)) {
+      const tree = treeAt(p.kind, p, themeAt(p.x, p.z), loaded);
+      if (tree) trees.push(tree);
+      else sprites.push(p);
+      continue;
+    }
+    const spec = table[p.kind], choices = spec?.models.filter(loaded) ?? [];
+    if (!spec || choices.length === 0) {
       sprites.push(p);
       continue;
     }
     const rand = seededRandom(5 + Math.floor(p.x) * 7919 + Math.floor(p.z) * 104729);
     const name = choices[Math.floor(rand() * choices.length)]!;
-    const yaw = rand() * Math.PI * 2, [least, most] = spec.vary ?? [1, 1];
-    const spot = { x: p.x, y: p.y, z: p.z, scale: ((spec.tilesPerM * p.scale) / spec.nominal) * (least + (most - least) * rand()), yaw };
+    const spot = { x: p.x, y: p.y, z: p.z, scale: (spec.tilesPerM * p.scale) / spec.nominal, yaw: rand() * Math.PI * 2 };
     models.set(name, [...models.get(name) ?? [], spot]);
   }
-  return { sprites, models };
+  return { sprites, models, trees };
 }
 
 /** Tiles a metre for the smithy: bigger than the trees' scale, so the forge fills its stall. */

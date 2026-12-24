@@ -2,7 +2,7 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { isSolid, type Rect, type WorldMap } from "@infinite-tower/shared";
+import { isSolid, regionAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import { isPainted, type ModelName } from "../models/catalog.js";
 import { coarsePart } from "../models/coarse.js";
 import { instanceModel, loadModels, type Model } from "../models/load.js";
@@ -12,8 +12,8 @@ import { makeToon, type ToonMesh } from "../toon/fighters.js";
 import { courseSkinIn } from "./courseSkin.js";
 import { FLOOR_ON } from "./floorFlag.js";
 import { pixelSkinIn } from "./pixelSkin.js";
-import { MODEL_PROPS, modelProps, smithySpots, SMOOTH_MODEL_PROPS, type PropModel } from "./sceneryModels.js";
-import type { PlacedTree } from "../trees/forest.js";
+import { MODEL_PROPS, modelProps, smithySpots, SMOOTH_MODEL_PROPS } from "./sceneryModels.js";
+import type { PlacedTree } from "../trees/farTrees.js";
 import { isTree, type TreeName } from "../trees/treeCatalog.js";
 import { loadTrees, type TreeModel } from "../trees/treeModels.js";
 import { SMOOTH_MODEL_TONE, SMOOTH_ON } from "./smooth.js";
@@ -34,8 +34,8 @@ const LOAD_TIMEOUT_MS = 5000;
 
 const NAMES: readonly ModelName[] = [
   ...new Set([
-    ...Object.values(MODEL_PROPS).flatMap((p) => p.models.filter((m) => !isTree(m))),
-    ...SMOOTH_ON ? Object.values(SMOOTH_MODEL_PROPS).flatMap((p) => p.models.filter((m) => !isTree(m))) : [],
+    ...Object.values(MODEL_PROPS).flatMap((p) => p.models),
+    ...SMOOTH_ON ? Object.values(SMOOTH_MODEL_PROPS).flatMap((p) => p.models) : [],
     "forge", "anvil",
   ] as ModelName[]),
 ];
@@ -70,15 +70,15 @@ export function coarseParts(parts: ReadonlyMap<ModelName, Model>): Map<Mesh, Mes
 
 /**
  * A chunk's rocks and smithy drawn as models under `root`, where they've loaded, and its trees for the forest to draw
- * (trees/forest.ts): what's left of its scenery and props to draw the old way, and the model parts that cast shadows. `fine`: parts for near, whose `coarse` twins
- * cast for them and stand in for them from afar.
+ * (trees/forest.ts): what's left of its scenery and props to draw the old way, and the model parts that cast shadows.
+ * `fine`: parts for near, whose `coarse` twins cast for them and stand in for them from afar.
  */
 export function drawSceneryModels(
   models: SceneryModels | null, map: WorldMap, chunk: Rect, scenery: Scenery, props: readonly Prop[],
   root: TransformNode, smooth = false,
 ): { scenery: Scenery; sprites: Prop[]; lit: Mesh[]; trees: PlacedTree[]; fine: Mesh[]; coarse: Mesh[] } {
   if (!models) return { scenery, sprites: [...props], lit: [], trees: [], fine: [], coarse: [] };
-  const has = (name: PropModel) => (isTree(name) ? models.trees.has(name) : models.parts.has(name));
+  const has = (name: ModelName | TreeName) => (isTree(name) ? models.trees.has(name) : models.parts.has(name));
   const placed = new Map<ModelName, PropSpot[]>();
   const put = (name: ModelName, spot: PropSpot) => placed.set(name, [...placed.get(name) ?? [], spot]);
   let kept = scenery;
@@ -87,9 +87,10 @@ export function drawSceneryModels(
     kept = { ledges: scenery.ledges.filter((l) => l.look !== "hearth"), props: scenery.props.filter((p) => p.kind !== "embers") };
     for (const rect of wholeRuns(map, chunk, "forge")) for (const { name, spot } of smithySpots(rect)) put(name, spot);
   }
-  const split = modelProps([...kept.props, ...props], has, (x, z) => isSolid(map, x, z), smooth ? SMOOTH_MODEL_PROPS : MODEL_PROPS);
-  const trees: PlacedTree[] = [];
-  for (const [name, spots] of split.models) for (const spot of spots) isTree(name) ? trees.push({ name, spot }) : put(name, spot);
+  const split = modelProps([...kept.props, ...props],
+    { loaded: has, solidAt: (x, z) => isSolid(map, x, z), themeAt: (x, z) => regionAt(map, x, z).theme },
+    smooth ? SMOOTH_MODEL_PROPS : MODEL_PROPS);
+  for (const [name, spots] of split.models) for (const spot of spots) put(name, spot);
   const lit: Mesh[] = [], fine: Mesh[] = [], coarse: Mesh[] = [];
   for (const [name, spots] of placed) {
     // The smooth look's models carry no outline: only characters and fighters have one.
@@ -102,5 +103,5 @@ export function drawSceneryModels(
     coarse.push(...instanceModel(twinned.map((p) => twins!.get(p)!), root, called, spots, null));
     lit.push(...whole);
   }
-  return { scenery: { ledges: kept.ledges, props: [] }, sprites: split.sprites, lit, trees, fine, coarse };
+  return { scenery: { ledges: kept.ledges, props: [] }, sprites: split.sprites, lit, trees: split.trees, fine, coarse };
 }

@@ -5,6 +5,8 @@ import type { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { Constants } from "@babylonjs/core/Engines/constants.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import { GeometryBufferRenderer } from "@babylonjs/core/Rendering/geometryBufferRenderer.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { RenderTargetTexture } from "@babylonjs/core/Materials/Textures/renderTargetTexture.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { DepthSource } from "./atmosphere.js";
 
@@ -32,14 +34,27 @@ export function sceneDepth(scene: Scene, camera: Camera): (on: boolean) => Depth
     renderer.forceDepthWriteTransparentMeshes = true;
     // Picked from what the camera draws each frame, not by a predicate: Babylon fills the list anew for one, and a
     // filled list marks every material's lights changed, so all their shaders were checked again every frame.
-    const drawn: AbstractMesh[] = [];
-    renderer.getDepthMap().getCustomRenderList = (_, list, length) => {
+    const drawn: AbstractMesh[] = [], map = renderer.getDepthMap();
+    map.getCustomRenderList = (_, list, length) => {
       drawn.length = 0;
-      for (let i = 0; i < length; i++) if (inDepth(list![i]!)) drawn.push(list![i]!);
+      for (let i = 0; i < length; i++) {
+        const mesh = list![i]!, own = ownDepth.get(mesh);
+        if (!inDepth(mesh)) continue;
+        if (own && own.on !== map) (own.on = map).setMaterialForRendering(mesh, own.material);
+        drawn.push(mesh);
+      }
       return drawn;
     };
     return () => renderer.getDepthMap();
   };
+}
+
+const ownDepth = new WeakMap<AbstractMesh, { material: Material; on: RenderTargetTexture | null }>();
+
+/** Has a mesh drawn into the depth by a material of its own, which writes view-space z in red: what its look cuts away
+ * or moves in its shader, Babylon's plain depth shader would draw whole and still. */
+export function depthDrawnBy(mesh: AbstractMesh, material: Material): void {
+  ownDepth.set(mesh, { material, on: null });
 }
 
 const isWater = (name: string) => name.startsWith("water-") || name.endsWith("-water");

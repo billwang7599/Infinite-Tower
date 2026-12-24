@@ -35,7 +35,7 @@ import { scattered } from "./scatter.js";
 import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
 import { isLow, propVariant } from "./propVariant.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
-import type { PlacedTree } from "../trees/forest.js";
+import type { PlacedTree } from "../trees/farTrees.js";
 import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
 

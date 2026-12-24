@@ -8,22 +8,23 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
-import type { PropSpot } from "../models/place.js";
 import { aimHole, setHoleOpen } from "../overworld/holePlugin.js";
 import { easeOpen, inFaceOf, type Box } from "../overworld/hole.js";
 import { anyHidesWalker, modelBlock } from "../overworld/sceneryModels.js";
 import type { Ledge } from "../overworld/scenery.js";
 import { SHADOW_ONLY_LAYER } from "../overworld/terrainArt.js";
+import { depthDrawnBy } from "../post/depth.js";
 import { shadesView } from "../sky/shadowCull.js";
-import type { Sky } from "../sky/sky.js";
+import type { MapLight, Sky } from "../sky/sky.js";
 import { crowd, type Crowd } from "./crowd.js";
-import { reaches, spanOf, type Detail, type Span } from "./detail.js";
+import { clearTiles, reaches, spanOf, type Detail, type Span } from "./detail.js";
+import type { PlacedTree } from "./farTrees.js";
+import { lampShades } from "./lampShades.js";
 import { drawnNow, standing, type Standing } from "./standing.js";
 import type { TreeName } from "./treeCatalog.js";
 import { treeMaterial } from "./treeMaterials.js";
+import { clearSpace } from "./treePlugin.js";
 import type { TreeModel } from "./treeModels.js";
-
-export interface PlacedTree { name: TreeName; spot: PropSpot }
 
 /** Trees this near the walker cast shadows. */
 const CASTS_TILES = 30;
@@ -37,21 +38,28 @@ export interface Forest {
   /** The trees of a chunk (by its key), or none of them. */
   hold(key: string, trees: readonly PlacedTree[]): void;
   release(key: string): void;
-  frame(dt: number, eye: Vec3, feet: Vec3): void;
+  /** `far`: the far trees' meshes, to open with the rest. */
+  frame(dt: number, eye: Vec3, feet: Vec3, far?: readonly Mesh[]): void;
   /** Every shape as it's drawn, to ready its shaders before any is in view. */
   parts(): Mesh[];
   dispose(): void;
 }
 
-export function createForest(scene: Scene, models: ReadonlyMap<TreeName, TreeModel>, sky: Pick<Sky, "castShadows">): Forest {
+export function createForest(
+  scene: Scene, models: ReadonlyMap<TreeName, TreeModel>, sky: Pick<Sky, "castShadows">, lights: readonly MapLight[] = [],
+): Forest {
   const root = new TransformNode("forest", scene), kinds = new Map<TreeName, Kind>(), held = new Map<string, Held>();
   const span = (d: Detail) => () => spanOf(d, reaches());
-  const made = (d: "full" | "mid") => ({ bark: treeMaterial(scene, "bark", d, span(d)), leaves: treeMaterial(scene, "leaves", d, span(d)) });
-  const materials = { full: made("full"), mid: made("mid") };
+  const made = (d: "full" | "mid", depth = false) =>
+    ({ bark: treeMaterial(scene, "bark", d, span(d), depth), leaves: treeMaterial(scene, "leaves", d, span(d), depth) });
+  const materials = { full: made("full"), mid: made("mid") }, depths = { full: made("full", true), mid: made("mid", true) };
   for (const [name, model] of models) {
     const drawn = (d: "full" | "mid", as: string) => (["bark", "leaves"] as const).flatMap((part) => {
       const shape = model[d][part];
-      return shape ? [crowd(shape, `${as}-${name}-${part}`, materials[d][part], root)] : [];
+      if (!shape) return [];
+      const c = crowd(shape, `${as}-${name}-${part}`, materials[d][part], root);
+      depthDrawnBy(c.mesh, depths[d][part]);
+      return [c];
     });
     const kind: Kind = { trees: [], full: drawn("full", "trees-full"), mid: drawn("mid", "trees-mid"), cast: drawn("mid", "trees-cast") };
     for (const { mesh } of kind.cast) {
@@ -60,10 +68,12 @@ export function createForest(scene: Scene, models: ReadonlyMap<TreeName, TreeMod
     }
     kinds.set(name, kind);
   }
+  const lamps = lampShades(lights, models, sky, { root, layer: SHADOW_ONLY_LAYER, material: (part) => materials.mid[part] });
   let stale = false, open = 0, blocks: Ledge[] = [], boxes: Box[] = [];
   const settle = () => {
     stale = false;
     for (const [name, kind] of kinds) kind.trees = [...held.values()].flatMap((h) => h.at.get(name) ?? []);
+    lamps.place(new Map([...kinds].map(([name, { trees }]) => [name, trees])));
     blocks = [...held.values()].flatMap((h) => h.blocks);
     boxes = blocks.map(({ rect: { x, z, w, h }, topY }) => ({ min: { x, y: 0, z }, max: { x: x + w, y: topY, z: z + h } }));
   };
@@ -86,7 +96,7 @@ export function createForest(scene: Scene, models: ReadonlyMap<TreeName, TreeMod
     release(key) {
       if (held.delete(key)) stale = true;
     },
-    frame(dt, eye, feet) {
+    frame(dt, eye, feet, far = []) {
       if (stale) settle();
       const sides = viewSides(), toSun = sunWay(scene), r = reaches();
       const seen = ({ centre: c, radius }: Standing) => !sides || sides.every(({ normal: n, d }) =>
@@ -102,15 +112,17 @@ export function createForest(scene: Scene, models: ReadonlyMap<TreeName, TreeMod
         show(kind.mid, mid, eye, seen);
         show(kind.cast, near, feet, shades);
       }
+      clearSpace.tiles = clearTiles(Math.hypot(eye.x - feet.x, eye.y - feet.y, eye.z - feet.z));
       aimHole(eye, feet);
       open = easeOpen(open, anyHidesWalker(blocks, eye, feet) ? 1 : 0, dt);
       const inFace = boxes.some((b) => inFaceOf(b, eye)) ? 1 : 0;
       for (const kind of kinds.values()) for (const { mesh } of [...kind.full, ...kind.mid]) setHoleOpen(mesh, open, 0, inFace);
+      for (const mesh of far) setHoleOpen(mesh, open);
     },
     parts: () => [...kinds.values()].flatMap((k) => [...k.full, ...k.mid]).map((c) => c.mesh),
     dispose() {
       root.dispose(false, false);
-      for (const { bark, leaves } of Object.values(materials)) { bark.dispose(); leaves.dispose(); }
+      for (const { bark, leaves } of [...Object.values(materials), ...Object.values(depths)]) { bark.dispose(); leaves.dispose(); }
     },
   };
 }

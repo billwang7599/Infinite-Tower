@@ -24,16 +24,23 @@ export function treePicture(scene: Scene, file: string): Texture {
   return t;
 }
 
-/** A tree's bark or its leaves, drawn over `span`; the walker's hole opens it as it does whatever hides them. */
-export function treeMaterial(scene: Scene, part: TreePart, name: string, span: () => Span): StandardMaterial {
-  const m = new StandardMaterial(`tree-${part}-${name}`, scene);
+/** The trees' own pictures, asked for early. */
+export function preloadTreePictures(scene: Scene): void {
+  for (const file of ["tree-bark.webp", "tree-bark-relief.webp", "tree-leaves.webp", "tree-far.webp"]) treePicture(scene, file);
+}
+
+/** A tree's bark, its leaves or its far picture, drawn over `span`; the walker's hole opens it as it does whatever hides them.
+ * `depth`: the same shape for the depth pass. */
+export function treeMaterial(scene: Scene, part: TreePart, name: string, span: () => Span, depth = false): StandardMaterial {
+  const m = new StandardMaterial(`tree-${part}-${name}${depth ? "-depth" : ""}`, scene);
+  m.disableLighting = depth;
   m.specularColor = Color3.Black();
   m.diffuseColor = Color3.White().scale(SMOOTH_MODEL_TONE);
   if (part === "bark") {
     m.diffuseTexture = treePicture(scene, "tree-bark.webp");
-    if (landCost().groundShader) m.bumpTexture = treePicture(scene, "tree-bark-relief.webp");
+    if (landCost().groundShader && !depth) m.bumpTexture = treePicture(scene, "tree-bark-relief.webp");
   } else {
-    const leaves = treePicture(scene, "tree-leaves.webp");
+    const leaves = treePicture(scene, part === "far" ? "tree-far.webp" : "tree-leaves.webp");
     leaves.hasAlpha = true;
     leaves.wrapU = leaves.wrapV = Texture.CLAMP_ADDRESSMODE;
     m.diffuseTexture = leaves;
@@ -43,7 +50,7 @@ export function treeMaterial(scene: Scene, part: TreePart, name: string, span: (
     m.backFaceCulling = false;
     m.twoSidedLighting = false;
   }
-  treeIn(m, part, span);
+  treeIn(m, part, span, depth);
   holeIn(m);
   return m;
 }

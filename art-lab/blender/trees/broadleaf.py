@@ -98,7 +98,9 @@ def eased(at, parent, kids, rounds=3):
     return at
 
 
-def bark_parts(s, crown, bark, trunk_r, full_least, mid_least, tint, seed, flare, tip=0.012, moss=0.0):
+def bark_parts(s, crown, bark, trunk_r, least, tint, seed, flare, tip=0.012, moss=0.0):
+    """`least`: the thinnest limb drawn finely, and further off."""
+    full_least, mid_least = least
     r, kids = s.radii(tip)
     r *= trunk_r / r[min(3, len(r) - 1)]
     at = eased(np.array(s.at), s.parent, kids)
@@ -154,7 +156,7 @@ def leaves(rng, sites, crown, cells, hulls, size, center, share=1.0, grow_by=1.0
             foot = p + UP * 0.12
         else:
             # Most turn their broad side out, as leaves do to the light; the rest reach out past the crown's edge.
-            edge = k % 4 == 0
+            edge = k % 6 == 0
             jitter = unit(rng.normal(size=3))
             face = unit(np.cross(way + 0.6 * jitter, out)) if edge else unit(out + 0.62 * jitter)
             up = unit(out + 0.5 * way + 0.25 * jitter + 0.1 * UP) if edge else unit(way + 0.5 * jitter + 0.25 * UP)
@@ -163,13 +165,13 @@ def leaves(rng, sites, crown, cells, hulls, size, center, share=1.0, grow_by=1.0
     return part
 
 
-def broadleaf(seed, hulls, height=6.6, spread=5.6, base=2.3, lobes=6, trunk=0.24, cells=("oak-a", "oak-b"), bark="oak",
+def broadleaf(seed, hulls, height=6.6, spread=5.6, base=1.75, lobes=6, trunk=0.24, cells=("oak-a", "oak-b"), bark="oak",
               count=260, size=1.12, squash=0.74, tint=(1, 1, 1), bark_tint=(1, 1, 1), hanging=False, lean=(0, 0), flare=0.36,
-              step=0.3, moss=0.0, twig=0.05, trunk_top=None, mid_share=0.34, mid_grow=1.5):
+              step=0.3, moss=0.0, twig=0.05, trunk_top=None, mid_share=0.34, mid_grow=1.5, least=(0.026, 0.055)):
     rng = np.random.default_rng(seed)
     crown = lobes_for(rng, height, spread, base, lobes, squash, lean)
     s = grow(rng, crown, trunk_top or base * 0.8, step)
-    full, mid, r, kids = bark_parts(s, crown, bark, trunk, 0.026, 0.055, bark_tint, seed, flare, moss=moss)
+    full, mid, r, kids = bark_parts(s, crown, bark, trunk, least, bark_tint, seed, flare, moss=moss)
     sites = clusters(rng, s, crown, r, kids, twig, count)
     look = dict(tint=tint, hanging=hanging)
     return {
@@ -180,7 +182,7 @@ def broadleaf(seed, hulls, height=6.6, spread=5.6, base=2.3, lobes=6, trunk=0.24
 
 
 def bare(seed, hulls, height=6.0, spread=4.6, base=2.2, lobes=4, trunk=0.2, points=150, lean=(0, 0), tint=(1, 1, 1), moss=0.0,
-         lichen=0, twigs=70, flare=0.34, step=0.36, tip=0.02, squash=0.8, twig_size=0.9, lichen_size=(0.7, 1.4)):
+         lichen=0, twigs=70, flare=0.34, step=0.36, tip=0.02, squash=0.8, twig_size=0.9, lichen_size=(0.7, 1.4), least=(0.0, 0.022)):
     """A dead tree: limbs that kept their reach, broken ends, a few fine twigs left; `lichen`: beards hanging from it."""
     rng = np.random.default_rng(seed)
     crown = lobes_for(rng, height, spread, base, lobes, squash, lean)
@@ -195,7 +197,7 @@ def bare(seed, hulls, height=6.0, spread=4.6, base=2.2, lobes=4, trunk=0.2, poin
     s.grow(crown.points(rng, points), step, reach=3.6, near=0.6, rng=rng, wander=0.34)
     whole = Crown([(crown.middle, (99, 99, 99))])
     whole.depth, whole.low = (lambda p: 1.0), -99
-    full, mid, r, kids = bark_parts(s, whole, "dead", trunk, 0.02, 0.05, tint, seed, flare, tip=tip, moss=moss)
+    full, mid, r, kids = bark_parts(s, whole, "dead", trunk, least, tint, seed, flare, tip=tip, moss=moss)
     nodes, near, some = eased(np.array(s.at), s.parent, kids), Part(), Part()
     ends = [k for k in range(2, len(nodes)) if not kids[k]]
     rng.shuffle(ends)
