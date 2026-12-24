@@ -6,7 +6,7 @@ import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { bladeFrame } from "../overworld/bladeMaterial.js";
 import { lightOff } from "../post/lightOff.js";
 import type { Span } from "./detail.js";
-import { BARK_LIGHT, DEPTH_ONLY, FADE, FAR_NORMAL, FAR_VERTEX, leafEdge, LEAF_LIGHT, SHADE_AT, TINT, UNIFORMS, VERTEX, VERTEX_DEFS } from "./treeShader.js";
+import { BARK_LIGHT, DEPTH_ONLY, FADE, FAR_NORMAL, FAR_VERTEX, leafEdge, LEAF_LIGHT, LEAF_SHADOW, SHADE_AT, TINT, UNIFORMS, VERTEX, VERTEX_DEFS } from "./treeShader.js";
 
 export type TreePart = "bark" | "leaves" | "far";
 
@@ -70,7 +70,8 @@ class TreePlugin extends MaterialPluginBase {
     if (this.part === "bark") return { ...code, CUSTOM_FRAGMENT_BEFORE_FOG: BARK_LIGHT };
     if (this.part === "far") code["CUSTOM_FRAGMENT_BEFORE_LIGHTS"] = FAR_NORMAL;
     return {
-      ...code, "!if\\s*\\(baseColor\\.a<alphaCutOff\\)\\s*discard;": CUT[this.part], CUSTOM_FRAGMENT_BEFORE_FOG: LEAF_LIGHT,
+      ...code, "!if\\s*\\(baseColor\\.a<alphaCutOff\\)\\s*discard;": CUT[this.part], [LEAF_SHADOW[0]]: LEAF_SHADOW[1],
+      CUSTOM_FRAGMENT_BEFORE_FOG: LEAF_LIGHT,
     };
   }
 }

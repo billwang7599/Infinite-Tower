@@ -73,6 +73,10 @@ export const SHADE_AT: readonly [string, string] = [
   "!vPositionFromLight(\\d+)\\s*=\\s*lightMatrix\\1\\s*\\*\\s*worldPos;", `vPositionFromLight$1=lightMatrix$1*(worldPos+vec4(treeSun.xyz*${f(SHADE_OFF)},0.0));`,
 ];
 
+/** Leaves take the soft shadow's fewest samples whatever the tier asks of the ground: a crown is drawn many leaves deep,
+ * and its own speckle hides the difference. */
+export const LEAF_SHADOW: readonly [string, string] = ["!computeShadowWithPCSS(?:32|64)\\((?=vPositionFromLight)", "computeShadowWithPCSS16("];
+
 /** The depth pass wants only how far off it is (post/depth.ts): done, before any light is reckoned. */
 export const DEPTH_ONLY = `gl_FragColor = vec4(vTreeOut.x, 0.0, 0.0, 1.0);
 return;`;
