@@ -4,7 +4,7 @@ import { Matrix, NullEngine, Scene, UniversalCamera, Vector3 } from "@babylonjs/
 import { CHUNK_SEND_TILES, CHUNK_DROP_TILES, CHUNK_TILES, VIEW } from "@infinite-tower/shared";
 import { CAMERA_DISTANCE, CAMERA_PITCH } from "../../../src/modes/overworld/facing.js";
 import {
-  AHEAD_TILES, buildRank, FOG, HIDE_MARGIN_TILES, levelAt, NEAR_TILES, seenGround, SHOWN_TILES, SKY_BLEND_TILES,
+  AHEAD_TILES, BUILD_BUDGET_MS, buildPlan, buildRank, COVERED_BUDGET_MS, FOG, MUST_BUILD_TILES, HIDE_MARGIN_TILES, levelAt, NEAR_TILES, seenGround, SHOWN_TILES, SKY_BLEND_TILES,
   skyBlendAt,
 } from "../../../src/visuals/overworld/chunks.js";
 import { CAMERA } from "../../../src/visuals/overworld/scene.js";
@@ -104,6 +104,18 @@ describe("buildRank", () => {
   test("a chunk right by you still beats a far one ahead", () => {
     const by = chunkAt(-8, -CHUNK_TILES - 1), farAhead = chunkAt(-8, SHOWN_TILES);
     assert.ok(buildRank(by, { x: 0, z: 0 }, north) < buildRank(farAhead, { x: 0, z: 0 }, north));
+  });
+});
+
+describe("buildPlan", () => {
+  test("in play, a missing chunk right by you is built at once, so no ground is ever seen missing", () => {
+    assert.deepEqual(buildPlan(false), { atOnceTiles: MUST_BUILD_TILES, budgetMs: BUILD_BUDGET_MS });
+  });
+
+  test("under the title, nothing is built at once: a bigger slice a frame, with time left for the title's scene", () => {
+    const covered = buildPlan(true);
+    assert.equal(covered.atOnceTiles, -Infinity);
+    assert.ok(covered.budgetMs > BUILD_BUDGET_MS && covered.budgetMs === COVERED_BUDGET_MS && covered.budgetMs < 16);
   });
 });
 

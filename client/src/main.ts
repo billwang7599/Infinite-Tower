@@ -97,9 +97,13 @@ async function play(): Promise<void> {
 
   try {
     ui.title.set({ phase: "loading" });
-    (await preparing).join(joined);
-    ui.title.set({ phase: "entering" });
+    const game = await preparing;
+    game.join(joined);
     watch(joined);
+    // The title (its rush) stays up while the ground round the player is built, a slice a frame under it.
+    await game.groundReady();
+    if (ui.title.get().phase !== "loading") return;
+    ui.title.set({ phase: "entering" });
   } catch (err) {
     joined.net.close();
     fail(err);

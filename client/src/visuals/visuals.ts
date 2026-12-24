@@ -44,6 +44,9 @@ export { NPC_LOOKS };
 export { setMotionClips } from "./battle/clips/clip.js";
 export { quality } from "./quality.js";
 
+/** While the title covers the overworld, it's drawn one frame in this many. */
+const COVERED_DRAW_EVERY = 2;
+
 /** `S` is the drawing's own state (meshes, smoothing), never game state. */
 export interface Visual<S, Scene = ArenaScene> {
   spawn(scene: Scene, world: World, e: Entity): S;
@@ -167,7 +170,10 @@ export interface DrawnState {
 
 export interface Drawing {
   show(mode: Mode | null): void;
-  frame(dt: number): void;
+  /** `covered`: the title is still over the world (see OverworldStage.frame). */
+  frame(dt: number, covered?: boolean): void;
+  /** The overworld's ground round the player is all built. */
+  groundBuilt(): boolean;
   setDayClock(change: DayChange): void;
 }
 
@@ -192,7 +198,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
   const walkers: Drawn<OverworldActorData["kind"]> = new Map();
   let fired = new FiredEffects();
   let shown: Mode | null = null;
-  let fresh = false;
+  let fresh = false, coveredFrames = 0;
   let worn: Look | null = null, wornGear: WornGear | null = null;
   let painted: Painted = null;
   let drawnFight: Fight | null = null;
@@ -272,13 +278,16 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
     arena.scene.render();
   };
 
-  const drawOverworld = (dt: number) => {
+  const drawOverworld = (dt: number, covered: boolean) => {
     const { world } = from.overworld, kinds = new Map<Entity, OverworldActorData["kind"]>();
     for (const [e, actor] of world.query(OverworldActor)) kinds.set(e, actor.kind);
-    land.frame(dt, fresh);
+    land.frame(dt, fresh, covered);
     overworld.spread = spreadPlayers(from.overworld, overworld.yawRad);
     drawEntities(WALKERS, overworld, world, walkers, kinds, dt);
     fresh = false;
+    // Under the title it's unseen: drawn every other frame (enough to ready its shaders), leaving time to build.
+    coveredFrames = covered ? coveredFrames + 1 : 0;
+    if (coveredFrames % COVERED_DRAW_EVERY !== 0) return;
     overworld.scene.render();
   };
 
@@ -288,7 +297,8 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
       if (mode === "overworld" && shown !== "overworld") fresh = true;
       shown = mode;
     },
-    frame(dt) {
+    groundBuilt: land.groundBuilt,
+    frame(dt, covered = false) {
       const scalingLevel = shown === "battle" ? renderScale(arena.pixel, canvas.clientHeight) : 1;
       if (engine.getHardwareScalingLevel() !== scalingLevel) {
         engine.setHardwareScalingLevel(scalingLevel);
@@ -297,7 +307,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
       engine.beginFrame();
       paintPlayer();
       if (shown === "battle") drawArena(dt);
-      else if (shown === "overworld") drawOverworld(dt);
+      else if (shown === "overworld") drawOverworld(dt, covered);
       overlay.frame(shown === "battle" ? from.battle.fight?.world ?? null : null, dt);
       engine.endFrame();
     },

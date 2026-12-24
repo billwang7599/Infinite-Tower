@@ -8,6 +8,7 @@ import { fbm } from "./noise.js";
 const CELL_TEXELS = 16;
 export const PERIOD = 16;
 const SIZE = CELL_TEXELS * PERIOD;
+const MASK = SIZE - 1;
 
 let table: Float32Array | null = null;
 
@@ -24,14 +25,13 @@ function made(): Float32Array {
   return table;
 }
 
-/** Soft noise in 0..1 at (x, y), in noise units. */
+/** Soft noise in 0..1 at (x, y), in noise units. SIZE is a power of two, so wrapping is a mask (hot: painting). */
 export function noiseAt(x: number, y: number): number {
-  const t = made();
+  const t = table ?? made();
   const fx = x * CELL_TEXELS, fy = y * CELL_TEXELS;
   const ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;
-  const x0 = ((ix % SIZE) + SIZE) % SIZE, y0 = ((iy % SIZE) + SIZE) % SIZE;
-  const x1 = (x0 + 1) % SIZE, y1 = (y0 + 1) % SIZE;
-  const a = t[y0 * SIZE + x0]!, b = t[y0 * SIZE + x1]!, c = t[y1 * SIZE + x0]!, d = t[y1 * SIZE + x1]!;
+  const x0 = ix & MASK, y0 = (iy & MASK) * SIZE, x1 = (x0 + 1) & MASK, y1 = ((iy + 1) & MASK) * SIZE;
+  const a = t[y0 + x0]!, b = t[y0 + x1]!, c = t[y1 + x0]!, d = t[y1 + x1]!;
   return a + (b - a) * tx + (c - a) * ty + (a - b - c + d) * tx * ty;
 }
 

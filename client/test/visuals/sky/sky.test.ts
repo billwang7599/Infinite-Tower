@@ -95,6 +95,32 @@ describe("map lights", () => {
     scene.dispose();
   });
 
+  test("walking past the lights never turns a light's shadows on or off (every material's shader would change); the nearest fires move into the shadowed lights, their casters with them", () => {
+    const scene = new Scene(new NullEngine());
+    const sky = createSky(scene);
+    const lights: MapLight[] = spots.map((at) => ({ at, color: new Color3(0.3, 1, 0.8), intensity: 1, rangeM: 6,
+      flicker: 0.1 }));
+    sky.look(MIRE, lights);
+    const card = MeshBuilder.CreateBox("card-for-30", {}, scene);
+    sky.castShadows(card, lights[3]!);
+    const points = scene.lights.filter((l): l is PointLight => l instanceof PointLight);
+    const flags = () => points.map((l) => l.shadowEnabled);
+    sky.frame(0, { x: 1, y: 2, z: 0 });
+    const first = flags();
+    for (const x of [1, 24, 29, 12, -5]) {
+      sky.frame(0, { x, y: 2, z: 0 });
+      assert.deepEqual(flags(), first, `at ${x}`);
+      const shadowed = points.filter((l) => l.shadowEnabled).map((l) => l.position.x).sort((a, b) => a - b);
+      const nearest = [...spots].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))
+        .slice(0, SHADOW_MAP_LIGHTS).map((s) => s.x).sort((a, b) => a - b);
+      assert.deepEqual(shadowed, nearest, `at ${x}`);
+      const holder = points.find((l) => l.position.x === 30)!;
+      const list = (holder.getShadowGenerator() as ShadowGenerator).getShadowMap()!.renderList!;
+      assert.deepEqual(list.map((m) => m.name), ["card-for-30"], `at ${x}`);
+    }
+    scene.dispose();
+  });
+
   test("a caster can be cast by one light only: its card turned to that light", () => {
     const scene = new Scene(new NullEngine());
     const sky = createSky(scene);
