@@ -18,7 +18,10 @@ const ZOOM_RATE = 6;
 const FLOOR_MARGIN_TILES = 0.15;
 
 export interface OverworldStage {
-  frame(dt: number, fresh: boolean): void;
+  /** `covered`: the world isn't seen yet, so the ground round you is built bit by bit (chunks.ts buildPlan). */
+  frame(dt: number, fresh: boolean, covered?: boolean): void;
+  /** Nothing missing round you: see WorldDrawing.groundBuilt. */
+  groundBuilt(): boolean;
   /** While a fight is on: the chunks round where you'll come back to are built ahead. */
   warm(): void;
 }
@@ -40,7 +43,7 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     const at = view.state.world.get(view.state.player, OverworldPos);
     if (world && at) world.warm({ x: at.x, y: 0, z: at.z });
   };
-  const frame = (dt: number, fresh: boolean) => {
+  const frame = (dt: number, fresh: boolean, covered = false) => {
     const { state, camera } = view;
     if (follow()) fresh = true;
     if (!world) return;
@@ -62,9 +65,9 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     view.sky.frame(Date.now(), camera.position, target);
     feet.x = target.x;
     feet.z = target.z;
-    world.frame(dt, camera.position, feet);
+    world.frame(dt, camera.position, feet, covered);
     ambient.frame(dt, feet, player);
     noteWaders(state, target, dt);
   };
-  return { frame, warm };
+  return { frame, warm, groundBuilt: () => world?.groundBuilt() ?? false };
 }

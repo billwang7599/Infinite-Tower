@@ -34,9 +34,13 @@ export const HIDE_MARGIN_TILES = 2;
 const DROPPED_TILES = SHOWN_TILES + AHEAD_TILES + 2 * CHUNK_TILES;
 /** A chunk straight ahead builds as if this much nearer, one behind as if this much further. */
 const AHEAD_BIAS_TILES = CHUNK_TILES;
-/** A chunk this near that isn't built yet (after waking somewhere new) is built at once. */
-const MUST_BUILD_TILES = CHUNK_TILES;
-const BUILD_BUDGET_MS = 3;
+/** In play, a chunk this near that isn't built yet (after waking somewhere new) is built at once. */
+export const MUST_BUILD_TILES = CHUNK_TILES;
+export const BUILD_BUDGET_MS = 3;
+/** Under the title the ground isn't seen yet: built a slice a frame, a bigger one, so the title's scene keeps moving. */
+export const COVERED_BUDGET_MS = 14;
+/** Taken off a chunk's build rank within MUST_BUILD_TILES: more than any rank, so those all build first. */
+const NEAR_FIRST_RANK = 1e6;
 const SKY_BLEND_RATE = 1.5;
 /** How far either side of where one region gives way to the next their skies blend. */
 export const SKY_BLEND_TILES = 12;
@@ -63,6 +67,16 @@ export function skyBlendAt(map: Pick<WorldMap, "regions">, x: number, z: number)
 
 export type Level = "none" | "far" | "near";
 
+/**
+ * How a frame builds: in play, any chunk within `atOnceTiles` is built at once (no ground is ever seen missing), the
+ * rest for `budgetMs`; covered (the title still over the world, which waits for groundBuilt), nothing at once.
+ */
+export function buildPlan(covered: boolean): { atOnceTiles: number; budgetMs: number } {
+  return covered
+    ? { atOnceTiles: -Infinity, budgetMs: COVERED_BUDGET_MS }
+    : { atOnceTiles: MUST_BUILD_TILES, budgetMs: BUILD_BUDGET_MS };
+}
+
 export function levelAt(distTiles: number, now: Level, seenTiles: number): Level {
   if (distTiles <= NEAR_TILES + (now === "near" ? HIDE_MARGIN_TILES : 0)) return "near";
   return distTiles <= seenTiles + (now === "none" ? 0 : HIDE_MARGIN_TILES) ? "far" : "none";
@@ -81,8 +95,11 @@ export const FOG = { startM: fogEndM - FOG_FADE_M, endM: fogEndM };
 
 export interface WorldDrawing {
   readonly map: WorldMap;
-  frame(dt: number, eye: Vec3, focus: Vec3): void;
+  /** `covered`: the world isn't seen yet (see buildPlan). */
+  frame(dt: number, eye: Vec3, focus: Vec3, covered?: boolean): void;
   warm(focus: Vec3): void;
+  /** Every chunk within MUST_BUILD_TILES of where the last frame looked is built: nothing missing round you. */
+  groundBuilt(): boolean;
   face(yawRad: number): void;
   dispose(): void;
 }
@@ -170,11 +187,13 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
     c.drawing = null;
     c.empty = false;
   };
-  const buildAhead = (focus: Vec3) => {
-    const untilMs = performance.now() + BUILD_BUDGET_MS, rank = new Map<Chunk, number>();
+  const buildAhead = (focus: Vec3, budgetMs = BUILD_BUDGET_MS) => {
+    const untilMs = performance.now() + budgetMs, rank = new Map<Chunk, number>();
     for (const c of chunks) {
-      if (!done(c) && distToRect(c.rect, focus.x, focus.z) <= SHOWN_TILES + AHEAD_TILES && ready(c)) {
-        rank.set(c, buildRank(c.rect, focus, ahead));
+      const dist = distToRect(c.rect, focus.x, focus.z);
+      // The ground right round you first: under the title it's what the title waits for.
+      if (!done(c) && dist <= SHOWN_TILES + AHEAD_TILES && ready(c)) {
+        rank.set(c, buildRank(c.rect, focus, ahead) - (dist <= MUST_BUILD_TILES ? NEAR_FIRST_RANK : 0));
       }
     }
     for (const c of [...rank.keys()].sort((a, b) => rank.get(a)! - rank.get(b)!)) {
@@ -197,7 +216,8 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
 
   return {
     map,
-    frame(dt, eye, focus) {
+    frame(dt, eye, focus, covered = false) {
+      const plan = buildPlan(covered);
       const { near, next, nextShare } = skyBlendAt(map, focus.x, focus.z);
       const target = blendLook(copyLook(REGION_LOOKS[near.theme].env), REGION_LOOKS[next.theme].env, nextShare);
       if (!skyLook) sky.look(skyLook = copyLook(target), lights);
@@ -220,11 +240,11 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
         }
         let level = levelAt(dist, c.level, seenTiles);
         if (level === "far" && behindCamera(c.rect)) level = "none";
-        if (level !== "none" && !done(c) && dist <= MUST_BUILD_TILES && ready(c)) build(c);
+        if (level !== "none" && !done(c) && dist <= plan.atOnceTiles && ready(c)) build(c);
         if (level !== c.level && (level === "none" || done(c))) setLevel(c, level);
         if (c.level === "far" && c.drawing) far.push(c);
       }
-      buildAhead(focus);
+      buildAhead(focus, plan.budgetMs);
       setBladeFrame(scene, eye, landCost().bladeFadeTiles, walkerFeet(state, focus, landCost().pushers, feet));
       for (const c of chunks) if (c.level === "near" && c.drawing) c.drawing.frame(dt, eye, focus, sky);
       for (const c of far) c.idleTime += dt;
@@ -234,7 +254,9 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
         turn.idleTime = 0;
       }
     },
-    warm: buildAhead,
+    warm: (focus) => buildAhead(focus),
+    groundBuilt: () => models !== undefined && lastFocus !== null
+      && chunks.every((c) => done(c) || distToRect(c.rect, lastFocus!.x, lastFocus!.z) > MUST_BUILD_TILES),
     face(yaw) {
       yawRad = yaw;
       for (const c of chunks) if (c.level !== "none") c.drawing?.face(yaw);

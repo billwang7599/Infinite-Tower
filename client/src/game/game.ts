@@ -14,6 +14,7 @@ import { whoHasTheKeys, type GameRequests, type UiState } from "../ui/state.js";
 import { quality, type Drawing } from "../visuals/visuals.js";
 import { addJoiner } from "./addJoiner.js";
 import { exposeDebugHandles } from "./debug.js";
+import { groundSettled } from "./groundWait.js";
 import { hear } from "./hear.js";
 import { createRequests, type Session } from "./requests.js";
 import { startTransition, stepTransition, type Mode, type Transition } from "./transition.js";
@@ -26,6 +27,8 @@ export interface Game extends GameRequests {
   mode(): Mode | null;
   /** On a connection the server has welcomed. */
   join(joined: Joined): void;
+  /** Once the ground round the player is built (groundWait.ts); until then the world is drawn as covered. */
+  groundReady(): Promise<void>;
   leave(): void;
 }
 
@@ -52,6 +55,8 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
   let decidedTold = false;
   /** A resync can replay a use onto a later step; two can't end within the second's use time, so it's told once. */
   let lastUsedStep = -Infinity;
+  /** Waiting for the ground before the title lets go: since when (ms), and who's waiting. */
+  let groundWait: { sinceMs: number; resolve: () => void } | null = null;
 
   /**
    * The game only gets input during a session with no screen over it (not even the title, still clearing off the
@@ -105,8 +110,8 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
 
   let frameRequest = 0, lastFrameMs = 0;
   const loop = (atMs: number) => {
-    // Auto quality judges only steady play: not a fade (a scene being built) or a hidden tab.
-    quality.frame(atMs - lastFrameMs, transition !== null || document.hidden);
+    // Auto quality judges only steady play: not a fade or the title (a scene being built), nor a hidden tab.
+    quality.frame(atMs - lastFrameMs, transition !== null || groundWait !== null || document.hidden);
     frame(Math.min(Math.max(0, atMs - lastFrameMs) / 1000, MAX_FRAME_TIME));
     lastFrameMs = atMs;
     frameRequest = requestAnimationFrame(loop);
@@ -139,7 +144,11 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
         if (event.brokeThrough) say(ui.notifications, { kind: "breakthrough", core });
       }
     }
-    drawing.frame(dt);
+    drawing.frame(dt, groundWait !== null);
+    if (groundWait && groundSettled(drawing.groundBuilt(), (performance.now() - groundWait.sinceMs) / 1000)) {
+      groundWait.resolve();
+      groundWait = null;
+    }
     audio.frame(mode);
   };
 
@@ -195,11 +204,16 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
           net?.send({ t: "cheat", cheat: { kind: "encounter", enemy, count } }),
       });
     },
+    groundReady() {
+      return new Promise<void>((resolve) => { groundWait = { sinceMs: performance.now(), resolve }; });
+    },
     leave() {
       if (!net) return;
       stopSync();
       stopSync = () => {};
       cancelAnimationFrame(frameRequest);
+      groundWait?.resolve();
+      groundWait = null;
       audio.frame(null);
       net.close();
       net = null;
