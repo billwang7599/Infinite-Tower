@@ -69,8 +69,8 @@ character levels.
   (the Castle Ward's platform), no campfires and no enemies but the butcher's chickens.
 - **The start is linear.** New players wake on Highmere's platform with nothing but a starter backpack (no words,
   empty hands). The herald greets them and names the controls only in what he says; then Bram's training yard (he
-  gives a wooden sword), then the butcher's chickens, which teach tall grass. Wenna's and Tamsin's quests are open
-  from the start.
+  gives a wooden sword, and another to anyone carrying no weapon at all; no shop buys them), then the butcher's
+  chickens, which teach tall grass. Wenna's and Tamsin's quests are open from the start.
 - **Summoning pads** are respawn points: Interact by any pad binds you, free; logging in and dying wake you there.
   Only the pad is saved, not where you stood. Waking on a pad, nothing hunts you until you first move or act.
 - **What looks in the way blocks** (trees, rocks, the forge); overworld monsters step round it.
@@ -163,7 +163,8 @@ world in levels, as games are.
   one big blow, a chase when someone backs off, and danger moves that can only be dodged. Bill OK'd the whole plan in
   [combat-v2.md](combat-v2.md); being built.
 - **Bows** are placeholders. Bows and skills share one aim, which frees the camera and shows a crosshair.
-- Leaving a fight mid-way is a loss; so is a fight that runs too long.
+- Leaving a fight mid-way is a loss; so is a fight that runs too long. A connection dropped mid-fight leaves the
+  fighter standing in it, still hittable, for 30 seconds to come back; not back in time is leaving.
 
 ## Skills ([skills.md](skills.md))
 

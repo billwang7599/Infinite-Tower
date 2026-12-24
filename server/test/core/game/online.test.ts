@@ -4,7 +4,7 @@ import {
   bagCounts, MODIFIERS, CLOSE_CODES, ELEMENTS, emptyEquipment, FIXED_DT, FORMS, ITEMS, packFor, type ItemId,
 } from "@infinite-tower/shared";
 import { initPhysics } from "@infinite-tower/shared/fight";
-import { fullVitals, keptSave, newPlayer, PLAYER_STATS } from "../../../src/core/content/player.js";
+import { keptSave, newPlayer } from "../../../src/core/content/player.js";
 import { START_REGION } from "../../../src/core/world/index.js";
 import { OnlinePlayers } from "../../../src/core/game/online.js";
 import { newStory } from "../../../src/core/game/story.js";
@@ -240,16 +240,15 @@ describe("leaving", () => {
     assert.deepEqual(store.saved.get(ACCOUNT.id)!.equipment, emptyEquipment());
   });
 
-  test("a second tab taking over mid-fight is leaving it: the fight is lost", async () => {
-    const { online, store } = setup({ withCharacter: true, cheats: true });
+  test("a second tab taking over mid-fight takes the fight over: the same session, still fighting", async () => {
+    const { online } = setup({ withCharacter: true, cheats: true });
     const first = await joinNew(online);
     first.session.cheat({ kind: "encounter", enemy: "wild-boar" });
     online.tick(FIXED_DT);
     const second = await joinNew(online);
     assert.equal(first.link.closed?.code, CLOSE_CODES.replaced);
-    assert.equal(first.session.battle?.over, true);
-    assert.deepEqual(store.saves.at(-1)?.data.vitals, fullVitals(PLAYER_STATS), "woke up rested, as after a death");
-    assert.deepEqual(second.session.vitals, fullVitals(PLAYER_STATS));
+    assert.equal(second.session, first.session);
+    assert.ok(second.session.liveBattle);
   });
 
   test("a player who left isn't ticked any more", async () => {

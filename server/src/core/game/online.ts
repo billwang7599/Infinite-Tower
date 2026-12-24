@@ -1,6 +1,7 @@
 /**
  * Who's playing: one session per account, loaded on join and saved on leave. Joining from another tab takes over:
- * the old session is saved first, so the new one loads what it had.
+ * the old session is saved first, so the new one loads what it had. Mid-fight the session itself is handed over
+ * instead, and a connection that drops then keeps its seat for HOLD_SEAT_MS for them to come back to.
  */
 import { carriedCounts, CLOSE_CODES, sigilOf, type ClientMsg, type ItemId } from "@infinite-tower/shared";
 import { keptSave, newPlayer } from "../content/player.js";
@@ -14,6 +15,8 @@ import { GameSession, type Others } from "./session.js";
 import { Uniques } from "./uniques.js";
 
 export const IDLE_KICK_MS = 15 * 60 * 1000;
+/** How long a fighter whose connection dropped stays in the fight for them to come back. */
+export const HOLD_SEAT_MS = 30 * 1000;
 
 // The client sends these on its own timer, idle or not.
 const playerDriven = (msg: ClientMsg) =>
@@ -47,6 +50,8 @@ export class OnlinePlayers {
   /** null if the link closed while loading, the server is full, or loading failed (then it's closed with 1011). */
   join(link: PlayerLink, account: Account): Promise<GameSession | null> {
     if (this.refusedAsFull(link, account.id)) return Promise.resolve(null);
+    const fighting = this.byAccount.get(account.id);
+    if (fighting?.holdable) return Promise.resolve(this.takeOver(fighting, link));
     this.replace(account.id);
     const id = account.id, before = this.joining.get(id);
     const started = (before ? before.then(() => this.start(link, account)) : this.start(link, account))
@@ -69,9 +74,30 @@ export class OnlinePlayers {
     session.disconnect();
   }
 
-  /** False once it has left or been taken over: its socket may still deliver messages, which must be dropped. */
-  isOn(session: GameSession): boolean {
-    return this.byAccount.get(session.account.id) === session;
+  /**
+   * False once it has left or been taken over (with `link`, once that link is no longer theirs): its socket may still
+   * deliver messages, which must be dropped.
+   */
+  isOn(session: GameSession, link?: PlayerLink): boolean {
+    return this.byAccount.get(session.account.id) === session && (link === undefined || session.link === link);
+  }
+
+  /** Their `link` closed: on purpose (the server closed it: flooding, a kick) it's a leave, else a drop. */
+  closed(session: GameSession, link: PlayerLink, onPurpose: boolean): void {
+    if (onPurpose) {
+      if (this.isOn(session, link)) this.leave(session);
+    } else this.dropped(session, link);
+  }
+
+  /** The connection was lost: mid-fight their seat is held for HOLD_SEAT_MS; otherwise they've left. */
+  dropped(session: GameSession, link: PlayerLink): void {
+    if (!this.isOn(session, link)) return;
+    if (session.holdable) session.holdSeat(Date.now() + HOLD_SEAT_MS);
+    else this.leave(session);
+  }
+
+  sessions(): Iterable<GameSession> {
+    return this.byAccount.values();
   }
 
   heard(session: GameSession, msg: ClientMsg): void {
@@ -81,6 +107,7 @@ export class OnlinePlayers {
   tick(dt: number): void {
     if (this.world && !this.world.empty) this.world.step(dt);
     for (const session of this.byAccount.values()) session.tick();
+    for (const session of [...this.byAccount.values()]) if (session.holdOver) this.leave(session);
     this.others.duels.tick();
     this.kickIdle();
   }
@@ -92,6 +119,16 @@ export class OnlinePlayers {
       this.leave(session);
       session.link.close(CLOSE_CODES.idle, "idle too long");
     }
+  }
+
+  /** Mid-fight, on `link` now: a tab still open is closed as replaced. */
+  private takeOver(session: GameSession, link: PlayerLink): GameSession | null {
+    if (!link.open) return null;
+    const old = session.link;
+    session.resume(link);
+    this.activeAtMs.set(session, Date.now());
+    if (old !== link) old.close(CLOSE_CODES.replaced, "playing somewhere else");
+    return session;
   }
 
   private async start(link: PlayerLink, account: Account): Promise<GameSession | null> {

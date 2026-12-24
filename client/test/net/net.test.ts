@@ -167,6 +167,22 @@ describe("Net", () => {
     assert.deepEqual(lost, [SAVE_RESET]);
   });
 
+  test("only a connection lost, not one the server closed itself, may come back to a fight", async (t) => {
+    t.mock.property(globalThis, "WebSocket", FakeSocket as unknown as typeof WebSocket);
+    for (const [code, may] of [
+      [1006, true], [1001, true], [CLOSE_CODES.replaced, false], [CLOSE_CODES.idle, false],
+      [CLOSE_CODES.saveReset, false], [1008, false],
+    ] as const) {
+      const joining = Net.connect("ws://test/ws");
+      const ws = FakeSocket.last!;
+      ws.receive(WELCOME);
+      const { net } = await joining;
+      assert.equal(net.mayComeBack, false, "not before it's lost");
+      ws.drop(code);
+      assert.equal(net.mayComeBack, may, `close ${code}`);
+    }
+  });
+
   test("an idle player's close says why on the title", async (t) => {
     const { net, ws } = await connect(t);
     const lost: string[] = [];
