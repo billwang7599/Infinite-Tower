@@ -92,6 +92,14 @@ describe("aiming with your back to the wall stays third person", () => {
     }
   });
 
+  test("a foe across the arena: you can't fit, so the view doesn't widen, and the eye goes no further out than 4.5 m", () => {
+    for (const k of [0, 3, 6]) {
+      const s = aimed(KOBOLD, k, 20);
+      assert.ok(Math.abs(s.view.fovRad - 60 * DEG) < 2 * DEG, `spot ${k}: ${(s.view.fovRad / DEG).toFixed(1)}° wide`);
+      assert.ok(Math.hypot(s.view.eye.x - s.me.x, s.view.eye.z - s.me.z) < 4.6, `spot ${k}: the eye out along the wall too far`);
+    }
+  });
+
   test("drawing and letting go: no jump, no turn past the cap, never in your head, then back to the view beside you", () => {
     for (const [kind, foeM] of [[KOBOLD, 1.1], [KOBOLD, 3], [BOAR, 2], [GIANT, 6]] as const) {
       const s = arena(kind);

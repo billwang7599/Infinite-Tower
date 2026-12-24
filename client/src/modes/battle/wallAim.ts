@@ -1,4 +1,4 @@
-import { clamp, wrapAngle, type Vec3 } from "@infinite-tower/shared";
+import { clamp, smoothstep, wrapAngle, type Vec3 } from "@infinite-tower/shared";
 import { EDGE_FRAMING } from "./wallEdge.js";
 
 /**
@@ -6,20 +6,21 @@ import { EDGE_FRAMING } from "./wallEdge.js";
  * your shoulder, so the eye stays beside you along the wall, as the view does when you're not aiming (wallEdge.ts), and
  * looks down the crosshair at the locked foe from there, you on screen beside it. Only from far enough along the wall do
  * you and the foe both fit with the crosshair on it: the eye stands `sidePerFoe` times the foe's distance out, at least
- * the beside view's own, at most `mostSideM`, `heightM` over the floor. The distance it goes by comes in at most
+ * the beside view's own, at most `mostSideM` (a giant's `giantMostSideM`), `heightM` over the floor. The distance it goes by comes in at most
  * `reachInMPerSec` (it goes out at once), so a foe's footwork in and out doesn't slide the eye back and forth. The
- * crosshair is put on the foe `foeAimShare` of the way up its body. Where you'd still not fit (a far foe), the view
- * widens, at most to EDGE_FRAMING's widest, at most `fovMostRadPerSec`.
+ * crosshair is put on the foe `foeAimShare` of the way up its body. Where you'd still not fit, the view widens, at most
+ * to EDGE_FRAMING's widest, at most `fovMostRadPerSec`; past what that can fit (a foe far across the arena: no eye inside
+ * the wall can show you both), widening would only shrink the foe, so it narrows back to the aim's own over `giveUpRad`.
  */
 export const WALL_AIM = {
-  sidePerFoe: 1.3, mostSideM: 7, heightM: 1.8, reachInMPerSec: 0.25, foeAimShare: 0.6, fovMostRadPerSec: 0.6,
+  sidePerFoe: 1.3, mostSideM: 4.5, giantMostSideM: 6, heightM: 1.8, reachInMPerSec: 0.25, foeAimShare: 0.6, fovMostRadPerSec: 0.6,
   /** Round the edge of the frame, kept clear when fitting you in. */
-  marginRad: 5 * (Math.PI / 180),
+  marginRad: 5 * (Math.PI / 180), giveUpRad: 20 * (Math.PI / 180),
 } as const;
 
 /** How far out along the wall the eye stands aiming, from the beside view's own `nearSideM` and the foe's distance. */
-export const wallAimSide = (nearSideM: number, reachM: number): number =>
-  Math.max(nearSideM, Math.min(WALL_AIM.sidePerFoe * reachM, WALL_AIM.mostSideM));
+export const wallAimSide = (nearSideM: number, reachM: number, giant = false): number =>
+  Math.max(nearSideM, Math.min(WALL_AIM.sidePerFoe * reachM, giant ? WALL_AIM.giantMostSideM : WALL_AIM.mostSideM));
 
 /** The foe's distance the aim goes by: out at once, back in slowly. */
 export function heldReach(held: number | null, reachM: number, fresh: boolean, dt: number): number {
@@ -47,7 +48,7 @@ export function wallAimWay(eye: Vec3, dir: Vec3, foeAim: Vec3, refYaw: number, r
 
 /**
  * The width (vertical, radians) that fits `points` round the look from `eye` at `foeAim`, at least `minFov`, at most
- * EDGE_FRAMING's widest: one behind the eye can't be fitted.
+ * EDGE_FRAMING's widest; past that, back toward `minFov` (WALL_AIM.giveUpRad). One behind the eye can't be fitted.
  */
 export function wallAimFov(eye: Vec3, foeAim: Vec3, points: readonly Vec3[], minFov: number): number {
   const to = { x: foeAim.x - eye.x, y: foeAim.y - eye.y, z: foeAim.z - eye.z }, n = Math.hypot(to.x, to.y, to.z) || 1;
@@ -59,13 +60,14 @@ export function wallAimFov(eye: Vec3, foeAim: Vec3, points: readonly Vec3[], min
   for (const p of points) {
     const d = { x: p.x - eye.x, y: p.y - eye.y, z: p.z - eye.z };
     const depth = d.x * fw.x + d.y * fw.y + d.z * fw.z;
-    if (depth <= 1e-3) return most;
+    if (depth <= 1e-3) return minFov;
     const across = Math.atan(Math.abs(d.x * right.x + d.z * right.z) / depth) + WALL_AIM.marginRad;
     const tall = Math.atan(Math.abs(d.x * up.x + d.y * up.y + d.z * up.z) / depth) + WALL_AIM.marginRad;
-    const acrossFov = across >= Math.PI / 2 ? most : 2 * Math.atan(Math.tan(across) / EDGE_FRAMING.aspect);
+    const acrossFov = across >= Math.PI / 2 ? Math.PI : 2 * Math.atan(Math.tan(across) / EDGE_FRAMING.aspect);
     fov = Math.max(fov, acrossFov, 2 * tall);
   }
-  return Math.min(fov, most);
+  if (fov <= most) return fov;
+  return most + (minFov - most) * smoothstep(most, most + WALL_AIM.giveUpRad, fov);
 }
 
 /** The aim's width eased toward `goal` at a capped pace; it starts where it goes. */

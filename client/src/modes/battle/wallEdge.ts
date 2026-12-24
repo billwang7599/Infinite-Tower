@@ -187,7 +187,7 @@ export function besideEye(s: WallEdgeState, me: Vec3, foe: Vec3, foeNow: Vec3, y
   const near = BESIDE.nearSideM + (BESIDE.farSideM - BESIDE.nearSideM) * smoothstep(BESIDE.nearM, BESIDE.farM, tl);
   const own = giant ? Math.max(near, BESIDE.giantSideM) : near;
   // Aiming, it stands further out along the wall and a little lower (wallAim.ts), `aim.share` of the way.
-  const t = aim?.share ?? 0, side = t > 0 ? own + (wallAimSide(own, aim!.reachM) - own) * t : own;
+  const t = aim?.share ?? 0, side = t > 0 ? own + (wallAimSide(own, aim!.reachM, giant) - own) * t : own;
   const heightM = BESIDE.heightM + (WALL_AIM.heightM - BESIDE.heightM) * t;
   const eye = { x: me.x + rx * side + fx * BESIDE.aheadM, y: floorY + heightM, z: me.z + rz * side + fz * BESIDE.aheadM };
   const out = Math.hypot(eye.x, eye.z);
