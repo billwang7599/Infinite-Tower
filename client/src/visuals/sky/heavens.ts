@@ -27,7 +27,7 @@ const STAR_POLE = new Vector3(0, Math.cos(0.7), Math.sin(0.7));
 /** The moon's light on clouds, × its colour, against the sun's. */
 const MOON_ON_CLOUDS = 0.22;
 /** How far toward grey the sky overhead is for water to mirror, by day. */
-const MIRRORED_GREY = 0.4;
+const MIRRORED_GREY = 0.55;
 /** × the sun's colour and strength on the clouds. */
 const SUN_ON_CLOUDS = 0.75;
 /** × the ground's coordinates for clouds' shadows: an arena is in metres under its own sky; the overworld (no `floor`)
