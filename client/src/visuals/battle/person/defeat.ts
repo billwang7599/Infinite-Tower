@@ -15,6 +15,8 @@ export const DEFEAT = {
   kneelTime: 0.24,
   /** The drop, from about the knees touching down; it gathers speed as a fall does. */
   fallAt: 0.18, fallTime: 0.36,
+  /** By now every joint has eased to its place: the body's height is looked for no more (it takes its every point). */
+  settledTime: 1,
 } as const;
 
 /** Joint turns (rad) on the knees and lying, for the right hand's sword; the left's mirrored. */

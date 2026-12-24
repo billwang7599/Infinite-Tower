@@ -5,6 +5,7 @@ import {
   BASE_STATS, Body, FighterStats, Health, newWielder, Player, PLAYER, PLAYER_LOOK, Wielder, World, type WielderData,
 } from "@infinite-tower/shared";
 import { bladeEdge } from "../../../../src/visuals/battle/blade.js";
+import { DEFEAT } from "../../../../src/visuals/battle/person/defeat.js";
 import { framePerson, newPerson } from "../../../../src/visuals/battle/person/animation.js";
 import type { ArenaScene } from "../../../../src/visuals/battle/scene.js";
 import { WEAPON_LOOKS } from "../../../../src/visuals/battle/weapons.js";
@@ -38,7 +39,8 @@ function heights(mesh: Mesh | AbstractMesh): { low: number; high: number } {
   return { low, high };
 }
 
-function fall(hands: WielderData["hands"], each: (f: ReturnType<typeof frameOf>, t: number) => void) {
+function fall(hands: WielderData["hands"], each: (f: ReturnType<typeof frameOf>, t: number) => void,
+  drawn?: (p: ReturnType<typeof newPerson>, t: number) => void) {
   const scene = new Scene(new NullEngine()), node = new TransformNode("player", scene), world = new World(), e = world.spawn();
   const pos = { x: 1, y: FLOOR_M + PLAYER.height / 2, z: -3 };
   node.position.set(pos.x, pos.y, pos.z);
@@ -57,7 +59,9 @@ function fall(hands: WielderData["hands"], each: (f: ReturnType<typeof frameOf>,
     if (t >= 0) health.hp = 0;
     framePerson(p, ctx, node, world, e, 1 / PER_SEC, { action: "none", actionTime: 1, actionDir: { x: 0, z: 1 }, way: null,
       grounded: true, aim: { x: 0, z: 1 } }, { left: 0, of: 0 });
-    if (t >= 0) each(frameOf(p), t);
+    if (t < 0) continue;
+    drawn?.(p, t);
+    each(frameOf(p), t);
   }
 }
 
@@ -70,6 +74,24 @@ function frameOf(p: ReturnType<typeof newPerson>) {
 }
 
 describe("a beaten person", () => {
+  test("at rest, its body is measured no more: lying there costs nothing extra", () => {
+    let reads = 0, still = 0;
+    fall(HELD["a sword and shield"]!, () => (reads = 0), (p, t) => {
+      if (t < DEFEAT.settledTime) return;
+      const parts = p.bodyParts!;
+      if (Object.hasOwn(parts[0]!, "getVerticesData")) {
+        assert.equal(reads, 0, `read as it lay, ${t.toFixed(2)} s after`);
+        still++;
+      } else {
+        for (const m of parts) {
+          const read = m.getVerticesData.bind(m);
+          m.getVerticesData = (...args) => (reads++, read(...args));
+        }
+      }
+    });
+    assert.ok(still > 5);
+  });
+
   for (const [what, hands] of Object.entries(HELD)) {
     test(`with ${what} ends lying on the ground, none of it under it, what it held flat beside it`, () => {
       let end: ReturnType<typeof frameOf> | null = null, deepest = { low: 0, name: "", t: 0 };
