@@ -22,8 +22,9 @@ export const DEATH_FRAMING = {
   marginRad: 8 * (Math.PI / 180), aspect: 16 / 9,
 } as const;
 
-/** Someone standing: feet, way they face, body radius and height. `beast`: long along its facing, unlike a person. */
-export interface Standing { at: Vec3; yaw: number; radiusM: number; heightM: number; beast: boolean }
+/** Someone standing: feet, way they face, body radius and height. `beast`: long along its facing, unlike a person;
+ * `lowHead`: its jaw on the ground, so nothing shows under it. */
+export interface Standing { at: Vec3; yaw: number; radiusM: number; heightM: number; beast: boolean; lowHead?: boolean }
 const isGiant = (s: Standing | null): boolean => s !== null && s.heightM > GIANT_HEIGHT_M;
 /** The view's width with this killer in it: a giant's takes a wider one. */
 export const fovFor = (killer: Standing | null): number => isGiant(killer) ? DEATH_FRAMING.giantFovRad : DEATH_FRAMING.fovRad;
@@ -39,12 +40,12 @@ const BEAST: readonly (readonly [number, number, number])[] =
 /** A giant's arms hang out past its radius. */
 const GIANT_ARMS = 1.35;
 
-function discsOf({ at, yaw, radiusM, heightM, beast }: Standing, body: Vec3): Disc[] {
+function discsOf({ at, yaw, radiusM, heightM, beast, lowHead = false }: Standing, body: Vec3): Disc[] {
   if (!beast) return [{ x: at.x, z: at.z, r: radiusM * (heightM > GIANT_HEIGHT_M ? GIANT_ARMS : 1), topM: at.y + heightM, underM: at.y, past: 0.6 }];
   const way = { x: Math.sin(yaw), z: Math.cos(yaw) }, back = standsBackM(at, way, radiusM, body);
   return BEAST.map(([ahead, r, under]) => ({
     x: at.x + way.x * (ahead * radiusM - back), z: at.z + way.z * (ahead * radiusM - back), r: r * radiusM,
-    topM: at.y + heightM, underM: at.y + under * heightM, past: 0,
+    topM: at.y + heightM, underM: at.y + (lowHead ? 0 : under) * heightM, past: 0,
   }));
 }
 

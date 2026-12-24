@@ -1,4 +1,4 @@
-import { Body, Enemy, Fighter, Health, wrapAngle, type Entity, type Vec3, type World } from "@infinite-tower/shared";
+import { Body, Enemy, Fighter, Health, wrapAngle, type EnemyId, type Entity, type Vec3, type World } from "@infinite-tower/shared";
 import { LocalPlayer } from "../components.js";
 import type { ArenaView } from "./camera.js";
 import type { Blend } from "./context.js";
@@ -61,6 +61,9 @@ export const fallen = (world: World, me: Entity): boolean => {
   return health !== undefined && health.hp <= health.floor;
 };
 
+/** Beasts drawn with their head down on the ground. */
+const LOW_HEADED: ReadonlySet<EnemyId> = new Set<EnemyId>(["bog-lurker"]);
+
 /** How someone stands, as they're drawn. */
 function standingOf(world: World, blend: Blend, e: Entity): Standing {
   const { centerHeight } = world.require(e, Body), { radius: radiusM, heightM } = world.require(e, Fighter);
@@ -69,6 +72,7 @@ function standingOf(world: World, blend: Blend, e: Entity): Standing {
     at: { x: pos.x, y: pos.y - centerHeight, z: pos.z }, yaw: enemy?.yaw ?? 0, radiusM, heightM,
     // A beast's ball is as tall as it's wide; a person's body is taller, and a giant stands on two legs.
     beast: enemy !== undefined && heightM < GIANT_HEIGHT_M && heightM <= 2 * radiusM,
+    lowHead: enemy !== undefined && LOW_HEADED.has(enemy.def?.id),
   };
 }
 

@@ -11,14 +11,15 @@ import { arena, BOAR, GIANT, KOBOLD, lookOf, ME, onFrame, RADIUS_M, SHIELDED, ty
 
 const DEG = Math.PI / 180;
 const WOLF = { center: 0.55, height: 1.1, radius: 0.55, armed: false, bladeUpM: 1.1 };
-const LURKER = { center: 0.9, height: 1.8, radius: 0.9, armed: false, bladeUpM: 1.8 };
+const LURKER = { id: "bog-lurker", center: 0.9, height: 1.8, radius: 0.9, armed: false, bladeUpM: 1.8 } as const;
 const KINDS: [string, Kind][] = [["Kobold", KOBOLD], ["boar", BOAR], ["wolf", WOLF as never], ["lurker", LURKER as never], ["Warden", GIANT]];
 
 const lyingIn = (s: Scene): Lying => lyingOf(s.fight.world, s.self, { x: s.me.x, y: s.me.y - ME.center, z: s.me.z });
 const killerOf = (s: Scene): Standing => {
   const yaw = s.fight.world.first(Enemy)![1].yaw;
   return { at: { x: s.foe.x, y: s.foe.y - s.kind.center, z: s.foe.z }, yaw, radiusM: s.kind.radius, heightM: s.kind.height,
-    beast: s.kind.height <= 2 * s.kind.radius };
+    beast: s.kind.height <= 2 * s.kind.radius,
+    lowHead: s.kind.id === "bog-lurker" };
 };
 
 /** Dying `wallM` in from the wall, the foe `foeM` off at `sideRad` from straight in; `rush`: it then runs on past you. */

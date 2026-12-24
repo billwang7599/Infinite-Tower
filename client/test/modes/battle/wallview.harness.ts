@@ -1,5 +1,5 @@
 import {
-  Body, Enemy, Fighter, Health, newWielder, Skilled, Wielder, World, type EnemyData, type Entity, type HealthData, type SkilledData, type Vec3, type WielderData,
+  Body, Enemy, Fighter, Health, newWielder, Skilled, Wielder, World, type EnemyData, type EnemyId, type Entity, type HealthData, type SkilledData, type Vec3, type WielderData,
 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../../../src/modes/components.js";
@@ -17,7 +17,7 @@ export const ME = { center: 0.7, height: 1.4, radius: 0.35 } as const;
 export const KOBOLD = { center: 0.5, height: 1.3, radius: 0.5, armed: true, bladeUpM: 1.75 } as const;
 export const BOAR = { center: 0.85, height: 1.7, radius: 0.85, armed: false, bladeUpM: 1.7 } as const;
 export const GIANT = { center: 2.8, height: 5.6, radius: 1.6, armed: false, bladeUpM: 5.6 } as const;
-export type Kind = typeof KOBOLD | typeof BOAR | typeof GIANT;
+export type Kind = { id?: EnemyId } & (typeof KOBOLD | typeof BOAR | typeof GIANT);
 
 /** What you hold, for how you lie when beaten; you always face the foe. */
 export const SHIELDED: WielderData["hands"] = { rightHand: "sword", leftHand: "wooden-shield", active: "rightHand" };
@@ -36,7 +36,7 @@ export function arena(kind: Kind, hands = SHIELDED) {
   world.add(self, Wielder, newWielder(hands, 0.7));
   const skilled = world.add(self, Skilled, { aim: { x: 0, z: 1 } } as SkilledData);
   const lock = add(kind.center, kind.height, kind.radius, -1);
-  const enemy = { yaw: 0 } as EnemyData;
+  const enemy = { yaw: 0, def: { id: kind.id } } as EnemyData;
   world.add(lock, Enemy, enemy);
   if (kind.armed) world.add(lock, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
   let calmFx = false;
