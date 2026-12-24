@@ -54,8 +54,11 @@ export const SHADE_FILL = { r: 1.2, g: 1.4, b: 1.22 };
  * it glowed teal, brighter than the moonlit paving round it. */
 export const SHADE_FILL_NIGHT = { r: 0.76, g: 0.7, b: 0.54 };
 /** The castle's walls and gates take far less: with the town's, a wall turned from the sun summed past the clamp
- * at noon, as bright as one in the sun, so the pale stone showed no shading and read near white. */
-export const CASTLE_FILL = 0.6;
+ * at noon, as bright as one in the sun, so the pale stone showed no shading and read near white. More of its green and
+ * less of its blue, as the town's: its walls turned from a low sun drew dusty pink, and their tops' shade violet. */
+export const CASTLE_FILL = { r: 0.6, g: 0.68, b: 0.6 };
+/** By full moonlight, less of all three: with the day's green the night's shade would turn teal. */
+export const CASTLE_FILL_NIGHT = { r: 0.52, g: 0.52, b: 0.41 };
 type Fill = Readonly<{ r: number; g: number; b: number }>;
 /** A shade fill between its day and its night; `night`: how far the moon is up (townNight.ts), as it mutes the paint. */
 export const fillAt = (day: Fill, moonlit: Fill, night: number, out: Color3): Color3 => out.set(
@@ -681,7 +684,7 @@ export function townArt(scene: Scene): TownArt {
   castle.diffuseTexture = material.diffuseTexture;
   castle.emissiveTexture = material.emissiveTexture;
   castle.specularColor = Color3.Black();
-  castle.ambientColor = new Color3(CASTLE_FILL, CASTLE_FILL, CASTLE_FILL);
+  castle.ambientColor = new Color3(CASTLE_FILL.r, CASTLE_FILL.g, CASTLE_FILL.b);
   castle.diffuseColor = new Color3(CASTLE_DIRECT, CASTLE_DIRECT, CASTLE_DIRECT);
   castle.backFaceCulling = false;
   // The sun or moon is sky.ts's light of that name; only a low sun's colour is changed (castleSun.ts).
@@ -692,6 +695,7 @@ export function townArt(scene: Scene): TownArt {
   scene.onBeforeRenderObservable.add(() => {
     const night = townNightOfLight(body ??= scene.getLightByName("sky-body"));
     fillAt(SHADE_FILL, SHADE_FILL_NIGHT, night, material.ambientColor);
+    fillAt(CASTLE_FILL, CASTLE_FILL_NIGHT, night, castle.ambientColor);
   });
   // The world's one water (water/looks.ts), still and shallow.
   const waterMat = waterMaterial(scene, "town-water", BASIN);
