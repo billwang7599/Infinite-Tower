@@ -37,7 +37,7 @@ test("the pad is painted crisp: its edge tiles exactly as its painter draws them
 test("the lawn beside the pad takes none of the pad's stone", () => {
   const { at } = painted();
   for (const [x, z] of [[-2.03, 0.3], [1.03, -0.5], [-1, 2.03], [-0.5, -1.03]] as const) {
-    const [r, g, b] = at(x, z);
+    const [r = 0, g = 0, b = 0] = at(x, z);
     assert.ok(g > r * 1.15 && g > b * 1.15, `grey at ${x}, ${z}: ${[r, g, b]}`);
   }
 });

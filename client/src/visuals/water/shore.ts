@@ -49,11 +49,18 @@ function smoothNoise(x: number, z: number): number {
   return (a + (b - a) * ux) * (1 - uz) + (c + (d - c) * ux) * uz;
 }
 
+/** Whether (x, z) lies on a water tile, any of its edges and corners included. */
+function touchesWet(wet: (tileX: number, tileZ: number) => boolean, x: number, z: number): boolean {
+  const near = 1e-6;
+  return wet(Math.floor(x - near), Math.floor(z - near)) || wet(Math.floor(x + near), Math.floor(z - near))
+    || wet(Math.floor(x - near), Math.floor(z + near)) || wet(Math.floor(x + near), Math.floor(z + near));
+}
+
 /** The bank's wetness at (x, z): the tiles' wetness read from a wandering spot, blurred wider (BANK). */
 export function bankWetness(wet: (tileX: number, tileZ: number) => boolean, x: number, z: number): number {
   const k = 1 / BANK.waveTiles;
   const wx = x + (smoothNoise(x * k + 3.1, z * k) - 0.5) * 2 * BANK.wanderTiles;
   const wz = z + (smoothNoise(x * k, z * k + 8.3) - 0.5) * 2 * BANK.wanderTiles;
-  const own = wet(Math.floor(x), Math.floor(z)) ? WATER_TILE_LEAST : 0;
+  const own = touchesWet(wet, x, z) ? WATER_TILE_LEAST : 0;
   return Math.max(own, wetness(wet, wx, wz, BANK.blurTiles));
 }
