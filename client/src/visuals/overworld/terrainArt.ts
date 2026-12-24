@@ -37,7 +37,8 @@ export interface TerrainArt {
   /** The campfire's stones and logs, and its flame's frames (its own light: kept out of the fog, drawn under the cel flame where one is drawn). */
   fire: { base: StandardMaterial; flame: StandardMaterial[] };
   water(theme: Theme): StandardMaterial;
-  prop(kind: PropKind, mirrored: boolean): PropTemplate;
+  /** `variant`: which of the kind's pictures (propVariant), 0 for kinds drawn one way. */
+  prop(kind: PropKind, mirrored: boolean, variant?: number): PropTemplate;
 }
 
 export function lit(scene: Scene, name: string, tex: DynamicTexture): StandardMaterial {
@@ -56,7 +57,7 @@ export function terrainArt(scene: Scene): TerrainArt {
   const tile = (name: string, draw: (pen: Pen) => void) =>
     lit(scene, `overworld-${name}`, tiled(pixelCanvas(scene, name, 32, 32, draw, false)));
   const stalls = stallLooks(scene, (name, tex) => lit(scene, name, tex), tile("brick", drawBricks));
-  const waters = new Map<Theme, StandardMaterial>(), materials = new Map<PropKind, StandardMaterial>();
+  const waters = new Map<Theme, StandardMaterial>(), materials = new Map<string, StandardMaterial>();
   const templates = new Map<string, PropTemplate>();
   return {
     town: townArt(scene),
@@ -81,14 +82,15 @@ export function terrainArt(scene: Scene): TerrainArt {
       if (!m) waters.set(theme, m = waterMaterial(scene, `water-${theme}`, REGION_LOOKS[theme].water));
       return m;
     },
-    prop(kind, mirrored) {
-      const key = `${kind}${mirrored ? "-mirrored" : ""}`;
+    prop(kind, mirrored, variant = 0) {
+      const key = `${kind}${variant ? `-${variant}` : ""}${mirrored ? "-mirrored" : ""}`;
       let tpl = templates.get(key);
       if (tpl) return tpl;
       const art = PROP_ART[kind], width = art.widthPx / PX_PER_TILE, height = art.heightPx / PX_PER_TILE;
-      let material = materials.get(kind);
+      const pictureKey = `${kind}${variant ? `-${variant}` : ""}`;
+      let material = materials.get(pictureKey);
       if (!material) {
-        materials.set(kind, material = cutoutMaterial(scene, `prop-${kind}`, propTexture(scene, kind, 31)));
+        materials.set(pictureKey, material = cutoutMaterial(scene, `prop-${pictureKey}`, propTexture(scene, kind, 31, variant)));
         swayIn(material, kind, height);
       }
       const quad = standingQuad(scene, `prop-${key}`, width, height);
@@ -116,9 +118,9 @@ function smoothFireOutOfFog(scene: Scene): TerrainArt["fire"] {
   return fire;
 }
 
-function propTexture(scene: Scene, kind: PropKind, seed: number): DynamicTexture {
-  const art = PROP_ART[kind], rand = seededRandom(seed), smooth = SMOOTH_ON ? SMOOTH_SMALL[kind] : undefined;
-  if (smooth) return smoothSprite(scene, `prop-${kind}`, art.widthPx, art.heightPx, smooth, rand);
+function propTexture(scene: Scene, kind: PropKind, seed: number, variant = 0): DynamicTexture {
+  const art = PROP_ART[kind], rand = seededRandom(seed + variant * 17), smooth = SMOOTH_ON ? SMOOTH_SMALL[kind] : undefined;
+  if (smooth) return smoothSprite(scene, `prop-${kind}${variant ? `-${variant}` : ""}`, art.widthPx, art.heightPx, smooth, rand, variant);
   return pixelCanvas(scene, `prop-${kind}`, art.widthPx, art.heightPx, (pen) => art.draw(pen, rand));
 }
 

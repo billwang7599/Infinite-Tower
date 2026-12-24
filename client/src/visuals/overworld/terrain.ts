@@ -29,6 +29,7 @@ import { easeOpen, eyeInside, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
 import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
 import { anyHidesWalker } from "./sceneryModels.js";
+import { propVariant } from "./propVariant.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
@@ -252,7 +253,7 @@ function* placeProps(
 ): Generator<void, PlacedProps> {
   const byTemplate = new Map<PropTemplate, Prop[]>(), alone: [PropTemplate, Prop[]][] = [];
   for (const [i, p] of props.entries()) {
-    const tpl = art.prop(p.kind, i % 2 === 1);
+    const tpl = art.prop(p.kind, i % 2 === 1, propVariant(p));
     if (p.kind === "statue") alone.push([tpl, [p]]);
     else byTemplate.set(tpl, [...byTemplate.get(tpl) ?? [], p]);
   }

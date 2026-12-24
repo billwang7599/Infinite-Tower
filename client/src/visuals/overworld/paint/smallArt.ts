@@ -13,14 +13,17 @@ import { SMOOTH_ANISOTROPY } from "./texture.js";
  */
 export const SCALE = 8;
 
-type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number, rand: () => number) => void;
+/** `variant`: which of a kind's pictures (PROP_VARIANTS), for kinds drawn more than one way. */
+type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number, rand: () => number, variant?: number) => void;
 
-export function smoothSprite(scene: Scene, name: string, widthPx: number, heightPx: number, paint: Paint, rand: () => number): DynamicTexture {
+export function smoothSprite(
+  scene: Scene, name: string, widthPx: number, heightPx: number, paint: Paint, rand: () => number, variant = 0,
+): DynamicTexture {
   const w = widthPx * SCALE, h = heightPx * SCALE;
   const tex = new DynamicTexture(name, { width: w, height: h }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
   const ctx = tex.getContext() as CanvasRenderingContext2D;
   ctx.clearRect(0, 0, w, h);
-  paint(ctx, w, h, rand);
+  paint(ctx, w, h, rand, variant);
   tex.hasAlpha = true;
   tex.anisotropicFilteringLevel = SMOOTH_ANISOTROPY;
   tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
@@ -50,35 +53,53 @@ function grassClump(ctx: CanvasRenderingContext2D, w: number, h: number, rand: (
   }
 }
 
-const PETALS = [RAMPS.plaster.light, RAMPS.gold.light, RAMPS.clothRed.light, RAMPS.clothBlue.light] as const;
+/** A meadow's flowers, a colour a clump: petal and heart. FLOWER_VARIANTS pictures, one each. */
+export const FLOWER_COLOURS: readonly (readonly [string, string])[] = [
+  [RAMPS.plaster.light, RAMPS.gold.mid], [RAMPS.gold.light, RAMPS.autumn.mid],
+  [toneHex(RAMPS.clothRed, 0.55), RAMPS.gold.light], [toneHex(RAMPS.clothBlue, 0.75), RAMPS.plaster.light],
+];
 
-function bloom(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string): void {
-  ctx.fillStyle = colour;
+/** A bloom: round petals, the lower ones a step darker so it sits as a cup, a bright heart. */
+function bloom(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, petal: string, heart: string): void {
+  ctx.fillStyle = petal;
   for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
+    const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
     ctx.beginPath();
-    ctx.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.5, 0, Math.PI * 2);
+    ctx.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.42, r * 0.5, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = RAMPS.gold.mid;
+  ctx.fillStyle = "rgba(40, 50, 30, 0.22)";
   ctx.beginPath();
-  ctx.arc(x, y, r * 0.32, 0, Math.PI * 2);
+  ctx.ellipse(x, y + r * 0.35, r * 0.9, r * 0.4, 0, 0, Math.PI);
+  ctx.fill();
+  ctx.fillStyle = heart;
+  ctx.beginPath();
+  ctx.arc(x, y - r * 0.05, r * 0.28, 0, Math.PI * 2);
   ctx.fill();
 }
 
-const flowers: Paint = (ctx, w, h, rand) => {
-  grassClump(ctx, w, h, rand, 6, RAMPS.grass, 0.7);
-  const colour = PETALS[Math.floor(rand() * PETALS.length)]!;
-  for (let i = 0; i < 3; i++) {
-    const x = w * (0.22 + i * 0.28 + (rand() - 0.5) * 0.1), y = h * (0.25 + rand() * 0.25);
-    ctx.strokeStyle = toneHex(RAMPS.grass, -0.3);
-    ctx.lineWidth = w * 0.035;
+/**
+ * A clump of flowers sitting in the grass: a low mound of leaves, and blooms in a dome over it (the middle ones
+ * highest), all one colour, each on a short stem hidden in the leaves.
+ */
+const flowers: Paint = (ctx, w, h, rand, variant = 0) => {
+  const [petal, heart] = FLOWER_COLOURS[variant % FLOWER_COLOURS.length]!;
+  grassClump(ctx, w, h, rand, 9, RAMPS.grass, 0.5);
+  const blooms = 6;
+  const spots = Array.from({ length: blooms }, (_, i) => {
+    const across = ((i + 0.5) / blooms - 0.5) * 0.72 + (rand() - 0.5) * 0.08;
+    return { x: w * (0.5 + across), y: h * (0.3 + Math.abs(across) * 0.55 + rand() * 0.1), r: h * (0.13 + rand() * 0.04) };
+  }).sort((a, b) => a.y - b.y);
+  for (const b of spots) {
+    ctx.strokeStyle = toneHex(RAMPS.grass, -0.2);
+    ctx.lineWidth = w * 0.03;
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + (rand() - 0.5) * w * 0.05, h);
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x + (rand() - 0.5) * w * 0.04, h * 0.95);
     ctx.stroke();
-    bloom(ctx, x, y, h * 0.16, colour);
   }
+  grassClump(ctx, w, h, rand, 5, RAMPS.grass, 0.32);
+  for (const b of spots) bloom(ctx, b.x, b.y, b.r, petal, heart);
 };
 
 const tuft: Paint = (ctx, w, h, rand) => grassClump(ctx, w, h, rand, 6);

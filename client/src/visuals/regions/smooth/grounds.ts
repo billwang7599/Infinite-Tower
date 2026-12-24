@@ -2,7 +2,7 @@ import type { Theme, TileKind } from "@infinite-tower/shared";
 import { landPatch } from "../../overworld/landNoise.js";
 import { noiseAt, patchAt } from "../../overworld/paint/field.js";
 import { hash2, smoothstep } from "../../overworld/paint/noise.js";
-import { mixRgb, RAMPS, rgbOf, scaleRgb, tone, type Ramp, type Rgb } from "../palette.js";
+import { mixRgb, RAMPS, scaleRgb, tone, type Ramp, type Rgb } from "../palette.js";
 import { cobble, courseStone, flagstone, type StoneHit } from "./stones.js";
 
 /**
@@ -68,20 +68,9 @@ export const grassAt = (u: number, v: number, lift = 0, meadow = true): Rgb => {
 
 const grass: SmoothGround = (u, v) => grassAt(u, v);
 
-const PETALS: readonly Rgb[] = [
-  rgbOf(RAMPS.plaster.light), rgbOf(RAMPS.gold.light), rgbOf(RAMPS.clothRed.light), rgbOf(RAMPS.clothBlue.light),
-];
-
-/** Grass with clusters of soft round petals. */
-const flowers: SmoothGround = (u, v) => {
-  const base = grassAt(u, v, 0.08);
-  const cell = 0.22, gx = Math.floor(u / cell), gy = Math.floor(v / cell);
-  if (hash2(gx, gy, 41) > 0.42) return base;
-  const cx = (gx + 0.25 + hash2(gx, gy, 42) * 0.5) * cell, cy = (gy + 0.25 + hash2(gx, gy, 43) * 0.5) * cell;
-  const d = Math.hypot(u - cx, v - cy), r = 0.035 + hash2(gx, gy, 44) * 0.02;
-  const petal = PETALS[Math.floor(hash2(Math.floor(u * 0.8), Math.floor(v * 0.8), 45) * PETALS.length)]!;
-  return mixRgb(base, petal, 1 - smoothstep(r * 0.6, r, d));
-};
+/** Under flowers: the meadow, a step lighter. The blooms are the clumps standing in it (smallArt.ts): petals painted
+ * here as well read as a grey smudge of specks from the camera. */
+const flowers: SmoothGround = (u, v) => grassAt(u, v, 0.06);
 
 /** Under tall grass: a deep, even green (never brown), so the bright blades over it read as one stand. */
 const tallGrass: SmoothGround = (u, v) =>
