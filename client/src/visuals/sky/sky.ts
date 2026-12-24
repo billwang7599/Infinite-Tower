@@ -80,6 +80,22 @@ export function nearestLights(spots: Vec3[], camera: Vec3, count: number, curren
 
 interface Lamp { light: PointLight; shadows: ShadowGenerator }
 
+/**
+ * Which map light each lamp holds (`holding[lamp]`, an index into the lights), so the `wanted` ones are held by the
+ * first `shadowLamps` lamps, the only ones that ever cast shadows: one moving in swaps lamps with one moving out, and
+ * the rest stay where they are.
+ */
+export function placeLamps(holding: readonly number[], shadowLamps: number, wanted: readonly number[]): number[] {
+  const next = [...holding];
+  const out = next.map((_, i) => i).filter((i) => i < shadowLamps && !wanted.includes(next[i]!));
+  const inn = next.map((_, i) => i).filter((i) => i >= shadowLamps && wanted.includes(next[i]!));
+  out.forEach((o, k) => {
+    const n = inn[k];
+    if (n !== undefined) [next[o], next[n]] = [next[n]!, next[o]!];
+  });
+  return next;
+}
+
 // A point light's shadow map renders every caster in it six times, so one that can't move into its reach is left out.
 function lightReaches(def: MapLight, mesh: AbstractMesh): boolean {
   if (!mesh.isWorldMatrixFrozen) return true;
@@ -157,7 +173,9 @@ export function createSky(scene: Scene): Sky {
   let place: SkyLook | null = null;
   // Kept and reused between looks: making or dropping a light makes every material in the scene check its shaders.
   const pool: Lamp[] = [];
-  let lamps: (Lamp & { def: MapLight })[] = [];
+  // A lamp's shadows are on or off for good (turning them changes every material's shader, a long stall in Firefox):
+  // the nearest map lights move into the lamps that cast them instead.
+  let lamps: (Lamp & { def: MapLight; index: number })[] = [];
   let shadowed: number[] = [];
   let direct = directLightAt(0);
   const lighting: Lighting = { skyBrightness: 0, direct: { toLight: direct.toLight, brightness: 0 }, lamps: [] };
@@ -186,11 +204,11 @@ export function createSky(scene: Scene): Sky {
         light.diffuse = def.color.clone();
         light.range = def.rangeM;
         light.shadowMaxZ = def.rangeM;
-        light.shadowEnabled = false;
+        light.shadowEnabled = i < SHADOW_MAP_LIGHTS;
         light.setEnabled(true);
         shadows.getShadowMap()!.renderList!.length = 0;
         for (const mesh of casters) if (lightReaches(def, mesh)) shadows.addShadowCaster(mesh);
-        return { def, ...lamp };
+        return { def, index: i, ...lamp };
       });
       for (const { light } of pool.slice(lamps.length)) light.setEnabled(false);
     },
@@ -290,14 +308,25 @@ export function createSky(scene: Scene): Sky {
       moonDisc.mesh.visibility = day.moonDiscAlpha;
 
       const seconds = nowMs / 1000;
-      lamps.forEach(({ def, light }, i) => {
+      shadowed = nearestLights(lamps.map((l) => l.def.at), camera, SHADOW_MAP_LIGHTS, shadowed);
+      const holding = lamps.map((l) => l.index), defs = lamps.map((l) => l.def);
+      const lists = lamps.map((l) => [...l.shadows.getShadowMap()!.renderList!]);
+      placeLamps(holding, SHADOW_MAP_LIGHTS, shadowed.map((k) => holding[k]!)).forEach((index, i) => {
+        if (index === holding[i]) return;
+        const lamp = lamps[i]!, from = holding.indexOf(index), def = defs[from]!;
+        Object.assign(lamp, { def, index });
+        lamp.light.position.set(def.at.x, def.at.y, def.at.z);
+        lamp.light.diffuse.copyFrom(def.color);
+        lamp.light.range = lamp.light.shadowMaxZ = def.rangeM;
+        const list = lamp.shadows.getShadowMap()!.renderList!;
+        list.length = 0;
+        list.push(...lists[from]!);
+      });
+      shadowed = lamps.map((_, i) => i).filter((i) => i < SHADOW_MAP_LIGHTS);
+      lamps.forEach(({ def, light, index: i }) => {
         const waver = 0.6 * Math.sin(seconds * FLICKER_RAD_PER_SEC[0] + i * 2.1)
           + 0.4 * Math.sin(seconds * FLICKER_RAD_PER_SEC[1] + i);
         light.intensity = def.intensity * fireLevel(def.dayShare, day.night, day.glow) * (1 + def.flicker * waver);
-      });
-      shadowed = nearestLights(lamps.map((l) => l.def.at), camera, SHADOW_MAP_LIGHTS, shadowed);
-      lamps.forEach(({ light }, i) => {
-        if (light.shadowEnabled !== shadowed.includes(i)) light.shadowEnabled = !light.shadowEnabled;
       });
       lighting.skyBrightness = skyLight.intensity * luminance(skyLight.diffuse);
       lighting.direct = { toLight, brightness: body.intensity * luminance(body.diffuse) };
