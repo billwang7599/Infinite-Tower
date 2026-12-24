@@ -103,14 +103,17 @@ const banner: CellPaint = (s, t) => {
   return c;
 };
 
+/** The hall's pillars: the castle wall's stone, a little paler, so their shade is a warm grey, never pink. */
+const PILLAR = blendRamp(RAMPS.castleWall, RAMPS.paleStone, 0.25);
+
 const shaft: CellPaint = (s, t) => {
   const flute = Math.cos(s * Math.PI * 2 * 8);
-  return tone(RAMPS.paleStone, 0.35 + flute * 0.18 + wash(s, t, 2, 29) * 0.2);
+  return tone(PILLAR, 0.35 + flute * 0.18 + wash(s, t, 2, 29) * 0.2);
 };
 
 const marble: CellPaint = (s, t) => {
   const vein = 1 - smoothstep(0.0, 0.025, Math.abs(wash(s, t, 3, 31) + 0.15 * Math.sin((s + t) * 6.283)));
-  return mixRgb(tone(RAMPS.paleStone, 0.5 + wash(s, t, 2, 33) * 0.25), tone(RAMPS.paleStone, -0.1), vein * 0.4);
+  return mixRgb(tone(PILLAR, 0.5 + wash(s, t, 2, 33) * 0.25), tone(PILLAR, -0.1), vein * 0.4);
 };
 
 const iron: CellPaint = (s, t) => tone(RAMPS.iron, 0.05 + wash(s, t, 3, 35) * 0.4 + (t > 0.85 ? 0.3 : 0));
