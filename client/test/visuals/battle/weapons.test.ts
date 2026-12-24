@@ -22,9 +22,10 @@ describe("a swing's cut", () => {
     }
   });
 
-  test("a stab leaves no trail", () => {
+  test("a stab leaves a trail too, a thin lance (slash.ts), and none while it's drawn back", () => {
     const { liveAt } = waySwingAt("stab", 0);
-    assert.equal(trail(waySwingAt("stab", liveAt)), null);
+    assert.equal(trail(waySwingAt("stab", 1)), null);
+    assert.notEqual(trail(waySwingAt("stab", liveAt)), null);
     assert.notEqual(trail(waySwingAt("lr", liveAt)), null);
   });
 });

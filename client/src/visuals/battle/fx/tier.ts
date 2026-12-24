@@ -15,8 +15,6 @@ export interface FxBudget {
   maxCards: number;
   /** Dust and splashes underfoot. */
   footwork: boolean;
-  /** The tapering, hot-edged trail (off: the plain trail it was). */
-  trailShape: boolean;
   /** Skills' glow pools on the floor, and the chant's gathering light. */
   skillGlow: boolean;
   /** How bright flashes are drawn (1: full). */
@@ -27,19 +25,19 @@ export interface FxBudget {
 
 export const FX_TIERS: Record<FxTier, FxBudget> = {
   low: {
-    contact: false, sparkShare: 1, maxCards: 0, footwork: false, trailShape: false, skillGlow: false,
+    contact: false, sparkShare: 1, maxCards: 0, footwork: false, skillGlow: false,
     flashShare: 1, shakeShare: 1,
   },
   medium: {
-    contact: true, sparkShare: 0.6, maxCards: 48, footwork: true, trailShape: true, skillGlow: false,
+    contact: true, sparkShare: 0.6, maxCards: 48, footwork: true, skillGlow: false,
     flashShare: 1, shakeShare: 1,
   },
   high: {
-    contact: true, sparkShare: 1, maxCards: 120, footwork: true, trailShape: true, skillGlow: true,
+    contact: true, sparkShare: 1, maxCards: 120, footwork: true, skillGlow: true,
     flashShare: 1, shakeShare: 1,
   },
   ultra: {
-    contact: true, sparkShare: 1.5, maxCards: 200, footwork: true, trailShape: true, skillGlow: true,
+    contact: true, sparkShare: 1.5, maxCards: 200, footwork: true, skillGlow: true,
     flashShare: 1, shakeShare: 1,
   },
 };

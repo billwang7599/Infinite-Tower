@@ -88,7 +88,7 @@ const personVisual = (kind: "player" | "enemy", stanceOf: StanceOf) => fighter<P
 export const playerVisual = personVisual("player", playerStance);
 export const personEnemyVisual = personVisual("enemy", enemyStance);
 
-function spawn(ctx: ArenaScene, _world: World, e: Entity, node: TransformNode): PlayerSprite {
+function spawn(ctx: ArenaScene, world: World, e: Entity, node: TransformNode): PlayerSprite {
   const { scene, materials } = ctx;
 
   const plane = MeshBuilder.CreatePlane(`sprite-${e}`, { width: SPRITE_SIZE, height: SPRITE_SIZE }, scene);
@@ -101,7 +101,7 @@ function spawn(ctx: ArenaScene, _world: World, e: Entity, node: TransformNode): 
   const shadows = ctx.sky.blobs(materials.blobShadow, SHADOW_LENGTH_M, 0.7);
 
   return {
-    ctx, node, plane, shadows, slash: buildSlash(scene, `${e}`, materials.slashFx), walkPhase: 0, stretch: 1,
+    ctx, node, plane, shadows, slash: buildSlash(scene, `${e}`, materials.slashFx, !world.has(e, LocalPlayer)), walkPhase: 0, stretch: 1,
     staggerTime: 0, fading: null, facing: "back",
     sword: materials.slashFx, blade: null, person: ctx.pixel.player3d ? newPerson() : null,
     headSeen: 1, head: null, foeSeen: null,
