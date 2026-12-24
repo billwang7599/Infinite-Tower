@@ -129,7 +129,7 @@ function SlotBox({ gear, mouse, fits, area, shown: { slot, label, outline, mirro
           </svg>
         )}
       </div>
-      <span className={`tracking-[0.04em] text-bone/65 ${small ? "text-[10px]" : "text-xs"}`}>
+      <span className={`whitespace-nowrap text-bone/65 ${small ? "text-[11px]" : "text-xs tracking-[0.04em]"}`}>
         {label}
       </span>
     </div>

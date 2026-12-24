@@ -32,28 +32,28 @@ export const FIGHTER_RAMPS = {
   shieldBlue: ramp("#5b7fae", "#3f5d8a", "#2c4166"),
 
   // Beasts. The wolf's greys lean a little warm: the grade and the sky's light pull every grey toward blue. The boar's
-  // brown is greyer than it should look: a noon sun turned a true brown to terracotta.
-  boarHide: ramp("#72645a", "#51463d", "#37302c"),
+  // brown is greyer and yellower than it should look: a noon sun turned a true brown to terracotta, a low one to pink.
+  boarHide: ramp("#736a5c", "#4e463b", "#35302a"),
   boarBristle: ramp("#4e423c", "#352c29", "#231e1e"),
   boarBelly: ramp("#9c8a7a", "#7d6c5f", "#554840"),
   boarSnout: ramp("#b08478", "#8c665c", "#634846"),
   boarTusk: ramp("#f0e6cc", "#d8caa6", "#a4967c"),
-  wolfCoat: ramp("#908e89", "#686662", "#494744"),
+  wolfCoat: ramp("#868481", "#5e5c5a", "#42403e"),
   wolfPale: ramp("#dcd6cb", "#b8b2a8", "#87827a"),
-  wolfSaddle: ramp("#5a5753", "#43413f", "#2d2b2a"),
+  wolfSaddle: ramp("#545250", "#3d3c3a", "#292827"),
   wolfDark: ramp("#48454a", "#343231", "#232120"),
   wolfAccent: ramp("#e6c06c", "#c4953f", "#8d672f"),
 
   // The Bog Lurker, the Goblin Warlock and the Quarry Warden (a barely cool slate: off its warm
   // quarry at noon, and the moon turned any bluer stone periwinkle). The Lurker's hide is a grey bog green, off the
-  // grass it's met on and its own yellower moss.
-  lurkerHide: ramp("#64715b", "#464f42", "#2f3833"),
-  lurkerBelly: ramp("#aca284", "#8c8468", "#605a4a"),
-  lurkerMoss: ramp("#838d52", "#626a3c", "#434a2c"),
+  // grass it's met on and its own yellower moss, and pale enough to stand off its black mire at midnight.
+  lurkerHide: ramp("#737e67", "#545e4c", "#38423a"),
+  lurkerBelly: ramp("#bdb594", "#a09979", "#6d6753"),
+  lurkerMoss: ramp("#959e5c", "#747c45", "#4e5533"),
   lurkerDark: ramp("#3e4640", "#2a302c", "#1c201e"),
   lurkerAccent: ramp("#d8e07a", "#b8c458", "#7e8a3a"),
   goblinSkin: ramp("#86985a", "#637444", "#424e34"),
-  goblinRobe: ramp("#6c5886", "#4c3c64", "#332946"),
+  goblinRobe: ramp("#7a6596", "#574672", "#3a2f50"),
   goblinAccent: ramp("#f0b060", "#d88a3a", "#9a5e2a"),
   wardenStone: ramp("#939496", "#727376", "#515258"),
   wardenPale: ramp("#b4b5b7", "#959698", "#6a6c72"),

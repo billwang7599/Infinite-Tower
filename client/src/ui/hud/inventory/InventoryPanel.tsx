@@ -273,13 +273,23 @@ export function InventoryPanel(props: PanelProps) {
         )}
         {hovered && hover?.tooltip && pointer && (
           <ItemTooltip
-            stack={hovered} at={pointer} panelWidth={panel.current?.clientWidth ?? 0}
+            stack={hovered} at={pointer} {...roomFor(panel.current, pointer)}
             equipment={hover.stack.in === "slot" ? null : gear.equipment}
           />
         )}
       </div>
     </PanelFrame>
   );
+}
+
+/** The panel's size and what's left of the window under the pointer, in the panel's unscaled pixels. */
+function roomFor(panel: HTMLDivElement | null, pointer: Cell) {
+  if (!panel) return { panel: { width: 0, height: 0 }, roomBelowPx: Infinity };
+  const box = panel.getBoundingClientRect(), scale = box.width / panel.offsetWidth;
+  return {
+    panel: { width: panel.clientWidth, height: panel.clientHeight },
+    roomBelowPx: (window.innerHeight - box.top) / scale - pointer.y,
+  };
 }
 
 function Row({ children }: { children: ReactNode }) {

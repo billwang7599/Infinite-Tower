@@ -4,15 +4,15 @@
 const BUTTON_BASE =
   "cut-6 clip-cut cursor-pointer px-4 py-[7px] text-xs font-semibold tracking-[0.22em] uppercase "
   + "transition-[background-color,color,filter,translate] duration-150 ease-out enabled:active:translate-y-px "
-  + "disabled:cursor-default disabled:opacity-35 focus-visible:outline-none focus-visible:inset-ring-2";
+  + "disabled:cursor-default focus-visible:outline-none focus-visible:inset-ring-2";
 
 export const BUTTON = {
-  plain: `${BUTTON_BASE} bg-pit/55 text-bone inset-ring inset-ring-bone/35 enabled:hover:bg-bone/10 `
+  plain: `${BUTTON_BASE} disabled:opacity-35 bg-pit/55 text-bone inset-ring inset-ring-bone/35 enabled:hover:bg-bone/10 `
     + "focus-visible:inset-ring-bone",
   primary: `${BUTTON_BASE} bg-cinnabar text-seal-ink [text-shadow:none] enabled:hover:brightness-110 `
-    + "enabled:active:brightness-90 "
+    + "enabled:active:brightness-90 disabled:bg-cinnabar/20 disabled:text-bone/65 "
     + "focus-visible:inset-ring-seal-ink/60",
-  danger: `${BUTTON_BASE} bg-pit/55 text-error inset-ring inset-ring-error/55 enabled:hover:bg-error/10 `
+  danger: `${BUTTON_BASE} disabled:opacity-35 bg-pit/55 text-error inset-ring inset-ring-error/55 enabled:hover:bg-error/10 `
     + "focus-visible:inset-ring-error",
 };
 
@@ -43,8 +43,10 @@ export const TEXT = {
 } as const;
 
 /** What the HUD's loose text stands on over the world, so it reads on the brightest noon sky as at night (a test works
- * out the contrast). A small stone plate for a line of its own, and a shade, softer at its edges, behind the bars. */
+ * out the contrast). A small stone plate for a line of its own; a name or a number has a dark glow that hugs its letters
+ * (HUD_GLOW) over a faint blurred haze behind it (HUD_HAZE, in a `relative isolate` box): neither shows as a shape. */
 export const HUD_PLATE = "cut-6 clip-cut bg-stone/80";
-export const HUD_SHADE = "bg-pit/75";
+export const HUD_GLOW = "text-shadow-[0_0_2px_#0a0a0c,0_0_3px_#0a0a0c,0_0_4px_#0a0a0c]";
+export const HUD_HAZE = "pointer-events-none absolute -inset-x-4 -inset-y-2 -z-10 rounded-full bg-pit/40 blur-[8px]";
 /** A quieter line on either. */
 export const HUD_QUIET = "text-bone/80";
