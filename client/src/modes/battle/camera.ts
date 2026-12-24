@@ -11,7 +11,8 @@ import { keepInFrame } from "./inFrame.js";
 import { besideLook } from "./besideLook.js";
 import { easeFov, heldReach, WALL_AIM, wallAimFov, wallAimWay } from "./wallAim.js";
 import { foeOutline } from "./foeShape.js";
-import { capView, onFrameNow, STEEP_CAP } from "./steepCap.js";
+import { capViewEased, downOf, STEEP_CAP } from "./steepCap.js";
+import { easeLook, newSteepEase } from "./steepEase.js";
 /** The steepest the fight's view looks down (radians), aiming aside (steepCap.ts). */
 export const STEEPEST_LOOK_RAD = STEEP_CAP.mostDownRad;
 import {
@@ -327,7 +328,7 @@ export function arenaCamera(ctx: BattleContext, ownView: CameraTuning): (fight: 
   /** How far up over your head the wall has the eye (0 to 1, before wallLiftM). */
   let liftShare = 0;
   /** Backed to the wall with a foe locked, how far the eye has stepped out beside you (wallEdge.ts). */
-  const wallEdge = newWallEdge();
+  const wallEdge = newWallEdge(), steepEase = newSteepEase();
   /** How much of the view's distance the wall has taken: it takes more at once, but gives it back at a capped pace. */
   let wallTakenM = 0;
   /** Circling: how fast (smoothed, radians a second, left) the way to the locked foe turns, and last frame's way. */
@@ -344,6 +345,8 @@ export function arenaCamera(ctx: BattleContext, ownView: CameraTuning): (fight: 
   let roomBehindM = Infinity;
   /** Aiming at the wall: the locked foe's distance the eye beside you goes by, and the width it eases to (wallAim.ts). */
   let aimReachM: number | null = null, aimFov: number | null = null;
+  /** The width the steep cap left last frame: it changes at a capped pace (steepCap.ts). */
+  let cappedFov: number | null = null;
   const eased = { ...ownView }, tuning = { ...eased };
   /** On a new fight, the camera jumps to the player instead of gliding over from where the last fight ended. */
   let followed: Fight | null = null;
@@ -586,13 +589,17 @@ export function arenaCamera(ctx: BattleContext, ownView: CameraTuning): (fight: 
     }
     // Never near straight down, whatever the framing asked for (the eye swinging over you at the wall): unaimed, the look
     // tilts down at most STEEPEST_LOOK_RAD, its way round kept, unless that would lose you or the foe; aiming, the
-    // crosshair's own tilt stands.
-    if (lockAt && aimShare === 0) {
-      const floorY = p.y - row[2].centerHeight, foeFloorY = lockAt.y - (world.get(lock!, Body)?.centerHeight ?? 0);
-      const kept = [...selfPoints(p, floorY, lockAt), ...foeOutline(world, lock!, lockAt, foeFloorY, p)];
-      // Only what the framing has on the frame now counts: what it had lost, the cap needn't bring back.
-      fovRad = capView(view.eye, at, fovRad, kept.filter((q) => onFrameNow(view.eye, at, fovRad, q)));
-    }
+    // crosshair's own tilt stands (the cap blended out on the aim's clock).
+    const framed = { ...at }, framedFov = fovRad, framedDown = downOf(view.eye, at);
+    const floorY = p.y - row[2].centerHeight, foeFloorY = lockAt ? lockAt.y - (world.get(lock!, Body)?.centerHeight ?? 0) : 0;
+    const kept = lockAt ? [...selfPoints(p, floorY, lockAt), ...foeOutline(world, lock!, lockAt, foeFloorY, p)] : [];
+    // Only what the framing has on the frame counts (capView): what it had lost, the cap needn't bring back.
+    if (lockAt && aimShare < 1) fovRad = capViewEased(view.eye, at, fovRad, kept, fresh ? null : cappedFov, dt);
+    // Looking steeply down, it turns at a capped pace (steepEase.ts).
+    easeLook(steepEase, view.eye, at, fovRad, kept, lockAt ? framedDown : 0, fresh, dt);
+    cappedFov = fovRad;
+    for (const axis of ["x", "y", "z"] as const) at[axis] += (framed[axis] - at[axis]) * aimShare;
+    fovRad += (framedFov - fovRad) * aimShare;
     Object.assign(view.at, at);
     view.fovRad = fovRad;
     // Next frame's sidestep, from where the foe sits now. A dodge passes the foe by on its own and an aim has its own
