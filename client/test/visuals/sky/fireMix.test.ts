@@ -55,10 +55,35 @@ describe("a fire's light on scenery", () => {
         }
   });
 
-  test("at night a strong fire's heart keeps the mix's hue, not clipped to yellow", () => {
-    const fire = scale(fireColour, 3.5), lit = after(moon, fire, floor);
-    const sum = times([moon[0] + fire[0], moon[1] + fire[1], moon[2] + fire[2]], floor);
-    assert.ok(Math.abs(lit[1] / lit[0] - sum[1] / sum[0]) < 1e-9 && Math.abs(lit[2] / lit[0] - sum[2] / sum[0]) < 1e-9);
+  test("where the old clamp hid a fire's red, it adds no more light than the old clamp showed: the glow keeps its size", () => {
+    const lum = (c: Rgb) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+    const sunset: Rgb = [1.35, 1.1, 0.8];
+    for (const base of [floor, grass])
+      for (const light of [dusk, sunset])
+        for (const k of [0.1, 0.3, 0.6]) {
+          const fire = scale(fireColour, k), sky = after(light, [0, 0, 0], base);
+          const clamped = skyLight(light, base);
+          const shown = lum(times(clamped.map((c, i) => Math.min(c + fire[i]!, 1) - c) as unknown as Rgb, base)), added = lum(after(light, fire, base)) - lum(sky);
+          assert.ok(added <= shown * 1.02 + 1e-4, `×${k} on ${base}: added ${added.toFixed(4)} > shown ${shown.toFixed(4)}`);
+        }
+  });
+
+  test("where nothing clips, a fire lights as before", () => {
+    for (const base of [floor, grass])
+      for (const k of [0.05, 0.2]) {
+        const fire = scale(fireColour, k), a = after(moon, fire, base), b = before(moon, fire, base);
+        a.forEach((v, c) => assert.ok(Math.abs(v - b[c]!) < 1e-9, `×${k} channel ${c}`));
+      }
+  });
+
+  test("at night a strong fire's heart is a mix of moonlight and the fire's hue, not clipped to yellow", () => {
+    const fire = scale(fireColour, 3.5), lit = after(moon, fire, floor), old = before(moon, fire, floor);
+    const sky = after(moon, [0, 0, 0], floor), own = times(fire, floor);
+    for (const [a, b] of [[1, 0], [2, 0]] as const) {
+      const r = lit[a] / lit[b];
+      assert.ok(r <= sky[a] / sky[b] + 1e-9 && r >= own[a] / own[b] - 1e-9, `channel ${a}/${b}`);
+    }
+    assert.ok(lit[1] / lit[0] < old[1] / old[0], "less yellow than the old clipped heart");
   });
 
   test("with no fire light, the pixel is exactly as before, at every hour", () => {
