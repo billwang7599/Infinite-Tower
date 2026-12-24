@@ -13,6 +13,7 @@ export interface TownCellIds {
   red: number; slate: number; brown: number; green: number; ridge: number; chimney: number; door: number; doorArched: number;
   window: number; shutter: number; planter: number; bloom: number; lantern: number; banner: number; shaft: number;
   marble: number; iron: number; slit: number; sign: number; jet: number;
+  castleWalk: number; castlePlinth: number;
 }
 
 const SIGNS = 4;
@@ -143,9 +144,11 @@ export function townCells(c: TownCellIds): Map<number, CellPaint> {
     [c.stone, bond({ ramp: RAMPS.castleStone, courses: 4, blocks: 3, joint: 0.012, bevel: 0.035, round: 0.035, base: 0.1, spread: 0.35, seed: 1 })],
     [c.ochre, ochre],
     [c.brick, bond({ ramp: RAMPS.brick, courses: 10, blocks: 5, joint: 0.009, bevel: 0.02, round: 0.02, base: 0, spread: 0.3, seed: 2 })],
-    [c.ashlar, bond({ ramp: RAMPS.castleStone, courses: 4, blocks: 2, joint: 0.012, bevel: 0.035, round: 0.03, base: 0.15, spread: 0.3, seed: 4 })],
+    [c.ashlar, bond({ ramp: RAMPS.castleWall, courses: 4, blocks: 2, joint: 0.012, bevel: 0.035, round: 0.03, base: 0.15, spread: 0.3, seed: 4 })],
     [c.walk, bond({ ramp: RAMPS.castleStone, courses: 2, blocks: 2, joint: 0.012, bevel: 0.03, round: 0.03, base: 0.35, spread: 0.25, seed: 6 })],
     [c.plinth, bond({ ramp: RAMPS.castleStone, courses: 2, blocks: 2, joint: 0.014, bevel: 0.04, round: 0.04, base: -0.2, spread: 0.3, seed: 7 })],
+    [c.castleWalk, bond({ ramp: RAMPS.castleWall, courses: 2, blocks: 2, joint: 0.012, bevel: 0.03, round: 0.03, base: 0.35, spread: 0.25, seed: 6 })],
+    [c.castlePlinth, bond({ ramp: RAMPS.castleWall, courses: 2, blocks: 2, joint: 0.014, bevel: 0.04, round: 0.04, base: -0.2, spread: 0.3, seed: 7 })],
     [c.trim, boards(RAMPS.wood, 2, -0.3, 8)],
     [c.red, roofTiles(RAMPS.brick, 8, 6, 10)],
     [c.slate, roofTiles(RAMPS.slateBlue, 8, 5, 11)],
