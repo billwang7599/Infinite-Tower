@@ -219,7 +219,7 @@ void main(void) {
 #endif
 }`;
 
-const SHARP_GROUP = 1, ON_TOP_GROUP = 2;
+export const SHARP_GROUP = 1, ON_TOP_GROUP = 2;
 /** The stencil value of what the pixel outline leaves alone. */
 const OWN_OUTLINE_STENCIL = 1;
 

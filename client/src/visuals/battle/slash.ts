@@ -61,9 +61,9 @@ export function updateRibbon({ mesh, positions, colors }: Ribbon): void {
  */
 export type TrailKind = "light" | "heavy" | "stab";
 export const TRAIL_SHAPES: Record<TrailKind, { bandM: number; alpha: number; heat: number }> = {
-  light: { bandM: 0.2, alpha: 0.62, heat: 1 },
-  heavy: { bandM: 0.36, alpha: 0.8, heat: 1.35 },
-  stab: { bandM: 0.07, alpha: 0.7, heat: 1.1 },
+  light: { bandM: 0.26, alpha: 0.85, heat: 1.05 },
+  heavy: { bandM: 0.46, alpha: 1, heat: 1.4 },
+  stab: { bandM: 0.09, alpha: 0.8, heat: 1.1 },
 };
 
 /**
@@ -71,14 +71,14 @@ export const TRAIL_SHAPES: Record<TrailKind, { bandM: number; alpha: number; hea
  * the row's alpha it has. Nothing at both edges, so neither shows as an edge; brightest by the tip.
  */
 export const TRAIL_ACROSS: readonly { at: number; alpha: number }[] = [
-  { at: -0.16, alpha: 0 }, { at: 0.06, alpha: 1 }, { at: 0.3, alpha: 0.38 }, { at: 0.62, alpha: 0.1 }, { at: 1, alpha: 0 },
+  { at: -0.12, alpha: 0 }, { at: 0.08, alpha: 1 }, { at: 0.3, alpha: 0.5 }, { at: 0.62, alpha: 0.16 }, { at: 1, alpha: 0 },
 ];
 
 /** How much of its band a row keeps at `ageShare` (0 new, 1 at the trail's end): down to a point. */
 export const trailWidthShare = (ageShare: number): number => Math.max(0, 1 - ageShare) ** 0.6;
 
 /** How bright a row still is at `ageShare`: most of it by the blade, a long soft tail. */
-export const trailFade = (ageShare: number): number => Math.max(0, 1 - ageShare) ** 1.7;
+export const trailFade = (ageShare: number): number => Math.max(0, 1 - ageShare) ** 1.15;
 
 /** Let go of by the blade (the cut met something, or ended), the streak's front end is soft over this share of it. */
 const LOOSE_FRONT_SHARE = 0.5;

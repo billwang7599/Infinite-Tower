@@ -8,7 +8,7 @@ import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { CAP_GLSL } from "./cap.js";
-import { DITHER_GLSL } from "./dither.js";
+import { DITHER_GLSL, DITHER_OUTLINE_GLSL } from "./dither.js";
 import { FIGHTER_LIGHT, fighterGain, MIRROR, OUTLINE, TOON } from "./tone.js";
 
 const f = (x: number) => x.toFixed(4);
@@ -195,6 +195,6 @@ export class OutlinePlugin extends MaterialPluginBase {
   override getCustomCode(shaderType: string): Record<string, string> | null {
     // Its fighter's fade dithers the outline by the same pattern, so the two leave out the same pixels.
     return shaderType === "vertex" ? { CUSTOM_VERTEX_MAIN_END: PUSH }
-      : { CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `#ifdef TOON_OUTLINE\n${DITHER_GLSL}\n#endif` };
+      : { CUSTOM_FRAGMENT_BEFORE_FRAGCOLOR: `#ifdef TOON_OUTLINE\n${DITHER_OUTLINE_GLSL}\n#endif` };
   }
 }

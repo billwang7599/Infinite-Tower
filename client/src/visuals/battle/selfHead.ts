@@ -3,7 +3,8 @@ import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Observer } from "@babylonjs/core/Misc/observable.js";
 import type { Vec3 } from "@infinite-tower/shared";
 import type { PersonModel } from "./person/model.js";
-import { headBall, headDrawn, headFadePart, headMeshes, neckMeshes, type HeadFadePart } from "./selfFade.js";
+import { seeThrough } from "./seeThrough.js";
+import { headBall, headDrawn, headFadePart, headMeshes, headPartSeen, neckMeshes, type HeadFadePart } from "./selfFade.js";
 
 /**
  * Your own head as the head fade needs it (selfFade.ts), found once per model: its parts and neck, everything drawn
@@ -20,6 +21,8 @@ export interface SelfHead {
   readonly bands: HeadFadePart[];
   /** Its middle and radius now. */
   ball(): { at: Vec3; radiusM: number } | null;
+  /** Draws it this whole: 1 as any part is, less blended over what's behind it (seeThrough.ts). */
+  show(seen: number): void;
   dispose(): void;
 }
 
@@ -45,6 +48,7 @@ export function selfHead(model: PersonModel): SelfHead {
       bands.push(headFadePart(mesh, neck));
     }
   };
+  const glass = seeThrough(scene);
   let local: { at: Vector3; radiusM: number } | null = null;
   return {
     of: model, parts,
@@ -61,6 +65,10 @@ export function selfHead(model: PersonModel): SelfHead {
       Vector3.TransformCoordinatesToRef(local.at, head.getWorldMatrix(), at);
       return { at: { x: at.x, y: at.y, z: at.z }, radiusM: local.radiusM };
     },
-    dispose() { scene.onNewMeshAddedObservable.remove(watching); },
+    show(seen) {
+      takeAdded();
+      glass.show(seen >= 1 ? null : drawn.map((mesh, i) => ({ mesh, seen: headPartSeen(bands[i] ?? "face", seen) })));
+    },
+    dispose() { glass.dispose(); scene.onNewMeshAddedObservable.remove(watching); },
   };
 }

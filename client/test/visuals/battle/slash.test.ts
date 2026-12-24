@@ -63,7 +63,7 @@ describe("a trail's shape", () => {
   test("is a streak near the tip, with nothing at either edge, never a plate the blade's length", () => {
     assert.equal(TRAIL_ACROSS[0]!.alpha, 0);
     assert.equal(TRAIL_ACROSS.at(-1)!.alpha, 0);
-    for (const { bandM } of Object.values(TRAIL_SHAPES)) assert.ok(bandM < 0.4);
+    for (const { bandM } of Object.values(TRAIL_SHAPES)) assert.ok(bandM < 0.5);
   });
 
   const turned = (rad: number, time: number) => ({

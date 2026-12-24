@@ -23,12 +23,12 @@ const KNEEL: Partial<Record<PosedJoint, Partial<Vec3>>> = {
   "foot.R": { x: 0.9 }, "foot.L": { x: 0.9 }, spine: { x: 0.2 }, chest: { x: 0.15 }, neck: { x: 0.35 },
 };
 const LYING: Partial<Record<PosedJoint, Partial<Vec3>>> = {
-  root: { x: Math.PI / 2, y: 0.5 }, hips: { z: 0.06 }, spine: { z: -0.08 }, chest: { x: -0.06, z: -0.06 },
+  root: { x: Math.PI / 2, y: -0.55 }, hips: { z: 0.06 }, spine: { z: -0.08 }, chest: { x: -0.06, z: -0.06 },
   neck: { x: -0.3, y: -0.75 }, "thigh.R": { x: -0.13, z: 0.14 }, "thigh.L": { x: -0.13, z: -0.42 },
   "shin.R": { x: 0.1 }, "shin.L": { x: 0.18 }, "foot.R": { x: 1.1, y: 0.3 }, "foot.L": { x: 1.0, y: -0.5 },
 };
 /** Lying, the feet are this far (m) behind where they stood, so the body lies about where it fought. */
-const SLID_BACK_M = 0.7;
+const SLID_BACK_M = 0.45;
 
 /**
  * Where the hands end up, across and ahead of the root on the ground (m), at an arm's reach of 1, and which way the

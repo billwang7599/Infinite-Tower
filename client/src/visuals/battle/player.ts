@@ -24,7 +24,7 @@ import { dropPerson, framePerson, newPerson, type PersonDrawing } from "./person
 import { lookOf } from "./skillLooks.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "./slash.js";
 import { motionOf, WEAPON_LOOKS } from "./weapons.js";
-import { drawnHeightM, foeReachM, headPartSeen, headSeenGoal, SELF_HEAD_FADE } from "./selfFade.js";
+import { drawnHeightM, foeReachM, headSeenGoal, SELF_HEAD_FADE } from "./selfFade.js";
 import { selfHead, type SelfHead } from "./selfHead.js";
 
 /** The blob shadow looks this far down for the floor. */
@@ -143,6 +143,8 @@ function frame(sprite: PlayerSprite, world: World, e: Entity, dt: number, player
   else drawSprite(sprite, world, e, dt, player, stagger);
   if (sprite.person?.model) {
     if (world.has(e, LocalPlayer) && !player.leaving) seeOverHead(sprite, world, dt);
+    // Leaving, the whole body fades as one (battle.ts).
+    else sprite.head?.show(1);
   }
 
   const blade = sprite.person?.blade ?? sprite.blade;
@@ -187,10 +189,7 @@ function seeOverHead(sprite: PlayerSprite, world: World, dt: number): void {
   const was = sprite.headSeen;
   sprite.headSeen = damp(sprite.headSeen, goal, SELF_HEAD_FADE.rate, dt);
   if (Math.abs(sprite.headSeen - goal) < 1e-3) sprite.headSeen = goal;
-  if (sprite.headSeen !== was || sprite.headSeen < 1) {
-    const { drawn, bands } = sprite.head;
-    for (let i = 0; i < drawn.length; i++) drawn[i]!.visibility = headPartSeen(bands[i] ?? "face", sprite.headSeen);
-  }
+  if (sprite.headSeen !== was || sprite.headSeen < 1) sprite.head.show(sprite.headSeen);
 }
 
 function drawSprite(
