@@ -71,17 +71,19 @@ function arena() {
     win.dispatchEvent(Object.assign(new Event("keyup"), { code }));
   };
   const inputs = () => sent.flatMap((m) => (m.t === "battleInput" ? [m] : []));
-  const encounter = (joined?: ServerMsgOf<"encounter">["joined"]): ServerMsgOf<"encounter"> =>
-    ({ t: "encounter", source: null, me: { x: 0, z: 0 }, seat: 0, setup: SETUP, ...(joined ? { joined } : {}) });
+  const encounter = (joined?: ServerMsgOf<"encounter">["joined"], setup = SETUP): ServerMsgOf<"encounter"> =>
+    ({ t: "encounter", source: null, me: { x: 0, z: 0 }, seat: 0, setup, ...(joined ? { joined } : {}) });
   return {
     battle, net, sent, frames, tell, press, inputs, encounter, steps: () => battle.ctx.fight!.steps,
     stall: (ms: number) => void (nowMs += ms),
   };
 }
 
+const DUEL: FightSetup = { ...SETUP, duel: true, enemies: [], players: [SETUP.players[0]!, SETUP.players[0]!] };
+
 /** The server's fight `steps` in, as it would send it. */
-function serverAt(steps: number) {
-  const fight = new Fight(SETUP);
+function serverAt(steps: number, setup = SETUP) {
+  const fight = new Fight(setup);
   for (let i = 0; i < steps; i++) fight.step([]);
   const save = JSON.parse(JSON.stringify(fight.save()));
   fight.dispose();
@@ -174,5 +176,36 @@ describe("a fresh fight begins when the player can see it", () => {
     a.battle.start(a.encounter(), a.net);
     a.frames(30);
     assert.equal(a.steps(), 0, "opened then left: the next is still held");
+  });
+});
+
+describe("a fresh fight with several players (a duel) begins when the server says all are there", () => {
+  test("let go, it says it's there but waits, not running, for the server", () => {
+    const a = arena();
+    a.battle.start(a.encounter(undefined, DUEL), a.net);
+    a.frames(30);
+    a.battle.open();
+    a.frames(1);
+    assert.deepEqual(a.inputs(), [{ t: "battleInput", upTo: 0, inputs: [] }]);
+    a.press("KeyF");
+    a.frames(60);
+    assert.equal(a.steps(), 0, "the other player isn't there yet");
+    assert.equal(a.inputs().length, 1);
+    a.tell({ t: "battleSync", step: 0, fight: serverAt(0, DUEL), lateSteps: 0, heardStep: 0 });
+    a.frames(1);
+    assert.equal(a.steps(), 1, "begun, at its first step, no catch-up for the wait");
+    assert.equal(a.inputs()[1]!.inputs[0]!.dodge, false, "a key pressed while it waited doesn't go off");
+  });
+
+  test("begun without it (the server's wait ran out under the black), it runs as soon as it shows", () => {
+    const a = arena();
+    a.battle.start(a.encounter(undefined, DUEL), a.net);
+    a.frames(30);
+    a.tell({ t: "battleSync", step: 0, fight: serverAt(0, DUEL), lateSteps: 0, heardStep: 0 });
+    a.frames(30);
+    assert.equal(a.steps(), 0);
+    a.battle.open();
+    a.frames(1);
+    assert.equal(a.steps(), 1);
   });
 });
