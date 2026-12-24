@@ -9,8 +9,9 @@ import { WIND, WIND_GLSL } from "../overworld/wind.js";
 export const SWAY = { lean: 0.075, flutter: 0.022, arenaFlutter: 0.006 };
 /** Light on the leaves. `soft`: how hard their brightest light is held back, so a sunlit crown keeps its leaves' shape;
  * `through`: sunlight through them, looking toward the sun, never past `most` of it, and `wrap` a little of it from any
- * side; `cool`: how far the shade leans to the sky, `warm`: the lit side to the sun. */
-const LEAF = { soft: 0.75, through: 0.34, most: 0.55, sharpness: 5, wrap: 0.09, cool: 0.14, warm: 0.22 };
+ * side; `cool`: how far the shade leans to the sky, `warm`: the lit side to the sun; `plain`: how much of a low sun's
+ * yellow is let go, which on green is neon lime. */
+const LEAF = { soft: 0.75, through: 0.34, most: 0.55, sharpness: 5, wrap: 0.09, cool: 0.14, warm: 0.12, plain: 0.42 };
 /** By day the shade under and behind a crown still takes the sky's light: this much more of it at its darkest. */
 const SHADE_LIFT = 0.75;
 /** How a far picture's flat crown is rounded for the light: to its sides, its top, and toward you. */
@@ -76,19 +77,28 @@ export const SHADE_AT: readonly [string, string] = [
 export const DEPTH_ONLY = `gl_FragColor = vec4(vTreeOut.x, 0.0, 0.0, 1.0);
 return;`;
 
-/** Drawn through the ordered 4 x 4 pattern: one detail takes the pixels the other leaves. Wood too near the eye goes as
- * its leaves do (leafEdge), or a crown cut open would leave its bare limbs. */
-export const FADE = `{
+/** Wood goes through the ordered 4 x 4 pattern: one detail takes the pixels the other leaves. Wood too near the eye goes
+ * as its leaves do (leafEdge), or a crown cut open would leave its bare limbs. */
+export const FADE = `#ifdef TREE_BARK
+{
   float treeShare = vTree.x < 0.0 ? 1.0 + vTree.x : vTree.x;
-#ifdef TREE_BARK
   treeShare *= smoothstep(${f(CUT.wood[0])}, ${f(CUT.wood[1])}, distance(vPositionW, treeEye.xyz) / max(treeTime.y, 0.001));
-#endif
   if (treeShare < 1.0) {
     vec2 treeP = mod(floor(gl_FragCoord.xy), 4.0), treeLo = mod(treeP, 2.0), treeHi = floor(treeP * 0.5);
     float treeStep = (4.0 * mod(2.0 * treeLo.x + 3.0 * treeLo.y, 4.0) + mod(2.0 * treeHi.x + 3.0 * treeHi.y, 4.0) + 0.5) / 16.0;
     if (vTree.x < 0.0 ? treeShare < treeStep : treeShare < 1.0 - treeStep) discard;
   }
-}`;
+}
+#endif`;
+
+/** Leaves go patch by patch, each eaten in from its leaves' own edges: dots stood out against the sky over every crown
+ * between two details. The one coming is all but there before the other goes, so no hole opens between them. */
+const LEAF_FADE = `float treeShare = vTree.x < 0.0 ? 1.0 + vTree.x : vTree.x;
+  if (treeShare < 1.0) {
+    vec3 treeQ = vPositionW * 2.7 + 1.3 * sin(vPositionW.zxy * 2.1 + vTree.y * 9.0);
+    float treePatch = 0.5 + 0.5 * sin(treeQ.x) * sin(treeQ.y) * sin(treeQ.z);
+    baseColor.a *= smoothstep(treePatch - 0.12, treePatch + 0.12, treeShare * 1.9 - 0.12);
+  }`;
 
 /** Each mip halves the leaves into the gaps between them: a crown would thin to nothing far off. Its paint is raised
  * by the mip it's read at. Two more cuts eat a cluster away from its edges in, so none is ever seen through: one seen
@@ -98,6 +108,7 @@ export const leafEdge = (widthPx: number, heightPx: number): string => `{
   vec2 treeDx = dFdx(vDiffuseUV) * treePx, treeDy = dFdy(vDiffuseUV) * treePx;
   float treeMip = max(0.0, 0.5 * log2(max(dot(treeDx, treeDx), dot(treeDy, treeDy))));
   baseColor.a *= 1.0 + treeMip * 0.28;
+  ${LEAF_FADE}
 #if defined(TREE_LEAVES) && !defined(TREE_ARENA)
   float treeEdgeOn = abs(dot(normalize(cross(dFdx(vPositionW), dFdy(vPositionW))), viewDirectionW));
   float treeNear = distance(vPositionW, treeEye.xyz) / max(treeTime.y, 0.001);
@@ -150,6 +161,7 @@ export const LEAF_LIGHT = `{
   treeLit *= (1.0 + ${f(LEAF.soft)}) / (1.0 + ${f(LEAF.soft)} * treeMost);
   float treeSunMost = max(treeSunLight.r, max(treeSunLight.g, treeSunLight.b));
   ${LIFT}
+  treeLit = mix(treeLit, vec3(dot(treeLit, vec3(0.3, 0.5, 0.2))), ${f(LEAF.plain)});
   float treeFacing = dot(normalW, treeSun.xyz), treeLight = smoothstep(-0.25, 0.75, treeFacing);
   vec3 treeWarm = treeSunLight.rgb / max(treeSunMost, 0.0001), treeOn = vec3(step(0.0001, treeSunMost));
   treeLit *= mix(vec3(1.0), mix(vec3(${f(1 - LEAF.cool)}, 1.0 - ${f(LEAF.cool * 0.35)}, 1.0), mix(vec3(1.0), treeWarm, ${f(LEAF.warm)}) * 0.97, treeLight), treeOn);
