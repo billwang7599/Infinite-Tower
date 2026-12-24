@@ -73,7 +73,7 @@ export function hiddenShare(eye: Vec3, body: Vec3, standing: readonly Standing[]
 }
 
 /** One hiding the fallen body from the eye goes see-through, down to `alpha`, from this much of it hidden to that. */
-export const FALLEN_THROUGH = { alpha: 0.5, fromShare: 0.15, fullShare: 0.5 } as const;
+export const FALLEN_THROUGH = { alpha: 0.5, fromShare: 0.15, fullShare: 0.4 } as const;
 /** The alpha to draw someone at who hides this share of the fallen body: standing over it, no side would show it. */
 export const fallenSeen = (share: number): number =>
   1 - (1 - FALLEN_THROUGH.alpha) * smoothstep(FALLEN_THROUGH.fromShare, FALLEN_THROUGH.fullShare, share);
