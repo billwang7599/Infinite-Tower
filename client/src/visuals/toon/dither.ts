@@ -35,8 +35,9 @@ export const ditherDrawn = (shown: number, x: number, y: number): boolean => sho
  */
 export const BLENDED = 2;
 
-/** What shows through a blended part greys it (navy hair over warm stone), so it's this much purer for all it lets through. */
-export const BLENDED_CHROMA = 7;
+/** What shows through a blended part greys it (navy hair over warm stone), so it's this much purer for all it lets
+ * through; a light one (skin) holds its own and would burn orange. */
+export const BLENDED_CHROMA = 6;
 
 /**
  * The same in GLSL, before the colour is written: `visibility` is the mesh's own (Babylon's), so each fighter dithers
@@ -45,7 +46,9 @@ export const BLENDED_CHROMA = 7;
 const ditherGlsl = (blended: string): string => `if (visibility >= ${BLENDED.toFixed(1)}) {
   float shown = visibility - ${BLENDED.toFixed(1)};
   color.a = shown > 0.0 ? ${blended} : 0.0;
-  color.rgb = max(vec3(0.0), mix(vec3(dot(color.rgb, vec3(0.299, 0.587, 0.114))), color.rgb, 1.0 + ${BLENDED_CHROMA.toFixed(1)} * (1.0 - color.a)));
+  float ditherLuma = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+  float purer = ${BLENDED_CHROMA.toFixed(1)} * (1.0 - color.a) * (1.0 - smoothstep(0.1, 0.5, ditherLuma));
+  color.rgb = max(vec3(0.0), mix(vec3(ditherLuma), color.rgb, 1.0 + purer));
 } else if (visibility < 1.0) {
   vec2 ditherP = mod(floor(gl_FragCoord.xy), 4.0);
   vec2 ditherLo = mod(ditherP, 2.0), ditherHi = floor(ditherP * 0.5);
@@ -54,7 +57,7 @@ const ditherGlsl = (blended: string): string => `if (visibility >= ${BLENDED.toF
   color.a = 1.0;
 }`;
 /** Blended, a surface is clearest where it faces the eye and closes up towards its edge, so its shape and colour hold. */
-export const DITHER_GLSL = ditherGlsl("mix(shown, 1.0, 0.42 + 0.4 * pow(1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0), 1.5))");
+export const DITHER_GLSL = ditherGlsl("mix(shown, 1.0, 0.3 + 0.5 * pow(1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0), 1.5))");
 /** Its ink outline keeps more of itself than what it's round. */
 export const DITHER_OUTLINE_GLSL = ditherGlsl("mix(shown, 1.0, 0.5)");
 
