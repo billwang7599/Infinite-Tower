@@ -97,12 +97,12 @@ if (waterTier.x > 0.5) {
   vec2 bedAt = vPositionW.xz - viewDirectionW.xz / max(viewDirectionW.y, 0.25) * vWaterShore.y
     + (waterSwellHere * waterLook.w + waterR.xy * 0.05) * vWaterShore.y * 0.6;
   float shallow = exp(-vWaterShore.y * 2.2);
-  vec3 caustic = waterSunColor * waterCaustic(bedAt, waterTime) * lightUp * shallow * 0.1;
-  // Foam: a thin rim at the bank, and lines that run in to it and break up.
-  float rim = 1.0 - smoothstep(0.0, waterFoam.a * 0.9, vWaterShore.x - waterR.z * 0.08);
+  vec3 caustic = waterSunColor * waterCaustic(bedAt, waterTime) * lightUp * shallow * shallow * 0.05;
+  // Foam: a soft rim at the bank, broken by the ripples, and faint lines that run in to it and break up.
+  float rim = (1.0 - smoothstep(0.0, waterFoam.a, vWaterShore.x - waterR.z * 0.1)) * smoothstep(0.25, 0.65, waterR.z + 0.2);
   float lap = smoothstep(0.82, 0.98, sin(vWaterShore.x * 19.0 + waterTime * 1.7 + waterR.z * 7.0));
   lap *= 1.0 - smoothstep(waterFoam.a * 0.6, waterFoam.a * 4.0, vWaterShore.x);
-  float foamHere = waterFoam.a > 0.0 ? clamp(rim * 0.75 + lap * 0.45, 0.0, 1.0) : 0.0;
+  float foamHere = waterFoam.a > 0.0 ? clamp(rim * 0.5 + lap * 0.2, 0.0, 1.0) : 0.0;
   // Per channel, red first (Beer-Lambert). One alpha lets the bed through by its least-absorbed share; the rest of
   // each channel's light is taken back off a guess at the bed's colour, so shallows go green-blue as they deepen.
   float waterPath = vWaterShore.y / max(viewDirectionW.y, 0.2);
@@ -119,6 +119,12 @@ if (waterTier.x > 0.5) {
     scum = smoothstep(1.0 - waterScum.a, 1.0 - waterScum.a + 0.18, n * 0.7 + m * 0.3);
     scum = max(scum, (1.0 - smoothstep(0.0, 0.35, vWaterShore.x)) * 0.8);
   }
+  // Painted depth: the shelf by the bank leans to the ramp's pale teal, deepening out to the body's blue; and a few
+  // drawn glints, sparse soft flecks of the sun drifting slowly on open water.
+  float shelf = 1.0 - smoothstep(0.05, 1.2, vWaterShore.x);
+  lit = mix(lit, mix(waterBed, finalDiffuse, 0.4) * clamp(diffuseBase, 0.0, 1.0) * 0.6, shelf * shelf * 0.3 * (1.0 - scum));
+  float fleck = texture2D(waterRipples, vPositionW.xz * 0.11 + vec2(waterTime * 0.006, -waterTime * 0.004)).b;
+  lit += waterSunColor * smoothstep(0.86, 0.93, fleck) * smoothstep(0.5, 1.5, vWaterShore.x) * lightUp * 0.22;
   lit = mix(lit, waterFoam.rgb * clamp(diffuseBase, 0.0, 1.0), foamHere * 0.6);
   lit = mix(lit, waterScum.rgb * clamp(diffuseBase + 0.15, 0.0, 1.2), scum);
   through *= (1.0 - foamHere * 0.6) * (1.0 - scum);

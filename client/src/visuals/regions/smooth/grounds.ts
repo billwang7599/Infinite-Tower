@@ -1,7 +1,8 @@
 import type { Theme, TileKind } from "@infinite-tower/shared";
+import { landPatch } from "../../overworld/landNoise.js";
 import { noiseAt, patchAt } from "../../overworld/paint/field.js";
 import { hash2, smoothstep } from "../../overworld/paint/noise.js";
-import { mixRgb, RAMPS, rgbOf, scaleRgb, tone, type Ramp, type Rgb } from "../palette.js";
+import { mixRgb, RAMPS, scaleRgb, tone, type Ramp, type Rgb } from "../palette.js";
 import { marble } from "./hall.js";
 import { laidAt, quarryOf } from "./plaza.js";
 import { cobble, courseStone, flagstone, type StoneHit } from "./stones.js";
@@ -48,29 +49,55 @@ export function stoneColour(hit: StoneHit, r: Ramp, base: number, spread: number
   return laidTone(r, JOINT_TONE + (t - JOINT_TONE) * solid);
 }
 
-export const grassAt = (u: number, v: number, lift = 0): Rgb => {
+/**
+ * A meadow's broad tone: sunlit swells lean warm yellow-green, hollows cool and deeper, on the land's own patches
+ * (landNoise.ts), the ones the ground shader and the blades' colour follow too, so turf and grass agree; the sunlit
+ * swells are what make a noon read sunny. `meadow` false: the plain lawn (a wood's floor, which its mood colours).
+ */
+export const MEADOW = { warm: 0.85, cool: 0.75 };
+
+/** A ramp's shade, mid and light through `as`, a straight-line map of colours, so a tone is one step between two of
+ * them: this is the ground painted most, point by point as you walk, and a slow one holds a frame. */
+const ends = (as: (t: number) => Rgb) => ({ shade: as(-1), mid: as(0), light: as(1) });
+type Ends = ReturnType<typeof ends>;
+const LAWN = ends((t) => wildTone(RAMPS.grass, t)), PINE = ends((t) => wildTone(RAMPS.pine, t));
+const LEAF = ends((t) => scaleRgb(tone(RAMPS.leaves, t), EXPOSURE.wild));
+const GOLD = ends((t) => scaleRgb(tone(RAMPS.gold, t), EXPOSURE.wild));
+const channelAt = (e: Ends, t: number, c: 0 | 1 | 2) =>
+  (t >= 0 ? e.mid[c] + (e.light[c] - e.mid[c]) * t : e.mid[c] - (e.shade[c] - e.mid[c]) * t);
+
+function meadowAt(t: number, sun: number, hollow: number, c: 0 | 1 | 2): number {
+  let v = channelAt(LAWN, t, c);
+  if (sun > 0) {
+    const leaf = channelAt(LEAF, t + 0.2, c);
+    v += (leaf + (channelAt(GOLD, t, c) - leaf) * 0.08 - v) * sun;
+  }
+  if (hollow > 0) {
+    const low = channelAt(LAWN, t - 0.45, c);
+    v += (low + (channelAt(PINE, t - 0.2, c) - low) * 0.65 - v) * hollow;
+  }
+  return v;
+}
+
+export const grassAt = (u: number, v: number, lift = 0, meadow = true): Rgb => {
   const big = patchAt(u * 0.09, v * 0.09), mid = patchAt(u * 0.45 + 3.1, v * 0.45 + 8.2);
   // Brush strokes: stretched noise, a little finer one way than the other.
   const stroke = noiseAt(u * 3.2 + 1.7, v * 1.4 + 4.4) - 0.5;
-  return wildTone(RAMPS.grass, 0.05 + lift + big * 0.75 + mid * 0.35 + stroke * 0.12);
+  const t = 0.05 + lift + big * 0.75 + mid * 0.35 + stroke * 0.12;
+  let sun = 0, hollow = 0;
+  if (meadow) {
+    const land = landPatch(u, -v);
+    sun = smoothstep(0.48, 0.7, land) * MEADOW.warm;
+    hollow = smoothstep(0.46, 0.24, land) * MEADOW.cool;
+  }
+  return [meadowAt(t, sun, hollow, 0), meadowAt(t, sun, hollow, 1), meadowAt(t, sun, hollow, 2)];
 };
 
 const grass: SmoothGround = (u, v) => grassAt(u, v);
 
-const PETALS: readonly Rgb[] = [
-  rgbOf(RAMPS.plaster.light), rgbOf(RAMPS.gold.light), rgbOf(RAMPS.clothRed.light), rgbOf(RAMPS.clothBlue.light),
-];
-
-/** Grass with clusters of soft round petals. */
-const flowers: SmoothGround = (u, v) => {
-  const base = grassAt(u, v, 0.08);
-  const cell = 0.22, gx = Math.floor(u / cell), gy = Math.floor(v / cell);
-  if (hash2(gx, gy, 41) > 0.42) return base;
-  const cx = (gx + 0.25 + hash2(gx, gy, 42) * 0.5) * cell, cy = (gy + 0.25 + hash2(gx, gy, 43) * 0.5) * cell;
-  const d = Math.hypot(u - cx, v - cy), r = 0.035 + hash2(gx, gy, 44) * 0.02;
-  const petal = PETALS[Math.floor(hash2(Math.floor(u * 0.8), Math.floor(v * 0.8), 45) * PETALS.length)]!;
-  return mixRgb(base, petal, 1 - smoothstep(r * 0.6, r, d));
-};
+/** Under flowers: the meadow, a step lighter. The blooms are the clumps standing in it (smallArt.ts): petals painted
+ * here as well read as a grey smudge of specks from the camera. */
+const flowers: SmoothGround = (u, v) => grassAt(u, v, 0.06);
 
 /** Under tall grass: a deep, even green (never brown), so the bright blades over it read as one stand. */
 const tallGrass: SmoothGround = (u, v) =>
@@ -151,8 +178,15 @@ const planks: SmoothGround = (u, v, at) => {
   return laidTone(RAMPS.wood, JOINT_TONE * 0.9 + ((hash2(k, 0, 51) - 0.5) * 0.4 + grain + 0.1 - JOINT_TONE * 0.9) * seam);
 };
 
-/** The summoning pad: one dressed slab with a bevelled rim and an inlaid ring, gold in Highmere; out
- * here weathered field stone, a step darker so the pad's shimmer doesn't wash it out. */
+/**
+ * The summoning pad: one dressed slab, carved crisp. A kerb with a chamfered edge (lit on its north and west faces,
+ * shaded south and east) and a cut groove inside it; the field quiet stone; an inlaid ring with a second, finer one
+ * inside it and eight notches between them, in the rune's colour (gold in Highmere, sky-blue out here), each line with
+ * a faint glow round it. Every edge is a sharp step of a texel or two: under the shimmer it must read as carved, not
+ * soft. Out here the stone is weathered field stone, a step darker so the shimmer doesn't wash it out.
+ */
+const PAD = { kerb: 0.26, chamfer: 0.08, groove: 0.03, ring: 0.6, inner: 0.5, line: 0.036, notch: 0.06, glow: 0.16 };
+
 const pad: SmoothGround = (u, v, at) => {
   const run = (dx: number, dz: number) => {
     let n = 0;
@@ -161,19 +195,27 @@ const pad: SmoothGround = (u, v, at) => {
   };
   const x0 = at.tx - run(-1, 0), x1 = at.tx + run(1, 0) + 1, z0 = at.tz - run(0, -1), z1 = at.tz + run(0, 1) + 1;
   const wx = u, wz = -v, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2;
-  const edge = Math.min(hx - Math.abs(wx - cx), hz - Math.abs(wz - cz));
-  const stone = at.theme === "kingdom" ? RAMPS.paleStone : RAMPS.wildStone;
-  const r = Math.hypot(wx - cx, wz - cz), ringR = Math.min(hx, hz) * 0.62;
-  const ring = 1 - smoothstep(0.035, 0.07, Math.abs(r - ringR));
-  const inner = 1 - smoothstep(0.02, 0.05, Math.abs(edge - 0.28));
-  const rim = 1 - smoothstep(0.02, 0.16, edge);
-  // A dressed kerb round the slab: a pale band, a dark groove inside it, so the pad's edge reads under its shimmer.
-  const kerb = 1 - smoothstep(0.24, 0.27, edge), groove = 1 - smoothstep(0.015, 0.04, Math.abs(edge - 0.27));
-  let t = (at.theme === "kingdom" ? -0.15 : -0.4) + patchAt(u * 0.4, v * 0.4) * 0.3 + rim * ((wz - cz) > 0 ? 0.35 : -0.35);
-  t += kerb * 0.75 - groove * 0.8;
-  t = t * smoothstep(0.0, 0.04, edge) + JOINT_TONE * (1 - smoothstep(0.0, 0.04, edge));
-  const rune = at.theme === "kingdom" ? tone(RAMPS.gold, 0.4) : tone(RAMPS.water, 0.9);
-  return mixRgb(mixRgb(laidTone(stone, t), laidTone(stone, -0.7), inner * 0.7), rune, ring);
+  const dx = hx - Math.abs(wx - cx), dz = hz - Math.abs(wz - cz), edge = Math.min(dx, dz);
+  const town = at.theme === "kingdom", stone = town ? RAMPS.paleStone : RAMPS.wildStone;
+  const crisp = (w: number, d: number) => 1 - smoothstep(w - 0.012, w + 0.012, d);
+  // The chamfer faces the way its side does: north and west catch the light, south and east are in shade.
+  const facesLit = dx < dz ? wx < cx : wz > cz;
+  const chamfer = crisp(PAD.chamfer, edge), kerb = crisp(PAD.kerb, edge) - chamfer;
+  const groove = crisp(PAD.groove, Math.abs(edge - PAD.kerb - PAD.groove));
+  let t = (town ? -0.1 : -0.35) + patchAt(u * 0.4, v * 0.4) * 0.25;
+  t += kerb * 0.45 + chamfer * (facesLit ? 0.85 : -0.55) - groove * 0.9;
+  t = t * smoothstep(0, 0.02, edge) + JOINT_TONE * (1 - smoothstep(0, 0.02, edge));
+  // The inlay: two rings and eight notches across the band between them, cut in and filled with the rune's colour.
+  const half = Math.min(hx, hz), r = Math.hypot(wx - cx, wz - cz), turn = Math.atan2(wz - cz, wx - cx);
+  const ringR = half * PAD.ring, innerR = half * PAD.inner;
+  const ring = Math.max(crisp(PAD.line, Math.abs(r - ringR)), crisp(PAD.line * 0.6, Math.abs(r - innerR)));
+  const across = Math.abs(((turn / (Math.PI / 4)) % 1 + 1) % 1 - 0.5) * (Math.PI / 4) * r;
+  const notch = r > innerR && r < ringR ? crisp(PAD.notch * 0.5, across) : 0;
+  const lines = Math.max(ring, notch);
+  const near = Math.min(Math.abs(r - ringR), Math.abs(r - innerR));
+  const glow = (1 - smoothstep(0, PAD.glow, near)) * 0.4;
+  const rune = town ? tone(RAMPS.gold, 0.5) : tone(RAMPS.water, 1);
+  return mixRgb(laidTone(stone, t), rune, Math.max(lines, glow));
 };
 
 /**

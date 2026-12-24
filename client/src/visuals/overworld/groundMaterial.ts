@@ -4,6 +4,7 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import type { Theme } from "@infinite-tower/shared";
 import { bladeFrame } from "./bladeMaterial.js";
+import { bumpUnder } from "./groundBump.js";
 import { LAND_NOISE_GLSL } from "./landNoise.js";
 
 /**
@@ -101,7 +102,9 @@ class GroundPlugin extends MaterialPluginBase {
 
   override bindForSubMesh(ubo: UniformBuffer): void {
     const { pictureBump, rollBump, patch, wet } = this.look, s = bladeFrame.toSun;
-    ubo.updateFloat4("groundLook", pictureBump, rollBump, patch, wet);
+    // Only the overworld's ground: an arena's floor keeps its own.
+    const bump = this.flatSunk ? bumpUnder(s[1]) : 1;
+    ubo.updateFloat4("groundLook", pictureBump * bump, rollBump * bump, patch, wet);
     ubo.updateFloat4("groundTexel", this.texelUV, this.texelUV, 0, 0);
     ubo.updateFloat4("groundSun", s[0], s[1], s[2], this.flatSunk ? 1 : 0);
     const w = this.wet;

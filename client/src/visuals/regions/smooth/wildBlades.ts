@@ -25,10 +25,14 @@ export function mistwoodTallBlades(density = 1): BladeLook {
   };
 }
 
-/** The quarry's dry scrub: pale straw stalks over dark earth, bright against the stone where the stone is pale. */
+/**
+ * The quarry's dry scrub: dry straw stalks over dark earth, sun-bleached toward the tips, muted so it sits in the
+ * warm grey stone (a hard yellow block before) while its dark foot and height still mark it at a glance.
+ */
 export function quarryTallBlades(density = 1): BladeLook {
   return {
-    root: hexOf(wildTone(RAMPS.earth, -0.8)), tip: hexOf(tone(RAMPS.autumn, 0.75)), patch: hexOf(tone(RAMPS.gold, 0.9)),
+    root: hexOf(wildTone(RAMPS.earth, -0.8)), tip: hexOf(mixRgb(tone(RAMPS.autumn, 0.25), tone(RAMPS.plaster, 0), 0.45)),
+    patch: hexOf(mixRgb(tone(RAMPS.gold, 0.3), tone(RAMPS.plaster, 0.4), 0.5)),
     heightTiles: TALL_GRASS_TILES, density, tall: true, soft: true,
   };
 }

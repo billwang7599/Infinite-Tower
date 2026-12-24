@@ -13,14 +13,17 @@ import { SMOOTH_ANISOTROPY } from "./texture.js";
  */
 export const SCALE = 8;
 
-type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number, rand: () => number) => void;
+/** `variant`: which of a kind's pictures (PROP_VARIANTS), for kinds drawn more than one way. */
+type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number, rand: () => number, variant?: number) => void;
 
-export function smoothSprite(scene: Scene, name: string, widthPx: number, heightPx: number, paint: Paint, rand: () => number): DynamicTexture {
+export function smoothSprite(
+  scene: Scene, name: string, widthPx: number, heightPx: number, paint: Paint, rand: () => number, variant = 0,
+): DynamicTexture {
   const w = widthPx * SCALE, h = heightPx * SCALE;
   const tex = new DynamicTexture(name, { width: w, height: h }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
   const ctx = tex.getContext() as CanvasRenderingContext2D;
   ctx.clearRect(0, 0, w, h);
-  paint(ctx, w, h, rand);
+  paint(ctx, w, h, rand, variant);
   tex.hasAlpha = true;
   tex.anisotropicFilteringLevel = SMOOTH_ANISOTROPY;
   tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
@@ -50,50 +53,95 @@ function grassClump(ctx: CanvasRenderingContext2D, w: number, h: number, rand: (
   }
 }
 
-const PETALS = [RAMPS.plaster.light, RAMPS.gold.light, RAMPS.clothRed.light, RAMPS.clothBlue.light] as const;
+/** A meadow's flowers, a colour a clump: petal and heart. FLOWER_VARIANTS pictures, one each. */
+export const FLOWER_COLOURS: readonly (readonly [string, string])[] = [
+  [RAMPS.plaster.light, RAMPS.gold.mid], [RAMPS.gold.light, RAMPS.autumn.mid],
+  [toneHex(RAMPS.clothRed, 0.55), RAMPS.gold.light], [toneHex(RAMPS.clothBlue, 0.75), RAMPS.plaster.light],
+];
 
-function bloom(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, colour: string): void {
-  ctx.fillStyle = colour;
+/** A bloom: round petals, the lower ones a step darker so it sits as a cup, a bright heart. */
+function bloom(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, petal: string, heart: string): void {
+  ctx.fillStyle = petal;
   for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2;
+    const a = (k / 5) * Math.PI * 2 - Math.PI / 2;
     ctx.beginPath();
-    ctx.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.55, r * 0.5, 0, Math.PI * 2);
+    ctx.arc(x + Math.cos(a) * r * 0.55, y + Math.sin(a) * r * 0.42, r * 0.5, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = RAMPS.gold.mid;
+  ctx.fillStyle = "rgba(40, 50, 30, 0.22)";
   ctx.beginPath();
-  ctx.arc(x, y, r * 0.32, 0, Math.PI * 2);
+  ctx.ellipse(x, y + r * 0.35, r * 0.9, r * 0.4, 0, 0, Math.PI);
+  ctx.fill();
+  ctx.fillStyle = heart;
+  ctx.beginPath();
+  ctx.arc(x, y - r * 0.05, r * 0.28, 0, Math.PI * 2);
   ctx.fill();
 }
 
-const flowers: Paint = (ctx, w, h, rand) => {
-  grassClump(ctx, w, h, rand, 6, RAMPS.grass, 0.7);
-  const colour = PETALS[Math.floor(rand() * PETALS.length)]!;
-  for (let i = 0; i < 3; i++) {
-    const x = w * (0.22 + i * 0.28 + (rand() - 0.5) * 0.1), y = h * (0.25 + rand() * 0.25);
-    ctx.strokeStyle = toneHex(RAMPS.grass, -0.3);
-    ctx.lineWidth = w * 0.035;
+/**
+ * A clump of flowers sitting in the grass: a low mound of leaves, and blooms in a dome over it (the middle ones
+ * highest), all one colour, each on a short stem hidden in the leaves.
+ */
+const flowers: Paint = (ctx, w, h, rand, variant = 0) => {
+  const [petal, heart] = FLOWER_COLOURS[variant % FLOWER_COLOURS.length]!;
+  grassClump(ctx, w, h, rand, 9, RAMPS.grass, 0.5);
+  const blooms = 6;
+  const spots = Array.from({ length: blooms }, (_, i) => {
+    const across = ((i + 0.5) / blooms - 0.5) * 0.72 + (rand() - 0.5) * 0.08;
+    return { x: w * (0.5 + across), y: h * (0.3 + Math.abs(across) * 0.55 + rand() * 0.1), r: h * (0.13 + rand() * 0.04) };
+  }).sort((a, b) => a.y - b.y);
+  for (const b of spots) {
+    ctx.strokeStyle = toneHex(RAMPS.grass, -0.2);
+    ctx.lineWidth = w * 0.03;
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + (rand() - 0.5) * w * 0.05, h);
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x + (rand() - 0.5) * w * 0.04, h * 0.95);
     ctx.stroke();
-    bloom(ctx, x, y, h * 0.16, colour);
   }
+  grassClump(ctx, w, h, rand, 5, RAMPS.grass, 0.32);
+  for (const b of spots) bloom(ctx, b.x, b.y, b.r, petal, heart);
 };
 
 const tuft: Paint = (ctx, w, h, rand) => grassClump(ctx, w, h, rand, 6);
 const tallGrass: Paint = (ctx, w, h, rand) => grassClump(ctx, w, h, rand, 11, RAMPS.pine, 0.95);
 
-const mushrooms: Paint = (ctx, w, h, rand) => {
-  grassClump(ctx, w, h, rand, 3, RAMPS.grass, 0.6);
-  for (let i = 0; i < 2; i++) {
-    const x = w * (0.3 + i * 0.4), stem = h * (0.35 + rand() * 0.2), r = w * 0.13;
-    ctx.fillStyle = RAMPS.plaster.light;
-    ctx.fillRect(x - r * 0.25, h - stem, r * 0.5, stem);
-    ctx.fillStyle = i === 0 ? RAMPS.clothRed.mid : RAMPS.autumn.light;
+/** A wood's mushrooms, a colour a clump: cap, its underside, stem. MUSHROOM_COLOURS pictures, one each. */
+export const MUSHROOM_COLOURS: readonly (readonly [string, string, string])[] = [
+  [toneHex(RAMPS.water, 0.6), toneHex(RAMPS.water, -0.5), RAMPS.plaster.light],
+  [toneHex(RAMPS.wood, 0.45), toneHex(RAMPS.wood, -0.6), RAMPS.plaster.mid],
+  [toneHex(RAMPS.clothRed, 0.2), toneHex(RAMPS.clothRed, -0.7), RAMPS.plaster.light],
+];
+
+/**
+ * A clump of mushrooms on a tuft of moss: three to five of different heights, the tallest in the middle, each a
+ * tapered stem under a round cap lit on top and dark beneath, so they read as small living things, not pegs.
+ */
+const mushrooms: Paint = (ctx, w, h, rand, variant = 0) => {
+  const [cap, under, stem] = MUSHROOM_COLOURS[variant % MUSHROOM_COLOURS.length]!;
+  grassClump(ctx, w, h, rand, 5, RAMPS.pine, 0.4);
+  const n = 3 + Math.floor(rand() * 3);
+  const shrooms = Array.from({ length: n }, (_, i) => {
+    const across = ((i + 0.5) / n - 0.5) * 0.7 + (rand() - 0.5) * 0.06;
+    return { x: w * (0.5 + across), tall: h * (0.75 - Math.abs(across) * 0.9) * (0.75 + rand() * 0.25), r: w * (0.09 + rand() * 0.05) };
+  }).sort((a, b) => b.tall - a.tall);
+  for (const m of shrooms) {
+    const foot = h * 0.97, top = foot - m.tall;
+    ctx.fillStyle = stem;
     ctx.beginPath();
-    ctx.ellipse(x, h - stem, r, r * 0.7, 0, Math.PI, 0);
+    ctx.moveTo(m.x - m.r * 0.38, foot);
+    ctx.quadraticCurveTo(m.x - m.r * 0.2, (foot + top) / 2, m.x - m.r * 0.22, top);
+    ctx.lineTo(m.x + m.r * 0.22, top);
+    ctx.quadraticCurveTo(m.x + m.r * 0.2, (foot + top) / 2, m.x + m.r * 0.38, foot);
+    ctx.closePath();
     ctx.fill();
+    ctx.fillStyle = under;
+    ctx.beginPath(); ctx.ellipse(m.x, top + m.r * 0.08, m.r, m.r * 0.28, 0, 0, Math.PI * 2); ctx.fill();
+    const g = ctx.createRadialGradient(m.x - m.r * 0.3, top - m.r * 0.55, m.r * 0.1, m.x, top - m.r * 0.2, m.r * 1.1);
+    g.addColorStop(0, RAMPS.plaster.light);
+    g.addColorStop(0.35, cap);
+    g.addColorStop(1, under);
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.ellipse(m.x, top, m.r, m.r * 0.72, 0, Math.PI, 0); ctx.fill();
   }
 };
 
