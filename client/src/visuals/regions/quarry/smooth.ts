@@ -1,4 +1,5 @@
 import type { TileKind } from "@infinite-tower/shared";
+import { landPatch } from "../../overworld/landNoise.js";
 import { noiseAt, patchAt } from "../../overworld/paint/field.js";
 import { smoothstep } from "../../overworld/paint/noise.js";
 import { mixRgb, RAMPS, scaleRgb, tone, type Rgb } from "../palette.js";
@@ -21,10 +22,17 @@ const COOL_SHARE = 0.42;
 export const quarryTone = (t: number): Rgb =>
   scaleRgb(mixRgb(tone(RAMPS.wildStone, t), tone(RAMPS.castleStone, t), COOL_SHARE), EXPOSURE);
 
+/** Broad soft patches over the dust, on the land's own patches (landNoise.ts): warmer where it lies thick and
+ * sunlit, cooler grey in the hollows, so the floor isn't one flat pale grey. */
+const DUST_PATCH = { warm: 0.5, cool: 0.55 };
+
 const dustAt = (u: number, v: number, lift = 0): Rgb => {
   const big = patchAt(u * 0.08 + 1.9, v * 0.08 + 6.1), mid = patchAt(u * 0.4 + 3.7, v * 0.4 + 2.4);
   const stroke = noiseAt(u * 2.8 + 0.7, v * 1.3 + 5.2) - 0.5;
-  return quarryTone(0.15 + lift + big * 0.6 + mid * 0.28 + stroke * 0.08);
+  const t = 0.15 + lift + big * 0.6 + mid * 0.28 + stroke * 0.08, land = landPatch(u, -v);
+  const warm = scaleRgb(tone(RAMPS.wildStone, t + 0.1), EXPOSURE), cool = scaleRgb(tone(RAMPS.castleStone, t - 0.35), EXPOSURE);
+  const base = mixRgb(quarryTone(t), warm, smoothstep(0.5, 0.72, land) * DUST_PATCH.warm);
+  return mixRgb(base, cool, smoothstep(0.46, 0.22, land) * DUST_PATCH.cool);
 };
 
 /**
