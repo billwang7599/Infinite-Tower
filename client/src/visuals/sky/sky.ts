@@ -22,6 +22,7 @@ import { farSideCasting } from "./backFaceCasters.js";
 import { sunkCasting } from "./sunkCasters.js";
 import { createHeavens } from "./heavens.js";
 import { lightsAt, skyColorAt } from "./lights.js";
+import { holdSpriteLight } from "./spriteLight.js";
 import { sunFrameAt } from "./sunFrame.js";
 import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, blendGrade, copyGrade, type Grade } from "../mood/grade.js";
@@ -402,7 +403,7 @@ export function createSky(scene: Scene): Sky {
         const near = 1 - Math.hypot(at.x - def.at.x, at.y - def.at.y, at.z - def.at.z) / def.rangeM;
         if (near > 0) light.diffuse.scaleAndAddToRef(light.intensity * near * by.map, out);
       }
-      return out.scaleInPlace(heavens.shadeAt(at)).clampToRef(0, 1, out);
+      return holdSpriteLight(out.scaleInPlace(heavens.shadeAt(at)), scene.imageProcessingConfiguration.exposure);
     },
 
     blobs: (material, lengthM, widthM) => createBlobs(scene, lighting, material, lengthM, widthM),

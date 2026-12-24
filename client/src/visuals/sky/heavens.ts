@@ -26,6 +26,8 @@ import { cloudShadowStrength } from "./shadowStrength.js";
 const STAR_POLE = new Vector3(0, Math.cos(0.7), Math.sin(0.7));
 /** The moon's light on clouds, × its colour, against the sun's. */
 const MOON_ON_CLOUDS = 0.22;
+/** How far toward grey the sky overhead is for water to mirror, by day. */
+const MIRRORED_GREY = 0.4;
 /** × the sun's colour and strength on the clouds. */
 const SUN_ON_CLOUDS = 0.75;
 /** × the ground's coordinates for clouds' shadows: an arena is in metres under its own sky; the overworld (no `floor`)
@@ -100,13 +102,13 @@ export function createHeavens(scene: Scene): Heavens {
   let clouds: CloudLook = CLOUD_LOOKS.meadow;
   const seen = { r: -1, g: -1, b: -1, fog: -1 };
   const lightColor = new Color3(), toLight = new Vector3(), starTurn = new Matrix(), sunV = new Vector3();
-  const zenith = new Color3(), horizon = new Color3(), tmp = new Color3(), white = new Color3(1, 1, 1);
+  const zenith = new Color3(), horizon = new Color3(), mirrored = new Color3(), tmp = new Color3(), white = new Color3(1, 1, 1);
   const painted: DomeColors = { horizon, zenith, toSun: sunV, glow: new Color3(), night: 0 };
   const cloudFrame: CloudFrame = {
     shape: [0, 0, 0, 0], lit: [1, 1, 1], shade: [1, 1, 1], toLight, lightColor, skyTop: zenith, skyLow: horizon,
   };
   const colorUniforms: SkyColorUniforms = {
-    horizon, zenith, toSun: sunV, glow: new Color3(), night: 0, cloudShape: shadows.shape, cloudDrift: shadows.drift,
+    horizon, zenith: mirrored, toSun: sunV, glow: new Color3(), night: 0, cloudShape: shadows.shape, cloudDrift: shadows.drift,
     cloudLit: new Color3(), cloudShade: new Color3(), lightColor, toLight, cloudMap: cover,
   };
   let latest: { nowMs: number; f: HeavensFrame } | null = null;
@@ -121,6 +123,11 @@ export function createHeavens(scene: Scene): Heavens {
     const rest = f.open ** (1 / 2.2 - 1);
     fog.scaleToRef(rest, horizon);
     zenith.set(z.r * horizon.r / Math.max(h.r, 1e-4), z.g * horizon.g / Math.max(h.g, 1e-4), z.b * horizon.b / Math.max(h.b, 1e-4));
+    // Water mixes the sky with itself in gamma space, as the fog's colour is: the zenith in the same terms, and greyer,
+    // since that mixing deepens a blue and made ponds seen from above one flat royal blue.
+    zenith.scaleToRef(1 / rest, mirrored);
+    const grey = 0.25 * mirrored.r + 0.5 * mirrored.g + 0.25 * mirrored.b, k = MIRRORED_GREY * (1 - f.colors.night);
+    mirrored.set(mirrored.r + (grey - mirrored.r) * k, mirrored.g + (grey - mirrored.g) * k, mirrored.b + (grey - mirrored.b) * k);
     painted.toSun = f.colors.toSun;
     f.colors.glow.scaleToRef(1 / f.open, painted.glow);
     painted.night = f.colors.night;
