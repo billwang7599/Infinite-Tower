@@ -2,6 +2,7 @@ import type { Theme, TileKind } from "@infinite-tower/shared";
 import { noiseAt, patchAt } from "../../overworld/paint/field.js";
 import { hash2, smoothstep } from "../../overworld/paint/noise.js";
 import { mixRgb, RAMPS, rgbOf, scaleRgb, tone, type Ramp, type Rgb } from "../palette.js";
+import { marble } from "./hall.js";
 import { laidAt, quarryOf } from "./plaza.js";
 import { cobble, courseStone, flagstone, type StoneHit } from "./stones.js";
 
@@ -131,12 +132,6 @@ const flagstones: SmoothGround = (u, v) => {
   return stoneColour(hit, RAMPS.wildStone, 0.1 + patchAt(u * 0.1, v * 0.1) * 0.5, 0.5, 0.03, 0.08);
 };
 
-const marble: SmoothGround = (u, v) => {
-  const sx = Math.floor(u), sy = Math.floor(v), dark = (sx + sy) % 2 !== 0;
-  const fx = u - sx - 0.5, fy = v - sy - 0.5, inside = 0.5 - Math.max(Math.abs(fx), Math.abs(fy));
-  const hit = { id: hash2(sx, sy, 31), inside, edgeY: fy < 0 ? -1 : 1 };
-  return stoneColour(hit, dark ? RAMPS.castleStone : RAMPS.paleStone, dark ? 0.55 : 0.6, 0.15, 0.018, 0.05);
-};
 
 const carpet: SmoothGround = (u, v, at) => {
   const fx = u - Math.floor(u);

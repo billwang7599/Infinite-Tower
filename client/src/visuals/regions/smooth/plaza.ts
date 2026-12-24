@@ -1,7 +1,7 @@
 import type { TileKind } from "@infinite-tower/shared";
 import { patchAt } from "../../overworld/paint/field.js";
 import { hash2, smoothstep } from "../../overworld/paint/noise.js";
-import { hexOf, mixRgb, RAMPS, rgbOf, type Ramp } from "../palette.js";
+import { blendRamp, RAMPS, type Ramp } from "../palette.js";
 import type { GroundSpot } from "./grounds.js";
 import type { StoneHit } from "./stones.js";
 
@@ -137,12 +137,7 @@ export function laidAt(u: number, v: number, at: GroundSpot): Laid {
 }
 
 /** Another quarry's stone, a little way from the plaza's own: a cooler grey, a warmer buff. */
-const blend = (a: Ramp, b: Ramp, k: number): Ramp => ({
-  light: hexOf(mixRgb(rgbOf(a.light), rgbOf(b.light), k)),
-  mid: hexOf(mixRgb(rgbOf(a.mid), rgbOf(b.mid), k)),
-  shade: hexOf(mixRgb(rgbOf(a.shade), rgbOf(b.shade), k)),
-});
-const COOL = blend(RAMPS.paleStone, RAMPS.castleStone, 0.55), WARM = blend(RAMPS.paleStone, RAMPS.earth, 0.3);
+const COOL = blendRamp(RAMPS.paleStone, RAMPS.castleStone, 0.55), WARM = blendRamp(RAMPS.paleStone, RAMPS.earth, 0.3);
 
 /** The stone a cut stone of the open courses is cut from: mostly the plaza's, now and then another quarry's. */
 export function quarryOf(id: number): { ramp: Ramp; lift: number } {

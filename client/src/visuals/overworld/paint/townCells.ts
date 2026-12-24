@@ -1,4 +1,4 @@
-import { mixRgb, RAMPS, rgbOf, tone, type Rgb } from "../../regions/palette.js";
+import { blendRamp, mixRgb, RAMPS, rgbOf, tone, type Rgb } from "../../regions/palette.js";
 import type { CellPaint } from "./atlas.js";
 import { band, boards, bond, inside, layer, plaster, roofTiles, wash } from "./cellKit.js";
 import { smoothstep } from "./noise.js";
@@ -17,6 +17,12 @@ export interface TownCellIds {
 }
 
 const SIGNS = 4;
+
+/**
+ * Dressed stone for caps, kerbs and bases in the town (a plinth's cap, the fountain's rim): the castle's grey warmed
+ * toward the paving's buff, so under a blue sky its shade reads cool grey, never lilac.
+ */
+const DRESSED = blendRamp(RAMPS.castleStone, RAMPS.paleStone, 0.5);
 
 /** Half-timbering: plaster panels framed by soft wood beams (a post, a rail and two braces a cell). */
 const timber: CellPaint = (s, t) => {
@@ -145,8 +151,8 @@ export function townCells(c: TownCellIds): Map<number, CellPaint> {
     [c.ochre, ochre],
     [c.brick, bond({ ramp: RAMPS.brick, courses: 10, blocks: 5, joint: 0.009, bevel: 0.02, round: 0.02, base: 0, spread: 0.3, seed: 2 })],
     [c.ashlar, bond({ ramp: RAMPS.castleWall, courses: 4, blocks: 2, joint: 0.012, bevel: 0.035, round: 0.03, base: 0.15, spread: 0.3, seed: 4 })],
-    [c.walk, bond({ ramp: RAMPS.castleStone, courses: 2, blocks: 2, joint: 0.012, bevel: 0.03, round: 0.03, base: 0.35, spread: 0.25, seed: 6 })],
-    [c.plinth, bond({ ramp: RAMPS.castleStone, courses: 2, blocks: 2, joint: 0.014, bevel: 0.04, round: 0.04, base: -0.2, spread: 0.3, seed: 7 })],
+    [c.walk, bond({ ramp: DRESSED, courses: 2, blocks: 2, joint: 0.014, bevel: 0.05, round: 0.03, base: 0.1, spread: 0.3, seed: 6 })],
+    [c.plinth, bond({ ramp: DRESSED, courses: 2, blocks: 2, joint: 0.014, bevel: 0.04, round: 0.04, base: -0.35, spread: 0.3, seed: 7 })],
     [c.castleWalk, bond({ ramp: RAMPS.castleWall, courses: 2, blocks: 2, joint: 0.012, bevel: 0.03, round: 0.03, base: 0.35, spread: 0.25, seed: 6 })],
     [c.castlePlinth, bond({ ramp: RAMPS.castleWall, courses: 2, blocks: 2, joint: 0.014, bevel: 0.04, round: 0.04, base: -0.2, spread: 0.3, seed: 7 })],
     [c.trim, boards(RAMPS.wood, 2, -0.3, 8)],
