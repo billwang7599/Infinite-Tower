@@ -14,16 +14,18 @@ import type { SubMesh } from "@babylonjs/core/Meshes/subMesh.js";
 import type { Vec3 } from "@infinite-tower/shared";
 import { HOLE_GLSL, holeAim } from "./hole.js";
 
-const openOf = new WeakMap<AbstractMesh, { open: number; wide: number }>();
+const openOf = new WeakMap<AbstractMesh, { open: number; wide: number; near: number }>();
 /** Where the eye and the walker's middle are this frame: one for every plugin. */
 const view = { eye: { x: 0, y: 0, z: 0 }, at: { x: 0, y: 0, z: 0 } };
 
 export const holeOpenOf = (mesh: AbstractMesh): number => openOf.get(mesh)?.open ?? 0;
 export const holeWideOf = (mesh: AbstractMesh): number => openOf.get(mesh)?.wide ?? 0;
 
-/** `wide`: the camera is inside it, so all of it nearer than the walker goes (hole.ts). */
-export function setHoleOpen(mesh: AbstractMesh, open: number, wide = 0): void {
-  if (open > 0) openOf.set(mesh, { open, wide });
+export const holeNearOf = (mesh: AbstractMesh): number => openOf.get(mesh)?.near ?? 0;
+
+/** `wide`: the camera is inside it, so all of it nearer than the walker goes. `near`: what's in the eye's face goes. */
+export function setHoleOpen(mesh: AbstractMesh, open: number, wide = 0, near = 0): void {
+  if (open > 0 || near > 0) openOf.set(mesh, { open, wide, near });
   else openOf.delete(mesh);
 }
 
@@ -53,8 +55,9 @@ class HolePlugin extends MaterialPluginBase {
       ubo: [
         { name: "holeEye", size: 3, type: "vec3" }, { name: "holeAt", size: 3, type: "vec3" },
         { name: "holeOpen", size: 1, type: "float" }, { name: "holeWide", size: 1, type: "float" },
+        { name: "holeNear", size: 1, type: "float" },
       ],
-      fragment: "uniform vec3 holeEye;\nuniform vec3 holeAt;\nuniform float holeOpen;\nuniform float holeWide;",
+      fragment: "uniform vec3 holeEye;\nuniform vec3 holeAt;\nuniform float holeOpen;\nuniform float holeWide;\nuniform float holeNear;",
     };
   }
 
@@ -66,6 +69,7 @@ class HolePlugin extends MaterialPluginBase {
     const mesh = subMesh.getMesh();
     ubo.updateFloat("holeOpen", holeOpenOf(mesh));
     ubo.updateFloat("holeWide", holeWideOf(mesh));
+    ubo.updateFloat("holeNear", holeNearOf(mesh));
   }
 
   override getCustomCode(shaderType: string): Record<string, string> | null {

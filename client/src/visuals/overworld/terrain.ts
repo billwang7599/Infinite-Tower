@@ -29,7 +29,7 @@ import { landCost } from "./landTier.js";
 import { smoothGround, smoothTheme } from "./smooth.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
 import { archOf, cameraSolids, makesRoom } from "./cameraSolids.js";
-import { easeOpen, eyeInside, type Box } from "./hole.js";
+import { easeOpen, eyeInside, inFaceOf, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
 import { scattered } from "./scatter.js";
 import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
@@ -47,6 +47,7 @@ const boxOf = (m: Mesh): Box => {
   const { minimumWorld: min, maximumWorld: max } = m.getBoundingInfo().boundingBox;
   return { min: { x: min.x, y: min.y, z: min.z }, max: { x: max.x, y: max.y, z: max.z } };
 };
+const ledgeBox = ({ rect: { x, z, w, h }, topY }: Ledge): Box => ({ min: { x, y: 0, z }, max: { x: x + w, y: topY, z: z + h } });
 const CAMPFIRE_TILES = 1.4;
 const CARD_TURN_STEP_RAD = 0.02;
 
@@ -59,8 +60,10 @@ export interface ChunkDrawing {
   receivers: Mesh[];
   /** What the camera makes room for. */
   solids: Solid[];
-  /** Drawn only while the chunk is near (grass). */
+  /** Drawn only while the chunk is near (grass, trees at their finest). */
   detail: Mesh[];
+  /** Drawn only while it's far; near, they only cast shadows, for the finer ones that stand there. */
+  coarse: Mesh[];
   frame(dt: number, eye: Vec3, feet: Vec3, sky: Sky): void;
   face(yawRad: number): void;
   dispose(): void;
@@ -81,6 +84,11 @@ export function* buildChunk(
   for (const m of drawn.lit) {
     casters.push([m]);
     receivers.push(m);
+  }
+  receivers.push(...drawn.fine);
+  for (const m of drawn.coarse) {
+    m.receiveShadows = false;
+    casters.push([m]);
   }
   yield;
   const ground = smooth ? smoothGround() : null, perTile = ground?.pxPerTile ?? PX_PER_TILE;
@@ -152,7 +160,7 @@ export function* buildChunk(
   }
   for (const s of standing) for (const m of s.parts) holeIn(m.material);
   // A chunk's trees of a model open together; the hole cuts only what's round the walker and nearer the eye.
-  const trees = drawn.hiding.map((t) => ({ ...t, open: 0 }));
+  const trees = drawn.hiding.map((t) => ({ ...t, open: 0, near: 0, boxes: t.blocks.map(ledgeBox) }));
   // Short grass never casts: dense blades in the shadow map cost too much for what they'd show.
   const grass = yield* buildGrass(scene, map, chunk, looksAt, landCost(), root);
   receivers.push(...grass);
@@ -167,7 +175,8 @@ export function* buildChunk(
     casters,
     receivers,
     solids: cameraSolids(scenery.ledges),
-    detail: grass,
+    detail: [...grass, ...drawn.fine],
+    coarse: drawn.coarse,
     frame(dt, eye, feet, sky) {
       aimHole(eye, feet);
       for (const s of standing) {
@@ -185,9 +194,11 @@ export function* buildChunk(
       }
       for (const t of trees) {
         const want = anyHidesWalker(t.blocks, eye, feet) ? 1 : 0;
-        if (want === 0 && t.open === 0) continue;
+        const near = t.boxes.some((b) => inFaceOf(b, eye)) ? 1 : 0;
+        if (want === 0 && t.open === 0 && near === t.near) continue;
         t.open = easeOpen(t.open, want, dt);
-        for (const m of t.parts) setHoleOpen(m, t.open);
+        t.near = near;
+        for (const m of t.parts) setHoleOpen(m, t.open, 0, near);
       }
       campfires.flicker(dt);
       props.light(sky);

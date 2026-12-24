@@ -45,11 +45,14 @@ export function groundY(ledges: readonly Ledge[], x: number, z: number): number 
 /** The chibi's own extent inside its larger sprite quad. */
 const WALKER_VIEW = { halfWidthTiles: 0.4, heightTiles: 1.3 };
 
+/** How high it hides someone: a stall by its awning, a fountain by the column its water falls from. */
+const hidingY = (ledge: Ledge): number => ledge.awning?.topY ?? (ledge.look === "fountain" ? FOUNTAIN_TOP_Y : ledge.topY);
+
 export function hidesWalker(ledge: Ledge, eye: Vec3, feet: Vec3): boolean {
-  if ((ledge.awning?.topY ?? ledge.topY) < WALKER_VIEW.heightTiles / 2) return false;
+  const topY = hidingY(ledge);
+  if (topY < WALKER_VIEW.heightTiles / 2) return false;
   const away = Math.hypot(feet.x - eye.x, feet.z - eye.z) || 1;
   const rightX = (feet.z - eye.z) / away, rightZ = (eye.x - feet.x) / away;
-  const topY = ledge.awning?.topY ?? ledge.topY;
   return [0, WALKER_VIEW.heightTiles].some((up) => [-1, 0, 1].some((side) => {
     const at = {
       x: feet.x + rightX * side * WALKER_VIEW.halfWidthTiles,
@@ -99,6 +102,7 @@ const COUNTER_Y = 0.55;
 const AWNING_Y = 1.95;
 const HEARTH_Y = 0.8;
 const FOUNTAIN_RIM_Y = 0.6;
+const FOUNTAIN_TOP_Y = 2.6;
 const PLINTH_Y = 1.3;
 const STALLS: { kind: TileKind; goods: PropKind; awning?: readonly [string, string] }[] = [
   { kind: "foodStall", goods: "produce", awning: [RAMPS.plaster.light, RAMPS.leaves.shade] },

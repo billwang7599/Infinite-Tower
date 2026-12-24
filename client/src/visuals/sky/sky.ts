@@ -7,7 +7,9 @@ import { PointLight } from "@babylonjs/core/Lights/pointLight.js";
 import type { Material } from "@babylonjs/core/Materials/material.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3, Color4 } from "@babylonjs/core/Maths/math.color.js";
-import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Frustum } from "@babylonjs/core/Maths/math.frustum.js";
+import type { Plane } from "@babylonjs/core/Maths/math.plane.js";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
@@ -23,6 +25,7 @@ import { sunkCasting } from "./sunkCasters.js";
 import { createHeavens } from "./heavens.js";
 import { lightsAt, skyColorAt } from "./lights.js";
 import { holdSpriteLight } from "./spriteLight.js";
+import { shadesView } from "./shadowCull.js";
 import { sunFrameAt } from "./sunFrame.js";
 import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, blendGrade, copyGrade, type Grade } from "../mood/grade.js";
@@ -180,6 +183,18 @@ export function createSky(scene: Scene): Sky {
   seeThroughShadows(bodyShadows);
   farSideCasting(bodyShadows);
   sunkCasting(bodyShadows);
+  // Only the casters whose shade can fall in view (shadowCull.ts), where the camera fits the map to the view.
+  let sides: Plane[] | null = null;
+  const inView: AbstractMesh[] = [];
+  bodyShadows.getShadowMap()!.getCustomRenderList = (_, list, length) => {
+    if (!sides || !list) return null;
+    inView.length = 0;
+    for (let i = 0; i < length; i++) {
+      const { centerWorld, radiusWorld } = list[i]!.getBoundingInfo().boundingSphere;
+      if (shadesView(sides, centerWorld, radiusWorld, direct.toLight)) inView.push(list[i]!);
+    }
+    return inView;
+  };
 
   const disc = (name: string, { color, radiusM }: { color: Color3; radiusM: number }) => {
     const mesh = MeshBuilder.CreateDisc(name, { radius: radiusM, tessellation: 32 }, scene);
@@ -325,7 +340,10 @@ export function createSky(scene: Scene): Sky {
         body.orthoRight = body.orthoTop = fit.radiusM;
         body.shadowMinZ = fit.minZ;
         body.shadowMaxZ = fit.maxZ;
+        const eye = scene.activeCamera;
+        if (eye) Frustum.GetPlanesToRef(eye.getViewMatrix(true).multiply(eye.getProjectionMatrix()), sides ??= Frustum.GetPlanes(Matrix.Identity()));
       } else {
+        sides = null;
         body.position.set(toLight.x * BODY_DISTANCE_M, toLight.y * BODY_DISTANCE_M, toLight.z * BODY_DISTANCE_M);
       }
       const sun = sunAt(fraction), moon = moonAt(fraction);

@@ -14,7 +14,7 @@ export function CameraSection({ camera, mouse }: { camera: CameraSettings; mouse
   return (
     <SettingGroup id="camera-settings" title="Camera and mouse">
       <SettingRow htmlFor="camera-sensitivity" label="Sensitivity"
-        hint="Right or middle drag and the arrow keys, unlocked">
+        hint="The mouse on the overworld, right or middle drag, and the arrow keys">
         <Slider
           id="camera-sensitivity" min={CAMERA_SENSITIVITY.min} max={CAMERA_SENSITIVITY.max}
           step={CAMERA_SENSITIVITY.step} value={sensitivity} set={(v) => camera.setSensitivity(v)}
@@ -30,7 +30,7 @@ export function CameraSection({ camera, mouse }: { camera: CameraSettings; mouse
         />
       </SettingRow>
       <SettingRow htmlFor="mouse-auto-lock" label="Auto mouse lock"
-        hint="Capture the mouse as a fight starts or a menu over it closes, without a click">
+        hint="The mouse turns the camera as you walk, and is held in fights, without a click. Off: hold right click and drag">
         <input
           id="mouse-auto-lock" type="checkbox" checked={autoLock}
           onChange={(e) => mouse.setAutoLock(e.currentTarget.checked)} className={`shrink-0 cursor-pointer ${FOCUS_RING}`}

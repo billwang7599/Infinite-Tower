@@ -18,7 +18,7 @@ import type { Visual } from "../visuals.js";
 import { speechBubble, type Bubble } from "./bubble.js";
 import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./names.js";
 import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
-import { overHead, standingQuad, type OverworldScene } from "./scene.js";
+import { labelScale, overHead, standingQuad, type OverworldScene } from "./scene.js";
 
 /** Slower than this (tiles/s) counts as standing: no walk hop. */
 const MOVING_SPEED = 0.1;
@@ -34,6 +34,10 @@ const PILE_SIZE_TILES = 1.4;
 const BEDROLL_SIZE_TILES = 1.4;
 /** How quickly a spread player (spread.ts) slides to their place, per second. */
 const SPREAD_RATE = 8;
+/** The server sends who's about as far as this (its VIEW_RADIUS_TILES); they fade in over the last of it. */
+const SENT_TILES = 40, FADE_TILES = 5;
+/** Further than this their small shadows aren't drawn. */
+const BLOBS_TILES = 26;
 export const QUARTER_TURN_RAD = Math.PI / 2;
 
 /** The chibi's picture for each way it walks: the front faces the camera, "down" the screen. */
@@ -178,10 +182,13 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   w.mesh.rotation.y = yaw;
   w.mesh.rotation.x = leanRad;
   w.mesh.scaling.x = w.mirror;
+  const here = world.get(w.view.state.player, OverworldPos) ?? at;
+  const seen = Math.min(1, Math.max(0, (SENT_TILES - distXZ(at, here)) / FADE_TILES));
+  for (const m of [w.mesh, w.alert, w.named?.name, w.named?.fighting]) if (m) m.visibility = seen;
   sky.tintAt({ x: at.x, y: w.sizeTiles / 2, z: at.z }, tint);
   for (let i = 0; i < w.tint.length; i += 4) w.tint.set([tint.r, tint.g, tint.b], i);
   w.mesh.updateVerticesData(VertexBuffer.ColorKind, w.tint);
-  w.blobs.place({ x: at.x, y: 0, z: at.z }, w.sizeTiles / 2);
+  w.blobs.place(distXZ(at, here) < BLOBS_TILES ? { x: at.x, y: 0, z: at.z } : null, w.sizeTiles / 2);
   if (w.facings) {
     const material = w.facings[CHIBI_FACING[facing]];
     if (w.mesh.material !== material) w.mesh.material = material;
@@ -198,18 +205,23 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
     w.alert.setEnabled(actor.alert);
     if (actor.alert) over(w.alert, w.sizeTiles * 0.9, 0.2 * w.mirror);
   }
+  const eye = w.view.camera.position, scale = labelScale(Math.hypot(eye.x - at.x, eye.y - w.sizeTiles, eye.z - at.z));
   let overHeadY = w.sizeTiles * 0.95;
   if (w.named) {
     const fighting = world.get(e, Peer)?.fighting ?? false;
     over(w.named.name, overHeadY);
     w.named.fighting.setEnabled(fighting);
-    over(w.named.fighting, overHeadY + NAME_HEIGHT_TILES);
-    overHeadY += NAME_HEIGHT_TILES + (fighting ? MARKER_TILES : 0);
+    over(w.named.fighting, overHeadY + NAME_HEIGHT_TILES * scale);
+    w.named.name.scaling.setAll(scale);
+    w.named.fighting.scaling.setAll(scale);
+    overHeadY += (NAME_HEIGHT_TILES + (fighting ? MARKER_TILES : 0)) * scale;
   }
   const said = world.get(e, Speech)?.text ?? null;
   if (said !== (w.bubble?.text ?? null)) {
     w.bubble?.dispose();
     w.bubble = said === null ? null : speechBubble(w.view.scene, said);
   }
-  if (w.bubble) over(w.bubble.mesh, overHeadY);
+  if (!w.bubble) return;
+  over(w.bubble.mesh, overHeadY);
+  w.bubble.mesh.scaling.setAll(scale);
 }

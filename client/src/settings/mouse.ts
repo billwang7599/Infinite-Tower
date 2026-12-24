@@ -1,4 +1,7 @@
-/** Auto lock: the game captures the mouse as a fight starts or a screen over it closes, not waiting for a click. */
+/**
+ * Auto lock: the game captures the mouse as play starts (the overworld or a fight) or a screen over it closes, not
+ * waiting for a click; off, the overworld's pointer stays free.
+ */
 import { FLICK_SENSITIVITY, type SavedSettings } from "@infinite-tower/shared";
 import { Store } from "../ui/store.js";
 import { savedOnSlider, snapToSlider } from "./slider.js";

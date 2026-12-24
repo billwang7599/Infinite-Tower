@@ -4,7 +4,10 @@ import { faceToward, type Heading } from "@infinite-tower/shared";
 import {
   CAMERA_DISTANCE, CAMERA_PITCH, facingOnScreen, headingFromSide, mapMove, mirrorFor, tiltOverworld, unwrapTurns,
 } from "../../../src/modes/overworld/facing.js";
+import { fovFor } from "../../../src/modes/overworld/lens.js";
 import { PITCH } from "../../../src/modes/orbit.js";
+
+const DEG = Math.PI / 180;
 
 describe("headingFromSide: the server's side (1 east, -1 west) for actors seen only from the side", () => {
   test("maps both ways", () => {
@@ -92,24 +95,21 @@ describe("unwrapTurns: the camera's turns for the compass", () => {
 });
 
 describe("the overworld camera's tilt and zoom", () => {
-  test("a tilt adds up, and stops PITCH.aboveRad over you, as in the arena", () => {
+  test("a tilt adds up, from nearly straight down to far up at the sky, and stops there", () => {
     assert.equal(tiltOverworld(CAMERA_PITCH.startRad, 0.1), CAMERA_PITCH.startRad + 0.1);
-    assert.equal(tiltOverworld(CAMERA_PITCH.startRad, 10), PITCH.aboveRad);
-  });
-
-  test("tilted low, it stops at its own floor, above the horizon, never under the ground", () => {
+    assert.equal(tiltOverworld(CAMERA_PITCH.startRad, 10), CAMERA_PITCH.maxRad);
     assert.equal(tiltOverworld(CAMERA_PITCH.startRad, -10), CAMERA_PITCH.minRad);
-    assert.ok(CAMERA_PITCH.minRad > 0, "the overworld camera stays above the ground");
-    assert.ok(CAMERA_PITCH.minRad >= (10 * Math.PI) / 180 && CAMERA_PITCH.minRad <= (15 * Math.PI) / 180);
+    assert.ok(CAMERA_PITCH.maxRad >= 80 * DEG && CAMERA_PITCH.maxRad < 90 * DEG);
+    assert.ok(CAMERA_PITCH.minRad <= -60 * DEG && CAMERA_PITCH.minRad > -90 * DEG);
   });
 
   test("the arena keeps its own caps: 35° under and 80° over", () => {
-    assert.equal(PITCH.belowRad, (35 * Math.PI) / 180);
-    assert.equal(PITCH.aboveRad, (80 * Math.PI) / 180);
+    assert.equal(PITCH.belowRad, 35 * DEG);
+    assert.equal(PITCH.aboveRad, 80 * DEG);
   });
 
-  test("it starts inside the caps, as far out as it zooms", () => {
-    assert.ok(CAMERA_PITCH.startRad < PITCH.aboveRad && CAMERA_PITCH.startRad > CAMERA_PITCH.minRad);
-    assert.ok(CAMERA_DISTANCE.minTiles < CAMERA_DISTANCE.maxTiles);
+  test("it starts low, with the horizon in the frame, between its nearest and furthest", () => {
+    assert.ok(CAMERA_PITCH.startRad > 0 && CAMERA_PITCH.startRad < fovFor(CAMERA_PITCH.startRad) / 2);
+    assert.ok(CAMERA_DISTANCE.minTiles < CAMERA_DISTANCE.startTiles && CAMERA_DISTANCE.startTiles < CAMERA_DISTANCE.maxTiles);
   });
 });

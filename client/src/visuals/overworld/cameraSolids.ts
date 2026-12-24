@@ -22,7 +22,7 @@ const ROOF_STEPS = 3;
 export function cameraSolids(ledges: readonly Ledge[]): Solid[] {
   return ledges.filter(makesRoom).flatMap((l) => {
     const h = l.house;
-    if (l.look === "gate") return [{ rect: archOf(l), topY: l.topY + BATTLEMENT_TILES }];
+    if (l.look === "gate") return [{ rect: archOf(l), topY: l.topY + BATTLEMENT_TILES, bottomY: archUnderY(l.topY) }];
     if (!h?.ridge) return [{ rect: l.rect, topY: l.topY + (l.look === "castle" ? BATTLEMENT_TILES : 0) }];
     const roof = grown(l.rect, EAVES_TILES);
     const steps: Solid[] = [{ rect: roof, topY: h.wallY }];
@@ -32,6 +32,12 @@ export function cameraSolids(ledges: readonly Ledge[]): Solid[] {
     }
     return steps;
   });
+}
+
+/** How high a gate's arch is over the way at its lowest (buildings.ts), for a gate `topY` high. */
+export function archUnderY(topY: number): number {
+  const archY = Math.max(2.4, topY - 1.9);
+  return archY - Math.min(1.4, archY * 0.4);
 }
 
 /** The ground a gate's arch stands over: a little more than its passage. */

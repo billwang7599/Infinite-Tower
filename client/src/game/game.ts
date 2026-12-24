@@ -10,7 +10,7 @@ import { say } from "../ui/notifications/say.js";
 import { applySavedCheats } from "../ui/screens/admin/admin.js";
 import { applySavedPace } from "../ui/screens/admin/pace.js";
 import { NO_CHANT } from "../ui/skills/chant.js";
-import { whoHasTheKeys, type GameRequests, type UiState } from "../ui/state.js";
+import { needsPointer, whoHasTheKeys, type GameRequests, type UiState } from "../ui/state.js";
 import { quality, type Drawing } from "../visuals/visuals.js";
 import { addJoiner } from "./addJoiner.js";
 import { exposeDebugHandles } from "./debug.js";
@@ -63,9 +63,9 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
 
   /**
    * The game only gets input during a session with no screen over it (not even the title, still clearing off the
-   * world, nor the open bag), and holds the mouse captured only then, in the arena.
+   * world, nor the open bag), and holds the mouse captured only then.
    */
-  const updateInput = () => actions.setLayers(whoHasTheKeys(ui, mode));
+  const updateInput = () => actions.setLayers(whoHasTheKeys(ui, mode), needsPointer(ui));
   for (const store of ui.keyStores) store.subscribe(updateInput);
   settings.graphics.subscribe(() => quality.choose(settings.graphics.get().quality));
   updateInput();

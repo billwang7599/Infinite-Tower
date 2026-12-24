@@ -239,10 +239,10 @@ export class UiState {
   readonly questbook = new Store<QuestbookState>({ open: false, quests: [] });
   readonly shop = new Store<{ view: ShopView | null }>({ view: null });
 
-  /** What `whoHasTheKeys` reads: one left out here leaves the keys stuck when it changes. */
+  /** What `whoHasTheKeys` and `needsPointer` read: one left out here leaves the keys stuck when it changes. */
   readonly keyStores: readonly Store<object>[] = [
     this.title, this.settingsScreen, this.admin, this.creation, this.panel, this.chant, this.skillbookScreen,
-    this.leaveArena, this.chat, this.dialogue, this.questbook,
+    this.leaveArena, this.chat, this.dialogue, this.questbook, this.challenge,
   ];
 
   readonly resetSession = (): void => {
@@ -288,6 +288,10 @@ export class UiState {
 
 /** The corner's notices wait, hidden, while a screen over the middle covers that corner; they show once it closes. */
 export const noticesHeld = (ui: UiState): boolean => ui.questbook.get().open || ui.settingsScreen.get().open;
+
+/** Something to click is up while the world keeps the keys: the character panel, or a duel challenge. */
+export const needsPointer = (ui: UiState): boolean =>
+  ui.panel.get().open === "character" || ui.challenge.get().from !== null;
 
 /**
  * You stand still while the bag is open (in a fight the fight holds you still, and a dodge still goes); the character

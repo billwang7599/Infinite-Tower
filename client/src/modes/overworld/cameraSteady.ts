@@ -3,8 +3,8 @@
  * post walked past), comes in quickly once something stays there, waits a little after the way clears (a gap between
  * two houses doesn't send it out and in again) and then goes back out slowly. It never starts or stops with a jolt.
  */
-import { CAMERA_DISTANCE } from "./facing.js";
 import type { CameraRoom } from "./cameraRoom.js";
+import type { Orbit } from "./lens.js";
 
 export const STEADY = {
   /** In the way for less than this, a thing is ignored. */
@@ -12,7 +12,7 @@ export const STEADY = {
   /** Clear for less than this, the camera stays where it is. */
   holdTime: 0.5,
   /** About how long it takes to come in, and to go back out. */
-  inTime: 0.22,
+  inTime: 0.3,
   outTime: 0.75,
 } as const;
 
@@ -26,20 +26,18 @@ export function follow(f: Follow, goal: number, time: number, dt: number): void 
   f.speed = (f.speed - rate * push) * decay;
 }
 
-/** The camera as drawn: its angle over the ground, the furthest out it may be, and its shift (see CameraRoom). */
+/** The camera as drawn: its angle over the walker, how far out it is, and its shift (see CameraRoom). */
 export interface CameraSteady {
-  step(room: CameraRoom, pitchRad: number, dt: number, fresh: boolean): CameraRoom;
+  step(room: CameraRoom, wish: Pick<Orbit, "pitchRad" | "distanceTiles">, dt: number, fresh: boolean): CameraRoom;
 }
-
-const FREE = Math.log(CAMERA_DISTANCE.maxTiles);
 
 export function cameraSteady(): CameraSteady {
   let time = 0, seen: { time: number; tight: [number, number, number] }[] = [], heldTo: typeof seen = [];
-  let lastPitch = NaN;
+  let lastPitch = NaN, lastFar = NaN;
   const still = (): Follow => ({ value: 0, speed: 0 }), lift = still(), pull = still(), shift = still();
   /** The tightest it has been over the hold, of what lasted longer than a moment. */
   const goalFor = (room: CameraRoom): [number, number, number] => {
-    seen.push({ time, tight: [room.pitchRad, FREE - Math.log(room.distanceTiles), room.shiftTiles] });
+    seen.push({ time, tight: [room.pitchRad, -Math.log(room.distanceTiles), room.shiftTiles] });
     seen = after(seen, time - STEADY.briefTime);
     heldTo.push({ time, tight: per((k) => Math.min(...seen.map((s) => s.tight[k]!))) });
     // It takes a moment before what comes after a gap counts.
@@ -47,24 +45,27 @@ export function cameraSteady(): CameraSteady {
     return per((k) => Math.max(...heldTo.map((s) => s.tight[k]!)));
   };
   return {
-    step(room, pitchRad, dt, fresh) {
+    step(room, { pitchRad, distanceTiles }, dt, fresh) {
       time += dt;
       if (fresh) { seen = []; heldTo = []; }
-      const [floorRad, pulled, shifted] = goalFor(room), lifted = Math.max(0, floorRad - pitchRad);
+      const [floorRad, nearness, shifted] = goalFor(room), far = Math.log(distanceTiles);
+      const lifted = Math.max(0, floorRad - pitchRad), pulled = Math.max(0, far + nearness);
       const goals = [[lift, lifted], [pull, pulled], [shift, shifted]] as const;
       if (fresh) {
         for (const [f, goal] of goals) Object.assign(f, { value: goal, speed: 0 });
       } else {
-        // Tilted by the player while it has to be up, it stays at the angle it's at.
+        // Tilted or zoomed by the player while something is in the way, it stays where it has to be.
         if (lifted > 0) lift.value = Math.max(0, lift.value - (pitchRad - lastPitch));
+        if (pulled > 0) pull.value = Math.max(0, pull.value + far - lastFar);
         for (const [f, goal] of goals) {
           follow(f, goal, goal > f.value ? STEADY.inTime : STEADY.outTime, dt);
         }
       }
       lastPitch = pitchRad;
+      lastFar = far;
       return {
         pitchRad: pitchRad + Math.max(0, lift.value),
-        distanceTiles: Math.exp(FREE - Math.max(0, pull.value)),
+        distanceTiles: distanceTiles * Math.exp(-Math.max(0, pull.value)),
         shiftTiles: shift.value,
       };
     },

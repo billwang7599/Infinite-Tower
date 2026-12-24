@@ -5,7 +5,8 @@
  * (modes/overworld/cameraRoom.ts). The hole is a cone from the eye round the walker's middle, so it is about their
  * size on screen however far the camera is, and cuts only what is nearer the eye than they are. With the camera inside
  * a building, or the walker under a gate's arch, it opens wide: all of it nearer than the walker is cut, since none of
- * it can look solid then.
+ * it can look solid then. And a tree's crown right in front of the camera, wherever the walker is, thins out to nothing
+ * toward the eye (nearCut), so looking out level through a wood isn't looking into leaves.
  * The GLSL below is this sum, kept in step with cutShare.
  */
 import { dampFactor, type Vec3 } from "@infinite-tower/shared";
@@ -25,7 +26,10 @@ export const HOLE = {
   rate: 10,
   snap: 0.002,
   /** How far out from a part the camera counts as inside it: the near plane cuts its face that close. */
-  eyeMarginTiles: 0.5,
+  eyeMarginTiles: 0.2,
+  /** A tree this near the eye is gone, and whole from the next on. */
+  nearGoneTiles: 1.2,
+  nearWholeTiles: 2.6,
 } as const;
 
 export interface Box { min: Vec3; max: Vec3 }
@@ -43,6 +47,15 @@ const smoothstep = (a: number, b: number, x: number) => {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
   return t * t * (3 - 2 * t);
 };
+
+/** How much of a tree is cut away `dist` from the eye, for being in its face. */
+export const nearCut = (dist: number): number => 1 - smoothstep(HOLE.nearGoneTiles, HOLE.nearWholeTiles, dist);
+
+/** Whether any of a tree's box is so near the eye that some of it is cut. */
+export function inFaceOf({ min, max }: Box, eye: Vec3): boolean {
+  const off = (v: number, lo: number, hi: number) => Math.max(0, lo - v, v - hi);
+  return Math.hypot(off(eye.x, min.x, max.x), off(eye.y, min.y, max.y), off(eye.z, min.z, max.z)) < HOLE.nearWholeTiles;
+}
 
 /** How much of point `p` is cut away (0 none, 1 all), seen from `eye` with the walker's middle at `at`. */
 export function cutShare(p: Vec3, eye: Vec3, at: Vec3, open: number, wide = 0): number {
@@ -72,13 +85,14 @@ export function easeOpen(open: number, want: number, dt: number): number {
 
 const f = (n: number) => n.toFixed(4);
 
-/** cutShare in GLSL, then the screen-door test: a pixel is left out where its cut beats the pattern's step there. */
-export const HOLE_GLSL = `if (holeOpen > 0.0) {
+/** cutShare and nearCut in GLSL, then the screen-door test: a pixel is left out where its cut beats the pattern's step there. */
+export const HOLE_GLSL = `if (holeOpen > 0.0 || holeNear > 0.0) {
+  float holeCut = holeNear * (1.0 - smoothstep(${f(HOLE.nearGoneTiles)}, ${f(HOLE.nearWholeTiles)}, distance(vPositionW, holeEye)));
   vec3 holeD = holeAt - holeEye;
   float holeL = length(holeD);
   vec3 holeU = holeD / holeL, holeV = vPositionW - holeEye;
   float holeS = dot(holeV, holeU);
-  if (holeS > 0.0) {
+  if (holeOpen > 0.0 && holeS > 0.0) {
     float holeFront = 1.0 - smoothstep(holeL - ${f(HOLE.clearTiles + HOLE.fadeTiles)}, holeL - ${f(HOLE.clearTiles)}, holeS);
     vec3 holeUp = vec3(0.0, 1.0, 0.0) - holeU * holeU.y;
     float holeUpL = length(holeUp);
@@ -86,7 +100,9 @@ export const HOLE_GLSL = `if (holeOpen > 0.0) {
     vec3 holeSide = cross(holeU, holeUp), holeW = holeV - holeS * holeU;
     float holeK = holeL / holeS;
     vec2 holeR = vec2(dot(holeW, holeSide) / ${f(HOLE.halfWidthTiles)}, dot(holeW, holeUp) / ${f(HOLE.halfHeightTiles)}) * holeK;
-    float holeCut = holeOpen * holeFront * max(holeWide, 1.0 - smoothstep(${f(HOLE.softFrom)}, 1.0, length(holeR)));
+    holeCut = max(holeCut, holeOpen * holeFront * max(holeWide, 1.0 - smoothstep(${f(HOLE.softFrom)}, 1.0, length(holeR))));
+  }
+  {
     vec2 holeP = mod(floor(gl_FragCoord.xy), 4.0);
     vec2 holeLo = mod(holeP, 2.0), holeHi = floor(holeP * 0.5);
     float holeStep = 4.0 * mod(2.0 * holeLo.x + 3.0 * holeLo.y, 4.0) + mod(2.0 * holeHi.x + 3.0 * holeHi.y, 4.0);

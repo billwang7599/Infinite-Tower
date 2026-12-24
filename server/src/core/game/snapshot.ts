@@ -9,10 +9,10 @@ import { OverworldActor, OverworldPlayer, OverworldPos, Pile } from "../overworl
 const forWire = (x: number) => roundTo(x, 2);
 
 /**
- * Only actors this many tiles round the player are sent, so a hacked client can't see further. The camera may look
- * any way, and at 16:9 its far corners are about 17 tiles off; the rest covers its lag and tall sprites.
+ * Only actors this many tiles round the player are sent, so a hacked client can't see further than anyone who looks
+ * out level across open land. No further than monsters are awake (sleep.ts AWAKE_TILES), or they'd be seen frozen.
  */
-export const VIEW_RADIUS_TILES = 20;
+export const VIEW_RADIUS_TILES = 40;
 
 /** For each player this client has been sent, the gear it was last sent them wearing. */
 export type Introduced = Map<Entity, WornGear>;

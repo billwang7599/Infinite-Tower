@@ -2,16 +2,15 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { CLEAR, ROOM, type CameraRoom } from "../../../src/modes/overworld/cameraRoom.js";
 import { cameraSteady, STEADY } from "../../../src/modes/overworld/cameraSteady.js";
-import { CAMERA_DISTANCE } from "../../../src/modes/overworld/facing.js";
 
-const PITCH = 0.87, FAR = CAMERA_DISTANCE.maxTiles;
+const PITCH = 0.87, FAR = 12;
 const tight: CameraRoom = { pitchRad: 1.35, distanceTiles: ROOM.nearTiles, shiftTiles: 0.5 };
 
 /** Plays `room` of the time for `seconds`, and gives the camera at each frame. */
 function play(room: (t: number) => CameraRoom, seconds: number, fps = 60, pitch: (t: number) => number = () => PITCH) {
   const steady = cameraSteady(), out: (CameraRoom & { t: number })[] = [];
-  steady.step(CLEAR, pitch(0), 0, true);
-  for (let i = 1; i <= seconds * fps; i++) out.push({ t: i / fps, ...steady.step(room(i / fps), pitch(i / fps), 1 / fps, false) });
+  steady.step(CLEAR, { pitchRad: pitch(0), distanceTiles: FAR }, 0, true);
+  for (let i = 1; i <= seconds * fps; i++) out.push({ t: i / fps, ...steady.step(room(i / fps), { pitchRad: pitch(i / fps), distanceTiles: FAR }, 1 / fps, false) });
   return out;
 }
 
@@ -67,8 +66,15 @@ describe("the camera, steady while it makes room", () => {
     for (const c of play(() => CLEAR, 1, 60, down)) assert.equal(c.pitchRad, down(c.t));
   });
 
+  test("zoomed by the player while something is in the way, it stays as near as it has to be", () => {
+    const steady = cameraSteady(), at = (distanceTiles: number, dt: number, fresh = false) =>
+      steady.step(tight, { pitchRad: PITCH, distanceTiles }, dt, fresh).distanceTiles;
+    at(FAR, 0, true);
+    for (let d = FAR; d < 20; d += 0.2) assert.ok(Math.abs(at(d, 1 / 60) - ROOM.nearTiles) < 1e-6, `out at ${d}`);
+  });
+
   test("a fresh start is there at once", () => {
-    const c = cameraSteady().step(tight, PITCH, 0, true);
+    const c = cameraSteady().step(tight, { pitchRad: PITCH, distanceTiles: FAR }, 0, true);
     assert.ok(Math.abs(c.distanceTiles - tight.distanceTiles) < 1e-9 && Math.abs(c.pitchRad - tight.pitchRad) < 1e-9);
   });
 });

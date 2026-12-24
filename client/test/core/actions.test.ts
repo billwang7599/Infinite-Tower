@@ -18,7 +18,7 @@ function setupWith(
   { autoLock, locked, answer }: { autoLock: boolean; locked: boolean; answer?: LockAnswer },
   ...layers: Layer[]
 ) {
-  const { win, doc, canvas, grant, escape, blur } = fakePointerLock(answer);
+  const { win, doc, canvas, grant, escape, blur, focus } = fakePointerLock(answer);
   const bindings = new KeyBindings();
   const mouseSettings = new MouseSettings();
   mouseSettings.setAutoLock(autoLock);
@@ -58,7 +58,7 @@ function setupWith(
     return send(buttons === 0 ? win : doc, buttons === 0 ? "pointerup" : "pointermove", { button: b, buttons });
   };
   return {
-    bindings, actions, mouseSettings, listen, read, attack, aim, aims, canvas, doc, mouse, grant, escape, blur,
+    bindings, actions, mouseSettings, listen, read, attack, aim, aims, canvas, doc, mouse, grant, escape, blur, focus,
     move: (movementX: number, movementY: number, afterMs = 10) =>
       send(doc, "pointermove", { button: -1, buttons, movementX, movementY }, clockMs += afterMs),
     press: (code: string, repeat = false, shiftKey = false) => send(win, "keydown", { code, repeat, shiftKey }),
@@ -778,9 +778,9 @@ describe("Actions: the mouse", () => {
     assert.equal(actions.poll().dragging, false);
   });
 
-  test("in the overworld the pointer is free: never captured, and a move with no button held turns and aims nothing", () => {
+  test("with Auto mouse lock off the overworld's pointer is free: a move with no button held turns and aims nothing", () => {
     const { actions, move, click, unclick, wheel, canvas, mouse } = setupWith(
-      { autoLock: true, locked: false }, "overworld",
+      { autoLock: false, locked: false }, "overworld",
     );
     click(0);
     unclick(0);
@@ -797,7 +797,7 @@ describe("Actions: the mouse", () => {
   });
 
   test("in the overworld, a right click short of DRAG.startPx turns an item as it's let go; a drag only the camera", () => {
-    const { actions, move, click, unclick } = setup("overworld");
+    const { actions, move, click, unclick } = setupWith({ autoLock: false, locked: false }, "overworld");
     click(2);
     move(DRAG.startPx - 1, 0);
     unclick(2);
@@ -905,16 +905,26 @@ describe("Actions: the game holds the mouse while you play", () => {
     assert.equal(mouse.locked, true);
   });
 
-  test("the overworld never captures it: going back to it from a fight lets go, and a press there asks nothing", () => {
-    const { actions, canvas, doc, mouse, click } = setupWith({ autoLock: true, locked: false }, "title");
-    actions.setLayers(["overworld"]);
+  test("with Auto mouse lock off the overworld never captures it: back from a fight it's let go, a press asks nothing", () => {
+    const { actions, canvas, doc, mouse, click, unclick } = setupWith({ autoLock: false, locked: false }, "overworld");
+    for (const b of [0, 1, 2]) { click(b); unclick(b); }
     assert.equal(canvas.requests.length, 0);
     actions.setLayers(["battle"]);
+    click(0);
+    assert.equal(mouse.locked, true);
     actions.setLayers(["overworld"]);
     assert.equal(doc.exits, 1);
     assert.equal(mouse.locked, false);
-    for (const b of [0, 1, 2]) click(b);
-    assert.equal(canvas.requests.length, 1, "only the fight's");
+  });
+
+  test("into a fight and back it stays captured, asked only for the other kind of movement: raw walking, the OS's fighting", () => {
+    const { actions, canvas, doc, mouse } = setupWith({ autoLock: true, locked: false }, "title");
+    for (const mode of ["overworld", "battle", "overworld"] as const) {
+      actions.setLayers([mode]);
+      assert.equal(mouse.locked, true, mode);
+    }
+    assert.deepEqual(canvas.requests.map((r) => r?.unadjustedMovement), [true, false, true]);
+    assert.equal(doc.exits, 0);
   });
 
   test("a screen, the bag, the chant or a dialog over a fight lets go of it, and closing it captures it again", () => {
@@ -1025,8 +1035,120 @@ describe("Actions: the game holds the mouse while you play", () => {
   });
 });
 
-describe("Actions: in the overworld, a camera drag captures the pointer while it's held", () => {
-  const overworld = (answer?: LockAnswer) => setupWith({ autoLock: true, locked: false, answer }, "overworld");
+describe("Actions: walking, the mouse turns the camera", () => {
+  const walking = (answer?: LockAnswer) => setupWith({ autoLock: true, locked: false, answer }, "title");
+
+  test("captured as you're let into the world; every move turns the camera, no button held, but the first", () => {
+    const { actions, move, canvas } = walking();
+    actions.setLayers(["overworld"]);
+    assert.deepEqual(canvas.requests, [{ unadjustedMovement: true }]);
+    move(400, 300);
+    assert.deepEqual(actions.lookDelta(), { dx: 0, dy: 0 }, "the jump into the capture");
+    move(3, -2);
+    move(4, 1);
+    assert.deepEqual(actions.lookDelta(), { dx: 7, dy: -1 });
+    assert.deepEqual(actions.poll().flicks, []);
+  });
+
+  test("every screen over it frees the pointer, and closing it captures it again with no click", () => {
+    for (const over of ["bag", "dialogue", "questbook", "chat", "admin", "settings", "creation"] as const) {
+      const { actions, move, mouse } = walking();
+      actions.setLayers(["overworld"]);
+      actions.setLayers(["overworld", over]);
+      assert.equal(mouse.locked, false, over);
+      move(9, 9);
+      actions.setLayers(["overworld"]);
+      assert.equal(mouse.locked, true, over);
+      assert.deepEqual(actions.lookDelta(), { dx: 0, dy: 0 }, over);
+    }
+  });
+
+  test("what's to click while you walk on (the character panel, a challenge) frees it, the keys still the world's", () => {
+    const { actions, mouse, press } = walking();
+    actions.setLayers(["overworld"]);
+    actions.setLayers(["overworld"], true);
+    assert.equal(mouse.locked, false);
+    press("KeyW");
+    assert.equal(actions.poll().move.z, 1);
+    actions.setLayers(["overworld"], false);
+    assert.equal(mouse.locked, true);
+  });
+
+  test("the free-pointer key frees it while held, kept from the page, and a drag still turns the camera", () => {
+    const { actions, mouse, press, release, move, click, unclick } = walking();
+    actions.setLayers(["overworld"]);
+    assert.equal(press("AltLeft").defaultPrevented, true);
+    assert.equal(mouse.locked, false);
+    press("AltLeft", true);
+    move(9, 9);
+    assert.deepEqual(actions.lookDelta(), { dx: 0, dy: 0 });
+    assert.equal(press("KeyD").defaultPrevented, true, "Alt+D is the browser's address bar");
+    click(2);
+    move(DRAG.startPx, 0);
+    assert.deepEqual(actions.lookDelta(), { dx: DRAG.startPx, dy: 0 });
+    unclick(2);
+    assert.equal(release("AltLeft").defaultPrevented, true);
+    assert.equal(mouse.locked, true);
+  });
+
+  test("another key put on it does the same, and Alt then nothing", () => {
+    const { actions, mouse, press, bindings } = walking();
+    bindings.bind({ group: "overworld", action: "freePointer" }, "KeyG", "AltLeft");
+    actions.setLayers(["overworld"]);
+    press("AltLeft");
+    assert.equal(mouse.locked, true);
+    press("KeyG");
+    assert.equal(mouse.locked, false);
+  });
+
+  test("Alt+Tab away with it held: it isn't stuck, and the pointer is captured as the window comes back", () => {
+    const { actions, mouse, press, blur, focus, canvas } = walking();
+    actions.setLayers(["overworld"]);
+    press("AltLeft");
+    blur();
+    assert.equal(canvas.requests.length, 1, "nothing asked while away");
+    focus();
+    assert.equal(mouse.locked, true);
+  });
+
+  test("Esc opens the settings, as in a fight; closed with Esc, it's captured as Esc comes up", () => {
+    const { actions, mouse, escape, press, release, listen } = walking();
+    actions.setLayers(["overworld"]);
+    const menu = listen("menu", () => { actions.setLayers(["overworld", "settings"]); return true; });
+    escape();
+    assert.equal(menu.got.length, 1);
+    menu.stop();
+    listen("menu", () => { actions.setLayers(["overworld"]); return true; });
+    mock.timers.enable({ apis: ["Date"], now: Date.now() + ESC_ECHO_MS });
+    try {
+      press("Escape");
+      assert.equal(mouse.locked, false);
+      release("Escape");
+      assert.equal(mouse.locked, true);
+    } finally { mock.timers.reset(); }
+  });
+
+  test("refused, a drag and the wheel still work; a walk key asks again, and one click does", async () => {
+    const { actions, press, click, unclick, move, wheel, canvas } = walking("refuse");
+    actions.setLayers(["overworld"]);
+    await settle();
+    assert.equal(canvas.requests.length, 1);
+    press("KeyW");
+    await settle();
+    assert.equal(canvas.requests.length, 2);
+    click(2);
+    await settle();
+    assert.equal(canvas.requests.length, 3);
+    move(DRAG.startPx, 0);
+    unclick(2);
+    assert.deepEqual(actions.lookDelta(), { dx: DRAG.startPx, dy: 0 });
+    wheel(WHEEL.notchPx);
+    assert.equal(actions.poll().zoom, 1);
+  });
+});
+
+describe("Actions: with Auto mouse lock off, a camera drag in the overworld captures the pointer while it's held", () => {
+  const overworld = (answer?: LockAnswer) => setupWith({ autoLock: false, locked: false, answer }, "overworld");
 
   test("past DRAG.startPx the pointer locks, asking for raw movement; a click or a shorter drag doesn't", () => {
     for (const b of [1, 2]) {

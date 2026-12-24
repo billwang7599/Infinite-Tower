@@ -4,6 +4,7 @@ import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { isSolid, type Rect, type WorldMap } from "@infinite-tower/shared";
 import { isPainted, type ModelName } from "../models/catalog.js";
+import { coarsePart } from "../models/coarse.js";
 import { instanceModel, loadModels, type Model } from "../models/load.js";
 import type { PropSpot } from "../models/place.js";
 import { TOON_ON } from "../toon/flag.js";
@@ -27,6 +28,8 @@ export interface SceneryModels {
   toon: ToonMesh | null;
   /** The trees' sizes, for those that open the walker's hole. */
   hiding: ReadonlyMap<ModelName, ModelSize>;
+  /** The parts drawn coarser from afar and for shadows (models/coarse.ts), by the part they stand in for. */
+  coarse?: ReadonlyMap<Mesh, Mesh>;
 }
 
 /** A chunk's trees of one model: its parts, opened round the walker together, and where each tree stands. */
@@ -71,7 +74,20 @@ export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
   if (landCost().crowns) {
     for (const model of parts.values()) for (const part of model) if (part.material) crownIn(part.material as StandardMaterial);
   }
-  return { parts, toon: TOON_ON ? makeToon(scene, () => 1) : null, hiding: hidingTrees(parts) };
+  return { parts, toon: TOON_ON ? makeToon(scene, () => 1) : null, hiding: hidingTrees(parts), coarse: coarseParts(parts) };
+}
+
+/** Of the painted trees and rocks: by far the most triangles on the land, drawn again for depth and for shadows. */
+export function coarseParts(parts: ReadonlyMap<ModelName, Model>): Map<Mesh, Mesh> {
+  const coarse = new Map<Mesh, Mesh>();
+  for (const [name, model] of parts) {
+    if (!isPainted(name)) continue;
+    for (const part of model) {
+      const made = coarsePart(part);
+      if (made) coarse.set(part, made);
+    }
+  }
+  return coarse;
 }
 
 /**
@@ -90,13 +106,14 @@ export function hidingTrees(parts: ReadonlyMap<ModelName, Model>): Map<ModelName
 
 /**
  * A chunk's trees, rocks and smithy drawn as models under `root`, where they've loaded: what's left of its scenery
- * and props to draw the old way, and the model parts that cast shadows.
+ * and props to draw the old way, and the model parts that cast shadows. `fine`: parts for near, whose `coarse` twins
+ * cast for them and stand in for them from afar.
  */
 export function drawSceneryModels(
   models: SceneryModels | null, map: WorldMap, chunk: Rect, scenery: Scenery, props: readonly Prop[],
   root: TransformNode, smooth = false,
-): { scenery: Scenery; sprites: Prop[]; lit: Mesh[]; hiding: HidingTrees[] } {
-  if (!models) return { scenery, sprites: [...props], lit: [], hiding: [] };
+): { scenery: Scenery; sprites: Prop[]; lit: Mesh[]; hiding: HidingTrees[]; fine: Mesh[]; coarse: Mesh[] } {
+  if (!models) return { scenery, sprites: [...props], lit: [], hiding: [], fine: [], coarse: [] };
   const has = (name: ModelName) => models.parts.has(name);
   const placed = new Map<ModelName, PropSpot[]>();
   const put = (name: ModelName, spot: PropSpot) => placed.set(name, [...placed.get(name) ?? [], spot]);
@@ -108,14 +125,20 @@ export function drawSceneryModels(
   }
   const split = modelProps([...kept.props, ...props], has, (x, z) => isSolid(map, x, z), smooth ? SMOOTH_MODEL_PROPS : MODEL_PROPS);
   for (const [name, spots] of split.models) for (const spot of spots) put(name, spot);
-  const lit: Mesh[] = [], hiding: HidingTrees[] = [];
+  const lit: Mesh[] = [], hiding: HidingTrees[] = [], fine: Mesh[] = [], coarse: Mesh[] = [];
   for (const [name, spots] of placed) {
     // The smooth look's models carry no outline: only characters and fighters have one.
     const toon = smooth ? null : models.toon;
-    const parts = instanceModel(models.parts.get(name)!, root, `${name}-${chunk.x},${chunk.z}`, spots, toon);
-    lit.push(...parts);
+    const model = models.parts.get(name)!, called = `${name}-${chunk.x},${chunk.z}`;
+    const twins = models.coarse, twinned = twins ? model.filter((p) => twins.has(p)) : [];
+    const whole = instanceModel(model.filter((p) => !twinned.includes(p)), root, called, spots, toon);
+    const near = instanceModel(twinned, root, called, spots, toon);
+    fine.push(...near);
+    coarse.push(...instanceModel(twinned.map((p) => twins!.get(p)!), root, called, spots, null));
+    lit.push(...whole);
+    const parts = [...whole, ...near];
     const size = models.hiding.get(name);
     if (size) hiding.push({ parts, blocks: spots.map((spot) => modelBlock(spot, size)) });
   }
-  return { scenery: { ledges: kept.ledges, props: [] }, sprites: split.sprites, lit, hiding };
+  return { scenery: { ledges: kept.ledges, props: [] }, sprites: split.sprites, lit, hiding, fine, coarse };
 }

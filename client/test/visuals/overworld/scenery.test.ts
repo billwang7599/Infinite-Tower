@@ -326,10 +326,15 @@ describe("hidesWalker", () => {
     assert.equal(hidesWalker({ rect: { x: -2, z: -1, w: 4, h: 4 }, topY: 1.2 }, eye, { ...feet, y: 1.2 }), false);
   });
 
-  test("a ledge under half their height, like the fountain's rim, never hides them, however low the camera", () => {
-    const rim = { rect: { x: -2, z: 1.6, w: 4, h: 3 }, topY: 0.6, look: "fountain" as const };
-    assert.equal(hidesWalker(rim, { x: 0, y: 2, z: 12 }, feet), false);
-    assert.equal(hidesWalker(rim, eye, feet), false);
+  test("a ledge under half their height never hides them, however low the camera", () => {
+    const low = { rect: { x: -2, z: 1.6, w: 4, h: 3 }, topY: 0.6, look: "quarry" as const };
+    assert.equal(hidesWalker(low, { x: 0, y: 2, z: 12 }, feet), false);
+    assert.equal(hidesWalker(low, eye, feet), false);
+  });
+
+  test("a fountain's column hides them from low, over a rim low enough to see over", () => {
+    const fountain = { rect: { x: -2, z: 1.6, w: 4, h: 3 }, topY: 0.6, look: "fountain" as const };
+    assert.equal(hidesWalker(fountain, { x: 0, y: 2, z: 12 }, feet), true);
   });
 
   test("a stall's awning hides them, even over a counter low enough to see over", () => {

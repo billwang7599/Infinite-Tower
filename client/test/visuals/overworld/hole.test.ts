@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { cutShare, easeOpen, eyeInside, HOLE, holeAim } from "../../../src/visuals/overworld/hole.js";
+import { cutShare, easeOpen, eyeInside, HOLE, holeAim, inFaceOf, nearCut } from "../../../src/visuals/overworld/hole.js";
 
 // The walker at the origin, the camera up and behind them (+z), as the overworld's view is.
 const feet = { x: 0, y: 0, z: 0 }, at = holeAim(feet), eye = { x: 0, y: 9, z: 12 };
@@ -90,13 +90,29 @@ describe("the camera inside a building", () => {
 
   test("inside a part's box, or brushing its face, counts", () => {
     assert.equal(eyeInside(tower, { x: 0, y: 16, z: 9 }), true);
-    assert.equal(eyeInside(tower, { x: 0, y: 16, z: 4.7 }), true, "a hair outside its face, inside the near plane's reach");
-    assert.equal(eyeInside(tower, { x: 0, y: 20.3, z: 9 }), true, "just over its top");
+    assert.equal(eyeInside(tower, { x: 0, y: 16, z: 4.9 }), true, "a hair outside its face, inside the near plane's reach");
+    assert.equal(eyeInside(tower, { x: 0, y: 20.1, z: 9 }), true, "just over its top");
   });
 
   test("clear of it, over it, or beside it doesn't", () => {
     assert.equal(eyeInside(tower, { x: 0, y: 16, z: 3 }), false);
     assert.equal(eyeInside(tower, { x: 0, y: 22, z: 9 }), false);
     assert.equal(eyeInside(tower, { x: 10, y: 16, z: 9 }), false);
+  });
+});
+
+describe("a tree in the camera's face", () => {
+  const crown = { min: { x: -1, y: 1, z: -1 }, max: { x: 1, y: 3, z: 1 } };
+
+  test("is gone right by the eye and whole a little way off, thinning between", () => {
+    assert.equal(nearCut(0.5), 1);
+    assert.equal(nearCut(HOLE.nearWholeTiles), 0);
+    assert.ok(nearCut(1.9) > 0.2 && nearCut(1.9) < 0.8);
+  });
+
+  test("counts once any of its box is that near", () => {
+    assert.ok(inFaceOf(crown, { x: 0, y: 2, z: 0 }));
+    assert.ok(inFaceOf(crown, { x: 3, y: 2, z: 0 }));
+    assert.ok(!inFaceOf(crown, { x: 0, y: 2, z: 5 }));
   });
 });

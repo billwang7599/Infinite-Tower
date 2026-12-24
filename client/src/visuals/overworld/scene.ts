@@ -12,7 +12,7 @@ import { Scene } from "@babylonjs/core/scene.js";
 import type { EnemyId, Entity } from "@infinite-tower/shared";
 import type { ChibiFacing } from "../../gfx/look/look.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
-import { CAMERA_PIVOT_TILES } from "../../modes/overworld/facing.js";
+import { LENS } from "../../modes/overworld/lens.js";
 import { drawAlert, drawCrossedSwords } from "../characters.js";
 import { byEnemy } from "../enemies/index.js";
 import { bloomFollowsExposure } from "../post/bloomExposure.js";
@@ -48,17 +48,17 @@ export interface OverworldScene {
   spread: Map<Entity, number>;
 }
 
-/** `fovRad` top to bottom; it turns round the point `pivotTiles` over the walker's feet. */
-export const CAMERA = { fovRad: 0.55, pivotTiles: CAMERA_PIVOT_TILES } as const;
-
-/** Radians every upright picture leans back from vertical, toward facing the camera. */
+/** Radians every upright picture leans back from vertical, toward facing the camera, seen from a little above. */
 export const SPRITE_TILT_RAD = 0.3;
 
 /**
- * How far people, their names and what they say lean back: as every picture does, and further once the camera is so
- * high that they'd be seen as little more than the tops of their heads.
+ * How far people, their names and what they say lean back: not at all seen from the level or below (they'd lie back
+ * from the camera), as every picture does from a little above, and further once the camera is so high that they'd be
+ * seen as little more than the tops of their heads. `viewRad`: how far down it looks.
  */
-export const leanFor = (pitchRad: number): number => Math.max(SPRITE_TILT_RAD, pitchRad - MOST_FORESHORTENED_RAD);
+export const leanFor = (viewRad: number): number =>
+  Math.max(SPRITE_TILT_RAD * Math.min(1, Math.max(0, viewRad / LEANS_FROM_RAD)), viewRad - MOST_FORESHORTENED_RAD);
+const LEANS_FROM_RAD = (25 * Math.PI) / 180;
 const MOST_FORESHORTENED_RAD = (40 * Math.PI) / 180;
 
 /**
@@ -66,20 +66,25 @@ const MOST_FORESHORTENED_RAD = (40 * Math.PI) / 180;
  * so it clears their head, once they lean much further.
  */
 export function overHead(tiles: number, leanRad: number): { back: number; up: number } {
-  const further = Math.min(1, (leanRad - SPRITE_TILT_RAD) / SPRITE_TILT_RAD);
+  const usual = Math.min(leanRad, SPRITE_TILT_RAD), further = Math.min(1, (leanRad - usual) / SPRITE_TILT_RAD);
   return {
-    back: tiles * (Math.sin(leanRad) - Math.sin(SPRITE_TILT_RAD) * (1 - further)),
-    up: tiles * (Math.cos(leanRad) / Math.cos(SPRITE_TILT_RAD)),
+    back: tiles * (Math.sin(leanRad) - Math.sin(usual) * (1 - further)),
+    up: tiles * (Math.cos(leanRad) / Math.cos(usual)),
   };
 }
+
+/** The share of a tile's-size a name or a bubble is drawn at, so it reads much the same however far off it is. */
+export const labelScale = (distTiles: number): number => Math.min(2.2, Math.max(0.4, distTiles / LABEL_SIZED_AT_TILES));
+const LABEL_SIZED_AT_TILES = 11;
 
 export function createOverworldScene(engine: AbstractEngine, state: OverworldState): OverworldScene {
   const scene = new Scene(engine);
   scene.skipPointerMovePicking = true;
   const camera = new UniversalCamera("overworld-camera", new Vector3(0, 15, -13), scene);
-  camera.fov = CAMERA.fovRad;
-  camera.minZ = 0.5;
-  camera.maxZ = 120;
+  camera.fov = LENS.fovRad;
+  // Near enough that a wall or a person it stands close by isn't cut open; as far as the land goes (farLand.ts).
+  camera.minZ = 0.15;
+  camera.maxZ = 700;
   camera.inputs.clear();
   const sky = createSky(scene);
   postProcess(camera);
