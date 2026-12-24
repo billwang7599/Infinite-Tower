@@ -6,7 +6,6 @@ import { Constants } from "@babylonjs/core/Engines/constants.js";
 import "@babylonjs/core/Rendering/depthRendererSceneComponent.js";
 import { GeometryBufferRenderer } from "@babylonjs/core/Rendering/geometryBufferRenderer.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { SHADOW_ONLY_LAYER } from "../overworld/terrainArt.js";
 import type { DepthSource } from "./atmosphere.js";
 
 export function sceneDepth(scene: Scene, camera: Camera): (on: boolean) => DepthSource {
@@ -28,19 +27,27 @@ export function sceneDepth(scene: Scene, camera: Camera): (on: boolean) => Depth
     const renderer = scene.enableDepthRenderer(camera, false, true, Constants.TEXTURE_NEAREST_SAMPLINGMODE, true);
     // The water's surface counts (the shade and the shafts lie on it, not on its bed), the grass doesn't (its blades
     // crowded round each other shaded the whole field), nor the
-    // far land (too far for either to show), nor anything else see-through.
+    // far land and the far trees (models/coarse.ts: too far for either to show), flowers and other small pictures, nor
+    // anything else see-through.
     renderer.forceDepthWriteTransparentMeshes = true;
-    renderer.getDepthMap().renderListPredicate = inDepth;
+    // Picked from what the camera draws each frame, not by a predicate: Babylon fills the list anew for one, and a
+    // filled list marks every material's lights changed, so all their shaders were checked again every frame.
+    const drawn: AbstractMesh[] = [];
+    renderer.getDepthMap().getCustomRenderList = (_, list, length) => {
+      drawn.length = 0;
+      for (let i = 0; i < length; i++) if (inDepth(list![i]!)) drawn.push(list![i]!);
+      return drawn;
+    };
     return () => renderer.getDepthMap();
   };
 }
 
 const isWater = (name: string) => name.startsWith("water-") || name.endsWith("-water");
 
+const LEFT_OUT = ["grass-", "far-", "props-"];
+
 function inDepth(mesh: AbstractMesh): boolean {
-  if (mesh.name.startsWith("grass-") || mesh.name.startsWith("far-")) return false;
-  // The depth map is drawn with no camera's mask, so what only casts shadows has to be left out by hand.
-  if (mesh.layerMask === SHADOW_ONLY_LAYER) return false;
+  if (LEFT_OUT.some((start) => mesh.name.startsWith(start)) || mesh.name.endsWith("-coarse")) return false;
   const material = mesh.material;
   if (material && isWater(material.name)) return true;
   return mesh.visibility >= 1 && !material?.needAlphaBlending();

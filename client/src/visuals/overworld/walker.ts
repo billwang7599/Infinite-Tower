@@ -36,6 +36,8 @@ const BEDROLL_SIZE_TILES = 1.4;
 const SPREAD_RATE = 8;
 /** The server sends who's about as far as this (its VIEW_RADIUS_TILES); they fade in over the last of it. */
 const SENT_TILES = 40, FADE_TILES = 5;
+/** Further than this their small shadows aren't drawn. */
+const BLOBS_TILES = 26;
 export const QUARTER_TURN_RAD = Math.PI / 2;
 
 /** The chibi's picture for each way it walks: the front faces the camera, "down" the screen. */
@@ -186,7 +188,7 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   sky.tintAt({ x: at.x, y: w.sizeTiles / 2, z: at.z }, tint);
   for (let i = 0; i < w.tint.length; i += 4) w.tint.set([tint.r, tint.g, tint.b], i);
   w.mesh.updateVerticesData(VertexBuffer.ColorKind, w.tint);
-  w.blobs.place({ x: at.x, y: 0, z: at.z }, w.sizeTiles / 2);
+  w.blobs.place(distXZ(at, here) < BLOBS_TILES ? { x: at.x, y: 0, z: at.z } : null, w.sizeTiles / 2);
   if (w.facings) {
     const material = w.facings[CHIBI_FACING[facing]];
     if (w.mesh.material !== material) w.mesh.material = material;
