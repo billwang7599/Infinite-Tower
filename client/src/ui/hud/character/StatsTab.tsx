@@ -124,7 +124,7 @@ function StatChart({ core, byFire, statPoint }: ChartProps) {
           );
         })}
       </div>
-      <p id="character-stat-effect" className="mt-2 min-h-12 text-xs text-bone/55">
+      <p id="character-stat-effect" className="mt-2 min-h-12 text-xs text-bone/65">
         {hovered && (
           <>
             <span className="font-semibold text-bone">{STAT_TEXT[hovered].name}</span>

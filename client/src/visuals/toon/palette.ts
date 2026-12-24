@@ -15,6 +15,7 @@ export const FIGHTER_RAMPS = {
   wood: ramp("#7c6248", "#5e4834", "#40322a"),
   brass: ramp("#d9b46a", "#b48a43", "#7c5e33"),
   bone: ramp("#e8dcbc", "#cbbb96", "#9a8a72"),
+  sackcloth: ramp("#8b8271", "#6c6557", "#484137"),
   horn: ramp("#857158", "#5f5040", "#3f3530"),
   eye: ramp("#ffe08a", "#f2c84a", "#b98a2a"),
   pupil: ramp("#2a1d16", "#1a120e", "#0f0a08"),
@@ -30,10 +31,11 @@ export const FIGHTER_RAMPS = {
   shieldScales: ramp("#7f9686", "#5c7465", "#41554d"),
   shieldBlue: ramp("#5b7fae", "#3f5d8a", "#2c4166"),
 
-  // Beasts. The wolf's greys lean a little warm: the grade and the sky's light pull every grey toward blue.
-  boarHide: ramp("#7c6452", "#5a4636", "#3d312c"),
-  boarBristle: ramp("#5a4436", "#3f302a", "#2a2222"),
-  boarBelly: ramp("#93786a", "#715a4c", "#4e3f38"),
+  // Beasts. The wolf's greys lean a little warm: the grade and the sky's light pull every grey toward blue. The boar's
+  // brown is greyer than it should look: a noon sun turned a true brown to terracotta.
+  boarHide: ramp("#72645a", "#51463d", "#37302c"),
+  boarBristle: ramp("#4e423c", "#352c29", "#231e1e"),
+  boarBelly: ramp("#9c8a7a", "#7d6c5f", "#554840"),
   boarSnout: ramp("#b08478", "#8c665c", "#634846"),
   boarTusk: ramp("#f0e6cc", "#d8caa6", "#a4967c"),
   wolfCoat: ramp("#908e89", "#686662", "#494744"),
@@ -42,18 +44,20 @@ export const FIGHTER_RAMPS = {
   wolfDark: ramp("#48454a", "#343231", "#232120"),
   wolfAccent: ramp("#e6c06c", "#c4953f", "#8d672f"),
 
-  // The Bog Lurker, the Goblin Warlock and the Quarry Warden (cool slate, so it stands off its warm quarry).
-  lurkerHide: ramp("#6e7a52", "#4f5a3c", "#353e2e"),
-  lurkerBelly: ramp("#9c946c", "#7c7656", "#575444"),
-  lurkerMoss: ramp("#7a8a4c", "#58683a", "#3a472c"),
-  lurkerDark: ramp("#3e4434", "#2c3226", "#1e221c"),
+  // The Bog Lurker, the Goblin Warlock and the Quarry Warden (a barely cool slate: off its warm
+  // quarry at noon, and the moon turned any bluer stone periwinkle). The Lurker's hide is a grey bog green, off the
+  // grass it's met on and its own yellower moss.
+  lurkerHide: ramp("#64715b", "#464f42", "#2f3833"),
+  lurkerBelly: ramp("#aca284", "#8c8468", "#605a4a"),
+  lurkerMoss: ramp("#838d52", "#626a3c", "#434a2c"),
+  lurkerDark: ramp("#3e4640", "#2a302c", "#1c201e"),
   lurkerAccent: ramp("#d8e07a", "#b8c458", "#7e8a3a"),
   goblinSkin: ramp("#86985a", "#637444", "#424e34"),
   goblinRobe: ramp("#6c5886", "#4c3c64", "#332946"),
   goblinAccent: ramp("#f0b060", "#d88a3a", "#9a5e2a"),
-  wardenStone: ramp("#8f959c", "#6d737d", "#4b505d"),
-  wardenPale: ramp("#aab0b4", "#8a9096", "#616774"),
-  wardenDark: ramp("#5e5c62", "#45444c", "#2f2f38"),
+  wardenStone: ramp("#939496", "#727376", "#515258"),
+  wardenPale: ramp("#b4b5b7", "#959698", "#6a6c72"),
+  wardenDark: ramp("#605d61", "#474549", "#313136"),
   wardenAccent: ramp("#ffdc94", "#f0c070", "#b08848"),
 } as const satisfies Record<string, FighterRamp>;
 

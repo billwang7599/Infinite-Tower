@@ -154,7 +154,7 @@ export function buildBoar(ctx: ArenaScene, e: Entity, parent: TransformNode, def
     const knee = v(0, -0.36, front ? 0.02 : -0.05), ankle = v(0, -0.62, 0.02);
     part(tube(scene, "b-thigh", v(0, 0.14, 0), knee, front ? 0.17 : 0.2, 0.085, { belly: 0.12, bellyAt: 0.3 }), pivot,
       hide);
-    part(tube(scene, "b-shin", knee, ankle, 0.08, 0.06, { belly: 0.05 }), pivot, hide);
+    part(tube(scene, "b-shin", knee, ankle, 0.08, 0.06, { belly: 0.05 }), pivot, dark);
     for (const s of [-1, 1]) {
       part(sweep(scene, "b-hoof", [
         { at: v(s * 0.03, -0.61, 0.0), r: 0.045, flat: 1 }, { at: v(s * 0.035, -0.67, 0.035), r: 0.05, flat: 0.9 },

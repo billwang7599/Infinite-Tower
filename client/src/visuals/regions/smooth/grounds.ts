@@ -135,17 +135,17 @@ const PAVING = { heights: [0.62, 0.7, 0.66], minLength: 0.85, spanLength: 0.8, r
 
 /**
  * Highmere's paving, laid as a designed floor (plaza.ts): big pale cut stones in courses, a stone here and there from
- * another quarry, a kerb of cool grey stone along its edges, rings round a fountain inside a band of the kerb's stone,
+ * another quarry, a kerb of grey stone along its edges, rings round a fountain inside a band of the kerb's stone,
  * and a walk worn smooth and pale round it. Quiet: tone steps, never noise.
  */
 const paving: SmoothGround = (u, v, at) => {
   const laid = laidAt(u, v, at), patch = patchAt(u * 0.07, v * 0.07) * 0.5;
-  if (laid.part === "kerb" || laid.part === "band") return stoneColour(laid.hit, RAMPS.castleStone, -0.05 + patch * 0.4, 0.3, 0.026, 0.06);
+  if (laid.part === "kerb" || laid.part === "band") return stoneColour(laid.hit, RAMPS.kerbStone, -0.05 + patch * 0.4, 0.3, 0.026, 0.06);
   if (laid.part === "ring") return stoneColour(laid.hit, RAMPS.paleStone, 0.18 + patch, 0.36, 0.026, 0.06);
   const hit = courseStone(u, v, PAVING), stone = quarryOf(hit.id);
   // A worn walk: the stones polished paler, their joints filled and soft.
-  const worn = { ...hit, inside: hit.inside + laid.wear * 0.02 };
-  return stoneColour(worn, stone.ramp, 0.02 + stone.lift + patch + laid.wear * 0.3, 0.42 * (1 - laid.wear * 0.5), 0.028, 0.07);
+  hit.inside += laid.wear * 0.02;
+  return stoneColour(hit, stone.ramp, 0.02 + stone.lift + patch + laid.wear * 0.3, 0.42 * (1 - laid.wear * 0.5), 0.028, 0.07);
 };
 
 /** The side streets: smaller rounded cobbles, a step darker than the paving so the main ways read. */
@@ -226,7 +226,7 @@ const treeBed: SmoothGround = (u, v, at) => {
   if (at.theme !== "kingdom") return grassAt(u, v);
   const d = Math.hypot(u - Math.floor(u) - 0.5, v - Math.floor(v) - 0.5);
   const bed = mixRgb(earthAt(u, v, -0.5), grassAt(u, v, -0.1), smoothstep(0.1, 0.3, patchAt(u * 3, v * 3) + 0.3));
-  const kerb = tone(RAMPS.castleStone, 0.2 - (v - Math.floor(v) - 0.5) * 0.8);
+  const kerb = tone(RAMPS.kerbStone, 0.2 - (v - Math.floor(v) - 0.5) * 0.8);
   const inBed = 1 - smoothstep(0.33, 0.35, d), inKerb = 1 - smoothstep(0.42, 0.44, d);
   return mixRgb(mixRgb(cobbles(u, v, at), kerb, inKerb), bed, inBed);
 };

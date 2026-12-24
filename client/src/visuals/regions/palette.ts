@@ -10,6 +10,10 @@ const ramp = (light: string, mid: string, shade: string): Ramp => ({ light, mid,
 export const RAMPS = {
   paleStone: ramp("#d8ccb4", "#bfb199", "#978b7d"),
   castleStone: ramp("#c3bcb6", "#a19a99", "#777380"),
+  // Kerbs and dark marble laid in pale paving: greys that lean as warm as it does, or the cool shade light and the tone
+  // mapper's toe draw them violet at dusk and royal blue at night (test: stoneHue).
+  kerbStone: ramp("#bdb09a", "#a49986", "#85796a"),
+  darkMarble: ramp("#b0a390", "#978c7b", "#756b5d"),
   // The Castle Ward's walls and gates: a warm light stone, so its shade reads grey-blue under the sky, not lilac.
   castleWall: ramp("#c6b9a3", "#a69885", "#7d7064"),
   wildStone: ramp("#b9b3a4", "#969183", "#6c6b6a"),
@@ -58,9 +62,11 @@ export const scaleRgb = (a: Rgb, k: number): Rgb => [a[0] * k, a[1] * k, a[2] * 
  * the ramp's own hue).
  */
 export function tone(r: Ramp, t: number): Rgb {
-  const mid = rgbOf(r.mid);
-  return t >= 0 ? mixRgb(mid, rgbOf(r.light), t) : mixRgb(mid, rgbOf(r.shade), -t);
+  // Painting asks at every point, for the same ramp many times running, so the last one's tones are kept read.
+  if (r !== lastRamp) { lastRamp = r; light = rgbOf(r.light); mid = rgbOf(r.mid); shade = rgbOf(r.shade); }
+  return t >= 0 ? mixRgb(mid, light, t) : mixRgb(mid, shade, -t);
 }
+let lastRamp: Ramp | null = null, light: Rgb = [0, 0, 0], mid = light, shade = light;
 
 export const hexOf = (c: Rgb): string =>
   `#${c.map((v) => Math.round(Math.min(1, Math.max(0, v)) * 255).toString(16).padStart(2, "0")).join("")}`;

@@ -33,4 +33,11 @@ describe("the market statue", () => {
     assert.ok(head.w > 0.3, `head ${head.w} too small to read`);
     assert.ok(hem.w > shoulders.w * 0.95, `hem ${hem.w} against shoulders ${shoulders.w}`);
   });
+
+  test("its head has a front and a back: a nose out past the brow, hair falling behind to the shoulders", () => {
+    const zs = (y0: number, y1: number) => points.filter(([x, y]) => Math.abs(x) < 0.06 && y > y0 && y < y1).map(([, , z]) => z);
+    const nose = Math.min(...zs(2.53, 2.62)), brow = Math.min(...zs(2.7, 2.76)), nape = Math.max(...zs(2.2, 2.35));
+    assert.ok(nose < brow - 0.02, `nose ${nose} against brow ${brow}`);
+    assert.ok(nape > 0.2, `hair at the nape reaches ${nape}`);
+  });
 });

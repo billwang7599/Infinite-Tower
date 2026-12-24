@@ -21,6 +21,7 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
   it needs, or adds one; moods blend as you walk between places, never pop.
 - **One light everywhere**: a warm key (the sun, or a fire) over a cool fill (the sky), so light and shade read as
   two clear shapes, warm on cool. Shade is the sky's colour, never black. Far things fade into the mood's own air.
+  A darker stone beside a warm one leans as warm as it does: a true grey draws violet or blue in the cool shade.
 - **Restrained post**: one tone mapper for every place, bloom only on what's brighter than lit white (the sun, fire,
   glints, skill light), a light vignette. Pretty, not realistic: no lens dirt, chromatic aberration or film grain.
 - **3D fighters are cel shaded** (`visuals/toon/`): a few flat bands of the mood's own light, a thin rim, and an
