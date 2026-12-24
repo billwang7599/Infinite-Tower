@@ -34,8 +34,8 @@ const floorAt = (u: number, v: number, lift = 0): Rgb => {
   if (bare <= 0) return pebbles(u, v, dust, 0.06, RAMPS.wildStone, 101);
   const hit = flagstone(u, v, 1.9, 103);
   const slab = quarryTone(0.45 + (hit.id - 0.5) * 0.3 + patchAt(u * 0.3, v * 0.3) * 0.25);
-  const seam = 1 - smoothstep(0.015, 0.07, hit.inside);
-  const rock = mixRgb(slab, quarryTone(-0.55), seam * 0.7);
+  const seam = 1 - smoothstep(0.01, 0.09, hit.inside);
+  const rock = mixRgb(slab, quarryTone(-0.4), seam * 0.45);
   return pebbles(u, v, mixRgb(dust, rock, bare), 0.03, RAMPS.wildStone, 101);
 };
 

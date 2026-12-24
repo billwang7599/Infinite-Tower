@@ -7,17 +7,20 @@ import type { PropKind } from "../scenery.js";
  */
 type Paint = (ctx: CanvasRenderingContext2D, w: number, h: number, rand: () => number) => void;
 
-/** Flakes of cut stone: each a soft, flat-topped pebble, lit above, a shade at its foot. */
+/** Flakes of cut stone: two or three small soft pebbles, close to the floor's own grey, a faint shade at the foot. */
 const chips: Paint = (ctx, w, h, rand) => {
-  for (let i = 0; i < 3; i++) {
-    const x = w * (0.18 + i * 0.32 + (rand() - 0.5) * 0.08), y = h * (0.55 + rand() * 0.25);
-    const rx = w * (0.08 + rand() * 0.05), ry = h * (0.14 + rand() * 0.06);
-    ctx.fillStyle = toneHex(RAMPS.wildStone, -1);
-    ctx.beginPath(); ctx.ellipse(x, y + ry * 0.5, rx * 1.05, ry * 0.8, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = toneHex(RAMPS.castleStone, 0.1 + rand() * 0.3);
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = toneHex(RAMPS.castleStone, 0.9);
-    ctx.beginPath(); ctx.ellipse(x - rx * 0.15, y - ry * 0.35, rx * 0.6, ry * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+  const n = 2 + Math.floor(rand() * 2);
+  for (let i = 0; i < n; i++) {
+    const x = w * (0.2 + (i / n) * 0.65 + rand() * 0.12), y = h * (0.55 + rand() * 0.3);
+    const rx = w * (0.05 + rand() * 0.05), ry = h * (0.1 + rand() * 0.06);
+    ctx.fillStyle = toneHex(RAMPS.wildStone, -0.6);
+    ctx.globalAlpha = 0.5;
+    ctx.beginPath(); ctx.ellipse(x, y + ry * 0.45, rx * 1.05, ry * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = toneHex(RAMPS.castleStone, -0.1 + rand() * 0.3);
+    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, (rand() - 0.5) * 0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = toneHex(RAMPS.castleStone, 0.5);
+    ctx.beginPath(); ctx.ellipse(x - rx * 0.15, y - ry * 0.3, rx * 0.55, ry * 0.4, 0, 0, Math.PI * 2); ctx.fill();
   }
 };
 

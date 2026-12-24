@@ -10,6 +10,8 @@ export const MODELS = [
   // The overworld's smooth look (art-lab/blender/scenery_soft.py).
   "oak-soft-a", "oak-soft-b", "oak-soft-c", "birch-soft-a", "birch-soft-b", "pine-soft-a", "pine-soft-b", "pine-soft-c",
   "rock-soft-a", "rock-soft-b", "rock-soft-c",
+  // The quarry's bare rubble in the smooth look (art-lab/blender/scenery_soft_bare.py).
+  "rock-soft-bare-a", "rock-soft-bare-c",
   // The arenas' own (art-lab/blender/arena_scenery.py).
   ...ARENA_MODELS,
 ] as const;
