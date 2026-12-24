@@ -23,16 +23,18 @@ export const quarryTone = (t: number): Rgb =>
   scaleRgb(mixRgb(tone(RAMPS.wildStone, t), tone(RAMPS.castleStone, t), COOL_SHARE), EXPOSURE);
 
 /** Broad soft patches over the dust, on the land's own patches (landNoise.ts): warmer where it lies thick and
- * sunlit, cooler grey in the hollows, so the floor isn't one flat pale grey. */
-const DUST_PATCH = { warm: 0.5, cool: 0.55 };
+ * sunlit, with a touch of the earth's own buff in it, cooler and deeper grey in the hollows, so the floor isn't one
+ * flat pale grey. */
+const DUST_PATCH = { warm: 0.7, cool: 0.8, buff: 0.06 };
 
 const dustAt = (u: number, v: number, lift = 0): Rgb => {
   const big = patchAt(u * 0.08 + 1.9, v * 0.08 + 6.1), mid = patchAt(u * 0.4 + 3.7, v * 0.4 + 2.4);
   const stroke = noiseAt(u * 2.8 + 0.7, v * 1.3 + 5.2) - 0.5;
   const t = 0.15 + lift + big * 0.6 + mid * 0.28 + stroke * 0.08, land = landPatch(u, -v);
-  const warm = scaleRgb(tone(RAMPS.wildStone, t + 0.1), EXPOSURE), cool = scaleRgb(tone(RAMPS.castleStone, t - 0.35), EXPOSURE);
-  const base = mixRgb(quarryTone(t), warm, smoothstep(0.5, 0.72, land) * DUST_PATCH.warm);
-  return mixRgb(base, cool, smoothstep(0.46, 0.22, land) * DUST_PATCH.cool);
+  const warm = scaleRgb(mixRgb(tone(RAMPS.wildStone, t + 0.3), tone(RAMPS.earth, t + 0.55), DUST_PATCH.buff), EXPOSURE);
+  const cool = scaleRgb(tone(RAMPS.castleStone, t - 0.55), EXPOSURE);
+  const base = mixRgb(quarryTone(t), warm, smoothstep(0.48, 0.66, land) * DUST_PATCH.warm);
+  return mixRgb(base, cool, smoothstep(0.47, 0.28, land) * DUST_PATCH.cool);
 };
 
 /**

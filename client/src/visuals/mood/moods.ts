@@ -34,7 +34,7 @@ export const MOODS: Record<MoodName, SkyLook> = {
       highlights: { hue: 48, density: 10, saturation: 4 },
       vignette: 1.1,
     },
-    noon: 1.45,
+    noon: 1.5,
   },
   // Bright and warm: a city of pale stone in the late sun, gold in the lights, blue in the shade.
   hearth: {
@@ -62,7 +62,11 @@ export const MOODS: Record<MoodName, SkyLook> = {
     ambient: rgb(0.2, 0.24, 0.25),
     skyLight: { color: rgb(0.42, 0.58, 0.62), ground: rgb(0.16, 0.17, 0.13), intensity: 0.6 },
     sun: { color: rgb(0.86, 0.8, 0.68), intensity: 1.1 },
-    moon: { color: rgb(0.6, 0.7, 1), intensity: 0.85, nightFill: 1.1, skyTint: WHITE(), airTint: WHITE() },
+    // A greyer moon and night sky than the world's blue: the wood's day sky is teal already, and darkened by the night's
+    // blue too it drew the brown paths violet and maroon and the pad royal blue.
+    // Its fights keep the old moon's strength.
+    moon: { color: rgb(0.7, 0.78, 0.9), intensity: 0.8, nightFill: 1.1, skyTint: rgb(1.3, 1, 0.72), airTint: rgb(1.2, 1.06, 0.8),
+      fight: { intensity: 0.85, nightFill: 1.1 } },
     grade: {
       exposure: 1.12, contrast: 1.12,
       global: { hue: 170, density: 10, saturation: -24 },

@@ -70,7 +70,8 @@ export const QUARRY_WORKINGS = {
 } satisfies Partial<TileLooks>;
 
 export const QUARRY_TILES: TileLooks = {
-  grass: { ground: dust, props: { kinds: ["chips"], count: 0.12, scale: 1 } },
+  // In the smooth look scatter.ts thins them to a few clusters.
+  grass: { ground: dust, props: { kinds: ["chips"], count: SMOOTH_ON ? 3 : 0.12, scale: 1 } },
   flowers: { ground: dust, props: { kinds: ["chips", "rubble"], count: 1, scale: 0.7 } },
   path: { ground: rails },
   bridge: { ground: PAINT.planks },

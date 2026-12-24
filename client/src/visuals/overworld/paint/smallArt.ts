@@ -79,27 +79,27 @@ function bloom(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, p
 }
 
 /**
- * A clump of flowers sitting in the grass: a low mound of leaves, and blooms in a dome over it (the middle ones
- * highest), all one colour, each on a short stem hidden in the leaves.
+ * A loose clump of flowers growing in the grass, all one colour: a few tall ones, some half grown, some low by the
+ * leaves, unevenly apart, each on its own leaning stem. Never a dome or a row: that read as a little trimmed hedge.
  */
 const flowers: Paint = (ctx, w, h, rand, variant = 0) => {
   const [petal, heart] = FLOWER_COLOURS[variant % FLOWER_COLOURS.length]!;
-  grassClump(ctx, w, h, rand, 9, RAMPS.grass, 0.5);
-  const blooms = 6;
+  grassClump(ctx, w, h, rand, 6, RAMPS.grass, 0.6);
+  const blooms = 5 + Math.floor(rand() * 2), tallest = Math.floor(rand() * blooms);
   const spots = Array.from({ length: blooms }, (_, i) => {
-    const across = ((i + 0.5) / blooms - 0.5) * 0.72 + (rand() - 0.5) * 0.08;
-    return { x: w * (0.5 + across), y: h * (0.3 + Math.abs(across) * 0.55 + rand() * 0.1), r: h * (0.13 + rand() * 0.04) };
+    const up = i === tallest ? 0.86 : 0.24 + rand() * 0.5;
+    return { x: w * (0.12 + ((i + rand() * 0.9) / blooms) * 0.78), y: h * (1 - up), r: h * (0.09 + up * 0.07 + rand() * 0.025) };
   }).sort((a, b) => a.y - b.y);
   for (const b of spots) {
     ctx.strokeStyle = toneHex(RAMPS.grass, -0.2);
-    ctx.lineWidth = w * 0.03;
+    ctx.lineWidth = w * 0.022;
     ctx.beginPath();
     ctx.moveTo(b.x, b.y);
-    ctx.lineTo(b.x + (rand() - 0.5) * w * 0.04, h * 0.95);
+    ctx.quadraticCurveTo(b.x, (b.y + h) / 2, b.x + (w * 0.5 - b.x) * 0.35, h);
     ctx.stroke();
   }
-  grassClump(ctx, w, h, rand, 5, RAMPS.grass, 0.32);
   for (const b of spots) bloom(ctx, b.x, b.y, b.r, petal, heart);
+  grassClump(ctx, w, h, rand, 4, RAMPS.grass, 0.3);
 };
 
 const tuft: Paint = (ctx, w, h, rand) => grassClump(ctx, w, h, rand, 6);
@@ -113,16 +113,18 @@ export const MUSHROOM_COLOURS: readonly (readonly [string, string, string])[] = 
 ];
 
 /**
- * A clump of mushrooms on a tuft of moss: three to five of different heights, the tallest in the middle, each a
+ * A clump of mushrooms on a tuft of moss: a big one, smaller ones leaning in on it and a stray, each a
  * tapered stem under a round cap lit on top and dark beneath, so they read as small living things, not pegs.
  */
 const mushrooms: Paint = (ctx, w, h, rand, variant = 0) => {
   const [cap, under, stem] = MUSHROOM_COLOURS[variant % MUSHROOM_COLOURS.length]!;
   grassClump(ctx, w, h, rand, 5, RAMPS.pine, 0.4);
-  const n = 3 + Math.floor(rand() * 3);
+  // One big, one or two half its size against it, and a small stray: never a row of pegs.
+  const n = 3 + Math.floor(rand() * 2), lead = 0.35 + rand() * 0.3, side = rand() < 0.5 ? -1 : 1;
   const shrooms = Array.from({ length: n }, (_, i) => {
-    const across = ((i + 0.5) / n - 0.5) * 0.7 + (rand() - 0.5) * 0.06;
-    return { x: w * (0.5 + across), tall: h * (0.75 - Math.abs(across) * 0.9) * (0.75 + rand() * 0.25), r: w * (0.09 + rand() * 0.05) };
+    const size = i === 0 ? 1 : i === n - 1 ? 0.3 + rand() * 0.12 : 0.5 + rand() * 0.2;
+    const off = i === 0 ? 0 : (i === n - 1 ? -side * (0.24 + rand() * 0.08) : side * (0.13 + (i - 1) * 0.13 + rand() * 0.04));
+    return { x: w * Math.min(0.88, Math.max(0.12, lead + off)), tall: h * 0.74 * size, r: w * (0.05 + 0.105 * size) };
   }).sort((a, b) => b.tall - a.tall);
   for (const m of shrooms) {
     const foot = h * 0.97, top = foot - m.tall;

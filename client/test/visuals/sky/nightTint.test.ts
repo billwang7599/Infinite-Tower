@@ -121,9 +121,12 @@ describe("a place's night sky light", () => {
     assert.ok(clearing.intensity > region.intensity && clearing.nightFill > region.nightFill);
   });
 
-  test("only the Mistwood keeps the world's moonlit blue: the city, the meadows and the arenas' stone have a night tint of their own", () => {
-    assert.ok(MOODS.gloam.moon.skyTint.equals(new Color3(1, 1, 1)));
-    assert.ok(MOODS.gloam.moon.airTint.equals(new Color3(1, 1, 1)));
-    for (const name of ["meadow", "hearth", "dust"] as const) assert.ok(!MOODS[name].moon.skyTint.equals(new Color3(1, 1, 1)), name);
+  test("every place has a night tint of its own: the world's moonlit blue drew brown paths violet and stone royal blue", () => {
+    for (const name of MOOD_NAMES) assert.ok(!MOODS[name].moon.skyTint.equals(new Color3(1, 1, 1)), name);
+  });
+
+  test("the Mistwood's midnight is cool, but grey enough that a brown path stays brown and the pad stone", () => {
+    const light = onFloor(lightsAt(MOODS.gloam, 0));
+    assert.ok(light.b > light.r && light.b / light.r < 1.5, `blue over red ${(light.b / light.r).toFixed(2)}`);
   });
 });
