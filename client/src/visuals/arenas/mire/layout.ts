@@ -19,6 +19,12 @@ export function mirePools(radius: number) {
     maxScale: 3.6, keepOut: [{ ...at(GIANT_RAD, radius + 6), radius: 5 }] });
 }
 
+/** The puddles on the fight's own floor: shallow water lying flat, nothing to wade or trip on. */
+export function mirePuddles(radius: number) {
+  return clearSpots(seededRandom(38), { count: 8, near: 4.5, far: radius - 1.5, spacing: 5, minScale: 0.7, maxScale: 1.5,
+    keepOut: [] });
+}
+
 /**
  * The mire round the arena: rotten stumps, reeds and mossy stones crowding its edge; the drowned giant leaning in
  * ahead; dead snags standing in the bog behind, and far ones fading into the murk.

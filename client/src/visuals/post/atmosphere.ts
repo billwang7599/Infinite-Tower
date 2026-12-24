@@ -69,7 +69,7 @@ void {
     if (wantCopy) (copy ??= buildSceneCopy(scene, camera, source!)).reachM = reflectM;
   };
   fit(tier);
-  sunShadowsFor(scene, tier);
+  sunShadowsFor(scene, tier, settings.shadowEdge);
   const off = quality.onChange(fit);
   const observer = scene.onBeforeRenderObservable.add(() => {
     const body = scene.getLightByName("sky-body") as DirectionalLight | null;
