@@ -11,13 +11,13 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { CHUNK_TILES, chunkKey, type Rect, type Vec3 } from "@infinite-tower/shared";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import { quality, type ByTier } from "../quality.js";
-import { FAR, farCell, inWorld, rangeAt, rangeColor } from "./farLand.js";
+import { FAR, farCell, inWorld, RANGE_ALPHA, rangeAt, rangeColor } from "./farLand.js";
 import type { Shape } from "./farShape.js";
 
 const STRETCH_CHUNKS = 4;
 /** How many of the made-up woods' trees stand. */
 const WILD_SHARE: ByTier<number> = { low: 0.4, medium: 0.7, high: 1, ultra: 1 };
-const RANGE = { radiusM: 520, heightM: 62, baseY: -60, parts: 96 };
+const RANGE = { radiusM: 520, heightM: 62, baseY: 0, parts: 96 };
 
 interface Cell { rect: Rect; shape: Shape | null; known: boolean; whole: boolean }
 interface Stretch { cells: Cell[]; mesh: Mesh | null; stale: "no" | "shown" | "built" }
@@ -129,17 +129,24 @@ function shownIndices(cells: readonly Cell[]): Uint32Array {
   return new Uint32Array(shown.length ? shown : [0, 0, 0]);
 }
 
-/** Hills on the horizon, unlit in the air's own colour, moving with the camera as the sky does. */
+/**
+ * Hills on the horizon, moving with the camera as the sky does: a thin shade over the sky itself, so whatever haze and
+ * sun glow the sky has there lies on them too.
+ */
 function rangeMesh(scene: Scene): Mesh {
   const mesh = new Mesh("far-range", scene), data = new VertexData(), { radiusM, heightM, baseY, parts } = RANGE;
-  const positions: number[] = [], indices: number[] = [];
+  const positions: number[] = [], indices: number[] = [], colors: number[] = [];
   for (let i = 0; i <= parts; i++) {
     const a = ((i % parts) / parts) * Math.PI * 2, x = Math.cos(a) * radiusM, z = Math.sin(a) * radiusM;
     positions.push(x, baseY, z, x, heightM * rangeAt(a), z);
+    colors.push(1, 1, 1, RANGE_ALPHA.foot, 1, 1, 1, RANGE_ALPHA.top);
     if (i < parts) indices.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
   }
-  Object.assign(data, { positions, indices, normals: positions.map((_, k) => (k % 3 === 1 ? 1 : 0)) });
+  Object.assign(data, { positions, indices, colors, normals: positions.map((_, k) => (k % 3 === 1 ? 1 : 0)) });
   data.applyToMesh(mesh);
+  mesh.hasVertexAlpha = true;
+  // Before anything else see-through, all of it nearer.
+  mesh.alphaIndex = -1;
   const m = new StandardMaterial("far-range", scene);
   m.disableLighting = true;
   m.fogEnabled = false;

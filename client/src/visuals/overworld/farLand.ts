@@ -7,7 +7,7 @@
 import {
   distToRect, inRect, regionAt, seededRandom, tileAt, type Rect, type Theme, type TileKind, type WorldMap,
 } from "@infinite-tower/shared";
-import { RAMPS, mixRgb, rgbOf, scaleRgb, tone, type Ramp, type Rgb } from "../regions/palette.js";
+import { RAMPS, rgbOf, scaleRgb, tone, type Ramp, type Rgb } from "../regions/palette.js";
 import { tileLooksOf } from "../regions/index.js";
 import { tileProps } from "../regions/tiles.js";
 import { archUnderY } from "./cameraSolids.js";
@@ -152,10 +152,12 @@ export const rangeAt = (turnRad: number): number => {
   return 0.35 + 0.65 * (0.6 * landNoise(x + 9, z + 9) + 0.4 * landNoise(x * 3 + 40, z * 3 + 40));
 };
 
-/** The range's colour: the air's own, a little toward the land's blue-green shade, as far hills are. */
+/** The range's colour: the land's blue-green shade, as light as the air. Laid thinly over the sky (RANGE_ALPHA). */
 export const rangeColor = (fog: Rgb): Rgb => {
   const light = Math.max(...fog);
-  return mixRgb(fog, [light * 0.42, light * 0.56, light * 0.66], 0.3);
+  return [light * 0.42, light * 0.56, light * 0.66];
 };
+/** How much of the sky's own haze it covers, at its foot (in the mist) and its top. */
+export const RANGE_ALPHA = { foot: 0.12, top: 0.32 } as const;
 
 export const inWorld = (map: Pick<WorldMap, "bounds">, cell: Rect): boolean => inRect(map.bounds, cell.x + 1, cell.z + 1);

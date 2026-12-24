@@ -57,12 +57,12 @@ describe("the far land", () => {
     assert.ok(farCell(map, wild, false, 1).positions.every(Number.isFinite));
   });
 
-  test("grass by a grass field, and a horizon that closes on itself in the air's colour", () => {
+  test("grass by a grass field, and a horizon that closes on itself as light as the air", () => {
     const [r, g, b] = groundColor(map, 60, 0);
     assert.ok(g! > r! && g! > b!);
     assert.ok(Math.abs(rangeAt(0) - rangeAt(Math.PI * 2)) < 1e-9);
     const hills = rangeColor([0.8, 0.8, 0.8]);
-    assert.ok(hills.every((c) => c > 0.6 && c < 0.8));
+    assert.ok(hills.every((c) => c > 0.3 && c < 0.8));
   });
 
   test("leaves out the squares whose chunks are drawn whole, and puts them back", () => {
