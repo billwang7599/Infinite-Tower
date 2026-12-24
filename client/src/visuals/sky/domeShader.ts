@@ -145,7 +145,8 @@ void main(void) {
   // The sky and its clouds are capped softly (skyCap.ts), the discs go on after.
   vec3 sky = skyCap(c) + (bodiesCol + nightCol) * aboveHorizon;
   if (bodies.w > 0.5) {
-    vec4 cl = softClouds(vClip.xy / vClip.w * 0.5 + 0.5);
+    // The last clouds dissolve in the air over the horizon, as the sky does: ending at it, they drew a line across it.
+    vec4 cl = softClouds(vClip.xy / vClip.w * 0.5 + 0.5) * smoothstep(0.0, 0.18, d.y);
     // A thick cloud's alpha stays a little under one, so what lies behind it fades by steeper curves than the sky:
     // stars and the milky band are gone once a cloud is half solid, the discs only glow softly through thin cloud.
     float clear = 1.0 - cl.a;

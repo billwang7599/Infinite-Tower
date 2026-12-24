@@ -115,6 +115,10 @@ vec3 airCap(vec3 light, vec3 colour) {
 // low sun glowed neon instead of standing dark in the haze.
 color.rgb = finalDiffuse + lightCeil(max(color.rgb - finalDiffuse, 0.0)) * ${f(THROUGH_LEAVES)};
 #endif
+#ifdef PLUGIN_BLADES
+// Grass before a low sun shines gold (overworld/bladeMaterial.ts), short of the bloom that made every tuft a lamp.
+color.rgb = lightCeil(color.rgb);
+#endif
 #ifdef FOG
 if (airEye.w > 0.0) {
   vec3 airRay = vPositionW - airEye.xyz;
