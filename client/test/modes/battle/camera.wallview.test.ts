@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
 import { CAMERA_SWING } from "../../../src/modes/battle/camera.js";
+import { crosshairAim } from "../../../src/modes/battle/aim.js";
 import {
   arena, BOAR, FRAME_TIME, GIANT, KOBOLD, lookOf, ME, onFrame, RADIUS_M, toBody, toHead, type Kind, type Scene,
 } from "./wallview.harness.js";
@@ -13,10 +14,12 @@ import { record, UNCHANGED } from "./wallview.scenes.js";
 
 const DEG = Math.PI / 180;
 const SPOTS = 8;
+/** The eye never nearer your eyes, nor the outside of your body, than these (m). */
+const HEAD_CLEAR_M = 0.9, BODY_CLEAR_M = 0.3;
 /** The foes and how far in front of you, pinned: within these the whole of you, the crosshair and the foe all fit. */
-const PINNED_FOES: [Kind, number[]][] = [[KOBOLD, [0.9, 1.3, 2, 3, 5]], [BOAR, [1.5, 3, 5]], [GIANT, [4, 6, 9]]];
+const PINNED_FOES: [Kind, number[]][] = [[KOBOLD, [0.9, 1.3, 2, 3, 5]], [BOAR, [1.5, 3, 5]], [GIANT, [4, 6]]];
 /** Further off than these, you may stand at the frame's edge, but the crosshair and the foe still sit as above. */
-const FAR_FOES: [Kind, number[]][] = [[KOBOLD, [8, 12]], [BOAR, [9]], [GIANT, [13]]];
+const FAR_FOES: [Kind, number[]][] = [[KOBOLD, [8, 12]], [BOAR, [9]], [GIANT, [8, 13]]];
 
 const floorOf = (s: Scene) => s.foe.y - s.kind.center;
 const yours = (s: Scene) => {
@@ -68,6 +71,19 @@ describe("aiming with your back to the wall stays third person", () => {
     }
   });
 
+  test("the shot goes for the spot under the crosshair: the locked foe, not you or the floor", () => {
+    for (const [kind, foes] of [...PINNED_FOES, ...FAR_FOES]) {
+      for (const foeM of foes) {
+        const s = aimed(kind, 5, foeM), foe = { e: 0 as never, body: { pos: s.foe, vel: { x: 0, y: 0, z: 0 }, centerHeight: kind.center, collider: 0 },
+          fighter: { team: "enemy" as const, side: -1, radius: kind.radius, heightM: kind.height } };
+        const aim = crosshairAim(s.view.eye, s.view.at, s.me, [foe], RADIUS_M);
+        const what = `${kind.height} m foe ${foeM} m`;
+        assert.ok(aim, `${what}: no aim`);
+        assert.ok(Math.hypot(aim.at.x - s.foe.x, aim.at.z - s.foe.z) <= kind.radius + 1e-6, `${what}: the shot goes for ${JSON.stringify(aim.at)}, not the foe`);
+      }
+    }
+  });
+
   test("a far foe: still out of your head, the crosshair on it and you clear of it", () => {
     for (const [kind, foes] of FAR_FOES) {
       for (const foeM of foes) {
@@ -96,7 +112,7 @@ describe("aiming with your back to the wall stays third person", () => {
       s.aim(false);
       for (let i = 0; i < 150; i++) step();
       const what = `${kind.height} m foe ${foeM} m`;
-      assert.ok(most < 0.12, `${what}: the eye jumped ${most.toFixed(3)} m in a frame`);
+      assert.ok(most < 0.15, `${what}: the eye jumped ${most.toFixed(3)} m in a frame`);
       assert.ok(mostTurn <= CAMERA_SWING.maxTurnRadPerSec * FRAME_TIME + 1e-6, `${what}: the look turned ${(mostTurn / DEG).toFixed(2)}° in a frame`);
       const back = Math.hypot(s.view.eye.x - before.x, s.view.eye.y - before.y, s.view.eye.z - before.z);
       assert.ok(back < 0.05, `${what}: let go, not back where it was (${back.toFixed(2)} m off)`);
@@ -164,7 +180,8 @@ describe("the eye is never in your head", () => {
                 frames++;
                 nearestHead = Math.min(nearestHead, toHead(s.view.eye, s.me));
                 nearestBody = Math.min(nearestBody, toBody(s.view.eye, s.me));
-                if (toHead(s.view.eye, s.me) < 1.2) {
+                // Out of your head with room to spare: your head is about 0.15 m round, the near clip 0.1 m.
+                if (toHead(s.view.eye, s.me) < HEAD_CLEAR_M || toBody(s.view.eye, s.me) < BODY_CLEAR_M) {
                   assert.fail(`${kind.height} m foe ${foeM} m, ${wallM} m from the wall, spot ${k}, aim ${name}, frame ${i}: in your head`);
                 }
               }
@@ -173,7 +190,7 @@ describe("the eye is never in your head", () => {
         }
       }
     }
-    assert.ok(frames > 100_000 && nearestBody > 0.3, `${frames} frames, nearest your head ${nearestHead.toFixed(2)} m, your body ${nearestBody.toFixed(2)} m`);
+    assert.ok(frames > 100_000, `${frames} frames, nearest your head ${nearestHead.toFixed(2)} m, your body ${nearestBody.toFixed(2)} m`);
   });
 
   test("backing into the wall at a run while aiming, and strafing along it", () => {

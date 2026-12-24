@@ -378,8 +378,7 @@ describe("the close view over the shoulder", () => {
 
 describe("backed to the arena's wall, the close view steps out beside you instead of into your head", () => {
   const RADIUS_M = 6, foe = { x: 0, y: CENTER_HEIGHT_M, z: 0 };
-  /** Your head's top, and a ball round your head the eye never enters. */
-  const headTop = (me: Vec3) => me.y + CENTER_HEIGHT_M;
+  /** A ball round your head the eye never enters. */
   const inHead = (eye: Vec3, me: Vec3) => Math.hypot(eye.x - me.x, eye.y - (me.y + 0.6), eye.z - me.z) < 0.45;
   const tiltOf = (view: ArenaView) =>
     Math.atan2(view.eye.y - view.at.y, Math.hypot(view.at.x - view.eye.x, view.at.z - view.eye.z));
@@ -475,35 +474,14 @@ describe("backed to the arena's wall, the close view steps out beside you instea
     assert.equal(CAMERA_VIEWS.shoulder.wallLiftM, 0);
   });
 
-  // Aiming drops the lift (the rest is in camera.wallaim.test.ts): the eye comes down into your head, still inside.
-  test("aiming backed to the wall, the view drops into your head, inside the arena", () => {
+  // Aiming steps the eye out beside you along the wall too (the rest is in camera.wallview.test.ts), still inside.
+  test("aiming backed to the wall, the eye steps out beside you, inside the arena", () => {
     const me = { x: 0, y: CENTER_HEIGHT_M, z: -5.6 };
     const { ctx, fight, view } = arena(me, foe, RADIUS_M), camera = arenaCamera(ctx, CLOSE);
     ctx.freeCamera = "aim";
     for (let i = 0; i < 240; i++) camera(fight, FRAME_TIME);
     assert.ok(Math.hypot(view.eye.x, view.eye.z) <= RADIUS_M - 0.39, `eye ${JSON.stringify(view.eye)}`);
-    assert.ok(eyeInHead(view.eye, me), "not in your head");
-  });
-
-  test("aiming backed to the wall, the view drops the lift and tilts as it does in the open", () => {
-    const aimTilt = (me: Vec3, radiusM: number) => {
-      const { ctx, fight, view } = arena(me, foe, radiusM), camera = arenaCamera(ctx, CLOSE);
-      ctx.freeCamera = "aim";
-      for (let i = 0; i < 240; i++) {
-        // Facing the middle at the lock's pitch, as a chant opened there would.
-        Object.assign(view, { yaw: Math.atan2(-me.x, -me.z), pitch: CLOSE.lockPitchRad });
-        camera(fight, FRAME_TIME);
-      }
-      return { tilt: tiltOf(view), eye: { ...view.eye } };
-    };
-    const open = aimTilt({ x: 0, y: CENTER_HEIGHT_M, z: -2 }, 40);
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * 2 * Math.PI, me = { x: Math.sin(a) * 5.6, y: CENTER_HEIGHT_M, z: Math.cos(a) * 5.6 };
-      const wall = aimTilt(me, RADIUS_M);
-      near(wall.tilt, open.tilt, `${k}: aim tilt at the wall (${wall.tilt / DEG}°) vs the open (${open.tilt / DEG}°)`, 0.5 * DEG);
-      assert.ok(wall.eye.y < headTop(me), `${k}: the aim view kept the lift over your head`);
-      assert.ok(eyeInHead(wall.eye, me), `${k}: the aim view isn't in your head`);
-    }
+    assert.ok(Math.hypot(view.eye.x - me.x, view.eye.z - me.z) > 1, `not beside you: ${JSON.stringify(view.eye)}`);
   });
 });
 
