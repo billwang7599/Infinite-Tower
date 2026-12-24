@@ -12,10 +12,17 @@ import { WIND, WIND_GLSL } from "./wind.js";
  * at the top. The lean is kept to a few centimetres: the shadow map doesn't see it, and a still shadow under a moving
  * crown must not show.
  */
-export const CROWN = { leanM: 0.05, flutterM: 0.015, throughShare: 0.55, underShade: 0.32 };
+export const CROWN = { leanM: 0.05, flutterM: 0.015, underShade: 0.32 };
 /** Sunlight through the leaves, from behind (as Minecraft's shader packs do it): × the sun's light and the leaf's
- * colour, strongest within a cone round the sun and at the crown's thin rim, where a leaf has nothing behind it. */
-const GLOW = { share: 0.85, sharpness: 6, rim: 0.6, wide: 0.15 };
+ * colour, within a cone round the sun and only at the crown's thin rim, so its middle stays dark against the light. */
+const GLOW = { share: 0.9, sharpness: 5, rim: 1.6 };
+/**
+ * The crown's two sides. The scene's lights together pass the lit colour's clamp over most of a crown, so it drew one
+ * even green; this shapes it again by the way it faces the sun: lit sides warm toward the sun's own colour, the side
+ * turned away deep and cool (what the sun's colour lacks). `sunFull`: the sun's light at which it shows in full; a
+ * dimmer moon shapes it less. `dapple`: soft blotches of leaf shade, on the lit side most.
+ */
+const SIDES = { shade: 0.42, lit: 1.12, warm: 0.4, cool: 0.55, sunFull: 1.4, least: 0.5, dapple: 0.26 };
 
 /** Leaf and needle materials, by the name the models give them. */
 export const isCrown = (materialName: string) => /(leaves|needles)$/.test(materialName);
@@ -23,7 +30,8 @@ export const isCrown = (materialName: string) => /(leaves|needles)$/.test(materi
 const f = (x: number) => x.toFixed(4);
 const UNIFORMS = "uniform float crownTime;\nuniform vec4 crownSun;\nuniform vec3 crownSunLight;";
 
-const VERTEX = `{
+const VERTEX = `vCrownAt = worldPos.xyz;
+{
   vec3 crownRoot = finalWorld[3].xyz;
   float crownUp = clamp((worldPos.y - crownRoot.y) * 0.5, 0.0, 1.0);
   vec2 crownWind = windAt(crownRoot.xz, crownTime);
@@ -36,13 +44,31 @@ const SHADE = `{
   baseColor.rgb *= 1.0 - ${f(CROWN.underShade)} * smoothstep(0.2, -0.7, normalW.y);
 }`;
 
+const DEFS = `varying vec3 vCrownAt;
+// Soft blotches a hand or two across, 0 to 1: sums of bent sines, so no texture and no cells.
+float crownDapple(vec3 p) {
+  vec3 q = p * 2.6 + 0.9 * sin(p.zxy * 1.9);
+  float a = sin(q.x + 1.3 * sin(q.y)) * sin(q.z + 1.1 * sin(q.x * 0.7)) + 0.6 * sin(q.y * 1.7 + q.z) * sin(q.x * 1.9 - q.y);
+  return smoothstep(-0.55, 0.75, a);
+}`;
+
 const THROUGH = `{
+  float crownLight = max(crownSunLight.r, max(crownSunLight.g, crownSunLight.b));
+  vec3 crownWarm = crownSunLight / max(crownLight, 0.0001);
+  float crownFacing = dot(normalW, crownSun.xyz);
+  float crownSide = smoothstep(-0.45, 0.8, crownFacing);
+  float crownLeaf = crownDapple(vCrownAt);
+  // Lit sides are broken by leaf shade; the shaded side keeps a few paler leaves.
+  crownSide = clamp(crownSide - ${f(SIDES.dapple)} * (1.0 - crownLeaf) + ${f(SIDES.dapple * 0.35)} * crownLeaf, 0.0, 1.0);
+  vec3 crownCool = 1.0 / mix(vec3(1.0), max(crownWarm, vec3(0.35)), ${f(SIDES.cool)});
+  crownCool /= max(crownCool.r, max(crownCool.g, crownCool.b));
+  vec3 crownTone = mix(${f(SIDES.shade)} * crownCool, ${f(SIDES.lit)} * mix(vec3(1.0), crownWarm, ${f(SIDES.warm)}), crownSide);
+  float crownShown = mix(${f(SIDES.least)}, 1.0, clamp(crownLight / ${f(SIDES.sunFull)}, 0.0, 1.0)) * step(0.0001, crownLight);
+  color.rgb *= mix(vec3(1.0), crownTone, crownShown);
   float crownEdge = 1.0 - abs(dot(normalW, viewDirectionW));
-  float crownToward = pow(max(dot(-viewDirectionW, crownSun.xyz), 0.0), 3.0);
-  color.rgb += baseColor.rgb * diffuseBase * ${f(CROWN.throughShare)} * crownToward * (0.35 + crownEdge);
   float crownBack = pow(max(dot(-viewDirectionW, crownSun.xyz), 0.0), ${f(GLOW.sharpness)});
-  float crownThin = mix(1.0, crownEdge, ${f(GLOW.rim)}) * clamp(crownSun.y * 4.0 + 0.2, 0.0, 1.0);
-  color.rgb += baseColor.rgb * crownSunLight * (crownBack + ${f(GLOW.wide)} * crownToward) * crownThin * ${f(GLOW.share)};
+  float crownThin = pow(crownEdge, ${f(GLOW.rim)}) * (0.6 + 0.4 * crownLeaf) * clamp(crownSun.y * 4.0 + 0.2, 0.0, 1.0);
+  color.rgb += baseColor.rgb * crownSunLight * crownBack * crownThin * ${f(GLOW.share)};
 }`;
 
 class CrownPlugin extends MaterialPluginBase {
@@ -76,8 +102,8 @@ class CrownPlugin extends MaterialPluginBase {
   }
 
   override getCustomCode(shaderType: string): Record<string, string> | null {
-    if (shaderType === "vertex") return { CUSTOM_VERTEX_DEFINITIONS: WIND_GLSL, CUSTOM_VERTEX_UPDATE_WORLDPOS: VERTEX };
-    return { CUSTOM_FRAGMENT_UPDATE_DIFFUSE: SHADE, CUSTOM_FRAGMENT_BEFORE_FOG: THROUGH };
+    if (shaderType === "vertex") return { CUSTOM_VERTEX_DEFINITIONS: `varying vec3 vCrownAt;\n${WIND_GLSL}`, CUSTOM_VERTEX_UPDATE_WORLDPOS: VERTEX };
+    return { CUSTOM_FRAGMENT_DEFINITIONS: DEFS, CUSTOM_FRAGMENT_UPDATE_DIFFUSE: SHADE, CUSTOM_FRAGMENT_BEFORE_FOG: THROUGH };
   }
 }
 

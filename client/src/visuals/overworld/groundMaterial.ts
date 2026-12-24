@@ -6,6 +6,7 @@ import type { Theme } from "@infinite-tower/shared";
 import { bladeFrame } from "./bladeMaterial.js";
 import { bumpUnder } from "./groundBump.js";
 import { LAND_NOISE_GLSL } from "./landNoise.js";
+import { TUFT_HEIGHT } from "./tuftShade.js";
 
 /**
  * The ground's surface, on top of its painted picture: soft colour patches over the land (the grass blades share them),
@@ -31,6 +32,13 @@ export const GROUND_LOOKS: Record<Theme | "arena", GroundLook> = {
   arena: { pictureBump: 1.4, rollBump: 0.2, patch: 0.07, wet: 0 },
 };
 
+/**
+ * The grass's shadows on the ground (tuftShade.ts keeps its height in the picture's alpha): a few looks toward the sun,
+ * each at the height its ray has there. `reach`: the longest slant, tiles along per tile up, so a low sun's stay on the
+ * lawn beside their tuft. `dark`: the most taken off, per channel.
+ */
+const TUFT_SHADOW = { heights: [0.05, 0.12, 0.21, 0.34, 0.52], reach: 2.4, dark: [0.5, 0.44, 0.32] } as const;
+
 /** Sunk this deep (tiles), overworld ground has lost all its bump; the water's surface is lower still. */
 const SUNK_FLAT_TILES = 0.06;
 
@@ -38,6 +46,11 @@ const UNIFORMS = "uniform vec4 groundLook;\nuniform vec4 groundTexel;\nuniform v
 
 const DEFS = `${LAND_NOISE_GLSL}
 float groundWet;
+// How tall the grass stands at a spot of the picture, tiles; nothing past its edge.
+float groundTuft(vec2 uv) {
+  vec2 inside = step(vec2(0.0), uv) * step(uv, vec2(1.0));
+  return (1.0 - texture2D(diffuseSampler, uv).a) * ${(TUFT_HEIGHT.tiles * 255 / TUFT_HEIGHT.alpha).toFixed(4)} * inside.x * inside.y;
+}
 float groundLuma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }`;
 
 // The picture's brightness as height, sampled a texel over each way; the land's roll from the same noise as the patches.
@@ -60,6 +73,15 @@ const SURFACE = `#ifdef DIFFUSE
   float gWetShare = mix(mix(groundWetCorners.x, groundWetCorners.y, gWetT.x), mix(groundWetCorners.z, groundWetCorners.w, gWetT.x), gWetT.y);
   groundWet = gWetShare * smoothstep(0.5, 0.72, landNoise(gXZ * 0.23 + 5.0)) * (1.0 - smoothstep(0.55, 0.8, gC));
   baseColor.rgb *= 1.0 - 0.3 * groundWet;
+  // Only on the overworld's chunks, which have a rect.
+  if (groundWetBox.z > 0.0 && groundSun.y > 0.02) {
+    vec2 gSlant = groundSun.xz / groundSun.y;
+    gSlant *= min(1.0, ${TUFT_SHADOW.reach.toFixed(2)} / max(length(gSlant), 0.001));
+    vec2 gToSun = gSlant * groundWetBox.zw;
+    float gShade = 0.0;
+${TUFT_SHADOW.heights.map((h) => `    gShade = max(gShade, smoothstep(0.0, 0.14, groundTuft(gUV + gToSun * ${h.toFixed(3)}) - ${h.toFixed(3)}));`).join("\n")}
+    baseColor.rgb *= 1.0 - gShade * smoothstep(0.02, 0.2, groundSun.y) * vec3(${TUFT_SHADOW.dark.join(", ")});
+  }
 }
 #else
 groundWet = 0.0;

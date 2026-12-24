@@ -85,7 +85,8 @@ if (waterTier.x > 0.5) {
   vec2 fineSlope = fine * waterCalmHere * waterLook.w;
   vec3 skyN = normalize(vec3(-waterSlope.x - fineSlope.x, 1.0, -waterSlope.y - fineSlope.y));
   float fresnel = waterLook.y + (0.94 - waterLook.y) * pow(1.0 - clamp(dot(skyN, viewDirectionW), 0.0, 1.0), ${MIRRORED.power.toFixed(2)});
-  vec3 sky = waterSkyAt(reflect(-viewDirectionW, skyN));
+  vec3 calmer = normalize(vec3(-waterSlope.x * 0.35, 1.0, -waterSlope.y * 0.35));
+  vec3 sky = waterSkyAt(reflect(-viewDirectionW, skyN), reflect(-viewDirectionW, calmer));
   // The banks and trees: a calmer mirror than the sky's, so a crown stays one shape, its edge drawn out in streaks.
   vec2 calm = waterSlope * ${MIRRORED.calm.toFixed(2)} + fineSlope * ${MIRRORED.streak.toFixed(2)};
   vec3 seenDir = reflect(-viewDirectionW, normalize(vec3(-calm.x, 1.0, -calm.y)));
@@ -123,7 +124,7 @@ if (waterTier.x > 0.5) {
   // a blue sky on blue-green water adds up to one flat, inky blue.
   vec3 bodyLight = clamp(diffuseBase, 0.0, 1.2);
   bodyLight = mix(bodyLight, vec3(dot(bodyLight, vec3(0.3, 0.55, 0.15))), ${MIRRORED.greyed.toFixed(2)});
-  vec3 body = mix(diffuseColor, waterBed, 0.55 * exp(-vWaterShore.y * 2.6)) * bodyLight;
+  vec3 body = mix(diffuseColor, waterBed, 0.85 * exp(-vWaterShore.y * 3.2)) * bodyLight;
   // Slopes toward the light and away from it, so open water shows its swell from above.
   float roll = dot(waterSwellHere * waterCalmHere + waterR.xy * 0.15, normalize(toLight.xz + vec2(0.0001)));
   body *= 1.0 - roll * ${MIRRORED.roll.toFixed(2)};

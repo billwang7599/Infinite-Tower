@@ -38,19 +38,21 @@ export const SKY_SHARE_SAMPLERS = ["waterCloudMap"];
 // The clouds' shadow plugin puts the same helpers in the same shader, so these go by names of their own.
 const own = (glsl: string) => glsl.replace(/\bcloud(Noise|Threshold|Cover)\b/g, "waterCloud$1").replace(/\bskyGradient\b/g, "waterSkyGradient");
 
-/** waterSkySun: toward the sun, the night in w. waterSkyAt: the sky's light from a world direction. */
+/** waterSkySun: toward the sun, the night in w. waterSkyAt: the sky's light from a world
+ * direction, its clouds from a calmer one, so a cloud stays a soft shape on rippled water. */
 export const SKY_SHARE_FRAGMENT = `
 uniform sampler2D waterCloudMap;
 ${own(COVER_GLSL)}
 ${own(SKY_GRADIENT_GLSL)}
-vec3 waterSkyAt(vec3 dir) {
+vec3 waterSkyAt(vec3 dir, vec3 cloudDir) {
   float up = max(abs(dir.y), 0.05);
   vec3 d = normalize(vec3(dir.x, up * ${LOOK_LOWER.toFixed(2)}, dir.z));
   vec3 c = waterSkyGradient(d, waterSky, waterZenith, waterSkySun.xyz, waterSkyGlow, waterSkySun.w);
   // A soft ceiling, as the dome's own: a low sun's burning sky keeps its colour instead of clipping to white.
   float top = max(c.r, max(c.g, c.b));
   c *= min(1.0, (0.7 + 0.15 * (1.0 - exp(-max(top - 0.7, 0.0) * 4.0))) / max(top, 0.0001));
-  float cover = waterCloudCover(dir.xz * (waterCloudShape.y / up), waterCloudMap, waterCloudShape, waterCloudDrift.xy);
+  float cloudUp = max(abs(cloudDir.y), 0.05);
+  float cover = waterCloudCover(cloudDir.xz * (waterCloudShape.y / cloudUp), waterCloudMap, waterCloudShape, waterCloudDrift.xy);
   return mix(c, waterCloudLit, cover * waterCloudDrift.z * smoothstep(0.03, 0.25, up));
 }`;
 

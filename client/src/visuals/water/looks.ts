@@ -12,7 +12,7 @@ export const WATER_RAMP = { shallow: hex("#7cc0bd"), mid: hex("#3f93a3"), deep: 
 
 const CLEAR: WaterLook = {
   // Little colour of its own: river water, greener and greyer than the ramp's deep blue; the blue it shows is the sky's.
-  body: new Color3(0.14, 0.29, 0.29),
+  body: new Color3(0.09, 0.24, 0.27),
   murkPerTile: 1.3,
   reflectivity: 0.24,
   glint: new Color3(1.15, 1.1, 1),
@@ -23,7 +23,7 @@ const CLEAR: WaterLook = {
   foamTiles: 0.24,
   // Red goes first, then blue: a pale silty green over the shelf, deepening to the body's own colour.
   absorb: new Color3(2.6, 1.7, 1.9),
-  bed: new Color3(0.4, 0.55, 0.42),
+  bed: new Color3(0.46, 0.62, 0.48),
 };
 
 export const WATER_LOOKS: Record<Theme, WaterLook> = {
