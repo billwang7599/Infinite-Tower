@@ -1,5 +1,5 @@
 /** How a person stands and moves: a pose is where the hips, chest, head, hands and feet are, in the sprite's pixels. */
-import { joint, reach, WORLD, type Frame, type V3 } from "./space.js";
+import { aimed, joint, placed, reach, turned, WORLD, type Frame, type V3 } from "./space.js";
 
 /** A person's measurements, in pixels. */
 export interface Build {
@@ -27,8 +27,21 @@ export interface Build {
   size?: number;
 }
 
-export interface Leg { footZ: number; footY: number; toe: number; out: number }
-export interface Arm { swing: number; out: number; bend: number }
+export interface Leg {
+  footZ: number;
+  footY: number;
+  toe: number;
+  out: number;
+  /** How far to its own side the foot is set, past straight under the hip. */
+  wide?: number;
+}
+export interface Arm {
+  swing: number;
+  out: number;
+  bend: number;
+  /** The hand put at a place instead, in the chest's space: where, which way the elbow goes, and which way the thumb points. */
+  rest?: { hand: V3; elbow: V3; thumb: V3 };
+}
 
 export interface Pose {
   /** The body's rise from standing, whole pixels, so the head's drawing never crawls. */
@@ -45,6 +58,9 @@ export interface Pose {
   stream: number;
   sway: number;
   eyes: "open" | "shut";
+  /** The hips pushed to the left, and leaned down to the left (radians), the shoulders evening it out. */
+  shift?: number;
+  tilt?: number;
 }
 
 export type Gait = "stand" | "walk" | "run";
@@ -120,7 +136,7 @@ export function carrying(pose: Pose, loads: readonly [Load, Load]): Pose {
       case "blade": return { swing: arm.swing * 0.5 - 0.05, out: 0.3, bend: 0.35 + arm.bend * 0.12 };
       case "long blade": return { swing: arm.swing * 0.3, out: 0.34, bend: 1.15 };
       case "shield": return { swing: arm.swing * 0.3 + 0.1, out: 0.26, bend: 0.85 };
-      case "light": return { ...arm, swing: arm.swing * 0.6, bend: 0.3 + arm.bend * 0.3 };
+      case "light": return { out: arm.out, swing: arm.swing * 0.6, bend: 0.3 + arm.bend * 0.3 };
       case null: return arm;
     }
   };
@@ -142,21 +158,26 @@ export interface Skeleton {
 }
 
 export function skeletonOf(build: Build, pose: Pose): Skeleton {
-  const hips = joint(WORLD, [0, build.hipY + pose.rise, 0], pose.lean * 0.4, pose.hipTurn);
-  const spine = joint(WORLD, [0, build.hipY + pose.rise, 0], pose.lean, pose.chestTurn);
+  const { shift = 0, tilt = 0 } = pose, waist: V3 = [shift, build.hipY + pose.rise, 0];
+  const hips = joint(WORLD, waist, pose.lean * 0.4, pose.hipTurn, tilt);
+  const spine = joint(WORLD, waist, pose.lean, pose.chestTurn, -tilt * 0.6);
   const lift = pose.breath * 0.8;
   const chest = { ...spine, at: spine.at };
-  const neck = joint(WORLD, [0, build.hipY + pose.rise, 0], pose.lean, 0);
+  const neck = joint(WORLD, waist, pose.lean, 0, -tilt * 0.4);
   const top = joint(neck, [0, build.neckUp + lift, 0]).at;
-  const head: Frame = { ...WORLD, at: [0, Math.round(top[1]), Math.round(top[2] + build.headAhead) + 1] };
-  const leg = (s: 1 | -1, { footZ, footY, toe, out }: Leg): Limb => {
+  const head: Frame = { ...WORLD, at: [Math.round(top[0]), Math.round(top[1]), Math.round(top[2] + build.headAhead) + 1] };
+  const leg = (s: 1 | -1, { footZ, footY, toe, out, wide = 0 }: Leg): Limb => {
     const from = joint(hips, [s * build.hipX, 0, 0]).at;
-    const ankle: V3 = [s * (build.hipX * 0.9), build.ankle[0] + footY * build.stride, footZ * build.stride - build.ankle[1]];
-    const { mid, end } = reach(from, ankle, build.thigh, build.shin, [s * 0.15, 0, 1]);
+    const ankle: V3 = [s * (build.hipX * 0.9 + wide), build.ankle[0] + footY * build.stride, footZ * build.stride - build.ankle[1]];
+    const { mid, end } = reach(from, ankle, build.thigh, build.shin, [s * (0.15 + out * 0.6), 0, 1]);
     return { from, mid, end, frame: joint({ ...WORLD, at: end }, [0, 0, 0], toe, s * out) };
   };
-  const arm = (s: 1 | -1, { swing, out, bend }: Arm): Limb => {
+  const arm = (s: 1 | -1, { swing, out, bend, rest }: Arm): Limb => {
     const shoulder = joint(chest, [s * build.shoulderX, build.shoulderUp + lift, -0.5], -swing, 0, -s * out);
+    if (rest) {
+      const { mid, end } = reach(shoulder.at, placed(chest, rest.hand), build.upperArm, build.foreArm, turned(chest, rest.elbow));
+      return { from: shoulder.at, mid, end, frame: aimed(end, mid, turned(chest, rest.thumb)) };
+    }
     const elbow = joint(shoulder, [0, -build.upperArm, 0], -bend, 0, s * out * 0.6);
     const wrist = joint(elbow, [0, -build.foreArm, 0]);
     return { from: shoulder.at, mid: elbow.at, end: wrist.at, frame: wrist };
