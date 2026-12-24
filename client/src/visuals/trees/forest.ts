@@ -13,7 +13,7 @@ import { easeOpen, inFaceOf, type Box } from "../overworld/hole.js";
 import { anyHidesWalker, modelBlock } from "../overworld/sceneryModels.js";
 import type { Ledge } from "../overworld/scenery.js";
 import { quality, type ByTier } from "../quality.js";
-import { SHADOW_ONLY_LAYER } from "../overworld/terrainArt.js";
+import { SHADOW_ONLY_LAYER } from "../overworld/layers.js";
 import { depthDrawnBy } from "../post/depth.js";
 import { shadesView } from "../sky/shadowCull.js";
 import type { MapLight, Sky } from "../sky/sky.js";

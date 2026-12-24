@@ -23,7 +23,8 @@ import { landCost } from "./landTier.js";
 import { PLANT_COST } from "./plants/kinds.js";
 import { SMOOTH_ON } from "./smooth.js";
 import { mirrorSky } from "../water/skyShare.js";
-import { SHADOW_ONLY_LAYER, type TerrainArt } from "./terrainArt.js";
+import { SHADOW_ONLY_LAYER } from "./layers.js";
+import type { TerrainArt } from "./terrainArt.js";
 import { warmSmithy, type SmithyWarm } from "./warmSmithy.js";
 
 /** Past the ground the camera sees: water's beds lie a little lower, so they're seen a little further. */

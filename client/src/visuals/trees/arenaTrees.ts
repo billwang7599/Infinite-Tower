@@ -10,7 +10,7 @@ import type { ArenaScene } from "../battle/scene.js";
 import type { PropSpot } from "../models/place.js";
 import { setBladeFrame } from "../overworld/bladeMaterial.js";
 import { landCost } from "../overworld/landTier.js";
-import { SHADOW_ONLY_LAYER } from "../overworld/terrainArt.js";
+import { SHADOW_ONLY_LAYER } from "../overworld/layers.js";
 import { quality, type ByTier } from "../quality.js";
 import { crowd } from "./crowd.js";
 import { EVERYWHERE, type Detail } from "./detail.js";
