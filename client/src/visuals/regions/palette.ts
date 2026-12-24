@@ -10,6 +10,8 @@ const ramp = (light: string, mid: string, shade: string): Ramp => ({ light, mid,
 export const RAMPS = {
   paleStone: ramp("#d8ccb4", "#bfb199", "#978b7d"),
   castleStone: ramp("#c3bcb6", "#a19a99", "#777380"),
+  // The Castle Ward's walls and gates: a warm light stone, so its shade reads grey-blue under the sky, not lilac.
+  castleWall: ramp("#c6b9a3", "#a69885", "#7d7064"),
   wildStone: ramp("#b9b3a4", "#969183", "#6c6b6a"),
   plaster: ramp("#ecdfc4", "#d8c6a4", "#b09c82"),
   brick: ramp("#c98263", "#ad664c", "#824b42"),

@@ -29,7 +29,11 @@ export const CELL = {
   iron: 24, slit: 25, sign: 26,
   // The smooth look's falling jets (the basin's water is the world's one water material, which reads no atlas).
   jet: 31,
+  // The Castle Ward's walls' and gates' own top and foot, in their warm stone (the smooth look only).
+  castleWalk: 32, castlePlinth: 33,
 } as const;
+/** The castle's top and foot: its own warm stone in the smooth look, the town's in the pixel look's atlas. */
+const CASTLE_CELL = SMOOTH_ON ? { walk: CELL.castleWalk, plinth: CELL.castlePlinth } : { walk: CELL.walk, plinth: CELL.plinth };
 const WALL_CELL: Record<WallKind, number> = { timber: CELL.timber, stone: CELL.stone, ochre: CELL.ochre, brick: CELL.brick };
 const ROOF_CELL: Record<RoofKind, number> = { red: CELL.red, slate: CELL.slate, brown: CELL.brown, green: CELL.green };
 
@@ -39,6 +43,13 @@ const HOUSE = {
 };
 // × the sky's ambient, under the lit colour's clamp: faces in shade keep their own colour, sunlit ones don't change.
 const SHADE_FILL = 1.2;
+/** The castle's walls and gates take far less: with the town's, a wall turned from the sun summed past the clamp
+ * at noon, as bright as one in the sun, so the pale stone showed no shading and read near white. */
+export const CASTLE_FILL = 0.6;
+/** And this share of the sun or moon, the sky light and the fill: at night the moon, the sky and the ambient summed past
+ * the clamp on a wall facing the moon, drawing it in the paint's day colour, so its moon shadows (only the night's blue
+ * sky) were blue-violet patches on a day-lit wall. */
+export const CASTLE_DIRECT = 0.8;
 const LAMP = { postY: 2.15, lanternY: 2.6 };
 /** `pierW` tiles beside the way, `out` past the wall's faces, `jambIn` into the way; `lintelY` from the arch's top to its spring. */
 const GATE = { pierW: 1.2, out: 0.35, jambIn: 0.12, lintelY: 1.9 };
@@ -445,9 +456,9 @@ function buildWall(g: Geo, map: WorldMap, ledge: Ledge): void {
       sideFace(g, rect, e.side, e.base + i, e.base + end, 0, topY, CELL.ashlar);
     }
   }
-  g.quad([rect.x, topY, rect.z], [rect.w, 0, 0], [0, 0, rect.h], CELL.walk, [0, 1, 0]);
-  bands(g, rect, 0, WALL.plinthY, WALL.plinthOut, CELL.plinth, bare);
-  bands(g, rect, topY - 0.3, topY - 0.12, WALL.plinthOut * 0.6, CELL.plinth, lower(topY));
+  g.quad([rect.x, topY, rect.z], [rect.w, 0, 0], [0, 0, rect.h], CASTLE_CELL.walk, [0, 1, 0]);
+  bands(g, rect, 0, WALL.plinthY, WALL.plinthOut, CASTLE_CELL.plinth, bare);
+  bands(g, rect, topY - 0.3, topY - 0.12, WALL.plinthOut * 0.6, CASTLE_CELL.plinth, lower(topY));
   const crenels = ledge.crowned ? everyEdge(ledge) : crenelsOf(map, rect);
   const crenelled = new Set(crenels.map(({ x, z, side }) => `${x},${z},${side}`));
   const atCorner = (x: number, z: number) => crenelled.has(`${x},${z},north`) || crenelled.has(`${x},${z},south`);
@@ -540,11 +551,11 @@ function buildGate(g: Geo, ledge: Ledge): void {
   };
   for (const end of [-1, 1]) {
     const inner = end * way, outer = end * (half + GATE.pierW);
-    box(Math.min(inner, outer), Math.max(inner, outer), 0, topY, -d, d, CELL.ashlar, CELL.walk);
-    box(Math.min(inner, outer) - 0.06, Math.max(inner, outer) + 0.06, 0, 0.6, -d - 0.06, d + 0.06, CELL.plinth, CELL.plinth);
+    box(Math.min(inner, outer), Math.max(inner, outer), 0, topY, -d, d, CELL.ashlar, CASTLE_CELL.walk);
+    box(Math.min(inner, outer) - 0.06, Math.max(inner, outer) + 0.06, 0, 0.6, -d - 0.06, d + 0.06, CASTLE_CELL.plinth, CASTLE_CELL.plinth);
     for (const k of [0, 1]) {
       const l = end * (half + GATE.pierW * (k === 0 ? 0.22 : 0.78));
-      box(l - 0.2, l + 0.2, topY, topY + 0.55, -d, d, CELL.ashlar, CELL.walk);
+      box(l - 0.2, l + 0.2, topY, topY + 0.55, -d, d, CELL.ashlar, CASTLE_CELL.walk);
     }
     for (const side of [-1, 1]) {
       const l = end * (half + GATE.pierW / 2), s = side * (d + 0.02);
@@ -554,14 +565,14 @@ function buildGate(g: Geo, ledge: Ledge): void {
       box(l - 0.14, l + 0.14, 1.5, 1.9, side * (d + 0.14), side * (d + 0.42), CELL.lantern, CELL.iron);
     }
   }
-  box(-way, way, archY, topY, -d + 0.05, d - 0.05, CELL.ashlar, CELL.walk);
+  box(-way, way, archY, topY, -d + 0.05, d - 0.05, CELL.ashlar, CASTLE_CELL.walk);
   const steps = 6;
   for (let i = 0; i < steps; i++) {
     const l0 = -way + (2 * way * i) / steps, l1 = -way + (2 * way * (i + 1)) / steps, mid = (l0 + l1) / 2 / way;
     const drop = (1 - Math.sqrt(Math.max(0, 1 - mid * mid))) * Math.min(1.4, archY * 0.4);
     box(l0, l1, archY - Math.min(1.4, archY * 0.4) + drop, archY, -d + 0.05, d - 0.05, CELL.ashlar, null, CELL.ashlar);
   }
-  box(-half - 0.05, half + 0.05, archY - 0.12, archY + 0.1, -d - 0.04, d + 0.04, CELL.plinth, CELL.plinth);
+  box(-half - 0.05, half + 0.05, archY - 0.12, archY + 0.1, -d - 0.04, d + 0.04, CASTLE_CELL.plinth, CASTLE_CELL.plinth);
   for (let l = -half + 0.25; l < half; l += 0.42) box(l - 0.035, l + 0.035, archY - 0.45, archY, -0.04, 0.04, CELL.iron, null);
   box(-half, half, archY - 0.5, archY - 0.42, -0.05, 0.05, CELL.iron, CELL.iron);
 }
@@ -640,6 +651,13 @@ export function townArt(scene: Scene): TownArt {
   material.specularColor = Color3.Black();
   material.ambientColor = new Color3(SHADE_FILL, SHADE_FILL, SHADE_FILL);
   material.backFaceCulling = false;
+  const castle = new StandardMaterial("town-castle", scene);
+  castle.diffuseTexture = material.diffuseTexture;
+  castle.emissiveTexture = material.emissiveTexture;
+  castle.specularColor = Color3.Black();
+  castle.ambientColor = new Color3(CASTLE_FILL, CASTLE_FILL, CASTLE_FILL);
+  castle.diffuseColor = new Color3(CASTLE_DIRECT, CASTLE_DIRECT, CASTLE_DIRECT);
+  castle.backFaceCulling = false;
   // The world's one water (water/looks.ts), still and shallow.
   const waterMat = waterMaterial(scene, "town-water", BASIN);
   waterMat.backFaceCulling = false;
@@ -658,7 +676,8 @@ export function townArt(scene: Scene): TownArt {
         setWater(pool, () => STILL_BASIN);
         return [g.mesh(`fountain-${name}`, scene, material), pool];
       } else return null;
-      return [g.mesh(`building-${name}`, scene, material)];
+      const stone = ledge.look === "castle" || ledge.look === "gate";
+      return [g.mesh(`building-${name}`, scene, stone ? castle : material)];
     },
     lamps(ledges, name) {
       if (ledges.length === 0) return null;
