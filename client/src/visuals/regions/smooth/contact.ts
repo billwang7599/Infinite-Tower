@@ -61,9 +61,10 @@ export function contactOf(
 export function darkness(contacts: readonly Contact[], x: number, z: number): number {
   let k = 0;
   for (const c of contacts) {
+    // Math.sqrt, not Math.hypot, which is many times slower: this runs for every pixel by a tree or a wall.
     let d: number;
-    if (c.kind === "round") d = Math.hypot(x - c.x, z - c.z) - c.r;
-    else d = Math.hypot(Math.max(c.x0 - x, 0, x - c.x1), Math.max(c.z0 - z, 0, z - c.z1));
+    if (c.kind === "round") d = Math.sqrt((x - c.x) ** 2 + (z - c.z) ** 2) - c.r;
+    else d = Math.sqrt(Math.max(c.x0 - x, 0, x - c.x1) ** 2 + Math.max(c.z0 - z, 0, z - c.z1) ** 2);
     if (d >= c.reach) continue;
     const s = c.strength * (1 - smoothstep(0, c.reach, Math.max(0, d)));
     if (s > k) k = s;

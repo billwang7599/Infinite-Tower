@@ -45,6 +45,15 @@ export function* paintSmoothChunk(
   };
   const groundOf = (x: number, z: number) => { const k = at(x, z); return k < 0 ? null : grounds[k]!; };
   const groundKindOf = (x: number, z: number) => { const k = at(x, z); return k < 0 ? null : groundKinds[k]!; };
+  // Tiles with one ground on them and all round them: nothing to round there, and it's most of them (this is read for
+  // every sample, and slow painting holds a frame).
+  const aloneIn = grounds.map((g, k) => {
+    const i = k % gw, j = (k - i) / gw;
+    if (i === 0 || j === 0 || i === gw - 1 || j === gh - 1) return false;
+    for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (grounds[k + dj * gw + di] !== g) return false;
+    return true;
+  });
+  const hasPad = groundKinds.includes("pad");
   const kinds = new Map<number, TileKind | null>();
   const kindAt = (x: number, z: number) => {
     const key = x * 65536 + z;
@@ -60,42 +69,64 @@ export function* paintSmoothChunk(
   // Where only soft grounds are near, the tile whose ground has the largest share of the square ROUND_TILES round
   // (x, z) (its nearest tile standing for it); with a laid ground (stones, boards, the pad) in reach, just the tile
   // under the point, as before, so laid edges never move.
-  const groundShare = new Map<SmoothGround | null, number>(), nearestOf = new Map<SmoothGround | null, number[]>();
-  const roundedTile = (x: number, z: number): [number, number] => {
-    const plain: [number, number] = [Math.floor(x), Math.floor(z)];
-    groundShare.clear(); nearestOf.clear();
-    const r = ROUND_TILES, x0 = x - r, x1 = x + r, z0 = z - r, z1 = z + r;
-    for (let i = Math.floor(x0); i < x1; i++) {
-      const across = Math.min(x1, i + 1) - Math.max(x0, i);
-      for (let j = Math.floor(z0); j < z1; j++) {
+  // The answer goes in `rounded`; the scratch lists are kept (hot: four samples a pixel along every soft border).
+  const rounded = { x: 0, z: 0 };
+  const near: { ground: SmoothGround | null; share: number; x: number; z: number; far: number }[] =
+    Array.from({ length: 9 }, () => ({ ground: null, share: 0, x: 0, z: 0, far: 0 }));
+  const roundTile = (x: number, z: number): void => {
+    const px = rounded.x = Math.floor(x), pz = rounded.z = Math.floor(z);
+    if (aloneIn[at(px, pz)]) return;
+    const r = ROUND_TILES, west = x - r, east = x + r, south = z - r, top = z + r;
+    let n = 0;
+    for (let i = Math.floor(west); i < east; i++) {
+      const across = Math.min(east, i + 1) - Math.max(west, i);
+      for (let j = Math.floor(south); j < top; j++) {
         const g = groundOf(i, j);
-        if (!g || !SOFT_EVERYWHERE.has(g)) return plain;
-        groundShare.set(g, (groundShare.get(g) ?? 0) + across * (Math.min(z1, j + 1) - Math.max(z0, j)));
-        const d = Math.hypot(i + 0.5 - x, j + 0.5 - z), had = nearestOf.get(g);
-        if (!had || d < had[2]!) nearestOf.set(g, [i, j, d]);
+        if (!g || !SOFT_EVERYWHERE.has(g)) return;
+        const share = across * (Math.min(top, j + 1) - Math.max(south, j)), dx = i + 0.5 - x, dz = j + 0.5 - z, far = dx * dx + dz * dz;
+        let k = 0;
+        while (k < n && near[k]!.ground !== g) k++;
+        const e = near[k]!;
+        if (k === n) { n++; e.ground = g; e.share = share; e.x = i; e.z = j; e.far = far; continue; }
+        e.share += share;
+        if (far < e.far) { e.x = i; e.z = j; e.far = far; }
       }
     }
-    let best: SmoothGround | null = null, most = -1;
-    for (const [g, share] of groundShare) if (share > most) { most = share; best = g; }
-    const at = nearestOf.get(best)!;
-    return [at[0]!, at[1]!];
+    let best = near[0]!;
+    for (let k = 1; k < n; k++) if (near[k]!.share > best.share) best = near[k]!;
+    rounded.x = best.x; rounded.z = best.z;
   };
 
-  // `homeX`, `homeZ`: the pixel's own tile. A sample never crosses the pad's edge either way, so the pad's carved
-  // lines and its edge stay crisp (four offset samples drew each line four times, and smeared stone and grass).
-  const sample = (
-    wx: number, wz: number, warpX: number, warpZ: number, home: SmoothGround, shares: ThemeShare[] | null,
-    homeX: number, homeZ: number,
-  ) => {
+  // The one ground on every tile a soft sample round (x, z) could take, or null where there are more.
+  const groundRound = (x: number, z: number): SmoothGround | null => {
+    const r = ROUND_TILES + SOFT_TILES, g = groundOf(Math.floor(x), Math.floor(z));
+    if (aloneIn[at(Math.floor(x), Math.floor(z))]) return g;
+    for (let i = Math.floor(x - r); i < x + r; i++) for (let j = Math.floor(z - r); j < z + r; j++) if (groundOf(i, j) !== g) return null;
+    return g;
+  };
+
+  // Which ground a sample at (wx, wz) takes, and the tile it stands for. `homeX`, `homeZ`: the pixel's own tile. A
+  // sample never crosses the pad's edge either way, so the pad's carved lines and its edge stay crisp (four offset
+  // samples drew each line four times, and smeared stone and grass).
+  interface Pick { g: SmoothGround; tx: number; tz: number }
+  const pick = (
+    into: Pick, wx: number, wz: number, warpX: number, warpZ: number, home: SmoothGround, homeX: number, homeZ: number,
+  ): void => {
     let tx = Math.floor(wx), tz = Math.floor(wz);
-    if ((groundKindOf(tx, tz) === "pad") !== (groundKindOf(homeX, homeZ) === "pad")) { tx = homeX; tz = homeZ; }
+    if (hasPad && (groundKindOf(tx, tz) === "pad") !== (groundKindOf(homeX, homeZ) === "pad")) { tx = homeX; tz = homeZ; }
     let g = groundOf(tx, tz) ?? home;
-    const [mx, mz] = warpX || warpZ ? roundedTile(wx + warpX, wz + warpZ) : [Math.floor(wx), Math.floor(wz)];
-    const moved = groundOf(mx, mz);
-    if (moved && moved !== g && (SOFT_EVERYWHERE.has(moved) || SOFT_EVERYWHERE.has(g))
-      && groundKindOf(mx, mz) !== "pad" && groundKindOf(tx, tz) !== "pad") {
-      g = moved; tx = mx; tz = mz;
+    if (warpX || warpZ) {
+      roundTile(wx + warpX, wz + warpZ);
+      const { x: mx, z: mz } = rounded, moved = groundOf(mx, mz);
+      if (moved && moved !== g && (SOFT_EVERYWHERE.has(moved) || SOFT_EVERYWHERE.has(g))
+        && !(hasPad && (groundKindOf(mx, mz) === "pad" || groundKindOf(tx, tz) === "pad"))) {
+        g = moved; tx = mx; tz = mz;
+      }
     }
+    into.g = g; into.tx = tx; into.tz = tz;
+  };
+  // Adds the picked ground's colour at (wx, wz). `shares`: near a border, each place's share, from its own grounds.
+  const add = ({ g, tx, tz }: Pick, wx: number, wz: number, shares: ThemeShare[] | null): void => {
     spot.tx = tx; spot.tz = tz;
     const kind = groundKindOf(tx, tz);
     if (!shares || !kind) {
@@ -110,6 +141,9 @@ export function* paintSmoothChunk(
     }
     spot.theme = theme;
   };
+  const grassHere = SMOOTH_GROUND_SETS[theme].grass;
+  const alone: Pick = { g: grassHere, tx: 0, tz: 0 };
+  const picks: Pick[] = SAMPLES.map(() => ({ ...alone }));
 
   for (let tj = 0; tj < chunk.h; tj++) {
     const tz = north - 1 - tj;
@@ -129,18 +163,34 @@ export function* paintSmoothChunk(
       const wz = north - (py + 0.5) / pxPerTile;
       for (let pxi = 0; pxi < W; pxi++) {
         const ti = Math.floor(pxi / pxPerTile), cell = rows[ti]!, tx = chunk.x + ti;
-        const wx = chunk.x + (pxi + 0.5) / pxPerTile, home = groundOf(tx, tz) ?? SMOOTH_GROUND_SETS[theme].grass;
+        const wx = chunk.x + (pxi + 0.5) / pxPerTile, home = groundOf(tx, tz) ?? grassHere;
         const shares = cell.border ? themeShares(map, wx, wz) : null;
         out[0] = out[1] = out[2] = 0;
         if (cell.soft) {
           const warpX = (noiseAt(wx * 0.9 + 3.3, wz * 0.9) - 0.5) * 2 * WARP_TILES;
           const warpZ = (noiseAt(wx * 0.9, wz * 0.9 + 7.7) - 0.5) * 2 * WARP_TILES;
-          if (groundKindOf(tx, tz) === "pad") sample(wx, wz, 0, 0, home, shares, tx, tz);
-          else {
-            for (const [sx, sz] of SAMPLES) sample(wx + sx * SOFT_TILES, wz + sz * SOFT_TILES, warpX, warpZ, home, shares, tx, tz);
+          // One ground at all four samples: nothing to soften, so one does, as inside a tile.
+          let one: SmoothGround | null = groundKindOf(tx, tz) === "pad" ? home : groundRound(wx + warpX, wz + warpZ);
+          if (!one || groundOf(Math.floor(wx), Math.floor(wz)) !== one) {
+            for (let k = 0; k < 4; k++) {
+              pick(picks[k]!, wx + SAMPLES[k]![0] * SOFT_TILES, wz + SAMPLES[k]![1] * SOFT_TILES, warpX, warpZ, home, tx, tz);
+            }
+            const [a, b, c, d] = picks as [Pick, Pick, Pick, Pick];
+            one = a.g === b.g && a.g === c.g && a.g === d.g ? a.g : null;
+          }
+          if (one) {
+            // Its own tile where that has this ground, for a ground laid by the tile.
+            const own = one === home;
+            alone.g = one; alone.tx = own ? tx : picks[0]!.tx; alone.tz = own ? tz : picks[0]!.tz;
+            add(alone, wx, wz, shares);
+          } else {
+            for (let k = 0; k < 4; k++) add(picks[k]!, wx + SAMPLES[k]![0] * SOFT_TILES, wz + SAMPLES[k]![1] * SOFT_TILES, shares);
             out[0] /= 4; out[1] /= 4; out[2] /= 4;
           }
-        } else sample(wx, wz, 0, 0, home, shares, tx, tz);
+        } else {
+          pick(alone, wx, wz, 0, 0, home, tx, tz);
+          add(alone, wx, wz, shares);
+        }
         let r = out[0], g = out[1], b = out[2];
         if (cell.contacts.length > 0) {
           const k = darkness(cell.contacts, wx, wz);

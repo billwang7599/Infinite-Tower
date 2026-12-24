@@ -41,10 +41,10 @@ export function distToBare(x: number, z: number, bare: readonly number[]): numbe
   for (let i = 0; i < bare.length; i += 2) {
     const bx = bare[i]!, bz = bare[i + 1]!;
     const dx = Math.max(bx - x, 0, x - bx - 1), dz = Math.max(bz - z, 0, z - bz - 1);
-    const d = Math.hypot(dx, dz);
+    const d = dx * dx + dz * dz;
     if (d < best) best = d;
   }
-  return best;
+  return Math.sqrt(best);
 }
 
 /**

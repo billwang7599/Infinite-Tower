@@ -54,16 +54,41 @@ export function stoneColour(hit: StoneHit, r: Ramp, base: number, spread: number
  */
 export const MEADOW = { warm: 0.85, cool: 0.75 };
 
+/** A ramp's shade, mid and light through `as`, a straight-line map of colours, so a tone is one step between two of
+ * them: this is the ground painted most, point by point as you walk, and a slow one holds a frame. */
+const ends = (as: (t: number) => Rgb) => ({ shade: as(-1), mid: as(0), light: as(1) });
+type Ends = ReturnType<typeof ends>;
+const LAWN = ends((t) => wildTone(RAMPS.grass, t)), PINE = ends((t) => wildTone(RAMPS.pine, t));
+const LEAF = ends((t) => scaleRgb(tone(RAMPS.leaves, t), EXPOSURE.wild));
+const GOLD = ends((t) => scaleRgb(tone(RAMPS.gold, t), EXPOSURE.wild));
+const channelAt = (e: Ends, t: number, c: 0 | 1 | 2) =>
+  (t >= 0 ? e.mid[c] + (e.light[c] - e.mid[c]) * t : e.mid[c] - (e.shade[c] - e.mid[c]) * t);
+
+function meadowAt(t: number, sun: number, hollow: number, c: 0 | 1 | 2): number {
+  let v = channelAt(LAWN, t, c);
+  if (sun > 0) {
+    const leaf = channelAt(LEAF, t + 0.2, c);
+    v += (leaf + (channelAt(GOLD, t, c) - leaf) * 0.08 - v) * sun;
+  }
+  if (hollow > 0) {
+    const low = channelAt(LAWN, t - 0.45, c);
+    v += (low + (channelAt(PINE, t - 0.2, c) - low) * 0.65 - v) * hollow;
+  }
+  return v;
+}
+
 export const grassAt = (u: number, v: number, lift = 0, meadow = true): Rgb => {
   const big = patchAt(u * 0.09, v * 0.09), mid = patchAt(u * 0.45 + 3.1, v * 0.45 + 8.2);
   // Brush strokes: stretched noise, a little finer one way than the other.
   const stroke = noiseAt(u * 3.2 + 1.7, v * 1.4 + 4.4) - 0.5;
   const t = 0.05 + lift + big * 0.75 + mid * 0.35 + stroke * 0.12;
-  if (!meadow) return wildTone(RAMPS.grass, t);
-  const land = landPatch(u, -v), sun = smoothstep(0.48, 0.7, land), hollow = smoothstep(0.46, 0.24, land);
-  const warm = scaleRgb(mixRgb(tone(RAMPS.leaves, t + 0.2), tone(RAMPS.gold, t), 0.08), EXPOSURE.wild);
-  const cool = mixRgb(wildTone(RAMPS.grass, t - 0.45), wildTone(RAMPS.pine, t - 0.2), 0.65);
-  return mixRgb(mixRgb(wildTone(RAMPS.grass, t), warm, sun * MEADOW.warm), cool, hollow * MEADOW.cool);
+  let sun = 0, hollow = 0;
+  if (meadow) {
+    const land = landPatch(u, -v);
+    sun = smoothstep(0.48, 0.7, land) * MEADOW.warm;
+    hollow = smoothstep(0.46, 0.24, land) * MEADOW.cool;
+  }
+  return [meadowAt(t, sun, hollow, 0), meadowAt(t, sun, hollow, 1), meadowAt(t, sun, hollow, 2)];
 };
 
 const grass: SmoothGround = (u, v) => grassAt(u, v);
