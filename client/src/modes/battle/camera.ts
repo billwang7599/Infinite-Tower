@@ -11,6 +11,9 @@ import { keepInFrame } from "./inFrame.js";
 import { besideLook } from "./besideLook.js";
 import { easeFov, heldReach, WALL_AIM, wallAimFov, wallAimWay } from "./wallAim.js";
 import { foeOutline } from "./foeShape.js";
+import { capView, onFrameNow, STEEP_CAP } from "./steepCap.js";
+/** The steepest the fight's view looks down (radians), aiming aside (steepCap.ts). */
+export const STEEPEST_LOOK_RAD = STEEP_CAP.mostDownRad;
 import {
   besideEye, blendRound, EDGE_FRAMING, followEye, followFoe, followFov, followLook, newWallEdge, wallEdgeShare,
 } from "./wallEdge.js";
@@ -580,6 +583,15 @@ export function arenaCamera(ctx: BattleContext, ownView: CameraTuning): (fight: 
       const theirs = foeOutline(world, lock!, lockAt, foeFloorY, p);
       const kept = keepInFrame(view.eye, at, fovRad, mine, theirs);
       for (const axis of ["x", "y", "z"] as const) at[axis] += (kept[axis] - at[axis]) * framedShare;
+    }
+    // Never near straight down, whatever the framing asked for (the eye swinging over you at the wall): unaimed, the look
+    // tilts down at most STEEPEST_LOOK_RAD, its way round kept, unless that would lose you or the foe; aiming, the
+    // crosshair's own tilt stands.
+    if (lockAt && aimShare === 0) {
+      const floorY = p.y - row[2].centerHeight, foeFloorY = lockAt.y - (world.get(lock!, Body)?.centerHeight ?? 0);
+      const kept = [...selfPoints(p, floorY, lockAt), ...foeOutline(world, lock!, lockAt, foeFloorY, p)];
+      // Only what the framing has on the frame now counts: what it had lost, the cap needn't bring back.
+      fovRad = capView(view.eye, at, fovRad, kept.filter((q) => onFrameNow(view.eye, at, fovRad, q)));
     }
     Object.assign(view.at, at);
     view.fovRad = fovRad;
