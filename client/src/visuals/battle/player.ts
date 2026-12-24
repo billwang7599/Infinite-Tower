@@ -20,6 +20,7 @@ import { pullString } from "./bow.js";
 import { bowDrawOf } from "./bowMotion.js";
 import { facingSeen, playerBlade, SPRITE_SIZE, spritePose, STAGGERED } from "./pose.js";
 import type { ArenaScene } from "./scene.js";
+import { lyingShift } from "./person/defeat.js";
 import { dropPerson, framePerson, newPerson, type PersonDrawing } from "./person/animation.js";
 import { lookOf } from "./skillLooks.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "./slash.js";
@@ -85,6 +86,7 @@ const enemyStance: StanceOf = (world, e) => {
 
 const personVisual = (kind: "player" | "enemy", stanceOf: StanceOf) => fighter<PlayerSprite>(kind, {
   spawn, dispose, frame: (sprite, world, e, dt) => frame(sprite, world, e, dt, stanceOf(world, e)),
+  liesFlat: true, drawnShift: ({ person, node }) => lyingShift(person, node),
 });
 
 export const playerVisual = personVisual("player", playerStance);

@@ -22,7 +22,7 @@ import { SHAPES, shownGear, wearOf, type ShownGear } from "./body.js";
 import { ROUNDNESS, type Section } from "./loft.js";
 import { buildPerson, disposePerson, personBuild, toMetres, type PersonBuild, type PersonModel } from "./model.js";
 import { flashPerson } from "./flash.js";
-import { fallenArms, keepArmsUp, restOnGround } from "./defeat.js";
+import { DEFEAT, fallenArms, keepArmsUp, restOnGround } from "./defeat.js";
 import { reactionAt } from "../clips/reactions.js";
 import { FLINCH, flinchOf, type Flinch } from "../flinch.js";
 import { overlayDanger } from "../danger.js";
@@ -55,6 +55,8 @@ export interface PersonDrawing {
   deadTime: number;
   /** The model's parts but its arms, found when first beaten: what lies on the ground. */
   bodyParts: Mesh[] | null;
+  /** Beaten and at rest on the ground: its height is found, and holds. */
+  settled: boolean;
   sinceStep: number;
   /** Seconds since it last touched down; null in the air. */
   sinceLanding: number | null;
@@ -157,7 +159,7 @@ export type PersonStance = Pick<PlayerData, "action" | "actionTime" | "actionDir
 
 export const newPerson = (): PersonDrawing => ({
   look: null, equipment: null, shown: {}, build: null, model: null, blade: null, offBlade: null, shield: null,
-  bladeSide: 1, held: null, yaw: 0, gait: 0, time: 0, deadTime: 0, bodyParts: null, sinceStep: 0,
+  bladeSide: 1, held: null, yaw: 0, gait: 0, time: 0, deadTime: 0, bodyParts: null, settled: false, sinceStep: 0,
   sinceLanding: LANDING.durationTime, hair: { sway: STILL_HAIR, at: null, vel: Vector3.Zero() }, bow: restingBow(),
   pose: null, offOnGrip: null, drawnSwing: null,
 });
@@ -169,6 +171,7 @@ export function dropPerson(p: PersonDrawing): void {
   p.blade = p.offBlade = p.shield = null;
   if (p.model) disposePerson(p.model);
   p.model = p.bodyParts = null;
+  p.settled = false;
 }
 
 const down = new Vector3(0, -1, 0), dir = new Vector3(), want = new Quaternion(), parentTurn = new Quaternion();
@@ -289,6 +292,7 @@ export function framePerson(
   p.time += dt;
   p.sinceLanding = stance.grounded ? (p.sinceLanding ?? 0) + dt : null;
   p.deadTime = alive ? 0 : p.deadTime + dt;
+  if (alive) p.settled = false;
 
   model.holder.setEnabled(!blinkedOut(alive, health.invuln, world.has(e, LocalPlayer)));
   flashPerson(model, health.flash);
@@ -309,6 +313,8 @@ export function framePerson(
   const facing = wielder.swing?.dir ?? (stance.action === "run" ? stance.actionDir : stance.aim);
   p.yaw += wrapAngle(Math.atan2(facing.x, facing.z) - p.yaw) * dampFactor(YAW_RATE, shownDt);
   model.holder.rotation.y = p.yaw;
+  // Its feet on the ground whatever its body's middle: a human foe's (its radius up) isn't a player's (half its height).
+  model.holder.position.y = -body.centerHeight;
   const cos = Math.cos(p.yaw), sin = Math.sin(p.yaw), d = stance.actionDir, v = body.vel;
   const way = speed > 0 ? { x: (v.x * cos - v.z * sin) / speed, z: (v.x * sin + v.z * cos) / speed } : { x: 0, z: 1 };
   p.gait += shownDt * 2 * Math.PI * strideOf(speed, Math.abs(way.x)).cyclesPerSec;
@@ -345,7 +351,10 @@ export function framePerson(
     r.set(ease(r.x, to.x), ease(r.y, to.y), ease(r.z, to.z));
   }
   joints.root.position.z = damp(joints.root.position.z, pose.slideZ ?? 0, JOINT_RATE, jointDt);
-  if (pose.fallen) restOnGround(joints.root, p.bodyParts ??= bodyParts(model), p.deadTime);
+  if (pose.fallen) {
+    if (!p.settled) restOnGround(joints.root, p.bodyParts ??= bodyParts(model), p.deadTime);
+    p.settled = p.deadTime >= DEFEAT.settledTime;
+  }
   else joints.root.position.y = pose.legsExact ? pose.rootY : damp(joints.root.position.y, pose.rootY, JOINT_RATE, jointDt);
 
   wanted.hand.set(pose.hand.x, pose.hand.y, pose.hand.z);

@@ -35,6 +35,10 @@ export const ditherDrawn = (shown: number, x: number, y: number): boolean => sho
  */
 export const BLENDED = 2;
 
+/** What shows through a blended part greys it (navy hair over warm stone), so it's this much purer for all it lets
+ * through; a light one (skin) holds its own and would burn orange. */
+export const BLENDED_CHROMA = 6;
+
 /**
  * This plus how whole it is: blended too, but going evenly all the way from whole to nothing. A foe in the view's way
  * (your body has to show through it, and at the lens it goes altogether) rather than your own head, which stays.
@@ -51,6 +55,9 @@ const ditherGlsl = (blended: string, evenly: string): string => `if (visibility 
 } else if (visibility >= ${BLENDED.toFixed(1)}) {
   float shown = visibility - ${BLENDED.toFixed(1)};
   color.a = shown > 0.0 ? ${blended} : 0.0;
+  float ditherLuma = dot(color.rgb, vec3(0.299, 0.587, 0.114));
+  float purer = ${BLENDED_CHROMA.toFixed(1)} * (1.0 - color.a) * (1.0 - smoothstep(0.1, 0.5, ditherLuma));
+  color.rgb = max(vec3(0.0), mix(vec3(ditherLuma), color.rgb, 1.0 + purer));
 } else if (visibility < 1.0) {
   vec2 ditherP = mod(floor(gl_FragCoord.xy), 4.0);
   vec2 ditherLo = mod(ditherP, 2.0), ditherHi = floor(ditherP * 0.5);

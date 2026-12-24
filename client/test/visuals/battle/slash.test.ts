@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NullEngine, Scene, StandardMaterial } from "@babylonjs/core";
 import {
-  bladeBetween, buildSlash, newTrail, placeSlash, sampleTrail, TRAIL_ACROSS, TRAIL_SHAPES, TRAIL_TIME, trailFade, trailKindOf,
+  bladeBetween, buildSlash, newTrail, placeSlash, sampleTrail, TRAIL_ACROSS, TRAIL_SHAPES, TRAIL_TIME, TRAIL_WHOLE_BAND_M, trailBandShare, trailFade, trailKindOf,
   trailWidthShare,
 } from "../../../src/visuals/battle/slash.js";
 
@@ -64,6 +64,12 @@ describe("a trail's shape", () => {
     assert.equal(TRAIL_ACROSS[0]!.alpha, 0);
     assert.equal(TRAIL_ACROSS.at(-1)!.alpha, 0);
     for (const { bandM } of Object.values(TRAIL_SHAPES)) assert.ok(bandM < 0.5);
+  });
+
+  test("near the eye its band narrows, so it's never wider in the view than further off", () => {
+    assert.equal(trailBandShare(TRAIL_WHOLE_BAND_M + 1), 1);
+    const inView = (m: number) => trailBandShare(m) / m;
+    for (const m of [1, 2, 3, 4]) assert.ok(inView(m) <= inView(TRAIL_WHOLE_BAND_M) + 1e-9, `${m} m off`);
   });
 
   const turned = (rad: number, time: number) => ({

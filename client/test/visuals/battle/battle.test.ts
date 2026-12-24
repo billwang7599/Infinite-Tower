@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MeshBuilder, NullEngine, Scene, TransformNode } from "@babylonjs/core";
+import { MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import {
-  Body, newWielder, Skilled, Wielder, World, type Entity, type SkilledData,
+  Body, Enemy, Health, newWielder, Skilled, Wielder, World, type Entity, type SkilledData,
 } from "@infinite-tower/shared";
 import { Blend } from "../../../src/modes/battle/context.js";
 import { LocalPlayer } from "../../../src/modes/components.js";
@@ -200,5 +200,41 @@ describe("with the eye right by a fighter (backed to the wall, a foe circling by
     assert.equal(part(boar, "snout").visibility, 1, "stepped back, the locked foe is whole");
     assert.equal(part(boar, "eye").visibility, 1, "its eye too");
     scene.dispose();
+  });
+});
+
+describe("a beaten foe crumbles where it lies", () => {
+  /** How far it has sunk (m), and where its ash rises, most of the way through. */
+  function crumbled(liesFlat: boolean) {
+    const scene = new Scene(new NullEngine()), world = new World(), ash = { emitter: new Vector3() };
+    const ctx = {
+      scene, nodes: new Map(), impacts: new Map(), hitStops: new Map(),
+      skills: { bursts: {}, fx: { watch() {} }, particles: { stream: () => ash, release() {} } },
+      battle: { blend: new Blend(), corrections: [], view: { eye: { x: 0, y: 1.6, z: -5 } }, lock: null }, tuning: () => ({ fadeOthers: false }),
+    } as unknown as ArenaScene;
+    const visual = fighter<null>("test", {
+      spawn: () => null, frame() {}, dispose() {}, drawnShift: () => ({ x: 0, z: 0.7 }), ...(liesFlat && { liesFlat }),
+    });
+    const e = world.spawn();
+    world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
+    world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
+    world.add(e, Health, { hp: 0, floor: 0 } as never);
+    world.add(e, Enemy, { def: { radius: 0.45 } } as never);
+    const drawn = visual.spawn(ctx, world, e);
+    for (let t = 0; t < 1.3; t += 1 / 60) visual.frame(drawn, world, e, 1 / 60);
+    const sunkM = 0.9 - ctx.nodes.get(e)!.position.y, at = ash.emitter.clone();
+    scene.dispose();
+    return { sunkM, at };
+  }
+
+  test("standing, it sinks as it goes; lying flat, it's never swallowed by the ground first", () => {
+    assert.ok(crumbled(false).sunkM > 0.2);
+    assert.ok(crumbled(true).sunkM < 0.1);
+  });
+
+  test("its ash rises from its drawn body: off the ground, for one lying flat", () => {
+    const { at } = crumbled(true);
+    assert.equal(at.z, 0.7);
+    assert.ok(at.y > 0 && at.y < 0.3, `${at.y} m up`);
   });
 });

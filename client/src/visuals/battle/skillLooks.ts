@@ -115,7 +115,12 @@ varying vec3 vNormal;
 varying vec2 vLocal;
 void main() {
   vPos = (world * vec4(position, 1.0)).xyz;
-  vNormal = normalize(mat3(world) * normal);
+  vec3 n = normal;
+#ifdef FLOW
+  // A stretched ball's own normals (a bolt is long): its light must fade to nothing at the rim, or it's a hard egg.
+  n /= vec3(dot(world[0], world[0]), dot(world[1], world[1]), dot(world[2], world[2]));
+#endif
+  vNormal = normalize(mat3(world) * n);
   vLocal = position.xz;
   gl_Position = worldViewProjection * vec4(position, 1.0);
 }`;
@@ -196,7 +201,7 @@ export function createSkillShaders(scene: Scene): SkillShaders {
     m = new ShaderMaterial(`skill-${id}`, scene, { vertexSource: VERTEX, fragmentSource: FRAGMENT }, {
       attributes: ["position", "normal"],
       uniforms: ["world", "worldViewProjection", "cameraPosition", "time", "core", "edge", "rough", "flow", "alpha"],
-      defines: mode === "flow" ? [] : [`#define ${mode.toUpperCase()}`],
+      defines: [`#define ${mode.toUpperCase()}`],
       needAlphaBlending: true,
     });
     m.setColor3("core", look.core).setColor3("edge", look.edge).setFloat("rough", look.rough)
