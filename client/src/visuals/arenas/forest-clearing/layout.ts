@@ -1,7 +1,6 @@
 import { seededRandom, wrapAngle } from "@infinite-tower/shared";
-import type { ModelName } from "../../models/catalog.js";
 import { clearSpots, pickVariant, type KeepOut } from "../../models/place.js";
-import type { Placed } from "../models.js";
+import type { ArenaThing, Placed } from "../models.js";
 
 /** Where the woodsman's forge stands at the clearing's edge, ahead and right of where a fight starts, facing it. */
 export const SMITHY_ANGLE = 0.6;
@@ -18,13 +17,13 @@ export const MENHIR_FOOT_M = { "arena-menhir": 1.224, "arena-menhir-b": 0.888 };
 const SUNK_M = 0.12;
 /** Low growth and stone between the groups. */
 const BETWEEN = 30;
-const LOW = { "arena-shrub-a": 3, "arena-shrub-b": 3, "arena-fern": 4, "arena-rock-a": 2, "arena-rock-b": 2, "arena-rock-c": 2,
-  "arena-mushrooms": 2, "arena-stump": 1 };
+const LOW = { "plant-bush": 3, "plant-scrub": 3, "plant-fern": 4, "arena-rock-a": 2, "arena-rock-b": 2, "arena-rock-c": 2,
+  "plant-mushrooms": 2, "arena-stump": 1 };
 /** The ring opens this far either side of the smithy and the oak, so they're seen from inside. */
 const GAP_RAD = 0.24;
-const NEAR_GREEN = { "arena-fern": 3, "arena-shrub-a": 2, "arena-shrub-b": 2, "arena-mushrooms": 1, "arena-rock-c": 1 };
+const NEAR_GREEN = { "plant-fern": 3, "plant-bush": 2, "plant-scrub": 2, "plant-mushrooms": 1, "arena-rock-c": 1 };
 const TREES = { "arena-pine-a": 4, "arena-pine-b": 3, "arena-tree-a": 3, "arena-tree-b": 2 };
-const GROUND = { "arena-rock-a": 2, "arena-rock-b": 2, "arena-stump": 2, "arena-log": 1, "arena-shrub-a": 3 };
+const GROUND = { "arena-rock-a": 2, "arena-rock-b": 2, "arena-stump": 2, "arena-log": 1, "plant-bush": 3 };
 
 const at = (a: number, r: number) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r });
 
@@ -36,8 +35,8 @@ const at = (a: number, r: number) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r }
  */
 export function clearingLayout(radius: number): Placed[] {
   const rand = seededRandom(11), placed: Placed[] = [];
-  const pick = (w: Record<string, number>) => pickVariant(rand, w as Record<ModelName, number>);
-  const put = (name: ModelName, p: { x: number; z: number }, scale: number, yaw: number, shadow = true) =>
+  const pick = (w: Record<string, number>) => pickVariant(rand, w as Record<ArenaThing, number>);
+  const put = (name: ArenaThing, p: { x: number; z: number }, scale: number, yaw: number, shadow = true) =>
     placed.push({ name, spot: { ...p, scale, yaw }, shadow });
 
   const open = (a: number) => [SMITHY_ANGLE, OAK_ANGLE].some((o) => Math.abs(wrapAngle(a - o)) < GAP_RAD);

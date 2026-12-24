@@ -49,7 +49,7 @@ const GROWS: Record<Theme, Tiles> = {
     rock: [{ kind: "fern", chance: 0.8, size: [0.7, 1.05] }], ruinFloor: [{ kind: "weed", chance: 0.3, size: [0.8, 1.3] }],
   },
   quarry: {
-    grass: [{ kind: "dryTuft", chance: 0.55, drift: 6, size: [0.8, 1.4] }], flowers: [{ kind: "dryTuft", chance: 0.4, size: [0.8, 1.3] }],
+    grass: [{ kind: "dryTuft", chance: 0.9, drift: 3, size: [0.6, 1.5] }], flowers: [{ kind: "dryTuft", chance: 0.4, size: [0.8, 1.3] }],
     rock: [{ kind: "dryTuft", chance: 0.6, size: [0.8, 1.3] }], ruinFloor: [{ kind: "dryTuft", chance: 0.2, size: [0.7, 1.1] }],
   },
 };

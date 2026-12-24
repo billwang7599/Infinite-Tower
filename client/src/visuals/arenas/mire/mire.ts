@@ -11,11 +11,11 @@ import type { MapLight } from "../../sky/sky.js";
 import { mirrorSky } from "../../water/skyShare.js";
 import { setWater, waterMaterial, type WaterLook } from "../../water/water.js";
 import type { ArenaLookDef } from "../index.js";
-import { arenaGrass } from "../land.js";
+import { arenaGrowth } from "../plants.js";
 import { placeArenaModels } from "../models.js";
 import { lookRoot, ringSpots, scatter, settle } from "../parts.js";
 import { bog, patchy, rimmed } from "../floors.js";
-import { tone, toneHex } from "../ramps.js";
+import { tone } from "../ramps.js";
 import { farHills, GROUND_TILE_M, stage } from "../stage.js";
 import { ARENA_MOODS } from "../../mood/arenaMoods.js";
 import { bogMushroom } from "./mushroom.js";
@@ -39,10 +39,6 @@ const POOLS: WaterLook = {
 /** Rain lying on the peat: a mirror of the sky, no scum. */
 const PUDDLES: WaterLook = {
   ...POOLS, body: new Color3(0.13, 0.15, 0.13), murkPerTile: 6, reflectivity: 0.2, bed: new Color3(0.24, 0.29, 0.26), rippleSlope: 0.02, foamTiles: 0, scum: undefined,
-};
-const SEDGE = {
-  root: toneHex("moss", 2), tip: toneHex("moss", 0.6), patch: toneHex("peat", 0.8), heightTiles: 0.7, density: 1,
-  tall: true,
 };
 
 function lights(radius: number): MapLight[] {
@@ -102,7 +98,11 @@ function build(ctx: ArenaScene, radius: number) {
   const rand = seededRandom(31);
   const ground = patchy("moss", 1.4, 1.75, 9, 3, GROUND_TILE_M / 3);
   stage(ctx, root, own, radius, { floor: rimmed(radius, bog(radius, mirePuddles(radius)), ground, 10), ground, surface: { wet: 0.5 } });
-  arenaGrass(ctx, root, [{ look: SEDGE, from: radius + 1.5, to: radius + 12, density: 0.65, clumpM: 1.3, seed: 31 }]);
+  arenaGrowth(ctx, root, ground, [
+    { kind: "lawn", from: radius + 0.8, to: radius + 13, size: 0.3, density: 0.6, clumpM: 2.4, seed: 31 },
+    { kind: "reed", from: radius + 2, to: radius + 14, size: 1.1, density: 0.16, clumpM: 1.3, seed: 33 },
+    { kind: "fern", from: radius + 1.2, to: radius + 11, size: 1.3, density: 0.14, clumpM: 1.6, seed: 34 },
+  ]);
   farHills(ctx, root, { ramp: "moss", tone: 1.5, fromM: radius + 60, toM: radius + 84, heightM: 10, seed: 9 });
   mirrorSky(ctx.scene, ctx.sky.colorUniforms);
   pools(ctx, root, own, radius);

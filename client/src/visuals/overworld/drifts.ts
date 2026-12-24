@@ -10,7 +10,7 @@ export const DRIFT = {
   /** The share of a lawn's patches kept, and how tall they grow, in the thinnest and the thickest drifts. */
   share: [0.55, 1] as const, height: [0.62, 1] as const,
   /** Within this many tiles of bare ground a lawn thins out; at its very edge this share is kept. */
-  bareTiles: 0.55, bareKeep: 0.3,
+  bareTiles: 0.45, bareKeep: 0.35,
 };
 
 /** How deep in a drift (x, z) lies: 0 between them, 1 at the thickest. */

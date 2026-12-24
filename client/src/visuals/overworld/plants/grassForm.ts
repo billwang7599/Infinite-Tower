@@ -42,7 +42,7 @@ export interface StandLook {
 /** Tall grass, bright yellow-green over a deep foot, with pale plumes nodding over it: nothing on a lawn looks like it. */
 export const MEADOW_STAND: StandLook = {
   root: wild(RAMPS.grass, -0.9), tip: mixRgb(tone(RAMPS.leaves, 0.6), tone(RAMPS.gold, 0.6), 0.3), blades: 11, width: 0.05, lean: 0.24, droop: 0.24,
-  heads: 2, head: "plume", headColour: mixRgb(tone(RAMPS.plaster, 0.5), tone(RAMPS.gold, 0.8), 0.45), stalk: tone(RAMPS.leaves, 0.1),
+  heads: 2, head: "plume", headColour: mixRgb(mixRgb(tone(RAMPS.plaster, 0.3), tone(RAMPS.gold, 0.7), 0.35), tone(RAMPS.leaves, 0.9), 0.3), stalk: tone(RAMPS.leaves, 0.1),
 };
 /** Mistwood's reeds: stiff and upright, blue-green at the foot, with brown cattails. */
 export const REED_STAND: StandLook = {
@@ -89,11 +89,11 @@ function addHead(f: Form, look: StandLook, x: number, z: number, way: number, hi
     }
     return;
   }
-  const strands = look.head === "plume" ? 6 : 4;
+  const strands = look.head === "plume" ? 10 : 4;
   for (let s = 0; s < strands; s++) {
     const k = s / strands, out = way + (rand() - 0.5) * 2.2;
-    addBlade(f, { x: hx, z: hz, way: out, lean: (look.head === "plume" ? 0.09 : 0.04) * (0.5 + rand()), fromY: top + longest * 0.4 * k, height: longest * (0.75 - 0.25 * k),
-      width: look.head === "plume" ? 0.035 : 0.03, segments: 2, widestAt: 0.45, droop: 0.25, root: paint(scaleRgb(look.headColour, 0.82)), tip: paint(look.headColour), plantHeight: 1, twist: rand() * 3 });
+    addBlade(f, { x: hx, z: hz, way: out, lean: (look.head === "plume" ? 0.1 : 0.04) * (0.5 + rand()), fromY: top + longest * 0.4 * k, height: longest * (0.75 - 0.25 * k),
+      width: look.head === "plume" ? 0.017 : 0.03, segments: 2, widestAt: 0.4, droop: 0.25, root: paint(scaleRgb(look.headColour, look.head === "plume" ? 0.68 : 0.82)), tip: paint(look.headColour), plantHeight: 1, twist: rand() * 3 });
   }
 }
 
@@ -124,7 +124,7 @@ export function cloverForm(seed: number): Form {
       addDisc(f, [cx, y, cz], [Math.cos(w) * 0.25, 1, Math.sin(w) * 0.25], size * 0.6, 5, paint(scaleRgb(leaf, 1.22)), paint(leaf), 0.6, 0.012);
     }
     if (rand() < 0.22) {
-      const white = scaleRgb(mixRgb(tone(RAMPS.plaster, 0.9), tone(RAMPS.clothRed, 0.9), 0.12), 0.82);
+      const white = scaleRgb(mixRgb(tone(RAMPS.plaster, 0.9), tone(RAMPS.leaves, 0.9), 0.15), 0.78);
       addBlade(f, { x, z, way: 0, lean: 0, height: y + 0.05, width: 0.009, segments: 2, root: paint(leaf), tip: paint(leaf), plantHeight: 0.2 });
       addDisc(f, [x, y + 0.05, z], [0, 1, 0], 0.026, 6, paint(white), paint(scaleRgb(white, 0.72)), 0.9, 0.02, 0.02);
     }

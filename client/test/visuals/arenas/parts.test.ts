@@ -84,7 +84,9 @@ describe("scattered props", () => {
     for (const id of ARENA_LOOK_IDS) {
       const ctx = arenaScene(), root = ARENA_LOOKS[id].build(ctx, 12), meshes = root.getChildMeshes();
       assert.equal(meshes.filter((m) => m instanceof InstancedMesh).length, 0, id);
-      assert.ok(meshes.length < 20, `${id}: ${meshes.length} meshes before its models load`);
+      // The lawn is a mesh a patch, so what's out of view isn't drawn (arenas/plants.ts); each other plant's is one.
+      const grown = meshes.filter((m) => m.name.startsWith("grass-")).length, rest = meshes.length - grown;
+      assert.ok(rest < 20 && grown < 36, `${id}: ${rest} meshes and ${grown} of plants before its models load`);
       ctx.scene.dispose();
     }
   });
