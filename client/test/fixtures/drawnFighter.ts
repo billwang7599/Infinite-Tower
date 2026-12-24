@@ -2,7 +2,9 @@ import { Color3 } from "@babylonjs/core";
 import { ColorCurves } from "@babylonjs/core/Materials/colorCurves.js";
 import type { SkyLook } from "../../src/visuals/sky/sky.js";
 import { ENEMY_FILL, ENEMY_SHADE_TINT } from "../../src/visuals/enemies/shape.js";
+import { blendGrade, copyGrade, type Grade } from "../../src/visuals/mood/grade.js";
 import { neutralToe } from "../../src/visuals/mood/toe.js";
+import { daylightAt } from "../../src/visuals/sky/daylight.js";
 import { lightsAt } from "../../src/visuals/sky/lights.js";
 import { capScale } from "../../src/visuals/toon/cap.js";
 import type { FighterRamp } from "../../src/visuals/toon/palette.js";
@@ -46,10 +48,14 @@ export function drawnFighter(ramp: FighterRamp, look: SkyLook, fraction: number,
   const tint = band === "shade" ? shadeTint(base, Color3.FromHexString(ramp.shade)) : { r: 1, g: 1, b: 1 };
   const channel = (c: "r" | "g" | "b") =>
     clamp01(base[c] * (own[c] * k * LEVEL[band] * tint[c] * cap + ENEMY_SHADE_TINT[c] * ENEMY_FILL));
-  return graded([channel("r"), channel("g"), channel("b")], look);
+  return graded([channel("r"), channel("g"), channel("b")], gradeAt(look, daylightAt(fraction).night));
 }
 
-function graded(c: Three, { grade }: SkyLook): Rgb {
+/** The grade as the sky sets it: a fight's own at night (sky.ts), else the day's. */
+const gradeAt = ({ grade, nightGrade }: SkyLook, night: number): Grade =>
+  nightGrade && night > 0 ? blendGrade(copyGrade(grade), nightGrade, night) : grade;
+
+function graded(c: Three, grade: Grade): Rgb {
   const linear = each(c, (x) => x ** 2.2 * grade.exposure);
   const mapped = each(compressed(neutralToe(linear)), (x) => clamp01(Math.max(0, x) ** (1 / 2.2)));
   const crisp = each(mapped, (x) => x + (x * x * (3 - 2 * x) - x) * (grade.contrast - 1));

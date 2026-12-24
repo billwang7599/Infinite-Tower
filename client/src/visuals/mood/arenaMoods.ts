@@ -56,9 +56,11 @@ export const ARENA_MOODS = {
     skyLight: { color: rgb(0.6, 0.68, 0.88), ground: rgb(0.46, 0.38, 0.28), intensity: 0.5 },
     sun: { color: rgb(1, 0.85, 0.63), intensity: 2 },
     grade: RUINS_GRADE,
-    moon: { color: rgb(0.74, 0.79, 0.94), intensity: 1, nightFill: 1, skyTint: rgb(1.2, 1.02, 0.76), airTint: rgb(0.66, 0.58, 0.36) },
+    moon: { color: rgb(0.81, 0.825, 0.89), intensity: 1, nightFill: 1, skyTint: rgb(1.2, 1.02, 0.76), airTint: rgb(0.66, 0.58, 0.36) },
     nightMost: { intensity: 1.4, nightFill: 1.2 },
-    nightGrade: nightOf(RUINS_GRADE, -26),
+    // Its colour kept, under a greyer moon: drained, the three Kobolds' hides ran together and the greatsword's
+    // brown was lost beside its steel.
+    nightGrade: { ...nightOf(RUINS_GRADE, 8), contrast: 1.28, shadows: { hue: 222, density: 34, saturation: 12 } },
   },
   quarry: {
     ...dust,
