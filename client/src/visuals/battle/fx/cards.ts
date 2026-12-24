@@ -30,7 +30,7 @@ const SHAPE_ID: Record<CardShape, number> = { star: 0, ring: 1, streak: 2, shard
 const VERTEX = `
 precision highp float;
 attribute vec3 position;
-// Per card: (centre, size), (way, stretch), (colour, alpha), (flat, spin, shape, -).
+// Per card: (centre, size), (way, stretch), (colour, alpha), (flat, spin, shape, how much of its life's fade is left).
 attribute vec4 card0;
 attribute vec4 card1;
 attribute vec4 card2;
@@ -41,6 +41,7 @@ varying vec2 vUv;
 varying vec4 vColour;
 varying float vShape;
 varying vec2 vUp;
+varying float vLeft;
 void main() {
   vec3 center = card0.xyz, along = card1.xyz;
   float size = card0.w, stretch = card1.w, spin = card3.y;
@@ -60,6 +61,7 @@ void main() {
   vUv = position.xy;
   // The card's own up, in its spun coordinates: a puff is lit from above whichever way it's turned.
   vUp = vec2(s, c);
+  vLeft = card3.w;
   vColour = card2;
   float lensM = length((view * vec4(center, 1.0)).xyz) - size * 0.5;
   vColour.a *= smoothstep(${LENS_FADE.goneM.toFixed(3)}, ${LENS_FADE.clearM.toFixed(3)}, lensM);
@@ -73,6 +75,7 @@ varying vec2 vUv;
 varying vec4 vColour;
 varying float vShape;
 varying vec2 vUp;
+varying float vLeft;
 float edge(float d) { return smoothstep(0.0, fwidth(d) * 1.5 + 0.002, d); }
 void main() {
   vec2 u = vUv; float r = length(u), t = 0.0, hot = 0.0, tip = 0.0, shape = vShape, alpha = vColour.a;
@@ -96,11 +99,12 @@ void main() {
     t = edge(d);
     hot = edge(d - 0.2) * 0.4;
   } else if (shape > 5.5) {
-    // A tongue of flame: round at the foot, licking to a point that sways, its foot burning away as it fades.
+    // A tongue of flame: round at the foot, licking to a point that sways, its foot burning away as it
+    // fades (by its life, not its brightness: dimmed by Reduce flashes, it's still a whole flame).
     float h = clamp((u.y + 0.85) / 1.75, 0.0, 1.0);
-    float sway = 0.3 * h * h * sin(vUp.x * 9.0 + h * 5.0 + alpha * 6.0);
-    float hw = 0.95 * sqrt(h) * (1.0 - h) * (1.0 + 0.18 * sin(h * 14.0 + vUp.x * 20.0 + alpha * 9.0));
-    float d = hw - abs(u.x - sway) - 0.5 * (1.0 - alpha) * (1.0 - h);
+    float sway = 0.3 * h * h * sin(vUp.x * 9.0 + h * 5.0 + vLeft * 6.0);
+    float hw = 0.95 * sqrt(h) * (1.0 - h) * (1.0 + 0.18 * sin(h * 14.0 + vUp.x * 20.0 + vLeft * 9.0));
+    float d = hw - abs(u.x - sway) - 0.5 * (1.0 - vLeft) * (1.0 - h);
     t = smoothstep(0.0, 0.09, d) * step(0.001, h) * step(h, 0.999);
     hot = smoothstep(0.1, 0.34, d) * (1.0 - smoothstep(0.35, 0.75, h));
     tip = max(smoothstep(0.45, 0.95, h), 0.7 * (1.0 - smoothstep(0.0, 0.16, d)));
@@ -245,7 +249,7 @@ export function createCards(scene: Scene, maxCards: () => number): Cards {
       d0[o] = card.pos.x; d0[o + 1] = card.pos.y; d0[o + 2] = card.pos.z; d0[o + 3] = cardSizeM(card);
       d1[o] = card.along.x; d1[o + 1] = card.along.y; d1[o + 2] = card.along.z; d1[o + 3] = card.stretch;
       d2[o] = card.colour[0]; d2[o + 1] = card.colour[1]; d2[o + 2] = card.colour[2]; d2[o + 3] = cardAlpha(card);
-      d3[o] = card.flat ? 1 : 0; d3[o + 1] = card.spin; d3[o + 2] = card.shape; d3[o + 3] = 0;
+      d3[o] = card.flat ? 1 : 0; d3[o + 1] = card.spin; d3[o + 2] = card.shape; d3[o + 3] = card.alpha > 0 ? cardAlpha(card) / card.alpha : 0;
     }
     for (const l of layers) {
       l.mesh.thinInstanceCount = l.count;
