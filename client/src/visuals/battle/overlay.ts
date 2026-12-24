@@ -65,7 +65,7 @@ export const deathShade = (share: number, down: boolean, calm: boolean, dt: numb
 
 /**
  * The shade this far in, as the overlay canvas's own background: under all it draws, and painted only as it changes
- * (filled in on the canvas every frame, it took Firefox about 5 ms). Round in the frame's own shape, to its corners.
+ * (a full-screen fill on the canvas every frame is slow in Firefox). Round in the frame's own shape, to its corners.
  */
 export function deathShadeCss(share: number): string {
   if (share <= 0) return "";
