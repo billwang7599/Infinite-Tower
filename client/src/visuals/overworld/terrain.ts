@@ -17,6 +17,7 @@ import { tileProps } from "../regions/tiles.js";
 import { pixelChunkCanvas, smoothChunkCanvas } from "./groundCanvas.js";
 import { cardYawRad, type MapLight, type Sky } from "../sky/sky.js";
 import { castFromFarSide } from "../sky/backFaceCasters.js";
+import { castSunk } from "../sky/sunkCasters.js";
 import { tilePaint } from "../water/bedTint.js";
 import { chunkWater } from "../water/chunk.js";
 import { PX_PER_TILE } from "../../gfx/grid.js";
@@ -110,7 +111,8 @@ export function* buildChunk(
     if (ground) casters.push([ground]);
     // The ground and a ledge's block cast by their faces turned from the light (a bank, a step's far wall), never by
     // the lit top, which a low moon grazes and would streak with its own shadow.
-    if (!built) castFromFarSide(parts[0]!);
+    if (built) castSunk(parts[0]!);
+    else castFromFarSide(parts[0]!);
     if (ground) castFromFarSide(ground);
     if (ledge.topY > 0) standing.push({ ledge, parts, open: 0, wide: 0 });
     yield;

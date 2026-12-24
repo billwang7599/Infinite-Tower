@@ -18,6 +18,7 @@ import { moonLightAt as moonAt, sunLightAt as sunAt } from "./bodies.js";
 import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
 import { dayFractionAt, daylightAt, directLightAt } from "./daylight.js";
 import { farSideCasting } from "./backFaceCasters.js";
+import { sunkCasting } from "./sunkCasters.js";
 import { createHeavens } from "./heavens.js";
 import { lightsAt, skyColorAt } from "./lights.js";
 import { sunFrameAt } from "./sunFrame.js";
@@ -162,6 +163,7 @@ export function createSky(scene: Scene): Sky {
   bodyShadows.darkness = 0.1;
   seeThroughShadows(bodyShadows);
   farSideCasting(bodyShadows);
+  sunkCasting(bodyShadows);
 
   const disc = (name: string, { color, radiusM }: { color: Color3; radiusM: number }) => {
     const mesh = MeshBuilder.CreateDisc(name, { radius: radiusM, tessellation: 32 }, scene);

@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { NullEngine, Scene, type AbstractMesh, type Mesh } from "@babylonjs/core";
 import type { Sky } from "../../../src/visuals/sky/sky.js";
 import { castsFromFarSide } from "../../../src/visuals/sky/backFaceCasters.js";
+import { castsSunk } from "../../../src/visuals/sky/sunkCasters.js";
 import { holeOpenOf, holeWideOf } from "../../../src/visuals/overworld/holePlugin.js";
 import type { ModelName } from "../../../src/visuals/models/catalog.js";
 import { loadModels, modelFrom } from "../../../src/visuals/models/load.js";
@@ -37,6 +38,20 @@ describe("a chunk's meshes", () => {
     const ground = step.value.casters.map(([m]) => m).filter((m) => /^(chunk-ground|ledge)-/.test(m.name));
     assert.ok(ground.length >= 2, `ground casters: ${ground.map((m) => m.name).join(" ")}`);
     for (const m of ground) assert.ok(castsFromFarSide(m), `${m.name} casts from its lit side`);
+    scene.dispose();
+  });
+
+  test("a building casts sunk into itself, so a low moon never streaks its flat tops, and from both sides, so no sun gets in at its foot", () => {
+    const scene = new Scene(new NullEngine()), map = testMap(["........", "........", "........", "...SS...", "...SS...", "........", "........", "........"], "kingdom");
+    const job = buildChunk(scene, map, waterMap(map), map.bounds, terrainArt(scene), []);
+    let step = job.next();
+    while (!step.done) step = job.next();
+    const built = step.value.casters.map(([m]) => m).filter((m) => m.name.startsWith("building-"));
+    assert.ok(built.length > 0, "no building");
+    for (const m of built) {
+      assert.ok(castsSunk(m), `${m.name} casts from its very surface`);
+      assert.ok(!castsFromFarSide(m), `${m.name} casts from its far side only`);
+    }
     scene.dispose();
   });
 
