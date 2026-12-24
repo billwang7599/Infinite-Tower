@@ -4,7 +4,9 @@
  * are drawn exactly as before (air's soft cap and the castle's own sun included); the fire is added to the drawn colour
  * after, then put back into diffuseBase, as much of it as was drawn, for the plugins that read it later (grass glow,
  * crowns, wet ground, water).
- * Fighters (TOON) keep the fire in their light as before. Nothing here changes at run time, so it never recompiles.
+ * Cel shaded things (TOON) keep the fire in their light, and Babylon's own line, whose light the toon step (plugin.ts)
+ * redraws just before it: a copy taken here would be of the light before that, and undo the cel shading.
+ * Nothing here changes at run time, so it never recompiles.
  * Registered for every material made after this module loads (airFog.ts imports it).
  */
 import type { Material } from "@babylonjs/core/Materials/material.js";
@@ -36,9 +38,11 @@ fireLamp=false;
   [`!${FIRE_HOOKS.add}`]: "if (fireLamp) fireBase+=info.diffuse*shadow; else diffuseBase+=info.diffuse*shadow;",
   [`!${FIRE_HOOKS.addCustom}`]:
     "if (fireLamp) fireBase+=computeCustomDiffuseLighting(info,diffuseBase,shadow); else diffuseBase+=computeCustomDiffuseLighting(info,diffuseBase,shadow);",
-  [`!${FIRE_HOOKS.drawn}`]: `vec3 fireSkyLight=$1;
+  [`!${FIRE_HOOKS.drawn}`]: `#ifdef TOON
+vec3 finalDiffuse=$1*baseColor.rgb;
+#else
+vec3 fireSkyLight=$1;
 vec3 finalDiffuse=fireSkyLight*baseColor.rgb;
-#ifndef TOON
 if (fireBase.r > 0.0 || fireBase.g > 0.0 || fireBase.b > 0.0) {
   float fireShare;
   finalDiffuse = fireMix(fireSkyLight, fireBase * diffuseColor, baseColor.rgb, fireShare);
