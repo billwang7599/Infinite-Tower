@@ -39,7 +39,7 @@ const MIRE_GRADE: Grade = {
 };
 /** Low bright mist with a few torn gaps. */
 const MIST: CloudLook = {
-  cover: 0.74, baseM: 170, thicknessM: 230, density: 0.05, lit: [0.98, 1, 0.97], shade: [0.74, 0.79, 0.8], shadow: 0.14,
+  cover: 0.74, baseM: 250, thicknessM: 230, density: 0.05, lit: [0.98, 1, 0.97], shade: [0.74, 0.79, 0.8], shadow: 0.14,
 };
 
 export const ARENA_MOODS = {

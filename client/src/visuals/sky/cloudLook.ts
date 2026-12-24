@@ -24,17 +24,17 @@ export interface CloudLook {
 
 export const CLOUD_LOOKS: Record<MoodName, CloudLook> = {
   // A clear summer meadow: fair-weather heaps, bright tops, high and few.
-  meadow: { cover: 0.46, baseM: 260, thicknessM: 220, density: 0.05, lit: [1.05, 1.02, 0.98], shade: [0.62, 0.68, 0.82],
+  meadow: { cover: 0.46, baseM: 420, thicknessM: 300, density: 0.05, lit: [1.05, 1.02, 0.98], shade: [0.62, 0.68, 0.82],
     shadow: 0.4 },
   // The city: a thin haze of high cloud, a touch warmer than the meadow's.
-  hearth: { cover: 0.46, baseM: 300, thicknessM: 160, density: 0.035, lit: [1.04, 1.0, 1.0], shade: [0.8, 0.78, 0.84],
+  hearth: { cover: 0.46, baseM: 460, thicknessM: 230, density: 0.045, lit: [1.04, 1.0, 1.0], shade: [0.8, 0.78, 0.84],
     shadow: 0.22 },
   // The Mistwood: thick, low grey cover with few gaps.
-  gloam: { cover: 0.86, baseM: 150, thicknessM: 260, density: 0.07, lit: [0.78, 0.82, 0.82], shade: [0.5, 0.55, 0.56],
+  gloam: { cover: 0.86, baseM: 240, thicknessM: 260, density: 0.07, lit: [0.78, 0.82, 0.82], shade: [0.5, 0.55, 0.56],
     shadow: 0.18 },
   // The quarry: dusty banks, cream in the sun (the dust's colour is in its air and its sun, so clouds lean cool to stay
   // clouds), grey beneath.
-  dust: { cover: 0.55, baseM: 220, thicknessM: 200, density: 0.045, lit: [1.0, 1.02, 1.04], shade: [0.86, 0.9, 1.04],
+  dust: { cover: 0.55, baseM: 380, thicknessM: 260, density: 0.045, lit: [1.0, 1.02, 1.04], shade: [0.86, 0.9, 1.04],
     shadow: 0.28 },
 };
 
