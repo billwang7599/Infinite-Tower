@@ -2,7 +2,7 @@ import { NO_PILE, type Gear } from "@infinite-tower/shared";
 import { useMemo } from "react";
 import { useGame } from "../context.js";
 import { Confirm } from "../components/Confirm.js";
-import { HUD_PLATE, HUD_QUIET, HUD_SHADE } from "../components/styles.js";
+import { HUD_GLOW, HUD_HAZE, HUD_PLATE, HUD_QUIET } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
 import { keyName } from "../keyNames.js";
 import { ChantPopup } from "../skills/ChantPopup.js";
@@ -101,9 +101,6 @@ function LeaveArena() {
   );
 }
 
-/** Full behind the foe's name and bar, fading out past them all round. */
-const SHADE_EDGES = "mask-x-from-86% mask-y-from-73%";
-
 function BossBar() {
   const { battle: hud, panel } = useGame().ui;
   const name = useStore(hud, (s) => s.enemyName);
@@ -123,12 +120,10 @@ function BossBar() {
         alive ? "opacity-100" : "opacity-0"
       }`}
     >
-      <div
-        aria-hidden
-        className={`pointer-events-none absolute -inset-x-32 -inset-y-6 -z-10 ${HUD_SHADE} ${SHADE_EDGES}`}
-      />
       <div className="mb-1.5 flex items-end justify-between gap-3">
-        <div id="boss-name" className="text-base tracking-[0.22em] uppercase">
+        <div id="boss-name" className={`relative isolate text-base tracking-[0.22em] uppercase ${HUD_GLOW}`}>
+          {/* No wider than the name: your boots may stand behind the bar, which has a dark groove of its own. */}
+          <span aria-hidden className={HUD_HAZE} />
           {name}
         </div>
         <StatusRow id="enemy-statuses" icons={statuses} className="justify-end" />

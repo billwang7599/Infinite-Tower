@@ -82,8 +82,9 @@ export const MENUS = {
     confirm: ["Enter"],
     goOn: ["Space", "KeyJ"],
     goBack: ["Escape"],
-    menuUp: ["ArrowUp", "KeyW"],
-    menuDown: ["ArrowDown", "KeyS"],
+    menuUp: ["ArrowUp", "KeyW", "Shift+Tab"],
+    // Tab too (Shift+Tab back up): left to the browser it wandered off to controls hidden behind the screen.
+    menuDown: ["ArrowDown", "KeyS", "Tab"],
     menuLeft: ["ArrowLeft", "KeyA"],
     menuRight: ["ArrowRight", "KeyD"],
   },

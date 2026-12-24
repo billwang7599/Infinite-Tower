@@ -3,7 +3,7 @@ import type { EnemySprite } from "../index.js";
 export const boarSprite: EnemySprite = {
   sizeTiles: 2,
   draw(px) {
-    const hide = "#6b4632", hideHi = "#835a40", dark = "#3a281d", snout = "#b77a6a", tusk = "#efe6cf";
+    const hide = "#5e5146", hideHi = "#776758", dark = "#352c29", snout = "#b77a6a", tusk = "#efe6cf";
     px(3, 10, 1, 3, dark);               // tail
     px(4, 9, 13, 9, hide);               // body
     px(5, 10, 11, 3, hideHi);

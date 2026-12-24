@@ -19,6 +19,7 @@ import { setBladeFrame } from "./bladeMaterial.js";
 import { walkerFeet } from "./grassChunk.js";
 import { landCost } from "./landTier.js";
 import type { TerrainArt } from "./terrainArt.js";
+import { warmSmithy, type SmithyWarm } from "./warmSmithy.js";
 
 /** Past the ground the camera sees: water's beds lie a little lower, so they're seen a little further. */
 const SEEN_MARGIN_TILES = 2;
@@ -39,6 +40,8 @@ export const MUST_BUILD_TILES = CHUNK_TILES;
 export const BUILD_BUDGET_MS = 3;
 /** Under the title the ground isn't seen yet: built a slice a frame, a bigger one, so the title's scene keeps moving. */
 export const COVERED_BUDGET_MS = 14;
+/** And as long for shaders, one at least: in Firefox one takes some 50 ms, so one a frame. */
+const COVERED_SHADERS_MS = 1;
 /** Taken off a chunk's build rank within MUST_BUILD_TILES: more than any rank, so those all build first. */
 const NEAR_FIRST_RANK = 1e6;
 const SKY_BLEND_RATE = 1.5;
@@ -128,6 +131,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
   let farTurn = 0, lastFocus: Vec2 | null = null;
   // Chunks wait for the scenery models (a moment, once), so a tree never turns from a sprite into a model.
   let models: SceneryModels | null | undefined;
+  let smithy: SmithyWarm | null = null, smithyBuilt = false;
   void loadSceneryModels(scene).then((m) => { models = m; }, () => { models = null; });
   const walkDir = { x: 0, z: 0 }, ahead = { x: 0, z: 0 }, feet: number[] = [];
   // A new tier grows the grass again: every chunk is rebuilt with the new counts.
@@ -245,6 +249,10 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
         if (c.level === "far" && c.drawing) far.push(c);
       }
       buildAhead(focus, plan.budgetMs);
+      // Once a chunk near you casts: the lights and whether they cast yet pick the shader.
+      if (covered && !smithyBuilt && models !== undefined && chunks.some((c) => c.level === "near" && c.drawing?.casters.length)) {
+        smithyBuilt = (smithy ??= warmSmithy(scene, models)).step(COVERED_SHADERS_MS);
+      }
       setBladeFrame(scene, eye, landCost().bladeFadeTiles, walkerFeet(state, focus, landCost().pushers, feet));
       for (const c of chunks) if (c.level === "near" && c.drawing) c.drawing.frame(dt, eye, focus, sky);
       for (const c of far) c.idleTime += dt;
@@ -255,7 +263,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       }
     },
     warm: (focus) => buildAhead(focus),
-    groundBuilt: () => models !== undefined && lastFocus !== null
+    groundBuilt: () => models !== undefined && smithyBuilt && lastFocus !== null
       && chunks.every((c) => done(c) || distToRect(c.rect, lastFocus!.x, lastFocus!.z) > MUST_BUILD_TILES),
     face(yaw) {
       yawRad = yaw;
@@ -263,6 +271,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
     },
     dispose() {
       offTier();
+      smithy?.dispose();
       for (const c of chunks) drop(c);
       sky.clearShadows();
       skirt.dispose();

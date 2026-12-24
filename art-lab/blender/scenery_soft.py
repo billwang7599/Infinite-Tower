@@ -32,6 +32,12 @@ RAMPS = {
     "birch": ("#ecdfc4", "#d8c6a4", "#b09c82"),
     "stone": ("#b9b3a4", "#969183", "#6c6b6a"),
     "moss": ("#93b85c", "#6d9a4b", "#477347"),
+    # The crowns' own ramps: a few neighbouring greens, each sunlit warm yellow-green on top and cool blue-green in
+    # its shade, and one muted russet as the rare warm accent (not the palette's pure autumn orange).
+    "crown-oak": ("#a3bf5c", "#609345", "#2e5846"),
+    "crown-deep": ("#8fb45a", "#518443", "#2a5045"),
+    "crown-birch": ("#b2c264", "#739c48", "#3f6347"),
+    "crown-russet": ("#bfa85c", "#937f42", "#4f5c3b"),
 }
 
 
@@ -144,15 +150,16 @@ def bounds(obj):
 
 
 def crown_paint(obj, ramp, seed):
-    """Shade low and inside, light on top and out at the rim; slow clumps of tone, never speckle."""
+    """Lit from above like a handful of leaf clumps: each clump's top catches the sun and its underside turns to the
+    ramp's cool shade, the crown darker low and inside, lighter out at the rim; slow clumps of tone, never speckle."""
     centre, lo, hi = bounds(obj)
     radius = max((v.co - centre).length for v in obj.data.vertices)
 
     def at(p, n):
         up = (p.z - lo) / max(hi - lo, 1e-3)
         out = (p - centre).length / radius
-        clump = noise.noise(p * 0.9 + Vector((seed, 0, seed))) * 0.35
-        t = -1.0 + 1.9 * up ** 0.85 + 0.45 * (out - 0.7) + 0.3 * max(n.z, 0) + clump
+        clump = noise.noise(p * 0.9 + Vector((seed, 0, seed))) * 0.3
+        t = -0.95 + 1.5 * up ** 0.85 + 0.4 * (out - 0.7) + 0.45 * max(n.z, 0) + 0.45 * min(n.z, 0) + clump
         return tone(ramp, t)
     return at
 
@@ -293,10 +300,10 @@ def rock_cluster(seed):
 
 MODELS = {
     # Look A's shapes and seeds; one autumn crown as the palette's accent.
-    "round-oak-a": lambda: round_broadleaf(61, "leaves", "wood", 6.0, 1.7, 4, 0.04),
-    "round-oak-b": lambda: round_broadleaf(62, "leaves", "wood", 5.0, 1.5, 3, -0.06),
-    "round-birch-a": lambda: round_broadleaf(63, "leaves", "birch", 6.5, 1.45, 4, 0.05),
-    "round-autumn-a": lambda: round_broadleaf(61, "autumn", "birch", 6.0, 1.7, 4, 0.04),
+    "round-oak-a": lambda: round_broadleaf(61, "crown-oak", "wood", 6.0, 1.7, 4, 0.04),
+    "round-oak-b": lambda: round_broadleaf(62, "crown-deep", "wood", 5.0, 1.5, 3, -0.06),
+    "round-birch-a": lambda: round_broadleaf(63, "crown-birch", "birch", 6.5, 1.45, 4, 0.05),
+    "round-autumn-a": lambda: round_broadleaf(61, "crown-russet", "birch", 6.0, 1.7, 4, 0.04),
     "round-pine-a": lambda: round_pine(64, 4, 8.0, 2.0),
     "round-pine-b": lambda: round_pine(65, 3, 6.0, 1.9),
     "rock-soft-a": lambda: boulder(31, 0.9, (1.3, 1.0, 0.75)),

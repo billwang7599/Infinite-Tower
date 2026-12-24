@@ -16,7 +16,7 @@ import { fogFragmentDeclaration } from "@babylonjs/core/Shaders/ShadersInclude/f
 import type { Vec3 } from "@infinite-tower/shared";
 import { moonLightAt as moonAt, sunLightAt as sunAt } from "./bodies.js";
 import { createBlobs, type Blobs, type Lighting } from "./blobs.js";
-import { dayFractionAt, daylightAt, directLightAt } from "./daylight.js";
+import { dayFractionAt, daylightAt, directLightAt, sunHeightAt } from "./daylight.js";
 import type { CloudLook } from "./cloudLook.js";
 import { farSideCasting } from "./backFaceCasters.js";
 import { sunkCasting } from "./sunkCasters.js";
@@ -25,15 +25,18 @@ import { lightsAt, skyColorAt } from "./lights.js";
 import { sunFrameAt } from "./sunFrame.js";
 import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, blendGrade, copyGrade, type Grade } from "../mood/grade.js";
+import { gradeUnder } from "../mood/noon.js";
 import { fireLevel } from "./fireLight.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
+import { LOW_SUN, sunShadowDarkness, shadowOffset } from "./lowSun.js";
 
 export interface SkyLook {
   sky: Color3;
   fogDensity: number;
   ambient: Color3;
   skyLight: { color: Color3; ground: Color3; intensity: number };
-  sun: { color: Color3; intensity: number };
+  /** `leastShare`: a low sun's weakest channel kept at least this share of its strongest; none: SUN_LEAST_SHARE (lights.ts). */
+  sun: { color: Color3; intensity: number; leastShare?: number };
   /** `nightFill`: × the sky light and ambient once the sun is down. `skyTint`: × the sky light's colour once the sun is
    * down, white for the world's moonlit blue (a pale-stone city takes a greyer night, or its paving glows blue).
    * `airTint`: × the sky's (and so the fog's) colour once the sun is down, white for the day sky simply darkened.
@@ -43,6 +46,8 @@ export interface SkyLook {
     fight?: { intensity: number; nightFill: number };
   };
   grade: Grade;
+  /** × the exposure on the overworld with the sun high (mood/noon.ts); none for the grade's own all day. */
+  noon?: number;
   /** The grade once the sun is down, eased into over dusk; none: the day's, all night. Its exposure is the day's. */
   nightGrade?: Grade;
   /** Clouds of its own; none: its mood's (cloudLook.ts). */
@@ -163,8 +168,9 @@ export function createSky(scene: Scene): Sky {
   bodyShadows.filteringQuality = ShadowGenerator.QUALITY_MEDIUM;
   bodyShadows.bias = 0.0006;
   bodyShadows.normalBias = 0.02;
-  // Shade keeps only the cool sky's light, so light and shadow read as two clear shapes, warm on cool.
-  bodyShadows.darkness = 0.1;
+  // Shade keeps only the cool sky's light, so light and shadow read as two clear shapes, warm on cool; lighter as the
+  // sun sets (lowSun.ts).
+  bodyShadows.darkness = LOW_SUN.shade;
   seeThroughShadows(bodyShadows);
   farSideCasting(bodyShadows);
   sunkCasting(bodyShadows);
@@ -190,6 +196,9 @@ export function createSky(scene: Scene): Sky {
 
   const casters = new Set<AbstractMesh>(), watched = new WeakSet<AbstractMesh>();
   let place: SkyLook | null = null;
+  // Set by tint(), the overworld's: its low sun's long shadows lighten and its broad flat ground isn't striped by them
+  // (lowSun.ts); an arena keeps its fighters' shadows dark and tight.
+  let overworld = false;
   /** How far into the night the grade was last drawn, for a look with one of its own. */
   let gradedNight = -1;
   const setGrade = (look: SkyLook, night: number) => {
@@ -246,7 +255,8 @@ export function createSky(scene: Scene): Sky {
 
     tint(look) {
       place = look;
-      setGrade(look, 0);
+      overworld = true;
+      setGrade({ ...look, grade: gradeUnder(look, sunHeightAt(dayFractionAt(Date.now())).altDeg) }, 0);
     },
 
     castShadows(mesh, only) {
@@ -294,6 +304,11 @@ export function createSky(scene: Scene): Sky {
       const day = daylightAt(fraction);
       const { toLight } = direct;
       body.direction.set(-toLight.x, -toLight.y, -toLight.z);
+      const lightHeight = toLight.y / Math.max(Math.hypot(toLight.x, toLight.y, toLight.z), 1e-6);
+      if (overworld) {
+        bodyShadows.darkness = direct.body === "sun" ? sunShadowDarkness(lightHeight) : LOW_SUN.shade;
+        bodyShadows.normalBias = shadowOffset(lightHeight);
+      }
       if (focus) {
         const map = bodyShadows.getShadowMap(), px = map?.getSize().width ?? 2048;
         const fit = sunFrameAt(toLight, focus, Math.hypot(camera.x - focus.x, camera.y - focus.y, camera.z - focus.z), px);

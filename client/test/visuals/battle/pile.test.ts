@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NullEngine, Scene } from "@babylonjs/core";
 import { createPileSacks, pileShown } from "../../../src/visuals/battle/pile.js";
+import { makeToon } from "../../../src/visuals/toon/fighters.js";
+import { ToonPlugin } from "../../../src/visuals/toon/plugin.js";
 import { cardLensShown } from "../../../src/visuals/battle/fx/cards.js";
 
 describe("a loot pile in a fight is a small sack that never covers your view", () => {
@@ -43,6 +45,16 @@ describe("a loot pile in a fight is a small sack that never covers your view", (
     sacks.dispose();
     assert.ok(scene.materials.length < materials, "disposing the set frees its materials");
   });
+});
+
+test("a pile is lit as the fighters are, so it isn't bleached by the sun or the moon", () => {
+  const scene = new Scene(new NullEngine());
+  createPileSacks(scene, { toon: makeToon(scene, () => 1), castShadows: () => {}, glint: null })
+    .sync([{ id: 1, x: 0, y: 0, z: 0 }], null);
+  for (const name of ["pile-canvas", "pile-cord", "pile-bone"]) {
+    const toon = scene.getMaterialByName(name)!.pluginManager!.getPlugin<ToonPlugin>(ToonPlugin.NAME);
+    assert.equal(toon?.fighter, true, name);
+  }
 });
 
 describe("no effect card washes over the view, even with the eye right by it", () => {

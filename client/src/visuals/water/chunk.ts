@@ -9,7 +9,7 @@ import { PX_PER_TILE } from "../../gfx/grid.js";
 import { WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
 import { setWater } from "./water.js";
 import { drownedTint, type RGB } from "./bedTint.js";
-import { sink, wetness } from "./shore.js";
+import { bankWetness, sink } from "./shore.js";
 
 const STEPS_PER_TILE = 4;
 /** Ground sunk to the bank's depth is this much darker: wet earth. */
@@ -68,7 +68,7 @@ export function* chunkWater(
   const depthAt = (x: number, z: number) => {
     const key = `${x},${z}`;
     let d = sunk.get(key);
-    if (d === undefined) sunk.set(key, d = sink(wetness(isWet, x, z)) * map.at(x, z).depth);
+    if (d === undefined) sunk.set(key, d = sink(bankWetness(isWet, x, z)) * map.at(x, z).depth);
     return d;
   };
   const shared = (store: Map<string, number>, i: number, j: number, make: (x: number, z: number) => number) => {

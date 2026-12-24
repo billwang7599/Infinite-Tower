@@ -73,7 +73,11 @@ class HolePlugin extends MaterialPluginBase {
   }
 }
 
-/** Lets a material's meshes open round the walker (once per material). */
+/**
+ * Lets a material's meshes open round the walker (once per material). Call it as the material is made, before anything
+ * draws with it: a plugin changes the layout of what the shader reads, and Babylon then rebuilds only the meshes in the
+ * scene, so a chunk out of view kept its old shader and came back black (sharedMaterials.test.ts).
+ */
 export function holeIn(material: Material | null | undefined): void {
   if (!material || material.pluginManager?.getPlugin(HolePlugin.NAME)) return;
   new HolePlugin(material);

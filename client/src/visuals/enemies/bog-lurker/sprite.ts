@@ -3,7 +3,7 @@ import type { EnemySprite } from "../index.js";
 export const lurkerSprite: EnemySprite = {
   sizeTiles: 2.2,
   draw(px) {
-    const hide = "#3d4a2c", hideHi = "#4f5f38", moss = "#5a7a2c", dark = "#20261a", belly = "#7a7550";
+    const hide = "#56604e", hideHi = "#6d7862", moss = "#7f8848", dark = "#2a302c", belly = "#a09979";
     px(0, 15, 3, 2, dark); px(2, 14, 4, 3, hide);
     px(4, 11, 13, 7, hide);
     px(5, 12, 11, 2, hideHi);

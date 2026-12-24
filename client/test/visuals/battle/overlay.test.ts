@@ -5,7 +5,7 @@ import {
   drawTime, loosedSpeed, WEAPONS, type Hand, type ItemId, type PlayerAction,
 } from "@infinite-tower/shared";
 import {
-  AIM_HUD, aimHud, aimLayout, capMarker, DEATH_SHADE, deathShade, LIT_MARK, MARKER_MAX_SHARE, markedFoe, MARK_DIM, MARK_EDGE, meterSpan, onScreen, ringCentreY, ringLights,
+  AIM_HUD, aimHud, aimLayout, capMarker, DEATH_SHADE, deathShade, deathShadeCss, LIT_MARK, MARKER_MAX_SHARE, markedFoe, MARK_DIM, MARK_EDGE, meterSpan, onScreen, ringCentreY, ringLights,
   wedgeOf,
 } from "../../../src/visuals/battle/overlay.js";
 import { playerDoing } from "../../fixtures/players.js";
@@ -355,4 +355,13 @@ describe("fallen, the picture's edges go quiet", () => {
   test("the middle, where your body lies, stays nearly as it was", () => {
     assert.ok(DEATH_SHADE.middle <= 0.15 && DEATH_SHADE.edge > 0.5);
   });
+});
+
+test("the shade is none till you're down, then darkest at the corners and hardly there in the middle", () => {
+  assert.equal(deathShadeCss(0), "");
+  const alphas = [...deathShadeCss(1).matchAll(/rgba\([^)]*, ([\d.]+)\)/g)].map((m) => Number(m[1]));
+  assert.equal(alphas[0], DEATH_SHADE.middle);
+  assert.equal(alphas.at(-1), DEATH_SHADE.edge);
+  assert.ok(alphas.every((a, i) => i === 0 || a >= alphas[i - 1]!));
+  assert.ok(deathShadeCss(0.5) !== deathShadeCss(1));
 });

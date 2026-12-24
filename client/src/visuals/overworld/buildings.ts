@@ -8,7 +8,8 @@ import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/
 import { pixelCanvas } from "../sprites.js";
 import { castleSunFrom } from "./castleSun.js";
 import { castleSunIn } from "./castleSunPlugin.js";
-import { townNightIn } from "./townNightPlugin.js";
+import { holeIn } from "./holePlugin.js";
+import { townNightIn, townNightOfLight } from "./townNightPlugin.js";
 import { BASIN } from "../water/looks.js";
 import { setWater, waterMaterial, type WaterPoint } from "../water/water.js";
 import type { Pen } from "./props.js";
@@ -46,10 +47,22 @@ const HOUSE = {
   capY: 0.14, capOut: 0.06, door: { w: 0.9, h: 1.6, frame: 0.1, out: 0.09 }, window: { w: 0.56, h: 0.72, apart: 1.7 },
 };
 // × the sky's ambient, under the lit colour's clamp: faces in shade keep their own colour, sunlit ones don't change.
-const SHADE_FILL = 1.2;
+/** More of its green than its red and blue: Highmere's shade light is short of green, so a side turned from both the sun
+ * and the fill (a pillar's far side, a wall in shade) drew pale stone pink at dusk and lilac at night. */
+export const SHADE_FILL = { r: 1.2, g: 1.4, b: 1.22 };
+/** By full moonlight, far less, and least of its blue: a pale side in shade summed near the clamp in the night's blue, so
+ * it glowed teal, brighter than the moonlit paving round it. */
+export const SHADE_FILL_NIGHT = { r: 0.76, g: 0.7, b: 0.54 };
 /** The castle's walls and gates take far less: with the town's, a wall turned from the sun summed past the clamp
- * at noon, as bright as one in the sun, so the pale stone showed no shading and read near white. */
-export const CASTLE_FILL = 0.6;
+ * at noon, as bright as one in the sun, so the pale stone showed no shading and read near white. More of its green and
+ * less of its blue, as the town's: its walls turned from a low sun drew dusty pink, and their tops' shade violet. */
+export const CASTLE_FILL = { r: 0.6, g: 0.68, b: 0.6 };
+/** By full moonlight, less of all three: with the day's green the night's shade would turn teal. */
+export const CASTLE_FILL_NIGHT = { r: 0.52, g: 0.52, b: 0.41 };
+type Fill = Readonly<{ r: number; g: number; b: number }>;
+/** A shade fill between its day and its night; `night`: how far the moon is up (townNight.ts), as it mutes the paint. */
+export const fillAt = (day: Fill, moonlit: Fill, night: number, out: Color3): Color3 => out.set(
+  day.r + (moonlit.r - day.r) * night, day.g + (moonlit.g - day.g) * night, day.b + (moonlit.b - day.b) * night);
 /** And this share of the sun or moon, the sky light and the fill: at night the moon, the sky and the ambient summed past
  * the clamp on a wall facing the moon, drawing it in the paint's day colour, so its moon shadows (only the night's blue
  * sky) were blue-violet patches on a day-lit wall. */
@@ -665,13 +678,13 @@ export function townArt(scene: Scene): TownArt {
     ? smoothAtlas(scene, "town-glow", townGlowCells(CELL))
     : pixelCanvas(scene, "town-glow", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintGlow, false);
   material.specularColor = Color3.Black();
-  material.ambientColor = new Color3(SHADE_FILL, SHADE_FILL, SHADE_FILL);
+  material.ambientColor = new Color3(SHADE_FILL.r, SHADE_FILL.g, SHADE_FILL.b);
   material.backFaceCulling = false;
   const castle = new StandardMaterial("town-castle", scene);
   castle.diffuseTexture = material.diffuseTexture;
   castle.emissiveTexture = material.emissiveTexture;
   castle.specularColor = Color3.Black();
-  castle.ambientColor = new Color3(CASTLE_FILL, CASTLE_FILL, CASTLE_FILL);
+  castle.ambientColor = new Color3(CASTLE_FILL.r, CASTLE_FILL.g, CASTLE_FILL.b);
   castle.diffuseColor = new Color3(CASTLE_DIRECT, CASTLE_DIRECT, CASTLE_DIRECT);
   castle.backFaceCulling = false;
   // The sun or moon is sky.ts's light of that name; only a low sun's colour is changed (castleSun.ts).
@@ -679,9 +692,15 @@ export function townArt(scene: Scene): TownArt {
   castleSunIn(castle, () => castleSunFrom(body ??= scene.getLightByName("sky-body")));
   // Houses' saturated paint (roofs, shutters) greys by moonlight, as the stone and ground round them do.
   townNightIn(material, () => body ??= scene.getLightByName("sky-body"));
+  scene.onBeforeRenderObservable.add(() => {
+    const night = townNightOfLight(body ??= scene.getLightByName("sky-body"));
+    fillAt(SHADE_FILL, SHADE_FILL_NIGHT, night, material.ambientColor);
+    fillAt(CASTLE_FILL, CASTLE_FILL_NIGHT, night, castle.ambientColor);
+  });
   // The world's one water (water/looks.ts), still and shallow.
   const waterMat = waterMaterial(scene, "town-water", BASIN);
   waterMat.backFaceCulling = false;
+  for (const m of [material, castle, waterMat]) holeIn(m);
   return {
     build(map, ledge, name) {
       const g = new Geo();

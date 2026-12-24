@@ -25,6 +25,7 @@ import { dropPerson, framePerson, newPerson, type PersonDrawing } from "./person
 import { lookOf } from "./skillLooks.js";
 import { buildSlash, placeSlash, trailKindOf, type Slash } from "./slash.js";
 import { motionOf, WEAPON_LOOKS } from "./weapons.js";
+import { facingOf } from "../../modes/battle/fallenBody.js";
 import { drawnHeightM, foeReachM, headSeenGoal, SELF_HEAD_FADE } from "./selfFade.js";
 import { selfHead, type SelfHead } from "./selfHead.js";
 
@@ -70,7 +71,8 @@ type StanceOf = (world: World, e: Entity) => Stance;
 
 const playerStance: StanceOf = (world, e) => {
   const { action, actionTime, actionDir, way, grounded, leftArena } = world.require(e, Player);
-  return { action, actionTime, actionDir, way, grounded, leaving: leftArena, aim: world.require(e, Skilled).aim };
+  const { hp, floor } = world.require(e, Health), facing = facingOf(world, e);
+  return { action, actionTime, actionDir, way, grounded, leaving: leftArena, aim: hp > floor ? world.require(e, Skilled).aim : facing };
 };
 
 const ENEMY_STAGGERS = ["staggered", "stunned"];

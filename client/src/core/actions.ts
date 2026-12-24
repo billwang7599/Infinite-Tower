@@ -127,9 +127,9 @@ export class Actions {
     private readonly mouseSettings: MouseSettings,
   ) {
     this.devices = [keyboard, mouse];
-    keyboard.listen((key, repeat) => {
+    keyboard.listen((key, repeat, shift) => {
       if (key === "Escape" && Date.now() - this.escapedAtMs < ESC_ECHO_MS) return true;
-      return this.keydown(key, repeat);
+      return this.keydown(key, repeat, shift);
     });
     keyboard.onRelease((key) => {
       if (key === "Escape") mouse.lockIfDue();
@@ -321,9 +321,10 @@ export class Actions {
     return this.of(this.top, key) as WorldAction | undefined;
   }
 
-  private keydown(key: string, repeat: boolean): boolean {
+  /** A menu may give a key with Shift a meaning of its own ("Shift+Tab"); anywhere else Shift changes nothing. */
+  private keydown(key: string, repeat: boolean, shift = false): boolean {
     const layer = this.top;
-    const action = this.of(layer, key);
+    const action = (shift ? FIXED.get(layer)?.get(`Shift+${key}`) : undefined) ?? this.of(layer, key);
     let used = WORLD.includes(layer) && SWALLOW.has(key);
     for (const { action: wanted, handle } of [...this.handlers]) {
       if (wanted === action && handle(repeat) !== false) used = true;

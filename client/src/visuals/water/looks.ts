@@ -15,10 +15,11 @@ const CLEAR: WaterLook = {
   murkPerTile: 1.3,
   reflectivity: 0.1,
   glint: new Color3(1.15, 1.1, 1),
-  rippleSlope: 0.28,
+  // Gentle: steeper ripples mirrored the sky as a bright web of lines over all the water.
+  rippleSlope: 0.13,
   waveHeightTiles: 0.012,
   foam: new Color3(0.8, 0.9, 0.88),
-  foamTiles: 0.16,
+  foamTiles: 0.24,
   // Red goes first, then green: shallows read as the ramp's pale teal, deep water as its blue.
   absorb: new Color3(1.1, 0.45, 0.36),
   bed: WATER_RAMP.shallow,

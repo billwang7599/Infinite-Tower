@@ -36,4 +36,7 @@ export const smoothstep = (a: number, b: number, x: number): number => {
   return t * t * (3 - 2 * t);
 };
 
+/** A flat distance: Math.hypot guards against overflow at several times the cost, and painting asks at every point. */
+export const dist2 = (x: number, y: number): number => Math.sqrt(x * x + y * y);
+
 export const clamp01 = (x: number): number => Math.min(1, Math.max(0, x));

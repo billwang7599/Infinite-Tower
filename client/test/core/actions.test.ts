@@ -61,7 +61,7 @@ function setupWith(
     bindings, actions, mouseSettings, listen, read, attack, aim, aims, canvas, doc, mouse, grant, escape, blur,
     move: (movementX: number, movementY: number, afterMs = 10) =>
       send(doc, "pointermove", { button: -1, buttons, movementX, movementY }, clockMs += afterMs),
-    press: (code: string, repeat = false) => send(win, "keydown", { code, repeat }),
+    press: (code: string, repeat = false, shiftKey = false) => send(win, "keydown", { code, repeat, shiftKey }),
     /** A key typed in the chat's text field, whose Enter sends. */
     type: (code: string) => {
       const event = new Event("keydown", { cancelable: true });
@@ -393,6 +393,29 @@ describe("Actions: the layers", () => {
       press(code);
     }
     assert.deepEqual(heard.map((got) => got.length), [2, 2, 2, 2]);
+  });
+
+  test("Tab goes down the creation screen's rows, never off to what's behind it", () => {
+    const { press, listen } = setup("creation");
+    const down = listen("menuDown");
+    assert.equal(press("Tab").defaultPrevented, true);
+    assert.equal(down.got.length, 1);
+  });
+
+  test("Shift+Tab goes back up them, and Shift changes no other key", () => {
+    const { press, listen } = setup("creation");
+    const up = listen("menuUp"), down = listen("menuDown");
+    assert.equal(press("Tab", false, true).defaultPrevented, true);
+    assert.deepEqual([up.got.length, down.got.length], [1, 0]);
+    press("KeyS", false, true);
+    assert.deepEqual([up.got.length, down.got.length], [1, 1]);
+  });
+
+  test("Shift+Tab is Tab where only Tab means something", () => {
+    const { press, listen } = setup("overworld", "skillbook");
+    const find = listen("findWord");
+    press("Tab", false, true);
+    assert.equal(find.got.length, 1);
   });
 
   test("rebinding never moves a menu key; a rebound key counts at once where it's bound", () => {
