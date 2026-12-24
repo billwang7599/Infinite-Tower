@@ -1,6 +1,8 @@
-import { mixRgb, tone, type Ramp, type Rgb } from "../../regions/palette.js";
+import { mixRgb, rgbOf, tone, type Ramp, type Rgb } from "../../regions/palette.js";
 import { fbm, hash2, smoothstep } from "./noise.js";
 import type { CellPaint } from "./atlas.js";
+
+const LICHEN = rgbOf("#9aa48a");
 
 /**
  * Building blocks for the smooth atlases' cells. Everything repeats across a cell (s, t in 0..1), so faces tile.
@@ -75,9 +77,14 @@ export function roofTiles(r: Ramp, rows: number, perRow: number, seed: number): 
     const foot = 0.18 * (1 - Math.sin(u * Math.PI));
     const lap = smoothstep(foot, foot + 0.18, f);
     const id = hash2((col + perRow) % perRow, row % rows, seed);
-    const own = -0.1 + (id - 0.5) * 0.3 + wash(s, t, 2, seed) * 0.35;
+    // Each tile fired a little apart (a few much darker or paler), the whole weathered in soft patches.
+    const odd = id < 0.08 ? -0.35 : id > 0.94 ? 0.3 : 0;
+    const own = -0.1 + (id - 0.5) * 0.4 + odd + wash(s, t, 2, seed) * 0.4;
     const side = Math.sin(u * Math.PI) * 0.18;
-    return tone(r, mixTone(-0.85, own + side + f * 0.35, lap));
+    const c = tone(r, mixTone(-0.85, own + side + f * 0.35, lap));
+    // Lichen: pale grey-green flecks gathered where the weather wash is deepest, never on a tile's shaded lap.
+    const lichen = smoothstep(0.22, 0.3, wash(s, t, 3, seed + 7)) * smoothstep(0.5, 0.62, hash2(Math.floor(s * 23) % 23, Math.floor(t * 23) % 23, seed + 8)) * lap;
+    return mixRgb(c, LICHEN, lichen * 0.45);
   };
 }
 

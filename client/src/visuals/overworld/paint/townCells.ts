@@ -149,7 +149,7 @@ function sign(kind: number): CellPaint {
 export function townCells(c: TownCellIds): Map<number, CellPaint> {
   const cells = new Map<number, CellPaint>([
     [c.timber, timber],
-    [c.stone, bond({ ramp: RAMPS.castleStone, courses: 4, blocks: 3, joint: 0.012, bevel: 0.035, round: 0.035, base: 0.1, spread: 0.35, seed: 1 })],
+    [c.stone, bond({ ramp: RAMPS.castleStone, courses: 4, blocks: 3, joint: 0.012, bevel: 0.05, round: 0.035, base: 0.1, spread: 0.42, seed: 1, alt: { ramp: DRESSED, share: 0.3 } })],
     [c.ochre, ochre],
     [c.brick, bond({ ramp: RAMPS.brick, courses: 10, blocks: 5, joint: 0.009, bevel: 0.02, round: 0.02, base: 0, spread: 0.3, seed: 2 })],
     [c.ashlar, bond({ ramp: RAMPS.castleWall, courses: 4, blocks: 2, joint: 0.012, bevel: 0.05, round: 0.03, base: 0.1, spread: 0.36, seed: 4, alt: { ramp: WARM_ASHLAR, share: 0.18 } })],
