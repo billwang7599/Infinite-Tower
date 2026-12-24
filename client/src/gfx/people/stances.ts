@@ -30,7 +30,7 @@ export const STANCES = {
   /** Aldric: upright, a scroll held before him, the other hand open to whoever's coming. */
   aldric: {
     shift: -0.7, tilt: 0.05, legs: [foot(0.8, 0.5, 0.4), foot(-1, 0.3)],
-    arms: [rests([5.4, 5.6, 7.6], [1, -0.5, -0.4]), rests([-15.6, 7.4, 4.6], [-0.2, -1, -0.5], [-0.3, 0.6, 1])],
+    arms: [rests([4.4, 6.4, 8], [1, -0.5, -0.4]), rests([-15.6, 7.4, 4.6], [-0.2, -1, -0.5], [-0.3, 0.6, 1])],
   },
   /** Bram: feet apart, arms folded, waiting for you to get it right. */
   bram: {

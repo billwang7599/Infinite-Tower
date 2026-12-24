@@ -42,7 +42,7 @@ export function face(f: Frame, kind: FaceKind, shut: boolean, view: View): Stamp
   });
   const { brow, open, shut: closed } = EYE_DRAWINGS[kind.eyes][seen.view];
   return [
-    lay(CHEEKS[seen.view], shift.cheek, UP.cheek), lay(["n"], shift.nose, UP.nose), lay(MOUTHS[kind.mouth][seen.view], shift.mouth, UP.mouth),
+    lay(CHEEKS[seen.view], shift.cheek, UP.cheek), lay(["n"], shift.nose, UP.nose), lay(MOUTHS[kind.mouth][seen.view], shift.mouth, UP.mouth, ["skin", "hair"]),
     // Drawn over the fringe, as in anime: a face is read by its brows.
     lay(brow, shift.eyes, UP.eyes + brow.length, ["skin", "hair"]), lay(shut ? closed : open, shift.eyes, UP.eyes),
   ];

@@ -222,6 +222,9 @@ export const MOUTHS = {
   grin: { front: ["m...m", "mMMMm", ".mMm."], quarter: ["m..m", "mMMm", ".mm."], side: ["..m", "MMm", "mm."] },
   smile: { front: ["m....", ".mmmm", "..r.."], quarter: ["m...", ".mmm", ".r.."], side: ["m..", ".mm"] },
   soft: { front: ["m...m", ".mmm."], quarter: ["m..m", ".mm."], side: ["m..", ".mm"] },
+  // In a beard: a dark line under the moustache.
+  warm: { front: [".....", "b...b", ".bbb."], quarter: ["....", "b..b", ".bb."], side: ["...", "b..", ".bb"] },
+  gruff: { front: [".....", ".bbb.", "b...b"], quarter: ["....", ".bb.", "b..b"], side: ["...", ".bb", "b.."] },
   firm: { front: [".mmm.", "m...m"], quarter: [".mm.", "m..m"], side: [".mm", "m.."] },
 } as const satisfies Record<string, Record<FaceView, Grid>>;
 export type MouthKind = keyof typeof MOUTHS;
