@@ -9,10 +9,12 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
+import { highSun } from "../mood/noon.js";
 import { quality, type QualityTier } from "../quality.js";
 import { CLOUD_LOOKS, cloudLookFor, type CloudLook } from "./cloudLook.js";
 import { cloudDrift, coverTexture, createCloudPass, type CloudFrame } from "./clouds.js";
 import { aimShadows, cloudShadeAt, cloudShadowState, shadeWithClouds } from "./cloudShadow.js";
+import { sunHeightAt } from "./daylight.js";
 import { createDome, type Dome, type DomeColors } from "./dome.js";
 import type { SkyColorUniforms } from "./skyColor.js";
 import { SKY_TIERS, skyTierFrom, tunedCost, type SkyCost, type SkyTier } from "./tiers.js";
@@ -154,6 +156,7 @@ export function createHeavens(scene: Scene): Heavens {
       if (byDay) lightColor.multiplyInPlace(f.colors.glow.addToRef(white, tmp).scaleInPlace(0.5));
       const shade = cloudShadowStrength({
         shadow: clouds.shadow, sunStrength: f.direct.strength, byDay, arena: !!look.floor,
+        highSun: highSun(sunHeightAt(f.fraction).altDeg),
       });
       aimShadows(shadows, f.direct.toLight, shadowsOn ? shade : 0,
         look.floor ? SHADOW_SCALE.arena : SHADOW_SCALE.overworld);

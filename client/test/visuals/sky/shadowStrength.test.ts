@@ -18,6 +18,13 @@ describe("how dark a cloud's shadow is", () => {
     assert.equal(cloudShadowStrength({ shadow: 0.4, sunStrength: 1, byDay: true, arena: false }), 0.4);
   });
 
+  test("under a high sun a passing cloud leaves the overworld a bright day; an arena's shadow is its own", () => {
+    const ask = { shadow: 0.4, sunStrength: 1, byDay: true, arena: false };
+    assert.ok(cloudShadowStrength({ ...ask, highSun: 1 }) <= 0.22);
+    assert.ok(cloudShadowStrength({ ...ask, highSun: 1 }) >= 0.12, "still seen");
+    assert.equal(cloudShadowStrength({ ...ask, arena: true, highSun: 1 }), cloudShadowStrength({ ...ask, arena: true }));
+  });
+
   test("by night, shadows are fainter; with no sun, none", () => {
     const day = cloudShadowStrength({ shadow: 0.4, sunStrength: 1, byDay: true, arena: false });
     assert.ok(cloudShadowStrength({ shadow: 0.4, sunStrength: 1, byDay: false, arena: false }) < day / 2);

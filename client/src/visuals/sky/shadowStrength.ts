@@ -7,6 +7,9 @@
 export const ARENA_SHADOW_MAX = 0.065;
 /** By night the moon's shadows are this share of the sun's. */
 const BY_NIGHT = 0.35;
+/** The share of a cloud's shadow the high sun takes off on the overworld. A shadow there covers most of the view and
+ * lingers, so at its full strength a passing cloud drew the Grass Field at noon darker and greyer than its dusk. */
+const HIGH_SUN_OFF = 0.5;
 
 export interface ShadowAsk {
   /** The mood's shadow at full sun (CloudLook.shadow). */
@@ -15,9 +18,11 @@ export interface ShadowAsk {
   sunStrength: number;
   byDay: boolean;
   arena: boolean;
+  /** How high the sun is (mood/noon.ts's highSun), for the overworld. */
+  highSun?: number;
 }
 
-export function cloudShadowStrength({ shadow, sunStrength, byDay, arena }: ShadowAsk): number {
+export function cloudShadowStrength({ shadow, sunStrength, byDay, arena, highSun = 0 }: ShadowAsk): number {
   const s = shadow * sunStrength * (byDay ? 1 : BY_NIGHT);
-  return arena ? Math.min(s, ARENA_SHADOW_MAX) : s;
+  return arena ? Math.min(s, ARENA_SHADOW_MAX) : s * (1 - HIGH_SUN_OFF * highSun);
 }

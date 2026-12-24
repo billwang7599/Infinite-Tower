@@ -12,6 +12,12 @@ test("an open meadow is exposed brighter at noon than at dusk or night, which ke
   for (const f of [0, 0.23, 0.77, 0.9]) assert.equal(exposureAt(f), MOODS.meadow.grade.exposure);
 });
 
+test("its corners clear at noon and only then", () => {
+  const vignetteAt = (f: number) => gradeUnder(MOODS.meadow, sunHeightAt(f).altDeg).vignette;
+  assert.ok(vignetteAt(0.5) <= MOODS.meadow.grade.vignette * 0.6);
+  for (const f of [0, 0.23, 0.77]) assert.equal(vignetteAt(f), MOODS.meadow.grade.vignette);
+});
+
 test("it comes in smoothly over the morning", () => {
   for (let f = 0.2; f < 0.8; f += 0.002) assert.ok(Math.abs(exposureAt(f + 0.002) - exposureAt(f)) < 0.02, f.toFixed(3));
 });
