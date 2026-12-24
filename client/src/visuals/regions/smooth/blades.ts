@@ -1,5 +1,5 @@
 import { SHORT_GRASS_TILES, TALL_GRASS_TILES, type BladeLook } from "../blades.js";
-import { hexOf, RAMPS, tone, type Ramp } from "../palette.js";
+import { hexOf, mixRgb, RAMPS, tone, type Ramp } from "../palette.js";
 import { wildTone } from "./grounds.js";
 
 /** As the ground under it: the blades take the wild ground's exposure. */
@@ -22,7 +22,8 @@ export function smoothShortBlades(density = 1): BladeLook {
 
 export function smoothTallBlades(density = 1): BladeLook {
   return {
-    root: toneHex(RAMPS.grass, -0.35), tip: hexOf(tone(RAMPS.leaves, 0.9)), patch: hexOf(tone(RAMPS.leaves, 1.1)),
+    root: toneHex(RAMPS.grass, -0.35), tip: hexOf(mixRgb(tone(RAMPS.leaves, 0.55), tone(RAMPS.gold, 0.6), 0.35)),
+    patch: hexOf(mixRgb(tone(RAMPS.leaves, 0.75), tone(RAMPS.plaster, 0.6), 0.35)),
     heightTiles: TALL_GRASS_TILES, density, tall: true, soft: true,
   };
 }

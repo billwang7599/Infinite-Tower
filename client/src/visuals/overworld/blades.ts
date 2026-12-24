@@ -1,7 +1,7 @@
 import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import type { BladeLook } from "../regions/blades.js";
 import type { LooksAt } from "../regions/tiles.js";
-import { bareKeep, distToBare, driftAt, driftHeight } from "./drifts.js";
+import { bareKeep, distToBare, driftAt, driftHeight, standHeight, standKeep } from "./drifts.js";
 import type { LandCost } from "./landTier.js";
 
 /** Floats a thin instance's matrix takes. */
@@ -49,12 +49,16 @@ export function* growBlades(
       if (!look) continue;
       const open = { w: !!bladesAt(x - 1, z), e: !!bladesAt(x + 1, z), s: !!bladesAt(x, z - 1), n: !!bladesAt(x, z + 1) };
       const rand = tileRandom(x, z);
-      const drifts = !!look.soft && !look.tall;
+      const drifts = !!look.soft && !look.tall, stand = !!look.soft && look.tall;
       const drift = drifts ? driftAt(x + 0.5, z + 0.5) : 1;
+      // A lawn thins toward bare ground; a stand of tall grass thins and shortens toward its own edge.
       const bare: number[] = [];
-      if (drifts) {
+      if (drifts || stand) {
         for (let dz = -BARE_REACH; dz <= BARE_REACH; dz++) {
-          for (let dx = -BARE_REACH; dx <= BARE_REACH; dx++) if ((dx || dz) && !bladesAt(x + dx, z + dz)) bare.push(x + dx, z + dz);
+          for (let dx = -BARE_REACH; dx <= BARE_REACH; dx++) {
+            const n = (dx || dz) ? bladesAt(x + dx, z + dz) : look;
+            if (drifts ? !n : n?.tall !== true) bare.push(x + dx, z + dz);
+          }
         }
       }
       const perTile = (look.tall ? cost.tallTuftsPerTile : cost.tuftsPerTile) * look.density * drift;
@@ -63,8 +67,10 @@ export function* growBlades(
       if (!list) lists.set(look, list = []);
       for (let i = 0; i < count; i++) {
         const fx = rand(), fz = rand(), yaw = rand() * Math.PI * 2, h = rand(), keep = rand();
-        if (keep > (drifts ? bareKeep(distToBare(x + fx, z + fz, bare)) : edgeKeep(fx, fz, open))) continue;
-        const height = look.heightTiles * (HEIGHT_RANGE[0] + (HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) * h) * (drifts ? driftHeight(drift) : 1);
+        const inside = drifts || stand ? distToBare(x + fx, z + fz, bare) : 0;
+        if (keep > (drifts ? bareKeep(inside) : stand ? standKeep(inside) : edgeKeep(fx, fz, open))) continue;
+        const height = look.heightTiles * (HEIGHT_RANGE[0] + (HEIGHT_RANGE[1] - HEIGHT_RANGE[0]) * h)
+          * (drifts ? driftHeight(drift) : stand ? standHeight(inside) : 1);
         pushMatrix(list, x + fx, 0, z + fz, yaw, look.tall ? 1.3 : 1, height);
       }
     }

@@ -47,3 +47,19 @@ export function distToBare(x: number, z: number, bare: readonly number[]): numbe
   return best;
 }
 
+/**
+ * A stand of tall grass (smooth look) has a soft, ragged edge: within STAND.edgeTiles of grass that isn't tall, its
+ * tufts thin and stand shorter, so it grows out of the meadow instead of ending in a wall. Only inside its own tiles:
+ * where tall grass is (and hides you) stays exactly where it was.
+ */
+export const STAND = { edgeTiles: 0.9, edgeKeep: 0.45, edgeHeight: 0.5 };
+
+const ease = (t: number) => t * t * (3 - 2 * t);
+
+/** The share of a stand's tufts kept `dist` tiles in from its edge. */
+export const standKeep = (dist: number): number =>
+  STAND.edgeKeep + (1 - STAND.edgeKeep) * ease(Math.min(1, Math.max(0, dist) / STAND.edgeTiles));
+
+/** A stand's tuft height share `dist` tiles in from its edge. */
+export const standHeight = (dist: number): number =>
+  STAND.edgeHeight + (1 - STAND.edgeHeight) * ease(Math.min(1, Math.max(0, dist) / STAND.edgeTiles));

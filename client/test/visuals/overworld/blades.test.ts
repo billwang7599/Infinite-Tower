@@ -79,6 +79,23 @@ describe("grass blades", () => {
     assert.ok(bareKeep(0) < 0.1 && bareKeep(2) === 1);
   });
 
+  test("a stand of tall grass grows out of the lawn: shorter and thinner at its edge, never past its own tiles", () => {
+    const tiles = Array.from({ length: 10 }, (_, i) => (i >= 2 && i <= 7 ? '..""""""..' : ".........."));
+    const map = testMap(tiles, "grass-field");
+    const [, tall] = [...bladeSpots(map, map.bounds, tileLooksOf(map), LAND_COST.ultra)].find(([l]) => l.tall)!;
+    let edgeH = 0, edgeN = 0, midH = 0, midN = 0;
+    for (let k = 0; k < tall.length; k += 16) {
+      const x = tall[k + 12]!, z = tall[k + 14]!, h = tall[k + 5]!;
+      assert.ok(x >= -3 && x < 3 && z >= -3 && z < 3, `a tall tuft outside its stand at ${x}, ${z}`);
+      const inside = Math.min(x + 3, 3 - x, z + 3, 3 - z);
+      if (inside < 0.3) { edgeH += h; edgeN++; } else if (inside > 1.2) { midH += h; midN++; }
+    }
+    assert.ok(edgeH / edgeN < (midH / midN) * 0.8, `edge ${(edgeH / edgeN).toFixed(2)} middle ${(midH / midN).toFixed(2)}`);
+    // Tufts a tile: the outer 0.3 of the 6 x 6 stand against its middle 3.6 x 3.6.
+    const edgeDensity = edgeN / (36 - 5.4 * 5.4), midDensity = midN / (3.6 * 3.6);
+    assert.ok(edgeDensity < midDensity * 0.8, `edge ${edgeDensity.toFixed(1)}, middle ${midDensity.toFixed(1)} a tile`);
+  });
+
   test("a lawn thins toward a side with no grass, and not toward its own", () => {
     const open = { w: true, e: true, s: true, n: true }, bare = { ...open, w: false };
     assert.equal(edgeKeep(0.02, 0.5, open), 1);
