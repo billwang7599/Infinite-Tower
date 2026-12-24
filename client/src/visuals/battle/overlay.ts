@@ -56,7 +56,7 @@ export function wedgeOf(way: SwingDir): number {
  * down and goes quickly if you're not after all; never a flash, so "Reduce flashes and shake" only slows it.
  */
 export const DEATH_SHADE = {
-  rgb: "38, 42, 50", middle: 0.1, edge: 0.72, clearShare: 0.32, inTime: 1.4, calmInTime: 2.2, outTime: 0.3,
+  rgb: "26, 29, 37", middle: 0.1, edge: 0.7, clearShare: 0.32, inTime: 1.4, calmInTime: 2.2, outTime: 0.3,
 } as const;
 
 /** How far in the shade is (0 to 1, before smoothstepping) after another `dt`. */
