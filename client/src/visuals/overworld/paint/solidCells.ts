@@ -1,6 +1,6 @@
 import { mixRgb, RAMPS, tone } from "../../regions/palette.js";
 import type { CellPaint } from "./atlas.js";
-import { boards, bond, plaster, wash } from "./cellKit.js";
+import { band, boards, bond, plaster, wash } from "./cellKit.js";
 import { smoothstep } from "./noise.js";
 import { SOLID_CELL } from "../solids/atlas.js";
 
@@ -27,6 +27,19 @@ const bronzeLight: CellPaint = (s, t) => mixRgb(tone(RAMPS.bronze, 0.1 + wash(s,
 
 const rope: CellPaint = (s, t) => mixRgb(tone(RAMPS.autumn, 0.5), tone(RAMPS.wood, 0.4), 0.5 + Math.sin((s + t) * 40) * 0.2);
 
+/** Coarse sacking: a soft crossed weave, a stitched seam up it, greyed where it's been struck and rained on. */
+const sacking: CellPaint = (s, t) => {
+  const weave = (Math.sin(s * Math.PI * 2 * 14) + Math.sin(t * Math.PI * 2 * 14)) * 0.06;
+  const cloth = mixRgb(tone(RAMPS.autumn, 0.1 + weave * 1.5 + wash(s, t, 2, 71) * 0.6), tone(RAMPS.wildStone, 0.3), 0.62);
+  return mixRgb(cloth, tone(RAMPS.wood, -0.2), band(s, 0.24, 0.26, 0.012) * (Math.sin(t * Math.PI * 2 * 10) > 0 ? 0.7 : 0.35));
+};
+
+/** A dummy's target: chalk-white and faded red rings about the cell's middle, as a round face takes them (geo.ts's drum). */
+const target: CellPaint = (s, t) => {
+  const r = Math.hypot(s - 0.5, t - 0.5) * 4, red = band(r, 0.62, 0.86, 0.05) + (1 - smoothstep(0.24, 0.34, r));
+  return mixRgb(tone(RAMPS.plaster, 0.1 + wash(s, t, 3, 72) * 0.4), tone(RAMPS.clothRed, 0.1 + wash(s, t, 3, 73) * 0.4), Math.min(1, red) * 0.85);
+};
+
 export function solidCells(): Map<number, CellPaint> {
   const C = SOLID_CELL;
   return new Map<number, CellPaint>([
@@ -40,7 +53,7 @@ export function solidCells(): Map<number, CellPaint> {
     [C.ruinTop, plaster(RAMPS.wildStone, 0.2, 67)],
     [C.iron, (s, t) => tone(RAMPS.iron, 0.1 + wash(s, t, 3, 68) * 0.4)],
     [C.ironDark, (s, t) => tone(RAMPS.iron, -0.5 + wash(s, t, 3, 69) * 0.3)],
-    [C.rope, rope],
+    [C.rope, rope], [C.sacking, sacking], [C.target, target],
     [C.footing, bond({ ramp: RAMPS.castleStone, courses: 2, blocks: 2, joint: 0.014, bevel: 0.04, round: 0.04, base: -0.1, spread: 0.3, seed: 70 })],
   ]);
 }

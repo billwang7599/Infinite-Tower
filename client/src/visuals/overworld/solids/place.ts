@@ -4,7 +4,7 @@ import type { Placing } from "./geo.js";
 import type { Ways } from "./shapes.js";
 
 /** The props drawn as 3D shapes (anything built or solid); every other prop stays a sprite. */
-export const SOLID_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["statue", "fence", "cart", "crane", "shack", "ruin", "rubble"]);
+export const SOLID_KINDS: ReadonlySet<PropKind> = new Set<PropKind>(["statue", "fence", "cart", "crane", "shack", "ruin", "rubble", "dummy"]);
 
 /** `?solids=0` draws them as the old sprites again, to compare looks and frame times. */
 const SPRITES_ONLY = typeof location !== "undefined" && new URLSearchParams(location.search).get("solids") === "0";
@@ -57,6 +57,8 @@ const yawTo = (dx: number, dz: number) => Math.atan2(-dz, dx);
 
 function yawOf(map: WorldMap, kind: PropKind, tx: number, tz: number, rand: () => number): number {
   if (kind === "statue") return 0;
+  // A dummy faces the yard's way in, a little askew as it was set down.
+  if (kind === "dummy") return (rand() - 0.5) * 0.7;
   if (kind === "cart") {
     // Along its rails where it stands on a line of them, else either way, as its tile says.
     const flip = rand() < 0.5 ? Math.PI : 0;
