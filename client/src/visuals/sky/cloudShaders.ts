@@ -84,7 +84,7 @@ vec4 bakedToward(sampler2D bake, vec2 over) {
   return textureLod(bake, to.xz / (1.0 + to.y) / ${EDGE.toFixed(3)} * 0.5 + 0.5, 0.0);
 }
 float forward(float c, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5); }
-// Premultiplied; far ones sink into the sky behind them.
+// Premultiplied, and far ones sink into the sky behind them.
 vec4 cloudsToward(vec3 d, vec3 behind, vec3 low, vec3 top) {
   if (d.y < 0.012) return vec4(0.0);
   vec2 over = d.xz / d.y;
