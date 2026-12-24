@@ -182,7 +182,7 @@ function postProcess(camera: UniversalCamera): void {
   antialias(post);
   // Only what's brighter than lit white blooms: the sun, fire and glints, never a lit wall.
   post.bloomEnabled = true;
-  post.bloomThreshold = 1.3;
+  post.bloomThreshold = 2;
   post.bloomWeight = 0.5;
   post.bloomKernel = 64;
   post.bloomScale = 0.25;
