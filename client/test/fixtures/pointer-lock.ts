@@ -33,7 +33,12 @@ export function fakePointerLock(answer: LockAnswer = "grant") {
     escape: () => lockChange(null),
     blur: () => {
       doc.focused = false;
+      win.dispatchEvent(new Event("blur"));
       lockChange(null);
+    },
+    focus: () => {
+      doc.focused = true;
+      win.dispatchEvent(new Event("focus"));
     },
   };
 }

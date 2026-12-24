@@ -75,7 +75,8 @@ game socket, and runs a fixed 60 Hz clock that ticks the overworld and every ses
 - **One input system.** The devices (`core/keyboard.ts`, the page's only key listener, and `core/mouse.ts`) know only
   buttons; `core/actions.ts` alone turns them into actions, for a stack of layers where only the top one gets keys
   (the arena, with Settings or the chat over it). Game code polls actions each tick; the UI listens with
-  `useAction`. Actions also own the mouse: pointer lock in fights, drags that turn the camera, flicks that aim swings.
+  `useAction`. Actions also own the mouse: pointer lock in fights and on the overworld, moves and drags that
+  turn the camera, flicks that aim swings.
 - **Drawing has one owner, `client/src/visuals/`**, the only code that imports Babylon. Each frame it reads the shown
   mode's state itself: every kind of thing in a fight is one row in `VISUALS` (spawn, frame, dispose), every one-shot
   effect of a fight event a row in `EFFECTS`, and poses are Babylon-free functions that are tested. Game code never

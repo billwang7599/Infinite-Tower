@@ -105,6 +105,7 @@ export class Actions {
   /** The layer on top, for screens that show what a key would do (the Interact prompt). */
   readonly layer = new Store<{ top: Layer }>({ top: "title" });
   private layers: readonly Layer[] = ["title"];
+  private needsPointer = false;
   private escapedAtMs = -Infinity;
   private readonly handlers = new Set<{ action: ActionName; handle: Handler }>();
   private readonly devices: readonly Buttons[];
@@ -133,6 +134,8 @@ export class Actions {
     });
     keyboard.onRelease((key) => {
       if (key === "Escape") mouse.lockIfDue();
+      this.fitMouse();
+      return key !== null && this.top === "overworld" && this.of("overworld", key) === "freePointer";
     });
     mouse.onMove((dx, dy, atMs) => this.moved(dx, dy, atMs));
     mouse.onLock((locked, byPlayer) => {
@@ -146,9 +149,18 @@ export class Actions {
     });
   }
 
-  // Bottom first; only the top one gets keys.
-  setLayers(layers: readonly Layer[]): void {
-    if (layers.length === this.layers.length && layers.every((l, i) => l === this.layers[i])) return;
+  /**
+   * Bottom first; only the top one gets keys. `needsPointer`: something to click is up that leaves the keys to the
+   * world (the character panel, a duel challenge), so the overworld frees the pointer for it.
+   */
+  setLayers(layers: readonly Layer[], needsPointer = false): void {
+    const same = layers.length === this.layers.length && layers.every((l, i) => l === this.layers[i]);
+    if (same && needsPointer === this.needsPointer) return;
+    this.needsPointer = needsPointer;
+    if (same) {
+      this.fitMouse();
+      return;
+    }
     this.layers = layers;
     this.layer.set({ top: this.top });
     for (const d of this.devices) d.clearPressed();
@@ -157,10 +169,22 @@ export class Actions {
     this.zoom = 0;
     this.clicks.clear();
     this.freeLook = false;
+    this.fitMouse();
+  }
+
+  /**
+   * Whether the game wants the mouse now: always in a fight; walking the overworld, only with Auto mouse lock on, with
+   * nothing up to click and the free-pointer key not held.
+   */
+  private fitMouse(): void {
+    const { autoLock } = this.mouseSettings.get(), walking = this.top === "overworld";
+    const wanted = this.top === "battle" || (walking && autoLock && !this.needsPointer && !this.freeing);
     // Chrome and Firefox let go of a lock taken while Esc is down as it comes up: Esc closing a screen locks after.
-    this.mouse.setLockable(
-      this.top === "battle", this.mouseSettings.get().autoLock, this.keyboard.held.has("Escape"),
-    );
+    this.mouse.setLockable(wanted, { autoLock, raw: walking, loose: walking }, this.keyboard.held.has("Escape"));
+  }
+
+  private get freeing(): boolean {
+    return [...this.keyboard.held].some((key) => this.of("overworld", key) === "freePointer");
   }
 
   /**
@@ -250,7 +274,7 @@ export class Actions {
   private moved(dx: number, dy: number, atMs: number): void {
     const dragHeld = this.dragHeld(), locked = this.mouse.locked;
     if (dragHeld) this.dragBy(dx, dy);
-    const turns = (dragHeld && this.drag.turning) || (locked && this.freeLook);
+    const turns = (dragHeld && this.drag.turning) || (locked && (this.freeLook || this.top === "overworld"));
     if (turns) this.look = { dx: this.look.dx + dx, dy: this.look.dy + dy };
     if (turns || dragHeld || !locked || this.top !== "battle") {
       this.sweep = [];
@@ -326,6 +350,12 @@ export class Actions {
     const layer = this.top;
     const action = (shift ? FIXED.get(layer)?.get(`Shift+${key}`) : undefined) ?? this.of(layer, key);
     let used = WORLD.includes(layer) && SWALLOW.has(key);
+    if (layer === "overworld") {
+      this.fitMouse();
+      // Alt alone opens Windows' menu, and with a walk key a browser's (Alt+D: the address bar).
+      if (this.freeing && action !== undefined) used = true;
+    }
+    if (key !== "Escape") this.mouse.lockIfRefused();
     for (const { action: wanted, handle } of [...this.handlers]) {
       if (wanted === action && handle(repeat) !== false) used = true;
     }

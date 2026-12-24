@@ -15,7 +15,7 @@ function fieldKeeps(target: EventTarget | null, code: string): boolean {
 
 export class Keyboard extends Buttons {
   private listener: KeyListener = () => false;
-  private released: (key: string) => void = () => {};
+  private released: (key: string | null) => boolean | void = () => {};
   private capture: ((key: string) => boolean) | null = null;
 
   constructor(target: Window = window) {
@@ -23,17 +23,21 @@ export class Keyboard extends Buttons {
     target.addEventListener("keydown", (e) => this.keydown(e));
     target.addEventListener("keyup", (e) => {
       this.release(e.code);
-      this.released(e.code);
+      if (this.released(e.code)) e.preventDefault();
     });
     // Avoid stuck keys when the tab loses focus.
-    target.addEventListener("blur", () => this.releaseAll());
+    target.addEventListener("blur", () => {
+      this.releaseAll();
+      this.released(null);
+    });
   }
 
   listen(listener: KeyListener): void {
     this.listener = listener;
   }
 
-  onRelease(listener: (key: string) => void): void {
+  /** Every key let go, or null for all of them at once (the window lost its focus); true keeps it from the page. */
+  onRelease(listener: (key: string | null) => boolean | void): void {
     this.released = listener;
   }
 

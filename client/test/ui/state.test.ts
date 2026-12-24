@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { PLAYER_LOOK } from "@infinite-tower/shared";
 import type { Mode } from "../../src/game/transition.js";
-import { CHAT_LOG_LINES, inWorld, noticesHeld, UiState, whoHasTheKeys, type TitleState } from "../../src/ui/state.js";
+import { CHAT_LOG_LINES, inWorld, needsPointer, noticesHeld, UiState, whoHasTheKeys, type TitleState } from "../../src/ui/state.js";
 
 describe("UiState screens", () => {
   test("settings open and close", () => {
@@ -153,6 +153,19 @@ describe("UiState dialogue", () => {
     assert.equal(ui.dialogue.get().open, false);
     ui.openDialogue("Hollis", PLAYER_LOOK, LINES);
     assert.equal(ui.dialogue.get().line, 0);
+  });
+});
+
+describe("needsPointer", () => {
+  test("the character panel and a duel challenge have buttons to click while the world keeps the keys", () => {
+    const ui = new UiState();
+    assert.equal(needsPointer(ui), false);
+    ui.togglePanel("character");
+    assert.equal(needsPointer(ui), true);
+    ui.closePanel();
+    ui.challenge.set({ from: "Rue" });
+    assert.equal(needsPointer(ui), true);
+    assert.ok(ui.keyStores.includes(ui.challenge) && ui.keyStores.includes(ui.panel));
   });
 });
 
