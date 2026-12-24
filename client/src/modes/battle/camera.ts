@@ -13,6 +13,7 @@ import { easeFov, heldReach, WALL_AIM, wallAimFov, wallAimWay } from "./wallAim.
 import { foeOutline } from "./foeShape.js";
 import { capViewEased, downOf, STEEP_CAP } from "./steepCap.js";
 import { easeLook, newSteepEase } from "./steepEase.js";
+import { fallen, followDeath, newDeathView } from "./deathView.js";
 /** The steepest the fight's view looks down (radians), aiming aside (steepCap.ts). */
 export const STEEPEST_LOOK_RAD = STEEP_CAP.mostDownRad;
 import {
@@ -348,6 +349,8 @@ export function arenaCamera(ctx: BattleContext, ownView: CameraTuning): (fight: 
   /** The width the steep cap left last frame: it changes at a capped pace (steepCap.ts). */
   let cappedFov: number | null = null;
   const eased = { ...ownView }, tuning = { ...eased };
+  /** Fallen, the view of your body (deathView.ts), and what was shown last frame, for it to set off from. */
+  const death = newDeathView(), shown = { eye: { ...ctx.view.eye }, at: { ...ctx.view.at }, fovRad: ctx.view.fovRad };
   /** On a new fight, the camera jumps to the player instead of gliding over from where the last fight ended. */
   let followed: Fight | null = null;
 
@@ -602,12 +605,19 @@ export function arenaCamera(ctx: BattleContext, ownView: CameraTuning): (fight: 
     fovRad += (framedFov - fovRad) * aimShare;
     Object.assign(view.at, at);
     view.fovRad = fovRad;
+    const shoulderEye = { ...view.eye };
+    followDeath(death, view, shown, {
+      world, blend: ctx.blend, me: row[0], lock, arenaRadiusM: fight.arena.radius,
+      down: ownView.fadeOthers && ctx.freeCamera === null && fallen(world, row[0]),
+      calm: ctx.settings.camera.get().calmFx, fresh, dt,
+    });
+    Object.assign(shown, { eye: { ...view.eye }, at: { ...view.at }, fovRad: view.fovRad });
     // Next frame's sidestep, from where the foe sits now. A dodge passes the foe by on its own and an aim has its own
     // framing: the step goes back quickly.
     if (aiming || dodging) sidestepM = Math.max(0, sidestepM - SIDESTEP.outMPerSec * dt);
     else {
       const behind = target !== null && fightView.sidestep && turnLag > SIDESTEP.lagFromRad;
-      const need = behind ? sidestepNeed(view.eye, p, target, view.yaw, sidestepM) : 0;
+      const need = behind ? sidestepNeed(shoulderEye, p, target, view.yaw, sidestepM) : 0;
       sidestepM = need > sidestepM ? Math.min(need, sidestepM + SIDESTEP.outMPerSec * dt) : damp(sidestepM, need, SIDESTEP.backRate, dt);
     }
   };

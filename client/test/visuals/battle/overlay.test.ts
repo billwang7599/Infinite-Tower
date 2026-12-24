@@ -5,7 +5,7 @@ import {
   drawTime, loosedSpeed, WEAPONS, type Hand, type ItemId, type PlayerAction,
 } from "@infinite-tower/shared";
 import {
-  AIM_HUD, aimHud, aimLayout, capMarker, LIT_MARK, MARKER_MAX_SHARE, markedFoe, MARK_DIM, MARK_EDGE, meterSpan, onScreen, ringCentreY, ringLights,
+  AIM_HUD, aimHud, aimLayout, capMarker, DEATH_SHADE, deathShade, LIT_MARK, MARKER_MAX_SHARE, markedFoe, MARK_DIM, MARK_EDGE, meterSpan, onScreen, ringCentreY, ringLights,
   wedgeOf,
 } from "../../../src/visuals/battle/overlay.js";
 import { playerDoing } from "../../fixtures/players.js";
@@ -324,5 +324,35 @@ describe("the lock marker over the foe", () => {
     ];
     assert.ok(66 < MARKER_MAX_SHARE * heightPx);
     assert.deepEqual(capMarker(points, heightPx), points);
+  });
+});
+
+describe("fallen, the picture's edges go quiet", () => {
+  const after = (time: number, calm = false, fps = 60) => {
+    let share = 0;
+    for (let i = 0; i < time * fps; i++) share = deathShade(share, true, calm, 1 / fps);
+    return share;
+  };
+
+  test("it comes in over its time, never in one step, and stays", () => {
+    assert.ok(after(1 / 60) < 0.02);
+    assert.ok(Math.abs(after(DEATH_SHADE.inTime / 2) - 0.5) < 0.02);
+    assert.equal(after(DEATH_SHADE.inTime + 5), 1);
+  });
+
+  test("with Reduce flashes and shake on it comes in more slowly, to the same", () => {
+    assert.ok(after(0.7, true) < after(0.7));
+    assert.equal(after(DEATH_SHADE.calmInTime + 1, true), 1);
+  });
+
+  test("alive, there's none, and it goes if you're up again", () => {
+    assert.equal(deathShade(0, false, false, 1 / 60), 0);
+    let share = 1;
+    for (let i = 0; i < DEATH_SHADE.outTime * 60 + 1; i++) share = deathShade(share, false, false, 1 / 60);
+    assert.equal(share, 0);
+  });
+
+  test("the middle, where your body lies, stays nearly as it was", () => {
+    assert.ok(DEATH_SHADE.middle <= 0.15 && DEATH_SHADE.edge > 0.5);
   });
 });

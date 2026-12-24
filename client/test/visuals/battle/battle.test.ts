@@ -9,8 +9,9 @@ import { LocalPlayer } from "../../../src/modes/components.js";
 import { fighter } from "../../../src/visuals/battle/battle.js";
 import { fadesWhole } from "../../../src/visuals/battle/lens.js";
 import { clash, parried, strike } from "../../../src/visuals/battle/impact.js";
-import { SEE_THROUGH } from "../../../src/visuals/battle/occlusion.js";
+import { LOCKED_THROUGH, SEE_THROUGH } from "../../../src/visuals/battle/occlusion.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
+import { cutAtLens } from "../../../src/visuals/battle/lensCut.js";
 import { swingAt } from "../../fixtures/swings.js";
 
 describe("nothing pauses the fight: weapon contact never holds a fighter's drawing", () => {
@@ -55,7 +56,7 @@ describe("nothing pauses the fight: weapon contact never holds a fighter's drawi
   }
 });
 
-describe("in the close view, other fighters in the way go see-through; the locked foe never does", () => {
+describe("in the close view, other fighters in the way go see-through; the locked foe only between the camera and you", () => {
   const setup = (fadeOthers: boolean, eyeAt = { x: 0.65, y: 1.6, z: -2.1 }) => {
     const scene = new Scene(new NullEngine()), world = new World();
     const view = { eye: eyeAt, at: { x: 0, y: 1, z: 3 } };
@@ -66,7 +67,10 @@ describe("in the close view, other fighters in the way go see-through; the locke
     } as unknown as ArenaScene;
     const visual = fighter<Entity>("test", {
       spawn: (c, _world, e, node) => {
-        MeshBuilder.CreateBox(`box-${e}`, {}, c.scene).parent = node;
+        MeshBuilder.CreateBox(`box-${e}`, { size: 0.6 }, c.scene).parent = node;
+        const blade = MeshBuilder.CreateBox(`blade-${e}`, { width: 0.05, height: 0.8, depth: 0.05 }, c.scene);
+        blade.parent = node;
+        cutAtLens([blade]);
         return e;
       },
       frame() {}, dispose() {},
@@ -84,13 +88,14 @@ describe("in the close view, other fighters in the way go see-through; the locke
     const all = [me, inTheWay, clear];
     const drawn = all.map((e) => visual.spawn(ctx, world, e));
     const alphaOf = (e: Entity) => ctx.nodes.get(e)!.getChildMeshes()[0]!.visibility;
+    const bladeOf = (e: Entity) => ctx.nodes.get(e)!.getChildMeshes()[1]!.visibility;
     const run = (frames: number, each?: () => void) => {
       for (let i = 0; i < frames; i++) {
         drawn.forEach((d, j) => visual.frame(d, world, all[j]!, 1 / 60));
         each?.();
       }
     };
-    return { scene, world, battle, me, inTheWay, clear, alphaOf, run };
+    return { scene, world, battle, me, inTheWay, clear, alphaOf, bladeOf, run };
   };
 
   test("one in the way fades over several frames, and comes back whole once it's clear", () => {
@@ -111,11 +116,27 @@ describe("in the close view, other fighters in the way go see-through; the locke
     scene.dispose();
   });
 
-  test("the locked foe stays whole, right in the way or not", () => {
-    const { scene, battle, inTheWay, alphaOf, run } = setup(true);
+  test("the locked foe, circled round between the camera and you, goes see-through over several frames, its weapon whole", () => {
+    const { scene, battle, inTheWay, alphaOf, bladeOf, run } = setup(true);
     battle.lock = inTheWay;
-    run(60);
-    assert.equal(alphaOf(inTheWay), 1);
+    let last = 1;
+    run(60, () => {
+      assert.ok(last - alphaOf(inTheWay) < 0.2, "no pop");
+      last = alphaOf(inTheWay);
+    });
+    assert.ok(Math.abs(alphaOf(inTheWay) - LOCKED_THROUGH.alpha) < 0.05, `${alphaOf(inTheWay)}`);
+    assert.equal(bladeOf(inTheWay), 1);
+    scene.dispose();
+  });
+
+  test("the locked foe anywhere before you or beside you is whole", () => {
+    const { scene, world, battle, inTheWay, alphaOf, run } = setup(true);
+    battle.lock = inTheWay;
+    for (const [x, z] of [[0.95, 0.3], [0, 0.9], [-0.9, 0.2], [0.8, 0.8], [0, 3]] as const) {
+      Object.assign(world.require(inTheWay, Body).pos, { x, z });
+      run(60);
+      assert.equal(alphaOf(inTheWay), 1, `at ${x}, ${z}`);
+    }
     scene.dispose();
   });
 });
