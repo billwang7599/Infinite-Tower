@@ -109,7 +109,10 @@ describe("a fire's light on scenery", () => {
     for (const light of [darkNight, nightShade])
       for (const base of [grass, path, stone]) {
         const g = [0, 0.2, 0.4, 0.6, 0.8].map((x) => gain(light, base, x));
-        for (let i = 1; i < g.length; i++) assert.ok(g[i]! < 0.9 * g[i - 1]!, `${light} on ${base}: ${g.map((v) => v.toFixed(3))}`);
+        const tag = `${light} on ${base}: ${g.map((v) => v.toFixed(3))}`;
+        // The raw light is nearly flat round the flame, so the heart may be too; past it, it keeps falling.
+        for (let i = 2; i < g.length; i++) assert.ok(g[i]! <= 0.9 * g[i - 1]!, tag);
+        assert.ok(g[1]! <= g[0]! && g[3]! <= 0.6 * g[0]!, tag);
       }
   });
 

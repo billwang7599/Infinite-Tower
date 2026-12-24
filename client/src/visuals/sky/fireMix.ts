@@ -7,6 +7,12 @@
  * as before; where a channel clipped, the same faint glow, warm instead of olive, so the glow keeps its size and
  * falloff. A channel pushed past 1 bends the whole light down alike (hue kept) to a little past 1, and the drawn colour
  * gets the soft cap's ceiling (toon/cap.ts) the same way. With no fire light reaching a pixel, it is drawn as before.
+ *
+ * The glow is also held to the night's own light there (`FIRE_GLOW`): a campfire's raw light is many times past 1
+ * over most of its reach, so with the clamp's room alone, a darker night (more room under 1) showed a flat, bright
+ * disc as wide as its reach. The fire's strength against the light already on the surface is read on a log scale, so
+ * the pool fades from its heart to nothing near its reach and lifts the ground the same share in any region's night.
+ * By day the clamp's room is the tighter limit, so dawn, noon and dusk in the sun are as before.
  */
 import { CAP } from "../toon/cap.js";
 
@@ -14,6 +20,19 @@ export type Rgb = readonly [number, number, number];
 
 /** How far past 1 a fire may push the light on a surface: the old clamp allowed exactly 1. */
 export const FIRE_LIGHT_ROOM = 0.3;
+
+/**
+ * The glow's hold: a fire `low` × the surface's own light or weaker adds nothing; from there it adds a growing share
+ * of that light, by the log of how much stronger it is, up to `share` at `high` × and past.
+ */
+export const FIRE_GLOW = { share: 0.5, low: 0.3, high: 50 } as const;
+
+/** The most a fire of brightness `fire` may add to a surface whose own light is `plain` (both luma, × the picture). */
+export function glowHold(fire: number, plain: number): number {
+  const p = Math.max(plain, 1e-4);
+  const t = Math.log(fire / (FIRE_GLOW.low * p)) / Math.log(FIRE_GLOW.high / FIRE_GLOW.low);
+  return FIRE_GLOW.share * p * Math.min(Math.max(t, 0), 1);
+}
 
 const peak = (c: Rgb) => Math.max(c[0], c[1], c[2]);
 const LUMA: Rgb = [0.2126, 0.7152, 0.0722];
@@ -32,7 +51,8 @@ export function fireMix(sky: Rgb, fire: Rgb, base: Rgb): Rgb {
   if (fire[0] <= 0 && fire[1] <= 0 && fire[2] <= 0) return plain;
   // What the old clamp let the fire show, and the fire scaled to that brightness.
   const shown: Rgb = [Math.min(sky[0] + fire[0], 1) - sky[0], Math.min(sky[1] + fire[1], 1) - sky[1], Math.min(sky[2] + fire[2], 1) - sky[2]];
-  const s = luma(times(shown, base)) / Math.max(luma(times(fire, base)), 1e-6);
+  const fireLuma = Math.max(luma(times(fire, base)), 1e-6);
+  const s = Math.min(luma(times(shown, base)), glowHold(fireLuma, luma(plain))) / fireLuma;
   const light: Rgb = [sky[0] + fire[0] * s, sky[1] + fire[1] * s, sky[2] + fire[2] * s];
   const top = peak(light), k = top <= 1 ? 1 : bend(top, 1, FIRE_LIGHT_ROOM) / top;
   const lit: Rgb = [light[0] * k * base[0], light[1] * k * base[1], light[2] * k * base[2]];
@@ -51,11 +71,15 @@ export const FIRE_MIX_GLSL = `float fireBend(float v, float knee, float room) {
 vec3 fireMix(vec3 sky, vec3 fire, vec3 base) {
   const vec3 fireLuma = vec3(${f(LUMA[0])}, ${f(LUMA[1])}, ${f(LUMA[2])});
   vec3 fireShown = min(sky + fire, vec3(1.0)) - sky;
-  vec3 fireLight = sky + fire * (dot(fireShown * base, fireLuma) / max(dot(fire * base, fireLuma), 1e-6));
+  vec3 firePlain = sky * base;
+  float fireOwn = max(dot(fire * base, fireLuma), 1e-6);
+  float fireP = max(dot(firePlain, fireLuma), 1e-4);
+  float fireT = clamp(log(fireOwn / (${f(FIRE_GLOW.low)} * fireP)) / ${f(Math.log(FIRE_GLOW.high / FIRE_GLOW.low))}, 0.0, 1.0);
+  float fireHold = ${f(FIRE_GLOW.share)} * fireP * fireT;
+  vec3 fireLight = sky + fire * (min(dot(fireShown * base, fireLuma), fireHold) / fireOwn);
   float fireTop = max(max(fireLight.r, fireLight.g), fireLight.b);
   if (fireTop > 1.0) fireLight *= fireBend(fireTop, 1.0, ${f(FIRE_LIGHT_ROOM)}) / fireTop;
   vec3 fireLit = fireLight * base;
-  vec3 firePlain = sky * base;
   float fireLitTop = max(max(fireLit.r, fireLit.g), fireLit.b);
   float fireKnee = max(${f(CAP.knee)}, max(max(firePlain.r, firePlain.g), firePlain.b));
   if (fireLitTop <= fireKnee) return fireLit;
