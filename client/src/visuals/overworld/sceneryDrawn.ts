@@ -10,6 +10,7 @@ import { TOON_ON } from "../toon/flag.js";
 import { makeToon, type ToonMesh } from "../toon/fighters.js";
 import { crownIn } from "./crowns.js";
 import { landCost } from "./landTier.js";
+import { courseSkinIn } from "./courseSkin.js";
 import { FLOOR_ON } from "./floorFlag.js";
 import { pixelSkinIn } from "./pixelSkin.js";
 import { holeIn } from "./holePlugin.js";
@@ -63,7 +64,8 @@ export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
       // Painted in vertex colours: the material only sets how much of the paint the light takes, and no pixels go
       // over it.
       if (isPainted(name)) (part.material as StandardMaterial).diffuseColor.setAll(SMOOTH_MODEL_TONE);
-      else if (FLOOR_ON && !SMOOTH_ON) pixelSkinIn(part.material as StandardMaterial);
+      else if (SMOOTH_ON) courseSkinIn(part.material as StandardMaterial);
+      else if (FLOOR_ON) pixelSkinIn(part.material as StandardMaterial);
     }
   }
   if (landCost().crowns) {
