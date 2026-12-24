@@ -40,7 +40,8 @@ export const REGION_LOOKS: Record<Theme, RegionLook> = {
   },
 };
 
-const CAMPFIRE_LIGHT = { heightTiles: 1.2, color: new Color3(1, 0.55, 0.22), intensity: 3, rangeM: 10, flicker: 0.12 };
+/** `dayShare`: by day the sun drowns it to a small warm heart (sky/fireLight.ts). */
+const CAMPFIRE_LIGHT = { heightTiles: 1.2, color: new Color3(1, 0.55, 0.22), intensity: 3, rangeM: 10, flicker: 0.12, dayShare: 0.03 };
 
 export const lookAt = (map: WorldMap, x: number, z: number): RegionLook =>
   REGION_LOOKS[regionAt(map, x, z).theme];
@@ -48,8 +49,8 @@ export const lookAt = (map: WorldMap, x: number, z: number): RegionLook =>
 export const tileLooksOf = (map: WorldMap): LooksAt => (x, z) => lookAt(map, x + 0.5, z + 0.5).tiles;
 
 export function campfireLights(map: Pick<WorldMap, "campfires">): MapLight[] {
-  const { heightTiles, color, intensity, rangeM, flicker } = CAMPFIRE_LIGHT;
-  return map.campfires.map((c) => ({ at: { x: c.x, y: heightTiles, z: c.z }, color, intensity, rangeM, flicker }));
+  const { heightTiles, color, intensity, rangeM, flicker, dayShare } = CAMPFIRE_LIGHT;
+  return map.campfires.map((c) => ({ at: { x: c.x, y: heightTiles, z: c.z }, color, intensity, rangeM, flicker, dayShare }));
 }
 
 export const FLICKER_TIME = 0.11;
