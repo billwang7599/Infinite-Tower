@@ -35,8 +35,12 @@ export interface SkyLook {
   /** `nightFill`: × the sky light and ambient once the sun is down. `skyTint`: × the sky light's colour once the sun is
    * down, white for the world's moonlit blue (a pale-stone city takes a greyer night, or its paving glows blue).
    * `airTint`: × the sky's (and so the fog's) colour once the sun is down, white for the day sky simply darkened.
-   * `nightLift`: an arena's × on its region's moon (pale stone drawn dark loses the fighters). */
-  moon: { color: Color3; intensity: number; nightFill: number; skyTint: Color3; airTint: Color3; nightLift?: number };
+   * `nightLift`: an arena's × on its region's moon (pale stone drawn dark loses the fighters).
+   * `fight`: a region's moon and night fill in its fights, where they're kept brighter than its own (foes stay readable). */
+  moon: {
+    color: Color3; intensity: number; nightFill: number; skyTint: Color3; airTint: Color3; nightLift?: number;
+    fight?: { intensity: number; nightFill: number };
+  };
   grade: Grade;
   /** The colour of most of the ground in view (an arena's floor), so the evening's light is lifted to draw it as bright
    * as at midnight (lights.ts). */

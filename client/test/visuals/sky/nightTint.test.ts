@@ -38,7 +38,8 @@ describe("a place's night sky light", () => {
   });
 
   test("a fight in the ruins takes the arena's night colours and the region's night brightness, lifted by its own", () => {
-    const sky = arenaSky("stone-ruins", "grass-field"), region = REGION_LOOKS["grass-field"].env.moon;
+    const own = REGION_LOOKS["grass-field"].env.moon, region = own.fight ?? own;
+    const sky = arenaSky("stone-ruins", "grass-field");
     assert.ok(sky.moon.color.equals(MOODS.dust.moon.color) && sky.moon.skyTint.equals(MOODS.dust.moon.skyTint));
     assert.ok(sky.moon.airTint.equals(MOODS.dust.moon.airTint));
     const lift = MOODS.dust.moon.nightLift ?? 1;
@@ -47,8 +48,9 @@ describe("a place's night sky light", () => {
   });
 
   test("the ruins' moonlit floor at midnight is drawn brighter than the region's own night (it drew darker than before the redesign)", () => {
+    const own = REGION_LOOKS["grass-field"].env.moon, region = own.fight ?? own;
     const ruins = arenaSky("stone-ruins", "grass-field"), plain = { ...ruins, moon: { ...ruins.moon,
-      intensity: REGION_LOOKS["grass-field"].env.moon.intensity, nightFill: REGION_LOOKS["grass-field"].env.moon.nightFill } };
+      intensity: region.intensity, nightFill: region.nightFill } };
     const lit = drawn(onFloor(lightsAt(ruins, 0))), before = drawn(onFloor(lightsAt(plain, 0)));
     assert.ok(lit > before, `lifted ${lit.toFixed(3)} over ${before.toFixed(3)}`);
     assert.ok(lum(onFloor(lightsAt(arenaSky("stone-ruins", "mistwood"), 0))) < lum(onFloor(lightsAt(ruins, 0))), "the Mistwood stays darker");
@@ -98,6 +100,26 @@ describe("a place's night sky light", () => {
     assert.ok(light.b > light.g && light.g > light.r, `still cool: ${light}`);
     assert.ok(light.b / light.r < 1.4, `blue over red ${(light.b / light.r).toFixed(2)}`);
     assert.ok(lum(light) <= lum(before) && light.g <= before.g, `grass no brighter: ${light} against ${before}`);
+  });
+
+  // At midnight the Grass Field drew its grass bright green, its trees lime and its ruins near white, brighter than its own
+  // dusk on screen, while the Castle Ward and the Mistwood went dark: its moon and night sky were the brightest of all.
+  test("Grass Field's midnight reads as night: its open ground lit well under its dusk, and no brighter than the city's night", () => {
+    const midnight = lum(onFloor(lightsAt(MOODS.meadow, 0))), dusk = lum(onFloor(lightsAt(MOODS.meadow, 0.75)));
+    assert.ok(midnight <= 0.65 * dusk, `midnight ${midnight.toFixed(3)} against dusk's ${dusk.toFixed(3)}`);
+    const city = lum(onFloor(lightsAt(MOODS.hearth, 0)));
+    assert.ok(midnight < city, `midnight ${midnight.toFixed(3)} against the city's ${city.toFixed(3)}`);
+  });
+
+  test("a fight in the Grass Field keeps its brighter night (foes stay readable), while the field's own night is darker", () => {
+    const region = REGION_LOOKS["grass-field"].env.moon, fight = region.fight!;
+    assert.ok(fight.intensity > region.intensity && fight.nightFill > region.nightFill);
+    const clearing = arenaSky("forest-clearing", "grass-field").moon;
+    assert.equal(clearing.intensity, fight.intensity);
+    assert.equal(clearing.nightFill, fight.nightFill);
+    // As bright as before the field's night was darkened.
+    assert.equal(fight.intensity, 1.2);
+    assert.equal(fight.nightFill, 1.8);
   });
 
   test("only the Mistwood keeps the world's moonlit blue: the city, the meadows and the arenas' stone have a night tint of their own", () => {
