@@ -23,6 +23,7 @@ import { lightsAt, skyColorAt } from "./lights.js";
 import { sunFrameAt } from "./sunFrame.js";
 import type { SkyColorUniforms } from "./skyColor.js";
 import { applyGrade, type Grade } from "../mood/grade.js";
+import { fireLevel } from "./fireLight.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
 
 export interface SkyLook {
@@ -43,7 +44,8 @@ export interface SkyLook {
 }
 
 /** `flicker`: how far its brightness wavers, as a share. */
-export interface MapLight { at: Vec3; color: Color3; intensity: number; rangeM: number; flicker: number }
+/** `dayShare`: the share of its intensity a fire keeps in full daylight (fireLight.ts); none burns the same all day. */
+export interface MapLight { at: Vec3; color: Color3; intensity: number; rangeM: number; flicker: number; dayShare?: number }
 
 export const MAX_MAP_LIGHTS = 4;
 export const SHADOW_MAP_LIGHTS = 2;
@@ -291,7 +293,7 @@ export function createSky(scene: Scene): Sky {
       lamps.forEach(({ def, light }, i) => {
         const waver = 0.6 * Math.sin(seconds * FLICKER_RAD_PER_SEC[0] + i * 2.1)
           + 0.4 * Math.sin(seconds * FLICKER_RAD_PER_SEC[1] + i);
-        light.intensity = def.intensity * (1 + def.flicker * waver);
+        light.intensity = def.intensity * fireLevel(def.dayShare, day.night, day.glow) * (1 + def.flicker * waver);
       });
       shadowed = nearestLights(lamps.map((l) => l.def.at), camera, SHADOW_MAP_LIGHTS, shadowed);
       lamps.forEach(({ light }, i) => {

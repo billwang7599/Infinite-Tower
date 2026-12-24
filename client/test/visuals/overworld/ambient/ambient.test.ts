@@ -51,7 +51,7 @@ describe("warm lights by the hour", () => {
   });
 
   test("a campfire's pool is faint by day but there; the town's windows glow more by night", () => {
-    assert.ok(firePool(0) > 0 && firePool(0) < 0.4);
+    assert.ok(firePool(0) > 0 && firePool(0) < 0.12, `${firePool(0)}`);
     assert.equal(firePool(1), 1);
     assert.ok(townGlow(1) > 1 && townGlow(0) < 1);
   });

@@ -13,6 +13,8 @@ export const PAINTED_MODELS = [
   "rock-soft-a", "rock-soft-b", "rock-soft-c",
   // The quarry's bare rubble (art-lab/blender/scenery_soft_bare.py).
   "rock-soft-bare-a", "rock-soft-bare-c",
+  // The bare dead tree (art-lab/blender/scenery_soft_dead.py).
+  "dead-soft-a",
 ] as const;
 
 export const MODELS = [

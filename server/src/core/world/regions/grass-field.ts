@@ -8,8 +8,8 @@ export const GRASS_FIELD: RegionDef = {
   origin: { x: 0, z: 0 },
   fill: "T",
   tiles: [
-    "TTTTT.:.TTTTTTTTTTTTTTTTTT.:.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTT.:.TTTTTTTTTTTTTTTTTT.:.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTT.:.TTTTTTTTTTTTTTTTTT...TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTT.:.TTTTTTTTTTTTTTTTTT...TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     "TTTT..:.......TTT.................~~..*......o....TTTT.....TTTTT",
     "TTT...:.o.o...TT...*..o...........~~......~~~.....TTT......TT.TT",
     "TT....:.....................*.....~~....o~~~~~....TT.......T..TT",
