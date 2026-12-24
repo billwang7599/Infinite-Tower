@@ -17,6 +17,17 @@ export const FOE_SHAPE = {
   armRadii: 1.6, armLowShare: 0.1, armHighShare: 0.88,
 } as const;
 
+/**
+ * How far (m) a beast of radius `r` at `at`, facing `way`, is drawn standing back from you at `me`, so its front stops
+ * at your body when you're in its way (snoutRoom.ts's rule).
+ */
+export function standsBackM(at: Vec3, way: { x: number; z: number }, r: number, me: Vec3): number {
+  const s = FOE_SHAPE, tx = me.x - at.x, tz = me.z - at.z;
+  const along = tx * way.x + tz * way.z, side = tx * way.z - tz * way.x, lane = s.meRadiusM + s.frontHalfM;
+  return along > 0 && Math.abs(side) < lane
+    ? clamp(s.frontRadii * r - s.frontHalfM - (along - Math.sqrt(lane * lane - side * side)), 0, s.mostBackM) : 0;
+}
+
 /** The points to frame on the foe `lock` standing at `at` (its middle), its feet at `floorY`, with you at `me`. */
 export function foeOutline(world: World, lock: Entity, at: Vec3, floorY: number, me: Vec3): Vec3[] {
   const fighter = world.get(lock, Fighter), heightM = fighter?.heightM ?? 0, r = fighter?.radius ?? 0;
@@ -35,11 +46,7 @@ export function foeOutline(world: World, lock: Entity, at: Vec3, floorY: number,
   }
   const yaw = world.get(lock, Enemy)?.yaw;
   const fx = yaw === undefined ? tx / tl : Math.sin(yaw), fz = yaw === undefined ? tz / tl : Math.cos(yaw);
-  // Standing back from you when you're in its front's way (snoutRoom.ts's rule), so it stops at your body.
-  const along = tx * fx + tz * fz, side = tx * fz - tz * fx, front = s.frontRadii * r;
-  const lane = s.meRadiusM + s.frontHalfM;
-  const back = along > 0 && Math.abs(side) < lane
-    ? clamp(front - s.frontHalfM - (along - Math.sqrt(lane * lane - side * side)), 0, s.mostBackM) : 0;
+  const back = standsBackM(at, { x: fx, z: fz }, r, me);
   for (const [radii, share] of [[s.frontRadii, s.frontHeightShare], [s.browRadii, s.browHeightShare]] as const) {
     const ahead = Math.max(0, radii * r - back);
     points.push({ x: at.x + fx * ahead, y: floorY + heightM * share, z: at.z + fz * ahead });
