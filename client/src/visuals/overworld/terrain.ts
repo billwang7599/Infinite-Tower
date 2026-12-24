@@ -29,9 +29,10 @@ import { smoothGround, smoothTheme } from "./smooth.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
 import { easeOpen, eyeInside, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
+import { scattered } from "./scatter.js";
 import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
 import { anyHidesWalker } from "./sceneryModels.js";
-import { propVariant } from "./propVariant.js";
+import { isLow, propVariant } from "./propVariant.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
@@ -128,7 +129,8 @@ export function* buildChunk(
   const all = [...drawn.scenery.props, ...drawn.sprites];
   // In the smooth look the standing blades are the tall grass too, so its pictures go as well.
   const bladed = new Set(smooth ? ["tuft", "tallGrass"] : ["tuft"]);
-  const pictured = landCost().tuftsPerTile > 0 ? all.filter((p) => !bladed.has(p.kind)) : all;
+  const kept = landCost().tuftsPerTile > 0 ? all.filter((p) => !bladed.has(p.kind)) : all;
+  const pictured = smooth ? scattered(kept) : kept;
   // Anything built or solid is a 3D shape: one mesh for the chunk, and each statue's figure on its own.
   const solids = chunkSolids(scene, art.solids, map, pictured, name);
   for (const m of [...solids.mesh ? [solids.mesh] : [], ...solids.statues.map((t) => t.mesh)]) {
@@ -278,7 +280,7 @@ function* placeProps(
   };
   let cameraYaw = 0, sunYaw = NaN;
   const tiltOf = new Map<Mesh, number>(), upright: Batch[] = [], suns: Batch[] = [];
-  const tinted: { batch: Batch; colors: Float32Array; at: Vec3[] }[] = [];
+  const tinted: { batch: Batch; colors: Float32Array; at: Vec3[]; low: boolean }[] = [];
   const place = (b: Batch) => {
     const tilt = tiltOf.get(b.mesh) ?? 0;
     b.props.forEach((p, k) => {
@@ -293,7 +295,7 @@ function* placeProps(
     tiltOf.set(quad.mesh, tpl.quad.rotation.x);
     const colors = new Float32Array(4 * of.length).fill(1);
     quad.mesh.thinInstanceSetBuffer("color", colors, 4, false);
-    tinted.push({ batch: quad, colors, at: of.map((p) => ({ x: p.x, y: p.y + (tpl.height * p.scale) / 2, z: p.z })) });
+    tinted.push({ batch: quad, colors, at: of.map((p) => ({ x: p.x, y: p.y + (tpl.height * p.scale) / 2, z: p.z })), low: isLow(of[0]!.kind) });
     upright.push(quad);
     place(quad);
     quad.mesh.freezeWorldMatrix();
@@ -331,9 +333,9 @@ function* placeProps(
       for (const b of upright) place(b);
     },
     light(sky) {
-      for (const { batch: b, colors, at } of tinted) {
+      for (const { batch: b, colors, at, low } of tinted) {
         at.forEach((spot, k) => {
-          sky.tintAt(spot, tint);
+          sky.tintAt(spot, tint, low);
           colors.set([tint.r, tint.g, tint.b], 4 * k);
         });
         b.mesh.thinInstanceBufferUpdated("color");

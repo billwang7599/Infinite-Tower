@@ -65,7 +65,7 @@ export const SHADOW_MAP_LIGHTS = 2;
 /** A map light keeps its shadows until another is this much nearer the camera, so shaders don't swap back and forth. */
 export const SHADOW_SWAP_MARGIN_M = 2;
 export { FILL } from "./lights.js";
-const SPRITE_LIGHT = { sky: 1.3, direct: 0.7, map: 0.6 };
+const SPRITE_LIGHT = { sky: 1.3, direct: 0.7, map: 0.6 }, LOW_LIGHT = { sky: 1, map: 0.35 };
 const SUN_DISC = { color: new Color3(3, 2.6, 2), radiusM: 7 };
 const MOON_DISC = { color: new Color3(1.2, 1.3, 1.5), radiusM: 3.5 };
 const DISC_DISTANCE_M = 400;
@@ -132,7 +132,8 @@ export interface Sky {
   dropShadows(meshes: readonly AbstractMesh[]): void;
   /** `focus`: what the camera looks at, to fit the sun's shadows round the view (sunFrame.ts); else round every caster. */
   frame(nowMs: number, camera: Vec3, focus?: Vec3): void;
-  tintAt(at: Vec3, out: Color3): Color3;
+  /** The light on an unlit picture. `low`: on something lying on the ground, just what the ground there takes. */
+  tintAt(at: Vec3, out: Color3, low?: boolean): Color3;
   blobs(material: Material, lengthM: number, widthM: number): Blobs;
   cardYaw(): number;
   /** The halo round the sun, in HDR; black once it's well down. */
@@ -383,12 +384,13 @@ export function createSky(scene: Scene): Sky {
       }));
     },
 
-    tintAt(at, out) {
-      out.copyFrom(skyLight.diffuse).scaleInPlace(skyLight.intensity * SPRITE_LIGHT.sky);
-      body.diffuse.scaleAndAddToRef(body.intensity * SPRITE_LIGHT.direct, out);
+    tintAt(at, out, low = false) {
+      const by = low ? { ...LOW_LIGHT, direct: Math.max(0, direct.toLight.y) } : SPRITE_LIGHT;
+      out.copyFrom(skyLight.diffuse).scaleInPlace(skyLight.intensity * by.sky);
+      body.diffuse.scaleAndAddToRef(body.intensity * by.direct, out);
       for (const { def, light } of lamps) {
         const near = 1 - Math.hypot(at.x - def.at.x, at.y - def.at.y, at.z - def.at.z) / def.rangeM;
-        if (near > 0) light.diffuse.scaleAndAddToRef(light.intensity * near * SPRITE_LIGHT.map, out);
+        if (near > 0) light.diffuse.scaleAndAddToRef(light.intensity * near * by.map, out);
       }
       return out.scaleInPlace(heavens.shadeAt(at)).clampToRef(0, 1, out);
     },
