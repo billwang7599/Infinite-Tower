@@ -71,6 +71,32 @@ export function toBox(eye: Vec3, min: Vec3, max: Vec3): number {
 export const lensShown = (eye: Vec3, min: Vec3, max: Vec3): number =>
   smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toBox(eye, min, max));
 
+/**
+ * The locked foe itself, circled round to the camera's side of you: standing between the eye and you it hides your
+ * fighter, so its body goes see-through too, its weapon whole (the tell). Its middle must be `fromM` nearer the eye
+ * than you for any of it, `fullM` for all, and within its own radius (and `sideM`) of the line: a foe in front of
+ * you, or beside you, is never touched.
+ */
+export const LOCKED_THROUGH = { alpha: 0.4, fromM: 0.35, fullM: 0.9, sideM: 0.2 } as const;
+
+/** The alpha the locked foe's body should be drawn at (1 whole), on the ground, seen from the eye. */
+export function lockedSeenGoal(eye: Vec3, me: Vec3, foe: Vec3, foeRadiusM: number): number {
+  const lx = me.x - eye.x, lz = me.z - eye.z, len = Math.hypot(lx, lz);
+  if (len < 1e-6) return 1;
+  const along = ((foe.x - eye.x) * lx + (foe.z - eye.z) * lz) / len, { alpha, fromM, fullM, sideM } = LOCKED_THROUGH;
+  const nearer = smoothstep(fromM, fullM, len - along);
+  const inLine = 1 - smoothstep(0.5 * foeRadiusM, foeRadiusM + sideM, toSegment(foe, eye, me));
+  return 1 - (1 - alpha) * nearer * inLine;
+}
+
+/**
+ * The eye in or by a fighter's trunk (its biggest part: lens.ts' trunkOf), the whole of it fades: a charge that ends
+ * on the camera left the trunk gone at the lens but its legs and bristles solid all round the view. By where the eye is
+ * alone, so no charge outruns it: gone at `goneM` from the trunk, whole from `clearM`.
+ */
+export const TRUNK_FADE = { goneM: 0.15, clearM: 0.7 } as const;
+export const trunkShown = (toTrunkM: number): number => smoothstep(TRUNK_FADE.goneM, TRUNK_FADE.clearM, toTrunkM);
+
 /** The drawn alpha, eased toward the goal; the last thousandth is snapped, so a fighter clear again is whole. */
 export function easeSeen(alpha: number, goal: number, dt: number): number {
   const next = damp(alpha, goal, SEE_THROUGH.rate, dt);

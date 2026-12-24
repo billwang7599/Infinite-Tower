@@ -100,3 +100,30 @@ export function lensFade(root: Node, eye: Vec3): Map<AbstractMesh, number> {
   }
   return shown;
 }
+
+const trunks = new WeakMap<Node, AbstractMesh>();
+/** The biggest part under `root`, by its box: the body its limbs hang off. Kept once found, while it's there. */
+export function trunkOf(root: Node): AbstractMesh | null {
+  const known = trunks.get(root);
+  if (known && !known.isDisposed()) return known;
+  let best: AbstractMesh | null = null, most = 0;
+  for (const mesh of root.getChildMeshes()) {
+    if (cutsAtLens(mesh)) continue;
+    const { x, y, z } = mesh.getBoundingInfo().boundingBox.extendSize, size = x * y * z;
+    if (size > most) [best, most] = [mesh, size];
+  }
+  if (best) trunks.set(root, best);
+  return best;
+}
+
+/**
+ * How far the eye is from the trunk under `root`, or the space down under it: among its legs is as good as inside (a
+ * giant's stand well apart).
+ */
+export function toTrunk(eye: Vec3, root: Node): number {
+  const trunk = trunkOf(root);
+  if (!trunk) return Infinity;
+  trunk.computeWorldMatrix(true);
+  const box = trunk.getBoundingInfo().boundingBox;
+  return toOrientedBox({ x: eye.x, y: Math.max(eye.y, box.centerWorld.y), z: eye.z }, box);
+}

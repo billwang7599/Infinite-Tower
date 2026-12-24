@@ -2,8 +2,7 @@ import type { Camera } from "@babylonjs/core/Cameras/camera.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import {
   appliedStrength, Body, clamp, drawnPower, drawTime, dualWielding, Fighter, FighterStats, Health, isMelee, Player,
-  SCREEN_DIR,
-  Skilled, weaponIn, Wielder, type Hand,
+  SCREEN_DIR, Skilled, smoothstep, weaponIn, Wielder, type Hand,
   type Entity, type PlayerData, type SwingData, type SwingDir, type Vec3, type Weapon, type WielderData, type World,
 } from "@infinite-tower/shared";
 import type { FightState } from "@infinite-tower/shared/fight";
@@ -50,6 +49,19 @@ export function wedgeOf(way: SwingDir): number {
   const going = SCREEN_DIR[way];
   return (Math.round(Math.atan2(-going.y, -going.x) / (2 * Math.PI / WEDGES)) + WEDGES) % WEDGES;
 }
+
+/**
+ * You've fallen: the picture's edges go quiet, a cool dark grey laid over them (it darkens and takes the colour out at
+ * once), hardly touching the middle where your body lies. It comes in smoothly over `inTime`, stays as long as you're
+ * down and goes quickly if you're not after all; never a flash, so "Reduce flashes and shake" only slows it.
+ */
+export const DEATH_SHADE = {
+  rgb: "38, 42, 50", middle: 0.1, edge: 0.72, clearShare: 0.32, inTime: 1.4, calmInTime: 2.2, outTime: 0.3,
+} as const;
+
+/** How far in the shade is (0 to 1, before smoothstepping) after another `dt`. */
+export const deathShade = (share: number, down: boolean, calm: boolean, dt: number): number =>
+  clamp(share + (down ? dt / (calm ? DEATH_SHADE.calmInTime : DEATH_SHADE.inTime) : -dt / DEATH_SHADE.outTime), 0, 1);
 
 export interface RingLights { lit: number; stab: boolean }
 
@@ -144,7 +156,7 @@ export function arenaOverlay(
   ctx: ArenaScene, canvas: HTMLCanvasElement,
 ): { frame(world: World | null, dt: number): void } {
   const g = canvas.getContext("2d")!;
-  let spinRad = 0, drawn = false;
+  let spinRad = 0, drawn = false, shade = 0;
   return {
     frame(world, dt) {
       const widthPx = Math.round(canvas.clientWidth * devicePixelRatio);
@@ -155,7 +167,13 @@ export function arenaOverlay(
       } else if (drawn) g.clearRect(0, 0, widthPx, heightPx);
       drawn = world !== null;
       spinRad += MARKER_SPIN_RAD_PER_SEC * dt;
-      if (!world) return;
+      if (!world) {
+        shade = 0;
+        return;
+      }
+      const mine = world.first(LocalPlayer, Health)?.[2];
+      shade = deathShade(shade, mine !== undefined && mine.hp <= mine.floor, ctx.battle.settings.camera.get().calmFx, dt);
+      if (shade > 0) drawDeathShade(g, smoothstep(0, 1, shade), widthPx, heightPx);
       const project: Project = (at) => onScreen(at, ctx.camera, widthPx, heightPx);
       drawStun(g, ctx, world, widthPx, heightPx);
       for (const [e, skilled] of world.query(Skilled)) {
@@ -167,6 +185,22 @@ export function arenaOverlay(
       drawAim(g, ctx, world, widthPx, heightPx, project);
     },
   };
+}
+
+function drawDeathShade(g: CanvasRenderingContext2D, share: number, widthPx: number, heightPx: number): void {
+  const { rgb, middle, edge, clearShare } = DEATH_SHADE;
+  // Round in the frame's own shape: a circle squashed to it, from its middle to its corners.
+  g.save();
+  g.translate(widthPx / 2, heightPx / 2);
+  g.scale(widthPx / 2, heightPx / 2);
+  const grade = g.createRadialGradient(0, 0, 0, 0, 0, Math.SQRT2);
+  for (const at of [0, 0.25, 0.5, 0.75, 1]) {
+    const a = middle + (edge - middle) * smoothstep(0, 1, at);
+    grade.addColorStop(clearShare + (1 - clearShare) * at, `rgba(${rgb}, ${(a * share).toFixed(3)})`);
+  }
+  g.fillStyle = grade;
+  g.fillRect(-1, -1, 2, 2);
+  g.restore();
 }
 
 function drawAim(
