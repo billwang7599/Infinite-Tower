@@ -36,10 +36,19 @@ export const ditherDrawn = (shown: number, x: number, y: number): boolean => sho
 export const BLENDED = 2;
 
 /**
+ * This plus how whole it is: blended too, but going evenly all the way from whole to nothing. A foe in the view's way
+ * (your body has to show through it, and at the lens it goes altogether) rather than your own head, which stays.
+ */
+export const BLENDED_EVENLY = 4;
+
+/**
  * The same in GLSL, before the colour is written: `visibility` is the mesh's own (Babylon's), so each fighter dithers
  * by its own fade though its materials are shared. Drawn pixels are opaque.
  */
-const ditherGlsl = (blended: string): string => `if (visibility >= ${BLENDED.toFixed(1)}) {
+const ditherGlsl = (blended: string, evenly: string): string => `if (visibility >= ${BLENDED_EVENLY.toFixed(1)}) {
+  float shown = visibility - ${BLENDED_EVENLY.toFixed(1)};
+  color.a = ${evenly};
+} else if (visibility >= ${BLENDED.toFixed(1)}) {
   float shown = visibility - ${BLENDED.toFixed(1)};
   color.a = shown > 0.0 ? ${blended} : 0.0;
 } else if (visibility < 1.0) {
@@ -49,13 +58,16 @@ const ditherGlsl = (blended: string): string => `if (visibility >= ${BLENDED.toF
   if (visibility <= (ditherStep + 0.5) / 16.0) discard;
   color.a = 1.0;
 }`;
+/** How edge-on a surface is to the eye, 0 to 1. */
+const RIM = "pow(1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0), 1.5)";
 /** Blended, a surface is clearest where it faces the eye and closes up towards its edge, so its shape and colour hold. */
-export const DITHER_GLSL = ditherGlsl("mix(shown, 1.0, 0.3 + 0.5 * pow(1.0 - clamp(abs(dot(normalW, viewDirectionW)), 0.0, 1.0), 1.5))");
+export const DITHER_GLSL = ditherGlsl(`mix(shown, 1.0, 0.3 + 0.5 * ${RIM})`, `shown + 0.7 * shown * (1.0 - shown) * ${RIM}`);
 /** Its ink outline keeps more of itself than what it's round. */
-export const DITHER_OUTLINE_GLSL = ditherGlsl("mix(shown, 1.0, 0.5)");
+export const DITHER_OUTLINE_GLSL = ditherGlsl("mix(shown, 1.0, 0.5)", "shown + 0.7 * shown * (1.0 - shown)");
 
 /**
  * A fighter's unlit part (an eye) leaves out every pixel while its body is faded at all: a lone bright part dithered
- * reads as a whole spot, floating where the faded body is.
+ * reads as a whole spot, floating where the faded body is. Blended with the rest of a body it stays part of it.
  */
-export const DITHER_PLAIN_GLSL = `if (visibility != 1.0) discard;`;
+export const DITHER_PLAIN_GLSL = `if (visibility >= ${BLENDED_EVENLY.toFixed(1)}) color.a = visibility - ${BLENDED_EVENLY.toFixed(1)};
+else if (visibility != 1.0) discard;`;
