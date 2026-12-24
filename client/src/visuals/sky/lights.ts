@@ -31,13 +31,21 @@ function withLeastShare(c: Color3, least: number): Color3 {
   return new Color3(grey + k * (c.r - grey), grey + k * (c.g - grey), grey + k * (c.b - grey));
 }
 
-/** `c` with no pink in it, at its own luminance: where its green falls below both red and blue, its red comes down to
- * its green, leaving the blue. The shade has only the sky light, and a mood's lavender sky by the low sun's mauve
- * twilight drew the ruins' grey flagstones red-pink in every long shadow; shade is the cool side (moods.ts). */
+/** How far toward violet the sky light may lean, as a share of the gap between its red and blue that its green may fall
+ * below their mean: a third keeps the moods' sky blues (hue about 230 or less) as they are. */
+export const SKY_VIOLET_SHARE = 1 / 3;
+
+/**
+ * `c` at its own luminance, with its green lifted to at least the mean of its red and blue less SKY_VIOLET_SHARE of
+ * their gap: never violet or pink. In the sun's shadow the ground has only the sky light, and the dust mood's lavender
+ * sky by the low sun's peach or mauve light drew the ruins' warm grey flagstones red-pink in every long shadow, at dusk
+ * and dawn; shade is the cool side of a warm key over a cool fill (moods.ts), so a sky blue or grey.
+ */
 export function withoutPink(c: Color3): Color3 {
-  if (c.g >= Math.min(c.r, c.b)) return c;
-  const cool = new Color3(c.g, c.g, c.b), y = luminance(cool);
-  return y > 0 ? cool.scaleInPlace(luminance(c) / y) : cool;
+  const least = (c.r + c.b) / 2 - SKY_VIOLET_SHARE * Math.abs(c.b - c.r);
+  if (c.g >= least) return c;
+  const lifted = new Color3(c.r, least, c.b), y = luminance(lifted);
+  return y > 0 ? lifted.scaleInPlace(luminance(c) / y) : lifted;
 }
 
 function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
