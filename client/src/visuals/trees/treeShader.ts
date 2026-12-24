@@ -4,8 +4,9 @@
  */
 import { WIND, WIND_GLSL } from "../overworld/wind.js";
 
-/** Metres are the overworld's tiles here: a crown's edge leans this far in a full gust, its leaves shake this much. */
-export const SWAY = { lean: 0.075, flutter: 0.022 };
+/** Metres are the overworld's tiles here: a crown's edge leans this far in a full gust, its leaves shake this much
+ * (by a fight under a pixel's worth, or the outline's still depth would show past them, and the crown stands). */
+export const SWAY = { lean: 0.075, flutter: 0.022, arenaFlutter: 0.006 };
 /** Light on the leaves. `soft`: how hard their brightest light is held back, so a sunlit crown keeps its leaves' shape;
  * `through`: sunlight through them, looking toward the sun, never past `most` of it, and `wrap` a little of it from any
  * side; `cool`: how far the shade leans to the sky, `warm`: the lit side to the sun. */
@@ -47,12 +48,19 @@ export const VERTEX = `{
   float treeLoose = color.a, treeSize = length(finalWorld[1].xyz);
   vec2 treeWind = windAt(treeRoot.xz, treeTime.x);
   float treeUp = clamp(position.y * 0.16, 0.0, 1.0);
+#ifndef TREE_ARENA
   worldPos.xz += vec2(${f(WIND.dirX)}, ${f(WIND.dirZ)}) * treeWind.x * treeUp * treeUp * ${f(SWAY.lean)};
+#endif
 #ifdef TREE_LEAVES
   float treePhase = dot(floor(worldPos.xyz * 2.2), vec3(1.7, 2.3, 3.1));
   vec2 treeGust = windAt(worldPos.xz, treeTime.x);
   worldPos.xyz += vec3(sin(treeTime.x * 2.1 + treePhase), 0.7 * sin(treeTime.x * 2.7 + treePhase * 1.7), cos(treeTime.x * 1.8 + treePhase))
-    * ${f(SWAY.flutter)} * treeLoose * (0.35 + treeGust.x);
+    * treeLoose * (0.35 + treeGust.x)
+#ifdef TREE_ARENA
+    * ${f(SWAY.arenaFlutter)};
+#else
+    * ${f(SWAY.flutter)};
+#endif
 #endif
 #ifdef TREE_DEPTH
   vTreeOut = vec3((view * worldPos).z, 0.0, 0.0);
@@ -90,7 +98,7 @@ export const leafEdge = (widthPx: number, heightPx: number): string => `{
   vec2 treeDx = dFdx(vDiffuseUV) * treePx, treeDy = dFdy(vDiffuseUV) * treePx;
   float treeMip = max(0.0, 0.5 * log2(max(dot(treeDx, treeDx), dot(treeDy, treeDy))));
   baseColor.a *= 1.0 + treeMip * 0.28;
-#ifdef TREE_LEAVES
+#if defined(TREE_LEAVES) && !defined(TREE_ARENA)
   float treeEdgeOn = abs(dot(normalize(cross(dFdx(vPositionW), dFdy(vPositionW))), viewDirectionW));
   float treeNear = distance(vPositionW, treeEye.xyz) / max(treeTime.y, 0.001);
   baseColor.a *= smoothstep(${f(CUT.edgeOn[0])}, ${f(CUT.edgeOn[1])}, treeEdgeOn) * smoothstep(${f(CUT.near[0])}, ${f(CUT.near[1])}, treeNear);

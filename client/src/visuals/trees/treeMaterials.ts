@@ -7,7 +7,7 @@ import { SMOOTH_MODEL_TONE } from "../overworld/smooth.js";
 import { landCost } from "../overworld/landTier.js";
 import type { Span } from "./detail.js";
 import { treeUrl } from "./treeCatalog.js";
-import { treeIn, type TreePart } from "./treePlugin.js";
+import { treeIn, type TreePart, type TreeUse } from "./treePlugin.js";
 
 const pictures = new WeakMap<Scene, Map<string, Texture>>();
 
@@ -29,16 +29,15 @@ export function preloadTreePictures(scene: Scene): void {
   for (const file of ["tree-bark.webp", "tree-bark-relief.webp", "tree-leaves.webp", "tree-far.webp"]) treePicture(scene, file);
 }
 
-/** A tree's bark, its leaves or its far picture, drawn over `span`; the walker's hole opens it as it does whatever hides them.
- * `depth`: the same shape for the depth pass. */
-export function treeMaterial(scene: Scene, part: TreePart, name: string, span: () => Span, depth = false): StandardMaterial {
-  const m = new StandardMaterial(`tree-${part}-${name}${depth ? "-depth" : ""}`, scene);
-  m.disableLighting = depth;
+/** A tree's bark, its leaves or its far picture, drawn over `span`; the walker's hole opens it as it does whatever hides them. */
+export function treeMaterial(scene: Scene, part: TreePart, name: string, span: () => Span, use: TreeUse = "land"): StandardMaterial {
+  const m = new StandardMaterial(`tree-${part}-${name}${use === "depth" ? "-depth" : ""}`, scene);
+  m.disableLighting = use === "depth";
   m.specularColor = Color3.Black();
   m.diffuseColor = Color3.White().scale(SMOOTH_MODEL_TONE);
   if (part === "bark") {
     m.diffuseTexture = treePicture(scene, "tree-bark.webp");
-    if (landCost().groundShader && !depth) m.bumpTexture = treePicture(scene, "tree-bark-relief.webp");
+    if (landCost().groundShader && use !== "depth") m.bumpTexture = treePicture(scene, "tree-bark-relief.webp");
   } else {
     const leaves = treePicture(scene, part === "far" ? "tree-far.webp" : "tree-leaves.webp");
     leaves.hasAlpha = true;
@@ -50,7 +49,7 @@ export function treeMaterial(scene: Scene, part: TreePart, name: string, span: (
     m.backFaceCulling = false;
     m.twoSidedLighting = false;
   }
-  treeIn(m, part, span, depth);
+  treeIn(m, part, span, use);
   holeIn(m);
   return m;
 }

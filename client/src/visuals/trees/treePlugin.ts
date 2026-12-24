@@ -10,6 +10,9 @@ import { BARK_LIGHT, DEPTH_ONLY, FADE, FAR_NORMAL, FAR_VERTEX, leafEdge, LEAF_LI
 
 export type TreePart = "bark" | "leaves" | "far";
 
+/** What a material draws: the overworld's trees, their share of its depth pass, or a fight's. */
+export type TreeUse = "land" | "depth" | "arena";
+
 /** Each cut-out picture's edge, by its size in pixels. */
 const CUT = { leaves: leafEdge(2048, 1024), far: leafEdge(2048, 512) };
 
@@ -18,8 +21,8 @@ export const clearSpace = { tiles: 0 };
 
 /** The trees' own share of a bark or leaf material's shader (treeShader.ts). `span`: where it's drawn now. */
 class TreePlugin extends MaterialPluginBase {
-  constructor(material: Material, private readonly part: TreePart, private readonly span: () => Span, private readonly depth: boolean) {
-    super(material, "Tree", 215, { TREE: true, TREE_LEAVES: part === "leaves", TREE_FAR: part === "far", TREE_BARK: part === "bark", TREE_DEPTH: depth }, true, true);
+  constructor(material: Material, private readonly part: TreePart, private readonly span: () => Span, private readonly use: TreeUse) {
+    super(material, "Tree", 215, { TREE: true, TREE_LEAVES: part === "leaves", TREE_FAR: part === "far", TREE_BARK: part === "bark", TREE_DEPTH: use === "depth", TREE_ARENA: use === "arena" }, true, true);
   }
 
   override getClassName(): string { return "TreePlugin"; }
@@ -32,7 +35,8 @@ class TreePlugin extends MaterialPluginBase {
     defines["TREE_LEAVES"] = this.part === "leaves";
     defines["TREE_FAR"] = this.part === "far";
     defines["TREE_BARK"] = this.part === "bark";
-    defines["TREE_DEPTH"] = this.depth;
+    defines["TREE_DEPTH"] = this.use === "depth";
+    defines["TREE_ARENA"] = this.use === "arena";
   }
 
   override getUniforms() {
@@ -62,7 +66,7 @@ class TreePlugin extends MaterialPluginBase {
       CUSTOM_FRAGMENT_DEFINITIONS: "varying vec4 vTree;\nvarying vec3 vTreeOut;\n#ifdef TREE_FAR\nvarying vec3 vTreeSide;\n#endif",
       CUSTOM_FRAGMENT_MAIN_BEGIN: FADE, CUSTOM_FRAGMENT_UPDATE_DIFFUSE: TINT,
     };
-    if (this.depth) return { ...code, "!if\\s*\\(baseColor\\.a<alphaCutOff\\)\\s*discard;": CUT.leaves, CUSTOM_FRAGMENT_UPDATE_DIFFUSE: DEPTH_ONLY };
+    if (this.use === "depth") return { ...code, "!if\\s*\\(baseColor\\.a<alphaCutOff\\)\\s*discard;": CUT.leaves, CUSTOM_FRAGMENT_UPDATE_DIFFUSE: DEPTH_ONLY };
     if (this.part === "bark") return { ...code, CUSTOM_FRAGMENT_BEFORE_FOG: BARK_LIGHT };
     if (this.part === "far") code["CUSTOM_FRAGMENT_BEFORE_LIGHTS"] = FAR_NORMAL;
     return {
@@ -71,7 +75,6 @@ class TreePlugin extends MaterialPluginBase {
   }
 }
 
-/** `depth`: for the depth pass alone. */
-export function treeIn(material: Material, part: TreePart, span: () => Span, depth = false): void {
-  new TreePlugin(material, part, span, depth);
+export function treeIn(material: Material, part: TreePart, span: () => Span, use: TreeUse = "land"): void {
+  new TreePlugin(material, part, span, use);
 }

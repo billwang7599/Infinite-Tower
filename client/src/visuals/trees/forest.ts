@@ -23,7 +23,7 @@ import { lampShades } from "./lampShades.js";
 import { drawnNow, standing, type Standing } from "./standing.js";
 import type { TreeName } from "./treeCatalog.js";
 import { treeMaterial } from "./treeMaterials.js";
-import { clearSpace } from "./treePlugin.js";
+import { clearSpace, type TreeUse } from "./treePlugin.js";
 import type { TreeModel } from "./treeModels.js";
 
 /** Trees this near the walker cast shadows. */
@@ -50,9 +50,9 @@ export function createForest(
 ): Forest {
   const root = new TransformNode("forest", scene), kinds = new Map<TreeName, Kind>(), held = new Map<string, Held>();
   const span = (d: Detail) => () => spanOf(d, reaches());
-  const made = (d: "full" | "mid", depth = false) =>
-    ({ bark: treeMaterial(scene, "bark", d, span(d), depth), leaves: treeMaterial(scene, "leaves", d, span(d), depth) });
-  const materials = { full: made("full"), mid: made("mid") }, depths = { full: made("full", true), mid: made("mid", true) };
+  const made = (d: "full" | "mid", use: TreeUse = "land") =>
+    ({ bark: treeMaterial(scene, "bark", d, span(d), use), leaves: treeMaterial(scene, "leaves", d, span(d), use) });
+  const materials = { full: made("full"), mid: made("mid") }, depths = { full: made("full", "depth"), mid: made("mid", "depth") };
   for (const [name, model] of models) {
     const drawn = (d: "full" | "mid", as: string) => (["bark", "leaves"] as const).flatMap((part) => {
       const shape = model[d][part];

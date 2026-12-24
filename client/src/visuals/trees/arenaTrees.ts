@@ -41,7 +41,7 @@ function arenaLook(scene: Scene, part: TreePart): StandardMaterial {
   if (!own) looks.set(scene, own = new Map());
   let m = own.get(part);
   if (!m) {
-    own.set(part, m = treeMaterial(scene, part, "arena", () => EVERYWHERE));
+    own.set(part, m = treeMaterial(scene, part, "arena", () => EVERYWHERE, "arena"));
     // The world has no outlines (the style sheet): the pixel post's depth outline passes over it.
     ownOutline(m);
   }

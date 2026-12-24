@@ -242,8 +242,12 @@ export function drawOnTop(mesh: AbstractMesh): void {
   mesh.renderingGroupId = ON_TOP_GROUP;
 }
 
+/** The layers a camera draws, by Babylon's default: what only casts shadows is in none of them. */
+const DRAWN_LAYERS = 0x0fffffff;
+
 // The sky (its dome, sun and moon) stays out, so it reads as nothing drawn: no outline, and the rays' way out.
-export const inDepthPass = (mesh: AbstractMesh): boolean => mesh.renderingGroupId <= SHARP_GROUP && !mesh.infiniteDistance;
+export const inDepthPass = (mesh: AbstractMesh): boolean =>
+  mesh.renderingGroupId <= SHARP_GROUP && !mesh.infiniteDistance && (mesh.layerMask & DRAWN_LAYERS) !== 0;
 /**
  * What the outline's depth (the geometry buffer, drawn with shaders of its own) takes this frame: a weapon reaching into
  * the lens cut is left out, or its cut-away part would be outlined in the air.
