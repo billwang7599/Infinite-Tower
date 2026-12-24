@@ -43,7 +43,7 @@ const GROWS: Record<Theme, Tiles> = {
     cobbles: TOWN_CRACK, ruinFloor: [{ kind: "weed", chance: 0.2, size: [0.8, 1.2] }],
   },
   mistwood: {
-    grass: [{ kind: "fern", chance: 0.55, drift: 6, size: [0.65, 1.05] }, { kind: "clover", chance: 0.3, drift: 5, size: [0.8, 1.2] }, { kind: "mushroom1", chance: 0.08, drift: 7, size: [0.7, 1.1] }],
+    grass: [{ kind: "fern", chance: 0.55, drift: 6, size: [0.65, 1] }, { kind: "clover", chance: 0.3, drift: 5, size: [0.8, 1.2] }, { kind: "mushroom1", chance: 0.08, drift: 7, size: [0.7, 1.1] }],
     flowers: [{ kind: "fern", chance: 0.25, size: [0.6, 0.9] }],
     tree: [{ kind: "fern", chance: 0.55, size: [0.8, 1.25] }, { kind: "bush", chance: 0.1, size: [0.7, 1] }, { kind: "mushroom2", chance: 0.12, size: [0.8, 1.2] }],
     rock: [{ kind: "fern", chance: 0.8, size: [0.7, 1.05] }], ruinFloor: [{ kind: "weed", chance: 0.3, size: [0.8, 1.3] }],

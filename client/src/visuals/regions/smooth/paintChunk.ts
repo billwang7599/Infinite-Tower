@@ -26,6 +26,10 @@ const SAMPLES = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
 export const ROUND_TILES = 0.55;
 const RING = 2;
 
+/** How far the border between two soft grounds has wandered at (x, z): the ground there is the one at (x + dx, z + dz). */
+export const borderWander = (x: number, z: number): [number, number] => [
+  (noiseAt(x * 0.9 + 3.3, z * 0.9) - 0.5) * 2 * WARP_TILES, (noiseAt(x * 0.9, z * 0.9 + 7.7) - 0.5) * 2 * WARP_TILES,
+];
 
 export function* paintSmoothChunk(
   px: Uint8ClampedArray, pxPerTile: number, map: WorldMap, chunk: Rect, theme: Theme, contact = true,
@@ -167,8 +171,7 @@ export function* paintSmoothChunk(
         const shares = cell.border ? themeShares(map, wx, wz) : null;
         out[0] = out[1] = out[2] = 0;
         if (cell.soft) {
-          const warpX = (noiseAt(wx * 0.9 + 3.3, wz * 0.9) - 0.5) * 2 * WARP_TILES;
-          const warpZ = (noiseAt(wx * 0.9, wz * 0.9 + 7.7) - 0.5) * 2 * WARP_TILES;
+          const [warpX, warpZ] = borderWander(wx, wz);
           // One ground at all four samples: nothing to soften, so one does, as inside a tile.
           let one: SmoothGround | null = groundKindOf(tx, tz) === "pad" ? home : groundRound(wx + warpX, wz + warpZ);
           if (!one || groundOf(Math.floor(wx), Math.floor(wz)) !== one) {

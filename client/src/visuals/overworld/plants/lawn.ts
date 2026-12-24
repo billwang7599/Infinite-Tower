@@ -1,7 +1,8 @@
 import { regionAt, seededRandom, tileAt, type Rect, type Theme, type WorldMap } from "@infinite-tower/shared";
 import type { Rgb } from "../../regions/palette.js";
 import type { GroundSpot } from "../../regions/smooth/grounds.js";
-import { SMOOTH_GROUND_SETS } from "../../regions/smooth/themes.js";
+import { borderWander } from "../../regions/smooth/paintChunk.js";
+import { SMOOTH_GROUND_SETS, SOFT_EVERYWHERE } from "../../regions/smooth/themes.js";
 import type { LooksAt } from "../../regions/tiles.js";
 import { bareKeep, distToBare, driftHeight, driftShare, standHeight, standKeep } from "../drifts.js";
 import { GROUND_LOOKS } from "../groundMaterial.js";
@@ -40,6 +41,17 @@ export function landColour(theme: Theme, x: number, z: number): Rgb {
 // Grass is painted by where it is alone, never by its tile.
 const NOWHERE: GroundSpot = { tx: 0, tz: 0, kindAt: () => null, theme: "grass-field" };
 
+const WAYS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+/** Whether (x, z) is a path of earth, whose painted edge wanders, not one of laid stone. */
+const wornPath = (map: WorldMap, x: number, z: number): boolean => tileAt(map, x + 0.5, z + 0.5) === "path"
+  && SOFT_EVERYWHERE.has(SMOOTH_GROUND_SETS[regionAt(map, x + 0.5, z + 0.5).theme].path);
+/** How far (x, z) is from the painted edge of the nearest of `paths`; 0 on it. */
+function pathDist(x: number, z: number, paths: readonly number[]): number {
+  if (!paths.length) return Infinity;
+  const [dx, dz] = borderWander(x, z);
+  return distToBare(x + dx, z + dz, paths);
+}
+
 /**
  * A chunk's grass, a few columns at a time, yielding between, so building one never holds a frame. A lawn covers its
  * tiles, thicker and taller in drifts, and thins out toward a path, water or the pad; a stand of tall grass is dense,
@@ -53,22 +65,26 @@ export function* growGrass(map: WorldMap, chunk: Rect, looksAt: LooksAt, cost: P
   };
   for (let x = chunk.x; x < chunk.x + chunk.w; x++) {
     for (let z = chunk.z; z < chunk.z + chunk.h; z++) {
-      const look = growthAt(x, z);
+      // Beside a lawn an earth path's edge wanders, and the grass goes with it, onto the path's own tile where it's green.
+      const worn = wornPath(map, x, z);
+      const look = growthAt(x, z) ?? (worn ? WAYS.map(([dx, dz]) => growthAt(x + dx, z + dz)).find((g) => g?.kind === "lawn") : undefined);
       if (!look) continue;
       const rand = tileRandom(x, z), lawn = look.kind === "lawn", theme = regionAt(map, x + 0.5, z + 0.5).theme;
-      const bare: number[] = [];
+      const bare: number[] = [], paths: number[] = worn ? [x, z] : [];
       for (let dz = -BARE_REACH; dz <= BARE_REACH; dz++) {
         for (let dx = -BARE_REACH; dx <= BARE_REACH; dx++) {
           if (!dx && !dz) continue;
           const n = growthAt(x + dx, z + dz);
-          if (lawn ? !n : !n || n.kind === "lawn") bare.push(x + dx, z + dz);
+          if (lawn && wornPath(map, x + dx, z + dz)) paths.push(x + dx, z + dz);
+          else if (lawn ? !n : !n || n.kind === "lawn") bare.push(x + dx, z + dz);
         }
       }
       const patches = (perTile: number, reach: Reach, into: PlantSpot[]) => {
         const many = perTile * look.density, count = Math.floor(many) + (rand() < many % 1 ? 1 : 0);
         for (let i = 0; i < count; i++) {
           const fx = rand(), fz = rand(), yaw = rand() * Math.PI * 2, h = rand(), keep = rand(), rank = rand();
-          const px = x + fx, pz = z + fz, inside = distToBare(px, pz, bare);
+          const px = x + fx, pz = z + fz, inside = Math.min(distToBare(px, pz, bare), pathDist(px, pz, paths));
+          if (inside <= 0) continue;
           const share = lawn ? bareKeep(inside) * driftShare(px, pz) : standKeep(inside);
           if (keep > share) continue;
           const tall = lawn ? driftHeight(px, pz) * (0.55 + 0.45 * bareKeep(inside)) : standHeight(inside);
