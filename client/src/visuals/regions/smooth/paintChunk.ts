@@ -19,6 +19,11 @@ const WARP_TILES = 0.42;
 /** The soft border's half-width, tiles: the spread of the four samples taken across it. */
 const SOFT_TILES = 0.07;
 const SAMPLES = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
+/**
+ * Where soft grounds meet, a point takes the ground with the largest share of the square this far round it (tiles),
+ * so a block of earth (a campfire's clearing) has round corners, not a square's; a lone tile still keeps its middle.
+ */
+export const ROUND_TILES = 0.55;
 const RING = 2;
 
 
@@ -52,6 +57,30 @@ export function* paintSmoothChunk(
 
   // One sample: the ground at (wx, wz) (`warped`: the point moved by the noise, for soft borders) at the point itself.
   // `shares`: near a border, each place's share, painted from its own grounds for the tile's kind.
+  // Where only soft grounds are near, the tile whose ground has the largest share of the square ROUND_TILES round
+  // (x, z) (its nearest tile standing for it); with a laid ground (stones, boards, the pad) in reach, just the tile
+  // under the point, as before, so laid edges never move.
+  const groundShare = new Map<SmoothGround | null, number>(), nearestOf = new Map<SmoothGround | null, number[]>();
+  const roundedTile = (x: number, z: number): [number, number] => {
+    const plain: [number, number] = [Math.floor(x), Math.floor(z)];
+    groundShare.clear(); nearestOf.clear();
+    const r = ROUND_TILES, x0 = x - r, x1 = x + r, z0 = z - r, z1 = z + r;
+    for (let i = Math.floor(x0); i < x1; i++) {
+      const across = Math.min(x1, i + 1) - Math.max(x0, i);
+      for (let j = Math.floor(z0); j < z1; j++) {
+        const g = groundOf(i, j);
+        if (!g || !SOFT_EVERYWHERE.has(g)) return plain;
+        groundShare.set(g, (groundShare.get(g) ?? 0) + across * (Math.min(z1, j + 1) - Math.max(z0, j)));
+        const d = Math.hypot(i + 0.5 - x, j + 0.5 - z), had = nearestOf.get(g);
+        if (!had || d < had[2]!) nearestOf.set(g, [i, j, d]);
+      }
+    }
+    let best: SmoothGround | null = null, most = -1;
+    for (const [g, share] of groundShare) if (share > most) { most = share; best = g; }
+    const at = nearestOf.get(best)!;
+    return [at[0]!, at[1]!];
+  };
+
   // `homeX`, `homeZ`: the pixel's own tile. A sample never crosses the pad's edge either way, so the pad's carved
   // lines and its edge stay crisp (four offset samples drew each line four times, and smeared stone and grass).
   const sample = (
@@ -61,7 +90,8 @@ export function* paintSmoothChunk(
     let tx = Math.floor(wx), tz = Math.floor(wz);
     if ((groundKindOf(tx, tz) === "pad") !== (groundKindOf(homeX, homeZ) === "pad")) { tx = homeX; tz = homeZ; }
     let g = groundOf(tx, tz) ?? home;
-    const mx = Math.floor(wx + warpX), mz = Math.floor(wz + warpZ), moved = groundOf(mx, mz);
+    const [mx, mz] = warpX || warpZ ? roundedTile(wx + warpX, wz + warpZ) : [Math.floor(wx), Math.floor(wz)];
+    const moved = groundOf(mx, mz);
     if (moved && moved !== g && (SOFT_EVERYWHERE.has(moved) || SOFT_EVERYWHERE.has(g))
       && groundKindOf(mx, mz) !== "pad" && groundKindOf(tx, tz) !== "pad") {
       g = moved; tx = mx; tz = mz;
