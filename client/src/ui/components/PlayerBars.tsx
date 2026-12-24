@@ -1,4 +1,4 @@
-import { HUD_QUIET, HUD_SHADE } from "./styles.js";
+import { HUD_GLOW, HUD_HAZE, HUD_QUIET } from "./styles.js";
 import { useStageSize, vitalsWidthPx } from "../hud/layout.js";
 import { VitalBar } from "../hud/VitalBar.js";
 import { hpLow, staminaState } from "../hud/vitals.js";
@@ -17,13 +17,9 @@ const STAMINA_FILL = {
   low: "from-stamina-low to-stamina-low-dark", empty: "from-stamina-low to-stamina-low-dark",
 } as const;
 
-/** Full behind the name over the bars, the bars and the numbers beside them, if any; fading out past those and below. */
-const SHADE_EDGES = "mask-b-from-68%";
-const SHADE_REACH = { numbers: "-right-56 mask-r-from-75%", bars: "-right-24 mask-r-from-80%" } as const;
-
 /**
- * HP over stamina, on a dark shade that fades out to the right, so they read over a bright meadow as over a bog.
- * The shade is drawn outside the box, so the layout (its width: layout.ts) never moves.
+ * HP over stamina. A faint blurred shade hugs the bars, so the pale stamina reads on pale stone; the numbers have a
+ * haze of their own. Both are drawn outside the box, so the layout (its width: layout.ts) never moves.
  */
 export function PlayerBars({ hpFraction, staminaFraction, staminaWorn = 0, hp, hpMax }: PlayerBarsProps) {
   const stamina = staminaState(staminaFraction);
@@ -31,11 +27,7 @@ export function PlayerBars({ hpFraction, staminaFraction, staminaWorn = 0, hp, h
   const widthPx = vitalsWidthPx(useStageSize().width);
   return (
     <div id="vitals" data-stamina={stamina} data-hp-low={low || undefined} className="relative isolate" style={{ width: widthPx }}>
-      <div
-        aria-hidden
-        className={`pointer-events-none absolute -top-9 -bottom-7 -left-4 -z-10 ${HUD_SHADE} ${SHADE_EDGES} ${
-          SHADE_REACH[hpMax ? "numbers" : "bars"]}`}
-      />
+      <div aria-hidden className="pointer-events-none absolute -inset-1 -z-10 bg-pit/45 blur-[5px]" />
       <VitalBar
         id="hp-bar" fraction={hpFraction} fill="from-hp to-hp-dark" chip="bg-chip" className="h-2.5 min-[1600px]:h-3"
         fillClassName={low ? "animate-vital-pulse motion-reduce:animate-none" : ""}
@@ -48,9 +40,10 @@ export function PlayerBars({ hpFraction, staminaFraction, staminaWorn = 0, hp, h
       {hpMax !== undefined && hpMax > 0 && (
         <span
           id="hp-numbers"
-          className={`absolute -top-0.5 left-full ml-2.5 text-[13px]/4 font-semibold tracking-[0.08em] whitespace-nowrap
-            tabular-nums transition-colors duration-300 ${low ? "text-hp-text" : ""}`}
+          className={`absolute isolate -top-0.5 left-full -z-1 ml-2.5 text-[13px]/4 font-semibold tracking-[0.08em] whitespace-nowrap
+            tabular-nums transition-colors duration-300 ${HUD_GLOW} ${low ? "text-hp-text" : ""}`}
         >
+          <span aria-hidden className={HUD_HAZE} />
           {hp} <span className={HUD_QUIET}>/ {hpMax}</span>
         </span>
       )}
