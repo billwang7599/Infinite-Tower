@@ -21,7 +21,8 @@ export const GROUND_TILE_M = 12;
 const FLOOR_PX = 1280, GROUND_PX = 256;
 /** The floor reaches this far past the ring, where it has melted into the ground. */
 export const FLOOR_PAST_RING_M = 3;
-/** The floor's surface: its joints only just raised and sunk, its patches gentle, its roll next to none (a low moon drew it as long smears) (the style sheet's calm floor). */
+/** The floor's surface (the style sheet's calm floor): its joints only just raised and sunk, its patches gentle, its roll
+    next to none, since a low moon draws a roll as long smears. */
 const CALM: GroundLook = { ...GROUND_LOOKS.arena, pictureBump: 0.55, rollBump: 0.04, patch: 0.04 };
 
 export interface StageLook {

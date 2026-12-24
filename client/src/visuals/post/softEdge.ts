@@ -27,7 +27,8 @@ const PATCHES: [from: string, to: string][] = [
     + "blockerDepth=TEXTUREFUNC(depthSampler,uvDepth.xy+(lightSizeUV*shadowMapSizeInverse*seek),0.).r;"],
   ["float filterRadius=penumbraRatio*lightSizeUV*shadowMapSizeInverse;",
     "float filterRadius=penumbraRatio*lightSizeUV*shadowMapSizeInverse;"
-    + `if (softEdge>0.0) filterRadius=min(softEdge+(depthMetric-avgBlockerDepth)*${WIDEN.toFixed(3)},${SEEK_SHARE.toFixed(3)}*lightSizeUV*shadowMapSizeInverse);`],
+    + `if (softEdge>0.0) filterRadius=min(softEdge+(depthMetric-avgBlockerDepth)*${WIDEN.toFixed(3)},`
+    + `${SEEK_SHARE.toFixed(3)}*lightSizeUV*shadowMapSizeInverse);`],
   ["return computeFallOff(shadow,clipSpace.xy,frustumEdgeFalloff);", "return computeFallOff(shadow,clipSpace.xy,max(frustumEdgeFalloff,0.0));"],
 ];
 
