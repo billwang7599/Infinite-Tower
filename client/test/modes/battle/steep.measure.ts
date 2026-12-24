@@ -11,7 +11,7 @@ function lost(s: Scene): boolean {
 }
 type Res = { worst: number; steep: number; lostRun: number; lost: number; minHead: number; what: string };
 const agg: Record<string, Res> = {};
-function note(key: string, s: Scene, st: { worst: number; steep: number; run: number; lostRun: number; lost: number; minHead: number }) {
+function note(_key: string, s: Scene, st: { worst: number; steep: number; run: number; lostRun: number; lost: number; minHead: number }) {
   const d = down(s); st.worst = Math.max(st.worst, d); if (d > 45) st.steep++;
   if (lost(s)) { st.run++; st.lost++; st.lostRun = Math.max(st.lostRun, st.run); } else st.run = 0;
   st.minHead = Math.min(st.minHead, toHead(s.view.eye, s.me));
