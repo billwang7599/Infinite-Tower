@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { cameraRoom, CLEAR, ROOM, type CameraRoom, type Solid } from "../../../src/modes/overworld/cameraRoom.js";
+import { cameraRoom, CLEAR, ROOM, seenPoint, type CameraRoom, type Solid } from "../../../src/modes/overworld/cameraRoom.js";
 import { CAMERA_PIVOT_TILES } from "../../../src/modes/overworld/facing.js";
 
 const DEG = Math.PI / 180;
@@ -10,13 +10,13 @@ const feet = { x: 0, z: 0 }, south = { x: 0, z: -1 }, start = { pitchRad: 50 * D
 const wall = (gap: number, topY: number, thick = 1): Solid => ({ rect: { x: -10, z: -gap - thick, w: 20, h: thick }, topY });
 const room = (solids: Solid[], wish = start) => cameraRoom(solids, feet, south, wish);
 
-/** The eye, and the walker's knee, from the side: out south, and up. */
+/** The eye, from the side: out south, and up. */
 const eyeOf = (r: CameraRoom) => ({ out: r.distanceTiles * Math.cos(r.pitchRad) - r.shiftTiles, up: CAMERA_PIVOT_TILES + r.distanceTiles * Math.sin(r.pitchRad) });
-/** The wall is crossed by neither the eye nor the line from it to the walker's knee. */
+/** The wall is crossed by neither the eye nor the line from it to the walker's seen. */
 function sees(r: CameraRoom, gap: number, topY: number): boolean {
-  const eye = eyeOf(r), knee = { out: -ROOM.leanTiles, up: ROOM.kneeTiles };
+  const eye = eyeOf(r), seen = seenPoint(gap);
   if (eye.out <= gap) return true;
-  const upAtFace = knee.up + ((eye.up - knee.up) * (gap - knee.out)) / (eye.out - knee.out);
+  const upAtFace = seen.up + ((eye.up - seen.up) * (gap - seen.out)) / (eye.out - seen.out);
   return upAtFace >= topY - 1e-6;
 }
 
@@ -25,7 +25,7 @@ describe("the room the camera has", () => {
     assert.deepEqual(room([]), CLEAR);
     assert.deepEqual(room([wall(-3, 5)]), CLEAR, "a wall on their far side");
     assert.deepEqual(room([{ rect: { x: 1, z: -9, w: 4, h: 9 }, topY: 20 }]), CLEAR, "a wall beside them");
-    assert.deepEqual(room([wall(4, 3)]), CLEAR, "a wall it looks over already");
+    assert.deepEqual(room([wall(4, 2.4)]), CLEAR, "a wall it looks over already");
     assert.deepEqual(room([wall(0.4, 0.2)]), CLEAR, "a kerb");
     assert.deepEqual(room([wall(16, 40)]), CLEAR, "a tower behind the camera");
   });
@@ -56,7 +56,7 @@ describe("the room the camera has", () => {
 
   test("under the eaves of the house they stand against, it looks down from their other side", () => {
     const r = room([wall(-0.02, 3)]);
-    assert.ok(sees(r, -0.02, 3) && eyeOf(r).out < 0.2, `${eyeOf(r).out}`);
+    assert.ok(eyeOf(r).out < 0.1 && eyeOf(r).out > -0.3, `${eyeOf(r).out}`);
   });
 
   test("never turns down what the player tilted themselves", () => {

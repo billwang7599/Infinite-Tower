@@ -12,10 +12,10 @@ const house = (ridge: "x" | "z" | null): Ledge => ({
 });
 
 describe("what the camera makes room for", () => {
-  test("walls, houses and cliffs; never columns, statues, stalls, gates or lamps", () => {
+  test("walls, houses and cliffs; never columns, statues, stalls or lamps", () => {
     const looks = ["castle", "quarry", "column", "plinth", "counter", "gate", "lamp", "fountain", "hearth"] as const;
     const kept = looks.filter((look) => cameraSolids([{ rect, topY: 3, look }]).length > 0);
-    assert.deepEqual(kept, ["castle", "quarry"]);
+    assert.deepEqual(kept, ["castle", "quarry", "gate"]);
     assert.ok(cameraSolids([house("x")]).length > 0);
   });
 

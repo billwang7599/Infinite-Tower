@@ -28,7 +28,7 @@ import { wetCorners } from "./groundWet.js";
 import { landCost } from "./landTier.js";
 import { smoothGround, smoothTheme } from "./smooth.js";
 import { cutoutMaterial, standingQuad } from "./scene.js";
-import { cameraSolids, makesRoom } from "./cameraSolids.js";
+import { archOf, cameraSolids, makesRoom } from "./cameraSolids.js";
 import { easeOpen, eyeInside, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
 import { scattered } from "./scatter.js";
@@ -172,7 +172,8 @@ export function* buildChunk(
       aimHole(eye, feet);
       for (const s of standing) {
         s.boxes ??= s.parts.map(boxOf);
-        const holds = s.boxes.some((b) => eyeInside(b, eye));
+        // Inside it, or with the walker under a gate's arch, all of it goes: nothing of it could look solid.
+        const holds = s.boxes.some((b) => eyeInside(b, eye)) || (s.ledge.look === "gate" && inRect(archOf(s.ledge), feet.x, feet.z));
         const hides = !makesRoom(s.ledge) && (hidesWalker(s.ledge, eye, feet) || (s.also && hidesWalker(s.also, eye, feet)));
         const want = holds || hides ? 1 : 0;
         if (want === 0 && s.open === 0) continue;

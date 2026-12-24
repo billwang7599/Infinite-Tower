@@ -7,7 +7,7 @@
  * Seen from the side, along the way the camera looks, each solid is a step: how far out from the walker it starts, and
  * how high it is. So the room is worked out exactly, with no rays cast and nothing searched for.
  */
-import { clamp, type Rect, type Vec2 } from "@infinite-tower/shared";
+import { clamp, WALKER_RADIUS, type Rect, type Vec2 } from "@infinite-tower/shared";
 import { CAMERA_DISTANCE, CAMERA_PIVOT_TILES } from "./facing.js";
 
 const DEG = Math.PI / 180;
@@ -17,10 +17,14 @@ export const ROOM = {
   nearTiles: 9,
   /** As high as it rises on its own: past this they'd be seen from straight above. */
   maxPitchRad: 80 * DEG,
-  /** What has to be in sight: from the walker's knees up, this far either side, and this far back (they lean). */
+  /**
+   * What has to be in sight: right against a wall, the walker from the knees up; with this much more room before it,
+   * the ground this far in front of their feet too, so it's seen what they stand on. And this far either side.
+   */
   kneeTiles: 0.25,
+  groundTiles: 0.35,
+  groundRoomTiles: 1.2,
   halfWidthTiles: 0.25,
-  leanTiles: 0.07,
   /** Kept between the eye and a face it stops in front of, so the near plane never cuts into it. */
   marginTiles: 0.3,
   /** As far as an eave reaches over someone who stands against the wall. */
@@ -60,15 +64,19 @@ function startsAt({ x: rx, z: rz, w, h }: Rect, x: number, z: number, dx: number
   return from < to && to > 0 && from > -ROOM.eaveTiles ? from : Infinity;
 }
 
-const KNEE_OVER_PIVOT = ROOM.kneeTiles - CAMERA_PIVOT_TILES;
+/** The point that has to be in sight past something `start` away: how far out from the walker, and how high. */
+export function seenPoint(start: number): { out: number; up: number } {
+  const share = clamp((start - WALKER_RADIUS) / ROOM.groundRoomTiles, 0, 1);
+  return { out: ROOM.groundTiles * share, up: ROOM.kneeTiles * (1 - share) };
+}
 
-/** The slope from the walker's knees up to an eye `dist` out at `pitchRad` round the pivot. */
-const kneeSlope = (pitchRad: number, dist: number) =>
-  (dist * Math.sin(pitchRad) - KNEE_OVER_PIVOT) / (dist * Math.cos(pitchRad) + ROOM.leanTiles);
+/** The slope from `p` up to an eye `dist` out at `pitchRad` round the pivot. */
+const slopeFrom = (p: { out: number; up: number }, pitchRad: number, dist: number) =>
+  (CAMERA_PIVOT_TILES + dist * Math.sin(pitchRad) - p.up) / (dist * Math.cos(pitchRad) - p.out);
 
 /** The pitch at which that slope is `slope`, from `dist` out. */
-const pitchOver = (slope: number, dist: number) =>
-  Math.atan(slope) + Math.asin((slope * ROOM.leanTiles + KNEE_OVER_PIVOT) / (dist * Math.hypot(1, slope)));
+const pitchFor = (p: { out: number; up: number }, slope: number, dist: number) =>
+  Math.atan(slope) + Math.asin((p.up - CAMERA_PIVOT_TILES - slope * p.out) / (dist * Math.hypot(1, slope)));
 
 const smoothstep = (t: number) => t * t * (3 - 2 * t);
 
@@ -76,11 +84,10 @@ const smoothstep = (t: number) => t * t * (3 - 2 * t);
 export function cameraRoom(
   solids: readonly Solid[], feet: Vec2, out: Vec2, wish: { pitchRad: number; distanceTiles: number },
 ): CameraRoom {
-  const reach = wish.distanceTiles * Math.cos(wish.pitchRad), wishSlope = kneeSlope(wish.pitchRad, wish.distanceTiles);
-  const near = Math.min(ROOM.nearTiles, wish.distanceTiles);
-  // Each solid in the way: the room before it, the slope their knees are seen at just over its top, and the pitch that
-  // gives with the camera near.
-  const steps: { room: number; slope: number; overRad: number }[] = [];
+  const reach = wish.distanceTiles * Math.cos(wish.pitchRad), near = Math.min(ROOM.nearTiles, wish.distanceTiles);
+  // Each solid in the way: the room before it, the point to be seen past it, the slope that takes just over its top,
+  // and the pitch that takes wherever from near to where the player has it the camera ends up.
+  const steps: { room: number; seen: { out: number; up: number }; slope: number; overRad: number }[] = [];
   for (const { rect, topY } of solids) {
     if (topY <= ROOM.kneeTiles) continue;
     let start = Infinity;
@@ -88,9 +95,10 @@ export function cameraRoom(
       start = Math.min(start, startsAt(rect, feet.x + out.z * side, feet.z - out.x * side, out.x, out.z));
     }
     if (start >= reach) continue;
-    const slope = (topY - ROOM.kneeTiles) / Math.max(start + ROOM.leanTiles, 0.05);
-    if (slope <= wishSlope) continue;
-    steps.push({ room: start - Math.min(ROOM.marginTiles, Math.max(0.05, start / 2)), slope, overRad: pitchOver(slope, near) });
+    const seen = seenPoint(start), slope = (topY - seen.up) / Math.max(start - seen.out, 0.02);
+    if (slope <= slopeFrom(seen, wish.pitchRad, wish.distanceTiles)) continue;
+    const room = start - Math.min(ROOM.marginTiles, Math.max(0.05, start / 2));
+    steps.push({ room, seen, slope, overRad: Math.max(...[near, wish.distanceTiles].map((d) => pitchFor(seen, slope, d))) });
   }
   if (steps.length === 0) return CLEAR;
 
@@ -102,8 +110,8 @@ export function cameraRoom(
   const pulled = CAMERA_DISTANCE.maxTiles * (near / CAMERA_DISTANCE.maxTiles) ** lift;
   const under = steps.filter((s) => s.overRad > pitchRad + 1e-6);
   const distanceTiles = Math.max(near, Math.min(pulled, ...under.map((s) => s.room / cos)));
-  const along = distanceTiles * cos, up = distanceTiles * Math.sin(pitchRad) - KNEE_OVER_PIVOT;
+  const along = distanceTiles * cos, eyeY = CAMERA_PIVOT_TILES + distanceTiles * Math.sin(pitchRad);
   const shiftTiles = Math.max(0, ...under.map((s) =>
-    Math.min(along - s.room, along + ROOM.leanTiles - up / s.slope)));
+    Math.min(along - s.room, along - s.seen.out - (eyeY - s.seen.up) / s.slope)));
   return { pitchRad, distanceTiles, shiftTiles };
 }
