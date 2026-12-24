@@ -34,6 +34,21 @@ describe("the black after the switch waits for the arena", () => {
     assert.ok(BATTLE_WAIT_CAP_TIME >= 1.5 && BATTLE_WAIT_CAP_TIME <= 4);
   });
 
+  test("a slow but steady machine still lets go: only a stall is too slow", () => {
+    const wait = startBattleWait();
+    battleSettled(wait, false, 900);
+    for (let i = 0; i < SETTLED_FRAMES - 1; i++) assert.equal(battleSettled(wait, true, 65), false);
+    assert.equal(battleSettled(wait, true, 65), true);
+    assert.ok(SETTLED_FRAME_MS >= 70 && SETTLED_FRAME_MS <= 150);
+  });
+
+  test("the switch's own frame (building the arena) doesn't count toward the cap", () => {
+    const wait = startBattleWait();
+    assert.equal(battleSettled(wait, false, 2500), false);
+    for (let i = 0; i < 3; i++) assert.equal(battleSettled(wait, false, 400), false);
+    assert.equal(battleSettled(wait, false, BATTLE_WAIT_CAP_TIME * 1000 - 1200), true);
+  });
+
   test("an arena already readied (a later fight) adds only a few frames", () => {
     assert.ok(SETTLED_FRAMES * FAST_MS < 100);
   });
