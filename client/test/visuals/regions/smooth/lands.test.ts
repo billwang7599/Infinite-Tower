@@ -6,7 +6,8 @@ import { MISTWOOD_PALETTE } from "../../../../src/visuals/regions/mistwood/tiles
 import { hexOf, rgbOf, type Rgb } from "../../../../src/visuals/regions/palette.js";
 import type { GroundSpot } from "../../../../src/visuals/regions/smooth/grounds.js";
 import { SMOOTH_GROUND_SETS } from "../../../../src/visuals/regions/smooth/themes.js";
-import { mistwoodShortBlades, mistwoodTallBlades } from "../../../../src/visuals/regions/smooth/wildBlades.js";
+import { landColour } from "../../../../src/visuals/overworld/plants/lawn.js";
+import { REED_STAND } from "../../../../src/visuals/overworld/plants/grassForm.js";
 
 const THEMES: Theme[] = ["kingdom", "grass-field", "mistwood", "quarry"];
 const spot = (theme: Theme, kind: TileKind): GroundSpot => ({ tx: 0, tz: 0, kindAt: () => kind, theme });
@@ -61,9 +62,9 @@ describe("the smooth look's wild places", () => {
   });
 
   test("tall grass stands out from short as much as before, in Mistwood and the quarry", () => {
-    // Mistwood: the reeds' tips against the lawn's, smooth vs the pixel look.
+    // Mistwood: the reeds' tips against the lawn, which wears its ground's colour, smooth vs the pixel look.
     const pixel = contrast(rgbOf(MISTWOOD_PALETTE.tall.light), rgbOf(MISTWOOD_PALETTE.grass.tip));
-    const smooth = contrast(rgbOf(mistwoodTallBlades().tip), rgbOf(mistwoodShortBlades().tip));
+    const smooth = contrast(REED_STAND.tip, landColour("mistwood", 60, 0));
     assert.ok(smooth >= pixel, `${smooth.toFixed(2)} < ${pixel.toFixed(2)}`);
     // The quarry: the stand's ground against the floor's, smooth vs the pixel look's (#8a7f63 on #aea48d).
     const before = contrast(rgbOf("#8a7f63"), rgbOf("#aea48d"));

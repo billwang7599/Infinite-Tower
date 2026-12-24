@@ -1,20 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { MATRIX_FLOATS } from "../../../src/visuals/overworld/blades.js";
-import { shadeTufts, TUFT_HEIGHT } from "../../../src/visuals/overworld/tuftShade.js";
+import { shadeTufts, TUFT_HEIGHT, type GrownFoot } from "../../../src/visuals/overworld/tuftShade.js";
 
 const CHUNK = { x: 10, z: 20, w: 2, h: 2 }, PX = 16, W = CHUNK.w * PX;
 
-/** One tuft's matrix, as blades.ts lays it out: its height on the diagonal, its foot in the last row. */
-function tuft(x: number, z: number, height: number): Float32Array {
-  const m = new Float32Array(MATRIX_FLOATS);
-  m[5] = height;
-  m[12] = x;
-  m[14] = z;
-  return m;
-}
+const tuft = (x: number, z: number, height: number): GrownFoot => ({ x, z, height });
 
-function shaded(...tufts: Float32Array[]): Uint8ClampedArray {
+function shaded(...tufts: GrownFoot[]): Uint8ClampedArray {
   const px = new Uint8ClampedArray(W * W * 4).fill(200);
   for (let i = 3; i < px.length; i += 4) px[i] = 255;
   for (const _ of shadeTufts(px, PX, CHUNK, tufts));

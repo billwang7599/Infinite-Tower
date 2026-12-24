@@ -1,7 +1,7 @@
 import type { GroundPalette } from "./ground.js";
 
 /**
- * Grass drawn as standing blades on a tile (overworld/blades.ts). Short grass stays below a walker's ankles, so it
+ * The pixel look's grass, drawn as standing blades on a tile (overworld/blades.ts; the smooth look's is overworld/plants/). Short grass stays below a walker's ankles, so it
  * never hides anyone; tall grass (where monsters hide) is a different thing to look at: knee-high and more, thicker,
  * darker and cooler, with pale seed heads, so the two are never mistaken for each other.
  */
@@ -15,8 +15,6 @@ export interface BladeLook {
   /** Share of the tier's tufts a tile gets: 1 is a lawn. */
   density: number;
   tall: boolean;
-  /** Drawn as smooth tapered blades (the smooth look), not one ground pixel wide. */
-  soft?: boolean;
 }
 
 /** Ankle height, under a walker's knees: grass that hides nobody. */

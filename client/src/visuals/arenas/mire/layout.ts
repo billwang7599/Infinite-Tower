@@ -1,15 +1,14 @@
 import { seededRandom } from "@infinite-tower/shared";
-import type { ModelName } from "../../models/catalog.js";
 import { clearSpots, pickVariant, type KeepOut } from "../../models/place.js";
-import type { Placed } from "../models.js";
+import type { ArenaThing, Placed } from "../models.js";
 
 /** The drowned giant, the mire's landmark: a huge dead tree leaning over the bog, ahead of where a fight starts. */
 export const GIANT_RAD = 0.28;
 /** Where the glowing mushrooms crowd (and their lights stand), round the edge. */
 export const CLUMPS_RAD = [0.5, 2.1, 3.6, 5.2];
-const EDGE = { "arena-bog-stump": 3, "arena-reeds": 5, "arena-rock-b": 2, "arena-shrub-b": 1 };
+const EDGE = { "arena-bog-stump": 3, "plant-reeds": 5, "arena-rock-b": 2, "plant-scrub": 1 };
 const SNAGS = { "arena-snag-a": 3, "arena-snag-b": 3, "arena-bog-stump": 1 };
-const SEDGE = { "arena-reeds": 5, "arena-rock-c": 1, "arena-bog-log": 1 };
+const SEDGE = { "plant-reeds": 5, "arena-rock-c": 1, "arena-bog-log": 1 };
 
 const at = (a: number, r: number) => ({ x: Math.sin(a) * r, z: Math.cos(a) * r });
 
@@ -31,7 +30,7 @@ export function mirePuddles(radius: number) {
  */
 export function mireLayout(radius: number): Placed[] {
   const rand = seededRandom(31), placed: Placed[] = [];
-  const pick = (w: Record<string, number>) => pickVariant(rand, w as Record<ModelName, number>);
+  const pick = (w: Record<string, number>) => pickVariant(rand, w as Record<ArenaThing, number>);
   placed.push({ name: "arena-drowned-giant", spot: { ...at(GIANT_RAD, radius + 5.5), scale: 1.6, yaw: GIANT_RAD + Math.PI } });
   const edge = 44;
   for (let i = 0; i < edge; i++) {
