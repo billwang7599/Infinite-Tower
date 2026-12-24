@@ -62,7 +62,7 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
       diffuse: withoutPink(look.skyLight.color.multiply(day.skyLight).multiplyInPlace(tint)), ground: look.skyLight.ground.multiply(day.skyLight),
       intensity: look.skyLight.intensity * day.skyLightScale * fill,
     },
-    body: { toLight, diffuse: sunLit ? withLeastShare(look.sun.color.multiply(day.sunTint), SUN_LEAST_SHARE) : look.moon.color.clone(),
+    body: { toLight, diffuse: sunLit ? withLeastShare(look.sun.color.multiply(day.sunTint), look.sun.leastShare ?? SUN_LEAST_SHARE) : look.moon.color.clone(),
       intensity: bodyIntensity, sun: sunLit },
     fill: { direction: { x: toLight.x * level, y: -Math.sin(FILL.elevationRad), z: toLight.z * level },
       intensity: FILL.share * bodyIntensity },

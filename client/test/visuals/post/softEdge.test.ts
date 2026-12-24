@@ -10,7 +10,7 @@ describe("an arena's soft shadow edges", () => {
     const at = was.indexOf("float computeShadowWithPCSS("), after = was.indexOf("#define inline", at);
     assert.equal(now.slice(0, at), was.slice(0, at));
     assert.ok(now.endsWith(was.slice(after)));
-    assert.equal(now.slice(at).split("if (softEdge>0.0)").length, 3, "the search and the width, both switched");
+    assert.equal(now.slice(at).split("if (softEdge>0.0)").length, 4, "the search, the width and the gain, each switched");
   });
 
   test("the patched functions are the ones every material compiles with", () => {

@@ -13,9 +13,13 @@ import type { ShadowGenerator } from "@babylonjs/core/Lights/Shadows/shadowGener
 import { shadowsFragmentFunctions } from "@babylonjs/core/Shaders/ShadersInclude/shadowsFragmentFunctions.js";
 
 /** The edge's added half-width over a caster's distance along the light, both as shares (of the map; of its depth). */
-export const WIDEN = 0.03;
+export const WIDEN = 0.04;
 /** The blocker search's reach as a share of the light's size: a hand or two, or a thin leg is missed by every sample. */
 const SEEK_SHARE = 0.35;
+
+/** × how much of the light is blocked, up to all of it: blurred over more than its own width, a blade or an ankle came out
+ * too faint to see, and a fighter's shadow no longer met its feet. */
+export const THIN_GAIN = 1.6;
 
 const FUNCTION = "float computeShadowWithPCSS(";
 const PATCHES: [from: string, to: string][] = [
@@ -29,6 +33,8 @@ const PATCHES: [from: string, to: string][] = [
     "float filterRadius=penumbraRatio*lightSizeUV*shadowMapSizeInverse;"
     + `if (softEdge>0.0) filterRadius=min(softEdge+(depthMetric-avgBlockerDepth)*${WIDEN.toFixed(3)},`
     + `${SEEK_SHARE.toFixed(3)}*lightSizeUV*shadowMapSizeInverse);`],
+  ["shadow/=float(pcfTapCount);",
+    `shadow/=float(pcfTapCount);if (softEdge>0.0) shadow=1.0-min(1.0,(1.0-shadow)*${THIN_GAIN.toFixed(1)});`],
   ["return computeFallOff(shadow,clipSpace.xy,frustumEdgeFalloff);", "return computeFallOff(shadow,clipSpace.xy,max(frustumEdgeFalloff,0.0));"],
 ];
 

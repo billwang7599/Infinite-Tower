@@ -52,10 +52,10 @@ export function drawnFighter(ramp: FighterRamp, look: SkyLook, fraction: number,
 }
 
 /** The grade as the sky sets it: a fight's own at night (sky.ts), else the day's. */
-const gradeAt = ({ grade, nightGrade }: SkyLook, night: number): Grade =>
+export const gradeAt = ({ grade, nightGrade }: SkyLook, night: number): Grade =>
   nightGrade && night > 0 ? blendGrade(copyGrade(grade), nightGrade, night) : grade;
 
-function graded(c: Three, grade: Grade): Rgb {
+export function graded(c: Three, grade: Grade): Rgb {
   const linear = each(c, (x) => x ** 2.2 * grade.exposure);
   const mapped = each(compressed(neutralToe(linear)), (x) => clamp01(Math.max(0, x) ** (1 / 2.2)));
   const crisp = each(mapped, (x) => x + (x * x * (3 - 2 * x) - x) * (grade.contrast - 1));

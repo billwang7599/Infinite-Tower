@@ -35,7 +35,8 @@ export interface SkyLook {
   fogDensity: number;
   ambient: Color3;
   skyLight: { color: Color3; ground: Color3; intensity: number };
-  sun: { color: Color3; intensity: number };
+  /** `leastShare`: a low sun's weakest channel kept at least this share of its strongest; none: SUN_LEAST_SHARE (lights.ts). */
+  sun: { color: Color3; intensity: number; leastShare?: number };
   /** `nightFill`: × the sky light and ambient once the sun is down. `skyTint`: × the sky light's colour once the sun is
    * down, white for the world's moonlit blue (a pale-stone city takes a greyer night, or its paving glows blue).
    * `airTint`: × the sky's (and so the fog's) colour once the sun is down, white for the day sky simply darkened.

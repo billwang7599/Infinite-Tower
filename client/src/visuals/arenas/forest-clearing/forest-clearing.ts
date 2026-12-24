@@ -25,7 +25,9 @@ const TALL = {
 function build(ctx: ArenaScene, radius: number) {
   const { root, own } = lookRoot(ctx.scene, "forest-clearing");
   const ground = patchy("meadow", 1.15, 1.4, 7, 4, GROUND_TILE_M / 4);
-  stage(ctx, root, own, radius, { floor: rimmed(radius, clearing(radius), ground, 8), ground });
+  stage(ctx, root, own, radius, { floor: rimmed(radius, clearing(radius), ground, 8), ground,
+    // Its standing stones, lilac at nightfall else.
+    stone: { wall: tone("wildStone", 1) } });
   arenaGrass(ctx, root, [
     { look: SHORT, from: radius + 0.9, to: radius + 14, density: 0.8, seed: 11 },
     { look: TALL, from: radius + 3.5, to: radius + 14, density: 0.4, clumpM: 1.6, seed: 12 },
