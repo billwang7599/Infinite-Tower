@@ -89,7 +89,13 @@ export function pebbles(u: number, v: number, base: Rgb, chance: number, stone: 
 export const earthAt = (u: number, v: number, lift = 0): Rgb =>
   wildTone(RAMPS.earth, lift + patchAt(u * 0.18, v * 0.18) * 0.7 + (noiseAt(u * 2.6, v * 1.2) - 0.5) * 0.18);
 
-const path: SmoothGround = (u, v) => pebbles(u, v, earthAt(u, v, 0.1), 0.07, RAMPS.wildStone, 61);
+/** In Highmere the earth is trodden and pale with stone dust: its walled training yard gets only the night's blue sky
+ * light, and the wild's dark brown earth went black under it. */
+const townEarthAt = (u: number, v: number): Rgb => mixRgb(earthAt(u, v, YARD.lift), laidTone(RAMPS.paleStone, -0.2), YARD.dust);
+const YARD = { lift: 0.7, dust: 0.5 };
+
+const path: SmoothGround = (u, v, at) =>
+  pebbles(u, v, at.theme === "kingdom" ? townEarthAt(u, v) : earthAt(u, v, 0.1), 0.07, RAMPS.wildStone, 61);
 
 const riverbed: SmoothGround = (u, v) => {
   const mud = mixRgb(wildTone(RAMPS.earth, -0.7 + patchAt(u * 0.3, v * 0.3) * 0.6), wildTone(RAMPS.wildStone, -0.6), 0.45);
