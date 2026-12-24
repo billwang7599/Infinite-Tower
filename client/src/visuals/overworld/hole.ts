@@ -1,10 +1,11 @@
 /**
- * A building (a house, the city wall, a statue, a stall's awning) standing between the camera and the walker opens a
+ * A small thing (a tree, a column, a statue, a stall's awning) standing between the camera and the walker opens a
  * soft-edged hole round them, screen-door (the 4x4 ordered pattern faded fighters use, toon/dither.ts), and stays
- * whole, opaque and shadow-casting everywhere else. The hole is a cone from the eye round the walker's middle, so it
- * is about their size on screen however far the camera is, and cuts only what is nearer the eye than they are. With
- * the camera inside the building it opens wide: all of it nearer than the walker is cut, since none of it can look
- * solid from in there.
+ * whole, opaque and shadow-casting everywhere else. For a building or a cliff the camera makes room instead
+ * (modes/overworld/cameraRoom.ts). The hole is a cone from the eye round the walker's middle, so it is about their
+ * size on screen however far the camera is, and cuts only what is nearer the eye than they are. With the camera inside
+ * a building, or the walker under a gate's arch, it opens wide: all of it nearer than the walker is cut, since none of
+ * it can look solid then.
  * The GLSL below is this sum, kept in step with cutShare.
  */
 import { dampFactor, type Vec3 } from "@infinite-tower/shared";

@@ -18,7 +18,7 @@ import type { Visual } from "../visuals.js";
 import { speechBubble, type Bubble } from "./bubble.js";
 import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./names.js";
 import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
-import { standingQuad, type OverworldScene } from "./scene.js";
+import { overHead, standingQuad, type OverworldScene } from "./scene.js";
 
 /** Slower than this (tiles/s) counts as standing: no walk hop. */
 const MOVING_SPEED = 0.1;
@@ -166,7 +166,7 @@ function rewear(w: Walker, world: World, e: Entity): void {
 }
 
 function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
-  const { actor, liftTiles } = placeWalker(w, world, e, dt), yaw = w.view.yawRad, { sky } = w.view;
+  const { actor, liftTiles } = placeWalker(w, world, e, dt), { sky, yawRad: yaw, leanRad } = w.view;
   rewear(w, world, e);
   const spread = w.view.spread.get(e) ?? 0;
   w.spreadTiles = spread === 0 && Math.abs(w.spreadTiles) < 1e-3 ? 0 : damp(w.spreadTiles, spread, SPREAD_RATE, dt);
@@ -176,6 +176,7 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   if (w.facings || facing === "left" || facing === "right") w.mirror = mirrorFor(facing);
   w.mesh.position.set(at.x, liftTiles, at.z);
   w.mesh.rotation.y = yaw;
+  w.mesh.rotation.x = leanRad;
   w.mesh.scaling.x = w.mirror;
   sky.tintAt({ x: at.x, y: w.sizeTiles / 2, z: at.z }, tint);
   for (let i = 0; i < w.tint.length; i += 4) w.tint.set([tint.r, tint.g, tint.b], i);
@@ -185,20 +186,24 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
     const material = w.facings[CHIBI_FACING[facing]];
     if (w.mesh.material !== material) w.mesh.material = material;
   }
+  // What's over their head goes with it as they lean further than usual (the camera high over them).
+  const over = (mesh: Mesh, upTiles: number, sideTiles = 0) => {
+    const { back, up } = overHead(upTiles, leanRad);
+    mesh.position.set(
+      at.x + sideTiles * Math.cos(yaw) + back * Math.sin(yaw), up, at.z - sideTiles * Math.sin(yaw) + back * Math.cos(yaw));
+    mesh.rotation.x = leanRad;
+    mesh.rotation.y = yaw;
+  };
   if (w.alert) {
     w.alert.setEnabled(actor.alert);
-    const side = 0.2 * w.mirror;
-    w.alert.rotation.y = yaw;
-    if (actor.alert) w.alert.position.set(at.x + side * Math.cos(yaw), w.sizeTiles * 0.9, at.z - side * Math.sin(yaw));
+    if (actor.alert) over(w.alert, w.sizeTiles * 0.9, 0.2 * w.mirror);
   }
   let overHeadY = w.sizeTiles * 0.95;
   if (w.named) {
     const fighting = world.get(e, Peer)?.fighting ?? false;
-    w.named.name.position.set(at.x, overHeadY, at.z);
-    w.named.name.rotation.y = yaw;
+    over(w.named.name, overHeadY);
     w.named.fighting.setEnabled(fighting);
-    w.named.fighting.position.set(at.x, overHeadY + NAME_HEIGHT_TILES, at.z);
-    w.named.fighting.rotation.y = yaw;
+    over(w.named.fighting, overHeadY + NAME_HEIGHT_TILES);
     overHeadY += NAME_HEIGHT_TILES + (fighting ? MARKER_TILES : 0);
   }
   const said = world.get(e, Speech)?.text ?? null;
@@ -206,6 +211,5 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
     w.bubble?.dispose();
     w.bubble = said === null ? null : speechBubble(w.view.scene, said);
   }
-  w.bubble?.mesh.position.set(at.x, overHeadY, at.z);
-  if (w.bubble) w.bubble.mesh.rotation.y = yaw;
+  if (w.bubble) over(w.bubble.mesh, overHeadY);
 }

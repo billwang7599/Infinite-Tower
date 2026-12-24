@@ -1,3 +1,4 @@
+import { Constants } from "@babylonjs/core/Engines/constants.js";
 import { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
@@ -52,6 +53,8 @@ export function speechBubble(scene: Scene, text: string): Bubble {
   material.disableLighting = true;
   material.emissiveColor = Color3.White();
   material.backFaceCulling = false;
+  // Read whole, over a wall they stand by.
+  material.depthFunction = Constants.ALWAYS;
   const mesh = standingQuad(scene, "overworld-bubble", WIDTH_TILES, HEIGHT_TILES);
   mesh.material = material;
   return {

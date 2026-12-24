@@ -7,6 +7,7 @@ import {
 } from "@infinite-tower/shared";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import { CAMERA_DISTANCE, CAMERA_PITCH } from "../../modes/overworld/facing.js";
+import type { Solid } from "../../modes/overworld/cameraRoom.js";
 import { waterMap, WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
 import { campfireLights, REGION_LOOKS } from "../regions/index.js";
 import { blendLook, copyLook } from "../mood/look.js";
@@ -104,6 +105,8 @@ export interface WorldDrawing {
   /** Every chunk within MUST_BUILD_TILES of where the last frame looked is built: nothing missing round you. */
   groundBuilt(): boolean;
   face(yawRad: number): void;
+  /** What the camera makes room for, in the chunks near you. */
+  solids(): readonly Solid[];
   dispose(): void;
 }
 
@@ -135,6 +138,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
   void loadSceneryModels(scene).then((m) => { models = m; }, () => { models = null; });
   const walkDir = { x: 0, z: 0 }, ahead = { x: 0, z: 0 }, feet: number[] = [];
   // A new tier grows the grass again: every chunk is rebuilt with the new counts.
+  let solids: Solid[] | null = null;
   const offTier = quality.onChange(() => { for (const c of chunks) drop(c); });
   scene.fogStart = FOG.startM;
   scene.fogEnd = FOG.endM;
@@ -182,6 +186,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
     }
     if (d) for (const m of d.detail) m.setEnabled(level === "near");
     c.level = level;
+    solids = null;
     c.idleTime = 0;
   };
   const drop = (c: Chunk) => {
@@ -269,6 +274,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       yawRad = yaw;
       for (const c of chunks) if (c.level !== "none") c.drawing?.face(yaw);
     },
+    solids: () => solids ??= chunks.flatMap((c) => (c.level === "near" ? c.drawing?.solids ?? [] : [])),
     dispose() {
       offTier();
       smithy?.dispose();
