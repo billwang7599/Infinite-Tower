@@ -156,7 +156,7 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
       }
     }
     drawing.frame(dt, groundWait !== null || battleWait !== null);
-    if (groundWait && groundSettled(drawing.groundBuilt(), (performance.now() - groundWait.sinceMs) / 1000)) {
+    if (groundWait && groundSettled(drawing.groundBuilt(), (performance.now() - groundWait.sinceMs) / 1000, mode)) {
       groundWait.resolve();
       groundWait = null;
     }
