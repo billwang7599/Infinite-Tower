@@ -4,67 +4,45 @@ import { isSolid } from "@infinite-tower/shared";
 import { isPainted, MODELS } from "../../../src/visuals/models/catalog.js";
 import type { Prop, PropKind } from "../../../src/visuals/overworld/scenery.js";
 import {
-  anyHidesWalker, hidingModels, MODEL_PROPS, modelBlock, modelProps, smithySpots, SMOOTH_MODEL_PROPS,
+  anyHidesWalker, MODEL_PROPS, modelBlock, modelProps, smithySpots, SMOOTH_MODEL_PROPS,
 } from "../../../src/visuals/overworld/sceneryModels.js";
+import { SPECIES } from "../../../src/visuals/trees/species.js";
 import { testMap } from "../../fixtures/map.js";
 
 // x ∈ [-4, 4], z ∈ [-2, 2]: a tree on the tile at (-4, 1), a rock at (0, 1), flowers at (2, -2).
 const map = testMap(["T...o...", "........", "........", "......*."]);
 const solid = (x: number, z: number) => isSolid(map, x, z);
 const prop = (kind: PropKind, x: number, z: number, scale = 0.6): Prop => ({ kind, x, y: 0, z, scale });
-const all = () => true;
+const world = { loaded: () => true, solidAt: solid, themeAt: () => "grass-field" as const };
 
 describe("overworld props drawn as models", () => {
-  test("a tree or rock standing on its solid tile is drawn as one of its models, and no longer as a sprite", () => {
-    const { sprites, models } = modelProps([prop("tree", -3.5, 1.5), prop("rock", 0.5, 1.4, 0.75)], all, solid);
+  test("on its solid tile a tree is the forest's to draw and a rock one of its models, and neither is a sprite", () => {
+    const { sprites, models, trees } = modelProps([prop("tree", -3.5, 1.5), prop("rock", 0.5, 1.4, 0.75)], world);
     assert.deepEqual(sprites, []);
-    const placed = [...models].flatMap(([name, spots]) => spots.map((s) => ({ name, s })));
-    assert.equal(placed.length, 2);
-    assert.ok(MODEL_PROPS.tree!.models.includes(placed.find((p) => p.s.x === -3.5)!.name));
-    assert.ok(MODEL_PROPS.rock!.models.includes(placed.find((p) => p.s.x === 0.5)!.name));
+    assert.deepEqual(trees.map((t) => [t.spot.x, t.spot.z]), [[-3.5, 1.5]]);
+    assert.ok(SPECIES.tree.names.includes(trees[0]!.name));
+    const placed = [...models];
+    assert.equal(placed.length, 1);
+    assert.ok(MODEL_PROPS.rock!.models.includes(placed[0]![0]));
   });
 
   test("a model is drawn only on a solid tile, so what you see blocking you is what blocks you", () => {
-    const { sprites, models } = modelProps([prop("rubble", 2.5, -1.5)], all, solid);
+    const { sprites, models } = modelProps([prop("rubble", 2.5, -1.5)], world);
     assert.equal(sprites.length, 1);
     assert.equal(models.size, 0);
   });
 
   test("grass, flowers and the rest stay sprites; so does a tree whose model didn't load", () => {
     const tuft = prop("tuft", 0.5, 0.5), tree = prop("tree", -3.5, 1.5);
-    const { sprites } = modelProps([tuft, tree], () => false, solid);
+    const { sprites } = modelProps([tuft, tree], { ...world, loaded: () => false });
     assert.deepEqual(sprites, [tuft, tree]);
   });
 
-  test("the same tree is the same model, turned the same way, every time its chunk is built", () => {
-    const one = modelProps([prop("pine", -3.5, 1.5)], all, solid), two = modelProps([prop("pine", -3.5, 1.5)], all, solid);
-    assert.deepEqual([...one.models], [...two.models]);
-  });
-
-  test("its feet stay on its tile and it stands about as tall as the sprite did", () => {
-    const { models } = modelProps([prop("tree", -3.5, 1.5)], all, solid);
-    const spot = [...models.values()][0]![0]!;
-    assert.ok(Math.floor(spot.x) === -4 && Math.floor(spot.z) === 1, "off its tile");
-    assert.ok(spot.scale > 0.3 && spot.scale < 0.55, `${spot.scale}`);
-  });
-
-  test("the smooth look's trees are look A's round ones, painted, with one autumn crown in eight", () => {
-    const trees = SMOOTH_MODEL_PROPS.tree!.models, pines = SMOOTH_MODEL_PROPS.pine!.models;
-    for (const name of [...trees, ...pines]) assert.ok(name.startsWith("round-") && isPainted(name), name);
-    assert.equal(trees.length, 8);
-    assert.equal(trees.filter((n) => n.includes("autumn")).length, 1);
-  });
-
-  test("the smooth look's trees and rocks stand on the same tiles at the same size as the old look's", () => {
-    for (const kind of ["tree", "pine", "deadTree", "rock", "rubble"] as const) {
-      const { tilesPerM, nominal } = SMOOTH_MODEL_PROPS[kind]!;
+  test("the smooth look's rocks are painted, on the same tiles at the same size as the old look's", () => {
+    for (const kind of ["rock", "rubble"] as const) {
+      const { tilesPerM, nominal, models } = SMOOTH_MODEL_PROPS[kind]!;
       assert.deepEqual({ tilesPerM, nominal }, { tilesPerM: MODEL_PROPS[kind]!.tilesPerM, nominal: MODEL_PROPS[kind]!.nominal });
-    }
-  });
-
-  test("the smooth look draws every tree, the dead ones too, as a painted model with no outline", () => {
-    for (const kind of ["tree", "pine", "deadTree"] as const) {
-      for (const name of SMOOTH_MODEL_PROPS[kind]!.models) assert.ok(isPainted(name), `${kind}: ${name}`);
+      for (const name of models) assert.ok(isPainted(name), name);
     }
   });
 
@@ -92,15 +70,6 @@ describe("trees open the walker's hole", () => {
   const eye = { x: 0, y: 16, z: 14 }, feet = { x: 0, y: 0, z: 1 };
   const size = { halfWidthM: 2, heightM: 6 };
   const tree = (x: number, z: number, scale = 0.42) => ({ x, y: 0, z, scale, yaw: 1 });
-
-  test("only the tall props' models do: trees, pines and dead trees, never rocks or the smithy", () => {
-    for (const table of [MODEL_PROPS, SMOOTH_MODEL_PROPS]) {
-      const hiding = hidingModels(table);
-      for (const kind of ["tree", "pine", "deadTree"] as const) for (const m of table[kind]!.models) assert.ok(hiding.has(m), m);
-      for (const kind of ["rock", "rubble"] as const) for (const m of table[kind]!.models) assert.ok(!hiding.has(m), m);
-      assert.ok(!hiding.has("forge") && !hiding.has("anvil"));
-    }
-  });
 
   test("a tree's block is its model's size at its spot's scale, round its trunk, from its foot up", () => {
     const block = modelBlock(tree(3, 4), size);

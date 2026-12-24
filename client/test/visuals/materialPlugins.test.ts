@@ -9,7 +9,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import "../../src/visuals/post/airFog.js";
 import { bladeMaterial } from "../../src/visuals/overworld/bladeMaterial.js";
-import { crownIn, crownInPaint } from "../../src/visuals/overworld/crowns.js";
+import { crownInPaint } from "../../src/visuals/overworld/crowns.js";
 import { holeIn } from "../../src/visuals/overworld/holePlugin.js";
 import { GROUND_LOOKS, groundIn } from "../../src/visuals/overworld/groundMaterial.js";
 import { pixelSkinIn } from "../../src/visuals/overworld/pixelSkin.js";
@@ -19,6 +19,9 @@ import { REGION_LOOKS } from "../../src/visuals/regions/index.js";
 import { cloudShadowState, shadeWithClouds } from "../../src/visuals/sky/cloudShadow.js";
 import { ditherPlain } from "../../src/visuals/toon/ditherPass.js";
 import { OutlinePlugin, ToonPlugin } from "../../src/visuals/toon/plugin.js";
+import { EVERYWHERE } from "../../src/visuals/trees/detail.js";
+import { treeMaterial } from "../../src/visuals/trees/treeMaterials.js";
+import { treeIn } from "../../src/visuals/trees/treePlugin.js";
 import { waterMaterial } from "../../src/visuals/water/water.js";
 
 // Babylon puts a plugin's `vertex`/`fragment` declarations into the shader only when uniform buffers are off, which
@@ -32,7 +35,7 @@ function everyPlugin(): MaterialPluginBase[] {
     waterMaterial(scene, "water", REGION_LOOKS["grass-field"].water)];
   const skinned = lit("oak-leaves");
   pixelSkinIn(skinned);
-  crownIn(skinned);
+  crownInPaint(skinned);
   const swaying = lit("tuft");
   swayIn(swaying, "tuft", 1);
   const ground = lit("ground");
@@ -43,6 +46,9 @@ function everyPlugin(): MaterialPluginBase[] {
   ditherPlain(toon);
   const built = lit("house");
   holeIn(built);
+  for (const part of ["bark", "leaves", "far"] as const) {
+    for (const use of ["land", "depth", "arena"] as const) materials.push(treeMaterial(scene, part, "test", () => EVERYWHERE, use));
+  }
   materials.push(skinned, swaying, ground, toon, built);
   const state = cloudShadowState({ isReady: () => true } as unknown as Texture);
   for (const m of materials) shadeWithClouds(m, state);
@@ -106,8 +112,8 @@ test("a material with one of our plugins never shares its shader with one withou
   const adds: [string, (m: StandardMaterial) => void][] = [
     ["Ground", (m) => groundIn(m, GROUND_LOOKS.arena, 1 / 64)],
     ["PixelSkin", (m) => pixelSkinIn(m)],
-    ["Crown", (m) => crownIn(m)],
-    ["Crown on painted models", (m) => crownInPaint(m)],
+    ["Crown", (m) => crownInPaint(m)],
+    ...(["bark", "leaves", "far"] as const).map((part): [string, (m: StandardMaterial) => void] => [`Tree ${part}`, (m) => treeIn(m, part, () => EVERYWHERE)]),
     ["Sway", (m) => swayIn(m, "tuft", 1)],
     ["WalkerHole", (m) => holeIn(m)],
   ];

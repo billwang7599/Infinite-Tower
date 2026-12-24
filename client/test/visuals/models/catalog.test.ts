@@ -11,8 +11,8 @@ const MAX_BYTES = 64 * 1024;
 /** The smooth look's models are rounded and smooth-shaded, so they carry more corners. */
 const MAX_SOFT_BYTES = 160 * 1024;
 /**
- * The arenas' models are bevelled and smooth-shaded, and a few are big one-off landmarks (a crane, a terrace, a great
- * oak); an arena fetches only its own. Still capped, each and all together, so a runaway bevel shows.
+ * The arenas' models are bevelled and smooth-shaded, and a few are big one-off landmarks (a crane, a
+ * terrace); an arena fetches only its own. Still capped, each and all together, so a runaway bevel shows.
  */
 const ARENA_MAX_BYTES = 640 * 1024, ARENA_ALL_BYTES = 3.5 * 1024 * 1024;
 const isArena = (name: string) => (ARENA_MODELS as readonly string[]).includes(name);
@@ -29,12 +29,12 @@ describe("the model catalog", () => {
   });
 
   test("a painted model is known by its name, so a new one needs no list of its own", () => {
-    for (const name of ["round-oak-a", "round-pine-b", "rock-soft-a", "rock-soft-bare-c"]) assert.ok(isPainted(name), name);
-    for (const name of ["oak-a", "pine-a", "rock-c", "anvil", "arena-pine-a"]) assert.ok(!isPainted(name), name);
+    for (const name of ["rock-soft-a", "rock-soft-bare-c"]) assert.ok(isPainted(name), name);
+    for (const name of ["rock-c", "anvil", "arena-rock-a"]) assert.ok(!isPainted(name), name);
   });
 
   test("models are fetched from the page's base", () => {
     assert.equal(modelUrl("/", "anvil"), "/models/anvil.glb");
-    assert.equal(modelUrl("/game/", "pine-a"), "/game/models/pine-a.glb");
+    assert.equal(modelUrl("/game/", "rock-a"), "/game/models/rock-a.glb");
   });
 });

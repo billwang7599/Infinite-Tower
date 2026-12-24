@@ -29,7 +29,7 @@ export function sceneDepth(scene: Scene, camera: Camera): (on: boolean) => Depth
     const renderer = scene.enableDepthRenderer(camera, false, true, Constants.TEXTURE_NEAREST_SAMPLINGMODE, true);
     // The water's surface counts (the shade and the shafts lie on it, not on its bed), the grass doesn't (its blades
     // crowded round each other shaded the whole field), nor the
-    // far land and the far trees (models/coarse.ts: too far for either to show), flowers and other small pictures, nor
+    // far land, the far trees and coarse rocks (models/coarse.ts: too far for either to show), flowers and other small pictures, nor
     // anything else see-through.
     renderer.forceDepthWriteTransparentMeshes = true;
     // Picked from what the camera draws each frame, not by a predicate: Babylon fills the list anew for one, and a

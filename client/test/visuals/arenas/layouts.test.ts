@@ -6,16 +6,17 @@ import { clearingLayout, OAK_ANGLE, SMITHY_ANGLE } from "../../../src/visuals/ar
 import { GIANT_RAD, mireLayout, mirePools } from "../../../src/visuals/arenas/mire/layout.js";
 import { CRANE_RAD, quarryLayout, TERRACE } from "../../../src/visuals/arenas/quarry/layout.js";
 import { ARCH_RAD, ruinsLayout } from "../../../src/visuals/arenas/stone-ruins/layout.js";
-import { MODELS, type ModelName } from "../../../src/visuals/models/catalog.js";
+import { MODELS } from "../../../src/visuals/models/catalog.js";
+import { TREES } from "../../../src/visuals/trees/treeCatalog.js";
 
 const RADIUS = 16;
 /** How far each model reaches from its spot toward the arena's middle at scale 1 (m), from arena_scenery.py. */
-const REACH_M: Partial<Record<ModelName, number>> = {
+const REACH_M: Partial<Record<Placed["name"], number>> = {
   "arena-ruin-arch": 1.4, "arena-ruin-wall-a": 1.1, "arena-ruin-wall-b": 1.1, "arena-ruin-wall-c": 1.1,
   "arena-ruin-column": 0.8, "arena-ruin-column-broken": 0.8, "arena-ruin-drums": 1.1, "arena-ruin-blocks": 1.3,
   "arena-shrub-a": 1.1, "arena-shrub-b": 0.9, "arena-rock-a": 1.1, "arena-rock-b": 1.4, "arena-rock-c": 1.0,
-  "arena-menhir": 0.7, "arena-menhir-b": 0.7, "arena-fern": 0.8, "arena-mushrooms": 0.5, "arena-reeds": 0.5, "arena-bog-stump": 1.2,
-  "arena-bog-log": 1.7, "arena-log": 1.7, "arena-stump": 1.2, anvil: 0.5,
+  "arena-menhir": 0.7, "arena-menhir-b": 0.7, "arena-fern": 0.8, "arena-mushrooms": 0.5, "arena-reeds": 0.5, "tree-bog-stump": 1.2,
+  "tree-bog-log": 1.7, "tree-log": 1.7, "tree-stump": 1.2, anvil: 0.5,
   "arena-quarry-stack-a": 0.95, "arena-quarry-stack-b": 0.95, "arena-quarry-barrels": 0.8, "arena-quarry-lantern": 0.7,
   "arena-quarry-cart": 1.0, "arena-quarry-track": 0.7, "arena-quarry-crane": 1.25,
 };
@@ -44,15 +45,15 @@ describe("the arenas' scenery", () => {
   });
 
   test("each has its landmark, ahead of where a fight starts (+z), so it's seen at once", () => {
-    const landmark = (layout: Placed[], name: ModelName, rad: number) => {
+    const landmark = (layout: Placed[], name: Placed["name"], rad: number) => {
       const p = layout.find((l) => l.name === name);
       assert.ok(p, name);
       assert.ok(Math.abs(wrapAngle(angleOf(p.spot) - rad)) < 0.1 && Math.abs(rad) < 0.8, name);
     };
     landmark(LAYOUTS.ruins!, "arena-ruin-arch", ARCH_RAD);
-    landmark(LAYOUTS.clearing!, "arena-oak-great", OAK_ANGLE);
+    landmark(LAYOUTS.clearing!, "tree-oak-great", OAK_ANGLE);
     landmark(LAYOUTS.clearing!, "forge", SMITHY_ANGLE);
-    landmark(LAYOUTS.mire!, "arena-drowned-giant", GIANT_RAD);
+    landmark(LAYOUTS.mire!, "tree-drowned-giant", GIANT_RAD);
     landmark(LAYOUTS.quarry!, "arena-quarry-crane", CRANE_RAD);
   });
 
@@ -73,7 +74,7 @@ describe("the arenas' scenery", () => {
 
   test("only models there are, the same every time", () => {
     for (const layout of Object.values(LAYOUTS)) {
-      for (const p of layout) assert.ok((MODELS as readonly string[]).includes(p.name), p.name);
+      for (const p of layout) assert.ok(([...MODELS, ...TREES] as string[]).includes(p.name), p.name);
     }
     assert.deepEqual(ruinsLayout(RADIUS), LAYOUTS.ruins);
     assert.deepEqual(quarryLayout(RADIUS), LAYOUTS.quarry);

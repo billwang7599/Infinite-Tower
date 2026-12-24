@@ -1,4 +1,4 @@
-"""Model the scenery the client loads as GLB files: trees, rocks, a smith's anvil and forge.
+"""Model the scenery the client loads as GLB files (its trees: trees/trees.py): rocks, a smith's anvil and forge.
 
 Run from the repo root (Blender isn't on PATH on macOS):
 
@@ -32,10 +32,6 @@ PREVIEW_DIR = ARGS[1] if len(ARGS) > 1 else None
 # The palette: muted, never grim; a warm wood, a cool stone, greens from deep pine to a spring birch.
 PALETTE = {
     # Pine needles lean yellow, not blue: a warm sun turns a blue-green teal.
-    "pine-bark": "#5a4232", "pine-needles": "#33522f",
-    "oak-bark": "#4e3a2c", "oak-leaves": "#4f7934",
-    "birch-bark": "#d8d2c2", "birch-leaves": "#93ab4c",
-    "dead-bark": "#6e6256",
     "rock-stone": "#7c8088", "rock-moss": "#6c8c46",
     # The ring's stones: older and warmer than a field rock, so the ring reads as set there, with a lichen crown.
     "ring-stone": "#8f897d", "ring-moss": "#5f7d3c", "ring-lichen": "#b3a774",
@@ -142,75 +138,6 @@ def join(name, parts):
 
 
 # --- Trees -------------------------------------------------------------------------------------------------------
-
-def pine(seed, tiers, height, spread):
-    """Stacked skirts of needles, each hem cut into points: the clean anime pine."""
-    rand = random.Random(seed)
-    parts = [cone("trunk", "pine-bark", 0.26, 0.1, height * 0.45, 7)]
-    base_z = height * 0.24
-    for i in range(tiers):
-        t = i / max(1, tiers - 1)
-        r = spread * (1 - 0.62 * t) * (0.94 + rand.random() * 0.12)
-        h = height * (0.36 - 0.1 * t)
-        z = base_z + (height - base_z - h) * t * 0.92
-        tier = cone(f"tier{i}", "pine-needles", r, 0.0, h, 10, at=(0, 0, z), smooth=True)
-        # The hem: every other point drops and reaches out, so the skirt reads as needles, not a lampshade.
-        for v in tier.data.vertices:
-            if abs(v.co.z + h / 2) < 1e-4:
-                k = round((math.atan2(v.co.y, v.co.x) / (2 * math.pi)) * 10) % 2
-                if k == 0:
-                    v.co.x *= 1.12
-                    v.co.y *= 1.12
-                    v.co.z -= h * 0.16
-                else:
-                    v.co.x *= 0.9
-                    v.co.y *= 0.9
-        tier.rotation_euler = (rand.uniform(-0.05, 0.05), rand.uniform(-0.05, 0.05), rand.uniform(0, math.pi))
-        parts.append(tier)
-    return join("pine", parts)
-
-
-def broadleaf(seed, bark, leaves, height, crown, clumps, lean):
-    """A trunk that forks once, under a crown of soft clumps."""
-    rand = random.Random(seed)
-    trunk_h = height * 0.42
-    trunk = cone("trunk", bark, 0.3, 0.17, trunk_h, 8, rooted=True)
-    trunk.rotation_euler = (lean, 0, 0)
-    # A flared foot, so the trunk stands in the ground instead of on it.
-    parts = [trunk, cone("foot", bark, 0.46, 0.26, 0.35, 8)]
-    top = Matrix.Rotation(lean, 4, "X") @ Vector((0, 0, trunk_h))
-    turn = rand.uniform(0, math.pi)
-    for side in (-1, 1):
-        branch = cone("branch", bark, 0.13, 0.06, crown * 0.9, 6, rooted=True)
-        branch.location = top - Vector((0, 0, 0.35))
-        branch.rotation_euler = (0, side * rand.uniform(0.5, 0.7), turn)
-        parts.append(branch)
-    centre = top + Vector((0, 0, crown * 0.6))
-    for i in range(clumps):
-        a = (i / clumps) * 2 * math.pi + rand.random() * 0.6
-        ring = 0.0 if i == 0 else crown * rand.uniform(0.45, 0.7)
-        at = centre + Vector((math.cos(a) * ring, math.sin(a) * ring, rand.uniform(-0.3, 0.45) * crown))
-        size = crown * (0.75 if i == 0 else rand.uniform(0.45, 0.6))
-        parts.append(blob(f"clump{i}", leaves, size, at, rand, squash=(1, 1, 0.82)))
-    return join("broadleaf", parts)
-
-
-def dead_tree(seed, height):
-    """A bare, crooked tree: a leaning trunk and a few broken limbs, for the grey woods and the quarry's edge."""
-    rand = random.Random(seed)
-    trunk = cone("trunk", "dead-bark", 0.24, 0.07, height, 7, rooted=True)
-    trunk.rotation_euler = (0.06, -0.04, 0)
-    parts = [trunk, cone("foot", "dead-bark", 0.38, 0.2, 0.3, 7)]
-    lean = Matrix.Rotation(0.06, 4, "X") @ Matrix.Rotation(-0.04, 4, "Y")
-    for i in range(5):
-        up = height * (0.38 + 0.12 * i) * rand.uniform(0.95, 1.05)
-        length = height * rand.uniform(0.22, 0.34) * (1 - 0.12 * i)
-        limb = cone(f"limb{i}", "dead-bark", 0.1 * (1 - 0.1 * i), 0.025, length, 5, rooted=True)
-        limb.location = lean @ Vector((0, 0, up))
-        limb.rotation_euler = (0, rand.uniform(0.7, 1.1), i * 2.4 + rand.uniform(-0.3, 0.3))
-        parts.append(limb)
-    return join("dead_tree", parts)
-
 
 # --- Rocks -------------------------------------------------------------------------------------------------------
 
@@ -334,13 +261,6 @@ def forge(seed):
 
 
 MODELS = {
-    "pine-a": lambda: pine(11, 4, 8.0, 2.0),
-    "pine-b": lambda: pine(12, 5, 10.0, 1.7),
-    "pine-c": lambda: pine(13, 3, 5.5, 1.8),
-    "oak-a": lambda: broadleaf(21, "oak-bark", "oak-leaves", 6.0, 1.7, 7, 0.04),
-    "oak-b": lambda: broadleaf(22, "oak-bark", "oak-leaves", 5.0, 1.5, 6, -0.08),
-    "birch-a": lambda: broadleaf(23, "birch-bark", "birch-leaves", 6.5, 1.45, 7, 0.06),
-    "dead-a": lambda: dead_tree(24, 5.5),
     "ring-a": lambda: ring_stone(51, 1.2, 1.1, False),
     "ring-b": lambda: ring_stone(52, 1.8, 0.95, True),
     "ring-c": lambda: ring_stone(53, 2.4, 1.0, True),

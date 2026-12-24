@@ -18,9 +18,9 @@ describe("a coarser model", () => {
     assert.equal(skin.indices.length, 3, "one of the two that became the same, none of the flat one");
   });
 
-  test("the trees keep their size and stand in a fraction of the triangles", async () => {
+  test("the rocks keep their size and stand in a fraction of the triangles", async () => {
     const scene = new Scene(new NullEngine());
-    for (const name of ["round-oak-a", "round-birch-a", "round-pine-a"]) {
+    for (const name of ["rock-soft-a", "rock-soft-b", "rock-soft-c"]) {
       const parts = await modelFrom(scene, new Uint8Array(readFileSync(`${PUBLIC}${name}.glb`)));
       const coarse = parts.map((p) => coarsePart(p) ?? p);
       assert.ok(triangles(coarse) < triangles(parts) * 0.45, `${name}: ${triangles(coarse)} of ${triangles(parts)}`);
