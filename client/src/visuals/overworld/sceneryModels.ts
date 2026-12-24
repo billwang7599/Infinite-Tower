@@ -27,7 +27,8 @@ export const SMOOTH_MODEL_PROPS: typeof MODEL_PROPS = {
     tilesPerM: 0.42, nominal: 0.6,
   },
   pine: { models: ["round-pine-a", "round-pine-b"], tilesPerM: 0.3, nominal: 0.6 },
-  deadTree: MODEL_PROPS.deadTree,
+  // The quarry's and Mistwood's bare trees: dead-a's shape, smooth shaded and painted (art-lab/blender/scenery_soft_dead.py).
+  deadTree: { models: ["dead-soft-a"], tilesPerM: 0.42, nominal: 0.6 },
   rock: { models: ["rock-soft-a", "rock-soft-b", "rock-soft-c"], tilesPerM: 0.5, nominal: 0.75 },
   // The quarry's rubble is bare dug stone, no moss.
   rubble: { models: ["rock-soft-bare-c", "rock-soft-bare-a"], tilesPerM: 0.5, nominal: 0.85 },

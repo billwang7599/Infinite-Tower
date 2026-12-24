@@ -54,9 +54,15 @@ describe("overworld props drawn as models", () => {
   });
 
   test("the smooth look's trees and rocks stand on the same tiles at the same size as the old look's", () => {
-    for (const kind of ["tree", "pine", "rock", "rubble"] as const) {
+    for (const kind of ["tree", "pine", "deadTree", "rock", "rubble"] as const) {
       const { tilesPerM, nominal } = SMOOTH_MODEL_PROPS[kind]!;
       assert.deepEqual({ tilesPerM, nominal }, { tilesPerM: MODEL_PROPS[kind]!.tilesPerM, nominal: MODEL_PROPS[kind]!.nominal });
+    }
+  });
+
+  test("the smooth look draws every tree, the dead ones too, as a painted model with no outline", () => {
+    for (const kind of ["tree", "pine", "deadTree"] as const) {
+      for (const name of SMOOTH_MODEL_PROPS[kind]!.models) assert.ok(isPainted(name), `${kind}: ${name}`);
     }
   });
 
