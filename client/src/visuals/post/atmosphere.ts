@@ -74,6 +74,8 @@ void {
   const observer = scene.onBeforeRenderObservable.add(() => {
     const body = scene.getLightByName("sky-body") as DirectionalLight | null;
     air.strength = body && ATMOSPHERE[tier].on && scene.activeCamera === camera ? 1 : 0;
+    air.beamsReachM = ATMOSPHERE[tier].reachM;
+    air.beams = ATMOSPHERE[tier].shaftSteps > 0 ? settings.shafts - 1 : 0;
     if (air.strength > 0) updateAir(scene, camera, body!, settings, air);
   });
   scene.onDisposeObservable.addOnce(() => {

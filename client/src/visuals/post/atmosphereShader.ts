@@ -58,7 +58,7 @@ void main(void) {
   // the horizon's colour (scene.fogColor, which the sky dome meets), so there only what's shadowed is taken away: rays
   // cut into the sky by what stands before the sun, never a lifted band above the tree line.
   float extra = z > 0.0 ? sunlit * march.z - all : (sunlit - all) * march.z;
-  vec3 glow = lightColor * airPhase(dot(dir, toLight)) * air.w;
+  vec3 glow = airSun(lightColor, dot(dir, toLight), air.w);
   gl_FragColor = vec4(glow * extra, 1.0);
 }`;
 
@@ -76,5 +76,7 @@ void main(void) {
     + texture2D(shaftSampler, vUV + vec2(o.x, o.y)).rgb + texture2D(shaftSampler, vUV + vec2(-o.x, o.y)).rgb
     + texture2D(shaftSampler, vUV + vec2(o.x, -o.y)).rgb + texture2D(shaftSampler, vUV + vec2(-o.x, -o.y)).rgb;
   // Opaque, as the pipeline after it would leave it: a fighter or a leaf drawn with alpha mustn't let the page through.
-  gl_FragColor = vec4(max(color.rgb + s * (strength / 6.0), 0.0), 1.0);
+  // Air in shade takes the glow back, but never more than this share of what's there: it's laid over what's already
+  // mixed and fogged, and would cut black holes in a misty wood.
+  gl_FragColor = vec4(max(color.rgb + s * (strength / 6.0), color.rgb * 0.45), 1.0);
 }`;

@@ -13,6 +13,7 @@ import {
 } from "../../../src/visuals/sky/sky.js";
 import { arenaSky } from "../../../src/visuals/arenas/index.js";
 import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
+import { spriteLightMost } from "../../../src/visuals/sky/spriteLight.js";
 import { lightsAt } from "../../../src/visuals/sky/lights.js";
 
 const MIRE = arenaSky("mire", "mistwood");
@@ -270,7 +271,9 @@ describe("map lights", () => {
       flicker: 0 }]);
     sky.frame(0, { x: 0, y: 2, z: 0 });
     const tint = sky.tintAt({ x: 0, y: 1, z: 0 }, new Color3());
-    for (const c of [tint.r, tint.g, tint.b]) assert.ok(c > 0.99 && c <= 1);
+    // White, held just under where the scene's exposure would blow it out (spriteLight.ts).
+    const most = spriteLightMost(scene.imageProcessingConfiguration.exposure);
+    for (const c of [tint.r, tint.g, tint.b]) assert.ok(c > most - 0.01 && c <= most + 1e-6);
     scene.dispose();
   });
 

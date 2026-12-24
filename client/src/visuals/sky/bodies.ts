@@ -5,14 +5,14 @@
  */
 import { clamp, moonAt, sunAt, type Vec3 } from "@infinite-tower/shared";
 
-/** `turnRad`: round the sky, toward the west at noon. `heightShare`: × each body's height above (or below) the horizon. */
-export const BODY_PATH = { turnRad: (32 * Math.PI) / 180, heightShare: 0.84 } as const;
+/** `turnRad`: round the sky, toward the west at noon. `sunHeightShare`, `moonHeightShare`: × each body's height above (or below) the horizon. */
+export const BODY_PATH = { turnRad: (45 * Math.PI) / 180, sunHeightShare: 0.76, moonHeightShare: 0.84 } as const;
 
-function shaped(v: Vec3): Vec3 {
-  const alt = Math.asin(clamp(v.y, -1, 1)) * BODY_PATH.heightShare;
+function shaped(v: Vec3, heightShare: number): Vec3 {
+  const alt = Math.asin(clamp(v.y, -1, 1)) * heightShare;
   const az = Math.atan2(v.x, v.z) + BODY_PATH.turnRad, flat = Math.cos(alt);
   return { x: flat * Math.sin(az), y: Math.sin(alt), z: flat * Math.cos(az) };
 }
 
-export const sunLightAt = (fraction: number): Vec3 => shaped(sunAt(fraction));
-export const moonLightAt = (fraction: number): Vec3 => shaped(moonAt(fraction));
+export const sunLightAt = (fraction: number): Vec3 => shaped(sunAt(fraction), BODY_PATH.sunHeightShare);
+export const moonLightAt = (fraction: number): Vec3 => shaped(moonAt(fraction), BODY_PATH.moonHeightShare);

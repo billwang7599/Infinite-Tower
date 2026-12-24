@@ -10,7 +10,7 @@ import { withLeastShare } from "../sky/lights.js";
 
 /** `noon`: a sun whose weakest channel is at least this share of its strongest (the noon sun's) is left alone; `low`:
  * the share a sun at `lowFrom` or warmer is lifted to, and between them by how much warmer than noon it is. */
-export const CASTLE_SUN = { noon: 0.76, low: 0.95, lowFrom: 0.6 };
+export const CASTLE_SUN = { noon: 0.66, low: 0.95, lowFrom: 0.6 };
 
 export function castleSunColor(sun: Color3): Color3 {
   const hi = Math.max(sun.r, sun.g, sun.b), share = hi > 0 ? Math.min(sun.r, sun.g, sun.b) / hi : 1;

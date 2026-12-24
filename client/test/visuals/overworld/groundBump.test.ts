@@ -15,8 +15,9 @@ test("the ground's bumps swing its light no more at any hour than at noon", () =
   }
 });
 
+// The sun is drawn lower at noon than it was, for longer shadows, so a little less than all.
 test("the bumps keep nearly all their strength at noon, and never flip or grow", () => {
-  assert.ok(bumpUnder(directLightAt(0.5).toLight.y) > 0.9);
+  assert.ok(bumpUnder(directLightAt(0.5).toLight.y) > 0.7);
   assert.equal(bumpUnder(-0.2), 0);
   assert.equal(bumpUnder(1), 1);
 });

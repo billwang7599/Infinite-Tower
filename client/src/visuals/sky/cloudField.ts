@@ -33,14 +33,14 @@ float cloudShapeAt(vec3 p, out float hf) {
   hf = (p.y - cloudShape.y) / cloudShape.z;
   if (hf < 0.0 || hf > 1.0) return 0.0;
   float above = cloudNoise(p.xz, cloudMap, cloudDrift) - cloudThreshold(cloudShape);
-  return clamp((above - 0.3 * hf * hf - 0.015) * 7.0, 0.0, 1.0) * smoothstep(0.0, 0.06, hf);
+  return clamp((above - 0.3 * hf * hf - 0.015) * 5.0, 0.0, 1.0) * smoothstep(0.0, 0.12, hf);
 }
 float cloudDensityAt(vec3 p, out float hf) {
   float d = cloudShapeAt(p, hf);
   if (d <= 0.001) return 0.0;
   vec3 q = p / ${f(CLOUD_DETAIL_M)} + vec3(cloudDrift.x * 3.0, cloudChurn, cloudDrift.y * 3.0);
   float puff = textureLod(cloudDetail, q, 0.0).r * 0.65 + textureLod(cloudDetail, q * 2.6, 0.0).r * 0.35;
-  return clamp((d - puff * (0.6 - 0.35 * d + 0.25 * hf)) * 2.5, 0.0, 1.0);
+  return clamp((d - puff * (0.6 - 0.35 * d + 0.25 * hf)) * 1.8, 0.0, 1.0);
 }`;
 
 /** The uniforms' values for a look: the vec4 `cloudShape`. */

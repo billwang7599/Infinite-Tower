@@ -15,6 +15,9 @@ export interface SkyLights {
   fill: { direction: Vec3; intensity: number };
 }
 
+/** × the ambient by day: it lies on a wall in shade and in sun alike, so at full it flattened the town. */
+const DAY_AMBIENT = 0.65;
+
 const WHITE = new Color3(1, 1, 1);
 const luminance = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
@@ -57,7 +60,7 @@ function rawLightsAt(look: SkyLook, fraction: number): SkyLights {
   const flat = Math.max(Math.hypot(toLight.x, toLight.z), 1e-6);
   const level = Math.cos(FILL.elevationRad) / flat;
   return {
-    ambient: look.ambient.multiply(day.skyLight).scaleInPlace(fill),
+    ambient: look.ambient.multiply(day.skyLight).scaleInPlace(fill * (DAY_AMBIENT + (1 - DAY_AMBIENT) * day.night)),
     skyLight: {
       diffuse: withoutPink(look.skyLight.color.multiply(day.skyLight).multiplyInPlace(tint)), ground: look.skyLight.ground.multiply(day.skyLight),
       intensity: look.skyLight.intensity * day.skyLightScale * fill,
