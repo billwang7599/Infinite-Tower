@@ -46,7 +46,9 @@ const HOUSE = {
   capY: 0.14, capOut: 0.06, door: { w: 0.9, h: 1.6, frame: 0.1, out: 0.09 }, window: { w: 0.56, h: 0.72, apart: 1.7 },
 };
 // × the sky's ambient, under the lit colour's clamp: faces in shade keep their own colour, sunlit ones don't change.
-const SHADE_FILL = 1.2;
+/** More of its green than its red and blue: Highmere's shade light is short of green, so a side turned from both the sun
+ * and the fill (a pillar's far side, a wall in shade) drew pale stone pink at dusk and lilac at night. */
+export const SHADE_FILL = { r: 1.2, g: 1.4, b: 1.22 };
 /** The castle's walls and gates take far less: with the town's, a wall turned from the sun summed past the clamp
  * at noon, as bright as one in the sun, so the pale stone showed no shading and read near white. */
 export const CASTLE_FILL = 0.6;
@@ -665,7 +667,7 @@ export function townArt(scene: Scene): TownArt {
     ? smoothAtlas(scene, "town-glow", townGlowCells(CELL))
     : pixelCanvas(scene, "town-glow", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintGlow, false);
   material.specularColor = Color3.Black();
-  material.ambientColor = new Color3(SHADE_FILL, SHADE_FILL, SHADE_FILL);
+  material.ambientColor = new Color3(SHADE_FILL.r, SHADE_FILL.g, SHADE_FILL.b);
   material.backFaceCulling = false;
   const castle = new StandardMaterial("town-castle", scene);
   castle.diffuseTexture = material.diffuseTexture;
