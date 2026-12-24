@@ -116,8 +116,12 @@ export interface DeathFrame {
   calm: boolean; fresh: boolean; dt: number;
 }
 
-/** This frame's view (in place) with you down: `view` holds the shoulder view's, and gets the death view's instead. */
-export function followDeath(s: DeathView, view: ArenaView, last: Pick<ArenaView, "eye" | "at" | "fovRad">, f: DeathFrame): void {
+/**
+ * This frame's view (in place) with you down: `view` holds the shoulder view's, and gets the death view's instead.
+ * `last` is the one shown last frame, where it starts from; there's none in a fight's first (`fresh`).
+ */
+export function followDeath(s: DeathView, view: ArenaView, shown: Pick<ArenaView, "eye" | "at" | "fovRad">, f: DeathFrame): void {
+  const last = f.fresh ? view : shown;
   const { world, blend, me, dt } = f, v = DEATH_VIEW;
   if (f.fresh) Object.assign(s, newDeathView());
   s.back = f.down ? 1 : Math.max(0, s.back - dt / v.returnTime);
