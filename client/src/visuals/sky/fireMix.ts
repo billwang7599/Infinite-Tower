@@ -24,19 +24,25 @@ export const FIRE_LIGHT_ROOM = 0.3;
 
 /**
  * The glow's hold: a fire `low` × the surface's own light or weaker adds nothing; from there it adds a growing share
- * of that light, by the log of how much stronger it is, up to `share` at `high` × and past.
+ * of that light, by the log of how much stronger it is, up to `share` at `high` × and past. Where the sky's light is
+ * dimmer than `floor` (its luma: a moonlit field's, about), the surface is taken as lit that brightly, so a darker
+ * place neither stretches the pool further out nor drowns it: the same pool, reading brighter against the dark.
  */
-export const FIRE_GLOW = { share: 0.6, low: 0.35, high: 10 } as const;
+export const FIRE_GLOW = { share: 0.6, low: 0.35, high: 10, floor: 0.6 } as const;
 
-/** How strong a fire of brightness `fire` is against a surface's own light `plain` (both luma, × the picture), 0..1. */
-export function glowStrength(fire: number, plain: number): number {
-  const t = Math.log(fire / (FIRE_GLOW.low * Math.max(plain, 1e-4))) / Math.log(FIRE_GLOW.high / FIRE_GLOW.low);
+/**
+ * How strong a fire of brightness `fire` is against a surface's own light `plain` (both luma, × the picture), 0..1;
+ * `sky` is the luma of the light alone.
+ */
+/** The surface's own light `plain` as the glow judges it: lifted to the floor's where the sky's light `sky` is dimmer. */
+export const judgedLight = (plain: number, sky: number): number =>
+  Math.max(plain, 1e-4) * Math.max(1, FIRE_GLOW.floor / Math.max(sky, 1e-4));
+
+/** How strong a fire of brightness `fire` is against the judged light (both luma, × the picture), 0..1. */
+export function glowStrength(fire: number, judged: number): number {
+  const t = Math.log(fire / (FIRE_GLOW.low * judged)) / Math.log(FIRE_GLOW.high / FIRE_GLOW.low);
   return Math.min(Math.max(t, 0), 1);
 }
-
-/** The most a fire of brightness `fire` may add to a surface whose own light is `plain`. */
-export const glowHold = (fire: number, plain: number): number =>
-  FIRE_GLOW.share * Math.max(plain, 1e-4) * glowStrength(fire, plain);
 
 /**
  * How far a strong glow pales toward yellow (each channel of its colour, over its brightest, toward its square root):
@@ -63,40 +69,56 @@ const bend = (v: number, knee: number, room: number) => knee + room * (1 - Math.
  * light × the material's diffuse colour, unclamped; `base`, the picture.
  */
 export function fireMix(sky: Rgb, fire: Rgb, base: Rgb): Rgb {
+  return fireParts(sky, fire, base).colour;
+}
+
+/**
+ * The share of the fire's brightness that fireMix adds (before its soft caps): what's put back into the light the
+ * later plugins read (grass, crowns, wet ground, water), so they see the fire as drawn, not its raw light.
+ */
+export function fireShare(sky: Rgb, fire: Rgb, base: Rgb): number {
+  return fireParts(sky, fire, base).share;
+}
+
+function fireParts(sky: Rgb, fire: Rgb, base: Rgb): { colour: Rgb; share: number } {
   const plain: Rgb = [sky[0] * base[0], sky[1] * base[1], sky[2] * base[2]];
-  if (fire[0] <= 0 && fire[1] <= 0 && fire[2] <= 0) return plain;
+  if (fire[0] <= 0 && fire[1] <= 0 && fire[2] <= 0) return { colour: plain, share: 0 };
   // What the old clamp let the fire show, and the fire scaled to that brightness.
   const shown: Rgb = [Math.min(sky[0] + fire[0], 1) - sky[0], Math.min(sky[1] + fire[1], 1) - sky[1], Math.min(sky[2] + fire[2], 1) - sky[2]];
-  const strength = glowStrength(Math.max(luma(times(fire, base)), 1e-6), luma(plain));
+  const own = Math.max(luma(times(fire, base)), 1e-6), judged = judgedLight(luma(plain), luma(sky));
+  const strength = glowStrength(own, judged);
   const glow = paled(fire, strength), glowLuma = Math.max(luma(times(glow, base)), 1e-6);
-  const s = Math.min(luma(times(shown, base)), glowHold(luma(times(fire, base)), luma(plain))) / glowLuma;
+  const added = Math.min(luma(times(shown, base)), FIRE_GLOW.share * judged * strength);
+  const s = added / glowLuma, share = added / own;
   const light: Rgb = [sky[0] + glow[0] * s, sky[1] + glow[1] * s, sky[2] + glow[2] * s];
   const top = peak(light), k = top <= 1 ? 1 : bend(top, 1, FIRE_LIGHT_ROOM) / top;
   const lit: Rgb = [light[0] * k * base[0], light[1] * k * base[1], light[2] * k * base[2]];
   const litTop = peak(lit), knee = Math.max(CAP.knee, peak(plain));
-  if (litTop <= knee) return lit;
+  if (litTop <= knee) return { colour: lit, share };
   const c = bend(litTop, knee, Math.max(CAP.ceiling - knee, 0.02)) / litTop;
-  return [lit[0] * c, lit[1] * c, lit[2] * c];
+  return { colour: [lit[0] * c, lit[1] * c, lit[2] * c], share };
 }
 
 const f = (x: number) => x.toFixed(4);
 
-/** fireMix in GLSL, as `fireMix(sky, fire, base)`, for a pixel that has fire light. */
+/** fireMix in GLSL, as `fireMix(sky, fire, base, out share)` (share as fireShare), for a pixel that has fire light. */
 export const FIRE_MIX_GLSL = `float fireBend(float v, float knee, float room) {
   return knee + room * (1.0 - exp(-(v - knee) / room));
 }
-vec3 fireMix(vec3 sky, vec3 fire, vec3 base) {
+vec3 fireMix(vec3 sky, vec3 fire, vec3 base, out float fireShare) {
   const vec3 fireLuma = vec3(${f(LUMA[0])}, ${f(LUMA[1])}, ${f(LUMA[2])});
   vec3 fireShown = min(sky + fire, vec3(1.0)) - sky;
   vec3 firePlain = sky * base;
   float fireOwn = max(dot(fire * base, fireLuma), 1e-6);
   float fireP = max(dot(firePlain, fireLuma), 1e-4);
-  float fireT = clamp(log(fireOwn / (${f(FIRE_GLOW.low)} * fireP)) / ${f(Math.log(FIRE_GLOW.high / FIRE_GLOW.low))}, 0.0, 1.0);
-  float fireHold = ${f(FIRE_GLOW.share)} * fireP * fireT;
+  float fireJudged = fireP * max(1.0, ${f(FIRE_GLOW.floor)} / max(dot(sky, fireLuma), 1e-4));
+  float fireT = clamp(log(fireOwn / (${f(FIRE_GLOW.low)} * fireJudged)) / ${f(Math.log(FIRE_GLOW.high / FIRE_GLOW.low))}, 0.0, 1.0);
+  float fireAdded = min(dot(fireShown * base, fireLuma), ${f(FIRE_GLOW.share)} * fireJudged * fireT);
   float firePeak = max(max(max(fire.r, fire.g), fire.b), 1e-6);
   vec3 fireGlow = mix(fire, sqrt(max(fire, vec3(0.0)) / firePeak) * firePeak, ${f(FIRE_PALE)} * fireT);
   float fireGlowLuma = max(dot(fireGlow * base, fireLuma), 1e-6);
-  vec3 fireLight = sky + fireGlow * (min(dot(fireShown * base, fireLuma), fireHold) / fireGlowLuma);
+  fireShare = fireAdded / fireOwn;
+  vec3 fireLight = sky + fireGlow * (fireAdded / fireGlowLuma);
   float fireTop = max(max(fireLight.r, fireLight.g), fireLight.b);
   if (fireTop > 1.0) fireLight *= fireBend(fireTop, 1.0, ${f(FIRE_LIGHT_ROOM)}) / fireTop;
   vec3 fireLit = fireLight * base;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { FIRE_LIGHT_ROOM, fireMix, type Rgb } from "../../../src/visuals/sky/fireMix.js";
+import { FIRE_LIGHT_ROOM, fireMix, fireShare, type Rgb } from "../../../src/visuals/sky/fireMix.js";
 import { poolFalloff } from "../../../src/visuals/sky/lampFalloff.js";
 import { capScale } from "../../../src/visuals/toon/cap.js";
 
@@ -118,8 +118,8 @@ describe("a fire's light on scenery", () => {
       }
   });
 
-  test("however dark the night, a campfire's heart lifts the ground by about half its own light at most", () => {
-    for (const light of [darkNight, nightShade, brightNight])
+  test("on moonlit ground a campfire's heart lifts it by about half its own light at most", () => {
+    for (const light of [darkNight, brightNight])
       for (const base of [grass, path, stone]) {
         const g = gain(light, base, 0);
         assert.ok(g <= 0.6, `${light} on ${base}: +${(100 * g).toFixed(0)}%`);
@@ -144,5 +144,31 @@ describe("a fire's light on scenery", () => {
         assert.ok(add[1]! / add[0]! >= 1.25 * (own[1] / own[0]), `${light} on ${base}: green/red ${(add[1]! / add[0]!).toFixed(3)}`);
         assert.ok(add[1]! / add[0]! < sky[1]! / sky[0]!, "still warmer than the night");
       }
+  });
+
+  test("in a dark wood or the moon's shadow the pool ends where it ends on a moonlit field, and adds no more light", () => {
+    const darkWood: Rgb = [0.15, 0.17, 0.22];
+    const added = (light: Rgb, base: Rgb, x: number) =>
+      lum(after(light, times(scale(fireColour, 3 * poolFalloff(x)), base), base)) - lum(after(light, [0, 0, 0], base));
+    for (const dark of [darkWood, nightShade])
+      for (const base of [grass, path, stone])
+        for (const x of [0, 0.2, 0.4, 0.6, 0.7, 0.8, 0.9]) {
+          const tag = `${dark} on ${base} at ${x}`;
+          if (gain(darkNight, base, x) === 0) assert.equal(gain(dark, base, x), 0, tag);
+          assert.ok(added(dark, base, x) <= 1.1 * added(darkNight, base, x) + 1e-9, tag);
+        }
+  });
+
+  test("the plugins that read the light afterwards (grass, crowns, wet ground) get the fire as drawn, not its raw light", () => {
+    for (const light of [darkNight, nightShade, dusk])
+      for (const base of [grass, stone])
+        for (const x of [0, 0.4, 0.8]) {
+          const fire = times(scale(fireColour, 3 * poolFalloff(x)), base), k = fireShare(skyLight(light, base), fire, base);
+          const added = lum(after(light, fire, base)) - lum(after(light, [0, 0, 0], base));
+          assert.ok(k >= 0 && k <= 1, `share ${k}`);
+          // That share of the fire, lit on the picture, is about what was drawn (the soft caps aside).
+          assert.ok(lum(times(scale(fire, k), base)) >= added - 1e-6, `${light} ${base} ${x}`);
+          assert.ok(lum(times(scale(fire, k), base)) <= Math.max(added * 1.5, 1e-4), `${light} ${base} ${x}`);
+        }
   });
 });
