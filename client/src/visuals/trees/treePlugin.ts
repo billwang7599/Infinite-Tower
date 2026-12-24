@@ -6,7 +6,7 @@ import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { bladeFrame } from "../overworld/bladeMaterial.js";
 import { lightOff } from "../post/lightOff.js";
 import type { Span } from "./detail.js";
-import { FADE, LEAF_EDGE, LEAF_LIGHT, TINT, UNIFORMS, VERTEX, VERTEX_DEFS } from "./treeShader.js";
+import { FADE, LEAF_EDGE, LEAF_LIGHT, SHADE_AT, TINT, UNIFORMS, VERTEX, VERTEX_DEFS } from "./treeShader.js";
 
 export type TreePart = "bark" | "leaves";
 
@@ -45,7 +45,10 @@ class TreePlugin extends MaterialPluginBase {
   }
 
   override getCustomCode(shaderType: string): Record<string, string> | null {
-    if (shaderType === "vertex") return { CUSTOM_VERTEX_DEFINITIONS: VERTEX_DEFS, CUSTOM_VERTEX_UPDATE_WORLDPOS: VERTEX };
+    if (shaderType === "vertex") {
+      const code = { CUSTOM_VERTEX_DEFINITIONS: VERTEX_DEFS, CUSTOM_VERTEX_UPDATE_WORLDPOS: VERTEX };
+      return this.part === "bark" ? code : { ...code, [SHADE_AT[0]]: SHADE_AT[1] };
+    }
     const code: Record<string, string> = {
       CUSTOM_FRAGMENT_DEFINITIONS: "varying vec4 vTree;\nvarying vec3 vTreeOut;", CUSTOM_FRAGMENT_MAIN_BEGIN: FADE, CUSTOM_FRAGMENT_UPDATE_DIFFUSE: TINT,
     };

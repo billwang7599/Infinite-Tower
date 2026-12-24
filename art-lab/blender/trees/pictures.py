@@ -192,4 +192,5 @@ def main():
     save(os.path.join(out, "tree-leaves.png"), leaves, alpha)
 
 
-main()
+if "--import" not in sys.argv:
+    main()

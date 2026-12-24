@@ -2,12 +2,12 @@
 sunlit warm yellow-green to cool blue-green shade, each kind its own."""
 
 RAMPS = {  # light, mid, shade
-    "oak": ("#9dbb58", "#6a9443", "#3c6238"),
-    "birch": ("#b4c866", "#86a84e", "#55783f"),
+    "oak": ("#97b068", "#6c8f50", "#43653f"),
+    "birch": ("#afc074", "#88a45a", "#5a7a48"),
     "autumn": ("#e2b057", "#c07f38", "#874d2c"),
-    "pine": ("#7ba06a", "#4d7a56", "#2c5245"),
+    "pine": ("#86a06a", "#567a52", "#345442"),
     "cypress": ("#7d9c5c", "#527849", "#31533b"),
-    "twig": ("#93785c", "#6f5743", "#4a3a30"),
+    "twig": ("#7d7a56", "#5d5b3e", "#3f412e"),
     "deadtwig": ("#a89a88", "#7f7264", "#574d45"),
     "lichen": ("#b3bd92", "#8b9a70", "#5f7053"),
 }

@@ -27,7 +27,7 @@ class Part:
 
 
 def sides_for(radius, most):
-    return int(max(3, min(most, round(3 + radius * 46))))
+    return int(max(3, min(most, round(3 + radius * 34))))
 
 
 def limb(part, path, radii, bark, most_sides=14, tint=(1, 1, 1), flare=0.0, roots=5, seed=0, shade=None, sway=0.0, cap=False,

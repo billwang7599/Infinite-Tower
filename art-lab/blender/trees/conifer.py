@@ -27,9 +27,9 @@ def pine(seed, hulls, height=8.5, spread=3.9, base=0.13, whorls=17, per=6, cells
 
         def look(p, face):
             q = p - stem(p[2])
-            wide = spread * 0.5 * (1 - p[2] / height) ** taper + 0.18
+            wide = spread * 0.5 * max(0, 1 - p[2] / height) ** taper + 0.18
             d = min(1.0, math.hypot(q[0], q[1]) / wide)
-            ao = 0.34 + 0.66 * d ** 1.5
+            ao = 0.42 + 0.58 * d ** 1.5
             n = unit(0.8 * unit(np.array([q[0], q[1], 0.001])) * min(1, d * 1.6) + 0.42 * UP + 0.4 * face)
             return n, (*np.clip(t * ao, 0, 1), 0.25 + 0.75 * d)
 
@@ -48,7 +48,7 @@ def pine(seed, hulls, height=8.5, spread=3.9, base=0.13, whorls=17, per=6, cells
             a = turn + 2 * math.pi * (k + rng.uniform(-0.2, 0.2)) / n
             z = z0 + rng.uniform(-0.12, 0.12) * height / whorls * 2
             out = np.array([math.cos(a), math.sin(a), 0])
-            length = (spread * 0.5 * (1 - z / height) ** taper + 0.2) * rng.uniform(0.82, 1.14)
+            length = (spread * 0.5 * max(0, 1 - z / height) ** taper + 0.2) * rng.uniform(0.82, 1.14)
             # Old low boughs sag, young high ones reach up.
             rise = 0.75 * f ** 1.6 - 0.12
             path = []

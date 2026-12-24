@@ -7,9 +7,12 @@ import { WIND, WIND_GLSL } from "../overworld/wind.js";
 /** Metres are the overworld's tiles here: a crown's edge leans this far in a full gust, its leaves shake this much. */
 export const SWAY = { lean: 0.075, flutter: 0.022 };
 /** Light on the leaves. `soft`: how hard their brightest light is held back, so a sunlit crown keeps its leaves' shape;
- * `through`: sunlight through them, looking toward the sun, and `wrap` a little of it from any side; `sky`: the shade
- * takes this much more of the sky's cool. */
-const LEAF = { soft: 0.42, through: 0.62, sharpness: 5, wrap: 0.1, cool: 0.16, warm: 0.2 };
+ * `through`: sunlight through them, looking toward the sun, never past `most` of it, and `wrap` a little of it from any
+ * side; `cool`: how far the shade leans to the sky, `warm`: the lit side to the sun. */
+const LEAF = { soft: 0.75, through: 0.34, most: 0.55, sharpness: 5, wrap: 0.09, cool: 0.14, warm: 0.22 };
+/** A crown is shaded by what stands this far (tiles) toward the sun from it, not by its own next leaf, whose edge drew
+ * lines over it. */
+const SHADE_OFF = 0.4;
 
 const f = (x: number) => x.toFixed(4);
 
@@ -42,6 +45,11 @@ export const VERTEX = `{
 #endif
   vTreeOut = worldPos.xyz - treeRoot;
 }`;
+
+/** Where a leaf looks up whether the sun reaches it. */
+export const SHADE_AT: readonly [string, string] = [
+  "!vPositionFromLight(\\d+)\\s*=\\s*lightMatrix\\1\\s*\\*\\s*worldPos;", `vPositionFromLight$1=lightMatrix$1*(worldPos+vec4(treeSun.xyz*${f(SHADE_OFF)},0.0));`,
+];
 
 /** Drawn through the ordered 4 x 4 pattern: one detail takes the pixels the other leaves. */
 export const FADE = `{
@@ -76,6 +84,6 @@ export const LEAF_LIGHT = `{
   treeLit *= mix(vec3(1.0), mix(vec3(${f(1 - LEAF.cool)}, 1.0 - ${f(LEAF.cool * 0.35)}, 1.0), mix(vec3(1.0), treeWarm, ${f(LEAF.warm)}) * 1.04, treeLight), treeOn);
   float treeBack = pow(max(dot(-viewDirectionW, treeSun.xyz), 0.0), ${f(LEAF.sharpness)});
   float treeThin = vTree.w * vTree.w * clamp(treeSun.y * 4.0 + 0.25, 0.0, 1.0);
-  treeLit += treeSunLight.rgb * treeThin * (treeBack * ${f(LEAF.through)} + ${f(LEAF.wrap)} * (1.0 - treeLight));
+  treeLit += treeSunLight.rgb * treeThin * (treeBack * ${f(LEAF.through)} + ${f(LEAF.wrap)} * (1.0 - treeLight)) * ${f(LEAF.most)} / max(${f(LEAF.most)}, treeSunMost * 0.4);
   color.rgb = baseColor.rgb * treeLit;
 }`;
