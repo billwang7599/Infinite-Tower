@@ -59,7 +59,8 @@ describe("the cast's drawings", () => {
     const whites = (v: number) => count(drawPerson(CAST.player.person, {}, "stand", 0, v * EIGHTH), (ink) => ink === "iris");
     assert.ok(whites(0) > whites(2) && whites(2) > 4);
     assert.equal(whites(4), 0);
-    assert.equal(whites(2), whites(6), "the same face each side");
+    // The fringe is parted to one side, so it may hide a pixel or two more of the eye from there.
+    assert.ok(Math.abs(whites(2) - whites(6)) <= 2, "the same face each side");
   });
 
   test("shut their eyes to blink", () => {

@@ -185,8 +185,10 @@ export function render(parts: readonly Part[], view: View, stamps: readonly Stam
     near[at] = vote.near / vote.n;
     ink[at] = inkOf(chosen.ink);
     tone[at] = Math.max(DEEP, Math.min(chosen.most ?? SHINE, Math.floor(vote.tone / vote.n)));
-    facing[at * 2] = Math.round((vote.right / vote.n) * 127);
-    facing[at * 2 + 1] = Math.round((vote.up / vote.n) * 127);
+    // What's drawn flat takes the light flat too: a face is lit or in shade whole, never split down the nose.
+    const turned = Math.min(1, chosen.form ?? 1) * 127;
+    facing[at * 2] = Math.round((vote.right / vote.n) * turned);
+    facing[at * 2 + 1] = Math.round((vote.up / vote.n) * turned);
   }
   trimFoot(w, h, part, ink);
   tidy(w, h, part, tone);

@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PERSON } from "../../../src/gfx/people/body.js";
+import { CAST } from "../../../src/gfx/people/cast.js";
 import { GAITS, poseOf, skeletonOf, strideOf } from "../../../src/gfx/people/pose.js";
 import { length, reach, sub, type V3 } from "../../../src/gfx/people/space.js";
+import { standingAs } from "../../../src/gfx/people/stances.js";
 
 test("a planted foot goes back under the body just as fast as the ground goes by", () => {
   for (const gait of ["walk", "run"] as const) {
@@ -32,4 +34,21 @@ test("a limb's bones keep their lengths, reaching or not", () => {
     const { mid, end } = reach(from, to, 5, 6, [0, 0, 1]);
     assert.ok(Math.abs(length(sub(mid, from)) - 5) < 0.05 && Math.abs(length(sub(end, mid)) - 6) < 0.05);
   }
+});
+
+test("everyone stands their own way, hands where they can reach and both feet down", () => {
+  for (const { person: { build, stance } } of Object.values(CAST)) {
+    const pose = standingAs(poseOf("stand", 0), stance!, [null, null]), s = skeletonOf(build, pose);
+    s.arms.forEach(({ from, mid, end }) => {
+      assert.ok(Math.abs(length(sub(mid, from)) - build.upperArm) < 0.05 && Math.abs(length(sub(end, mid)) - build.foreArm) < 0.05);
+    });
+    for (const { end } of s.legs) assert.ok(Math.abs(end[1] - build.ankle[0]) < 0.3, "an ankle at its height over the ground");
+    for (const v of s.head.at) assert.equal(v, Math.round(v));
+  }
+});
+
+test("a hand with gear in it holds it, whatever the way they stand", () => {
+  const pose = poseOf("stand", 0), { stance } = CAST.player.person;
+  assert.equal(standingAs(pose, stance!, ["shield", null]).arms[0], pose.arms[0]);
+  assert.equal(standingAs(pose, stance!, ["shield", null]).arms[1], stance!.arms[1]);
 });

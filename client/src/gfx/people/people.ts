@@ -12,22 +12,27 @@ import { fist, hand, neck, PERSON } from "./body.js";
 import {
   band, belt, boots, cloak, coatTail, collar, flap, furCollar, pauldron, pouch, scarf, sleeves, strap, strip, top, trousers, wraps,
 } from "./clothes.js";
+import type { FaceKind } from "./face.js";
 import { gearParts } from "./gear.js";
 import { beard, longHair, shortHair, sweptHair, tiedHair } from "./hair.js";
-import { skull, type FaceKind } from "./head.js";
+import { skull } from "./head.js";
+import { scroll } from "./props.js";
 import { EYES, PEOPLE_RAMPS } from "./ramps.js";
 import type { Ramp } from "../look/palette.js";
 import type { Load, Skeleton } from "./pose.js";
 import type { Part, Stamp, View } from "./render.js";
+import { STANCES, type Stance } from "./stances.js";
 
 /** What each part's `skin`, `hair` and `iris` are for this person; every other ink is a ramp's own name. */
 export interface Person {
   build: typeof PERSON;
   face: FaceKind;
-  colours: { skin: Ramp; hair: Ramp; iris: Ramp };
+  colours: { skin: Ramp; hair: Ramp; iris: Ramp; blush?: Ramp };
   parts(s: Skeleton, gear: WornGear): Part[];
   /** What it always holds, [left, right], where that isn't gear. */
   loads?: readonly [Load, Load];
+  /** How it stands; plainly upright if left out. */
+  stance?: Stance;
   /** The face drawn over it, by hand; a person's own (head.ts) if left out. */
   stamps?(s: Skeleton, view: View): Stamp[];
 }
@@ -37,8 +42,9 @@ const hands = (s: Skeleton, gear: WornGear, ink = "skin"): Part[] =>
   s.arms.flatMap((arm, i) => ((i === 0 ? gear.leftHand : gear.rightHand) ? [fist(arm, ink)] : hand(arm, ink)));
 
 export const wanderer: Person = {
-  build: PERSON, face: { eyes: "round", mouth: "smile", brow: "hair" },
+  build: PERSON, face: { eyes: "bright", mouth: "grin" },
   colours: { skin: PEOPLE_RAMPS.fair, hair: PEOPLE_RAMPS.raven, iris: EYES.blue },
+  stance: STANCES.wanderer,
   parts: (s, gear) => [
     ...skull(s.head, 0.95), neck(s), ...shortHair(s), ...trousers(s, "coal"), ...boots(s, "bark", "hide"),
     top(s, "navy"), ...coatTail(s, "navy", 5, 2.2, 0.03, "gilt"), ...sleeves(s, "dove", 1.5, 0.15),
@@ -50,8 +56,9 @@ export const wanderer: Person = {
 
 /** Hollis keeps the campfire on the Grass Field: a big quiet hunter in a green cloak and a wolf's ruff. */
 export const hollis: Person = {
-  build: { ...PERSON, bulk: 1.1, shoulderX: 8.7 }, face: { eyes: "sleepy", mouth: "flat", brow: "line" },
-  colours: { skin: PEOPLE_RAMPS.umber, hair: PEOPLE_RAMPS.hoar, iris: EYES.amber },
+  build: { ...PERSON, bulk: 1.1, shoulderX: 8.7 }, face: { eyes: "kind", mouth: "warm" },
+  colours: { skin: PEOPLE_RAMPS.umber, hair: PEOPLE_RAMPS.hoar, iris: EYES.amber, blush: PEOPLE_RAMPS.umberBlush },
+  stance: STANCES.hollis,
   parts: (s, gear) => [
     ...skull(s.head, 1.04), neck(s), ...longHair(s), ...beard(s, 1.2), ...trousers(s, "bark"), ...boots(s, "hide", "fur", 1.24),
     top(s, "sack"), ...coatTail(s, "sack", 7, 2.4, 0.03), ...sleeves(s, "sack", 1.5, 0.3),
@@ -61,25 +68,27 @@ export const hollis: Person = {
   ],
 };
 
-/** Aldric, the city's herald: slim and exact, in a wine tabard edged with gold and a short cape off one shoulder. */
+/** Aldric, the city's herald: slim and exact, in a long wine tabard edged with gold, a cape, and a scroll in hand. */
 export const aldric: Person = {
-  build: { ...PERSON, bulk: 0.94, shoulderX: 7.6 }, face: { eyes: "sharp", mouth: "flat", brow: "line" },
+  build: { ...PERSON, bulk: 0.94, shoulderX: 7.6 }, face: { eyes: "proud", mouth: "smile" },
   colours: { skin: PEOPLE_RAMPS.pale, hair: PEOPLE_RAMPS.flaxen, iris: EYES.blue },
+  stance: STANCES.aldric,
   parts: (s, gear) => [
-    ...skull(s.head, 0.9), neck(s), ...sweptHair(s), ...trousers(s, "cream"), ...boots(s, "coal", "wine", 1.2),
-    top(s, "wine"), ...coatTail(s, "wine", 8, 2, 0.02, "gilt"), ...flap(s, "scarlet", true, 2.7, 14, 0, "gilt"),
+    ...skull(s.head, 0.92), neck(s), ...sweptHair(s), ...trousers(s, "coal"), ...boots(s, "hide", "gilt", 1.3),
+    top(s, "wine"), ...coatTail(s, "wine", 18, 3.6, 0.02, "gilt", 0.94), ...flap(s, "scarlet", true, 3.8, 20.6, 0, "gilt"),
     strip(s, "scarlet", 0.17, 0.33, 4, 15.4, 0.85), strip(s, "gilt", 0.155, 0.175, 4, 15.4, 0.95), strip(s, "gilt", 0.325, 0.345, 4, 15.4, 0.95),
-    ...belt(s, "coal", "gilt"), ...sleeves(s, "cream", 1.75, 0.5), collar(s, "gilt", 2.9, -0.2),
-    ...cloak(s, "wine", 23, 0.02, "gilt", -1.6), ...pauldron(s, 1, "gilt", "wine"), ...pauldron(s, -1, "gilt", "wine"),
-    ...s.arms.flatMap((a) => [band(a, s.chest.x, 1.6, 1.98, 2.5, "wine", 0, 2.4), band(a, s.chest.x, 1.52, 1.62, 2.7, "gilt")]),
-    ...hands(s, gear, "cream"), ...gearParts(s, gear),
+    ...belt(s, "hide", "gilt"), ...sleeves(s, "cream", 1.75, 0.5), collar(s, "gilt", 2.9, -0.2),
+    ...cloak(s, "scarlet", 24, 0.02, "gilt", -1.6), ...pauldron(s, 1, "gilt", "wine"), ...pauldron(s, -1, "gilt", "wine"),
+    ...s.arms.flatMap((a) => [band(a, s.chest.x, 1.14, 1.98, 2.9, "wine", 0, 2.4), band(a, s.chest.x, 1.08, 1.2, 3.1, "gilt")]),
+    ...hands(s, gear), ...scroll(s, s.arms[0]), ...gearParts(s, gear),
   ],
 };
 
 /** Bram, who trains newcomers: a lean old swordsman in a quilted grey coat, white at the sash, the beard and the wraps. */
 export const bram: Person = {
-  build: { ...PERSON, bulk: 0.97 }, face: { eyes: "sleepy", mouth: "flat", brow: "hair" },
-  colours: { skin: PEOPLE_RAMPS.tan, hair: PEOPLE_RAMPS.hoar, iris: EYES.amber },
+  build: { ...PERSON, bulk: 0.97 }, face: { eyes: "gruff", mouth: "gruff" },
+  colours: { skin: PEOPLE_RAMPS.tan, hair: PEOPLE_RAMPS.hoar, iris: EYES.amber, blush: PEOPLE_RAMPS.tanBlush },
+  stance: STANCES.bram,
   parts: (s, gear) => [
     ...skull(s.head, 1), neck(s), ...tiedHair(s), ...beard(s, 4.4), ...trousers(s, "coal"),
     ...boots(s, "bark", "bark", 1.62), ...s.legs.map((l) => ({ ...wraps(l, s.hips.x, 1.1, 1.7, 3.3, "cream"), lift: 0.7 })),
