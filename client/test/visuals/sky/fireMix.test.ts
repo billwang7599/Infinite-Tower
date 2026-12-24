@@ -162,7 +162,7 @@ describe("a fire's light on scenery", () => {
   test("the pool's rim eases out: on a dark wood's floor no edge where the glow starts", () => {
     const wood: Rgb = [0.47, 0.54, 0.6], moss: Rgb = [0.16, 0.24, 0.15], step = 0.01;
     const g = Array.from({ length: 100 }, (_, i) => gain(wood, moss, i * step));
-    const last = g.findLastIndex((v) => v > 0), slope = (i: number) => (g[i - 1]! - g[i + 1]!) / (2 * step);
+    const last = g.reduce((at, v, i) => (v > 0 ? i : at), -1), slope = (i: number) => (g[i - 1]! - g[i + 1]!) / (2 * step);
     const steepest = Math.max(...g.slice(1, -1).map((_, i) => slope(i + 1)));
     assert.ok(slope(last - 1) < 0.3 * steepest, `at its end ${slope(last - 1).toFixed(2)}, steepest ${steepest.toFixed(2)}`);
   });
