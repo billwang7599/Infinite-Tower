@@ -12,15 +12,15 @@ describe("the sky's quality tiers", () => {
     assert.equal(SKY_TIERS.low.shadows, false);
   });
 
-  test("medium paints flat layers, high and ultra march, ultra with more steps", () => {
-    assert.equal(SKY_TIERS.medium.clouds, "layered");
-    assert.equal(SKY_TIERS.high.clouds, "marched");
-    assert.equal(SKY_TIERS.ultra.clouds, "marched");
-    assert.ok(SKY_TIERS.ultra.steps > SKY_TIERS.high.steps);
+  test("every tier over low bakes the same clouds, finer as it rises", () => {
+    const { medium, high, ultra } = SKY_TIERS;
+    for (const t of [medium, high, ultra]) assert.equal(t.clouds, "baked");
+    assert.ok(medium.mapPx < high.mapPx && high.mapPx < ultra.mapPx);
+    assert.ok(medium.steps < high.steps && high.steps < ultra.steps);
   });
 
-  test("every pass that draws clouds does so below full resolution", () => {
-    for (const t of Object.values(SKY_TIERS)) assert.ok(t.scale > 0 && t.scale <= 0.5);
+  test("a frame bakes only a sliver of the picture: far fewer texels than the screen has", () => {
+    for (const t of [SKY_TIERS.medium, SKY_TIERS.high, SKY_TIERS.ultra]) assert.ok(t.mapPx ** 2 / t.strips < 100_000);
   });
 
   test("a dev flag picks a tier; anything else keeps the given one", () => {

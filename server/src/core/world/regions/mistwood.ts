@@ -51,6 +51,8 @@ export const MISTWOOD: RegionDef = {
   ],
   campfires: [{ x: -16, z: 3 }],
   spawn: { x: -18, z: 0 },
+  // Along the path past the fire, into the wood.
+  view: 1.5,
   arenaId: WARLOCK_MIRE_ARENA.id,
   duelArenaId: KOBOLD_RUINS_ARENA.id,
   enemySteps: 1,

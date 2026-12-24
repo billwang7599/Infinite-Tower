@@ -22,7 +22,7 @@ function withPad(playerAt: Vec2, rng: () => number = Math.random) {
   const f = testOverworld({ playerAt, rng });
   const pad = f.world.spawn();
   f.world.add(pad, OverworldPos, { ...PAD });
-  f.world.add(pad, SummoningPad, { region: "test-region" });
+  f.world.add(pad, SummoningPad, { region: "test-region", view: 0 });
   const systems = [chaseSystem(), wanderSystem(f.ctx), moveSystem(f.ctx), touchSystem(f.ctx)];
   return { ...f, step: (times = 1) => { for (let i = 0; i < times; i++) for (const s of systems) s(f.world, DT); } };
 }

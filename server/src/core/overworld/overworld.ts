@@ -1,7 +1,7 @@
 /** The overworld, shared by every player: their walkers and the world's actors, in one ECS world. */
 import {
-  bagCounts, HEADING_WAY, World, type Bag, type Character, type EnemyId, type Entity, type ItemCounts, type ItemId,
-  type System, type Vec2,
+  bagCounts, HEADING_WAY, World, type Bag, type Character, type EnemyId, type Entity, type Heading, type ItemCounts, type ItemId,
+  type Pad, type System, type Vec2,
 } from "@infinite-tower/shared";
 import type { SpawnDef } from "../world/region.js";
 import type { WorldDef } from "../world/world.js";
@@ -12,7 +12,6 @@ import { wanderSystem } from "./behaviors/wander.js";
 import { OverworldPlayer, OverworldPos, Pile, SummoningPad, type OverworldPlayerData } from "./components.js";
 import type { OverworldContext } from "./context.js";
 import { inViewWithSlack } from "./interact.js";
-import { padsIn } from "./padRing.js";
 import { packPile, PILE_LIFETIME_MS, pileSystem } from "./piles.js";
 import { endWaking, newWalk, overworldPlayerSystem, queueInput } from "./player.js";
 import { sleepSystem } from "./sleep.js";
@@ -35,14 +34,14 @@ export class Overworld implements OverworldContext {
     for (const region of map.regions.filter((r) => r.hasPad)) {
       const pad = this.world.spawn();
       this.world.add(pad, OverworldPos, { ...region.spawn });
-      this.world.add(pad, SummoningPad, { region: region.id });
+      this.world.add(pad, SummoningPad, { region: region.id, view: region.view });
     }
   }
 
-  join(character: Character, onEncounter: OnEncounter, at = this.map.regions[0]!.spawn): Entity {
+  join(character: Character, onEncounter: OnEncounter, at = this.map.regions[0]!.spawn, heading?: Heading): Entity {
     const player = this.world.spawn();
     this.world.add(player, OverworldPos, { x: at.x, z: at.z });
-    this.world.add(player, OverworldPlayer, { ...newWalk(character), safeTime: this.map.wakeTime, waking: true });
+    this.world.add(player, OverworldPlayer, { ...newWalk(character, heading), safeTime: this.map.wakeTime, waking: true });
     this.onEncounter.set(player, onEncounter);
     return player;
   }
@@ -89,8 +88,9 @@ export class Overworld implements OverworldContext {
   }
 
   /** Woke on their pad: safe as on logging in, until their first step or deed (or the wake time runs out). */
-  wake(player: Entity): void {
+  wake(player: Entity, heading: Heading): void {
     const walk = this.playerData(player);
+    walk.heading = heading;
     walk.safeTime = this.map.wakeTime;
     walk.waking = true;
   }
@@ -165,8 +165,8 @@ export class Overworld implements OverworldContext {
     return this.inView(player, pads)?.region ?? null;
   }
 
-  get pads(): Vec2[] {
-    return padsIn(this.world).map((pos) => ({ x: pos.x, z: pos.z }));
+  get pads(): Pad[] {
+    return [...this.world.query(SummoningPad, OverworldPos)].map(([, { view }, pos]) => ({ x: pos.x, z: pos.z, view }));
   }
 
   inView<T extends Vec2>(player: Entity, things: readonly T[]): T | null {

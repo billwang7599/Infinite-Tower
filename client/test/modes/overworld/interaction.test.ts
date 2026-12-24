@@ -12,7 +12,7 @@ const at = (x: number, z = 0) => ({ x, z });
 const npcAt = (spot: Vec2): PlacedNpc => ({ npc: "hollis", at: spot, heading: "west" });
 const withNpcs = (...spots: Vec2[]) => ({ ...level, npcs: spots.map(npcAt) });
 const withTraces = (...traces: Vec2[]) => ({ ...level, traces });
-const withPads = (...pads: Vec2[]) => ({ ...level, pads });
+const withPads = (...pads: Vec2[]) => ({ ...level, pads: pads.map((p) => ({ ...p, view: 0 })) });
 
 describe("what the Interact key does where you stand", () => {
   test("by a campfire, rests, whichever way you face", () => {

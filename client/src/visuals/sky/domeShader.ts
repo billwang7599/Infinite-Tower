@@ -1,11 +1,12 @@
 import { AIR_GLSL } from "../post/airFog.js";
+import { BAKED_CLOUDS_GLSL } from "./cloudShaders.js";
 import { SKY_CAP_GLSL } from "./skyCap.js";
 import { SKY_GRADIENT_GLSL } from "./skyColor.js";
 
 /**
  * The rich sky dome (medium and up): a gradient by the sun's height, a sun disc and halo, burning sunrise and sunset
  * with an afterglow opposite the sun, and by night a moon with its phase and halo, turning twinkling stars, a faint
- * milky band and now and then a shooting star; the cloud pass laid over it all. Below the horizon it's what
+ * milky band and now and then a shooting star; the baked clouds laid over it all. Below the horizon it's what
  * the air (post/airFog.ts) makes of ground too far to see, and that thins out just above it, so there's no seam.
  */
 export const RICH_DOME_VERTEX = `
@@ -14,17 +15,14 @@ attribute vec3 position;
 uniform mat4 world;
 uniform mat4 viewProjection;
 varying vec3 vDir;
-varying vec4 vClip;
 void main(void) {
   vDir = position;
   gl_Position = (viewProjection * world * vec4(position, 1.0)).xyww;
-  vClip = gl_Position;
 }`;
 
 export const RICH_DOME_FRAGMENT = `
 precision highp float;
 varying vec3 vDir;
-varying vec4 vClip;
 uniform vec3 horizon;
 uniform vec3 zenith;
 uniform vec3 toSun;
@@ -37,12 +35,12 @@ uniform vec4 airToSun; // w: 0 without air (low), and the fog's colour alone
 uniform vec4 airSunLight; // w: its gain
 uniform vec3 airFar;
 uniform vec2 airShare; // the sun's glow in it: mixed in, and the shafts' over it (farGround.ts)
-uniform sampler2D clouds;
 uniform sampler2D cloudMap;
 
 ${SKY_GRADIENT_GLSL}
 ${SKY_CAP_GLSL}
 ${AIR_GLSL}
+${BAKED_CLOUDS_GLSL}
 float hash(vec3 p) {
   p = fract(p * 0.3183099 + 0.1);
   p *= 17.0;
@@ -107,18 +105,6 @@ vec3 moonAt(vec3 d, float alpha) {
   return col * alpha;
 }
 
-// The cloud pass averaged over a box four of its texels a side, in nine filtered reads. The march's jitter repeats every
-// four texels (cloudShaders.ts), so the box holds every start once wherever it lies and the jitter cancels out: no grid.
-vec4 softClouds(vec2 uv) {
-  vec2 size = vec2(textureSize(clouds, 0)), at = uv * size - 2.0, first = floor(at), g = at - first;
-  // Five texels each way, the outer two shared by weight: 1 - g, 1, 1, 1, g.
-  vec2 a = (first + 0.5 + 1.0 / (2.0 - g)) / size, b = (first + 3.0) / size, c = (first + 4.5) / size, w = 2.0 - g;
-  vec4 r0 = texture(clouds, a) * w.x + texture(clouds, vec2(b.x, a.y)) * 2.0 + texture(clouds, vec2(c.x, a.y)) * g.x;
-  vec4 r1 = texture(clouds, vec2(a.x, b.y)) * w.x + texture(clouds, b) * 2.0 + texture(clouds, vec2(c.x, b.y)) * g.x;
-  vec4 r2 = texture(clouds, vec2(a.x, c.y)) * w.x + texture(clouds, vec2(b.x, c.y)) * 2.0 + texture(clouds, c) * g.x;
-  return (r0 * w.y + r1 * 2.0 + r2 * g.y) / 16.0;
-}
-
 void main(void) {
   vec3 d = normalize(vDir);
   float aboveHorizon = smoothstep(0.0, 0.04, d.y);
@@ -145,8 +131,7 @@ void main(void) {
   // The sky and its clouds are capped softly (skyCap.ts), the discs go on after.
   vec3 sky = skyCap(c) + (bodiesCol + nightCol) * aboveHorizon;
   if (bodies.w > 0.5) {
-    // The last clouds dissolve in the air over the horizon, as the sky does: ending at it, they drew a line across it.
-    vec4 cl = softClouds(vClip.xy / vClip.w * 0.5 + 0.5) * smoothstep(0.0, 0.18, d.y);
+    vec4 cl = cloudsToward(d, c, horizon, zenith);
     // A thick cloud's alpha stays a little under one, so what lies behind it fades by steeper curves than the sky:
     // stars and the milky band are gone once a cloud is half solid, the discs only glow softly through thin cloud.
     float clear = 1.0 - cl.a;

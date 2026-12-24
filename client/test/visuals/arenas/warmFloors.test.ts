@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { ColorCurves } from "@babylonjs/core/Materials/colorCurves.js";
-import { plaza, slabs, type FloorColor } from "../../../src/visuals/arenas/floors.js";
+import { greyed, plaza, slabs, type FloorColor } from "../../../src/visuals/arenas/floors.js";
 import { tone } from "../../../src/visuals/arenas/ramps.js";
 import { MOODS } from "../../../src/visuals/mood/moods.js";
 import { neutralToe } from "../../../src/visuals/mood/toe.js";
@@ -71,6 +71,20 @@ describe("the dust arenas' floors at noon", () => {
       assert.ok(h >= 24 && h <= 36, `${name} draws at hue ${h.toFixed(1)}°, ${drawn.map((c) => Math.round(c * 255))}`);
     });
   }
+});
+
+describe("a floor's colour", () => {
+  test("a fight's floor is a creamy stone at noon, not orange: the sun adds warmth of its own", () => {
+    for (const [name, floor] of Object.entries({ quarry: slabs(RADIUS), ruins: plaza(RADIUS) })) {
+      const [r, , b] = drawnAtNoon(average(floor));
+      assert.ok(b / r > 0.67, `${name} draws at blue ${(b / r).toFixed(2)} of its red`);
+    }
+  });
+  test("greying keeps the hue and the brightness", () => {
+    const c: Rgb = [0.7, 0.6, 0.5], g = greyed(c, 0.5), luma = ([r, y, b]: Rgb) => 0.2126 * r + 0.7152 * y + 0.0722 * b;
+    assert.ok(Math.abs(hue(c) - hue(g)) < 0.01 && Math.abs(luma(c) - luma(g)) < 1e-9);
+    assert.ok(Math.abs((g[0] - g[2]) - 0.1) < 1e-9, "half of its colour is gone");
+  });
 });
 
 describe("the quarry's models at noon", () => {

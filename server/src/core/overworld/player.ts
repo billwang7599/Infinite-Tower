@@ -1,6 +1,6 @@
 /** The overworld player: replays the client's inputs with the shared walking rules, and rolls for encounters. */
 import {
-  distXZ, faceToward, FIXED_DT, inTallGrass, START_HEADING, stepWalker, type Character, type System, type Vec2,
+  distXZ, faceToward, FIXED_DT, inTallGrass, START_HEADING, stepWalker, type Character, type Heading, type System, type Vec2,
   type World,
 } from "@infinite-tower/shared";
 import { rollEnemy } from "../world/region.js";
@@ -18,10 +18,10 @@ export function queueInput(walk: OverworldPlayerData, input: QueuedInput): void 
   if (walk.queue.length < MAX_QUEUED_INPUTS) walk.queue.push(input);
 }
 
-export function newWalk(character: Character): OverworldPlayerData {
+export function newWalk(character: Character, heading: Heading = START_HEADING): OverworldPlayerData {
   return {
     character, worn: {}, queue: [], lastSeq: 0, credits: 0, ack: 0, grassDist: 0, safeTime: 0, waking: false, pace: 1,
-    vx: 0, vz: 0, heading: START_HEADING, fighting: false,
+    vx: 0, vz: 0, heading, fighting: false,
   };
 }
 

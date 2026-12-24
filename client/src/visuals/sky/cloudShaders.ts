@@ -1,114 +1,108 @@
-/** The cloud pass's two fragment shaders: painted layers (medium) and a raymarch (high, ultra). */
+/**
+ * The clouds' two shaders. The bake marches through the field once for each texel of a round picture of the whole sky
+ * (a stereographic one: nothing is stretched, the zenith is no pole, and the horizon gets twice the zenith's texels).
+ * It keeps how much light a cloud takes rather than its colour, so the dome colours it by this very frame's sky.
+ */
 import { COVER_GLSL, DENSITY_GLSL } from "./cloudField.js";
 
-const HEAD = `
+/** The picture's edge lies a little past the horizon, so a filtered read at it never touches the unbaked corners. */
+const EDGE = 1.02;
+
+/** Baked: r, sunlight scattered about inside; g, the open sky's light from above; b, sunlight straight through a thin
+ * edge (the bright rim toward the sun); a, how much of the sky behind it hides. All × how much of them reaches the eye. */
+export function bakeShader(steps: number, lightSteps: number): string {
+  return `
 precision highp float;
 precision highp sampler3D;
 varying vec2 vUV;
 uniform sampler2D cloudMap;
-uniform highp sampler3D cloudDetail;
+uniform highp sampler3D cloudPuffs;
 uniform vec4 cloudShape;
 uniform vec2 cloudDrift;
 uniform float cloudChurn;
-uniform mat4 eyeTurn;
-uniform vec2 tanHalf;
 uniform vec3 eye;
 uniform vec3 toLight;
-uniform vec3 lightColor;
-uniform vec3 skyTop;
-uniform vec3 skyLow;
-uniform vec3 litTint;
-uniform vec3 shadeTint;
 ${COVER_GLSL}
-vec3 viewRay() {
-  vec2 ndc = vUV * 2.0 - 1.0;
-  return normalize((eyeTurn * vec4(ndc * tanHalf, 1.0, 0.0)).xyz);
-}
-// Forward-scattering (the silver lining looking toward the sun) and a little back-scattering.
-float phase(float c) {
-  float g1 = 0.6, g2 = -0.25;
-  float a = (1.0 - g1 * g1) / pow(1.0 + g1 * g1 - 2.0 * g1 * c, 1.5);
-  float b = (1.0 - g2 * g2) / pow(1.0 + g2 * g2 - 2.0 * g2 * c, 1.5);
-  return 0.08 * mix(b, a, 0.55) + 0.35;
-}
-// Far clouds sink into the horizon's haze, so the sky meets the fog with no line.
-vec4 hazed(vec3 lit, float alpha, float dist, vec3 rd) {
-  float h = 1.0 - exp(-dist * 0.00045) * smoothstep(0.0, 0.12, rd.y);
-  return vec4(mix(lit, skyLow * alpha, h), alpha * (1.0 - 0.35 * h));
-}`;
-
-export const LAYERED_SHADER = `${HEAD}
-void main(void) {
-  vec3 rd = viewRay();
-  if (rd.y < 0.005) { gl_FragColor = vec4(0.0); return; }
-  float baseY = cloudShape.y + cloudShape.z * 0.35;
-  float t = (baseY - eye.y) / rd.y;
-  vec2 xz = eye.xz + rd.xz * t;
-  float c = cloudCover(xz, cloudMap, cloudShape, cloudDrift);
-  // Fake light: how much cloud lies between here and the sun shades it; a thin edge glows.
-  vec2 towardSun = toLight.xz / max(toLight.y, 0.2) * cloudShape.z * 0.5;
-  float c2 = cloudCover(xz + towardSun, cloudMap, cloudShape, cloudDrift);
-  float puff = texture(cloudMap, xz / 260.0 + cloudDrift * 4.0).r;
-  float lit = clamp(1.05 - c2 * 0.85 + (puff - 0.5) * 0.4, 0.0, 1.0);
-  float mu = dot(rd, toLight);
-  vec3 ambient = mix(skyLow * shadeTint, skyTop, 0.35 + 0.3 * puff);
-  vec3 col = ambient + lightColor * litTint * lit * phase(mu) * 1.6 + lightColor * (1.0 - c) * phase(mu) * 0.8;
-  float alpha = c * (0.75 + 0.25 * puff) * min(1.0, cloudShape.w * 20.0);
-  vec4 low = hazed(col * alpha, alpha, t, rd);
-  // A high, thin veil of streaks.
-  float th = (cloudShape.y + cloudShape.z * 2.5 - eye.y) / rd.y;
-  vec2 cxz = (eye.xz + rd.xz * th) * vec2(1.0, 4.0);
-  float wisp = smoothstep(0.55, 0.9, texture(cloudMap, cxz / 5200.0 + cloudDrift * 0.5).r) * 0.35 * cloudShape.x;
-  vec4 high = hazed((skyTop * 0.6 + lightColor * litTint * 0.9 * phase(mu)) * wisp, wisp, th, rd);
-  gl_FragColor = vec4(low.rgb + high.rgb * (1.0 - low.a), 1.0 - (1.0 - low.a) * (1.0 - high.a));
-}`;
-
-export function marchedShader(steps: number, lightSteps: number): string {
-  return `${HEAD}
 ${DENSITY_GLSL}
 float lightDepth(vec3 p) {
-  float od = 0.0, step = cloudShape.z * 0.12, hf;
+  float od = 0.0, stride = cloudShape.z * 0.035, hf, crease;
   for (int k = 0; k < ${lightSteps}; k++) {
-    p += toLight * step;
-    od += cloudShapeAt(p, hf) * step;
-    step *= 1.6;
+    p += toLight * stride;
+    // The nearest puffs shade each other, and further in the heap alone tells.
+    od += (k < 2 ? cloudDensityAt(p, hf, crease) : cloudHeapAt(p, hf)) * stride;
+    stride *= 1.8;
   }
-  return od;
+  return od * cloudShape.w;
 }
 void main(void) {
-  vec3 rd = viewRay();
-  if (rd.y < 0.005) { gl_FragColor = vec4(0.0); return; }
-  float t0 = max(0.0, (cloudShape.y - eye.y) / rd.y);
-  float t1 = (cloudShape.y + cloudShape.z - eye.y) / rd.y;
-  // Fine steps through the layer; a low, long ray takes longer ones and stops after its budget.
-  float dt = max((t1 - t0) / float(${steps}), cloudShape.z / float(${steps}));
-  // Each pixel starts its march another sixteenth of a step in, a 4×4 ordered pattern: the dome averages exactly four
-  // texels a side (domeShader.ts), so it cancels out. Random starts didn't, and showed as a faint grid of squares.
-  ivec2 jp = ivec2(gl_FragCoord.xy) & 3;
-  int jx = jp.x ^ jp.y;
-  float jitter = (float(((jx & 1) << 3) | ((jp.y & 1) << 2) | (jx & 2) | (jp.y >> 1)) + 0.5) / 16.0;
-  float mu = dot(rd, toLight), ph = phase(mu);
-  vec3 lit = vec3(0.0);
-  float trans = 1.0, firstT = t1, hf;
+  vec2 q = (vUV * 2.0 - 1.0) * ${EDGE.toFixed(3)};
+  float r2 = dot(q, q);
+  vec3 rd = vec3(2.0 * q.x, 1.0 - r2, 2.0 * q.y) / (1.0 + r2);
+  if (rd.y < 0.012) { gl_FragColor = vec4(0.0); return; }
+  float t0 = max(0.0, (cloudShape.y - eye.y) / rd.y), t1 = (cloudShape.y + cloudShape.z - eye.y) / rd.y;
+  // Long strides through open sky, short ones in a cloud, counted from its face: where a ray meets the cloud is found
+  // by halving the last stride, or the strides' own pattern shows on far clouds as a comb.
+  float far = (t1 - t0) / float(${steps}) * 1.7, near = far * 0.3;
+  // Each texel starts a little further in than its neighbours, or the steps would show as rings.
+  float start = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  vec3 got = vec3(0.0);
+  float clear = 1.0, hf, crease, t = t0 + start * near;
+  int fine = 0;
   for (int i = 0; i < ${steps}; i++) {
-    float t = t0 + (float(i) + jitter) * dt;
     if (t > t1) break;
     vec3 p = eye + rd * t;
-    float d = cloudDensityAt(p, hf);
-    if (d > 0.002) {
-      firstT = min(firstT, t);
-      float sigma = d * cloudShape.w;
-      float od = lightDepth(p) * cloudShape.w;
-      float beer = exp(-od) * 0.75 + exp(-od * 0.25) * 0.25;
-      float powder = 1.0 - exp(-sigma * 40.0);
-      vec3 ambient = mix(skyLow * shadeTint * 0.7, skyTop * 0.95, hf * hf);
-      vec3 s = ambient + lightColor * litTint * beer * ph * mix(1.0, powder, 0.6) * 2.8;
-      float through = exp(-sigma * dt);
-      lit += trans * s * (1.0 - through);
-      trans *= through;
-      if (trans < 0.03) break;
+    cloudFar = smoothstep(1100.0, 3200.0, t);
+    float d = cloudDensityAt(p, hf, crease);
+    if (d <= 0.002) { t += fine-- > 0 ? near : far; continue; }
+    if (fine <= 0) {
+      float outside = max(t0, t - far), inside = t, hfAt, creaseAt;
+      for (int k = 0; k < 5; k++) {
+        float mid = (outside + inside) * 0.5;
+        if (cloudDensityAt(eye + rd * mid, hfAt, creaseAt) > 0.002) inside = mid; else outside = mid;
+      }
+      t = inside + near * 0.3;
+      fine = 4;
+      continue;
     }
+    fine = 4;
+    float through = exp(-d * cloudShape.w * near), od = lightDepth(p);
+    // Light bounces about in a cloud, so its deep parts dim far more slowly than one straight beam would.
+    float scattered = 0.62 * exp(-od) + 0.26 * exp(-od * 0.3) + 0.12 * exp(-od * 0.08);
+    // Less of it gets into the creases between puffs.
+    float open = 0.55 + 0.6 * crease;
+    got += clear * (1.0 - through) * vec3(min(scattered * open, 1.0), (0.2 + 0.8 * hf) * min(open, 1.0), exp(-od * 1.6) * (1.0 - 0.6 * d));
+    clear *= through;
+    if (clear < 0.02) { clear = 0.0; break; }
+    t += near;
   }
-  gl_FragColor = hazed(lit, 1.0 - trans, firstT, rd);
+  gl_FragColor = vec4(got, 1.0 - clear);
 }`;
 }
+
+/** For the dome: the baked picture where the clouds have drifted since (`cloudShift`: two bakes' drift, in cloud heights),
+ * one bake eased into the next. */
+export const BAKED_CLOUDS_GLSL = `
+uniform sampler2D cloudsWere;
+uniform sampler2D cloudsAre;
+uniform vec4 cloudShift;
+uniform vec2 cloudBlend; // toward the newer bake, and how much of the clouds shows at all
+uniform vec3 cloudLight;
+uniform vec3 cloudShade;
+uniform vec3 toCloudLight;
+uniform float cloudBaseM;
+vec4 bakedToward(sampler2D bake, vec2 over) {
+  vec3 to = normalize(vec3(over.x, 1.0, over.y));
+  return textureLod(bake, to.xz / (1.0 + to.y) / ${EDGE.toFixed(3)} * 0.5 + 0.5, 0.0);
+}
+float forward(float c, float g) { return (1.0 - g * g) / pow(1.0 + g * g - 2.0 * g * c, 1.5); }
+// Premultiplied, and far ones sink into the sky behind them.
+vec4 cloudsToward(vec3 d, vec3 behind, vec3 low, vec3 top) {
+  if (d.y < 0.012) return vec4(0.0);
+  vec2 over = d.xz / d.y;
+  vec4 b = mix(bakedToward(cloudsWere, over + cloudShift.xy), bakedToward(cloudsAre, over + cloudShift.zw), cloudBlend.x);
+  float mu = dot(d, toCloudLight);
+  vec3 lit = cloudLight * (b.r * (0.76 + 0.12 * mu * mu) + b.b * (0.02 + 0.13 * forward(mu, 0.72)));
+  lit += low * cloudShade * (b.a - b.g) * 0.5 + mix(low, top, 0.5) * b.g * 0.5;
+  float h = 1.0 - exp(-cloudBaseM / d.y * 0.0004);
+  return vec4(mix(lit, behind * b.a, h) * mix(1.0, 0.25, h * h), b.a * mix(1.0, 0.25, h * h)) * cloudBlend.y * smoothstep(0.012, 0.11, d.y);
+}`;
