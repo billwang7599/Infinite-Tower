@@ -12,6 +12,7 @@ import { Scene } from "@babylonjs/core/scene.js";
 import type { EnemyId, Entity } from "@infinite-tower/shared";
 import type { ChibiFacing } from "../../gfx/look/look.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
+import { CAMERA_PIVOT_TILES } from "../../modes/overworld/facing.js";
 import { drawAlert, drawCrossedSwords } from "../characters.js";
 import { byEnemy } from "../enemies/index.js";
 import { antialias } from "../post/antialias.js";
@@ -45,7 +46,7 @@ export interface OverworldScene {
 }
 
 /** `fovRad` top to bottom; it turns round the point `pivotTiles` over the walker's feet. */
-export const CAMERA = { fovRad: 0.55, pivotTiles: 0.3 } as const;
+export const CAMERA = { fovRad: 0.55, pivotTiles: CAMERA_PIVOT_TILES } as const;
 
 /** Radians every upright picture leans back from vertical, toward facing the camera. */
 export const SPRITE_TILT_RAD = 0.3;

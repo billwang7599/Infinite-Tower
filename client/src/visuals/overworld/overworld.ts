@@ -1,6 +1,8 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { damp, dampFactor, wrapAngle } from "@infinite-tower/shared";
 import { OverworldPos } from "../../modes/overworld/components.js";
+import { cameraRoom } from "../../modes/overworld/cameraRoom.js";
+import { cameraSteady } from "../../modes/overworld/cameraSteady.js";
 import { floorReach, orbitBack } from "../../modes/orbit.js";
 import { CAMERA, type OverworldScene } from "./scene.js";
 import { worldDrawing, type WorldDrawing } from "./chunks.js";
@@ -31,6 +33,7 @@ export function overworldStage(view: OverworldScene): OverworldStage {
   const target = new Vector3(0, CAMERA.pivotTiles, 0), feet = { x: 0, y: 0, z: 0 };
   const ambient = createAmbient(view);
   let facedYaw = NaN, distanceTiles = view.state.cameraDistanceTiles, pitchRad = view.state.cameraPitchRad;
+  const steady = cameraSteady(), look = new Vector3();
   const follow = () => {
     if (view.state.map === world?.map) return false;
     world?.dispose();
@@ -58,11 +61,15 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     target.x += (player.x - target.x) * k;
     target.z += (player.z - target.z) * k;
     distanceTiles = fresh ? state.cameraDistanceTiles : damp(distanceTiles, state.cameraDistanceTiles, ZOOM_RATE, dt);
-    const back = orbitBack(view.yawRad, pitchRad);
-    const dist = floorReach(CAMERA.pivotTiles, back.y, 0, distanceTiles, FLOOR_MARGIN_TILES);
-    camera.position.set(target.x + back.x * dist, target.y + back.y * dist, target.z + back.z * dist);
-    camera.setTarget(target);
-    view.sky.frame(Date.now(), camera.position, target);
+    // What the player chose, less what a wall in the way takes from it.
+    const out = orbitBack(view.yawRad, 0), wish = { pitchRad, distanceTiles };
+    const drawn = steady.step(cameraRoom(world.solids(), target, out, wish), pitchRad, dt, fresh);
+    const back = orbitBack(view.yawRad, drawn.pitchRad);
+    const dist = floorReach(CAMERA.pivotTiles, back.y, 0, Math.min(distanceTiles, drawn.distanceTiles), FLOOR_MARGIN_TILES);
+    look.set(target.x - out.x * drawn.shiftTiles, target.y, target.z - out.z * drawn.shiftTiles);
+    camera.position.set(look.x + back.x * dist, look.y + back.y * dist, look.z + back.z * dist);
+    camera.setTarget(look);
+    view.sky.frame(Date.now(), camera.position, look);
     feet.x = target.x;
     feet.z = target.z;
     world.frame(dt, camera.position, feet, covered);

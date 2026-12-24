@@ -1,0 +1,103 @@
+/**
+ * How the overworld's camera makes room for itself when something big (a house, a city wall, a quarry's cliff) stands
+ * between it and the walker, as other games' do: it comes in. In front of the thing if there's room there; if not, it
+ * comes in as near as `nearTiles` and rises just as far as it takes to look down past the thing at them. Right under
+ * something too tall to look over, it hangs over them, moved out from the wall by `shiftTiles`.
+ *
+ * Seen from the side, along the way the camera looks, each solid is a step: how far out from the walker it starts, and
+ * how high it is. So the room is worked out exactly, with no rays cast and nothing searched for.
+ */
+import { clamp, type Rect, type Vec2 } from "@infinite-tower/shared";
+import { CAMERA_DISTANCE, CAMERA_PIVOT_TILES } from "./facing.js";
+
+const DEG = Math.PI / 180;
+
+export const ROOM = {
+  /** As near as it comes on its own: the walker about a third of the screen's height. */
+  nearTiles: 6.5,
+  /** As high as it rises on its own: past this they'd be seen from straight above. */
+  maxPitchRad: 80 * DEG,
+  /** What has to be in sight: this high up the walker, this far either side, this far behind their feet (they lean). */
+  chestTiles: 0.7,
+  halfWidthTiles: 0.25,
+  leanTiles: 0.2,
+  /** Kept between the eye and a face it stops in front of, so the near plane never cuts into it. */
+  marginTiles: 0.3,
+  /** Risen this much, it has come in all the way. */
+  fullLiftRad: 12 * DEG,
+} as const;
+
+/** A block the camera can't see through, from the ground to its top. */
+export interface Solid { rect: Rect; topY: number }
+
+export interface CameraRoom {
+  /** The least the camera may look down by; `-Infinity` with nothing in the way. */
+  pitchRad: number;
+  /** The furthest out it may be. */
+  distanceTiles: number;
+  /** How far it (and what it looks at) moves toward the walker's far side, along the ground. */
+  shiftTiles: number;
+}
+
+export const CLEAR: CameraRoom = { pitchRad: -Infinity, distanceTiles: CAMERA_DISTANCE.maxTiles, shiftTiles: 0 };
+
+/** How far along the unit way (dx, dz) from (x, z) the rect starts, or Infinity: it's missed, behind, or round (x, z). */
+function startsAt({ x: rx, z: rz, w, h }: Rect, x: number, z: number, dx: number, dz: number): number {
+  let from = -Infinity, to = Infinity;
+  for (const [at, d, lo, hi] of [[x, dx, rx, rx + w], [z, dz, rz, rz + h]] as const) {
+    if (Math.abs(d) < 1e-9) {
+      if (at <= lo || at >= hi) return Infinity;
+      continue;
+    }
+    from = Math.max(from, Math.min((lo - at) / d, (hi - at) / d));
+    to = Math.min(to, Math.max((lo - at) / d, (hi - at) / d));
+  }
+  return from < to && from > 0 ? from : Infinity;
+}
+
+const CHEST_OVER_PIVOT = ROOM.chestTiles - CAMERA_PIVOT_TILES;
+
+/** The slope from the walker's chest up to an eye `dist` out at `pitchRad` round the pivot. */
+const chestSlope = (pitchRad: number, dist: number) =>
+  (dist * Math.sin(pitchRad) - CHEST_OVER_PIVOT) / (dist * Math.cos(pitchRad) + ROOM.leanTiles);
+
+/** The pitch at which that slope is `slope`, from nearTiles out. */
+const pitchOver = (slope: number) =>
+  Math.atan(slope) + Math.asin((slope * ROOM.leanTiles + CHEST_OVER_PIVOT) / (ROOM.nearTiles * Math.hypot(1, slope)));
+
+const smoothstep = (t: number) => t * t * (3 - 2 * t);
+
+/** The way out from the walker toward the camera is `out`, a unit way on the ground. */
+export function cameraRoom(
+  solids: readonly Solid[], feet: Vec2, out: Vec2, wish: { pitchRad: number; distanceTiles: number },
+): CameraRoom {
+  const reach = wish.distanceTiles * Math.cos(wish.pitchRad), wishSlope = chestSlope(wish.pitchRad, wish.distanceTiles);
+  // Each solid in the way: the room before it, the slope their chest is seen at just over its top, and the pitch that
+  // gives with the camera near.
+  const steps: { room: number; slope: number; overRad: number }[] = [];
+  for (const { rect, topY } of solids) {
+    if (topY <= ROOM.chestTiles) continue;
+    let start = Infinity;
+    for (const side of [-ROOM.halfWidthTiles, 0, ROOM.halfWidthTiles]) {
+      start = Math.min(start, startsAt(rect, feet.x + out.z * side, feet.z - out.x * side, out.x, out.z));
+    }
+    if (start >= reach) continue;
+    const slope = (topY - ROOM.chestTiles) / (start + ROOM.leanTiles);
+    if (slope <= wishSlope) continue;
+    steps.push({ room: start - Math.min(ROOM.marginTiles, start / 2), slope, overRad: pitchOver(slope) });
+  }
+  if (steps.length === 0) return CLEAR;
+
+  // Past each: over its top, or in front of it with the camera no nearer than nearTiles, whichever is the lower.
+  const wanted = Math.max(...steps.map((s) => Math.min(s.overRad, Math.acos(clamp(s.room / ROOM.nearTiles, 0, 1)))));
+  const pitchRad = clamp(wanted, wish.pitchRad, Math.max(wish.pitchRad, ROOM.maxPitchRad));
+  const cos = Math.cos(pitchRad);
+  const lift = smoothstep(clamp((pitchRad - wish.pitchRad) / ROOM.fullLiftRad, 0, 1));
+  const pulled = CAMERA_DISTANCE.maxTiles * (ROOM.nearTiles / CAMERA_DISTANCE.maxTiles) ** lift;
+  const under = steps.filter((s) => s.overRad > pitchRad + 1e-6);
+  const distanceTiles = Math.max(ROOM.nearTiles, Math.min(pulled, ...under.map((s) => s.room / cos)));
+  const along = distanceTiles * cos, up = distanceTiles * Math.sin(pitchRad) - CHEST_OVER_PIVOT;
+  const shiftTiles = Math.max(0, ...under.map((s) =>
+    Math.min(along - s.room, along + ROOM.leanTiles - up / s.slope)));
+  return { pitchRad, distanceTiles, shiftTiles };
+}
