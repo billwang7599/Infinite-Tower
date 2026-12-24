@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Enemy, type Vec3 } from "@infinite-tower/shared";
-import { DEATH_FRAMING, fallenSpots, hiddenShare, perchEye, standingSpots, type Standing } from "../../../src/modes/battle/deathFraming.js";
+import { DEATH_FRAMING, fallenSeen, fallenSpots, hiddenShare, perchEye, standingSpots, type Standing } from "../../../src/modes/battle/deathFraming.js";
 import { arena, BOAR, GIANT, KOBOLD, lookOf, ME, onFrame, RADIUS_M, type Kind, type Scene } from "./wallview.harness.js";
 
 // You die: the view used to stay low at your shoulder's height with the killer (a boar over your body, a Kobold's
@@ -92,6 +92,25 @@ describe("fallen, the view settles on your body, clear of the killer, wherever i
       assert.equal(lost.length, 0, `${lost.length} of ${runs}:\n${lost.slice(0, 12).join("\n")}`);
     });
   }
+
+  test("a beast that comes to stand right over your body goes see-through, unless a side shows the body anyway", () => {
+    for (const [name, kind] of KINDS.filter(([, k]) => k !== KOBOLD && k !== GIANT)) {
+      for (const wallM of [1.5, 8]) for (const side of [-60, 0, 45]) for (const pastM of [-0.8, -0.4, 0, 0.4, 0.8]) {
+        const foeM = kind.radius + 0.4, { s } = die(kind, wallM, foeM, side * DEG, { rushM: foeM + pastM });
+        const hidden = hiddenShare(s.view.eye, floorOf(s), [killerOf(s)]), seen = fallenSeen(hidden);
+        assert.ok(hidden <= 0.3 || seen <= 0.6, `${name} ${pastM} m past, ${side}°: ${hidden.toFixed(2)} hidden, drawn at ${seen.toFixed(2)}`);
+        if (pastM === 0.4) assert.ok(hidden > 0.3, `${name} over the body counts as hiding it (${hidden.toFixed(2)})`);
+      }
+    }
+    assert.equal(fallenSeen(0), 1);
+  });
+
+  test("the killer running on past the eye, out of the picture, is looked round for", () => {
+    for (const [name, kind] of KINDS.filter(([, k]) => k !== KOBOLD && k !== GIANT)) for (const side of [-20, 0, 20]) for (const foeM of [1.4, 2.2]) {
+      const { s } = die(kind, 9, foeM, side * DEG, { rushM: foeM + 7 });
+      checkSettled(s, `${name} ${foeM} m off at ${side}°`);
+    }
+  });
 
   test("it eases there: no jump in the eye, the look or the width, at 60 or 30 fps", () => {
     for (const fps of [60, 30]) for (const [name, kind] of KINDS) for (const wallM of [0.36, 6]) for (const side of [-70, 0, 70]) {

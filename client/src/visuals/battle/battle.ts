@@ -6,6 +6,7 @@ import {
   type Reaction, type Theme, type Vec3, type World,
 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
+import { fallen, seenOverFallen } from "../../modes/battle/deathView.js";
 import { LocalPlayer } from "../../modes/components.js";
 import { showArena } from "../arenas/index.js";
 import { keepShadow } from "../toon/ditherPass.js";
@@ -101,7 +102,7 @@ export function fighter<S>(name: string, own: {
       const jolt = hit?.offset ?? { x: 0, y: 0, z: 0 }, sinkM = dissolving ? DISSOLVE_SINK_M * gone : 0;
       f.node.position.set(pos.x + offset.x + jolt.x, pos.y + offset.y + jolt.y - sinkM, pos.z + offset.z + jolt.z);
       own.frame(f.drawing, world, e, dt);
-      f.weaponWhole = e === f.ctx.battle.lock;
+      f.weaponWhole = e === f.ctx.battle.lock && !youFell(world);
       f.seen = easeSeen(f.seen, inTheWay(f.ctx, world, e) ? seenOf(f.ctx, world, e) : 1, dt);
       vanish(f, gone, dissolving ? world.require(e, Enemy).def.radius : null, lensEye(f.ctx, world, e));
       const shift = own.drawnShift?.(f.drawing), np = f.node.position;
@@ -146,6 +147,11 @@ function placeContact(ctx: ArenaScene, e: Entity, at: Vec3, centerHeight: number
 
 const radiusOf = (world: World, e: Entity): number => world.get(e, Enemy)?.def.radius ?? PLAYER.radius;
 
+const youFell = (world: World): boolean => {
+  const me = world.first(LocalPlayer, Body);
+  return me !== undefined && fallen(world, me[0]);
+};
+
 /** Whether this fighter may be faded for standing in the view's way: anyone but you. */
 function inTheWay(ctx: ArenaScene, world: World, e: Entity): boolean {
   const me = world.first(LocalPlayer, Body);
@@ -155,6 +161,7 @@ function inTheWay(ctx: ArenaScene, world: World, e: Entity): boolean {
 
 function seenOf(ctx: ArenaScene, world: World, e: Entity): number {
   const { blend, lock, view } = ctx.battle, me = world.first(LocalPlayer, Body)!;
+  if (fallen(world, me[0])) return seenOverFallen(world, blend, view.eye, me[0], e);
   if (e === lock) return lockedSeenGoal(view.eye, blend.pos(world, me[0]), blend.pos(world, e), radiusOf(world, e));
   const foe = lock !== null && world.has(lock, Body) ? { ...blend.pos(world, lock), radiusM: radiusOf(world, lock) } : null;
   return seenGoal({

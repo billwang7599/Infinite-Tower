@@ -2,7 +2,7 @@ import { Body, Enemy, Fighter, Health, wrapAngle, type Entity, type Vec3, type W
 import { LocalPlayer } from "../components.js";
 import type { ArenaView } from "./camera.js";
 import type { Blend } from "./context.js";
-import { choosePerch, fallenSpots, fovFor, hiddenShare, perchCost, perchEye, standingSpots, type Perch, type Standing } from "./deathFraming.js";
+import { choosePerch, fallenSeen, fallenSpots, fovFor, hiddenShare, perchCost, perchEye, perchFault, standingSpots, type Perch, type Standing } from "./deathFraming.js";
 import { GIANT_HEIGHT_M } from "./giantView.js";
 import { keepInFrame } from "./inFrame.js";
 
@@ -10,7 +10,7 @@ import { keepInFrame } from "./inFrame.js";
  * Fallen, the fight's view lets go of the shoulder and settles: up and back to a steady look at your body, the killer
  * in the picture and nobody standing in the way (deathFraming.ts picks where). It moves only as a damped spring from
  * where the view was, so nothing snaps; once there it holds still, and picks a new side only if someone comes to stand
- * in the way. Drawing only: how long death lasts and when you may leave are the fight's.
+ * in the way or the killer leaves the picture. Drawing only: how long death lasts and when you may leave are the fight's.
  */
 export const DEATH_VIEW = {
   /** About how long it takes to settle, and with "Reduce flashes and shake" on (s). */
@@ -18,9 +18,10 @@ export const DEATH_VIEW = {
   /** Round the body the eye never swings faster than this, (nearer than
    * `swingFromM`, as from there), nor comes in, out or up faster than `moveMPerSec`. */
   swingMPerSec: 9, swingFromM: 3, moveMPerSec: 5, lookMPerSec: 3,
-  /** A side already picked is kept until this much of the body is hidden, or its cost beats a new one by `betterBy`. */
-  hiddenMost: 0.05, betterBy: 0.4,
-  /** Someone in the way, a new side is looked for this often (s). */
+  /** A side already picked is kept till its fault (deathFraming.ts: the body hidden, the killer off the picture) is
+   * over this and a new one is better by `betterBy`. */
+  faultMost: 0.4, betterBy: 0.4,
+  /** With such a fault, a new side is looked for this often (s). */
   lookAgainTime: 0.2,
   /** Up again (the server saw you live), the shoulder view comes back over this (s). */
   returnTime: 0.35,
@@ -58,21 +59,36 @@ export const fallen = (world: World, me: Entity): boolean => {
   return health !== undefined && health.hp <= health.floor;
 };
 
+/** How someone stands, as they're drawn. */
+function standingOf(world: World, blend: Blend, e: Entity): Standing {
+  const { centerHeight } = world.require(e, Body), { radius: radiusM, heightM } = world.require(e, Fighter);
+  const pos = blend.pos(world, e), enemy = world.get(e, Enemy);
+  return {
+    at: { x: pos.x, y: pos.y - centerHeight, z: pos.z }, yaw: enemy?.yaw ?? 0, radiusM, heightM,
+    // A beast's ball is as tall as it's wide; a person's body is taller, and a giant stands on two legs.
+    beast: enemy !== undefined && heightM < GIANT_HEIGHT_M && heightM <= 2 * radiusM,
+  };
+}
+
+const floorAt = (world: World, blend: Blend, me: Entity): Vec3 => {
+  const pos = blend.pos(world, me);
+  return { x: pos.x, y: pos.y - world.require(me, Body).centerHeight, z: pos.z };
+};
+
+/** With you (`me`) down: the alpha to draw `e` at, see-through as far as it hides your body from the eye. */
+export const seenOverFallen = (world: World, blend: Blend, eye: Vec3, me: Entity, e: Entity): number =>
+  fallenSeen(hiddenShare(eye, floorAt(world, blend, me), [standingOf(world, blend, e)]));
+
 /** Everyone still up but you, as they stand, and the one to keep in the picture: the lock, or else the nearest. */
 function whoStands(world: World, blend: Blend, body: Vec3, lock: Entity | null): { killer: Standing | null; all: Standing[] } {
   let killer: Standing | null = null, nearest = Infinity;
   const all: Standing[] = [];
-  for (const [e, b, fighter] of world.query(Body, Fighter)) {
+  for (const [e] of world.query(Body, Fighter)) {
     const health = world.get(e, Health);
     if (world.has(e, LocalPlayer) || (health && health.hp <= health.floor)) continue;
-    const pos = blend.pos(world, e), enemy = world.get(e, Enemy);
-    const s: Standing = {
-      at: { x: pos.x, y: pos.y - b.centerHeight, z: pos.z }, yaw: enemy?.yaw ?? 0, radiusM: fighter.radius, heightM: fighter.heightM,
-      // A beast's ball is as tall as it's wide; a person's body is taller, and a giant stands on two legs.
-      beast: enemy !== undefined && fighter.heightM < GIANT_HEIGHT_M && fighter.heightM <= 2 * fighter.radius,
-    };
+    const s = standingOf(world, blend, e);
     all.push(s);
-    const off = e === lock ? -1 : Math.hypot(pos.x - body.x, pos.z - body.z);
+    const off = e === lock ? -1 : Math.hypot(s.at.x - body.x, s.at.z - body.z);
     if (off < nearest) [killer, nearest] = [s, off];
   }
   return { killer, all };
@@ -102,7 +118,7 @@ export function followDeath(s: DeathView, view: ArenaView, last: Pick<ArenaView,
     s.settling = null;
     return;
   }
-  const pos = blend.pos(world, me), body = { x: pos.x, y: pos.y - world.require(me, Body).centerHeight, z: pos.z };
+  const body = floorAt(world, blend, me);
   const { killer, all } = whoStands(world, blend, body, f.lock), clearM = f.arenaRadiusM - v.wallMarginM;
   let set = s.settling;
   if (!set) {
@@ -113,7 +129,7 @@ export function followDeath(s: DeathView, view: ArenaView, last: Pick<ArenaView,
       way: newSpring(way), dist: newSpring(Math.hypot(ex, ez)), up: newSpring(last.eye.y - body.y), fov: newSpring(last.fovRad),
       look: { x: newSpring(last.eye.x + lx * k), y: newSpring(last.eye.y + ly * k), z: newSpring(last.eye.z + lz * k) },
     };
-  } else if ((set.wait -= dt) <= 0 && hiddenShare(perchEye(body, set.perch), body, all) > v.hiddenMost) {
+  } else if ((set.wait -= dt) <= 0 && perchFault(set.perch, body, killer, all) > v.faultMost) {
     set.wait = v.lookAgainTime;
     const next = choosePerch(body, killer, all, set.way.at, clearM);
     if (perchCost(next, body, killer, all) + v.betterBy < perchCost(set.perch, body, killer, all)) set.perch = next;
