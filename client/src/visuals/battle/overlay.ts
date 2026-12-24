@@ -63,6 +63,20 @@ export const DEATH_SHADE = {
 export const deathShade = (share: number, down: boolean, calm: boolean, dt: number): number =>
   clamp(share + (down ? dt / (calm ? DEATH_SHADE.calmInTime : DEATH_SHADE.inTime) : -dt / DEATH_SHADE.outTime), 0, 1);
 
+/**
+ * The shade this far in, as the overlay canvas's own background: under all it draws, and painted only as it changes
+ * (filled in on the canvas every frame, it took Firefox about 5 ms). Round in the frame's own shape, to its corners.
+ */
+export function deathShadeCss(share: number): string {
+  if (share <= 0) return "";
+  const { rgb, middle, edge, clearShare } = DEATH_SHADE;
+  const stops = [0, 0.25, 0.5, 0.75, 1].map((at) => {
+    const a = (middle + (edge - middle) * smoothstep(0, 1, at)) * smoothstep(0, 1, share);
+    return `rgba(${rgb}, ${a.toFixed(3)}) ${(100 * (clearShare + (1 - clearShare) * at)).toFixed(1)}%`;
+  });
+  return `radial-gradient(ellipse farthest-corner at center, ${stops.join(", ")})`;
+}
+
 export interface RingLights { lit: number; stab: boolean }
 
 export function ringLights(way: SwingDir, swing: SwingData | null): RingLights {
@@ -156,7 +170,12 @@ export function arenaOverlay(
   ctx: ArenaScene, canvas: HTMLCanvasElement,
 ): { frame(world: World | null, dt: number): void } {
   const g = canvas.getContext("2d")!;
-  let spinRad = 0, drawn = false, shade = 0;
+  let spinRad = 0, drawn = false, shade = 0, shaded = 0;
+  const showShade = () => {
+    if (shade === shaded) return;
+    canvas.style.background = deathShadeCss(shade);
+    shaded = shade;
+  };
   return {
     frame(world, dt) {
       const widthPx = Math.round(canvas.clientWidth * devicePixelRatio);
@@ -169,11 +188,12 @@ export function arenaOverlay(
       spinRad += MARKER_SPIN_RAD_PER_SEC * dt;
       if (!world) {
         shade = 0;
+        showShade();
         return;
       }
       const mine = world.first(LocalPlayer, Health)?.[2];
       shade = deathShade(shade, mine !== undefined && mine.hp <= mine.floor, ctx.battle.settings.camera.get().calmFx, dt);
-      if (shade > 0) drawDeathShade(g, smoothstep(0, 1, shade), widthPx, heightPx);
+      showShade();
       const project: Project = (at) => onScreen(at, ctx.camera, widthPx, heightPx);
       drawStun(g, ctx, world, widthPx, heightPx);
       for (const [e, skilled] of world.query(Skilled)) {
@@ -185,22 +205,6 @@ export function arenaOverlay(
       drawAim(g, ctx, world, widthPx, heightPx, project);
     },
   };
-}
-
-function drawDeathShade(g: CanvasRenderingContext2D, share: number, widthPx: number, heightPx: number): void {
-  const { rgb, middle, edge, clearShare } = DEATH_SHADE;
-  // Round in the frame's own shape: a circle squashed to it, from its middle to its corners.
-  g.save();
-  g.translate(widthPx / 2, heightPx / 2);
-  g.scale(widthPx / 2, heightPx / 2);
-  const grade = g.createRadialGradient(0, 0, 0, 0, 0, Math.SQRT2);
-  for (const at of [0, 0.25, 0.5, 0.75, 1]) {
-    const a = middle + (edge - middle) * smoothstep(0, 1, at);
-    grade.addColorStop(clearShare + (1 - clearShare) * at, `rgba(${rgb}, ${(a * share).toFixed(3)})`);
-  }
-  g.fillStyle = grade;
-  g.fillRect(-1, -1, 2, 2);
-  g.restore();
 }
 
 function drawAim(
