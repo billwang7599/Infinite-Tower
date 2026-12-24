@@ -13,8 +13,10 @@ export const sunShadowDarkness = (sunHeight: number): number =>
   LOW_SUN.lowShade + (LOW_SUN.shade - LOW_SUN.lowShade) * smoothstep(LOW_SUN.from, LOW_SUN.to, sunHeight);
 
 /** The overworld's shadow offset along a surface's normal, by the sun's or moon's height (`from` to `to`): under a low
- * light a shadow map's texel slants far over flat ground, and the ground shaded itself in faint diagonal stripes. */
-const OFFSET = { high: 0.02, low: 0.1, from: 0.08, to: 0.65 };
+ * light a shadow map's texel slants far over flat ground, and the ground shaded itself in faint diagonal stripes. It
+ * shrinks what casts, so it comes in only under a light lower than the midnight moon: by moonlight it ate the thin
+ * posts of Highmere's lamps, and their lanterns' shadows lay loose on the paving. */
+const OFFSET = { high: 0.02, low: 0.1, from: 0.08, to: 0.42 };
 
 export const shadowOffset = (lightHeight: number): number =>
   OFFSET.low + (OFFSET.high - OFFSET.low) * smoothstep(OFFSET.from, OFFSET.to, lightHeight);
