@@ -12,8 +12,9 @@ import { solidCells } from "../paint/solidCells.js";
 import { SMOOTH_ON } from "../smooth.js";
 import { solidSpots, type SolidSpot } from "./place.js";
 import {
-  cartShape, craneShape, fenceShape, rubbleShape, ruinShape, shackShape, STATUE, statueShape,
+  cartShape, craneShape, fenceShape, rubbleShape, ruinShape, shackShape,
 } from "./shapes.js";
+import { STATUE, statueShape } from "./statue.js";
 
 /** × the sky's ambient, as the town's: faces in shade keep their own colour. */
 const SHADE_FILL = 1.2;

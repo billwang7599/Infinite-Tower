@@ -1,24 +1,27 @@
 import { mixRgb, RAMPS, tone } from "../../regions/palette.js";
 import type { CellPaint } from "./atlas.js";
 import { boards, bond, plaster, wash } from "./cellKit.js";
+import { smoothstep } from "./noise.js";
 import { SOLID_CELL } from "../solids/atlas.js";
 
 /**
- * The solid props' atlas (statues, fences, carts, cranes, shacks, ruins) in the smooth look. A statue is bronze: deep
- * folds down the cloth, each lit on one side and shaded on the other, with green patina gathered in the creases, so
- * its form reads at noon and in lamplight.
+ * The solid props' atlas (statues, fences, carts, cranes, shacks, ruins) in the smooth look. A statue is old bronze
+ * gone to verdigris: its folds are cut into the shape (solids/statue.ts), and its cell runs across (s) from a raised
+ * surface, pale green where the weather reaches, to a crease, dark bronze with patina gathered in it, so the shape's
+ * light and this shade agree. Up the cell (t) it's a little darker at the foot, where rain runs and dirt settles.
  */
-const patina = (s: number, t: number, crease: number) =>
-  mixRgb(tone(RAMPS.bronze, 0), tone(RAMPS.slateTeal, -0.2), Math.min(1, crease * 0.75 + wash(s, t, 3, 54) * 0.25));
+const verdigris = (s: number, t: number) =>
+  mixRgb(tone(RAMPS.slateTeal, 0.35 + wash(s, t, 2, 51) * 0.35), tone(RAMPS.slateTeal, -0.15), Math.max(0, 0.45 - t) * 0.8);
 
 const bronze: CellPaint = (s, t) => {
-  const fold = Math.sin(s * Math.PI * 2 * 4), crease = Math.max(0, -Math.cos(s * Math.PI * 2 * 4)) ** 3;
-  const lit = tone(RAMPS.bronze, fold * 0.7 - crease * 0.6 + (wash(s, t, 2, 51) - 0.5) * 0.3);
-  return mixRgb(lit, patina(s, t, crease), crease * 0.55);
+  const deep = mixRgb(tone(RAMPS.bronze, -0.85), tone(RAMPS.slateTeal, -0.9), 0.45);
+  return mixRgb(verdigris(s, t), deep, smoothstep(0.1, 0.95, s) * 0.85);
 };
 
-const bronzeDark: CellPaint = (s, t) => mixRgb(tone(RAMPS.bronze, -0.8 + wash(s, t, 2, 52) * 0.3), patina(s, t, 1), 0.35);
-const bronzeLight: CellPaint = (s, t) => tone(RAMPS.bronze, 0.75 + wash(s, t, 2, 53) * 0.3);
+/** The base: dark cast bronze, patina only in streaks. */
+const bronzeDark: CellPaint = (s, t) => mixRgb(tone(RAMPS.bronze, -0.75 + wash(s, t, 2, 52) * 0.3), tone(RAMPS.slateTeal, -0.6), 0.45);
+/** Bronze worn bright by hands and weather: the sword, the circlet, the belt, the one warm thing on it. */
+const bronzeLight: CellPaint = (s, t) => mixRgb(tone(RAMPS.bronze, 0.35 + wash(s, t, 2, 53) * 0.3), tone(RAMPS.slateTeal, 0.2), 0.2);
 
 const rope: CellPaint = (s, t) => mixRgb(tone(RAMPS.autumn, 0.5), tone(RAMPS.wood, 0.4), 0.5 + Math.sin((s + t) * 40) * 0.2);
 
