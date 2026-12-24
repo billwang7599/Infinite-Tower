@@ -101,8 +101,10 @@ function LeaveArena() {
   );
 }
 
-/** Full behind the foe's name and bar, fading out past them all round. */
-const SHADE_EDGES = "mask-x-from-86% mask-y-from-73%";
+/** Full behind the foe's name and no further, fading out just past it: your boots may stand behind the bar, which has
+ * a dark groove of its own. */
+const NAME_SHADE = "pointer-events-none absolute -inset-x-5 -inset-y-2 -z-10 "
+  + "mask-x-from-[calc(100%-1.25rem)] mask-y-from-[calc(100%-0.5rem)]";
 
 function BossBar() {
   const { battle: hud, panel } = useGame().ui;
@@ -123,12 +125,9 @@ function BossBar() {
         alive ? "opacity-100" : "opacity-0"
       }`}
     >
-      <div
-        aria-hidden
-        className={`pointer-events-none absolute -inset-x-32 -inset-y-6 -z-10 ${HUD_SHADE} ${SHADE_EDGES}`}
-      />
       <div className="mb-1.5 flex items-end justify-between gap-3">
-        <div id="boss-name" className="text-base tracking-[0.22em] uppercase">
+        <div id="boss-name" className="relative text-base tracking-[0.22em] uppercase">
+          <span aria-hidden className={`${NAME_SHADE} ${HUD_SHADE}`} />
           {name}
         </div>
         <StatusRow id="enemy-statuses" icons={statuses} className="justify-end" />
