@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  easeSeen, LENS_FADE, lensShown, LOCKED_THROUGH, lockedSeenGoal, SEE_THROUGH, seenGoal, toBox, TRUNK_FADE, trunkShown,
+  bulkShown, easeSeen, LENS_FADE, lensShown, LOCKED_THROUGH, lockedSeenGoal, SEE_THROUGH, seenGoal, toBox, TRUNK_FADE, trunkShown,
 } from "../../../src/visuals/battle/occlusion.js";
 
 // The close view's framing: the eye 2.1 m behind you and 0.65 m out over your right shoulder (+x right, +z ahead).
@@ -129,4 +129,11 @@ describe("any part of a fighter right at the lens fades out", () => {
     }
     assert.equal(last, 0);
   });
+});
+
+test("a thick part (a giant's arm) fades from further off than a thin one, and as smoothly", () => {
+  assert.equal(bulkShown(LENS_FADE.clearM, 0.1), 1);
+  assert.equal(bulkShown(LENS_FADE.goneM, 0.1), 0);
+  assert.ok(bulkShown(0.4, 0.5) < 0.1 && bulkShown(1.1, 2) === 1);
+  for (let m = 0; m < 1.5; m += 0.01) assert.ok(bulkShown(m + 0.01, 0.5) - bulkShown(m, 0.5) < 0.06);
 });

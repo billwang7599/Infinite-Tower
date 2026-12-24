@@ -2,10 +2,11 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 import {
-  Body, clamp, dampFactor, Enemy, Health, Player, PLAYER, REACTIONS, Skilled, Statuses, type Entity,
+  Body, clamp, dampFactor, Enemy, Fighter as Combatant, Health, Player, PLAYER, REACTIONS, Skilled, Statuses, type Entity,
   type Reaction, type Theme, type Vec3, type World,
 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
+import { GIANT_HEIGHT_M } from "../../modes/battle/giantView.js";
 import { fallen, seenOverFallen } from "../../modes/battle/deathView.js";
 import { LocalPlayer } from "../../modes/components.js";
 import { showArena } from "../arenas/index.js";
@@ -17,7 +18,7 @@ import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js"
 import { lensFade, toTrunk } from "./lens.js";
 import { createPileSacks } from "./pile.js";
 import { cutsAtLens, lensEyeAt } from "./lensCut.js";
-import { easeSeen, LENS_FADE, lockedSeenGoal, seenGoal, trunkShown } from "./occlusion.js";
+import { easeSeen, LENS_BULK, LENS_FADE, lockedSeenGoal, seenGoal, trunkShown } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
 import { drawChantCircle, dropChantCircle, type ChantCircle } from "./skills.js";
 
@@ -58,6 +59,7 @@ interface Fighter<S> {
   seen: number;
   /** Faded for being in the way, its weapon stays whole: the locked foe's tells. */
   weaponWhole: boolean;
+  giant: boolean;
   ash: ParticleSystem | null;
   drawing: S;
 }
@@ -77,7 +79,7 @@ export function fighter<S>(name: string, own: {
       ctx.nodes.set(e, node);
       return {
         ctx, e, node, offset: { x: 0, y: 0, z: 0 }, cooldowns: null, chant: null, goneTime: 0, faded: false, seen: 1,
-        weaponWhole: false, ash: null,
+        weaponWhole: false, giant: (world.get(e, Combatant)?.heightM ?? 0) > GIANT_HEIGHT_M, ash: null,
         drawing: own.spawn(ctx, world, e, node),
       };
     },
@@ -178,7 +180,7 @@ function lensEye(ctx: ArenaScene, world: World, e: Entity): Vec3 | null {
   if (me === undefined || me[0] === e) return null;
   const { eye } = ctx.battle.view;
   const at = ctx.battle.blend.pos(world, e);
-  return Math.hypot(at.x - eye.x, at.z - eye.z) - radiusOf(world, e) < LENS_CHECK_REACH_M + LENS_FADE.clearM ? eye : null;
+  return Math.hypot(at.x - eye.x, at.z - eye.z) - radiusOf(world, e) < LENS_CHECK_REACH_M + LENS_FADE.clearM + LENS_BULK.mostM ? eye : null;
 }
 
 function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null, lens: Vec3 | null): void {
@@ -187,7 +189,7 @@ function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null, le
   const there = (1 - gone) * (lens ? trunkShown(toTrunk(lens, f.node)) : 1), alpha = there * f.seen;
   let faded = alpha < 1;
   if (faded || f.faded || lens) {
-    const near = lens && alpha > 0 ? lensFade(f.node, lens) : null;
+    const near = lens && alpha > 0 ? lensFade(f.node, lens, f.giant) : null;
     for (const mesh of f.node.getChildMeshes()) {
       const shown = (f.weaponWhole && cutsAtLens(mesh) ? there : alpha) * (near?.get(mesh) ?? 1);
       mesh.visibility = shown;

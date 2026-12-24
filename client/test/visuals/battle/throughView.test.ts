@@ -24,32 +24,34 @@ const FOES: [string, Kind, (scene: Scene, node: TransformNode, def: never) => un
   ["Bog Lurker", LURKER, (scene, node, def) => buildLurker({ scene, sky } as never, 1, node, def, 0)],
   ["Warden", GIANT, (scene, node, def) => buildWarden({ scene, sky } as never, 1, node, def, 0)],
 ];
-/** A part drawn at less than this is as good as gone. */
-const GONE = 0.3;
+/** A charge's way in (degrees off straight in), and how far aside of your middle it runs (m). */
+const LANES = [-60, 0, 60].flatMap((side) => [-1, -0.5, 0, 0.5, 1].map((aside) => [side, aside] as const));
 
-/** How much of the picture (a grid of rays) shows the inside of a part the eye is in. */
-function insideShare(eye: Vec3, look: Vec3, fovRad: number, parts: readonly AbstractMesh[]): number {
+/** As much of the picture as may show a body that near: a corner of it passing. */
+const AGAINST_MOST = 0.12;
+/** Nearer the eye than this (m), a body is up against the lens: seen from the inside, or filling the picture. */
+const AGAINST_M = 0.5;
+
+/** How much of the picture (a grid of rays) shows a part up against the lens, each as solid as `shownOf` draws it. */
+function lensShare(
+  eye: Vec3, look: Vec3, fovRad: number, parts: readonly AbstractMesh[], shownOf: (m: AbstractMesh) => number,
+): number {
   const at = new Vector3(eye.x, eye.y, eye.z), fw = new Vector3(look.x, look.y, look.z);
   const right = Vector3.Cross(Vector3.Up(), fw).normalize(), up = Vector3.Cross(fw, right), t = Math.tan(fovRad / 2);
-  let inside = 0, rays = 0;
-  for (const across of [-0.8, -0.4, 0, 0.4, 0.8]) for (const high of [-0.6, 0, 0.6]) {
-    const ray = new Ray(at, fw.add(right.scale((across * t * 16) / 9)).add(up.scale(high * t)).normalize(), 30);
+  let near = 0, rays = 0;
+  for (const across of [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9]) for (const high of [-0.9, -0.5, 0, 0.5, 0.9]) {
+    const ray = new Ray(at, fw.add(right.scale((across * t * 16) / 9)).add(up.scale(high * t)).normalize(), AGAINST_M);
     rays++;
-    // Out of a closed part the ray crosses it once; past one it stands clear of, twice.
-    if (parts.some((m) => m.intersects(ray, false, undefined, false).hit && crossings(m, ray) % 2 === 1)) inside++;
+    let through = 1;
+    for (const m of parts) if (ray.intersectsMesh(m, false).hit) through *= 1 - shownOf(m);
+    near += 1 - through;
   }
-  return inside / rays;
+  return near / rays;
 }
 
-function crossings(mesh: AbstractMesh, ray: Ray): number {
-  const into = mesh.getWorldMatrix().clone().invert(), local = Ray.Transform(ray, into);
-  const pos = mesh.getVerticesData("position")!, idx = mesh.getIndices()!, p = (i: number) => Vector3.FromArray(pos, idx[i]! * 3);
-  let n = 0;
-  for (let i = 0; i < idx.length; i += 3) if (local.intersectsTriangle(p(i), p(i + 1), p(i + 2))) n++;
-  return n;
-}
-
-function film(kind: Kind, build: (typeof FOES)[number][2], wallM: number, sideRad: number, way: "through" | "round") {
+function film(
+  kind: Kind, build: (typeof FOES)[number][2], wallM: number, sideRad: number, way: "through" | "round", asideM = 0,
+) {
   const scene = new Scene(new NullEngine()), node = new TransformNode("foe", scene);
   build(scene, node, { radius: kind.radius } as never);
   const parts = node.getChildMeshes().filter((m) => m.isEnabled() && m.getIndices()?.length);
@@ -57,38 +59,48 @@ function film(kind: Kind, build: (typeof FOES)[number][2], wallM: number, sideRa
   s.place(0, wallM, way === "round" ? nearM : 4, sideRad);
   for (let i = 0; i < 90; i++) s.frame();
   const from = { ...s.foe }, yaw = enemy.yaw;
-  let inside = 0, dim = 1, frames = 0;
+  let against = 0, unfaded = 0, dim = 1;
   for (let i = 0; i < 60; i++) {
-    if (way === "through") Object.assign(s.foe, { x: from.x + Math.sin(yaw) * i * 0.15 + 0.4 * Math.cos(yaw), z: from.z + Math.cos(yaw) * i * 0.15 - 0.4 * Math.sin(yaw) });
-    else s.place(0, wallM, nearM, sideRad + i * 6 * DEG);
+    if (way === "through") {
+      const onM = i * 0.15, sin = Math.sin(yaw), cos = Math.cos(yaw);
+      Object.assign(s.foe, { x: from.x + sin * onM + asideM * cos, z: from.z + cos * onM - asideM * sin });
+    } else s.place(0, wallM, nearM, sideRad + i * 6 * DEG);
     const out = Math.hypot(s.foe.x, s.foe.z), most = RADIUS_M - kind.radius;
     if (out > most) Object.assign(s.foe, { x: (s.foe.x * most) / out, z: (s.foe.z * most) / out });
     s.frame();
     if (i % 2) continue;
-    frames++;
     node.position.set(s.foe.x, s.foe.y, s.foe.z);
     node.rotation.y = enemy.yaw;
     for (const m of node.getDescendants()) (m as TransformNode).computeWorldMatrix(true);
-    const { eye } = s.view, there = trunkShown(toTrunk(eye, node)), near = lensFade(node, eye);
-    if (there > GONE) inside = Math.max(inside, insideShare(eye, lookOf(s.view), s.view.fovRad, parts.filter((m) => there * (near.get(m) ?? 1) > GONE)));
+    const { eye } = s.view;
+    const there = trunkShown(toTrunk(eye, node)), near = lensFade(node, eye, kind === GIANT);
+    const look = lookOf(s.view), { fovRad } = s.view;
+    unfaded = Math.max(unfaded, lensShare(eye, look, fovRad, parts, () => 1));
+    against = Math.max(against, lensShare(eye, look, fovRad, parts, (m) => there * (near.get(m) ?? 1)));
     const beyond = (s.foe.x - s.me.x) * (s.me.x - eye.x) + (s.foe.z - s.me.z) * (s.me.z - eye.z);
     const apart = Math.hypot(s.foe.x - s.me.x, s.foe.z - s.me.z);
     if (beyond > 0 && apart >= nearM - 0.05) dim = Math.min(dim, there * lockedSeenGoal(eye, s.me, s.foe, kind.radius));
   }
   scene.dispose();
-  return { inside, dim, frames };
+  return { against, unfaded, dim };
 }
 
 describe("a foe passing through and round you: never drawn from the inside, never faded before you", () => {
   for (const [name, kind, build] of FOES) for (const way of ["through", "round"] as const) {
     test(`a ${name} ${way} you, in the open and at the wall`, () => {
       const bad: string[] = [];
-      for (const wallM of [RADIUS_M - PINNED_M, 1.5, 9]) for (const side of way === "round" ? [0] : [-60, 0, 60]) {
-        const { inside, dim } = film(kind, build, wallM, side * DEG, way);
-        if (inside > 0) bad.push(`${wallM.toFixed(1)} m from the wall, ${side}°: ${(inside * 100).toFixed(0)}% of the picture from the inside`);
-        if (dim < 0.95) bad.push(`${wallM.toFixed(1)} m from the wall, ${side}°: before you, drawn at ${dim.toFixed(2)}`);
+      let unfaded = 0;
+      for (const wallM of [RADIUS_M - PINNED_M, 1.5, 9]) for (const [side, asideM] of way === "round" ? [[0, 0]] as const : LANES) {
+        const at = `${wallM.toFixed(1)} m from the wall, ${side}°, ${asideM} m aside`;
+        const seen = film(kind, build, wallM, side * DEG, way, asideM), { against, dim } = seen;
+        unfaded = Math.max(unfaded, seen.unfaded);
+        if (against > AGAINST_MOST) bad.push(`${at}: ${(against * 100).toFixed(0)}% of the picture against the lens`);
+        if (dim < 0.95) bad.push(`${at}: before you, drawn at ${dim.toFixed(2)}`);
       }
       assert.deepEqual(bad, []);
+      // The sweep means something: with nothing faded, a boar's or a giant's charge does fill
+      // the picture (the others pass under the eye).
+      if (way === "through" && (kind === BOAR || kind === GIANT)) assert.ok(unfaded > 0.2, `unfaded, ${(unfaded * 100).toFixed(0)}% of it`);
     });
   }
 });

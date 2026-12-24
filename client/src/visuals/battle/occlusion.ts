@@ -61,6 +61,17 @@ export function seenGoal({ eye, me, other, otherRadiusM, foe }: SeenFrom): numbe
  */
 export const LENS_FADE = { goneM: 0.12, clearM: 0.4 } as const;
 
+/**
+ * A giant's thick arm or fist fills the view from further off than a snout, so its band starts further out: by how much
+ * thicker than `fromM` it is (half, m), at most `mostM`.
+ */
+export const LENS_BULK = { fromM: 0.25, mostM: 0.45 } as const;
+/** How whole a part `offM` from the eye is drawn, this thick (half, m). */
+export function bulkShown(offM: number, halfM: number): number {
+  const outM = Math.min(LENS_BULK.mostM, Math.max(0, halfM - LENS_BULK.fromM));
+  return smoothstep(LENS_FADE.goneM + outM, LENS_FADE.clearM + 1.5 * outM, offM);
+}
+
 /** How far the eye is from the nearest point of the box min..max (0 inside it). */
 export function toBox(eye: Vec3, min: Vec3, max: Vec3): number {
   const d = (v: number, lo: number, hi: number) => (v < lo ? lo - v : v > hi ? v - hi : 0);

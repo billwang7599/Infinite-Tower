@@ -14,7 +14,7 @@ import type { Vec3 } from "@infinite-tower/shared";
 import type { BoundingBox } from "@babylonjs/core/Culling/boundingBox.js";
 import { toSurface } from "./nearest.js";
 import { cutsAtLens } from "./lensCut.js";
-import { LENS_FADE, lensShown } from "./occlusion.js";
+import { bulkShown, LENS_FADE, lensShown } from "./occlusion.js";
 import { smoothstep } from "@infinite-tower/shared";
 
 const whole = new WeakSet<Node>();
@@ -66,6 +66,12 @@ export function toPart(eye: Vec3, mesh: AbstractMesh): number {
   return Math.max(boxM, toSurface(eye, mesh) ?? boxM);
 }
 
+/** How thick a part is across the view, at its thinner side (half, m): its box's middle half-size. */
+const bulkOf = (box: BoundingBox): number => {
+  const half = box.directions.map((a, i) => Math.abs(box.extendSize.asArray()[i]!) * Math.hypot(a.x, a.y, a.z));
+  return half.sort((a, b) => a - b)[1]!;
+};
+
 /** The outermost node marked whole that `mesh` hangs under, short of `root`. */
 function wholeOver(mesh: AbstractMesh, root: Node): Node | null {
   let found: Node | null = joined.get(mesh) ?? null;
@@ -73,8 +79,11 @@ function wholeOver(mesh: AbstractMesh, root: Node): Node | null {
   return found;
 }
 
-/** How whole each part under `root` is drawn, the eye at `eye`; a part missing from the map is whole. */
-export function lensFade(root: Node, eye: Vec3): Map<AbstractMesh, number> {
+/**
+ * How whole each part under `root` is drawn, the eye at `eye`; a part missing from the map is whole. A `giant`'s thick
+ * limbs fade from further off (occlusion.ts' LENS_BULK).
+ */
+export function lensFade(root: Node, eye: Vec3, giant = false): Map<AbstractMesh, number> {
   const own = new Map<AbstractMesh, number>(), group = new Map<Node, number>(), groupOf = new Map<AbstractMesh, Node>();
   for (const mesh of root.getChildMeshes()) {
     // A held weapon is never faded: it's cut at the lens instead (lensCut.ts).
@@ -86,7 +95,7 @@ export function lensFade(root: Node, eye: Vec3): Map<AbstractMesh, number> {
     // long limb swung across (a giant's arm) isn't measured by the far larger world box around it.
     const s = g && exact.has(g) ? smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toPart(eye, mesh))
       : g ? lensShown(eye, box.minimumWorld, box.maximumWorld)
-      : smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toOrientedBox(eye, box));
+      : bulkShown(toOrientedBox(eye, box), giant ? bulkOf(box) : 0);
     own.set(mesh, s);
     if (g && mesh.isEnabled()) {
       groupOf.set(mesh, g);
