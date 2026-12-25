@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { FIXED_DT } from "@infinite-tower/shared";
 import {
-  breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide,
+  breathLiftTiles, footAhead, glide, hopTiles, newStride, passing, STEP_TILES, stepHop, stepped, stride, type Glide,
 } from "../../../src/visuals/overworld/motion.js";
 
 const FRAME_TIME = 1 / 120;
@@ -25,6 +25,51 @@ describe("a walker's hop", () => {
 
   test("standing still doesn't hop", () => {
     assert.equal(stepHop(0, false, FRAME_TIME), 0);
+  });
+});
+
+describe("a person's steps", () => {
+  /** The feet ahead in turn (null: both together) over this many tiles at this speed. */
+  const walked = (tiles: number, speed: number) => {
+    const s = newStride(), feet: (string | null)[] = [];
+    for (let gone = 0; gone < tiles; gone += speed * FRAME_TIME) {
+      stride(s, true, speed * FRAME_TIME, FRAME_TIME);
+      if (feet.length === 0 || feet.at(-1) !== footAhead(s)) feet.push(footAhead(s));
+    }
+    return { s, feet };
+  };
+
+  test("one foot, both passing, the other foot, both passing", () => {
+    assert.deepEqual(walked(2 * STEP_TILES - 0.05, 5).feet, ["left", null, "right", null]);
+  });
+
+  test("follow how far they've gone, not how long it took", () => {
+    assert.deepEqual(walked(7.3 * STEP_TILES, 1).feet, walked(7.3 * STEP_TILES, 5).feet);
+  });
+
+  test("they rise only as their feet pass", () => {
+    const s = newStride();
+    assert.equal(passing(s), false);
+    for (let i = 0; i < 200; i++) { stride(s, true, 0.04, FRAME_TIME); assert.equal(passing(s), footAhead(s) === null); }
+  });
+
+  test("stopping, or walking into a wall, puts both feet down", () => {
+    for (const cut of [0.1, 0.4, 0.6, 1.1, 1.6]) {
+      const stopped = walked(cut * STEP_TILES, 5).s;
+      stride(stopped, false, 0, FRAME_TIME);
+      assert.equal(footAhead(stopped), null);
+      assert.equal(passing(stopped), false);
+      const stuck = walked(cut * STEP_TILES, 5).s;
+      for (let t = 0; t < 0.3; t += FRAME_TIME) stride(stuck, true, 0, FRAME_TIME);
+      assert.equal(footAhead(stuck), null);
+      assert.equal(passing(stuck), false);
+    }
+  });
+
+  test("a frame that didn't move them, between two that did, changes nothing", () => {
+    const { s } = walked(0.2 * STEP_TILES, 5), foot = footAhead(s);
+    stride(s, true, 0, FRAME_TIME);
+    assert.equal(footAhead(s), foot);
   });
 });
 

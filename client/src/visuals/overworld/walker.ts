@@ -3,25 +3,27 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { damp, distXZ, playerLook, type EnemyId, type Entity, type Look, type World, type WornGear } from "@infinite-tower/shared";
-import { lopsided, wornKey } from "../../gfx/look/worn/index.js";
-import { drawingFor } from "../../gfx/views.js";
-import { CHIBI_FACINGS, type ChibiFacing, type DrawnLook } from "../../gfx/look/look.js";
+import { VIEWS } from "../../gfx/look/art.js";
+import { drawingFor, type SpriteView } from "../../gfx/views.js";
+import type { DrawnLook } from "../../gfx/look/look.js";
 import {
   Npc, OverworldActor, OverworldPos, Peer, Speech, type OverworldActorData,
 } from "../../modes/overworld/components.js";
-import { chibiDraw, chibiDrawLeft } from "../characters.js";
 import { byEnemy } from "../enemies/index.js";
 import { NPC_LOOKS } from "../npcs/index.js";
 import type { Blobs } from "../sky/blobs.js";
-import type { SpriteDraw } from "../sprites.js";
 import type { Visual } from "../visuals.js";
 import { ALERT_TILES, alertSpot } from "./alert.js";
 import { speechBubble, type Bubble } from "./bubble.js";
 import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./names.js";
-import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
+import {
+  breathLiftTiles, footAhead, glide, hopTiles, newStride, passing, stepHop, stepped, stride, type Glide, type Stride,
+} from "./motion.js";
+import { FIGURE_VERTICES, figureQuad, PERSON_FOOT_SHARE, raiseFigure } from "./figure.js";
 import type { Pictures } from "./pictures.js";
-import { FOOT_SHARE, labelScale, overHead, spritePictures, standingQuad, type OverworldScene } from "./scene.js";
-import { MOVING_SPEED, newTurning, seenFrom, turnTo, viewFor, type Turning } from "./turning.js";
+import { FOOT_SHARE, labelScale, overHead, standingQuad, type OverworldScene } from "./scene.js";
+import { lookKey, personPictures, Steps } from "./steps.js";
+import { isTurning, MOVING_SPEED, newTurning, seenFrom, turnTo, viewFor, type Turning } from "./turning.js";
 
 /** The local player drawn between fixed steps, unless the server moved them further (respawn, teleport). */
 const SNAP_DIST_TILES = 3;
@@ -29,6 +31,8 @@ const SNAP_DIST_TILES = 3;
 const BLOB_LENGTH_SHARE = 0.6;
 const BLOB_WIDTH_SHARE = 0.4;
 const PLAYER_SIZE_TILES = 1.6;
+/** A person's name is this share of their picture's height over its top: clear of a tall cap on someone risen a pixel. */
+const NAME_GAP_SHARE = 0.05;
 const PILE_SIZE_TILES = 1.4;
 const BEDROLL_SIZE_TILES = 1.4;
 /** How quickly a spread player (spread.ts) slides to their place, per second. */
@@ -59,6 +63,7 @@ interface Walker {
   named: Named | null;
   bubble: Bubble | null;
   sizeTiles: number;
+  person: Person | null;
   drawn: Glide;
   glide: boolean;
   breathes: boolean;
@@ -67,6 +72,14 @@ interface Walker {
   turning: Turning;
   /** A sprite with only a side view keeps its last side while it goes toward or away from the camera. */
   mirror: 1 | -1;
+}
+
+interface Person {
+  look: DrawnLook;
+  stride: Stride;
+  steps: Steps;
+  /** How far up they're drawn over their boots (figure.ts). */
+  riseTiles: number;
 }
 
 function walker(spec: {
@@ -78,13 +91,16 @@ function walker(spec: {
   breathes?: boolean;
   /** Has an "!" over its head (this many rows down its pictures) while it sees you. */
   headTopPx?: number;
+  person?: boolean;
 }): Visual<Walker, OverworldScene> {
   return {
     spawn(view, world, e) {
       const pos = world.require(e, OverworldPos), { heading } = world.require(e, OverworldActor);
       const { scene, materials } = view, size = spec.sizeTiles;
-      const mesh = standingQuad(scene, "overworld-actor", size, size, FOOT_SHARE);
-      const tint = new Float32Array(16).fill(1);
+      const person = spec.person ?? false;
+      const mesh = person ? figureQuad(scene, "overworld-actor", size)
+        : standingQuad(scene, "overworld-actor", size, size, FOOT_SHARE);
+      const tint = new Float32Array(4 * (person ? FIGURE_VERTICES : 4)).fill(1);
       mesh.setVerticesData(VertexBuffer.ColorKind, tint, true);
       const blobs = view.sky.blobs(materials.blob, size * BLOB_LENGTH_SHARE, size * BLOB_WIDTH_SHARE);
       let alert: Mesh | null = null;
@@ -104,7 +120,7 @@ function walker(spec: {
       return {
         view, mesh, blobs, tint, alert, headTopPx: spec.headTopPx ?? 0, named, bubble: null, mirror: 1, pictures, lookKey: own?.key ?? null, look,
         turning: newTurning(heading), gear, spreadTiles: 0,
-        sizeTiles: size,
+        sizeTiles: size, person: person && drawnLook ? { look: drawnLook, stride: newStride(), steps: new Steps(view), riseTiles: 0 } : null,
         drawn: { drawn: { x: pos.x, z: pos.z }, last: { x: pos.x, z: pos.z }, sinceSnapTime: 0 }, glide: spec.glide,
         breathes: spec.breathes ?? true, hopPhase: 0, time: 0,
       };
@@ -116,6 +132,7 @@ function walker(spec: {
       w.alert?.dispose();
       w.bubble?.dispose();
       if (w.lookKey !== null) w.view.materials.looks.release(w.lookKey);
+      w.person?.steps.letGo();
       if (!w.named) return;
       w.named.name.dispose();
       w.named.fighting.dispose();
@@ -124,9 +141,9 @@ function walker(spec: {
 }
 
 export const WALKERS: Record<OverworldActorData["kind"], Visual<Walker, OverworldScene>> = {
-  player: walker({ sizeTiles: PLAYER_SIZE_TILES, glide: false }),
-  peer: walker({ sizeTiles: PLAYER_SIZE_TILES, glide: true }),
-  npc: walker({ sizeTiles: PLAYER_SIZE_TILES, glide: false }),
+  player: walker({ sizeTiles: PLAYER_SIZE_TILES, glide: false, person: true }),
+  peer: walker({ sizeTiles: PLAYER_SIZE_TILES, glide: true, person: true }),
+  npc: walker({ sizeTiles: PLAYER_SIZE_TILES, glide: false, person: true }),
   pile: walker({ material: (v) => v.materials.pile, sizeTiles: PILE_SIZE_TILES, glide: false, breathes: false }),
   trace: walker({ material: (v) => v.materials.bedroll, sizeTiles: BEDROLL_SIZE_TILES, glide: false, breathes: false }),
   ...byEnemy(({ sprite }, id) => walker({ enemy: id, sizeTiles: sprite.sizeTiles, glide: true, headTopPx: sprite.headTopPx })),
@@ -143,32 +160,36 @@ const wornBy = (view: OverworldScene, world: World, e: Entity): WornGear | null 
   e === view.state.player ? view.worn() : world.get(e, Peer)?.gear ?? null;
 
 /** Drawn once for each look and gear: everyone wearing the same shares them (lookCache.ts), until each lets go of `key`. */
-function lookPictures(
-  { scene, materials }: OverworldScene, look: DrawnLook, gear: WornGear,
-): { key: string; pictures: Pictures<StandardMaterial> } {
-  const key = `${JSON.stringify(look)}|${wornKey(gear)}`;
-  const pictures = materials.looks.take(key, () => {
-    const draws = Object.fromEntries(CHIBI_FACINGS.map((view) => [view, chibiDraw(look, view, gear)])) as Record<ChibiFacing, SpriteDraw>;
-    const left = lopsided(gear) ? {
-      frontQuarter: chibiDrawLeft(look, "frontQuarter", gear), backQuarter: chibiDrawLeft(look, "backQuarter", gear),
-    } : {};
-    return spritePictures(scene, "overworld-look", draws, left);
-  });
-  return { key, pictures };
+function lookPictures(view: OverworldScene, look: DrawnLook, gear: WornGear): { key: string; pictures: Pictures<StandardMaterial> } {
+  const key = lookKey(look, gear);
+  return { key, pictures: view.materials.looks.take(key, () => personPictures(view, look, gear)) };
 }
 
 function placeWalker(w: Walker, world: World, e: Entity, dt: number): { actor: OverworldActorData; liftTiles: number } {
   const pos = world.require(e, OverworldPos), actor = world.require(e, OverworldActor), g = w.drawn;
-  const { state } = w.view;
+  const { state } = w.view, was = { ...g.drawn };
   if (w.glide) glide(g, pos, actor, dt);
   else if (e === state.player && distXZ(state.playerFrom, pos) < SNAP_DIST_TILES) {
     g.drawn = stepped(state.playerFrom, pos, state.stepFraction);
   } else g.drawn = { x: pos.x, z: pos.z };
   const moving = Math.hypot(actor.vx, actor.vz) > MOVING_SPEED;
   w.time += dt;
+  if (w.person) {
+    walk(w, w.person, moving, distXZ(was, g.drawn), e, dt);
+    return { actor, liftTiles: 0 };
+  }
   w.hopPhase = stepHop(w.hopPhase, moving, dt);
   const breath = w.breathes && w.hopPhase === 0 ? breathLiftTiles(w.time, e, w.sizeTiles, moving) : 0;
   return { actor, liftTiles: hopTiles(w.hopPhase) + breath };
+}
+
+/** A frame of someone's steps, or of their breath. Their soles stay on the ground: only what's over them rises. */
+function walk({ mesh, sizeTiles, time }: Walker, p: Person, moving: boolean, movedTiles: number, e: Entity, dt: number): void {
+  stride(p.stride, moving, movedTiles > SNAP_DIST_TILES ? 0 : movedTiles, dt);
+  const rise = passing(p.stride) ? sizeTiles / VIEWS.chibi.height : breathLiftTiles(time, e, sizeTiles, p.stride.tiles !== null);
+  if (rise === p.riseTiles) return;
+  p.riseTiles = rise;
+  raiseFigure(mesh, sizeTiles, rise);
 }
 
 const tint = new Color3();
@@ -180,6 +201,9 @@ function rewear(w: Walker, world: World, e: Entity): void {
   const was = w.lookKey, { key, pictures } = lookPictures(w.view, look, gear);
   Object.assign(w, { gear, look, pictures, lookKey: key });
   if (was !== null) w.view.materials.looks.release(was);
+  if (!w.person) return;
+  w.person.look = look;
+  w.person.steps.letGo();
 }
 
 /** Turns them a frame's worth, and shows the drawing for the way round they're seen. */
@@ -188,10 +212,19 @@ function showTurned(w: Walker, actor: OverworldActorData, yaw: number, dt: numbe
   w.turning.seen = viewFor(seenFrom(w.turning.wayRad, yaw), w.turning.seen);
   const { view, side } = drawingFor(w.turning.seen);
   if (!w.pictures) return;
-  const { picture, mirror } = w.pictures.of(view, side);
+  const { picture, mirror } = stepping(w, view, side, dt) ?? w.pictures.of(view, side);
   if (mirror !== 0) w.mirror = mirror;
   w.mesh.scaling.x = w.mirror;
   if (w.mesh.material !== picture) w.mesh.material = picture;
+}
+
+/** Their picture with a foot ahead, if they have one. */
+function stepping({ person, gear, turning }: Walker, view: SpriteView, side: 1 | -1 | 0, dt: number) {
+  if (!person) return null;
+  const foot = footAhead(person.stride);
+  if (foot) return person.steps.of(person.look, gear ?? {}, foot, view, side, isTurning(turning));
+  if (person.stride.tiles === null) person.steps.rest(dt);
+  return null;
 }
 
 function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
@@ -227,7 +260,7 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
     }
   }
   const eye = w.view.camera.position, scale = labelScale(Math.hypot(eye.x - at.x, eye.y - w.sizeTiles, eye.z - at.z));
-  let overHeadY = w.sizeTiles * 0.95;
+  let overHeadY = w.sizeTiles * (1 - (w.person ? PERSON_FOOT_SHARE : FOOT_SHARE) + NAME_GAP_SHARE);
   if (w.named) {
     const fighting = world.get(e, Peer)?.fighting ?? false;
     over(w.named.name, overHead(overHeadY, leanRad));

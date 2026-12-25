@@ -40,6 +40,8 @@ export interface OverworldScene {
     bedroll: StandardMaterial;
     blob: StandardMaterial;
     looks: LookCache<StandardMaterial>;
+    /** People mid-step (steps.ts), only while someone who looks like that walks. */
+    steps: LookCache<StandardMaterial>;
     names: Map<string, StandardMaterial>;
   };
   state: OverworldState;
@@ -55,7 +57,7 @@ export interface OverworldScene {
 
 /** Radians every upright picture leans back from vertical, toward facing the camera, seen from a little above. */
 export const SPRITE_TILT_RAD = 0.3;
-/** Their feet sit this share of a picture's height above its bottom edge. */
+/** A monster's or a thing's feet are this share of its picture's height above the bottom edge; a person's: figure.ts. */
 export const FOOT_SHARE = 0.1;
 
 /**
@@ -107,6 +109,7 @@ export function createOverworldScene(
     bedroll: sprite("overworld-bedroll", drawBedroll),
     blob: blobMaterial(scene),
     looks: new LookCache((material) => material.dispose(true, true)),
+    steps: new LookCache((material) => material.dispose(true, true), 0),
     names: new Map(),
   };
   holdMarks(scene, materials);
