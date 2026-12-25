@@ -1,10 +1,11 @@
-/** Aldric, the city's herald: slim, fair and exact, his hair swept back over a tall collar, gold on wine red. */
-import { EYES, PEOPLE_RAMPS } from "../../people/ramps.js";
+/** Aldric, the city's herald: slim, fair and exact, in an oxblood tunic buttoned to a tall collar edged in gold. */
 import { Canvas } from "../canvas.js";
 import { locks } from "../hair.js";
+import { ACCENTS, CLOTH, EYES, HAIRS, SKIN } from "../ramps.js";
+import { tunic } from "../tunic.js";
 
-const { flaxen: hair, pale: skin, wine, scarlet, gilt } = PEOPLE_RAMPS;
-const iris = EYES.blue;
+const { oxblood } = CLOTH, gold = ACCENTS.gold;
+const hair = HAIRS.blonde, skin = SKIN.porcelain, iris = EYES.blue;
 
 export function herald(): Canvas {
   const c = new Canvas(72, 72);
@@ -15,52 +16,17 @@ export function herald(): Canvas {
     { through: "44,28 47,36 45,45", wide: 6, tone: 1, seam: 0 },
   ]);
 
-  // The cape, over both shoulders and behind the neck.
-  const cape = c.fill("28,49 18,53 9,58 5,65 3,72! 70,72! 68,62 60,54 48,48", scarlet[2]);
-  c.fill("60,56 67,63 69,72! 62,72! 61,64", scarlet[3], cape);
-  c.fill("8,62 12,59 12,72! 6,72!", scarlet[3], cape);
-  c.line("65,64 66,72", scarlet[1], cape);
-  c.edge(cape, scarlet[0]);
-
-  // The tabard, with its bright panel and gold borders down the front.
-  const coat = c.fill("26,50 18,56 15,64 15,72! 58,72! 59,62 54,54 46,50", wine[2]);
-  c.fill("36,54 48,54 54,61 53,72! 38,72!", wine[3], coat);
-  c.line("49,58 46,64 40,66", wine[2], coat);
-  c.line("52,62 48,69 41,71", wine[1], coat);
-  c.fill("15,60 19,56 19,72! 15,72!", wine[1], coat);
-  c.edge(coat, wine[0]);
-  c.fill("22,54 34,54 37,62 37,72! 21,72! 21,62", gilt[2], coat);
-  c.line("22,56 22,64 21,72", gilt[4], coat);
-  c.line("34,55 37,63 37,72", gilt[3], coat);
-  const panel = c.fill("24,54 32,54 35,63 35,72! 23,72! 23,63", scarlet[3], coat);
-  c.fill("30,54 34,60 35,72! 32,72! 32,62", scarlet[2], panel);
-  c.edge(panel, gilt[0]);
-  // The door of Highmere, stitched in gold.
-  c.stamp(25, 62, [
-    "..ggg..",
-    ".gyyyG.",
-    "gyoooyG",
-    "gyoGoyG",
-    "gyoGoyG",
-    "gyoGoyG",
-    "gyoGoyG",
-    "gyoGoyG",
-    "GGGGGGG",
-  ], { g: gilt[3], y: gilt[4], G: gilt[2], o: scarlet[1] });
-
-  // Shoulder plates, gold round a wine field.
-  const near = c.fill("47,54 54,51 62,53 67,59 68,66 61,68 53,66 48,61", gilt[3]);
-  c.fill("48,60 56,64 67,63 68,67 60,69 50,65", gilt[2], near);
-  c.fill("50,55 55,52 60,54 56,56", gilt[4], near);
-  c.edge(near, gilt[0]);
-  const field = c.fill("52,58 57,56 63,58 64,62 59,63 53,61", wine[3]);
-  c.fill("53,58 57,57 60,58 55,59", wine[4], field);
-  c.edge(field, gilt[1]);
-  c.stamp(56, 53, ["yy"], { y: gilt[5] });
-  const off = c.fill("21,53 14,53 8,58 7,64 13,65 19,61", gilt[3]);
-  c.fill("8,61 14,62 20,58 19,62 13,66 7,65", gilt[2], off);
-  c.line("12,56 16,55", gilt[5], off);
-  c.edge(off, gilt[0]);
+  const { chest, near } = tunic(c, oxblood, gold, 0.94);
+  // The buttoned front: a flap edged in gold cord, the buttons down it.
+  c.line("33,59 36,64 37,72", oxblood[0], chest);
+  c.line("32,59 35,64 36,72", gold[3], chest);
+  c.line("28,58 28,64 27,72", oxblood[1], chest);
+  for (const y of [62, 68]) c.stamp(30, y, ["yg", "gG"], { y: gold[5], g: gold[3], G: gold[1] });
+  // A gold cord looped at the near shoulder.
+  c.line("51,54 55,54.5 59,58 60,63", gold[1], near);
+  c.line("51,53 55,53.5 59,57 61,62", gold[4], near);
+  c.line("52,55 51,61 45,65 39,64", gold[1], chest);
+  c.line("52,54 50,60 45,64 38,63", gold[3], chest);
 
   // Neck.
   const neck = c.fill("32,38 45,31 46,42 47,52 32,52 33,45", skin[3]);
@@ -68,24 +34,24 @@ export function herald(): Canvas {
   c.fill("32,42 38,43 34,48 33,52 31,52", skin[1], neck);
 
   // The tall collar: its inside at the back, then the two wings meeting at a clasp.
-  const inside = c.fill("44,41 50,38 53,42 52,50 45,52", wine[1]);
-  c.edge(inside, wine[0]);
-  const wing = c.fill("32,56 38,52 45,47 51,40 54,41 54,49 49,55 38,60 32,60", wine[3]);
-  c.fill("34,58 42,55 50,50 54,45 54,50 48,56 38,60", wine[2], wing);
-  c.edge(wing, wine[0]);
-  c.line("32,56 38,52 45,47 51,40", gilt[4], wing);
-  c.line("33,57 39,53 46,48 52,41", gilt[2], wing);
-  const flap = c.fill("30,46 32,50 32,59 28,57 25,51 27,46", wine[3]);
-  c.fill("25,51 28,52 30,58 27,57", wine[2], flap);
-  c.edge(flap, wine[0]);
-  c.line("30,46 32,50 32,57", gilt[4], flap);
+  const inside = c.fill("44,41 50,38 53,42 52,50 45,52", oxblood[1]);
+  c.edge(inside, oxblood[0]);
+  const wing = c.fill("32,56 38,52 45,47 51,40 54,41 54,49 49,55 38,60 32,60", oxblood[3]);
+  c.fill("34,58 42,55 50,50 54,45 54,50 48,56 38,60", oxblood[2], wing);
+  c.edge(wing, oxblood[0]);
+  c.line("32,56 38,52 45,47 51,40", gold[4], wing);
+  c.line("33,57 39,53 46,48 52,41", gold[2], wing);
+  const flap = c.fill("30,46 32,50 32,59 28,57 25,51 27,46", oxblood[3]);
+  c.fill("25,51 28,52 30,58 27,57", oxblood[2], flap);
+  c.edge(flap, oxblood[0]);
+  c.line("30,46 32,50 32,57", gold[4], flap);
   c.stamp(29, 55, [
     ".ggg.",
     "gyygG",
     "gyrRG",
     "ggRRG",
     ".GGG.",
-  ], { g: gilt[3], y: gilt[5], G: gilt[1], r: iris[4], R: iris[2] });
+  ], { g: gold[3], y: gold[5], G: gold[1], r: gold[4], R: gold[2] });
 
   // Face: long and narrow, the chin clean.
   const face = c.fill("24,14 22,22 22,28 22.5,30 22,33 23.4,37.5 26.4,41.6 30.4,44.6 34,44.2 38.6,40.6 42.5,35.5 45,30 46,14", skin[3]);
