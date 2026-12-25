@@ -45,7 +45,7 @@ export const headscarf: Garment = (view, { color }) => worn((pen) => {
   pen.shade((x) => x > cx + 3, SHADOW, color);
   pen.shade((x, y) => y <= 4 && x < cx + 1, LIGHT, color);
   if (!fromBehind(view)) return;
-  const knot = union(rect(nape - 1, 11, nape, 13), rect(nape - 2, 13, nape - 2, 15), rect(nape + 1, 13, nape + 1, 14));
+  const knot = rect(nape - 2, 12, nape + 1, 13);
   pen.fill(knot, ink(color, BASE));
   pen.bare(knot);
 });
