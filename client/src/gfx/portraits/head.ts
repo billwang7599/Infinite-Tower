@@ -43,3 +43,42 @@ export function drawFace(c: Canvas, { skin, line, face }: Jaw): Mask {
   });
   return mask;
 }
+
+/** A face given row by row, since at this size one pixel is a jaw corner: its top row, then the first and last pixel of each. */
+export interface FaceRows { top: number; rows: string }
+
+/** A head tilted to the far side: the face, and the slim neck set back under it. */
+export interface TiltedHead {
+  skin: Ramp;
+  /** The strong line down the far cheek and round the chin. */
+  line: string;
+  face: FaceRows;
+  /** Where the chin ends, across; the near jaw beyond it has a softer line. */
+  chinTo: number;
+  neck: Path;
+  /** The jaw's shadow on the neck. */
+  shade: Path;
+}
+
+export const rowSpans = ({ rows }: FaceRows): (readonly [from: number, to: number])[] =>
+  rows.trim().split(/\s+/).map((row) => row.split("-").map(Number) as [number, number]);
+
+/** Under the collar. */
+export function drawTiltedNeck(c: Canvas, { skin, neck, shade }: TiltedHead): Mask {
+  const mask = c.fill(neck, skin[3]);
+  c.fill(shade, skin[2], mask);
+  c.edge(mask, skin[1], "right");
+  c.edge(mask, skin[1], "left");
+  return mask;
+}
+
+/** Over the collar; `brow` is the hair's shadow on the forehead. */
+export function drawTiltedFace(c: Canvas, { skin, line, face, chinTo }: TiltedHead, brow: Path): Mask {
+  const mask: Mask = new Uint8Array(c.width * c.height);
+  rowSpans(face).forEach(([from, to], dy) => mask.fill(1, (face.top + dy) * c.width + from, (face.top + dy) * c.width + to + 1));
+  c.paint(mask, skin[3]);
+  c.fill(brow, skin[2], mask);
+  for (const side of ["right", "down", "left"] as const) c.edge(mask, skin[1], side);
+  mask.forEach((on, i) => { if (on && c.pixels[i] === skin[1] && i % c.width <= chinTo) c.pixels[i] = line; });
+  return mask;
+}
