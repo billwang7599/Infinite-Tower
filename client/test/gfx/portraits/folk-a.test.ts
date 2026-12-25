@@ -96,12 +96,12 @@ const FINISHED = {
   corwin: "c210efce9daabd61",
   edda: "934aab8d05cb912e",
   fennick: "dc90e36e5f264e5c",
-  hob: "b902798f93649165",
+  hob: "4591c28b8dddd6dc",
   mirela: "fb2013caaf021f39",
   odo: "8386ff88585e48e1",
   perrin: "f95ac252138d53c8",
   wenna: "d46a31227d1dbd4d",
-  ysolde: "dbf790b9d7b14bfd",
+  ysolde: "e3c97a95a8e7e4ff",
 };
 
 test("every finished portrait stays as it is, to the pixel", () => {

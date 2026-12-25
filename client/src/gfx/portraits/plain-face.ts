@@ -7,17 +7,17 @@ import type { Ramp } from "../look/palette.js";
 import type { Canvas, Mask } from "./canvas.js";
 import { rowSpans, type TiltedHead } from "./head.js";
 
-/** Lash `k` and its warm outer end `K`, lid `r`/`q` and its shaded end `R`, white `w` shaded `s`, iris from dark `d` to lit `l`; from the row over the lid. */
+/** Lash `k` and its warm outer end `K`, lid `r`/`q` and its shaded end `R`, white `w` shaded `s`, iris from its pupil `p` and dark `d` to lit `L`; from the row over the lid. */
 const EYES = {
-  /** The sprite's own. */
+  /** The sprite's own, as tall as the player's. */
   almond: {
-    near: ["..qrrRRR.", ".kkkkkkKK", ".rksdwddK", "..wsdddd.", "..wwdiid.", "..wwqllq.", "...qrr..."],
-    far: ["RRrrq.", "KkkkkK", "ksdwk.", "kwddd.", "qwilq.", ".qrq.."],
+    near: ["..qrrRRR.", "..kkkkkK.", ".kkkkkkKK", ".rksdwddK", "..wsdpdd.", "..wsdpdi.", "..wwidii.", "..qwlLl..", "...qrrr.."],
+    far: [".RRrq.", ".kkkk.", "KkkkkK", "ksdwd.", "kwdpd.", "qwidi.", "..lLq.", "..rr.."],
   },
-  /** Old lids: a row lower on the iris, a fold above. */
+  /** Old lids: a fold above, and a row lower on the iris. */
   heavy: {
-    near: ["..rrrrr..", "..qqqqqr.", ".kkkkkkKK", "..wsdwdK.", "..wwiiiq.", "...qrrr.."],
-    far: [".rrrr.", ".qqqq.", "KkkkkK", "ksdwk.", "kwiiq.", ".qrr.."],
+    near: ["..rrrrr..", "..qqqqqr.", ".kkkkkkKK", ".rksdwddK", "..wsdpdd.", "..wwidii.", "..qwlLl..", "...qrrr.."],
+    far: [".rrrr.", ".qqqq.", "KkkkkK", "ksdwd.", "kwdpd.", "qwidi.", "..lLq.", "..rr.."],
   },
 } as const;
 
@@ -58,13 +58,13 @@ export function drawPlainHead(c: Canvas, { skin, line, face, chinTo }: TiltedHea
 }
 
 export function drawPlainFeatures(c: Canvas, { eyes, iris, skin, lash, lashEnd, lid = lashEnd, brows, brow = lash }: PlainFace): void {
-  const key = { k: lash, K: lashEnd, R: lid, w: "#ffffff", s: "#a9c4e0", r: skin[1], q: skin[2], d: iris[1], i: iris[2], l: iris[3], b: brow };
+  const key = { k: lash, K: lashEnd, R: lid, w: "#ffffff", s: "#a9c4e0", r: skin[1], q: skin[2], p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], b: brow };
   const { near, far } = EYES[eyes];
-  c.stamp(30, 31 - near.length + 1, near, key);
-  c.stamp(22, 32 - far.length + 1, far, key);
+  c.stamp(30, 32 - near.length + 1, near, key);
+  c.stamp(21, 33 - far.length + 1, far, key);
   if (brows) {
-    c.stamp(30, 31 - near.length - 1, BROWS[brows].near, key);
-    c.stamp(22, 32 - far.length - 1, BROWS[brows].far, key);
+    c.stamp(30, 32 - near.length - 1, BROWS[brows].near, key);
+    c.stamp(22, 33 - far.length - 1, BROWS[brows].far, key);
   }
   c.stamp(26, 33, ["q.", "q.", ".r"], key);
 }

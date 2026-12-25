@@ -2,22 +2,17 @@
 import { Canvas } from "../canvas.js";
 import { trimToDome } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
-import { drawTiltedNeck, type TiltedHead } from "../head.js";
+import { drawTiltedNeck, PLAYER_FACE, type TiltedHead } from "../head.js";
 import { drawPlainFeatures, drawPlainHead, shadeBrow } from "../plain-face.js";
 import { ACCENTS, CLOTH, ELDER, EYES, METAL, SKIN } from "../ramps.js";
 
 const { slate } = CLOTH, { brass } = METAL, violet = ACCENTS.violet;
 const hair = ELDER.hoar, skin = SKIN.porcelain, iris = EYES.violet;
 
-/** The narrowest: a high cheek and a small chin. */
 export const ysoldeHead: TiltedHead = {
   skin, line: "#96485a",
-  face: {
-    top: 18,
-    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-41
-      22-40 23-39 24-38 25-37 26-36 27-35 29-33`,
-  },
-  chinTo: 33,
+  face: PLAYER_FACE,
+  chinTo: 34,
   neck: "32,36 33.4,43 33,48 32,56 42,56 44,48 42.4,42 42.4,33 38,32",
   shade: "29,34 32,45 31,57 34.6,57 35.4,47 38.6,43 43,37 43.4,30",
 };
@@ -25,7 +20,7 @@ export const ysoldeHead: TiltedHead = {
 export function ysolde(): Canvas {
   const c = new Canvas(72, 72);
   c.rim(locks(c, hair, [
-    { through: "46,16 48.8,26 46.8,44", wide: 9, root: 0.9, belly: 0.6, tone: 1, seam: 0 },
+    { through: "47.6,16 50.6,26 48.6,44", wide: 9, root: 0.9, belly: 0.6, tone: 1, seam: 0 },
     { through: "43,24 46,34 44,43", wide: 9, root: 0.9, belly: 0.6, tone: 1, seam: 0 },
   ]), hair[0]);
 
@@ -72,18 +67,18 @@ export function ysolde(): Canvas {
   drawPlainHead(c, ysoldeHead);
   // Old lids over a level look, a short fold under the near eye and one by the mouth; lips used to waiting.
   drawPlainFeatures(c, { eyes: "heavy", iris, skin, lash: "#211527", lashEnd: "#5e3450" });
-  c.stamp(33, 33, ["sss.", "....", "....", ".s..", "..s.", "..s."], { s: "#f4cac2" });
+  c.stamp(33, 33, [".sss", "....", "....", "....", ".r..", "..r."], { s: "#f4cac2", r: skin[2] });
   c.stamp(28, 38, ["mtttm", ".qq.."], { m: "#96525e", t: "#d08a8c", q: skin[2] });
 
   // The bob: parted over the near eye and swept across to the far temple, the sides cut longer to the front in one clean line.
   const before = c.pixels.slice();
-  const cap = c.fill("20.4,27 19.4,19.4 21.4,14 25.6,10.2 31.6,8 38,8 44,10 48.6,14 50.6,20 50.4,33 47,43 42.6,44 42,36 41,28 39.6,23 35,22 29,23 25,25 22.4,28 21.8,41 20,38", hair[3]);
+  const cap = c.fill("18.4,27 17.6,19.4 19.6,14 24.4,10 31,7.6 38.6,7.6 45.4,9.8 50.4,14 52.6,20 52.4,33 49,43 43.6,44 43,36 42,28 40.4,23 35,21.6 29,22.6 25,24.6 21.4,28 20.8,41 18.6,38", hair[3]);
   c.fill("22,18 41,18 38,22 30,24.6 23,28", hair[2]);
   const cut = locks(c, hair, [
-    { through: "42,10 48,18 48.2,30 45.6,45", wide: 7, root: 0.8, belly: 0.7, tone: 2, seam: 1, shine: [0.24, 0.38] },
-    { through: "39.4,9 45.4,16 45.4,29 42.8,46", wide: 9, root: 0.7, belly: 0.7, tone: 3, seam: 1, strands: false, shine: [0.24, 0.42] },
-    { through: "28,10 21.6,15 20,27 20.8,43", wide: 5, root: 0.8, belly: 0.7, tone: 3, seam: 1, strands: false, shine: [0.22, 0.38] },
-    { through: "40,10 42,16 42,24 40.8,33", wide: 5, root: 0.7, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.3, 0.5] },
+    { through: "43,10 50,18 50.2,30 47.4,45", wide: 7, root: 0.8, belly: 0.7, tone: 2, seam: 1, shine: [0.24, 0.38] },
+    { through: "40.4,9 47,16 47,29 44.6,46", wide: 9, root: 0.7, belly: 0.7, tone: 3, seam: 1, strands: false, shine: [0.24, 0.42] },
+    { through: "27,10 20.4,15 18.8,27 19.6,43", wide: 5, root: 0.8, belly: 0.7, tone: 3, seam: 1, strands: false, shine: [0.22, 0.38] },
+    { through: "41,10 43.4,16 43.4,24 42.2,33", wide: 5, root: 0.7, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.3, 0.5] },
     { through: "40.6,10 39.6,18 33,23.4 25,28", wide: 8, root: 0.7, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.34, 0.56] },
     { through: "39.6,9.6 34,14.6 28,19 22.6,28.6", wide: 8.6, root: 0.7, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.36, 0.6] },
     { through: "38,9.4 29,11 23,17 21.4,28", wide: 6.4, root: 0.7, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.38, 0.6] },
@@ -91,7 +86,7 @@ export function ysolde(): Canvas {
   softenSeams(c, hair, cut);
   // Where the near side ends on the cheek, a line of shade.
   for (let y = 27; y < 43; y++) {
-    const x = [39, 40, 41, 42].find((at) => cut[y * 72 + at]);
+    const x = [40, 41, 42, 43].find((at) => cut[y * 72 + at]);
     if (x) c.dot(x, y, hair[2]);
   }
   trimToDome(c, hair, cut, cap, before);
