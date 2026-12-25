@@ -1,5 +1,5 @@
 /**
- * Ottilie, priest of Aurel: dark and warm, full-cheeked, long fair hair in heavy waves, a rising sun of gold above her
+ * Ottilie, priest of Aurel: dark and warm, full-cheeked, long fair hair in slim waves, a rising sun of gold above her
  * brow and another on the breast of her chalk-white robe.
  */
 import { Canvas } from "../canvas.js";
@@ -125,15 +125,15 @@ export function ottilie(): Canvas {
   c.line("20.6,34 20,43 17,52 16.4,58", hair[2], far);
   c.stamp(16, 49, ["..aa", ".aa.", "aa..", "a..."], { a: hair[4] });
   c.edge(far, hair[0]);
-  const near = c.fill("42,12 49,15 52,21 52.4,30 50.8,37 53,44 57,51 58.4,59 56,66 51,71! 51,67! 47,69.6! 49.4,64 48.8,58 46.6,50 43.6,43 43.4,34 44,26 41,18", hair[3]);
-  c.fill("50,18 49,28 47.6,37 50.6,46 54,53 54.6,61 51,71 57,67 60,58 58,49 52,38 54,28", hair[2], near);
-  c.fill("52,30 51,37 54.6,46 57,53 56.4,60 53,68 60,62 60,50 54,40 54,30", hair[1], near);
-  c.line("46.6,26 45.6,36 47.4,44 51,52 51.6,60 49.4,66", hair[2], near);
-  c.line("49,28 48.6,37 51,45 54,53", hair[1], near);
-  c.line("44.6,42 47.4,48 49.4,55 49,61", hair[1], near);
-  c.stamp(46, 44, ["a...", "ab..", ".ab.", ".abb", "..ab", "..ab", "...a"], { a: hair[4], b: hair[5] });
-  c.stamp(51, 47, ["a..", "aa.", ".a.", ".aa", "..a"], { a: hair[3] });
-  c.edge(near, hair[0]);
+  // The near side parts on the shoulder: a slim lock lying back over the sleeve, a longer one down the front of the robe.
+  const back = c.fill("47,28 52.4,28 52.4,37 54.6,44 58.6,50 61.4,57! 56,53.6 51.6,48 48,40", hair[2]);
+  c.line("50.6,36 53,44 57,50.6", hair[1], back);
+  c.edge(back, hair[0]);
+  const front = c.fill("42.8,28 50,28 49.8,37 51.8,45 54,52 53.6,58 50,65! 50,58 48.8,51 46.8,46 43.8,40", hair[3]);
+  c.fill("48.4,28 50,28 49.8,37 51.8,45 54,52 53.6,58 50,65! 51.8,58 51.4,52 48.8,45 47.6,37", hair[2], front);
+  c.line("45.4,30 45.2,37 46.4,41", hair[2], front);
+  c.stamp(45, 41, ["a...", "ab..", ".ab.", ".ab.", "..ab", "..a."], { a: hair[4], b: hair[5] });
+  c.edge(front, hair[0]);
 
   const bare = c.pixels.slice();
   const cap = c.fill("21,27 19.4,20 21,14 26,9.6 34,7.6 42,8.6 48,13 51,19 51,30 47,33 44,30 42,24 37,19.6 32,16.4 27,19 24,23", hair[2]);

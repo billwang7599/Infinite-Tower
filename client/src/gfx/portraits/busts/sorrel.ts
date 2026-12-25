@@ -20,8 +20,8 @@ export const sorrelHead: TiltedHead = {
       24-38 24-37 25-36 26-35 28-33`,
   },
   chinTo: 33,
-  neck: "32,36 33,43 32.6,48 30,56 43,58 46.6,50 42.6,46 41,40 41.6,33 38,32",
-  shade: "30,34 32,46 30,58 33,58 34,47.6 37.4,43 42,36.8 43,30",
+  neck: "31.4,36 32.4,42 32,45 30,52 43,54 47,46 43.4,43 41.8,38.6 42,33 38,32",
+  shade: "30,34 31.4,44 30,54 32.6,54 33.4,46 37.4,42.4 42.6,36.8 43.6,30",
 };
 
 export function sorrel(): Canvas {
@@ -37,36 +37,38 @@ export function sorrel(): Canvas {
   ]), hair[0]);
 
   // A plain dress, small-shouldered.
-  const dress = c.fill("29,50 21,54 15,60 12,72! 62,72! 60,61 53,53 45,49", cream[2]);
-  c.fill("32,57 40,57 42,72! 31,72!", cream[3], dress);
-  c.line("36,60 35,66 36,72", cream[1], dress);
+  const dress = c.fill("28.8,46 20.4,50 14.2,56 11.1,72! 63.1,72! 61,57 53.7,49 45.4,45", cream[2]);
+  c.fill("31.9,53 40.2,53 42.3,72! 30.8,72!", cream[3], dress);
   c.edge(dress, cream[0]);
   const neck = drawTiltedNeck(c, sorrelHead);
-  c.line("35,55 39,52 44,51.6", skin[2], neck);
-  c.line("38,45 36.4,50 35,54", skin[2], neck);
-  c.line("40.6,44 40,49", skin[2], neck);
+  c.line("35,51 39.2,48 44.4,47.6", skin[2], neck);
+  c.line("38.1,41 36.5,46 35,50", skin[2], neck);
+  c.line("40.8,40 40.2,45", skin[2], neck);
 
   // The shawl: crossed over at the breast, knitted, its hem white.
-  const far = c.fill("29,50 20,53 12,58 8,64 6,72! 30,72! 35,66 33,58", moss[2]);
-  c.fill("21,55 14,60 10,67 10,72! 16,72! 17,65 23,59", moss[3], far);
-  for (const p of ["24,56 19,63 18,72", "28,57 25,64 24,72"]) c.line(p, moss[1], far);
+  const far = c.fill("28.8,46 19.4,49 11.1,54 6.9,60 4.8,72! 29.8,72! 35,62 32.9,54", moss[2]);
+  c.fill("20.4,51 13.2,56 9,63 9,72! 15.2,72! 16.3,61 22.5,55", moss[3], far);
+  for (const p of ["23.6,52 18.4,59 17.3,72", "27.7,53 24.6,60 23.6,72"]) c.line(p, moss[1], far);
   c.edge(far, moss[0]);
-  c.line("29.6,51 33,57 35,65", white[2], far);
-  c.line("28.6,51 32,57 34,65", white[4], far);
-  const near = c.fill("44,48 53,51 61,56 66,64 67,72! 28,72! 33,66 41,60 44,54", moss[3]);
-  c.fill("28,72! 34,66 42,61 47,55 50,59 44,67 41,72!", moss[2], near);
-  c.fill("52,54 58,58 61,63 56,61", moss[4], near);
-  for (const p of ["49,56 47,63 41,68 38,72", "55,61 53,66 48,72", "61,64 61,68 59,72"]) c.line(p, moss[1], near);
+  c.line("29.4,47 32.9,53 35,61", white[2], far);
+  c.line("28.3,47 31.9,53 34,61", white[4], far);
+  const near = c.fill("44.4,44 53.7,47 62,52 67.2,60 68.3,72! 27.7,72! 32.9,62 41.2,56 44.4,50", moss[3]);
+  c.fill("27.7,72! 34,62 42.3,57 47.5,51 50.6,55 44.4,63 41.2,72!", moss[2], near);
+  c.fill("52.7,50 58.9,54 62,59 56.8,57", moss[4], near);
+  for (const p of ["49.6,52 47.5,59 41.2,64 38.1,72", "55.8,57 53.7,62 48.5,72", "62,60 62,64 60,72"]) c.line(p, moss[1], near);
   c.edge(near, moss[0]);
-  c.line("44.6,48.6 43,54 39.6,60 32,66 28.6,71", white[4], near);
-  c.line("45.6,49.6 44,55 40.4,61 33,67 30,71", white[2], near);
+  c.line("45,44.6 43.3,50 39.8,56 31.9,62 28.3,67", white[4], near);
+  c.line("46,45.6 44.4,51 40.6,57 32.9,63 29.8,67", white[2], near);
+  c.dot(36, 59, white[2]);
+  c.dot(34, 53, cream[3]);
   // A bundle of cut herbs, tied at her breast.
-  const bunch = c.fill("43,55 45,50 49,49 52,46.6 56,49 60,51 60,56 55,60 53,64 54,69 47,69 48.6,64 46,60", fern[1]);
+  const bunch = c.fill("43.3,51 45.4,46 49.6,45 52.7,42.6 56.8,45 61,47 61,52 55.8,56 53.6,60 53,62 50,62 49.1,60 46.4,56", fern[1]);
   c.edge(bunch, moss[0]);
-  for (const p of ["50,68 50,60 46,53", "51,68 51,57 52,50", "52,68 53,60 57,53"]) c.line(p, fern[3], bunch);
-  for (const [x, y] of [[44, 53], [47, 56], [50, 53], [53, 55], [56, 56], [48, 51]] as const) c.stamp(x, y, ["a.b", ".ab", "bb."], { a: fern[5], b: fern[4] });
-  for (const [x, y] of [[45, 51], [51, 48], [56, 51], [54, 53]] as const) c.stamp(x, y, ["ww", "ws"], { w: "#f3e7a8", s: "#c9a94f" });
-  c.stamp(48, 62, ["hHHHhh", "hhhhhd", "dddddd"], { h: hide[4], H: hide[5], d: hide[1] });
+  for (const p of ["50.6,64 50.6,56 46.4,49", "51.6,64 51.6,53 52.7,46", "52.7,64 53.7,56 57.9,49"]) c.line(p, fern[3], bunch);
+  for (const [x, y] of [[44, 49], [47, 52], [51, 49], [54, 51], [57, 52], [49, 47]] as const) c.stamp(x, y, ["a.b", ".ab", "bb."], { a: fern[5], b: fern[4] });
+  for (const [x, y] of [[45, 47], [52, 44], [57, 47], [55, 49]] as const) c.stamp(x, y, ["ww", "ws"], { w: "#f3e7a8", s: "#c9a94f" });
+  c.stamp(49, 61, ["eaeae", "eaeae", "eaeae", "a.a.a"], { a: fern[4], e: fern[1] });
+  c.stamp(49, 58, ["hHHHhh", "hhhhhd", "dddddd"], { h: hide[4], H: hide[5], d: hide[1] });
 
   const face = drawTiltedFace(c, sorrelHead, "20,14 48,14 46,27 42,26 38,22 32,20.6 26,22 20,27");
   const key = {

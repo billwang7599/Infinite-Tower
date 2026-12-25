@@ -20,8 +20,8 @@ export const tamsinHead: TiltedHead = {
       24-38 24-37 25-36 26-35 28-33`,
   },
   chinTo: 33,
-  neck: "32,38 33,46 32,58 42,58 45.6,50 42,46 40.6,40 41,34 38,32",
-  shade: "30,36 32,48 31,58 34,58 34.6,49 37,45 41.4,38 42,32",
+  neck: "31.4,38 32.4,44 31,54 43,54 47,46 43,43 41.6,39 41.6,34 38,32",
+  shade: "30,36 31.4,45 30,54 33,54 33.6,46 37,43.6 42,37.6 43,32",
 };
 
 export function tamsin(): Canvas {
@@ -30,30 +30,30 @@ export function tamsin(): Canvas {
   locks(c, hair, [{ through: "42,24 46.4,34 44,46", wide: 9, root: 0.9, tone: 1, seam: 0 }]);
 
   // Narrow shoulders in an ash dress, buttoned to the throat.
-  const dress = c.fill("29,51 22,55 17,61 14,72! 60,72! 58,62 52,55 45,50", ash[2]);
-  c.fill("32,57 40,57 42,72! 31,72!", ash[3], dress);
-  c.line("34.6,60 34,72", ash[1], dress);
+  const dress = c.fill("28.1,47 20.1,51 14.3,57 10.9,72! 63.8,72! 61.5,58 54.5,51 46.5,46", ash[2]);
+  c.fill("31.6,53 40.8,53 43,72! 30.4,72!", ash[3], dress);
+  c.line("34.5,56 33.9,72", ash[1], dress);
   for (const y of [63, 67, 71]) c.dot(36, y, ash[5], dress);
   c.edge(dress, ash[0]);
   const neck = drawTiltedNeck(c, tamsinHead);
-  c.line("38.6,44 36.6,50 35,54", skin[1], neck);
-  c.line("41,45 41,50", skin[2], neck);
-  const collar = c.fill("29,51 33,55 38,55 43,51.6 46,49 47.6,53 43,58 36,60 30,57.6", ash[3]);
-  c.fill("30,55 36,57.6 44,55 47,52 47,55 42,58.6 35,60 30,58", ash[1], collar);
+  c.line("39.1,40 36.8,46 35,50", skin[1], neck);
+  c.line("41.9,41 41.9,46", skin[2], neck);
+  const collar = c.fill("28.1,47 32.7,51 38.5,51 44.2,47.6 47.6,45 49.5,49 44.2,54 36.1,56 29.2,53.6", ash[3]);
+  c.fill("29.2,51 36.1,53.6 45.4,51 48.8,48 48.8,51 43,54.6 35,56 29.2,54", ash[1], collar);
   c.edge(collar, ash[0]);
 
   // The shawl, drawn close.
-  const far = c.fill("27,52 19,55 13,61 10,72! 26,72! 32,66 30,58", violet[2]);
-  c.fill("20,57 15,62 13,72! 18,72! 20,65 24,59", violet[3], far);
-  c.line("26,57 23,64 22,72", violet[1], far);
+  const far = c.fill("25.8,48 16.6,51 9.7,57 6.3,72! 31,72! 36,62 29.2,54", violet[2]);
+  c.fill("17.8,53 12,58 9.7,72! 15.5,72! 17.8,61 22.4,55", violet[3], far);
+  c.line("24.6,53 21.2,60 20.1,72", violet[1], far);
   c.edge(far, violet[0]);
-  const near = c.fill("47,51 55,54 61,60 64,68 64,72! 27,72! 33,67 42,62 46,57", violet[2]);
-  c.fill("52,55 58,59 61,66 60,72! 53,72! 55,64", violet[3], near);
-  c.fill("54,57 58,61 58,64 55,61", violet[4], near);
-  c.line("49,57 48,64 42,69 40,72", violet[1], near);
-  c.line("45,62 37,67 33,72", violet[1], near);
+  const near = c.fill("48.8,47 58,50 64.9,56 68.3,64 68.3,72! 25.8,72! 32.7,63 43,58 47.6,53", violet[2]);
+  c.fill("54.5,51 61.5,55 64.9,62 63.8,72! 55.7,72! 58,60", violet[3], near);
+  c.fill("56.8,53 61.5,57 61.5,60 58,57", violet[4], near);
+  c.line("51.1,53 50,60 43,65 40.8,72", violet[1], near);
+  c.line("46.5,58 37.3,63 32.7,72", violet[1], near);
   c.edge(near, violet[0]);
-  c.line("47,52 45,58 40,62.6 32,67 28,71", plum[4], near);
+  c.line("48.8,48 46.5,54 40.8,58.6 31.6,63 27,67", plum[4], near);
 
   const face = drawTiltedFace(c, tamsinHead, "20,12 48,12 45,27 41,25 38,20 33,17.6 28,18 24,21 21,27");
   const key = {

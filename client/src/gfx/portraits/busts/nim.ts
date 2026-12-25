@@ -20,8 +20,8 @@ export const nimHead: TiltedHead = {
       24-38 24-37 25-36 25-35 26-34 27-33 28-31`,
   },
   chinTo: 31,
-  neck: "32,36 33,43 32.6,48 31,58 42,58 45.6,50 41.6,45 40.6,39 41,33 38,32",
-  shade: "30,34 32,46 31,58 33.6,58 34,47 37,42.6 41.6,36.6 43,30",
+  neck: "30.6,36 31.4,42 31,46 30,54 42,54 46,45 42.4,42 41.6,38 41.6,33 38,32",
+  shade: "29,34 30.4,44 30,54 32.4,54 33,45.6 37,42 42,36.6 43.6,30",
 };
 
 export function nim(): Canvas {
@@ -37,42 +37,42 @@ export function nim(): Canvas {
   ]), hair[0]);
 
   // The salvage hook over her back.
-  const haft = c.fill("60,40! 63,41! 57,60! 54,59!", hide[3]);
+  const haft = c.fill("60.4,41! 63.6,42! 57.2,61! 53.9,60!", hide[3]);
   c.edge(haft, hide[0]);
-  const hook = c.fill("60,42 59,36 62,31.6 67,32 69.6,36 68.6,41 66.6,40 67,36.6 65,34.6 62.6,36 63.4,42", ash[3]);
+  const hook = c.fill("60.4,43 59.3,37 62.6,32.6 68,33 70.8,37 69.7,42 67.5,41 68,37.6 65.8,35.6 63.2,37 64.1,43", ash[3]);
   c.edge(hook, ash[0]);
-  c.line("61,37 63,33.4 66,33.4", ash[5], hook);
+  c.line("61.5,38 63.6,34.4 66.9,34.4", ash[5], hook);
 
   // A coat cut for someone bigger, its collar stood up.
-  const far = c.fill("28,50 20,54 14,59 11,65 10,72! 26,72! 28,60", moss[2]);
-  c.fill("20,56 16,61 14,72! 19,72! 20,64 24,58", moss[3], far);
+  const far = c.fill("27.4,46 18.8,50 12.3,55 9.1,61 8,72! 25.3,72! 27.4,56", moss[2]);
+  c.fill("18.8,52 14.5,57 12.3,72! 17.7,72! 18.8,60 23.1,54", moss[3], far);
   c.edge(far, moss[0]);
-  const chest = c.fill("28,51 23,56 22,64 22,72! 54,72! 55,62 52,54 45,49", ash[2]);
-  c.fill("30,58 39,58 40,72! 29,72!", ash[3], chest);
-  c.line("34,60 33,66 34,72", ash[1], chest);
-  const near = c.fill("45,51 53,53 60,58 63,65 64,72! 38,72! 40,62", moss[3]);
-  c.fill("38,72! 40,63 45,58 47,72!", moss[1], near);
-  c.fill("47,61 50,66 51,72! 47,72!", moss[2], near);
-  c.fill("53,56 58,60 60,65 57,64", moss[4], near);
-  c.line("62,66 58,69 56,72", moss[1], near);
+  const chest = c.fill("27.4,47 22,52 21,60 21,72! 55.5,72! 56.6,58 53.4,50 45.8,45", ash[2]);
+  c.fill("29.6,54 39.3,54 40.4,72! 28.5,72!", ash[3], chest);
+  c.line("33.9,56 32.8,62 33.9,72", ash[1], chest);
+  const near = c.fill("45.8,47 54.4,49 62,54 65.2,61 66.3,72! 38.2,72! 40.4,58", moss[3]);
+  c.fill("38.2,72! 40.4,59 45.8,54 48,72!", moss[1], near);
+  c.fill("48,57 51.2,62 52.3,72! 48,72!", moss[2], near);
+  c.fill("54.4,52 59.8,56 62,61 58.8,60", moss[4], near);
+  c.line("64.2,62 59.8,65 57.7,72", moss[1], near);
   c.edge(near, moss[0]);
   // A patch, big stitches round it.
-  const patch = c.fill("50,62! 57,61! 58,68! 51,69!", hide[3]);
+  const patch = c.fill("51.2,58! 58.8,57! 59.8,64! 52.3,65!", hide[3]);
   c.edge(patch, hide[1]);
-  c.fill("52,64! 55,63.6! 55.4,66! 52.4,66.4!", hide[4], patch);
-  for (const [x, y] of [[49, 64], [49, 67], [53, 60], [56, 60], [58, 63], [59, 66], [53, 70], [56, 69]] as const) c.dot(x, y, rope[2]);
+  c.fill("53.4,60! 56.6,59.6! 57,62! 53.8,62.4!", hide[4], patch);
+  for (const [x, y] of [[50, 60], [50, 63], [54, 56], [58, 56], [60, 59], [61, 62], [54, 66], [58, 65]] as const) c.dot(x, y, rope[2]);
 
   const neck = drawTiltedNeck(c, nimHead);
-  c.line("38,43 36.4,49 34.6,53", skin[2], neck);
+  c.line("38.2,39 36.5,45 34.6,49", skin[2], neck);
 
   // Her bright scarf, wound twice.
-  const scarf = c.fill("28.6,49 31.6,52 36,53 40.6,51 44,46.6 47.6,46 50.4,48.4 51,53 47,59 40,62 32,61.6 26,58 25,53 26,50", cyan[2]);
-  c.fill("28,49 32,53.6 37,55 43,51.6 47.6,47 48,50 43,55 37,58 30,56", cyan[3], scarf);
-  c.fill("27,55 32,58.6 38,59.6 45,56 44,58 38,61 31,60", cyan[1], scarf);
-  c.line("30,53 35,56 41,54 45,50.4", cyan[4], scarf);
+  const scarf = c.fill("28.1,45 31.3,48 36.1,49 41,47 44.7,42.6 48.6,42 51.6,44.4 52.3,49 48,55 40.4,58 31.8,57.6 25.3,54 24.2,49 25.3,46", cyan[2]);
+  c.fill("27.4,45 31.8,49.6 37.2,51 43.6,47.6 48.6,43 49,46 43.6,51 37.2,54 29.6,52", cyan[3], scarf);
+  c.fill("26.4,51 31.8,54.6 38.2,55.6 45.8,52 44.7,54 38.2,57 30.7,56", cyan[1], scarf);
+  c.line("29.6,49 35,52 41.5,50 45.8,46.4", cyan[4], scarf);
   c.edge(scarf, cyan[0]);
-  const end = c.fill("33,58! 39,58! 41,67! 38.4,66! 36.6,69! 34.6,66.4! 32,68!", cyan[2]);
-  c.fill("34,59! 37,59! 37.6,65! 34.6,65!", cyan[3], end);
+  const end = c.fill("32.8,54! 39.3,54! 41.5,63! 38.7,62! 36.7,65! 34.6,62.4! 31.8,64!", cyan[2]);
+  c.fill("33.9,55! 37.2,55! 37.8,61! 34.6,61!", cyan[3], end);
   c.edge(end, cyan[0]);
 
   const face = drawTiltedFace(c, nimHead, "20,12 48,12 47,27 44,25 41,19.6 35,17 28,18 24,21.6 20,27");
@@ -89,10 +89,11 @@ export function nim(): Canvas {
     "........kk.",
     "...kkkkkkkk",
     ".kkkkkkkkkr",
-    ".kwLdkdLwk.",
-    ".rwLikiLs..",
-    "..wllklr...",
-    "...rLLr....",
+    ".kwwddkddwk",
+    ".rwwdikidwk",
+    "..wwlikils.",
+    "..swlLkLs..",
+    "...rrLLr...",
   ], key);
   c.stamp(20, 23, [
     ".BB....",
@@ -102,9 +103,10 @@ export function nim(): Canvas {
     ".kk....",
     ".kkkkk.",
     "..kkkkk",
-    "..Ldkdk",
-    "..Likl.",
-    "..rlkL.",
+    "..wdkdk",
+    "..wikid",
+    "..wlkl.",
+    "..rLkL.",
     "...rr..",
   ], key);
   // A turned-up nose, freckles across it.
@@ -112,12 +114,11 @@ export function nim(): Canvas {
   for (const [x, y] of [[29, 33], [31, 32], [33, 34], [35, 32], [36, 34], [31, 35], [38, 33], [23, 33], [25, 32]] as const) c.dot(x, y, key.f, face);
   // A lopsided grin with a chipped tooth.
   c.stamp(26, 36, [
-    ".........m",
-    "m......mmm",
-    ".mmmmmmwm.",
-    ".mwwkwwm..",
-    "..mmmmm...",
-    "...qqq....",
+    "........mm",
+    "mmmmmmmmm.",
+    ".wwwwwww..",
+    ".mwwmwm...",
+    "..mmmm....",
   ], key);
   // Quarry dust on her cheek.
   c.stamp(37, 35, [".oo", "ooo", "oo."], key);

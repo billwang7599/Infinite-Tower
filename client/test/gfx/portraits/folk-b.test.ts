@@ -37,14 +37,14 @@ const hash = (c: Canvas) => createHash("sha256").update(c.pixels.join()).digest(
 const FINISHED: Record<string, string> = {
   bette: "8a9649dd8e2193af",
   garrick: "fb34df8c2b8b2318",
-  harl: "7a9ceb4378238086",
-  hesper: "ee175ce15877aca2",
-  nim: "38b422bc23de45a5",
+  harl: "b383505a90b5f5a0",
+  hesper: "392609a33cf393a4",
+  nim: "7668b620ae27b956",
   osric: "0b5b13f27b18ec2b",
-  ottilie: "c32ef6b0ab817075",
-  sorrel: "4c3448a0b087da3e",
-  tamsin: "464bff1544be87b8",
-  tobin: "aed5f114f3e07303",
+  ottilie: "b2d16ed4532a9ace",
+  sorrel: "9e26ebb50c7eeabc",
+  tamsin: "211fb0ce96fa3a75",
+  tobin: "3c9e63e306797ca6",
 };
 
 test("each of the ten stays as it is, to the pixel", () => {

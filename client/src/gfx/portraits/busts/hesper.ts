@@ -1,6 +1,6 @@
 /**
  * Hesper Wainwright, who keeps the Gilded Door: past thirty and sharp as a tack, a long oval face with one eyebrow
- * already up, a sleek red bob cut to the jaw and tucked behind an ear with a gilt hoop, moss wool laced over linen.
+ * already up, a sleek red bob cut to the jaw and tucked behind an ear with a gilt hoop, moss wool over linen.
  */
 import { Canvas } from "../canvas.js";
 import { CLOTH_B, ear } from "../folk-b.js";
@@ -20,8 +20,8 @@ export const hesperHead: TiltedHead = {
       23-40 24-39 24-38 25-37 25-36 26-35 28-33`,
   },
   chinTo: 33,
-  neck: "32,38 33,45 32.6,50 30,60 43,60 47,51 43,47 41.6,41 42,34 38,33",
-  shade: "30,36 32,47 31,58 34,58 34.6,49 38,45 42.4,38 43,32",
+  neck: "31.4,38 32,43 31.4,47 29,56 43,56 47.6,46.6 44,43 42.6,39 42.6,34 38,33",
+  shade: "30,36 31,45 30,54 33,54 33.6,47.4 38,43.6 43,37.6 44,32",
 };
 
 export function hesper(): Canvas {
@@ -32,46 +32,45 @@ export function hesper(): Canvas {
     { through: "43,26 44,34 42.6,42", wide: 6, root: 0.9, tone: 1, seam: 0 },
   ]), hair[0]);
 
-  // A linen shift, wide at the neck, under a laced bodice and short moss sleeves.
-  const far = c.fill("27,51 19,54 12,59 8,65 7,72! 24,72! 26,61", moss[2]);
-  c.fill("18,56 13,61 11,72! 16,72! 17,65 22,58", moss[3], far);
-  c.line("21,60 18,66 18,72", moss[1], far);
+  // A linen shift, wide at the neck, under a bodice and short moss sleeves.
+  const far = c.fill("26.7,47 18.4,50 11.1,55 6.9,61 5.9,72! 23.6,72! 25.6,57", moss[2]);
+  c.fill("17.3,52 12.1,57 10,72! 15.2,72! 16.3,61 21.5,54", moss[3], far);
+  c.line("20.4,56 17.3,62 17.3,72", moss[1], far);
   c.edge(far, moss[0]);
-  const chest = c.fill("28,51 21,56 20,64 21,72! 56,72! 57,62 54,54 46,50", linen[3]);
-  c.fill("20,72! 20,60 25,56 27,72!", linen[2], chest);
-  c.fill("33,60 41,59 43,64 34,65", linen[4], chest);
+  const chest = c.fill("27.7,47 20.4,52 19.4,60 20.4,72! 56.8,72! 57.9,58 54.8,50 46.4,46", linen[3]);
+  c.fill("19.4,72! 19.4,56 24.6,52 26.7,72!", linen[2], chest);
+  c.fill("32.9,56 41.2,55 43.3,60 34,61", linen[4], chest);
   c.edge(chest, linen[0]);
   const neck = drawTiltedNeck(c, hesperHead);
-  c.line("33,57 38,54 44,53.4", skin[2], neck);
-  c.line("38,46 36.4,51 35,55", skin[2], neck);
-  const hem = c.fill("27,51 30,57 35,60.6 41,59 46,53 48,50 50.6,52 48,58 42,63 34,64 28,61 24.6,55", linen[4]);
-  c.fill("26,57 30,61 35,63 42,62 48,57 48,60 42,64 34,65 28,62", linen[2], hem);
+  c.line("32.9,53 38.1,50 44.4,49.4", skin[2], neck);
+  c.line("38.1,42 36.5,47 35,51", skin[2], neck);
+  const hem = c.fill("26.7,47 29.8,53 35,56.6 41.2,55 46.4,49 48.5,46 51.2,48 48.5,54 42.3,59 34,60 27.7,57 24.2,51", linen[4]);
+  c.fill("25.6,53 29.8,57 35,59 42.3,58 48.5,53 48.5,56 42.3,60 34,61 27.7,58", linen[2], hem);
   c.edge(hem, linen[0]);
-  for (const [x, y] of [[29, 59], [33, 61], [38, 62], [43, 59], [47, 55]] as const) c.dot(x, y, linen[1], hem);
-  const bodice = c.fill("22,64! 29,66! 36,67! 44,65! 52,60! 54,72! 21,72!", moss[3]);
-  c.fill("22,64! 27,65! 27,72! 21,72!", moss[1], bodice);
-  c.fill("44,65! 52,60! 54,72! 46,72!", moss[2], bodice);
+  for (const [x, y] of [[29, 55], [33, 57], [38, 58], [43, 55], [47, 51]] as const) c.dot(x, y, linen[1], hem);
+  const bodice = c.fill("21.5,60! 28.8,62! 36,63! 44.4,61! 52.7,56! 54.8,72! 20.4,72!", moss[3]);
+  c.fill("21.5,60! 26.7,61! 26.7,72! 20.4,72!", moss[1], bodice);
+  c.fill("44.4,61! 52.7,56! 54.8,72! 46.4,72!", moss[2], bodice);
   c.edge(bodice, moss[0]);
-  c.line("23,65.6 29,67 36,68 44,66 51,62", moss[4], bodice);
-  c.stamp(33, 68, ["o...o", ".o.o.", "..o..", ".o.o."], { o: orange[3] });
-  const near = c.fill("48,51 56,53 63,58 67,65 68,72! 51,72! 49,62", moss[3]);
-  c.fill("49,58 53,64 55,72! 51,72!", moss[1], near);
-  c.fill("53,63 57,67 58,72! 55,72!", moss[2], near);
-  c.fill("55,55 60,58 63,63 60,63", moss[4], near);
-  c.line("66,66 62,69 60,72", moss[1], near);
+  c.line("22.5,61.6 28.8,63 36,64 44.4,62 51.6,58", moss[4], bodice);
+  const near = c.fill("48.5,47 56.8,49 64.1,54 68.3,61 69.3,72! 51.6,72! 49.6,58", moss[3]);
+  c.fill("49.6,54 53.7,60 55.8,72! 51.6,72!", moss[1], near);
+  c.fill("53.7,59 57.9,63 58.9,72! 55.8,72!", moss[2], near);
+  c.fill("55.8,51 61,54 64.1,59 61,59", moss[4], near);
+  c.line("67.2,62 63.1,65 61,72", moss[1], near);
   c.edge(near, moss[0]);
   // A cloth over her shoulder, ready for the next table.
-  const cloth = c.fill("50,50! 60,53! 62,72! 49,72!", orange[3]);
-  c.fill("50,50! 53.6,51! 53,72! 49,72!", orange[2], cloth);
-  c.fill("55,53 58,54 59,62 56,62", orange[4], cloth);
-  c.line("56,62 56,72", orange[2], cloth);
+  const cloth = c.fill("50.6,46! 61,49! 63.1,72! 49.6,72!", orange[3]);
+  c.fill("50.6,46! 54.3,47! 53.7,72! 49.6,72!", orange[2], cloth);
+  c.fill("55.8,49 58.9,50 60,58 56.8,58", orange[4], cloth);
+  c.line("56.8,58 56.8,72", orange[2], cloth);
   c.edge(cloth, orange[0]);
-  c.line("51,67.6 60.6,67.6", linen[4], cloth);
-  c.line("51,69.6 60.6,69.6", linen[4], cloth);
+  c.line("51.6,63.6 61.6,63.6", linen[4], cloth);
+  c.line("51.6,65.6 61.6,65.6", linen[4], cloth);
   // The house keys, on a cord.
-  c.line("30,57 31,62 34,65", hide[1]);
-  c.line("45,55 41,61 36,65", hide[1]);
-  c.stamp(31, 62, [
+  c.line("29.8,53 30.8,58 34,61", hide[1]);
+  c.line("45.4,51 41.2,57 36,61", hide[1]);
+  c.stamp(31, 58, [
     "..GGG..",
     ".GyyyG.",
     "Gy.G.yG",
@@ -99,9 +98,10 @@ export function hesper(): Canvas {
     "...rrrrr..",
     "..kkkkkkkk",
     ".kkkkkkkkk",
-    ".kwddpdwkk",
-    "..wdpwds..",
-    "..wilLis..",
+    ".kwwdddwkk",
+    "..widpwds.",
+    "..widpdis.",
+    "..silLis..",
     "...rllr...",
     "....qq....",
   ], key);
@@ -113,8 +113,9 @@ export function hesper(): Canvas {
     "..rrr..",
     ".kkkkk.",
     ".kkkkkk",
+    ".wddwk.",
     ".wdpdw.",
-    ".wiwi..",
+    ".wdpd..",
     ".rlLr..",
     "..rr...",
   ], key);
