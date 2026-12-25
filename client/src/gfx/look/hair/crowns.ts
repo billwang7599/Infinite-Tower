@@ -1,45 +1,22 @@
-/** The top of the hair, shared by every cut so hats fit them all: rows 3 to 8, a pixel at most past the skull. */
-import type { ChibiFacing } from "../art.js";
-
+/**
+ * The top of the hair, shared by every cut so hats fit them all: rows 3 to 8, no wider than the skull (head.ts).
+ * One for the front and back, and one turned to the left, whichever way.
+ */
 export const CROWNS = {
-  front: [
-    "......bbbbbbbb......",
+  straight: [
+    ".......bbbbbb.......",
+    ".....bbllbbbbbs.....",
     "....bblllllbbbss....",
     "...blllllllbbbbss...",
-    "..bblllllllbbbbsss..",
-    "..blhhllhllbbbbsss..",
-    "..bbllbbllbbbbbsss..",
+    "...blhhllhlbbbbss...",
+    "..bbbllbbllbbbbsss..",
   ],
-  frontQuarter: [
-    "......bbbbbbbbb.....",
-    "....bblllllbbbbss...",
-    "...blllllllbbbbbss..",
-    "..bblllllllbbbbbsss.",
-    "..blhhllhllbbbbbsss.",
-    "..bbllbbllbbbbbbsss.",
-  ],
-  side: [
-    ".......bbbbbbbb.....",
+  turned: [
+    "........bbbbbb......",
+    "......bbllbbbbbs....",
     ".....bblllllbbbss...",
     "....blllllllbbbbss..",
-    "...bblllllllbbbbsss.",
-    "...blhhllhllbbbbsss.",
+    "...bblhhllhlbbbbss..",
     "..bbbllbbllbbbbbsss.",
   ],
-  backQuarter: [
-    "......bbbbbbbbb.....",
-    "....bblllllbbbbss...",
-    "...blllllllbbbbbss..",
-    "..bblllllllbbbbbsss.",
-    "..blhhllhllbbbbbsss.",
-    "..bbllbbllbbbbbbsss.",
-  ],
-  back: [
-    "......bbbbbbbb......",
-    "....bblllllbbbss....",
-    "...blllllllbbbbss...",
-    "..bblllllllbbbbsss..",
-    "..blhhllhllbbbbsss..",
-    "..bbllbbllbbbbbsss..",
-  ],
-} as const satisfies Record<ChibiFacing, readonly string[]>;
+} as const;

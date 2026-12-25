@@ -20,7 +20,7 @@ const FUR: Legend = {
 };
 const FELT: Legend = {
   l: ink("oxblood", LIGHT), b: ink("oxblood", BASE), s: ink("oxblood", SHADOW), d: ink("oxblood", DEEP),
-  w: ink("fat", SHINE), x: ink("fat", LIGHT), y: ink("fat", BASE),
+  w: ink("fat", LIGHT), x: ink("fat", BASE), y: ink("fat", SHADOW),
 };
 const PACK: Legend = {
   l: ink("canvas", LIGHT), b: ink("canvas", BASE), s: ink("canvas", SHADOW), d: ink("canvas", DEEP),
@@ -31,42 +31,42 @@ const TUBE: Legend = {
   r: ink("root", BASE),
 };
 
-// A soft knitted cap over the crown, its bobble on top; the hair shows under it.
-const CAP_FRONT = [
-  ".......xw.......",
-  ".....bbxxbb.....",
-  "...lllbbbbbbb...",
-  "..llbbbbbbbbbs..",
-  ".lbbbbbbbbbbbss.",
-  ".sdsdsdsdsdsdsd.",
+// Both hats go over the hair's crown (hair/crowns.ts), the one from the front and back and the one turned.
+// A soft knitted cap pulled down over the crown, its bobble on top; the hair shows under its ribbed edge.
+const CAP_STRAIGHT = [
+  "........xw........",
+  ".......bxxb.......",
+  ".....llbbbbbs.....",
+  "...lllbbbbbbbss...",
+  "..lllbbbbbbbbbss..",
+  "..llbbbbbbbbbsss..",
+  "..lbbbbbbbbbbsss..",
+  ".sdsdsdsdsdsdsdsd.",
+  ".sdsdsdsdsdsdsdsd.",
 ];
-const CAP_SIDE = [
-  "......xw.......",
-  "....bbxxbbb....",
-  "..llbbbbbbbbs..",
-  ".lbbbbbbbbbbss.",
-  "lbbbbbbbbbbbbss",
-  "dsdsdsdsdsdsdsd",
+const CAP_TURNED = [
+  "........xw.......",
+  ".......bxxb......",
+  ".....llbbbbbs....",
+  "...lllbbbbbbbss..",
+  "..lllbbbbbbbbbss.",
+  ".lllbbbbbbbbbsss.",
+  ".llbbbbbbbbbbsss.",
+  "sdsdsdsdsdsdsdsds",
+  "sdsdsdsdsdsdsdsds",
 ];
 
 // A wide red hat, its plume swept back over the near side.
-const HAT_FRONT = [
-  "................ww..",
-  "......bbbbbbb..wx...",
-  ".....lbbbbbbbsxy....",
-  ".....lbbbbbbbbys....",
-  ".....ddddddddddd....",
-  "..lbbbbbbbbbbbbbbs..",
-  "..ssssssssssssssss..",
-];
-const HAT_SIDE = [
-  "...............ww...",
-  ".....bbbbbbbb.wx....",
-  "....lbbbbbbbbxy.....",
-  "....lbbbbbbbbys.....",
-  "....dddddddddds.....",
-  ".lbbbbbbbbbbbbbbbbs.",
-  ".ssssssssssssssssss.",
+const HAT = [
+  "",
+  "................wwww..",
+  ".......bbbbbbb.wwwwwx.",
+  "......lbbbbbbbswwwxwwx",
+  ".....llbbbbbbbswwxyxwx",
+  ".....lbbbbbbbbsswxyyxy",
+  "....dddddddddddddd....",
+  ".lbbbbbbbbbbbbbbbbbbs.",
+  "..ssssssssssssssssss..",
 ];
 
 // From behind the sack covers the back; from the front only its straps and its top past the shoulders show.
@@ -123,18 +123,18 @@ const art = (chibi: Pieces): Art => ({ chibi });
 /** Every worn (not held) thing the overworld shows. */
 export const CLOTHES: Readonly<Record<string, Art>> = {
   "wool-cap": art({
-    front: { headwear: grid(8, 0, CAP_FRONT, FUR) },
-    frontQuarter: { headwear: grid(9, 0, CAP_SIDE, FUR) },
-    backQuarter: { headwear: grid(9, 0, CAP_SIDE, FUR) },
-    back: { headwear: grid(8, 0, CAP_FRONT, FUR) },
-    side: { headwear: grid(9, 0, CAP_SIDE, FUR) },
+    front: { headwear: grid(7, 0, CAP_STRAIGHT, FUR) },
+    frontQuarter: { headwear: grid(8, 0, CAP_TURNED, FUR) },
+    backQuarter: { headwear: grid(8, 0, CAP_TURNED, FUR) },
+    back: { headwear: grid(7, 0, CAP_STRAIGHT, FUR) },
+    side: { headwear: grid(8, 0, CAP_TURNED, FUR) },
   }),
   "feathered-hat": art({
-    front: { headwear: grid(6, 1, HAT_FRONT, FELT) },
-    frontQuarter: { headwear: grid(7, 1, HAT_FRONT, FELT) },
-    backQuarter: { headwear: grid(7, 1, HAT_FRONT, FELT) },
-    back: { headwear: grid(6, 1, HAT_FRONT, FELT) },
-    side: { headwear: grid(7, 1, HAT_SIDE, FELT) },
+    front: { headwear: grid(5, 0, HAT, FELT) },
+    frontQuarter: { headwear: grid(6, 0, HAT, FELT) },
+    backQuarter: { headwear: grid(6, 0, HAT, FELT) },
+    back: { headwear: grid(5, 0, HAT, FELT) },
+    side: { headwear: grid(6, 0, HAT, FELT) },
   }),
   "canvas-backpack": art({
     front: { torsowear: grid(13, 20, PACK_STRAPS, PACK) },

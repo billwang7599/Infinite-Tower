@@ -5,6 +5,7 @@
  * Letters: tones of hair, h shine, l light, b base, s shadow, d deep; of the tie, T base, t shadow; "." is left alone.
  */
 import { ink, type ChibiFacing, type Piece } from "../art.js";
+import { CHIBI_EARS } from "../head.js";
 import { BASE, DEEP, LIGHT, SHADOW, SHINE, gridMask, shift, type Ink } from "../pixels.js";
 
 const LEGEND: Record<string, Ink> = {
@@ -19,15 +20,20 @@ export interface HairView {
   over: readonly string[];
   /** Behind the head and body. */
   behind?: readonly string[];
+  /** The ears show past the head, front or back. */
+  ears?: true;
   /** A tie and its tail, over the rest of the hair. */
   tail?: readonly string[];
 }
 export type ChibiCut = Readonly<Record<ChibiFacing, HairView>>;
 
-export const hairPiece = ({ over, behind, tail }: HairView): Piece => {
+export const hairPiece = ({ over, behind, ears, tail }: HairView): Piece => {
   const shadow = shift(gridMask(X, Y, over), 0, 1);
   return {
-    ...(behind && { hairBack: (pen) => pen.grid(X, Y, behind, LEGEND) }),
+    hairBack: (pen) => {
+      if (ears) pen.fill(CHIBI_EARS, ink("skin", BASE));
+      if (behind) pen.grid(X, Y, behind, LEGEND);
+    },
     hair: (pen) => {
       pen.castShadow(shadow, "skin");
       pen.grid(X, Y, over, LEGEND);
