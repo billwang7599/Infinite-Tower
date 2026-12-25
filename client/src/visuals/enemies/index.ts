@@ -1,5 +1,6 @@
 import type { EnemyId, NpcId } from "@infinite-tower/shared";
 import { personEnemyVisual } from "../battle/player.js";
+import type { SpriteView } from "../../gfx/views.js";
 import type { SpriteDraw } from "../sprites.js";
 import type { Visual } from "../visuals.js";
 import { lurkerVisual } from "./bog-lurker/animation.js";
@@ -24,10 +25,13 @@ import { boarSprite } from "./wild-boar/sprite.js";
 import { wardenVisual } from "./quarry-warden/animation.js";
 import { wardenSprite } from "./quarry-warden/sprite.js";
 
-/** The overworld's picture: a side view facing right. */
+/** The overworld's pictures. */
 export interface EnemySprite {
   sizeTiles: number;
+  /** The side view, facing right. */
   draw: SpriteDraw;
+  /** The other views, the quarter ones turned to the right too. A view without one shows the side. */
+  views?: Partial<Record<Exclude<SpriteView, "side">, SpriteDraw>>;
 }
 
 export interface EnemyLook {

@@ -4,7 +4,6 @@ import { PLAYER_LOOK, LOOK_OPTIONS, type Look } from "@infinite-tower/shared";
 import { BATTLE_FRAMES, PAINT_GAP_MS, PlayerLook } from "../../src/visuals/characters.js";
 import { VIEWS, type BattleFacing } from "../../src/gfx/look/art.js";
 import type { Pose, SwordPose } from "../../src/gfx/look/battle.js";
-import { CHIBI_FACINGS } from "../../src/gfx/look/look.js";
 
 const BATTLE_FRAME_COUNT = Object.values(BATTLE_FRAMES).reduce((sum, n) => sum + n, 0);
 
@@ -15,11 +14,10 @@ function setUp(t: TestContext) {
   const frames = (facing: BattleFacing) => Object.fromEntries(Object.entries(BATTLE_FRAMES).map(([pose, n]) =>
     [pose, Array.from({ length: n }, (_, i) => `${facing} ${pose} ${i}`)])) as Record<Pose | SwordPose, string[]>;
   const battle = { back: frames("back"), front: frames("front") };
-  const look = new PlayerLook({ chibi: { front: "chibi", back: "chibi", side: "chibi" }, battle }, (sprite) => {
+  const look = new PlayerLook({ battle }, (sprite) => {
     painted.push(sprite);
   });
   const count = () => ({
-    chibi: painted.filter((s) => s === "chibi").length,
     battle: painted.filter((s) => s.startsWith("back ")).length,
     front: painted.filter((s) => s.startsWith("front ")).length,
   });
@@ -29,10 +27,10 @@ function setUp(t: TestContext) {
 const otherLook: Look = { ...PLAYER_LOOK, hair: LOOK_OPTIONS.hair.find((h) => h !== PLAYER_LOOK.hair)! };
 
 describe("PlayerLook", () => {
-  test("wearing a look paints the chibi at once and no battle frame", (t) => {
+  test("wearing a look paints no battle frame yet", (t) => {
     const { look, count } = setUp(t);
     look.wear(PLAYER_LOOK);
-    assert.deepEqual(count(), { chibi: CHIBI_FACINGS.length, battle: 0, front: 0 });
+    assert.deepEqual(count(), { battle: 0, front: 0 });
   });
 
   test("battle frames are painted later, one per slice", (t) => {
@@ -45,7 +43,7 @@ describe("PlayerLook", () => {
   });
 
   test("finishing paints every battle frame not painted yet, each once, and nothing after", (t) => {
-    const { look, slice, painted, count } = setUp(t);
+    const { look, slice, painted } = setUp(t);
     look.wear(PLAYER_LOOK);
     slice();
     look.finish();
@@ -53,7 +51,6 @@ describe("PlayerLook", () => {
     const battleFrames = painted.filter((s) => s.startsWith("back "));
     assert.equal(battleFrames.length, BATTLE_FRAME_COUNT);
     assert.equal(new Set(battleFrames).size, BATTLE_FRAME_COUNT);
-    assert.equal(count().chibi, CHIBI_FACINGS.length);
   });
 
   test("the same look again paints nothing", (t) => {
@@ -61,14 +58,13 @@ describe("PlayerLook", () => {
     look.wear(PLAYER_LOOK);
     look.wear({ ...PLAYER_LOOK });
     slice();
-    assert.deepEqual(count(), { chibi: CHIBI_FACINGS.length, battle: 1, front: 0 });
+    assert.deepEqual(count(), { battle: 1, front: 0 });
   });
 
   test("a new look throws away the old look's unpainted frames", (t) => {
     const { look, slice, count } = setUp(t);
     look.wear(PLAYER_LOOK);
     look.wear(otherLook);
-    assert.equal(count().chibi, 2 * CHIBI_FACINGS.length);
     slice();
     assert.equal(count().battle, 1);
   });
