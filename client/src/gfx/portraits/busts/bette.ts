@@ -3,6 +3,7 @@
  * springing out from under a baker's cap of white linen, floury sleeves and an orange apron.
  */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { locks } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { ACCENTS, CLOTH, EYES, PLAYER_HAIRS, SKIN } from "../ramps.js";
@@ -10,17 +11,17 @@ import { ACCENTS, CLOTH, EYES, PLAYER_HAIRS, SKIN } from "../ramps.js";
 const { chalk, linen } = CLOTH, { orange } = ACCENTS;
 const hair = PLAYER_HAIRS.red, skin = SKIN.tan, iris = EYES.amber;
 
-/** As wide as it is long, fullest at the cheeks, on a small round chin. */
+/** As wide as it is long, fullest at the cheeks. */
 export const betteHead: TiltedHead = {
   skin, line: "#8a3f30",
   face: {
     top: 17,
-    rows: `22-46 22-46 22-46 22-46 22-46 22-46 22-46 21-46 21-46 21-46 21-46 20-46 20-46 19-46 19-46 19-46 19-46 19-46 19-46 19-46 19-45 19-45
-      20-44 20-44 21-43 22-42 23-41 24-40 25-39 26-38 28-36`,
+    rows: `22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 21-46 21-46 21-46 20-46 20-46 20-46 20-46 20-45 20-44
+      20-43 21-42 22-41 23-40 24-39 25-38 27-36`,
   },
   chinTo: 36,
   neck: "29,40 30,48 27,58 48,58 53,51 48,44 47,36 38,34",
-  shade: "28,38 30,48 28,58 32,58 34,53 40,50 46,45 49,38 48,32",
+  shade: "28,34 30,44 28,54 32,54 34,49 40,46 46,41 49,34 48,32",
 };
 
 export function bette(): Canvas {
@@ -71,55 +72,13 @@ export function bette(): Canvas {
   c.edge(collar, chalk[0]);
   for (const [x, y] of [[30, 58], [35, 59], [41, 59], [47, 56]] as const) c.line(`${x},${y - 2.6} ${x},${y}`, chalk[1], collar);
 
-  const face = drawTiltedFace(c, betteHead, "18,16 48,16 48,27 45,26 42,22 34,20.6 26,21.4 20,26");
-  const blush = "#e39a7c", key = {
-    k: "#33191a", w: "#fffaf2", s: "#d9c6ba", p: iris[0], d: iris[1], i: iris[3], l: iris[4], L: iris[5],
-    r: skin[1], q: skin[2], h: skin[4], H: skin[5], b: hair[3], m: "#7e2c2c", t: "#c1625a", c: blush, C: "#eeb094",
-  };
-  // Apple cheeks, pushed up by the laugh.
-  c.stamp(35, 33, ["..cccc..", ".ccCCcc.", "ccCHCccc", "cccCcccc", ".cccccc.", "..ccc..."], key);
-  c.stamp(20, 34, [".cc", "cCc", "ccc", ".cc"], key);
-  c.stamp(30, 21, [
-    "...bbbb...",
-    ".bbbbbbbb.",
-    "bb......bb",
-    "..........",
-    "...rrrrr..",
-    "..kkkkkkk.",
-    ".kkddddkkk",
-    ".kwdpwdwk.",
-    "..wdppdw.r",
-    "..silLsrr.",
-    "...rrrr...",
-    "...qqqq...",
-  ], key);
-  c.stamp(20, 23, [
-    "..bbbb.",
-    ".bbbbbb",
-    ".b....b",
-    ".......",
-    "..rrrr.",
-    ".kkkkk.",
-    ".kdddkk",
-    ".wpwdw.",
-    ".wdpdw.",
-    ".silLs.",
-    "..rlrr.",
-    "...qq..",
-  ], key);
-  // A button of a nose, pink at the end.
-  c.stamp(23, 32, ["...q.", "..hq.", ".cHcr", "ccCcr", ".rqr."], key);
-  // The laugh, wide open.
-  c.stamp(24, 38, [
-    "r.........r",
-    "mmmmmmmmmmm",
-    ".mwwwwwwwm.",
-    ".mwwwwwwm..",
-    "..mttttm...",
-    "...mmmm....",
-    "....qq.....",
-  ], key);
-  c.line("31,36 34.6,37.4 36,40", skin[2], face);
+  drawTiltedFace(c, betteHead, "18,16 48,16 48,27 45,26 42,22 34,20.6 26,21.4 20,26");
+  const key = { q: skin[2], m: "#7e2c2c", w: "#fffaf2", t: "#c1625a", c: "#eaa98a" };
+  // Apple cheeks, and a laugh.
+  c.stamp(36, 34, [".cccc.", "cccccc", ".cccc."], key);
+  c.stamp(22, 36, ["ccc", "ccc"], key);
+  drawFeatures(c, { iris, skin, line: betteHead.line, lids: "round", brows: "arched", nose: "small", lash: "#33191a", brow: [hair[2], hair[2]], white: "#fffaf2", shade: "#d9c6ba" });
+  c.stamp(27, 37, ["m......m", ".mmmmmm.", ".mwwwwm.", "..mttm.."], key);
 
   // The bob, all short curls, out from under the cap.
   c.rim(locks(c, hair, [
@@ -133,6 +92,7 @@ export function bette(): Canvas {
     { through: "36,17.6 38.6,20 36,23.4", wide: 5, root: 0.8, tone: 3, seam: 1, shine: [0.3, 0.6] },
     { through: "28,18 25,20.6 26,24", wide: 5, root: 0.8, tone: 3, seam: 1, shine: [0.3, 0.6] },
   ]), hair[0]);
+  c.dot(46, 35, hair[1]);
   // The cap: a soft pouch of linen gathered into a band.
   const cap = c.fill("20,19 18.6,13 22,8.4 28,5.4 36,4.4 44,5.6 50.6,9.6 54,15.6 53,22 50,23 45,19.4 37,17.4 28,17.4 22,20.6", linen[4]);
   c.fill("43,5 52,9 56,17 53,24 47,20 49,14", linen[2], cap);

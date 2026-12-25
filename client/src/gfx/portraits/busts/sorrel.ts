@@ -3,6 +3,7 @@
  * closely at small things, a sprig of white bells behind her ear, a moss shawl with a white hem.
  */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { CLOTH_B, ear } from "../folk-b.js";
 import { locks, locksOnSkull } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -11,17 +12,17 @@ import { ACCENTS, ELDER, EYES, SKIN } from "../ramps.js";
 const { moss, hide } = CLOTH_B, { white } = ACCENTS, { cream, fern } = ELDER;
 const hair = ELDER.hoar, skin = SKIN.tan, iris = EYES.teal;
 
-/** Narrow, the cheek fallen in a little under the bone, a small round chin. */
+/** Slight, with a small round chin. */
 export const sorrelHead: TiltedHead = {
   skin, line: "#8a3f30",
   face: {
     top: 17,
-    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 21-42 21-42 21-42 22-42 22-42 23-41 23-41 23-40 23-39
-      24-38 24-37 25-36 26-35 28-33`,
+    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42 22-42 22-41 23-40
+      24-39 25-38 26-37 27-36 28-35 30-33`,
   },
   chinTo: 33,
   neck: "31.4,36 32.4,42 32,45 30,52 43,54 47,46 43.4,43 41.8,38.6 42,33 38,32",
-  shade: "30,34 31.4,44 30,54 32.6,54 33.4,46 37.4,42.4 42.6,36.8 43.6,30",
+  shade: "30,34 31.4,43 30,53 32.6,53 33.4,45 37.4,41.4 42.6,36.8 43.6,30",
 };
 
 export function sorrel(): Canvas {
@@ -70,48 +71,13 @@ export function sorrel(): Canvas {
   c.stamp(49, 61, ["eaeae", "eaeae", "eaeae", "a.a.a"], { a: fern[4], e: fern[1] });
   c.stamp(49, 58, ["hHHHhh", "hhhhhd", "dddddd"], { h: hide[4], H: hide[5], d: hide[1] });
 
-  const face = drawTiltedFace(c, sorrelHead, "20,14 48,14 46,27 42,26 38,22 32,20.6 26,22 20,27");
-  const key = {
-    k: "#33191a", w: "#fffaf2", s: "#c6ccc4", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4],
-    r: skin[1], q: skin[2], h: skin[4], H: skin[5], b: hair[2], B: hair[3], m: "#92463c", t: "#c9776a", c: "#e9a88b",
-  };
-  c.stamp(29, 21, [
-    "...BBBBB..",
-    ".BBbbbbbB.",
-    "..........",
-    "...qqqqq..",
-    "..rrrrrrr.",
-    "..kkkkkk..",
-    ".kswddwkk.",
-    "..wdpddwk.",
-    "..wilLis.r",
-    "...lLLr.r.",
-    "...qrrq..r",
-    "..q....q..",
-    "...qqqq...",
-  ], key);
-  c.stamp(21, 24, [
-    "..BBB..",
-    ".Bbbb..",
-    ".......",
-    "..qqq..",
-    ".rrrrr.",
-    ".kkkkk.",
-    ".wddwk.",
-    ".wdpd..",
-    ".wilLr.",
-    "..LLr..",
-    "..rrq..",
-    "...q...",
-    "..qq...",
-  ], key);
-  // A small nose, thin at the bridge.
-  c.stamp(24, 32, ["..q.", "..q.", ".hq.", "hhhq", ".rrq"], key);
-  // A dry smile that has worn a line either side.
-  c.stamp(26, 38, ["......m", "mttttm.", ".tttt..", "..qq..."], key);
-  c.line("30.4,35.4 32.8,37 33.6,39.6", skin[2], face);
-  c.stamp(35, 34, [".ccc", "cchc", ".cc."], key);
-  c.line("38,37 37,39", skin[2], face);
+  drawTiltedFace(c, sorrelHead, "20,14 48,14 46,27 42,26 38,22 32,20.6 26,22 20,27");
+  const key = { q: skin[2], m: "#92463c", t: "#c9776a" };
+  drawFeatures(c, { iris, skin, line: sorrelHead.line, lids: "level", brows: "thin", nose: "soft", lash: "#33191a", brow: [hair[2], hair[2]], white: "#fffaf2", shade: "#c6ccc4" });
+  // Years of smiling: a fold under the eye, one beside the mouth.
+  c.stamp(33, 33, ["qqq"], key);
+  c.line("34.4,36 35.4,38", skin[2]);
+  c.stamp(27, 37, ["m....m", ".mttm."], key);
 
   const bare = c.pixels.slice();
   ear(c, skin, "42.6,27 45.4,25.4 47,28 46,32 43,34.4", [[44, 28], [44, 29], [45, 31]]);

@@ -3,6 +3,7 @@
  * redone, heavy blue eyes and the long chin she gave her boy, a violet shawl held close over ash.
  */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { ear } from "../folk-b.js";
 import { locks, locksOnSkull } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -11,13 +12,13 @@ import { ACCENTS, CLOTH, EYES, HAIRS, SKIN } from "../ramps.js";
 const { ash, plum } = CLOTH, { violet } = ACCENTS;
 const hair = HAIRS.silver, skin = SKIN.tan, iris = EYES.blue;
 
-/** Long and hollow: the cheek drawn in below the bone, then a chin that stands out on its own. */
+/** Thin, the chin small. */
 export const tamsinHead: TiltedHead = {
   skin, line: "#8a3f30",
   face: {
     top: 15,
-    rows: `22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 21-41 21-41 21-41 21-41 22-41 22-41 23-41 23-41 23-40 24-40 24-39 24-39
-      24-38 24-37 25-36 26-35 28-33`,
+    rows: `22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 21-41 21-41 21-41 22-41 22-41 22-41 22-41
+      22-41 22-41 22-40 23-39 24-38 25-37 26-36 27-35 29-33`,
   },
   chinTo: 33,
   neck: "31.4,38 32.4,44 31,54 43,54 47,46 43,43 41.6,39 41.6,34 38,32",
@@ -55,51 +56,14 @@ export function tamsin(): Canvas {
   c.edge(near, violet[0]);
   c.line("48.8,48 46.5,54 40.8,58.6 31.6,63 27,67", plum[4], near);
 
-  const face = drawTiltedFace(c, tamsinHead, "20,12 48,12 45,27 41,25 38,20 33,17.6 28,18 24,21 21,27");
-  const key = {
-    k: "#33191d", w: "#f7f0ea", s: "#beb4b4", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4],
-    r: skin[1], q: skin[2], h: skin[4], b: hair[1], B: hair[2], m: "#8c443f", t: "#bd7168", v: "#c48a78",
-  };
-  // Brows drawn up toward the middle; heavy lids, and the skin under them bruised with sleeplessness.
-  c.stamp(29, 20, [
-    ".BB.......",
-    "BBBBBb....",
-    "...BBBBbb.",
-    ".......bbb",
-    "..........",
-    "...qqqqq..",
-    "..hhhhhhq.",
-    "..rrrrrrr.",
-    ".kkkkkkkkk",
-    "..wdpdis.k",
-    "..wilLsr..",
-    "...rrrrr..",
-    "..vvvvvv..",
-    "...qqqq...",
-  ], key);
-  c.stamp(21, 22, [
-    "....BB.",
-    "..BBBB.",
-    ".bBB...",
-    ".b.....",
-    "..qqq..",
-    ".hhhhq.",
-    ".rrrrr.",
-    ".kkkkk.",
-    ".wdpdk.",
-    ".wilr..",
-    "..rrr..",
-    "..vvvv.",
-    "...qq..",
-  ], key);
-  // A long thin nose.
-  c.stamp(23, 30, ["...q.", "...q.", "..hq.", "..hq.", ".hhqr", ".hhhr", "..rr."], key);
-  // Lips pressed small, the corners down.
-  c.stamp(26, 38, [".mmmmm..", "m.ttt.mm", "...qq..."], key);
-  c.line("31.4,35 34,36.6 35,39", skin[2], face);
-  // The hollow of the cheek, and light on the bone above and on her chin.
-  c.fill("37,34 40,31 40,35 36.6,39 35.6,38", skin[2], face);
-  c.stamp(35, 33, [".hh.", "hhh."], key);
+  drawTiltedFace(c, tamsinHead, "20,12 48,12 45,27 41,25 38,20 33,17.6 28,18 24,21 21,27");
+  const key = { q: skin[2], m: "#8c443f", t: "#c67d70" };
+  // Brows drawn up toward the middle; heavy lids, and a shadow under them.
+  drawFeatures(c, { iris, skin, line: tamsinHead.line, lids: "heavy", brows: "worried", nose: "soft", lash: "#33191d", brow: [hair[2], hair[1]], white: "#f7f0ea", shade: "#beb4b4" });
+  c.stamp(33, 32, ["qqqq"], key);
+  c.stamp(24, 34, ["qq"], key);
+  c.line("33.4,36 34.4,38", skin[2]);
+  c.stamp(28, 39, ["mmmm.", ".tt.m"], key);
 
   ear(c, skin, "41.6,26 44.6,24.4 46.2,27 45.2,31 42.2,33.4", [[43, 27], [43, 28], [44, 30]]);
   const bare = c.pixels.slice();
@@ -110,12 +74,16 @@ export function tamsin(): Canvas {
     { through: "38,9 46.6,16 48.4,28 45.6,42", wide: 7, root: 0.7, tone: 3, seam: 1, shine: [0.24, 0.42] },
     { through: "33,9 42,14 46.4,22 46.6,36", wide: 6, tone: 3, seam: 1, shine: [0.28, 0.46] },
     { through: "31,9.6 37,14 41.6,20 44,27", wide: 5, tone: 3, seam: 1, shine: [0.36, 0.6] },
-    { through: "29,9 22,14 20.4,22 22,32", wide: 5.6, root: 0.7, tone: 3, seam: 0, shine: [0.24, 0.44] },
-    { through: "29,10 25,14 22.6,19 21.6,28", wide: 4, tone: 3, seam: 1 },
+    { through: "29,9 21.4,14 19.4,22 20.6,32", wide: 5.6, root: 0.7, tone: 3, seam: 0, shine: [0.24, 0.44] },
+    { through: "29,10 25,14 22.6,19 22,28", wide: 4, tone: 3, seam: 1 },
   ] });
+  for (const y of [26, 27]) c.dot(21, y, hair[1]);
   // Two strands that won't stay back.
   c.line("35,13 40,18 41.4,24 40.4,31 41,36", hair[3]);
   c.line("29,13 27,18 26.4,23", hair[3]);
+
+  // The hair behind her neck, down to the plait.
+  c.line("42.5,34 42.5,41.6", hair[1]);
 
   // The plait over her near shoulder, tied off in violet.
   const plait = c.fill("44,40 50,38 52.6,43 53.6,49 53,56 51,62 47.6,63 45.4,59 46.4,52 45,46", hair[2]);

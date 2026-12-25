@@ -23,8 +23,8 @@ const FOLK = {
 };
 const everyone = Object.entries(FOLK);
 
-/** Hob is bull-necked and Wenna has a second chin, on purpose: a shadow of its own keeps the jaw clear of each. */
-const BULL_NECKED = ["hob", "wenna"];
+/** Wenna has a second chin, on purpose: a shadow of its own keeps the jaw clear of it. */
+const BULL_NECKED = ["wenna"];
 /** Their chins are under a beard. */
 const BEARDED = ["corwin"];
 
@@ -92,16 +92,16 @@ const hash = (c: Canvas) => createHash("sha256").update(c.pixels.join()).digest(
 
 /** Each finished drawing. A change here is a change to a finished picture: look at it before updating. */
 const FINISHED = {
-  bryn: "d2d036e3ab3a9efb",
-  corwin: "ea466912c670c0f3",
-  edda: "b91242cb0611a53e",
-  fennick: "e672d1c71c8d1197",
-  hob: "8214f2c218cdc891",
-  mirela: "c8c858aae17ca877",
-  odo: "2cb2aa2debf444a4",
-  perrin: "31210f5aba839afe",
-  wenna: "171a558a48fcc2e2",
-  ysolde: "9078d34f6e99ece9",
+  bryn: "8fa55aee39da180e",
+  corwin: "c210efce9daabd61",
+  edda: "934aab8d05cb912e",
+  fennick: "dc90e36e5f264e5c",
+  hob: "b902798f93649165",
+  mirela: "fb2013caaf021f39",
+  odo: "8386ff88585e48e1",
+  perrin: "f95ac252138d53c8",
+  wenna: "d46a31227d1dbd4d",
+  ysolde: "dbf790b9d7b14bfd",
 };
 
 test("every finished portrait stays as it is, to the pixel", () => {

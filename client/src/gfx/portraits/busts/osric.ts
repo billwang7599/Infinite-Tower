@@ -3,6 +3,7 @@
  * half-shut gold eyes that miss nothing, a hawk's nose, an ermine mantle over oxblood.
  */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { CLOTH, ELDER, EYES, METAL, SKIN } from "../ramps.js";
@@ -10,17 +11,17 @@ import { CLOTH, ELDER, EYES, METAL, SKIN } from "../ramps.js";
 const { oxblood, oxbloodLit: velvet } = CLOTH, { gold } = METAL, { cream: ermine } = ELDER;
 const hair = ELDER.hoar, skin = SKIN.light, iris = EYES.gold;
 
-/** Long and heavy: full cheeks gone to jowl beside a broad, deep chin. */
+/** Long and full, the chin broad. */
 export const osricHead: TiltedHead = {
   skin, line: "#a04743",
   face: {
     top: 15,
-    rows: `22-45 22-45 22-45 22-45 22-45 21-45 21-45 21-45 22-45 22-45 22-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45
-      22-45 22-44 22-44 22-43 23-43 24-42 25-41 26-40 27-39 28-38 30-36`,
+    rows: `22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 21-44 21-44 21-44 22-44 22-44 22-44 22-44
+      22-44 22-44 22-44 22-43 23-42 24-41 25-40 26-39 27-38 29-36`,
   },
-  chinTo: 37,
+  chinTo: 36,
   neck: "31,40 32,48 30,58 45,58 49,48 46,42 45,34 38,34",
-  shade: "29,38 31,49 30,58 34,58 35,51 41,47 45,42 46,32",
+  shade: "29,35 31,46 30,55 34,55 35,48 41,44 45,39 46,32",
 };
 
 export function osric(): Canvas {
@@ -73,58 +74,12 @@ export function osric(): Canvas {
   ], { g: gold[3], y: gold[5], G: gold[1], r: "#f08a7c", R: velvet[3], D: velvet[1] });
 
   drawTiltedFace(c, osricHead, "20,14 48,14 47,28 44,24 40,20 32,18.6 26,19.6 21,23");
-  const key = {
-    k: "#33161c", w: "#fff6ec", s: "#d0bdbb", p: iris[0], d: iris[1], i: iris[2], l: iris[4],
-    r: skin[1], q: skin[2], h: skin[4], H: "#fff6ea", B: hair[3], b: hair[2], g: hair[1], m: "#8c3a3c", t: "#cf7a6e",
-  };
-  // Heavy lids that half cover the eye, a pouch under each, and a frown worn in.
-  c.stamp(30, 23, [
-    "....bBBBb.",
-    ".bBBBBBBBb",
-    "bBBbbg.ggg",
-    ".gg.......",
-    "..hhhhhhq.",
-    "..qqqqqqrr",
-    ".kkkkkkkk.",
-    "..wdpdsk..",
-    "..silisr..",
-    "...rrrrq..",
-    ".q......q.",
-    "..qqqqqq..",
-  ], key);
-  c.stamp(21, 24, [
-    "..bBBb.",
-    ".BBBBBb",
-    ".bBbbg.",
-    "..gg...",
-    ".hhhh..",
-    ".qqqqr.",
-    ".kkkkk.",
-    ".wdpk..",
-    ".wils..",
-    "..rrr..",
-    ".q...q.",
-    "..qqq..",
-  ], key);
-  c.line("29,25 29.4,27", skin[1]);
-  // A hawk's nose: high at the bridge, long, its tip turned down.
-  c.stamp(22, 28, [
-    ".....q..",
-    ".....q..",
-    ".....q..",
-    "....hqr.",
-    "....hqr.",
-    "...hhqr.",
-    "..hhhqr.",
-    ".hhhqqr.",
-    "..rrmrr.",
-    "..qr....",
-  ], key);
-  // The fold from nose to mouth, a long level mouth, the jowl.
-  c.line("31,36 34.4,38.6 35.8,41", skin[2]);
-  c.stamp(26, 41, ["........r", "mmmmmmmmm", ".tttttt..", "..qqqq..."], key);
-  c.line("38,41 38,44 36,46", skin[2]);
-  c.stamp(29, 46, ["hhh"], key);
+  const key = { q: skin[2], m: "#8c3a3c" };
+  drawFeatures(c, { iris, skin, line: osricHead.line, lids: "heavy", brows: "bushy", nose: "strong", lash: "#33161c", brow: [hair[3], hair[1]], white: "#fff6ec", shade: "#d0bdbb" });
+  // The pouch under the eye, the fold from nose to mouth.
+  c.stamp(33, 32, ["qqqq"], key);
+  c.line("32.4,36 34,38", skin[2]);
+  c.stamp(28, 40, ["mmmmm", ".qq.."], key);
 
   // Hair: from under the crown, loose and straight on both sides.
   const cap = c.fill("21,24 20,18 22,13.6 27,11 35,10.4 43,11 48.6,14 51.4,19 52,28 51,38 48,40 46,32 44.6,25 41,20 33,17.6 26,18.4 22.6,22", hair[2]);

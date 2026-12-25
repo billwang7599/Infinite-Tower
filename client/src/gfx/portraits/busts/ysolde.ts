@@ -2,23 +2,24 @@
 import { Canvas } from "../canvas.js";
 import { trimToDome } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
-import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
+import { drawTiltedNeck, type TiltedHead } from "../head.js";
+import { drawPlainFeatures, drawPlainHead, shadeBrow } from "../plain-face.js";
 import { ACCENTS, CLOTH, ELDER, EYES, METAL, SKIN } from "../ramps.js";
 
 const { slate } = CLOTH, { brass } = METAL, violet = ACCENTS.violet;
 const hair = ELDER.hoar, skin = SKIN.porcelain, iris = EYES.violet;
 
-/** All bone: a high cheek, a long hollow under it, a small hard chin. */
+/** The narrowest: a high cheek and a small chin. */
 export const ysoldeHead: TiltedHead = {
   skin, line: "#96485a",
   face: {
-    top: 14,
-    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42 22-42 22-42
-      23-41 23-41 23-40 24-40 25-39 25-38 26-37 27-36 28-35 29-34`,
+    top: 18,
+    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-41
+      22-40 23-39 24-38 25-37 26-36 27-35 29-33`,
   },
-  chinTo: 34,
+  chinTo: 33,
   neck: "32,36 33.4,43 33,48 32,56 42,56 44,48 42.4,42 42.4,33 38,32",
-  shade: "29,34 32,46 31,58 34.6,58 35.4,48 38.6,44 43,38 43.4,30",
+  shade: "29,34 32,45 31,57 34.6,57 35.4,47 38.6,43 43,37 43.4,30",
 };
 
 export function ysolde(): Canvas {
@@ -68,62 +69,32 @@ export function ysolde(): Canvas {
   ].map((row) => row.replace(/\./g, "v")).map((row, i) => (i === 0 || i === 8 ? row.replace(/v/g, ".") : i === 1 || i === 7 ? row.replace(/v/g, ".") : row)),
   { b: brass[2], V: violet[3], L: violet[5], v: violet[1], w: violet[4], W: "#ffffff" });
 
-  const head = drawTiltedFace(c, ysoldeHead, "20,12 48,12 45,30 42,27 40,24.6 35,21.6 30,20.6 26,23 22,28");
-  // The hollow of the cheek, under a bone that catches the light.
-  c.fill("42,31 42,37 38,41.6 35,42 37,38 40,34", skin[2], head);
-  c.edge(head, skin[1], "right");
+  drawPlainHead(c, ysoldeHead);
+  // Old lids over a level look, a short fold under the near eye and one by the mouth; lips used to waiting.
+  drawPlainFeatures(c, { eyes: "heavy", iris, skin, lash: "#211527", lashEnd: "#5e3450" });
+  c.stamp(33, 33, ["sss.", "....", "....", ".s..", "..s.", "..s."], { s: "#f4cac2" });
+  c.stamp(28, 38, ["mtttm", ".qq.."], { m: "#96525e", t: "#d08a8c", q: skin[2] });
 
-  const key = {
-    k: "#211527", K: "#7a5470", w: "#ffffff", s: "#cbc6e2", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2],
-    b: hair[1], m: "#8a4a58", t: "#c98088", h: skin[4], o: ysoldeHead.line,
-  };
-  // Sunken lids over a level look; crow's feet, and a fold under each eye.
-  c.stamp(29, 21, [
-    "......bb..",
-    "..bbbbb...",
-    "..........",
-    "..........",
-    "..qqqqqq..",
-    ".KKKKKKKq.",
-    ".kkkkkkkk.",
-    "kksdwddk.q",
-    "..wdpddrq.",
-    "..rilLr...",
-    "...rrr..qq",
-    ".q........",
-    "..qqqqq...",
-  ], key);
-  c.stamp(21, 25, [
-    ".bbbb.",
-    "......",
-    "......",
-    ".qqqq.",
-    ".KKKKK",
-    "kkkkkk",
-    ".sdwdr",
-    ".wdpd.",
-    "..rrr.",
-    ".....q",
-    "..qqq.",
-  ], key);
-  // A narrow, high-bridged nose; thin lips used to waiting; the line from nose to mouth.
-  c.stamp(23, 32, ["...q", "..hq", ".hhq", ".hhq", ".hqr", "..r."], key);
-  c.line("29,36 31.4,37.4 33.4,39.6 33.6,41", skin[2], head);
-  c.stamp(26, 40, ["mmmmmmm", ".tttt..", "..qq..."], key);
-
-  // The bob: the fringe parted and swept in three clean locks, the sides cut longer to the front in one clean line.
+  // The bob: parted over the near eye and swept across to the far temple, the sides cut longer to the front in one clean line.
   const before = c.pixels.slice();
-  const cap = c.fill("20.4,27 19.4,19.4 21.4,14 25.6,10.2 31.6,8 38,8 44,10 48.6,14 50.6,20 50.4,33 47,43 42.6,44 43.6,36 43.4,28 40.6,23.6 35,21 29,20.6 25,23 22.4,28 21.8,41 20,38", hair[3]);
+  const cap = c.fill("20.4,27 19.4,19.4 21.4,14 25.6,10.2 31.6,8 38,8 44,10 48.6,14 50.6,20 50.4,33 47,43 42.6,44 42,36 41,28 39.6,23 35,22 29,23 25,25 22.4,28 21.8,41 20,38", hair[3]);
+  c.fill("22,18 41,18 38,22 30,24.6 23,28", hair[2]);
   const cut = locks(c, hair, [
-    { through: "42,10 48,18 48.2,30 46,45", wide: 7, root: 0.8, belly: 0.7, tone: 2, seam: 1, shine: [0.24, 0.38] },
-    { through: "36,9 45,15 47.4,29 44.6,46", wide: 8, root: 0.7, belly: 0.7, tone: 3, seam: 1, strands: false, shine: [0.24, 0.42] },
-    { through: "28,10 22.6,15 20.4,27 20.6,43", wide: 4.4, root: 0.8, belly: 0.75, tone: 3, seam: 1, strands: false, shine: [0.22, 0.38] },
-    { through: "28,9 24.4,14 23.4,20 22,28", wide: 5, root: 0.8, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.3, 0.55] },
-    { through: "28,9 33,13 40,18 43.6,29", wide: 7, root: 0.7, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.34, 0.6] },
-    { through: "28,9.6 28.6,14 33,19 40,23.6", wide: 6, root: 0.7, belly: 0.45, tone: 3, seam: 1, strands: false, shine: [0.3, 0.6] },
+    { through: "42,10 48,18 48.2,30 45.6,45", wide: 7, root: 0.8, belly: 0.7, tone: 2, seam: 1, shine: [0.24, 0.38] },
+    { through: "39.4,9 45.4,16 45.4,29 42.8,46", wide: 9, root: 0.7, belly: 0.7, tone: 3, seam: 1, strands: false, shine: [0.24, 0.42] },
+    { through: "28,10 21.6,15 20,27 20.8,43", wide: 5, root: 0.8, belly: 0.7, tone: 3, seam: 1, strands: false, shine: [0.22, 0.38] },
+    { through: "40,10 42,16 42,24 40.8,33", wide: 5, root: 0.7, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.3, 0.5] },
+    { through: "40.6,10 39.6,18 33,23.4 25,28", wide: 8, root: 0.7, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.34, 0.56] },
+    { through: "39.6,9.6 34,14.6 28,19 22.6,28.6", wide: 8.6, root: 0.7, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.36, 0.6] },
+    { through: "38,9.4 29,11 23,17 21.4,28", wide: 6.4, root: 0.7, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.38, 0.6] },
   ], cap);
   softenSeams(c, hair, cut);
-  c.stamp(33, 9, ["hhh", "hhh", "hhh"], { h: hair[3] });
+  // Where the near side ends on the cheek, a line of shade.
+  for (let y = 27; y < 43; y++) {
+    const x = [39, 40, 41, 42].find((at) => cut[y * 72 + at]);
+    if (x) c.dot(x, y, hair[2]);
+  }
   trimToDome(c, hair, cut, cap, before);
+  shadeBrow(c, skin, cut);
   return c;
 }

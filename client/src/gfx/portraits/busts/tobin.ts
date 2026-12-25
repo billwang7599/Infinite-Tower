@@ -3,6 +3,7 @@
  * raked back and a short thick beard, narrow gold eyes, arrows at his back, a fox-fur collar.
  */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { CLOTH_B, ear } from "../folk-b.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -11,15 +12,15 @@ import { ACCENTS, CLOTH, ELDER, EYES, PLAYER_HAIRS, SKIN } from "../ramps.js";
 const { oxblood } = CLOTH, { hide } = CLOTH_B, { fur } = ELDER, { gold, white } = ACCENTS;
 const hair = PLAYER_HAIRS.red, skin = SKIN.dark, iris = EYES.gold;
 
-/** High in the cheekbone, then a long square jaw under the beard. */
+/** Square; the beard makes the jaw. */
 export const tobinHead: TiltedHead = {
   skin, line: "#4a1f17",
   face: {
     top: 14,
-    rows: `22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 21-45 21-45 22-45 22-45 21-45 20-45 20-45 20-45 21-45 22-44 22-44 22-44 22-43 22-43
-      22-42 22-42 22-41 23-41 23-40 24-39 25-38 26-37 28-35`,
+    rows: `22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 21-45 21-45 21-45 22-45 22-45 22-45
+      22-45 22-45 22-45 22-44 22-43 22-42 23-41 24-40 25-39 26-38 28-36`,
   },
-  chinTo: 35,
+  chinTo: 36,
   neck: "31,38 32,46 30,58 46,58 51,48 47,42 46.4,34 38,32",
   shade: "29,36 31,47 30,58 33,58 35,50 40,47 45,42 48,36 47,30",
 };
@@ -70,60 +71,20 @@ export function tobin(): Canvas {
   c.rim(tufts, fur[0]);
 
   const face = drawTiltedFace(c, tobinHead, "20,13 48,13 48,25 44,24 42,19 36,17 28,17 22,20");
-  const key = {
-    k: "#1c0b0b", w: "#f6e6cf", s: "#b79c8b", p: iris[0], d: iris[1], i: iris[3], l: iris[4],
-    r: skin[1], q: skin[2], h: skin[4], H: skin[5], b: hair[1], B: hair[3], g: hair[2], m: "#3c1512",
-  };
-  c.stamp(27, 17, ["..hhhhh..", ".hhhhhhh.", "...hhh..."], key);
-  c.line("27,20 32,19.4 37,20", skin[2], face);
-  // Brows low and slanting in; eyes long and narrow against the light.
-  c.stamp(29, 22, [
-    ".......BBB.",
-    "...BBBBBBBB",
-    "BBBBBBBgg.b",
-    "BBBgg......",
-    ".rrrrrrrr..",
-    ".kkkkkkkkk.",
-    "..wwdidwkkk",
-    "...sdldr..r",
-    "....rrrr...",
-    "..q....qq..",
-  ], key);
-  c.stamp(20, 23, [
-    "..BB....",
-    ".BBBBB..",
-    "..gBBBB.",
-    "....gBB.",
-    "..rrrr..",
-    ".kkkkkk.",
-    "..wdidk.",
-    "..sdlr..",
-    "...rrr..",
-  ], key);
-  c.stamp(40, 28, ["r.r", ".r."], key);
-  // Long straight nose with a hard ridge.
-  c.stamp(23, 30, [
-    "...hr.",
-    "...hr.",
-    "..hhr.",
-    "..hhr.",
-    ".hhhqr",
-    ".Hhhhr",
-    ".rmqmr",
-  ], key);
-  // Cheekbone, and two pale old claw marks under it.
-  c.stamp(35, 32, ["..hhhh", ".hhhh.", "..h..."], key);
-  for (const y of [32, 35]) c.line(`37,${y + 2} 42,${y}`, "#c08a70", face);
+  const key = { m: "#3c1512", q: skin[2], B: hair[3], g: hair[2] };
+  drawFeatures(c, { iris, skin, line: tobinHead.line, lids: "level", brows: "stern", nose: "straight", lash: "#1c0b0b", brow: [hair[1], hair[1]], white: "#f6e6cf", shade: "#b79c8b", dx: 1 });
+  // Two pale old claw marks.
+  for (const y of [32, 34]) c.line(`39,${y + 1} 42,${y - 0.6}`, "#c08a70", face);
 
   // The beard: cropped close to the jaw, thick at the chin.
-  const beard = c.fill("46,28 46.4,36 44,42 40,46.6 34,49 28,48.4 23.6,44.6 21.4,39 22.4,37 27,38 33,37.4 38,38.6 42.6,34 43.6,28", hair[2]);
+  const beard = c.fill("46,28 46.4,36 44,41 40,45 34,47.4 29,47 25,43.6 22.4,39 22.6,37 27,38 33,37.4 38,38.6 42.6,34 43.6,28", hair[2]);
   const curls = locks(c, hair, [
-    { through: "44.6,30 45,38 40.6,45", wide: 5, tone: 2, seam: 1 },
-    { through: "41,36 42,42 37,48", wide: 5.4, tone: 2, seam: 1, shine: [0.3, 0.55] },
-    { through: "23.6,38 22.8,42 26.4,47", wide: 4.4, tone: 3, seam: 1 },
-    { through: "37,39 38,44 33.6,49", wide: 5, tone: 3, seam: 1, shine: [0.35, 0.65] },
-    { through: "27,42 26.6,45 29,48.6", wide: 4.4, tone: 3, seam: 1, shine: [0.35, 0.65] },
-    { through: "32.6,42.6 33,46 31,49.4", wide: 5, tone: 3, seam: 1, shine: [0.3, 0.6] },
+    { through: "44.6,30 45,37 40.6,43.6", wide: 5, tone: 2, seam: 1 },
+    { through: "41,36 42,41 37,46.6", wide: 5.4, tone: 2, seam: 1, shine: [0.3, 0.55] },
+    { through: "23.6,38 23.8,41 27.4,45.4", wide: 4.4, tone: 3, seam: 1 },
+    { through: "37,39 38,43 33.6,47.4", wide: 5, tone: 3, seam: 1, shine: [0.35, 0.65] },
+    { through: "27,42 27,44 29.6,47", wide: 4.4, tone: 3, seam: 1, shine: [0.35, 0.65] },
+    { through: "32.6,42.6 33,45 31.4,47.6", wide: 5, tone: 3, seam: 1, shine: [0.3, 0.6] },
   ], beard);
   softenSeams(c, hair, curls);
   c.edge(curls, hair[0], "down");

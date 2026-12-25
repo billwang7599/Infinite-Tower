@@ -10,13 +10,13 @@ import { CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 const { oxblood, oxbloodLit: cape } = CLOTH, { gold } = METAL;
 const hair = HAIRS.blonde, skin = SKIN.porcelain, iris = EYES.blue;
 
-/** A grown man's: the jaw a row longer than the player's, the chin broader and squarer. */
+/** A grown man's: the player's face under a higher brow, the jaw and the chin a little broader. */
 export const heraldHead: TiltedHead = {
   skin, line: "#a5485a",
   face: {
     top: 16,
     rows: `22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 21-43 21-43 21-43 22-43 22-43 22-43 22-43 22-43 22-42 22-42
-      22-41 23-40 24-39 25-38 26-37 27-36 29-35`,
+      22-41 23-40 24-39 25-38 26-37 28-35`,
   },
   chinTo: 35,
   neck: "32,36 33,43 32.6,48 32,57 40,57 47,47 44,41 44,33 38,32",
@@ -123,7 +123,7 @@ export function herald(): Canvas {
     "..wwllir.",
     "...qrrq..",
   ], key);
-  c.stamp(21, 24, [
+  c.stamp(21, 23, [
     ".bbb..",
     "......",
     "......",
@@ -136,8 +136,8 @@ export function herald(): Canvas {
     "..rrq.",
   ], key);
   // A straight nose: its side, its tip and the shade under it.
-  c.stamp(24, 33, [".qq.", ".q..", "..q.", "..rq"], key);
-  c.stamp(28, 39, ["mttmm", ".qq.."], key);
+  c.stamp(24, 34, [".q..", "..q.", "..rq"], key);
+  c.stamp(27, 38, ["mtttmm", "..qq.."], key);
 
   const ear = c.fill("43,27 46,25 47.6,27.6 46.4,32 43,34.6", skin[3]);
   c.edge(ear, skin[1]);

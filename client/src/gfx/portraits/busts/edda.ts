@@ -1,5 +1,6 @@
 /** Edda, captain of the town watch: a square-built soldier in her forties, scarred, plain and tired of burying people. */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { FOLK } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -8,17 +9,17 @@ import { CLOTH, EYES, HAIRS, METAL } from "../ramps.js";
 const { slate } = CLOTH, { bronze: skin, crimson, steel } = FOLK, { brass } = METAL;
 const hair = HAIRS.black, iris = EYES.amber;
 
-/** Strong bones: a flat cheek, a wide chin and a jaw that turns late. */
+/** Strong bones: a flat cheek and a wide chin. */
 export const eddaHead: TiltedHead = {
   skin, line: "#57271f",
   face: {
     top: 14,
-    rows: `22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 21-44 21-44 21-44 21-44 22-44 22-44 22-44 23-44
-      23-44 23-43 23-43 23-42 24-41 24-40 25-39 26-38 26-37 27-36 29-35`,
+    rows: `22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 21-44 21-44 21-44 22-44 22-44 22-44
+      22-44 22-44 22-43 22-42 23-41 24-40 25-39 26-38 27-37 29-35`,
   },
-  chinTo: 36,
+  chinTo: 35,
   neck: "31,36 32,44 31,54 34,58 46,57 49,48 46.4,43 46.4,34 40,32",
-  shade: "29,34 31.6,46 31,57 34.6,57 35.6,48.6 40,45 46.6,37.4 47,30",
+  shade: "29,34 31.6,45 31,56 34.6,56 35.6,47.6 40,44 46.6,36.4 47,30",
 };
 
 export function edda(): Canvas {
@@ -84,45 +85,12 @@ export function edda(): Canvas {
   c.edge(sash, crimson[0]);
 
   const head = drawTiltedFace(c, eddaHead, "20,12 46,12 46,22 43,21 38,17.6 30,17 24,18 20,22");
-  // The hollow under a hard cheekbone.
-  c.fill("44,30 44,38 38,41 35,41 39,37 42,33", skin[2], head);
-  c.edge(head, skin[1], "right");
-  c.fill("35,33 40,31.6 41,33 37,35", skin[4], head);
-
-  const key = {
-    k: "#1d0d10", K: "#52261e", w: "#f7ecdf", s: "#bda99c", p: iris[0], d: iris[2], i: iris[3], l: iris[4], r: skin[1], q: skin[2], h: skin[4], H: skin[5],
-    b: "#1f1a22", m: "#5a231f", t: "#9b5042", c: "#e0a78c",
-  };
-  // Straight heavy brows drawn down, narrow eyes.
-  c.stamp(29, 22, [
-    "......bbb.",
-    "..bbbbbbbb",
-    ".bbbbbb...",
-    ".q........",
-    "..qrrrrrr.",
-    ".kkkkkkkkk",
-    "..kwdpdwk.",
-    "..wwlilsr.",
-    "...KKKKK..",
-    "..q.qqq...",
-  ], key);
-  c.stamp(21, 23, [
-    ".bb...",
-    ".bbbb.",
-    "..bbbb",
-    ".....q",
-    ".rrrr.",
-    "kkkkkk",
-    ".wdpdk",
-    ".wlisr",
-    "..KKK.",
-    "..qq..",
-  ], key);
-  // A straight strong nose, and the scar that runs from it over the near cheek.
-  c.stamp(23, 29, ["..hq", "..hq", "..Hq", ".hHhq", ".hhhr", ".rqrr"], key);
-  c.line("36.5,31.5 36.5,34 38.5,37 38.5,39.5", "#8f4a40", head);
-  c.line("37.5,31.5 37.5,34 39.5,37", key.c, head);
-  c.stamp(26, 38, ["mmmmmmm", ".ttttq.", "..qqq.."], key);
+  const key = { r: skin[1], q: skin[2], m: "#5a231f", t: "#a75b49", c: "#e0a78c" };
+  drawFeatures(c, { iris, skin, line: eddaHead.line, lids: "level", brows: "stern", nose: "straight", lash: "#1d0d10", lid: "#52261e", brow: ["#1f1a22", "#1f1a22"], white: "#f7ecdf", shade: "#bda99c" });
+  // The scar over the near cheek.
+  c.line("36.5,32 37.5,35 38.5,38", "#8f4a40", head);
+  c.line("37.5,32 38.5,35 39.5,37", key.c, head);
+  c.stamp(28, 38, ["mmmmm", ".tt..", ".qq.."], key);
 
   // Hair drawn back hard to the tie.
   const cap = c.fill("22,22! 20.4,18 22,13.4 26,9.8 32,7.6 39,7 46,9 51,12.6 52,18 50,24 47,27 44.6,25 43.6,20 39,16.4 32,15.4 26,17", hair[2]);

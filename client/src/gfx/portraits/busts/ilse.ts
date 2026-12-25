@@ -4,22 +4,21 @@
  */
 import { Canvas } from "../canvas.js";
 import { locks, locksOnSkull } from "../hair.js";
-import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
+import { drawTiltedFace, drawTiltedNeck, PLAYER_FACE, type TiltedHead } from "../head.js";
 import { CLOTH, EYES, HAIRS, SKIN } from "../ramps.js";
 
 const { ash } = CLOTH;
 const shawl = CLOTH.plum;
 const hair = HAIRS.black, silver = HAIRS.silver, skin = SKIN.porcelain, iris = EYES.violet;
 
-/** The slightest of them: a slim cheek running to a small pointed chin. */
+/** The player's own face, bare to a higher brow; the near cheek ends sooner, where her hair falls over it. */
 export const ilseHead: TiltedHead = {
   skin, line: "#a5485a",
   face: {
-    top: 15,
-    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42 22-41 22-41 22-40 23-39
-      24-38 25-37 26-36 27-35 28-34 30-33`,
+    top: PLAYER_FACE.top - 3,
+    rows: `22-41 22-41 22-41 ${PLAYER_FACE.rows.replace(/-4[23]/g, "-41")}`,
   },
-  chinTo: 33,
+  chinTo: 34,
   neck: "32,36 33,43 32.8,47 29,51 27.6,54 33,60 41,59 47,51 42.6,47 41.2,41 42,33 38,32",
   shade: "30,34 32,46 30,58 33,58 34,47.6 37.4,43.2 42.4,36.8 43,30",
 };
@@ -87,7 +86,7 @@ export function ilse(): Canvas {
     "...rKKr...",
     "..cccc....",
   ], key);
-  c.stamp(21, 24, [
+  c.stamp(21, 23, [
     ".bbq..",
     "......",
     "......",

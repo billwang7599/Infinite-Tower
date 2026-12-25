@@ -1,5 +1,6 @@
 /** Fennick Cooper, the money changer: old, thin and exact, gold spectacles down a long nose, a high collar in oxblood. */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { trimToDome } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -8,17 +9,17 @@ import { CLOTH, ELDER, EYES, METAL, SKIN } from "../ramps.js";
 const { oxblood, oxbloodLit, chalk } = CLOTH, { gold } = METAL;
 const hair = ELDER.hoar, skin = SKIN.porcelain, iris = EYES.gold;
 
-/** Narrow and long, the cheek fallen in, the chin pushed forward. */
+/** Narrow, under a high bald brow. */
 export const fennickHead: TiltedHead = {
   skin, line: "#954754",
   face: {
     top: 8,
-    rows: `31-41 29-41 27-41 26-41 25-41 24-41 24-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 22-41 22-41 22-41 23-41 23-41
-      24-41 24-41 24-41 25-40 25-40 25-39 25-38 24-38 24-37 24-36 25-35 25-34 26-33 27-31`,
+    rows: `31-41 29-41 27-41 26-41 25-41 24-41 24-41 23-41 23-41 23-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41
+      21-41 21-41 21-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 23-41 24-40 25-39 26-38 27-37 28-36 30-34`,
   },
-  chinTo: 31,
+  chinTo: 34,
   neck: "31.6,37 33,44 33,60 40,60 42,51 40.6,44 40.6,34 37,32",
-  shade: "28,36 32,47 32,60 34.6,60 35,49 38,44 41.4,38 42,30",
+  shade: "28,36 32,46 32,59 34.6,59 35,48 38,43 41.4,37 42,30",
 };
 
 export function fennick(): Canvas {
@@ -64,53 +65,20 @@ export function fennick(): Canvas {
     c.stamp(x, y, [".mm.", "mlmd", "mmmd"], { d: metal[0], m: metal[1], l: metal[2] });
 
   const head = drawTiltedFace(c, fennickHead, "22,9 46,9 46,17 41,15 36,13 30,13 25,14 22,17");
-  c.fill("42,29 42,37 36,42 33,42 35,38 38,34", skin[2], head);
-  c.edge(head, skin[1], "right");
   c.rim(head.map((on, i) => (i % 72 < 32 ? on : 0)), fennickHead.line);
   c.fill("27,12 31,10 34,11 30,13", skin[5], head);
-  c.line("26,17.6 31,16.6 37,17.4", skin[2], head);
-  c.line("26,20 31,19 38,20", skin[2], head);
+  c.line("28,18 32,17.4 37,18", skin[2], head);
 
-  const key = {
-    k: "#2b1820", w: "#fffdf4", s: "#cfc6c4", p: iris[0], d: iris[1], i: iris[2], l: iris[4], r: skin[1], q: skin[2], h: skin[5],
-    b: hair[2], B: hair[1], W: hair[4], m: "#84404c", g: gold[3], y: gold[5], G: gold[1],
-  };
-  // Eyes narrowed over the rims, thin brows raised.
-  c.stamp(29, 21, [
-    "....WWWWb.",
-    "..WWWbbbbb",
-    ".Wbb......",
-    "..........",
-    "...rrrrr..",
-    "..kkkkkkk.",
-    "..wdpdwskr",
-    "..rlirrr.r",
-    "....qq....",
-  ], key);
-  c.stamp(22, 22, [
-    ".WWW..",
-    "WWbbb.",
-    "......",
-    "......",
-    "..rrrr",
-    ".kkkkk",
-    "..dpdw",
-    "..lir.",
-  ], key);
-  // The long nose, hooked, its tip over the lip.
-  c.stamp(20, 28, ["...hhq", "...hhq", "..ohhq", ".ohhhq", "ohhhhq", "ohhhqq", "ohhqqr", ".ooor."], { ...key, o: fennickHead.line, h: skin[4] });
-  // The half-moon spectacles, and their arm to the ear.
-  c.stamp(29, 30, [
-    "gggggggggggg.",
-    "gyw...wwg...g",
-    "gw...wq.g....",
-    ".g.....g.....",
-    "..ggggg......",
-  ], { ...key, w: "#ffffff" });
-  c.stamp(23, 30, ["ggggg", "wq..g", "...g.", "ggg.."], { ...key, w: "#ffffff" });
-  c.line("31,37 33,39 33.4,41", skin[1], head);
-  // A thin straight mouth, turned down at the end.
-  c.stamp(26, 39, ["mmmmmm.", "...qq.m", ".qqq..."], key);
+  const key = { r: skin[1], q: skin[2], m: "#84404c", g: gold[3] };
+  drawFeatures(c, { iris, skin, line: fennickHead.line, lids: "heavy", brows: "straight", nose: "straight", lash: "#2b1820", brow: [hair[4], hair[2]], white: "#fffdf4", shade: "#cfc6c4" });
+  // The half-moon spectacles, low on the nose, and their arm to the ear.
+  c.stamp(30, 30, ["ggggggggg", "g.......g", ".g.....g.", "..ggggg.."], key);
+  c.stamp(22, 33, ["ggggg", "....g", "...g.", "ggg.."], key);
+  c.line("27,32 28,31 29,31", gold[3]);
+  c.line("39,30 41,28", gold[3]);
+  c.line("33.4,37 34.6,39", skin[2]);
+  // A thin straight mouth.
+  c.stamp(28, 40, ["mmmmm.", "..q..m"], key);
 
   const ear = c.fill("41,24 44.4,21.6 47,24 46,30.6 42.4,34", skin[3]);
   c.edge(ear, skin[1]);

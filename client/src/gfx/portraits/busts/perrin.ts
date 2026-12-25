@@ -1,5 +1,6 @@
 /** Perrin, the barber: slight, vain and quick to grin, blue hair combed to a shine, comb and scissors in the pocket. */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { FOLK } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -8,15 +9,15 @@ import { CLOTH, EYES, METAL, PLAYER_HAIRS, SKIN } from "../ramps.js";
 const { moss, chalk } = CLOTH, { brass } = METAL, { apron } = FOLK;
 const hair = PLAYER_HAIRS.blue, skin = SKIN.tan, iris = EYES.teal;
 
-/** Short and soft, running to a neat pointed chin. */
+/** Short and neat, the chin a little pointed. */
 export const perrinHead: TiltedHead = {
   skin, line: "#8a3a30",
   face: {
     top: 14,
-    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42 22-42 22-42
-      22-41 23-41 23-40 24-39 24-38 25-37 26-36 27-35 29-33`,
+    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42
+      22-42 22-42 23-41 24-40 25-39 26-38 27-37 28-36 30-34`,
   },
-  chinTo: 33,
+  chinTo: 34,
   neck: "31,36 32.4,42 32,54 42,54 43,47 41.6,42 41.6,35 37,32",
   shade: "28,34 31,46 31,56 33.6,56 34,47 37.6,43 42.4,37 43,30",
 };
@@ -74,53 +75,12 @@ export function perrin(): Canvas {
   c.edge(pocket, moss[0]);
   c.line("38,65.6 48,64", moss[5], pocket);
 
-  const head = drawTiltedFace(c, perrinHead, "20,12 46,12 43,25 40,20 34,17 27,18 23,23");
-  const key = {
-    k: "#24141a", w: "#ffffff", s: "#c4d2ca", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2], h: skin[4],
-    b: hair[1], B: hair[2], m: "#7a2c2a", t: "#fffaf0", c: "#e6a184",
-  };
-  // The cheekbone catches the light; under it the cheek hollows down to the jaw.
-  c.fill("42,30 42,35 38,39.6 35,40 38,36.6 40,33", skin[2], head);
-  c.edge(head, skin[1], "right");
-  c.fill("35,32.6 39,32 39,34 36,34.6", key.c, head);
-  // Cat's eyes, lashes flicked up at the corner, one brow higher than the other.
-  c.stamp(29, 20, [
-    "..bbbbb...",
-    ".bb...bb..",
-    "..........",
-    "..........",
-    "...qrrr..k",
-    "..kkkkkkkk",
-    ".kkkkkkkk.",
-    "k.sddwdkr.",
-    "..wdpddr..",
-    "..wipir...",
-    "...lLL....",
-    "...rrr....",
-  ], key);
-  c.stamp(21, 23, [
-    "......",
-    ".bbbb.",
-    "......",
-    "..rrr.",
-    ".kkkkk",
-    "kkkkkk",
-    ".sdwdr",
-    ".wdpd.",
-    ".wlLr.",
-    "..rr..",
-  ], key);
-  c.stamp(24, 31, ["..q", ".hq", ".hq", "hhq", "rqr"], key);
-  // A waxed moustache, both ends curled, over a smile that only goes up on one side.
-  c.stamp(23, 35, [
-    "b.........b.",
-    "b..bb.bb..bb",
-    ".bbbb.bbbbb.",
-    "............",
-    "...m....m...",
-    "....mmmm....",
-    ".....qq.....",
-  ], key);
+  drawTiltedFace(c, perrinHead, "20,12 46,12 43,25 40,20 34,17 27,18 23,23");
+  const key = { r: skin[1], q: skin[2], b: hair[1], m: "#8a3a34", c: "#e8ab8c" };
+  // Long lashes, one brow higher than the other.
+  drawFeatures(c, { iris, skin, line: perrinHead.line, lids: "round", brows: "arched", nose: "small", lash: "#24141a", brow: [hair[1], hair[1]], lift: 1 });
+  // A waxed moustache, both ends curled, over a small smile.
+  c.stamp(25, 36, ["b.......b", ".bbb.bbb.", ".........", "...mmm..."], key);
 
   const ear = c.fill("42,26 45,24 47,26 46,31 43,33.6", skin[3]);
   c.edge(ear, skin[1]);

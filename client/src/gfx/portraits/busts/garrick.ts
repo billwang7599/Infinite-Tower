@@ -3,6 +3,7 @@
  * once, a sweat cloth of crimson at his throat and a scorched hide apron over soot-black wool.
  */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { CLOTH_B, ear } from "../folk-b.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { ACCENTS, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
@@ -10,17 +11,17 @@ import { ACCENTS, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 const { soot, hide } = CLOTH_B, { brass } = METAL, { crimson } = ACCENTS;
 const hair = HAIRS.black, skin = SKIN.dark, iris = EYES.gold;
 
-/** A slab of a jaw, as wide at the mouth as at the brow, on a bull's neck. */
+/** The heaviest jaw, on a bull's neck. */
 export const garrickHead: TiltedHead = {
   skin, line: "#4a1f17",
   face: {
     top: 14,
-    rows: `21-46 21-46 21-46 21-46 21-46 21-46 21-46 20-46 20-46 20-46 21-46 21-46 21-46 21-46 20-46 20-46 20-46 20-46 20-46 21-46 21-46 21-45
-      21-45 21-45 21-44 21-44 22-43 22-42 23-41 24-40 25-39 26-38 28-36`,
+    rows: `22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 21-46 21-46 21-46 22-46 22-46 22-46
+      22-46 22-46 22-46 22-45 22-44 23-43 24-42 25-41 26-40 27-39 29-37`,
   },
-  chinTo: 36,
+  chinTo: 37,
   neck: "30,38 31,46 29,58 46,58 52,48 48.6,42 48,34 38,32",
-  shade: "28,36 30,47 29,58 32,58 34,50 40,47.6 46,42 49,36 48,30",
+  shade: "28,36 30,45 29,56 32,56 34,48 40,45.6 46,40 49,36 48,30",
 };
 
 export function garrick(): Canvas {
@@ -67,60 +68,15 @@ export function garrick(): Canvas {
   c.edge(cloth, crimson[0]);
 
   const face = drawTiltedFace(c, garrickHead, "20,13 48,13 48,24 45,24 43,19 36,17.6 28,17.6 22,19 20,22");
-  const key = {
-    k: "#1c0b0b", w: "#f6e6cf", s: "#b79c8b", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4],
-    r: skin[1], q: skin[2], h: skin[4], H: skin[5], B: hair[0], b: hair[1], m: "#3c1512", t: "#84473c",
-  };
-  const c4 = skin[4];
-  // A day's beard over the lip and the whole jaw, inside its line and under everything else.
+  const key = { q: skin[2], m: "#3c1512", s: "#b57860" };
+  // A day's beard along the jaw, inside its line.
   const outline = c.pixels.slice();
-  const beard = "#7f4b36";
-  c.fill("25,38 33,36.6 37,39 45,33 45,39 41,43 36,45.6 29,45.6 24,41", beard, face);
-  c.stamp(26, 43, ["hhhhh"], key);
-  for (const [x, y] of [[24, 40], [26, 42], [36, 43], [38, 41], [40, 39], [42, 37], [43, 40], [40, 42], [37, 45], [33, 45], [44, 35]] as const) c.dot(x, y, skin[1], face);
+  c.fill("24,39 28,41.4 35,41.4 40,38 44,32 47,32 47,40 38,46 27,46", skin[2], face);
   outline.forEach((p, i) => { if (face[i] && (p === garrickHead.line || p === skin[1])) c.pixels[i] = p; });
-  // Light on the brow, the near cheekbone and the chin.
-  c.stamp(27, 18, ["..hhhhh..", ".hhhhhhh.", "...hhh..."], key);
-  c.stamp(36, 33, [".hhhh", "hhhh.", ".h..."], { h: c4 });
-  c.stamp(30, 23, [
-    "...BBBBBB.",
-    ".BBBBBBBBB",
-    "BBBBb..bbB",
-    ".qrrrrrr..",
-    ".kkkkkkkk.",
-    ".kswdpwskk",
-    "..wldpls.r",
-    "...rrrrr..",
-    "....qqq...",
-  ], key);
-  c.stamp(20, 24, [
-    ".BBBBb..",
-    "BBBBBBB.",
-    ".b.bbBB.",
-    ".qrrrr..",
-    ".kkkkkk.",
-    ".wdpwk..",
-    ".wldlr..",
-    "..rrr...",
-  ], key);
-  // The nose: wide, its bridge knocked out of line.
-  c.stamp(22, 30, [
-    "...hr...",
-    "...hhr..",
-    "...hhr..",
-    "..hHhq..",
-    ".hHHhhr.",
-    ".rhhhhr.",
-    ".qmrrmq.",
-  ], key);
-  c.stamp(25, 40, [".mmmmmmmm.", "m.tttttt.m", "...qqqq..."], key);
-  // Lines worn in by the heat: across the brow, from the nose, at the eye's corner.
-  c.line("26,20.6 31,20 37,20.6", skin[2], face);
-  c.line("30.6,35.6 33.6,37.6 35.4,40", skin[1], face);
-  c.dot(41, 30, skin[1]);
-  c.dot(40, 31, skin[2]);
+  drawFeatures(c, { iris, skin, line: garrickHead.line, lids: "level", brows: "stern", nose: "strong", lash: "#1c0b0b", brow: [hair[0], hair[0]], white: "#f6e6cf", shade: "#b79c8b", dx: 1 });
+  c.stamp(28, 39, ["mmmmmm"], key);
   // An old burn on the near cheek.
-  c.stamp(39, 32, ["..s.", ".sSs", "sSs.", ".s.."], { s: "#a9674f", S: "#c98a72" });
+  c.stamp(39, 33, [".s", "ss", "s."], key);
 
   ear(c, skin, "46,25 49.4,23.4 51.6,26 50.8,31 47.6,35.4 45.6,34", [[47, 27], [48, 26], [49, 26], [48, 30], [47, 31], [48, 29]]);
 

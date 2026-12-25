@@ -1,5 +1,6 @@
 /** Wenna, the castle's cook: round, rosy and always talking, a red kerchief knotted at her nape and a spoon to hand. */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { FOLK } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -8,16 +9,16 @@ import { CLOTH, EYES, HAIRS } from "../ramps.js";
 const { chalk, linen } = CLOTH, { ruddy: skin, crimson, apron } = FOLK;
 const hair = HAIRS.brown, iris = EYES.teal;
 
-/** All curves: a round cheek and a small chin with a second one under it. */
+/** All curves: a round cheek and a full chin. */
 export const wennaHead: TiltedHead = {
   skin, line: "#a34540",
   face: {
     top: 15,
-    rows: `21-44 21-44 21-44 21-44 21-44 21-44 21-44 21-44 21-44 21-44 21-44 20-44 20-44 20-44 20-44 20-44 20-44 20-44 20-44 20-44
-      20-44 21-44 21-43 22-42 23-41 24-40 25-39 26-38 28-35`,
+    rows: `22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 21-44 21-44 21-44 21-44 21-44 21-44 21-44
+      21-44 21-43 21-42 21-41 22-40 23-39 24-38 25-37 27-35`,
   },
   chinTo: 35,
-  neck: "28,38 29,44 30,48 31,56 46,56 48,49 46,43 45,34 40,32",
+  neck: "30,38 31,44 31,49 31,56 45,56 47,49 45,43 44.6,34 40,32",
   shade: "28,42 31,49 30,58 34,58 36,51.6 42,48.6 46,43 46,32",
 };
 
@@ -29,88 +30,49 @@ export function wenna(): Canvas {
   ]), hair[0]);
 
   // A broad white dress, its sleeves gathered.
-  const dress = c.fill("27,50 17,52 8,58 4,66 4,72! 70,72! 69,63 63,55 54,51 46,49", chalk[3]);
-  c.fill("15,54 9,60 7,67 12,65 18,58", chalk[4], dress);
-  c.fill("52,54 60,56 66,63 64,68 58,62", chalk[4], dress);
-  c.line("18,58 15,64 16,72", chalk[2], dress);
-  c.line("12,60 10,66", chalk[2], dress);
-  c.line("55,60 59,66 59,72", chalk[2], dress);
-  c.line("61,60 64,66 64,72", chalk[2], dress);
-  c.line("50,58 53,64", chalk[2], dress);
+  const dress = c.fill("27,48 17,50 8,56 4,64 4,72! 70,72! 69,61 63,53 54,49 46,47", chalk[3]);
+  c.fill("15,52 9,58 7,65 12,63 18,56", chalk[4], dress);
+  c.fill("52,52 60,54 66,61 64,66 58,60", chalk[4], dress);
+  c.line("18,56 15,62 16,72", chalk[2], dress);
+  c.line("12,58 10,64", chalk[2], dress);
+  c.line("55,58 59,64 59,72", chalk[2], dress);
+  c.line("61,58 64,64 64,72", chalk[2], dress);
+  c.line("50,56 53,62", chalk[2], dress);
   c.edge(dress, chalk[0]);
   // The red apron, a wooden spoon in its bib.
-  const bib = c.fill("23,62 36,64 49,61 52,72! 20,72!", crimson[3]);
-  c.fill("23,62 28,63 26,72! 20,72!", crimson[2], bib);
-  c.fill("44,63 49,61 52,72! 46,72!", crimson[2], bib);
+  const bib = c.fill("23,60 36,62 49,59 52,72! 20,72!", crimson[3]);
+  c.fill("23,60 28,61 26,72! 20,72!", crimson[2], bib);
+  c.fill("44,61 49,59 52,72! 46,72!", crimson[2], bib);
   c.edge(bib, crimson[0]);
-  c.line("24,63.4 36,65.4 48.4,62.4", crimson[5], bib);
-  for (const path of ["48,63 50,57 53,51 56,52 53.4,58 51.4,64", "23,64 20,58 20,53 23,52 24,58 26.4,64"]) {
+  c.line("24,61.4 36,63.4 48.4,60.4", crimson[5], bib);
+  for (const path of ["48,61 50,55 53,49 56,50 53.4,56 51.4,62", "23,62 20,56 20,51 23,50 24,56 26.4,62"]) {
     const strap = c.fill(path, crimson[3]);
     c.edge(strap, crimson[0]);
   }
 
   const neck = drawTiltedNeck(c, wennaHead);
   // The second chin.
-  c.fill("27,42 30,46.6 35,47.6 40,46 45,41 46,36 40,38", skin[3], neck);
-  c.line("31,47 35,48 40,46.6 43,44", skin[2], neck);
+  c.fill("27,40 30,44.6 35,45.6 40,44 45,39 46,34 40,36", skin[3], neck);
+  c.line("31,45 35,46 40,44.6 43,42", skin[2], neck);
   // A plain wide collar.
-  const right = c.fill("34,61 41,57 46,52 48,46.6 53,49 54,55 47,62 38,66", linen[4]);
-  c.fill("37,65 46,60 53,52 54,55 47,62 38,66", linen[2], right);
+  const right = c.fill("34,59 41,55 46,50 48,44.6 53,47 54,53 47,60 38,64", linen[4]);
+  c.fill("37,63 46,58 53,50 54,53 47,60 38,64", linen[2], right);
   c.edge(right, linen[0]);
-  const left = c.fill("29,49 31,55 34,61 32,66 25,62 22,55 25,50", linen[4]);
-  c.fill("22,57 28,62 33,64 32,66 25,63", linen[2], left);
+  const left = c.fill("29,47 31,53 34,59 32,64 25,60 22,53 25,48", linen[4]);
+  c.fill("22,55 28,60 33,62 32,64 25,61", linen[2], left);
   c.edge(left, linen[0]);
-  const spoon = c.fill("40,52 43,50.6 46,53 45.4,57.6 42,59 39.6,56", apron[4]);
-  c.fill("42,53 44.6,54 44,57 42,57", apron[2], spoon);
+  const spoon = c.fill("40,50 43,48.6 46,51 45.4,55.6 42,57 39.6,54", apron[4]);
+  c.fill("42,51 44.6,52 44,55 42,55", apron[2], spoon);
   c.edge(spoon, apron[0]);
-  c.stamp(41, 58, ["kaak", "kaak", "kaAk", "kaAk", "kaAk", "kaAk"], { k: apron[0], a: apron[4], A: apron[3] });
+  c.stamp(41, 56, ["kaak", "kaak", "kaAk", "kaAk", "kaAk", "kaAk"], { k: apron[0], a: apron[4], A: apron[3] });
 
-  const head = drawTiltedFace(c, wennaHead, "20,13 47,13 46,27 42,24.6 36,22.4 28,22.4 21,25");
-  const key = {
-    k: "#2b1618", w: "#ffffff", s: "#bfd6d2", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2], h: skin[4], H: skin[5],
-    b: hair[2], m: "#8f2f33", t: "#fff8ee", c: "#ef9a86", C: "#f6b39c", T: "#d8615c",
-  };
-  // Round cheeks, pushed up by the smile.
-  c.fill("33,33 37,31.4 41.6,33 41.6,36.6 37,38 33.6,36.4", key.c, head);
-  c.fill("20,33 22.6,33 23,36.6 20.6,37", key.c, head);
-  c.line("36,33 39,33", key.h, head);
-  c.stamp(29, 22, [
-    "...bbbb...",
-    "..b...bb..",
-    "..........",
-    "...rrrr...",
-    "..........",
-    "..kkkkkkk.",
-    ".kwddwskr.",
-    "..dpddw.r.",
-    "..ipiiw...",
-    "..lLLlr...",
-    "...rrr....",
-  ], key);
-  c.stamp(20, 23, [
-    "..bbb..",
-    ".b...b.",
-    ".......",
-    "..rrr..",
-    ".......",
-    ".kkkkk.",
-    ".kddwsk",
-    "..pddw.",
-    "..piiw.",
-    "..LLl..",
-    "..rrr..",
-  ], key);
-  // A button nose.
-  c.stamp(23, 32, [".hq.", "hHhq", "hhhr", "rqr."], key);
-  // Mid-sentence, smiling.
-  c.stamp(24, 37, [
-    "m.........m",
-    ".mmmmmmmmm.",
-    "..mttttttm.",
-    "..mTTTTTm..",
-    "...mmmmm...",
-    "....qq.....",
-  ], key);
+  drawTiltedFace(c, wennaHead, "20,13 47,13 46,27 42,24.6 36,22.4 28,22.4 21,25");
+  const key = { q: skin[2], m: "#8f2f33", w: "#fff8ee", t: "#d8615c", c: "#f4ab95" };
+  drawFeatures(c, { iris, skin, line: wennaHead.line, lids: "round", brows: "arched", nose: "small", lash: "#2b1618", brow: [hair[2], hair[2]] });
+  // Rosy cheeks, and a smile mid-sentence.
+  c.stamp(35, 34, [".ccc.", "ccccc", ".ccc."], key);
+  c.stamp(22, 36, ["cc", "cc"], key);
+  c.stamp(27, 37, ["m.....m", ".mmmmm.", ".mwwwm.", "..mtm.."], key);
 
   // The bob, turned under at the jaw, showing beneath the kerchief.
   const cap = c.fill("20,28 19.4,22 22,18 34,17 46,18 50,24 50,34 47.6,42 43,42 43.6,33 43.6,27 40,23 32,22 25,22.6 23,28 22.4,38 20,38", hair[2]);
