@@ -1,4 +1,4 @@
-/** One of the two in a conversation, in a stone niche standing on the box's end: lit while they speak, dim while not. */
+/** One of the two talking, in a stone niche standing on the box's end: lit while they speak, dim while not. */
 import type { Canvas } from "../../gfx/portraits/canvas.js";
 import { AnonymousPicture } from "../components/AnonymousPicture.js";
 import { EngravedFrame } from "../components/EngravedFrame.js";
@@ -31,10 +31,10 @@ export function Niche({ id, bust, side, speaking, bustPx }: NicheProps) {
           style={{ padding: `${RIM_PX}px ${RIM_PX}px ${SUNK_PX}px` }}
           className={speaking
             ? "bg-radial-[at_50%_40%] from-[#4a4238] to-[#17171b] to-75%"
-            : "bg-radial-[at_50%_40%] from-[#24262d] to-[#0e0f12] to-75%"}
+            : "bg-radial-[at_50%_40%] from-[#3d424e] to-[#15171c] to-75%"}
         >
           {bust
-            ? <Bust bust={bust} mirrored={side === "left"} sizePx={bustPx} className={speaking ? "" : "brightness-60"} />
+            ? <Bust bust={bust} mirrored={side === "left"} sizePx={bustPx} className={speaking ? "" : "brightness-80"} />
             : <div style={{ width: bustPx, height: bustPx }}><AnonymousPicture npc className="block size-full" /></div>}
         </div>
       </EngravedFrame>

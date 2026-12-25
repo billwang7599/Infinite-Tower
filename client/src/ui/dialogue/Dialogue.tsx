@@ -72,10 +72,16 @@ export function Dialogue() {
               : offer.kind === "train" ? <>Spar with <span className="font-semibold text-cinnabar">{offer.foe}</span></>
               : `Hand over ${describeItems({ [offer.item]: offer.count })}?`}
           </span>
-          <button type="button" id="dialogue-take" {...NO_FOCUS} className={BUTTON.primary} onClick={() => take(offer)}>
+          <button
+            type="button" id="dialogue-take" {...NO_FOCUS} onClick={() => take(offer)}
+            className={`shrink-0 whitespace-nowrap ${BUTTON.primary}`}
+          >
             {OFFER_BUTTONS[offer.kind]}
           </button>
-          <button type="button" id="dialogue-decline" {...NO_FOCUS} className={BUTTON.plain} onClick={close}>
+          <button
+            type="button" id="dialogue-decline" {...NO_FOCUS} onClick={close}
+            className={`shrink-0 whitespace-nowrap ${BUTTON.plain}`}
+          >
             Not now
           </button>
         </div>
