@@ -2,7 +2,7 @@
 import type { Hand, Look, WornGear } from "@infinite-tower/shared";
 import { VIEWS, type BattleFacing, type Picture } from "../gfx/look/art.js";
 import { SWORD_POSES, type Pose, type SwordPose } from "../gfx/look/battle.js";
-import { battleBody, drawBattle, drawChibi, type ChibiFacing } from "../gfx/look/look.js";
+import { battleBody, drawBattle, drawChibi, type ChibiFacing, type DrawnLook } from "../gfx/look/look.js";
 import type { Point } from "../gfx/look/pixels.js";
 import { wornWear } from "../gfx/look/worn/index.js";
 import { SPRITE_PX } from "../gfx/grid.js";
@@ -99,13 +99,13 @@ export class PlayerLook<Sprite> {
  * Turned to the right, like every sprite's side view. `gear`: what they wear, drawn over the starter clothes, each
  * thing in its own hand in the quarter views; from the side there's one hand to see, whichever it is.
  */
-export const chibiDraw = (look: Look, facing: ChibiFacing, gear: WornGear = {}): SpriteDraw => (px) => {
+export const chibiDraw = (look: DrawnLook, facing: ChibiFacing, gear: WornGear = {}): SpriteDraw => (px) => {
   const mirrored = facing !== "front" && facing !== "back", quarter = mirrored && facing !== "side";
   paint(px, drawChibi(look, facing, wornWear(gear, quarter)), SPRITE_PX / VIEWS.chibi.width, mirrored);
 };
 
 /** A quarter view turned to the left, for gear that a mirrored picture would put in the wrong hand. */
-export const chibiDrawLeft = (look: Look, facing: "frontQuarter" | "backQuarter", gear: WornGear): SpriteDraw => (px) =>
+export const chibiDrawLeft = (look: DrawnLook, facing: "frontQuarter" | "backQuarter", gear: WornGear): SpriteDraw => (px) =>
   paint(px, drawChibi(look, facing, wornWear(gear)), SPRITE_PX / VIEWS.chibi.width);
 
 /** `pic`, each of its pixels `scale` sprite pixels square; `mirrored` flips it left to right. */

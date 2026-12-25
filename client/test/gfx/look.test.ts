@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import { PLAYER_LOOK, LOOK_OPTIONS } from "@infinite-tower/shared";
 import { BATTLE_FACINGS, VIEWS, type Picture } from "../../src/gfx/look/art.js";
 import { POSES, SWORD_POSES, type SwordPose } from "../../src/gfx/look/battle.js";
+import { BEARD_TYPES, type Beard } from "../../src/gfx/look/beard.js";
 import { BODY_TYPES } from "../../src/gfx/look/body.js";
 import { LEATHER_JERKIN } from "../../src/gfx/look/jerkin.js";
 import { CHIBI_FACINGS, drawBattle, drawChibi, drawPortrait } from "../../src/gfx/look/look.js";
@@ -222,6 +223,24 @@ describe("the chibi's legs, facing front and back", () => {
         const [left, line, right] = [-1, 0, 1].map((dx) => brightness(pic, middle + dx, y));
         assert.ok(left! > right! && right! > line!, `${name}, ${part}: ${left} > ${right} > ${line}`);
       }
+    }
+  });
+});
+
+describe("an old man's beard", () => {
+  const drawn = (facing: (typeof CHIBI_FACINGS)[number], beard?: Beard) => drawChibi({ ...PLAYER_LOOK, mouth: "grin", ...(beard && { beard }) }, facing);
+
+  test("shows from every way but behind, where nothing changes", () => {
+    for (const beard of Object.keys(BEARD_TYPES) as Beard[]) for (const facing of CHIBI_FACINGS) {
+      const same = Buffer.from(drawn(facing, beard).rgba).equals(Buffer.from(drawn(facing).rgba));
+      assert.equal(same, facing === "back", `${beard} ${facing}`);
+    }
+  });
+
+  test("leaves a gap for the mouth", () => {
+    const mouthPixels = (pic: Picture) => range(0, pic.width * pic.height - 1).filter((i) => hexAt(pic, i) === FIXED.mouth[BASE]).length;
+    for (const beard of Object.keys(BEARD_TYPES) as Beard[]) for (const facing of ["front", "frontQuarter", "side"] as const) {
+      assert.equal(mouthPixels(drawn(facing, beard)), mouthPixels(drawn(facing)), `${beard} ${facing}`);
     }
   });
 });

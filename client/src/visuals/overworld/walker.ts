@@ -2,9 +2,9 @@ import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { damp, distXZ, PLAYER_LOOK, type EnemyId, type Entity, type Look, type World, type WornGear } from "@infinite-tower/shared";
+import { damp, distXZ, PLAYER_LOOK, type EnemyId, type Entity, type World, type WornGear } from "@infinite-tower/shared";
 import { lopsided, wornKey } from "../../gfx/look/worn/index.js";
-import { CHIBI_FACINGS, type ChibiFacing } from "../../gfx/look/look.js";
+import { CHIBI_FACINGS, type ChibiFacing, type DrawnLook } from "../../gfx/look/look.js";
 import {
   Npc, OverworldActor, OverworldPos, Peer, Speech, type OverworldActorData,
 } from "../../modes/overworld/components.js";
@@ -142,7 +142,7 @@ const wornBy = (view: OverworldScene, world: World, e: Entity): WornGear | null 
   e === view.state.player ? view.worn() : world.get(e, Peer)?.gear ?? null;
 
 /** Drawn once for each look and gear: everyone wearing the same shares them. */
-function lookPictures({ scene, materials }: OverworldScene, look: Look, gear: WornGear): Pictures<StandardMaterial> {
+function lookPictures({ scene, materials }: OverworldScene, look: DrawnLook, gear: WornGear): Pictures<StandardMaterial> {
   const key = `${JSON.stringify(look)}|${wornKey(gear)}`;
   let pictures = materials.looks.get(key);
   if (!pictures) {
