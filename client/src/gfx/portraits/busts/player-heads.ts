@@ -188,6 +188,20 @@ const reference: Head = {
   ],
 };
 
+/** The reference head with its near jaw in one even climb: a pixel a row up to the ear, where it jumped two under the lock. */
+const smooth: Head = {
+  ...reference,
+  face: {
+    top: 18,
+    rows: `22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 21-43 21-43 21-43 22-43 22-43 22-43 22-43 22-42 22-42 22-41
+      23-40 24-39 25-38 26-37 28-36 29-34`,
+  },
+  shade: "30,34 32,46 31,58 34,58 34.4,47 38.4,43.2 43.4,37.2 44,30",
+};
+
+/** The same, without the loose wisps over the crown. */
+const smoothTidy: Head = { ...smooth, tufts: [], crown: lean("26,11 34,7 43,8 51,14 50,18 30,18", 5) };
+
 /** Upright: the chin under the face's own middle, a jaw corner below the ear, the neck set back. */
 const upright: Head = {
   face: {
@@ -250,4 +264,4 @@ const soft: Head = {
   ],
 };
 
-export const PLAYER_HEADS = { reference, upright, soft } as const satisfies Record<string, Head>;
+export const PLAYER_HEADS = { reference, smooth, smoothTidy, upright, soft } as const satisfies Record<string, Head>;
