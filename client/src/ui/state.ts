@@ -6,7 +6,7 @@
 import {
   blankSkillbook, DEFAULT_PACE, emptyEquipment, NO_PILE, packFor, type Carried, type Character, type ChatLine, type ClientMsg,
   type CoreState, type Credentials, type DayChange, type DialogueOffer, type Faith, type GameServer, type Gear,
-  type Look, type PaceName, type QuestView, type ShopView, type Skill, type Skillbook, type Spot, type Status, type UseSpot, type Word,
+  type Look, type PaceName, type QuestView, type ShopView, type Skill, type Skillbook, type Spot, type Status, type TradeNews, type UseSpot, type Word,
 } from "@infinite-tower/shared";
 import type { FightState } from "@infinite-tower/shared/fight";
 import type { Layer } from "../core/actions.js";
@@ -172,7 +172,7 @@ export interface CreationState {
 export type SignInKind = "login" | "register";
 
 export type UiRequest = Extract<ClientMsg, {
-  t: "buy" | "sell" | "exchange" | "carve" | "uncarve" | "challenge" | "statPoint" | "chat" | "character" | "hair" | "cheat";
+  t: "buy" | "sell" | "exchange" | "carve" | "uncarve" | "haircut" | "challenge" | "statPoint" | "chat" | "character" | "hair" | "cheat";
 }>;
 
 export interface GameRequests {
@@ -180,6 +180,7 @@ export interface GameRequests {
   interact(): void;
   leaveBattle(sure?: boolean): void;
   answerChallenge(accept: boolean): void;
+  closeShop(): void;
   useItem(at: UseSpot): void;
   moveItem(from: Spot, to: Spot, turned: boolean): void;
   castSkill(skill: Skill): void;
@@ -247,6 +248,7 @@ export class UiState {
   readonly keyStores: readonly Store<object>[] = [
     this.title, this.settingsScreen, this.admin, this.creation, this.panel, this.chant, this.skillbookScreen,
     this.leaveArena, this.chat, this.dialogue, this.questbook, this.challenge,
+    this.shop,
   ];
 
   readonly resetSession = (): void => {
@@ -271,6 +273,22 @@ export class UiState {
     this.panel.set({ open: this.panel.get().open === panel ? null : panel });
     this.skillbookScreen.set({ open: false });
   };
+  /** A shop opens beside the bag, the barber on a screen of its own. */
+  readonly showShop = (view: ShopView | null): void => {
+    const { character } = this.you.get();
+    // Their first pick is free, and still to be made.
+    if (view?.haircut && character && !character.hair) return this.askWhoYouAre(character);
+    this.shop.set({ view });
+    if (view && !view.haircut) this.openBag();
+  };
+  readonly traded = (news: TradeNews, view: ShopView): void => {
+    this.shop.set({ view });
+    // The barber's screen has no cloth to pick the change up from.
+    if (news.kind === "haircut" && news.onCloth) this.openBag();
+  };
+  private openBag(): void {
+    if (this.panel.get().open !== "inventory") this.togglePanel("inventory");
+  }
   readonly hearChat = (lines: readonly (ChatLine | ChatNote)[]): void =>
     this.chat.set({ lines: [...this.chat.get().lines, ...lines].slice(-CHAT_LOG_LINES) });
   readonly openDialogue = (
@@ -318,6 +336,7 @@ export function whoHasTheKeys(ui: UiState, mode: Mode | null): Layer[] {
   }
   if (mode === "battle" && ui.leaveArena.get().asking) layers.push("leaveArena");
   if (ui.dialogue.get().open) layers.push("dialogue");
+  if (ui.shop.get().view?.haircut) layers.push("barber");
   if (ui.questbook.get().open) layers.push("questbook");
   if (ui.chat.get().focused) layers.push("chat");
   if (ui.admin.get().open) layers.push("admin");

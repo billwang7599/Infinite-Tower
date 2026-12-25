@@ -24,7 +24,7 @@ interface RequestParts {
 }
 
 const OVERWORLD_ONLY: ReadonlySet<UiRequest["t"]> = new Set([
-  "buy", "sell", "exchange", "carve", "uncarve", "challenge",
+  "buy", "sell", "exchange", "carve", "uncarve", "haircut", "challenge",
 ]);
 
 export function createRequests(
@@ -71,6 +71,7 @@ export function createRequests(
       if (!OVERWORLD_ONLY.has(msg.t) || (session.mode() === "overworld" && !session.switching())) send(msg);
     },
     takeOffer,
+    closeShop: closeBag,
     interact() {
       if (session.switching()) return;
       if (ui.dialogue.get().open) {

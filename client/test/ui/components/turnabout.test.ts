@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULT_HAIR, playerLook } from "@infinite-tower/shared";
-import { chibiDraw } from "../../../../src/visuals/characters.js";
-import { SPRITE_PX } from "../../../../src/gfx/grid.js";
-import { WAYS } from "../../../../src/gfx/views.js";
-import { chibiAt, nextWay } from "../../../../src/ui/screens/creation/turnabout.js";
+import { chibiDraw } from "../../../src/visuals/characters.js";
+import { SPRITE_PX } from "../../../src/gfx/grid.js";
+import { WAYS } from "../../../src/gfx/views.js";
+import { chibiAt, nextWay } from "../../../src/ui/components/turnabout.js";
 
 const LOOK = playerLook(null);
 const rows = (way: number, look = LOOK): string[][] => {

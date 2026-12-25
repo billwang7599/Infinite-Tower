@@ -1,0 +1,9 @@
+import type { NpcLook } from "../index.js";
+
+export const barberLook: NpcLook = {
+  name: "Perrin Shearman",
+  look: {
+    body: "skinny", face: "soft", skin: "tan", hair: "ponytail", hairColor: "red", eyes: "cat",
+    eyeColor: "teal", mouth: "grin", outfit: "moss", accent: "white",
+  },
+};

@@ -26,12 +26,9 @@ export function hear({ net, welcome }: Joined, ui: UiState): void {
     if (trace) ui.openDialogue(`${name}'s bedroll`, null, lines);
     else ui.openDialogue(name, look, lines, offer);
   });
-  net.on("shop", ({ shop }) => {
-    ui.shop.set({ view: shop });
-    if (shop && ui.panel.get().open !== "inventory") ui.togglePanel("inventory");
-  });
+  net.on("shop", ({ shop }) => ui.showShop(shop));
   net.on("trade", (msg) => {
-    ui.shop.set({ view: msg.shop });
+    ui.traded(msg.news, msg.shop);
     say(ui.notifications, { kind: "trade", news: msg.news });
   });
   net.on("rested", () => say(ui.notifications, { kind: "rested" }));

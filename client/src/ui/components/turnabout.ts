@@ -1,8 +1,8 @@
 /** The overworld's chibi of a player, seen from any of its eight ways round (gfx/views.ts), turning to the screen's right. */
 import type { Look } from "@infinite-tower/shared";
-import type { Picture } from "../../../gfx/look/art.js";
-import { drawChibi } from "../../../gfx/look/look.js";
-import { drawingFor, WAYS } from "../../../gfx/views.js";
+import type { Picture } from "../../gfx/look/art.js";
+import { drawChibi } from "../../gfx/look/look.js";
+import { drawingFor, WAYS } from "../../gfx/views.js";
 
 export const nextWay = (way: number): number => (way + 1) % WAYS;
 

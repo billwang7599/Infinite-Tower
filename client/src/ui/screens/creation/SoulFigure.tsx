@@ -3,7 +3,7 @@
  * in it once there's one to show, the body as others will see it, turning; under it the name as it's typed.
  */
 import type { Look } from "@infinite-tower/shared";
-import { TurningChibi } from "./TurningChibi.js";
+import { TurningChibi } from "../../components/TurningChibi.js";
 
 export function SoulFigure({ name, look, still }: { name: string; look: Look; still: boolean }) {
   return (
@@ -14,7 +14,7 @@ export function SoulFigure({ name, look, still }: { name: string; look: Look; st
         }`} />
         <span className="absolute inset-[12%] rounded-full bg-radial from-white from-20% via-[#f6ead0] to-gilt/0 to-75%" />
         <span className="absolute inset-[6%] rounded-full border border-gilt/60" />
-        <TurningChibi look={look} still={still} />
+        <TurningChibi id="creation-preview" look={look} still={still} />
       </div>
       <figcaption className="flex min-h-10 flex-col items-center">
         <span className="text-[28px]/10 tracking-[0.18em] text-ink uppercase">{name.trim() || "\u00a0"}</span>

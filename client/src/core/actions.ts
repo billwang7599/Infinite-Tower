@@ -28,6 +28,7 @@ interface LayerActions {
   leaveArena: MenuAction<"leaveArena"> | "leave";
   dialogue: MenuAction<"dialogue"> | "interact";
   questbook: MenuAction<"questbook"> | "questbook";
+  barber: MenuAction<"barber">;
   skillbook: MenuAction<"skillbook">;
   chat: MenuAction<"chat">;
   overworld: OverworldAction;

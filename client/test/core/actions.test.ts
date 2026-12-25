@@ -663,6 +663,18 @@ describe("Actions: the questbook", () => {
   });
 });
 
+describe("Actions: the barber", () => {
+  test("arrows and WASD pick, Enter pays, Esc leaves; nothing reaches the world", () => {
+    const { actions, press, listen } = setup("overworld", "barber");
+    const picks = (["menuUp", "menuDown", "menuLeft", "menuRight", "confirm", "closeBarber"] as const).map((a) => listen(a));
+    const others = (["menu", "inventory", "interact"] as const).map((a) => listen(a));
+    for (const key of ["ArrowUp", "ArrowDown", "KeyS", "ArrowLeft", "KeyD", "Enter", "Escape", "KeyB", "KeyE"]) press(key);
+    assert.deepEqual(picks.map((p) => p.got.length), [1, 2, 1, 1, 1, 1]);
+    assert.deepEqual(others.map((o) => o.got.length), [0, 0, 0]);
+    assert.deepEqual([...actions.poll().held], []);
+  });
+});
+
 describe("Actions: chat", () => {
   test("/ opens the chat in the overworld and the arena, the bag (or a shop) open too, kept from the page", () => {
     for (const layer of ["overworld", "battle", "bag", "battleBag"] as const) {
