@@ -24,7 +24,7 @@ export const HELD_IN: Record<HeldIn, WielderData["hands"]> = {
   shield: { rightHand: "sword", leftHand: "wooden-shield", active: "rightHand" },
   dual: { rightHand: "sword", leftHand: "sword", active: "rightHand" },
 };
-export interface Move { what: string; held: HeldIn; left?: boolean; swing?: SwingData; action?: PlayerAction; dodge?: Vec2; speed?: number; time: number }
+export interface Move { what: string; held: HeldIn; left?: boolean; swing?: SwingData; action?: PlayerAction; dodge?: Vec2; speed?: number; dead?: true; time: number }
 
 const sky = { castShadows: (_m: AbstractMesh) => {} } as unknown as Sky;
 const LEAD_TIME = 0.4, AFTER_TIME = 0.35, FPS = 60;
@@ -43,6 +43,9 @@ export const others = (held: HeldIn): Move[] => [
   { what: `${held} walk`, held, speed: 3, time: 0.8 },
 ];
 
+/** Beaten, from its guard. */
+export const defeat = (held: HeldIn): Move => ({ what: `${held} defeat`, held, dead: true, time: 1.2 });
+
 /** Plays `move`, telling `seen` of every frame (`t` s from the move's start). */
 export function play(move: Move, seen: (p: PersonDrawing, t: number, node: TransformNode) => void): void {
   setMotionClips(true);
@@ -54,7 +57,7 @@ export function play(move: Move, seen: (p: PersonDrawing, t: number, node: Trans
     : { ...hands, rightHand: hands.leftHand, leftHand: hands.rightHand, active: "leftHand" };
   world.add(e, Player, playerDoing("none", 0, "rl"));
   const body = world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-  world.add(e, Health, { hp: 100, max: 100, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+  const health = world.add(e, Health, { hp: 100, max: 100, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
     wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
   world.add(e, FighterStats, BASE_STATS);
   const wielder = world.add(e, Wielder, newWielder(held, PLAYER.armReachM)), p = newPerson();
@@ -67,6 +70,7 @@ export function play(move: Move, seen: (p: PersonDrawing, t: number, node: Trans
       blend.alpha = clock - Math.floor(clock);
       wielder.swing = doing && swing.step <= swing.endAt ? swing : null;
     }
+    if (move.dead && t >= 0) health.hp = 0;
     body.vel.z = doing ? move.speed ?? 0 : 0;
     const action = !doing ? "none" : swing ? "attack" : move.action ?? "none";
     framePerson(p, ctx, node, world, e, 1 / FPS, { action, actionTime: doing ? t : LEAD_TIME + t,
