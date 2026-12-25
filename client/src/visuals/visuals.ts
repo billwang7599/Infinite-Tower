@@ -196,8 +196,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
   const stage = arenaStage(arena);
   const overlay = arenaOverlay(arena, overlayCanvas);
   const land = overworldStage(overworld);
-  const frames = { chibi: overworld.materials.player, battle: arena.materials.player };
-  const playerLook = new PlayerLook(frames, redrawSprite);
+  const playerLook = new PlayerLook({ battle: arena.materials.player }, redrawSprite);
   const newPeer = (i: number | string): Peer =>
     ({ look: new PlayerLook({ battle: playerFrames(arena.scene, `peer${i}`) }, redrawSprite), painted: null });
   // In order among the other players, kept between fights: making materials as a fight starts would slow it.
@@ -208,7 +207,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
   let fired = new FiredEffects();
   let shown: Mode | null = null;
   let fresh = false, coveredFrames = 0;
-  let worn: Look | null = null, wornGear: WornGear | null = null;
+  let worn: Look | null = null;
   let painted: Painted = null;
   let drawnFight: Fight | null = null;
   const warmer = new ShaderWarmer();
@@ -224,10 +223,10 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
     return { fight, hand } as Painted;
   };
 
-  /** The chibi is painted at once, the arena's frames bit by bit, and all of them before a fight shows. */
+  /** The arena's frames are painted bit by bit, and all of them before a fight shows. */
   const paintPlayer = () => {
-    const look = from.look(), gear = from.worn();
-    if (look && (look !== worn || gear !== wornGear)) playerLook.wear(worn = look, wornGear = gear);
+    const look = from.look();
+    if (look && look !== worn) playerLook.wear(worn = look);
     const fight = from.battle.fight;
     const me = fight?.players.find((e) => fight.world.has(e, LocalPlayer));
     arena.looks.clear();
