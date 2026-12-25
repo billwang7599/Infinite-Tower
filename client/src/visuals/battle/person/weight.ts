@@ -107,8 +107,9 @@ const LONGEST = 0.985;
 const BALL_M = 0.11;
 /** Of a foot's turn out, the share its knee takes with it. */
 const KNEE_TURN = 0.6;
-/** Of what the back is bent and turned, the share the neck undoes to keep the eyes on the foe; and the most it turns. */
-const NECK = { bend: -0.75, turn: -0.75, roll: -0.7, mostTurn: 0.8 } as const;
+/** Of what the back is bent and turned, the share the neck undoes to keep the eyes on the foe (less of an
+ * arch back, or the chin meets the chest); and the most it turns. */
+const NECK = { bend: -0.75, arch: -0.3, turn: -0.75, roll: -0.7, mostTurn: 0.8 } as const;
 
 type Joints = Record<PosedJoint, Vec3>;
 const plus = (a: Vec3, b: Vec3): Vec3 => ({ x: a.x + b.x, y: a.y + b.y, z: a.z + b.z });
@@ -128,7 +129,7 @@ export function bendBack(joints: Joints, w: Weight, side: 1 | -1, withHips: bool
     sum.x += r.x; sum.y += r.y * turn; sum.z += r.z;
   }
   const n = joints.neck;
-  joints.neck = { x: n.x + sum.x * NECK.bend, y: clamp(n.y + sum.y * NECK.turn, -NECK.mostTurn, NECK.mostTurn),
+  joints.neck = { x: n.x + sum.x * (sum.x > 0 ? NECK.bend : NECK.arch), y: clamp(n.y + sum.y * NECK.turn, -NECK.mostTurn, NECK.mostTurn),
     z: n.z + sum.z * NECK.roll };
 }
 

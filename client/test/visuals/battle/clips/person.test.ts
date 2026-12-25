@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, describe, test } from "node:test";
-import { PLAYER_LOOK, type SwingData } from "@infinite-tower/shared";
+import { PLAYER_LOOK, type SwingData, type Vec3 } from "@infinite-tower/shared";
 import { setMotionClips, swingClipPose } from "../../../../src/visuals/battle/clips/clip.js";
 import { frameReach, frameShoulder, keptInWorld, rootRise } from "../../../../src/visuals/battle/person/frame.js";
 import { personBuild } from "../../../../src/visuals/battle/person/model.js";
@@ -30,18 +30,20 @@ describe("a person's swing played from its clip", () => {
 
   test("on, the hand is the sword shoulder plus the clip's reach, the blade and the body the clip's", () => {
     setMotionClips(true);
-    const p = pose(mid), clip = swingClipPose(mid, 1, 1)!, j = p.joints;
+    const p = pose(mid), clip = swingClipPose(mid, 1, 1)!, j = { ...p.joints, ...p.under };
     // From the swing frame's shoulder, as its arm reaches it, kept where it is as the body's longer legs bend.
+    const legs = clip.joints as Record<"thigh.R" | "shin.R" | "thigh.L" | "shin.L", Vec3>;
+    const rise = rootRise({ thighR: legs["thigh.R"], shinR: legs["shin.R"], thighL: legs["thigh.L"], shinL: legs["shin.L"] }, null);
     const hand = keptInWorld(frameReach(frameShoulder(j, 1, BUILD.look.body), {
       x: BUILD.shoulderM + clip.hand.x * BUILD.reachM, y: BUILD.shoulderY + clip.hand.y * BUILD.reachM,
       z: clip.hand.z * BUILD.reachM,
-    }), rootRise({ thighR: j["thigh.R"], shinR: j["shin.R"], thighL: j["thigh.L"], shinL: j["shin.L"] }, null), j.root);
+    }), rise, j.root);
     close(p.hand.x, hand.x, "hand x");
     close(p.hand.y, hand.y, "hand y");
     close(p.hand.z, hand.z, "hand z");
     assert.deepEqual(p.blade, clip.blade);
-    close(p.joints.hips.y, clip.joints.hips!.y, "hips' turn");
-    close(p.joints["thigh.L"].x, clip.joints["thigh.L"]!.x, "front thigh");
+    close(p.under.hips.y, clip.joints.hips!.y, "hips' turn");
+    assert.deepEqual(p.frameRise, rise, "standing on the clip's legs");
     assert.equal(p.swing?.set, clip.set);
   });
 

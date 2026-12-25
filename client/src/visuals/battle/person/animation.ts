@@ -449,7 +449,7 @@ export function reachArms(
 
 const TRUNK = ["hips", "spine", "chest"] as const;
 const drawnTrunk = TRUNK.map(() => new Vector3()), heldAt = { R: new Vector3(), L: new Vector3() };
-const elbowWay = { R: new Vector3(), L: new Vector3() };
+const elbowWay = { R: new Vector3(), L: new Vector3() }, onHilt = new Quaternion(), offTurn = new Quaternion();
 
 /**
  * As `reachArms`, with the hands in the frame of the body `under` its weight. They're reached from there first, round
@@ -476,16 +476,25 @@ export function reachUnder(
     elbowWay[s].addInPlace(joints[`forearm.${s}`].getAbsolutePosition());
   }
 
+  onHilt.copyFrom(joints[side === 1 ? "hand.R" : "hand.L"].absoluteRotationQuaternion);
+  offTurn.copyFrom(joints[side === 1 ? "hand.L" : "hand.R"].absoluteRotationQuaternion);
   TRUNK.forEach((name, i) => joints[name].rotation.copyFrom(drawnTrunk[i]!));
   position.copyFromFloats(x, y, z);
   for (const j of ["root", ...TRUNK] as const) joints[j].computeWorldMatrix(true);
   for (const s of ["R", "L"] as const) {
     const main = (s === "R") === (side === 1), out = s === "R" ? 1 : -1, look = main ? held : off.held;
-    if (!main && off.free && onGrip <= 0) {
+    if (!main && (off.free || onGrip > 0) && onGrip < 1) {
       // The free hand is no one's but the drawn body's: in its place, and round that body.
       const by = unturned(shift, joints.root.rotation);
       reachWith(joints, body, s, { x: off.hand.x - by.x, y: off.hand.y - by.y, z: off.hand.z - by.z }, off.holding,
         steady ? keptPole(steady.elbows, joints, s, poleOf(out, 0)) : poleOf(out, 0));
+      if (onGrip > 0) {
+        // On its way onto the hilt, or off it.
+        up.applyRotationQuaternionToRef(onHilt, bladeDir).scaleInPlace(-OFF_GRIP_M).addInPlace(heldAt[s === "R" ? "L" : "R"]);
+        Vector3.LerpToRef(joints[`hand.${s}`].getAbsolutePosition(), bladeDir, onGrip, heldAt[s]);
+        holdStill(joints, body, s, heldAt[s], offTurn, joints[`forearm.${s}`].getAbsolutePosition()
+          .subtract(joints[`upper_arm.${s}`].getAbsolutePosition().add(heldAt[s]).scaleInPlace(0.5)), null, onGrip);
+      }
     } else {
       const turn = joints[`hand.${s}`].absoluteRotationQuaternion.clone();
       const pole = Vector3.TransformNormalToRef(poleAt.copyFrom(poleOf(out, onGrip)), joints.root.getWorldMatrix(), poleAt)

@@ -109,3 +109,20 @@ export function apart(now: number[][], was: number[][]): { atM: number; way: num
   });
   return worst;
 }
+
+/** The furthest (m) an elbow goes in one frame past what its shoulder and hand do. */
+export function elbowJump(move: Move): { overM: number; at: string } {
+  const worst = { overM: 0, at: "" }, last: Partial<Record<"R" | "L", Vector3[]>> = {};
+  play(move, (p, t) => {
+    for (const s of ["R", "L"] as const) {
+      const now = (["upper_arm", "forearm", "hand"] as const).map((j) =>
+        p.model!.joints[`${j}.${s}`].computeWorldMatrix(true).getTranslation());
+      const [shoulder, elbow, hand] = last[s] ? now.map((v, i) => Vector3.Distance(v, last[s]![i]!)) : [0, 0, 0];
+      // Just built, it eases in from its rest pose first.
+      const overM = t > -0.2 ? elbow! - Math.max(shoulder!, hand!) : 0;
+      if (overM > worst.overM) Object.assign(worst, { overM, at: `${s} at ${t.toFixed(2)} s` });
+      last[s] = now;
+    }
+  });
+  return worst;
+}

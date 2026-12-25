@@ -437,7 +437,7 @@ export function personPose(
   p.offHand = o.bow ? keptInWorld(p.offHand, rise, joints.root) : reached(p.offHand, -side as 1 | -1);
   const weighs = alive && !o.bow && motionClips();
   p.under = { weighs, rootY: p.rootY, hips: joints.hips, spine: joints.spine, chest: joints.chest };
-  if (weighs) layWeight(p, player, o, swing, walking, !offHeld && !gripped, burst?.leapM ?? 0);
+  if (weighs) layWeight(p, player, o, swing, walking, !offHeld && (!gripped || p.grip < 1), burst?.leapM ?? 0);
   return p;
 }
 
@@ -471,14 +471,18 @@ function layWeight(
   bendBack(p.joints, w, side, stands, p.grip);
   if (stands) {
     const main = side === 1 ? "R" : "L", other = side === 1 ? "L" : "R", gripAt = along(p.hand, p.blade, -OFF_GRIP_M);
-    const hands = { [main]: p.hand, [other]: p.gripped ? gripAt : handFree ? null : p.offHand } as Record<"R" | "L", Vec3 | null>;
-    const back = stayBack(p.joints, w, side, b.look.body, hands);
-    w.pelvis.z -= back;
-    for (const foot of [w.front, w.back]) foot.at.z -= back * FEET_FOLLOW;
+    const back = (offHand: Vec3 | null) =>
+      stayBack(p.joints, w, side, b.look.body, { [main]: p.hand, [other]: offHand } as Record<"R" | "L", Vec3 | null>);
+    // Taking hold of the hilt, or letting go, the other arm comes to count as its hand does.
+    const free = p.grip < 1 ? back(handFree || p.gripped ? null : p.offHand) : 0;
+    const backM = p.grip > 0 ? free + (back(gripAt) - free) * p.grip : free;
+    w.pelvis.z -= backM;
+    for (const foot of [w.front, w.back]) foot.at.z -= backM * FEET_FOLLOW;
     const root = standOn(p.joints, w, side, b.look.body, p.rootY, leapM);
     p.shift = { x: root.x, y: root.y - p.rootY, z: root.z };
     p.rootY = root.y;
   }
+  p.offFree = handFree;
   if (!handFree || !FREE_ARM.includes(player.action)) return;
   const at = freeHand(w, side, { x: p.shift.x, y: p.rootY, z: p.shift.z });
   if (walking) at.z += walkKey(o.walk.phase / (2 * Math.PI) + (side === 1 ? 0 : 0.5), WALK.arm) * READY_ARM_SWING;
@@ -487,7 +491,6 @@ function layWeight(
   const room = FREE_ROOM_M ** 2 - (free.y - p.hand.y) ** 2 - (free.z - p.hand.z) ** 2;
   if (room > 0) free.x = side * Math.min(side * free.x, side * p.hand.x - Math.sqrt(room));
   p.offHand = free;
-  p.offFree = true;
 }
 
 function swingBody(joints: PersonPose["joints"], swing: SwingData, arcRad: number, alpha: number, side: 1 | -1): void {
