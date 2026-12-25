@@ -20,7 +20,7 @@ export function mauled(scene: ArenaScene, world: World, by: Entity, target: Enti
   const b = world.get(by, Body)?.pos, t = world.get(target, Body)?.pos;
   if (!b || !t) return;
   const danger = dangerBlow(world, by), away = levelUnit(b, t), k = danger ? DANGER_JOLT_SHARE : 1;
-  const push = { x: away.x * JOLT_M * k, y: 0.04 * k, z: away.z * JOLT_M * k };
+  const push = { x: away.x * JOLT_M * k, y: 0, z: away.z * JOLT_M * k };
   scene.impacts.set(target, { ageMs: 0, push, pushMs: JOLT_MS * k });
   const killed = (world.get(target, Health)?.hp ?? 1) <= 0;
   if (world.has(target, LocalPlayer)) {

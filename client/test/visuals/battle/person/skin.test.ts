@@ -8,6 +8,7 @@ import { reachUnder } from "../../../../src/visuals/battle/person/animation.js";
 import { REGIONS } from "../../../../src/visuals/battle/person/mesh.js";
 import { buildPerson, disposePerson, personBuild } from "../../../../src/visuals/battle/person/model.js";
 import { personPose, POSED_JOINTS } from "../../../../src/visuals/battle/person/pose.js";
+import { M_PER_PX } from "../../../../src/visuals/battle/person/skeleton.js";
 import { posedBoxes, posedPoints, regionOf } from "../../../../src/visuals/battle/person/skin.js";
 import { wearOf, type ShownGear } from "../../../../src/visuals/battle/person/worn.js";
 import { lensFade } from "../../../../src/visuals/battle/lens.js";
@@ -15,10 +16,14 @@ import { headMeshes, neckMeshes } from "../../../../src/visuals/battle/selfFade.
 import { MOTIONS, WEAPON_LOOKS } from "../../../../src/visuals/battle/weapons.js";
 import { NPC_LOOKS } from "../../../../src/visuals/npcs/index.js";
 import { makeToon } from "../../../../src/visuals/toon/fighters.js";
-import { drawnPoints, MODELLED } from "../../../fixtures/modelledBody.js";
+import { drawnPoints, MODELLED, posedCopy } from "../../../fixtures/modelledBody.js";
 import { playerDoing } from "../../../fixtures/players.js";
 import { swingSteps } from "../../../fixtures/swings.js";
 
+/** Where a pack's strap crosses the shoulder, as a share of the way out to the arm. */
+const STRAP_OUT = 0.46;
+/** How far a belt may stand off the coat (m). */
+const BELT_OFF_M = 0.02;
 const MOST_TRIANGLES = 20_000, LEAST_TRIANGLES = 15_000;
 
 function person(look: DrawnLook = PLAYER_LOOK, gear: ShownGear = {}, scene = new Scene(new NullEngine())) {
@@ -264,6 +269,47 @@ describe("a bent person", () => {
     const p = person(PLAYER_LOOK, { belt: "leather-belt" }), belts = p.model.meshes.slice(plain);
     assert.equal(belts.length, 2);
     for (const belt of belts) assert.equal(belt.skeleton, p.model.skin);
+  });
+
+  test("a belt lies close round the coat, over the coat's own, in every body type", () => {
+    for (const body of LOOK_OPTIONS.body) {
+      const p = person({ ...PLAYER_LOOK, body }, { belt: "leather-belt" }), { model, joints } = p;
+      model.skin!.follow();
+      const isBelt = (m: AbstractMesh) => m.name === "person-belly-trim" && m.material?.name === "person-leather", at = joints.spine.getAbsolutePosition();
+      const belt = model.meshes.filter(isBelt).map(posedCopy), coat = model.meshes.filter((m) => regionOf(m) === "torso" && m.name !== "person-belly-trim").map(posedCopy);
+      for (const up of [-3, -2.2, -1.6]) for (let i = 2; i < 23; i++) { // all round but behind the buckle
+        const a = (i / 24) * 2 * Math.PI, out = new Vector3(Math.sin(a), 0, Math.cos(a));
+        const inward = new Ray(at.add(out).add(new Vector3(0, up * M_PER_PX, 0)), out.scale(-1), 1);
+        const near = (on: readonly Mesh[]) => Math.min(...on.map((m) => inward.intersectsMesh(m)).map((h) => h.hit ? h.distance : Infinity));
+        const over = near(coat) - near(belt);
+        assert.ok(over > 0 && over < BELT_OFF_M, `${body} at ${i * 15} degrees, ${up} px: ${over} m over the coat`);
+      }
+      p.scene.dispose();
+    }
+  });
+
+  test("a pack hangs from a strap over each shoulder, lying on the coat's cloth, in every body type", () => {
+    for (const body of LOOK_OPTIONS.body) {
+      const p = person({ ...PLAYER_LOOK, body }, { back: "canvas-backpack" }), { model, joints } = p;
+      model.skin!.follow();
+      const chest = joints.chest.getAbsolutePosition(), out = Math.abs(joints["upper_arm.R"].getAbsolutePosition().x - chest.x) * STRAP_OUT;
+      const coat = model.meshes.filter((m) => regionOf(m) === "torso" && m.material?.name === "person-cloth").map(posedCopy);
+      const straps = model.meshes.filter((m) => m.name === "person-ribs-trim").map(posedCopy);
+      for (const side of [-1, 1]) for (const up of [-0.04, 0, 0.04, 0.08]) {
+        const from = new Ray(new Vector3(chest.x + side * out, chest.y + up, chest.z + 1), new Vector3(0, 0, -1), 1);
+        const near = (on: readonly Mesh[]) => Math.min(...on.map((m) => from.intersectsMesh(m)).map((h) => h.hit ? h.distance : Infinity));
+        const over = near(coat) - near(straps);
+        assert.ok(over > 0 && over < 0.03, `${body} ${side} ${up}: ${over} m over the coat`);
+      }
+      // And under the arm, back to the pack: never a loose end on the chest.
+      const pack = model.meshes.filter((m) => m.name === "person-back-trim").flatMap(drawnPoints), packFront = Math.max(...pack.map((q) => q.z));
+      for (const strap of model.meshes.filter((m) => m.name === "person-ribs-trim")) {
+        const points = drawnPoints(strap), low = Math.min(...points.map((q) => q.y));
+        const end = Math.min(...points.filter((q) => q.y < low + 0.02).map((q) => q.z));
+        assert.ok(end < packFront + 0.01 && low > Math.min(...pack.map((q) => q.y)), `${body}: its low end ${end}, the pack's front ${packFront}`);
+      }
+      p.scene.dispose();
+    }
   });
 
   test("Bram fights in it too: his own hair, colours and beard", () => {

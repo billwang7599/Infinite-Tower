@@ -18,6 +18,7 @@ import { hitStopDone, hitStopKickRad, impactPose, shakeTurn } from "./impact.js"
 import { lensFade, toTrunk } from "./lens.js";
 import { createPileSacks } from "./pile.js";
 import { cutsAtLens, lensEyeAt } from "./lensCut.js";
+import { drawnOnTop } from "./pixel.js";
 import { easeSeen, LENS_BULK, LENS_FADE, lockedSeenGoal, seenGoal, trunkShown } from "./occlusion.js";
 import type { ArenaScene } from "./scene.js";
 import { seeThrough, type SeenPart, type SeeThrough } from "./seeThrough.js";
@@ -201,11 +202,14 @@ function vanish(f: Fighter<unknown>, gone: number, ashRadiusM: number | null, le
     const near = lens && alpha > 0 ? lensFade(f.node, lens, f.giant) : null;
     const through: SeenPart[] = [];
     for (const mesh of f.node.getChildMeshes()) {
-      const nearShown = near?.get(mesh) ?? 1, shown = (f.weaponWhole && cutsAtLens(mesh) ? there : alpha) * nearShown;
+      // A blade's glint is a tell like the blade, and light over the picture, no part of the body's surface: it fades
+      // plainly (its shader can't read the see-through draw's `visibility`, and came out black).
+      const nearShown = near?.get(mesh) ?? 1, light = drawnOnTop(mesh);
+      const shown = (f.weaponWhole && (light || cutsAtLens(mesh)) ? there : alpha) * nearShown;
       mesh.visibility = shown;
       keepShadow(mesh, gone === 0);
       faded ||= shown < 1;
-      if (shown < 1) through.push({ mesh, seen: shown, atLens: nearShown < 1 });
+      if (shown < 1 && !light) through.push({ mesh, seen: shown, atLens: nearShown < 1 });
     }
     // Leaving or crumbling to ash it goes dot by dot; only in the way, it's seen through smoothly.
     if (gone === 0 && through.length > 0) (f.glass ??= seeThrough(f.ctx.scene, { evenly: true })).show(through);

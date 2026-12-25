@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from "@babylonjs/core";
+import { FreeCamera, MeshBuilder, NullEngine, Scene, TransformNode, Vector3 } from "@babylonjs/core";
 import {
-  Body, Enemy, Health, newWielder, Skilled, Wielder, World, type Entity, type SkilledData,
+  Body, Enemy, Fighter, Health, newWielder, Skilled, Wielder, World, type Entity, type SkilledData,
 } from "@infinite-tower/shared";
 import { Blend } from "../../../src/modes/battle/context.js";
 import { LocalPlayer } from "../../../src/modes/components.js";
@@ -12,6 +12,7 @@ import { clash, parried, strike } from "../../../src/visuals/battle/impact.js";
 import { LOCKED_THROUGH, SEE_THROUGH } from "../../../src/visuals/battle/occlusion.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { cutAtLens } from "../../../src/visuals/battle/lensCut.js";
+import { drawOnTop } from "../../../src/visuals/battle/pixel.js";
 import { swingAt } from "../../fixtures/swings.js";
 
 describe("nothing pauses the fight: weapon contact never holds a fighter's drawing", () => {
@@ -71,12 +72,17 @@ describe("in the close view, other fighters in the way go see-through; the locke
         const blade = MeshBuilder.CreateBox(`blade-${e}`, { width: 0.05, height: 0.8, depth: 0.05 }, c.scene);
         blade.parent = node;
         cutAtLens([blade]);
+        const glint = MeshBuilder.CreatePlane(`glint-${e}`, { size: 0.3 }, c.scene);
+        glint.parent = node;
+        drawOnTop(glint);
         return e;
       },
       frame() {}, dispose() {},
     });
     const spawn = (x: number, z: number) => {
       const e = world.spawn();
+      world.add(e, Health, { hp: 10, floor: 0 } as never);
+      world.add(e, Fighter, { radius: 0.4, heightM: 1.8 } as never);
       world.add(e, Body, { pos: { x, y: 0.9, z }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
       world.add(e, Wielder, newWielder({ rightHand: "sword", leftHand: null, active: "rightHand" }, 0.7));
       world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
@@ -89,13 +95,14 @@ describe("in the close view, other fighters in the way go see-through; the locke
     const drawn = all.map((e) => visual.spawn(ctx, world, e));
     const alphaOf = (e: Entity) => ctx.nodes.get(e)!.getChildMeshes()[0]!.visibility;
     const bladeOf = (e: Entity) => ctx.nodes.get(e)!.getChildMeshes()[1]!.visibility;
+    const glintOf = (e: Entity) => ctx.nodes.get(e)!.getChildMeshes()[2]!;
     const run = (frames: number, each?: () => void) => {
       for (let i = 0; i < frames; i++) {
         drawn.forEach((d, j) => visual.frame(d, world, all[j]!, 1 / 60));
         each?.();
       }
     };
-    return { scene, world, battle, me, inTheWay, clear, alphaOf, bladeOf, run };
+    return { scene, world, battle, me, inTheWay, clear, alphaOf, bladeOf, glintOf, run };
   };
 
   test("one in the way fades over several frames, and comes back whole once it's clear", () => {
@@ -126,6 +133,37 @@ describe("in the close view, other fighters in the way go see-through; the locke
     });
     assert.ok(Math.abs(alphaOf(inTheWay) - LOCKED_THROUGH.alpha) < 0.05, `${alphaOf(inTheWay)}`);
     assert.equal(bladeOf(inTheWay), 1);
+    scene.dispose();
+  });
+
+  // The see-through draw carries how it blends in `visibility` (2 and up), which only a body's shaders read: the glint's
+  // took it for its alpha, far past 1, and drew a big black star on the blade's tip.
+  test("a blade's glint is never drawn by the see-through draw: whole with the locked foe's weapon, else plainly faded", () => {
+    const { scene, world, battle, me, inTheWay, alphaOf, glintOf, run } = setup(true), glint = glintOf(inTheWay);
+    scene.activeCamera = new FreeCamera("eye", new Vector3(0, 1.6, -4), scene);
+    const drawnAt: number[] = [], layer = glint.layerMask;
+    for (const sub of glint.subMeshes) {
+      const render = sub.render.bind(sub);
+      sub.render = (alpha) => { drawnAt.push(glint.visibility); return render(alpha); };
+    }
+    const check = (what: string, seen: number) => {
+      drawnAt.length = 0;
+      run(60, () => scene.render());
+      assert.ok(alphaOf(inTheWay) < 0.9, `${what}: the foe is seen through`);
+      assert.ok(drawnAt.length > 0 && drawnAt.every((v) => v <= 1), `${what}: drawn at ${Math.max(...drawnAt)}`);
+      assert.equal(glint.layerMask, layer, `${what}: left to the usual draw`);
+      assert.ok(Math.abs(glint.visibility - seen) < 0.01, `${what}: ${glint.visibility}`);
+    };
+    battle.lock = inTheWay;
+    check("circled round between the camera and you", 1);
+    battle.lock = null;
+    run(60);
+    check("another fighter in the way", alphaOf(inTheWay));
+    world.require(me, Health).hp = 0;
+    Object.assign(world.require(inTheWay, Body).pos, { x: 0.33, z: -1.05 });
+    battle.lock = inTheWay;
+    run(60);
+    check("standing over you, fallen", alphaOf(inTheWay));
     scene.dispose();
   });
 

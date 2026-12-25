@@ -242,6 +242,8 @@ export function drawOnTop(mesh: AbstractMesh): void {
   mesh.renderingGroupId = ON_TOP_GROUP;
 }
 
+export const drawnOnTop = (mesh: AbstractMesh): boolean => mesh.renderingGroupId === ON_TOP_GROUP;
+
 /** The layers a camera draws, by Babylon's default: what only casts shadows is in none of them. */
 const DRAWN_LAYERS = 0x0fffffff;
 

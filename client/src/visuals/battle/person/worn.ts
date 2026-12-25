@@ -29,6 +29,15 @@ const COAT_BACK = 0.9;
 const strapDown = (dx: number): Extra => ({
   on: "back", ramp: "leather", sections: () => [-7.6, -1.4].map((y) => ({ y, x: 0.65, z: 0.4, dx, dz: COAT_BACK - 5.3 })),
 });
+/** Over a shoulder of the modelled coat, down its front and under the arm to the pack (px from the chest joint). */
+const strapOver = (side: 1 | -1): Extra => ({
+  on: "ribs", ramp: "leather", roundness: 3, sections: () => [
+    { y: -5.9, z: 1.7, dx: 4.35, dz: -1 }, { y: -5.1, z: 1.9, dx: 4.35, dz: -0.6 }, { y: -4.6, z: 0.9, dx: 4.15, dz: 1.1 },
+    { y: -4, z: 0.4, dx: 3.85, dz: 2.1 }, { y: -3, z: 0.3, dx: 3.5, dz: 2.75 }, { y: -2, z: 0.3, dx: 3.3, dz: 3.05 }, { y: 0, z: 0.3, dx: 3.2, dz: 3.45 },
+    { y: 1, z: 0.3, dx: 3.2, dz: 3.45 }, { y: 2, z: 0.3, dx: 3.2, dz: 3.2 }, { y: 3, z: 0.35, dx: 3.2, dz: 2.8 },
+    { y: 4, z: 0.5, dx: 3.15, dz: 2.1 }, { y: 4.8, z: 2, dx: 3.1, dz: -0.35 }, { y: 5.6, z: 1.5, dx: 3.05, dz: -0.4 },
+  ].map((s) => ({ ...s, x: 0.7, dx: side * s.dx })),
+});
 
 // Rings are too small to show.
 export const WORN: Partial<Record<ItemId, PersonWear>> = {
@@ -80,7 +89,7 @@ export const WORN: Partial<Record<ItemId, PersonWear>> = {
     { on: "back", ramp: "canvas", roundness: 2.7, sections: () => [
       { y: -1.6, x: 5.25, z: 2.8 }, { y: -1, x: 5.4, z: 2.9 }, { y: 2.1, x: 4.9, z: 2.65 }, { y: 3.1, x: 3.8, z: 2 },
     ].map((s) => ({ ...s, dz: COAT_BACK - 2.5 })) },
-    strapDown(-2.4), strapDown(2.4),
+    strapDown(-2.4), strapDown(2.4), strapOver(-1), strapOver(1),
   ] },
   "leather-belt": { covers: {}, extras: [
     { on: "belly", ramp: "leather", band: { from: -1, to: 1.2, grow: 0.7 } },
@@ -89,9 +98,10 @@ export const WORN: Partial<Record<ItemId, PersonWear>> = {
     })) },
   ], bent: [
     { on: "belly", ramp: "leather", roundness: 2.3, sections: () => [
-      { y: -3.2, x: 5.55, z: 4.35 }, { y: -2.9, x: 5.7, z: 4.5 }, { y: -1.4, x: 5.5, z: 4.3 }, { y: -1.1, x: 5.3, z: 4.1 },
+      { y: -3.3, x: 5.35, z: 4.05 }, { y: -3, x: 5.5, z: 4.2 }, { y: -2.4, x: 5.5, z: 4.2 }, { y: -1.5, x: 5.15, z: 3.9 },
+      { y: -1.1, x: 4.75, z: 3.5 },
     ] },
-    { on: "belly", ramp: "steel", roundness: 4, sections: () => [-3.2, -1].map((y) => ({ y, x: 1.4, z: 0.4, dz: 4.4 })) },
+    { on: "belly", ramp: "steel", roundness: 4, sections: () => [-3.2, -1.2].map((y) => ({ y, x: 1.35, z: 0.4, dz: 4.3 })) },
   ] },
   "braided-bracelet": { covers: {}, extras: [
     { on: "forearm", ramp: "crust", band: { from: -FORE + 1.4, to: -FORE + 3.4, grow: 0.85 } },
