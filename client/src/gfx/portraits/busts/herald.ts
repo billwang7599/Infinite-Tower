@@ -108,12 +108,12 @@ export function herald(): Canvas {
 
   const key = {
     k: "#3c2230", K: "#7a4a3c", w: "#ffffff", s: "#c3cee6", p: iris[0], d: iris[1], i: iris[2], l: iris[4],
-    r: skin[1], q: skin[2], m: "#8c3a46", t: "#d97f80", b: hair[1],
+    r: skin[1], q: skin[2], m: "#8c3a46", t: "#d97f80", b: hair[1], B: "#5f4430",
   };
   c.stamp(29, 21, [
-    "....bbbb.",
-    ".bbbb...b",
     ".........",
+    ".bbbbbb..",
+    ".BBBBBBBB",
     "...qqqqq.",
     "..kkkkkk.",
     ".kkkkkkkk",
