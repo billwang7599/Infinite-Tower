@@ -4,17 +4,37 @@
  */
 import { playerLook, type Character, type NpcId } from "@infinite-tower/shared";
 import { bram } from "./busts/bram.js";
+import { bryn } from "./busts/bryn.js";
+import { corwin } from "./busts/corwin.js";
+import { edda } from "./busts/edda.js";
+import { fennick } from "./busts/fennick.js";
 import { herald } from "./busts/herald.js";
+import { hob } from "./busts/hob.js";
 import { hollis } from "./busts/hollis.js";
 import { ilse } from "./busts/ilse.js";
 import { maren } from "./busts/maren.js";
+import { mirela } from "./busts/mirela.js";
+import { odo } from "./busts/odo.js";
+import { perrin } from "./busts/perrin.js";
 import { player } from "./busts/player.js";
+import { wenna } from "./busts/wenna.js";
+import { ysolde } from "./busts/ysolde.js";
 import type { Canvas } from "./canvas.js";
 
 export const BUST_SIZE = 72;
 
 export const NPC_BUSTS: Partial<Record<NpcId, () => Canvas>> = {
+  apothecary: mirela,
+  barber: perrin,
   bram,
+  burner: bryn,
+  butcher: hob,
+  captain: edda,
+  carver: ysolde,
+  changer: fennick,
+  chronicler: odo,
+  cook: wenna,
+  corwin,
   herald,
   hollis,
   ilse,
