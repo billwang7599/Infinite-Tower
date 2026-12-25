@@ -139,17 +139,19 @@ describe("UiState dialogue", () => {
     assert.equal(ui.dialogue.get().open, false);
   });
 
-  test("a shop offer comes with the last line: going on past it closes the box and opens it; closing doesn't", () => {
-    const offer = { kind: "shop", name: "Garrick's Arms" } as const;
-    const ui = new UiState();
-    ui.openDialogue("Garrick", PLAYER_LOOK, LINES, offer);
-    assert.deepEqual([ui.nextLine(), ui.nextLine()], [null, null]);
-    assert.equal(ui.nextLine(), offer);
-    assert.equal(ui.dialogue.get().open, false);
-    ui.openDialogue("Garrick", PLAYER_LOOK, LINES, offer);
-    ui.closeDialogue();
-    assert.equal(ui.dialogue.get().open, false);
-  });
+  for (const kind of ["shop", "haircut"] as const) {
+    test(`a ${kind} offer comes with the last line: going on past it closes the box and opens it; closing doesn't`, () => {
+      const offer = { kind, name: "Garrick's Arms" };
+      const ui = new UiState();
+      ui.openDialogue("Garrick", PLAYER_LOOK, LINES, offer);
+      assert.deepEqual([ui.nextLine(), ui.nextLine()], [null, null]);
+      assert.equal(ui.nextLine(), offer);
+      assert.equal(ui.dialogue.get().open, false);
+      ui.openDialogue("Garrick", PLAYER_LOOK, LINES, offer);
+      ui.closeDialogue();
+      assert.equal(ui.dialogue.get().open, false);
+    });
+  }
 
   for (const offer of [
     { kind: "quest", quest: "q", title: "Q", step: "Do it" },

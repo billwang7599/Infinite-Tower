@@ -294,7 +294,7 @@ export class UiState {
   readonly openDialogue = (
     name: string, look: Look | null, lines: readonly string[], offer: DialogueOffer | null = null,
   ): void => this.dialogue.set({ open: true, name, look, lines, line: 0, offer });
-  // Going on past the last line opens a shop, but anything that binds you (a quest, a hand-over, a spar) waits for its
+  // Going on past the last line opens a shop (the barber's too), but anything that binds you (a quest, a hand-over, a spar) waits for its
   // button: tapping through the lines shouldn't take it before you've seen Accept / Not now.
   readonly nextLine = (): DialogueOffer | null => {
     const { line, lines, offer } = this.dialogue.get();
@@ -302,7 +302,7 @@ export class UiState {
       this.dialogue.set({ line: line + 1 });
       return null;
     }
-    if (offer && offer.kind !== "shop") return null;
+    if (offer && offer.kind !== "shop" && offer.kind !== "haircut") return null;
     this.closeDialogue();
     return offer;
   };
