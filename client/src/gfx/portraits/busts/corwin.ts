@@ -25,13 +25,13 @@ export function corwin(): Canvas {
   const c = new Canvas(72, 72);
 
   // Arrows at the back, white-fletched.
-  for (const [x, y] of [[57, 33], [62, 35], [66, 39]] as const) {
+  for (const [x, y] of [[55, 31], [60, 33], [64, 37]] as const) {
     c.line(`${x + 1.5},${y + 6} ${x - 3},${y + 26}`, apron[4]);
     c.stamp(x - 1, y, [".kkk.", "kwswk", "kwswk", "kwswk", "kSsSk", ".kSk."], { k: chalk[0], w: chalk[5], s: chalk[1], S: chalk[3] });
   }
-  const quiver = c.fill("51,46 63,49 60,64 48,62", apron[3]);
+  const quiver = c.fill("51,45 66,49 62,66 48,62", apron[3]);
   c.edge(quiver, apron[0]);
-  c.line("52,48 62,50.6", apron[5], quiver);
+  c.line("52,47 65,50.6", apron[5], quiver);
 
   // The hood, down.
   const hood = c.fill("25,46 20,50 21,57 34,62 50,59 55,52 52,44 46,40 40,46", slate[2]);
@@ -125,9 +125,9 @@ export function corwin(): Canvas {
   const cap = c.fill("21,24 19.6,18.4 21.4,13 26,9.4 32,7.6 39,7.6 45.4,10 49.6,14.6 51,21 49.4,28 47.6,33 46,26 44,24 42,19 36,16.4 30,16 25,18", hair[2]);
   const blown = locks(c, hair, [
     { through: "44,20 49,25 48,37", wide: 5, tone: 1, seam: 0 },
-    { through: "42,14 49,19 51.6,29", wide: 5.4, tone: 2, seam: 1, shine: [0.35, 0.55] },
+    { through: "42,14 48.6,19 50.4,29", wide: 5.4, tone: 2, seam: 1, shine: [0.35, 0.55] },
     { through: "38,16 45,17 47.6,27", wide: 5, tone: 3, seam: 1, shine: [0.35, 0.6] },
-    { through: "33,15 40,10.6 48.6,14 52.6,20", wide: 6, tone: 3, seam: 1, shine: [0.3, 0.55] },
+    { through: "33,15 40,10.6 47.4,13.6 50,20", wide: 6, tone: 3, seam: 1, shine: [0.3, 0.55] },
     { through: "28,16.6 32,10.4 41,9", wide: 6, tone: 3, seam: 1, shine: [0.3, 0.6] },
     { through: "24,18.6 25,13 32,9", wide: 5.4, tone: 3, seam: 1, shine: [0.3, 0.6] },
     { through: "26,13 22,17 21.6,26", wide: 4, tone: 3, seam: 1, shine: [0.3, 0.5] },
