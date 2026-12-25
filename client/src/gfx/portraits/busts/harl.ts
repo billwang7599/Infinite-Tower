@@ -8,7 +8,7 @@ import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { ACCENTS, CLOTH, ELDER, EYES, SKIN } from "../ramps.js";
 
-const { ash } = CLOTH, { orange } = ACCENTS, { hide } = CLOTH_B, { cream: rope } = ELDER;
+const { ash } = CLOTH, { orange } = ACCENTS, { hide } = CLOTH_B, { fur: rope, cream } = ELDER;
 const hair = ELDER.hoar, skin = SKIN.tan, iris = EYES.blue;
 
 /** Broad, the cheeks gone slack beside the mouth, a blunt chin. */
@@ -17,10 +17,10 @@ export const harlHead: TiltedHead = {
   face: {
     top: 15,
     rows: `22-46 22-46 22-46 22-46 22-46 22-46 21-46 21-46 21-46 22-46 22-46 21-46 20-46 20-46 20-46 20-46 20-46 21-46 21-46 21-46 21-46 21-45
-      20-45 20-44 20-44 21-43 21-42 22-41 23-40 24-39 25-38 27-36`,
+      21-45 20-44 20-44 21-43 21-42 22-41 23-40 24-39 25-38 27-35`,
   },
   chinTo: 37,
-  neck: "30,38 31,46 29,58 46,58 51,48 48,42 47,34 38,32",
+  neck: "30,38 31,43 29,53 43,53 50,45 47.6,40 47,34 38,32",
   shade: "28,36 30,48 29,58 32,58 34,51 40,47.6 46,42 49,34 48,30",
 };
 
@@ -28,46 +28,47 @@ export function harl(): Canvas {
   const c = new Canvas(72, 72);
 
   // The heavy coat.
-  const far = c.fill("27,49 15,52 7,57 3,64 1,72! 24,72! 25,60", ash[2]);
-  c.fill("16,54 9,59 5,66 4,72! 11,72! 12,64 19,57", ash[3], far);
-  c.line("20,59 16,65 15,72", ash[1], far);
+  const far = c.fill("27,46 15,49 7,54 3,61 1,72! 24,72! 25,57", ash[2]);
+  c.fill("16,51 9,56 5,63 4,72! 11,72! 12,61 19,54", ash[3], far);
+  c.line("20,56 16,62 15,72", ash[1], far);
   c.edge(far, ash[0]);
-  const chest = c.fill("27,50 21,55 19,63 20,72! 56,72! 58,61 55,53 47,49", CLOTH.linen[2]);
-  c.fill("30,58 40,58 41,72! 28,72!", CLOTH.linen[3], chest);
-  c.line("34,60 33,66 34,72", CLOTH.linen[1], chest);
-  const near = c.fill("47,51 57,51 65,55 70,63 71,72! 43,72! 44,62", ash[3]);
-  c.fill("43,64 48,60 51,72! 43,72!", ash[1], near);
-  c.fill("52,61 56,66 57,72! 51,72!", ash[2], near);
-  c.fill("57,53 63,56 66,61 64,64 60,58", ash[4], near);
-  c.line("60,63 58,68 59,72", ash[1], near);
-  c.line("68,65 64,68 62,72", ash[2], near);
+  const chest = c.fill("27,47 21,52 19,60 20,72! 56,72! 58,58 55,50 47,46", CLOTH.linen[2]);
+  c.fill("30,55 40,55 41,72! 28,72!", CLOTH.linen[3], chest);
+  c.line("34,57 33,63 34,72", CLOTH.linen[1], chest);
+  const near = c.fill("47,48 57,48 65,52 70,60 71,72! 43,72! 44,59", ash[3]);
+  c.fill("43,61 48,57 51,72! 43,72!", ash[1], near);
+  c.fill("52,58 56,63 57,72! 51,72!", ash[2], near);
+  c.fill("57,50 63,53 66,58 64,61 60,55", ash[4], near);
+  c.line("60,60 58,65 59,72", ash[1], near);
+  c.line("68,62 64,65 62,72", ash[2], near);
   c.edge(near, ash[0]);
-  const lapel = c.fill("22,53 27,58 31,72! 20,72! 19,60", ash[3]);
-  c.fill("20,60 24,62 27,72! 20,72!", ash[2], lapel);
+  const lapel = c.fill("22,50 27,55 31,72! 20,72! 19,57", ash[3]);
+  c.fill("20,57 24,59 27,72! 20,72!", ash[2], lapel);
   c.edge(lapel, ash[0]);
-  c.line("23,55 27,61 29.6,70", ash[5], lapel);
+  c.line("23,52 27,58 29.6,67", ash[5], lapel);
 
-  // A coil of rope, slung from the near shoulder.
-  for (const [path, tone] of [["54,51 53.6,57 47,65 38,72! 33,72! 43,63 49,55 50,50", 3], ["58,52 57.6,58 51,67 45,72! 39,72! 48,65 53.6,57 54,51", 2]] as const) {
-    const strand = c.fill(path, rope[tone]);
-    c.edge(strand, rope[0]);
-    // The lay of it: short slanting turns.
-    strand.forEach((on, i) => {
+  c.dot(19, 67, ash[0]);
+
+  // A coil of rope, slung from the near shoulder: two fat turns of it, the twist cut across them.
+  for (const path of ["58,47 60,52 55,61 45,72! 39,72! 49,60 54,52 53,47", "52,46 53,52 46,61 36,72! 30,72! 40,60 47,52 47,46"]) {
+    const turn = c.fill(path, rope[3]);
+    turn.forEach((on, i) => {
       const x = i % 72, y = Math.floor(i / 72);
-      if (on && c.pixels[i] !== rope[0] && (x * 2 + y * 3) % 7 < 2) c.pixels[i] = rope[tone - 1]!;
+      if (on && (x + y * 3) % 10 < 3) c.pixels[i] = rope[(x + y * 3) % 10 === 0 ? 4 : 1]!;
     });
+    c.edge(turn, rope[0]);
   }
 
   // Neck and an orange neckerchief.
   drawTiltedNeck(c, harlHead);
-  c.line("44,41 42,47 39,51", skin[1]);
-  c.line("37,51 41,49.4", skin[1]);
-  const cloth = c.fill("27,49 31,53.6 37,55 44,52 49.6,46 52.4,47.6 52.6,53 46,58 38,61 30,59.6 26,55", orange[2]);
-  c.fill("28,51 32,55 38,56.6 45,53.4 51,48 50.6,51 45,55.6 37,58.6 30,57", orange[3], cloth);
-  c.line("30,54.6 36,57 43,55", orange[4], cloth);
+  c.line("44,38 42,44 39,48", skin[1]);
+  c.line("37,48 41,46.4", skin[1]);
+  const cloth = c.fill("27,46 31,50.6 37,52 44,49 49.6,43 52.4,44.6 52.6,50 46,55 38,58 30,56.6 26,52", orange[2]);
+  c.fill("28,48 32,52 38,53.6 45,50.4 51,45 50.6,48 45,52.6 37,55.6 30,54", orange[3], cloth);
+  c.line("30,51.6 36,54 43,52", orange[4], cloth);
   c.edge(cloth, orange[0]);
-  const ends = c.fill("30,58! 35,58! 38,64! 34,68! 32,64! 28,67! 27,62!", orange[2]);
-  c.fill("31,59! 34,59! 35,63! 33,65! 31,63! 29,65!", orange[3], ends);
+  const ends = c.fill("30,55! 35,55! 38,61! 34,65! 32,61! 28,64! 27,59!", orange[2]);
+  c.fill("31,56! 34,56! 35,60! 33,62! 31,60! 29,62!", orange[3], ends);
   c.edge(ends, orange[0]);
 
   const face = drawTiltedFace(c, harlHead, "20,13 48,13 48,24 44,23 41,20 34,18.6 27,19 21,22");
@@ -118,7 +119,7 @@ export function harl(): Canvas {
     "...rrr..",
   ], { ...key, n: red, H: "#f3b79a" });
   c.line("30.6,37 34,39.4 35.6,42.6", skin[1], face);
-  c.stamp(25, 42, ["mmmmmmmmm.", ".qqqqqq..m", "...hhh...."], key);
+  c.stamp(24, 40, [".mmmmm....", "mqqqqqmmm.", "..qqqq...m", "..........", "...hhhh..."], key);
   c.stamp(37, 34, [".hhh", "hhh.", ".h.."], key);
   c.line("40,31 42,30.6", skin[2]);
   c.line("40,32.4 42,33", skin[2]);
@@ -142,7 +143,7 @@ export function harl(): Canvas {
   c.rim(crop, hair[0]);
   crop.forEach((on, i) => { if (on && !crop[i + 72] && c.pixels[i] !== hair[0]) c.pixels[i] = hair[1]; });
   // The stick of chalk behind his ear.
-  const chalk = c.fill("41,20.4! 42.4,18! 55,23.4! 53.6,26.4!", rope[4]);
+  const chalk = c.fill("41,20.4! 42.4,18! 55,23.4! 53.6,26.4!", cream[4]);
   c.edge(chalk, hide[1]);
   c.fill("42,18.6! 54.6,24! 54,25.4! 41.6,20!", "#ffffff", chalk);
   c.edge(chalk, hide[1], "down");

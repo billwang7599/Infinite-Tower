@@ -46,8 +46,6 @@ export function tobin(): Canvas {
   c.fill("48,57 58,55 60,72! 46,72! 50,64", hide[2], chest);
   c.fill("30,64 38,63 40,68 31,69", hide[4], chest);
   c.edge(chest, hide[0]);
-  c.line("35,58 34,65 34.6,72", hide[0], chest);
-  for (const y of [63, 67, 71]) c.stamp(32, y, ["g...g", ".ghg."], { g: gold[3], h: gold[4] });
   const near = c.fill("48,51 58,51.6 66,56 70,64 71,72! 50,72! 48,62", oxblood[3]);
   c.fill("48,59 53,64 54,72! 50,72!", oxblood[1], near);
   c.fill("53,63 57,67 58,72! 54,72!", oxblood[2], near);
@@ -55,10 +53,10 @@ export function tobin(): Canvas {
   c.line("69,65 64,68 61,72", oxblood[1], near);
   c.edge(near, oxblood[0]);
   // The quiver's strap, across to the far hip.
-  const strap = c.fill("50,49! 55,50.6! 28,72! 21,72!", hide[1]);
+  const strap = c.fill("50,49! 57,51! 34,72! 24,72!", hide[1]);
+  c.line("52,52 27,71.6", hide[4], strap);
   c.edge(strap, hide[0]);
-  c.line("51,51.6 25,71.6", hide[3], strap);
-  c.stamp(41, 57, [".gg.", "gyyG", "gyyG", ".GG."], { g: gold[3], y: gold[5], G: gold[1] });
+  c.stamp(31, 65, [".ggg.", "gy.yG", "g...G", "gy.gG", ".GGG."], { g: gold[3], y: gold[5], G: gold[1] });
 
   // A collar of fox fur, and the neck in it.
   c.fill("25,46 34,45 36,54 26,56", fur[0]);
