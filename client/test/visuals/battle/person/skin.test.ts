@@ -57,6 +57,42 @@ describe("the fighters' body as modelled", () => {
     }
   });
 
+  /** From least to most along an axis (0 across, 1 up, 2 ahead) of a part's points, m. */
+  const span = (name: string, axis: number, of = (_y: number) => true): [number, number] => {
+    const at = MODELLED.parts.filter((p) => p.name === name).flatMap(({ positions: v }) =>
+      Array.from({ length: v.length / 3 }, (_, i) => i * 3).filter((i) => of(v[i + 1]!)).map((i) => v[i + axis]!));
+    return [Math.min(...at), Math.max(...at)];
+  };
+
+  test("hair stays close to the head, whatever the cut", () => {
+    const [left, right] = span("head", 0);
+    for (const style of LOOK_OPTIONS.hair) {
+      const [from, to] = span(`${style}-still`, 0);
+      assert.ok(to - from < (right - left) * 1.2, `${style}: ${((to - from) / (right - left)).toFixed(2)}`);
+    }
+  });
+
+  test("a ponytail has a tie at its root and is a thick tail below it", () => {
+    const tie = span("ponytail-tie", 1), tail = span("ponytail-sway", 1);
+    assert.ok(tie[1] > tail[1], "the tie shows over the tail, from behind");
+    const below = (y: number) => y < tie[0] && y > tie[0] - 0.1;
+    for (const axis of [0, 2]) {
+      const [from, to] = span("ponytail-sway", axis, below);
+      assert.ok(to - from > 0.1, `${axis}: ${(to - from).toFixed(3)} m`);
+    }
+  });
+
+  test("the coat's vent is a plain lap behind: its piping keeps to the hem there", () => {
+    const hem = MODELLED.parts.filter((p) => p.material === "accent" && p.region === "torso");
+    let behind = 0;
+    for (const { positions: v } of hem) for (let i = 0; i < v.length; i += 3) {
+      if (v[i + 2]! > -0.08) continue;
+      behind++;
+      assert.ok(v[i + 1]! < 0.46, `piping ${v[i + 1]!.toFixed(2)} m up the back`);
+    }
+    assert.ok(behind > 20);
+  });
+
   test("a fighter is within its triangles, in every hair style", () => {
     for (const hair of LOOK_OPTIONS.hair) {
       const { model } = person({ ...PLAYER_LOOK, hair }), count = triangles(model.meshes);
