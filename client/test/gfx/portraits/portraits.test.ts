@@ -9,7 +9,7 @@ import { ilse, ilseHead } from "../../../src/gfx/portraits/busts/ilse.js";
 import { maren, marenHead } from "../../../src/gfx/portraits/busts/maren.js";
 import { player } from "../../../src/gfx/portraits/busts/player.js";
 import { Canvas } from "../../../src/gfx/portraits/canvas.js";
-import { rowSpans } from "../../../src/gfx/portraits/head.js";
+import { PLAYER_FACE, rowSpans, type FaceRows } from "../../../src/gfx/portraits/head.js";
 import { PLAYER_HAIRS, SKIN } from "../../../src/gfx/portraits/ramps.js";
 
 test("a filled shape covers the pixels whose middles are inside it", () => {
@@ -174,9 +174,9 @@ const hash = (c: Canvas) => createHash("sha256").update(c.pixels.join()).digest(
 const FINISHED = {
   hollis: "e2a6572ec8a30d4a",
   bram: "c89e3cecb42f6da8",
-  herald: "28a8b9785262f123",
-  maren: "58b8f2992fda4ad9",
-  ilse: "01ac279488580e9f",
+  herald: "a86fe6e4dc7d2ece",
+  maren: "39c37108e2060618",
+  ilse: "59d65a54a1b008a6",
   "player (black, short)": "4e69cb47abd18b50",
   "player (brown, short)": "e4801a26aedcf2a0",
   "player (blonde, short)": "3f65d3118ce80b8a",
@@ -245,9 +245,18 @@ for (const [name, { head, draw }] of Object.entries(TILTED)) {
   });
 }
 
-test("the three have chins of their own", () => {
-  const chins = Object.values(TILTED).map(({ head }) => rowSpans(head.face).slice(-8).join(" "));
-  assert.equal(new Set(chins).size, 3);
+test("the three have faces as big as the player's: the chin as low and at least as broad", () => {
+  const bottom = ({ top, rows }: FaceRows) => top + rowSpans({ top, rows }).length - 1;
+  const chin = (face: FaceRows) => { const [from, to] = rowSpans(face).at(-1)!; return to - from + 1; };
+  for (const [name, { head }] of Object.entries(TILTED)) {
+    assert.equal(bottom(head.face), bottom(PLAYER_FACE), name);
+    assert.ok(chin(head.face) >= chin(PLAYER_FACE), `${name}'s chin is ${chin(head.face)} wide`);
+  }
+});
+
+test("no background shows between Maren's jaw and the hair behind it", () => {
+  const { pixels } = maren();
+  for (let y = 28; y <= 41; y++) for (let x = 38; x <= 46; x++) assert.ok(pixels[y * 72 + x], `${x},${y}`);
 });
 
 test("Aldric's eyebrow is one straight bar, two pixels thick, with no step in it", () => {

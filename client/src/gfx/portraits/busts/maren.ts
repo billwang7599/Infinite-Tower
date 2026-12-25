@@ -4,21 +4,17 @@
  */
 import { Canvas } from "../canvas.js";
 import { locks, softenSeams } from "../hair.js";
-import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
+import { drawTiltedFace, drawTiltedNeck, PLAYER_FACE, type TiltedHead } from "../head.js";
 import { ACCENTS, CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 
 const { chalk } = CLOTH, { brass } = METAL, cyan = ACCENTS.cyan;
 const hair = HAIRS.brown, skin = SKIN.light, iris = EYES.teal;
 
-/** Softer than the player's and a pixel narrower: a full cheek and a small rounded chin. */
+/** The player's own face. */
 export const marenHead: TiltedHead = {
   skin, line: "#a83f45",
-  face: {
-    top: 18,
-    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 21-42 22-42 22-42 22-42 22-41 22-40 23-39
-      24-38 25-37 26-36 27-35 29-33`,
-  },
-  chinTo: 33,
+  face: PLAYER_FACE,
+  chinTo: 34,
   neck: "32,36 33,43 32.6,48 31,54 34,58 41,57 47,50 42.6,46 41.4,40 42,33 38,32",
   shade: "30,34 32,46 30,58 33.4,58 34,46.6 37.6,42.4 42.4,36.6 43,30",
 };
@@ -33,7 +29,10 @@ export function maren(): Canvas {
     { through: "52,12 58,20 59,34 58,47", wide: 8, root: 0.5, tone: 2, seam: 0, shine: [0.25, 0.45] },
     { through: "53,11 62,12 67,24 67,40", wide: 5, root: 0.6, tone: 3, seam: 1, shine: [0.3, 0.55] },
   ]), hair[0]);
-  locks(c, hair, [{ through: "45,27 48,33 45,41", wide: 7.5, tone: 1, seam: 0 }]);
+  locks(c, hair, [
+    { through: "45,27 48,33 45,41", wide: 7.5, tone: 1, seam: 0 },
+    { through: "43,28 43.4,35 41.4,46", wide: 8, root: 0.9, tone: 1, seam: 0 },
+  ]);
 
   // The hood, lowered behind her neck.
   const hood = c.fill("41,42 51,37 60,41 64,49 60,57 46,58", chalk[2]);
