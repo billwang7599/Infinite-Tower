@@ -125,6 +125,8 @@ def shell(locks, start, lift=1.045, low=5, tuck=False):
     if not tuck:
         m[:, 0] = m[:, -1] = unit(m[:, 0] + m[:, -1])
     m = m * np.sign((m[:rows] * (p[:rows] * [1, .5, 1])).sum())
+    # The crown's point has no slope of its own.
+    m[0] = unit(m[1].mean(0))
     for i, j in zip(ends, ends[1:]):
         a, own = th[i:j + 1], slice(i, j + 1)
         q = grid(p[:, own])[1]
