@@ -5,6 +5,7 @@ import { BATTLE_FACINGS, VIEWS, type Picture } from "../../src/gfx/look/art.js";
 import { POSES, SWORD_POSES, type SwordPose } from "../../src/gfx/look/battle.js";
 import { BEARD_TYPES, type Beard } from "../../src/gfx/look/beard.js";
 import { BODY_TYPES } from "../../src/gfx/look/body.js";
+import { chibiSkin } from "../../src/gfx/look/costume/index.js";
 import { LEATHER_JERKIN } from "../../src/gfx/look/jerkin.js";
 import { CHIBI_FACINGS, drawBattle, drawChibi, drawPortrait } from "../../src/gfx/look/look.js";
 import { STARTER_CLOTHES, type Wear } from "../../src/gfx/look/outfit.js";
@@ -209,7 +210,7 @@ describe("the chibi turned a quarter", () => {
 describe("hair over the sides of the head", () => {
   const LOOK = { ...PLAYER_LOOK, skin: "porcelain", hairColor: "green" } as const;
   const skinColumns = (pic: Picture, y: number) => {
-    const skin = new Set<string>(SKIN.porcelain);
+    const skin = new Set<string>([...SKIN.porcelain, ...chibiSkin("porcelain")]);
     return range(0, pic.width - 1).filter((x) => skin.has(hexAt(pic, y * pic.width + x)));
   };
 

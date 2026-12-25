@@ -27,7 +27,7 @@ export class Pixels {
   // -1 where nothing has painted.
   readonly painters: Int16Array;
   painter = -1;
-  /** 1 where traced art brought its own outline (Pen.traced): the outline pass leaves it alone. */
+  /** 1 where the outline pass leaves a pixel alone: traced art brings its own (Pen.traced), tiny things have none (Pen.bare). */
   readonly lined: Uint8Array;
 
   constructor(readonly width: number, readonly height: number) {
@@ -101,6 +101,22 @@ export class Pen {
   blend(mask: Mask): void {
     this.each(mask, (x, y) => {
       if (this.px.layerAt(x, y) === this.layer && mask(x, y)) this.px.blended[y * this.width + x] = 1;
+    });
+  }
+
+  /** Leave pixels this layer painted inside `mask` without an outline: things so small that a line would be all of them. */
+  bare(mask: Mask): void {
+    this.each(mask, (x, y) => {
+      if (this.px.layerAt(x, y) === this.layer && mask(x, y)) this.px.lined[y * this.width + x] = 1;
+    });
+  }
+
+  /** Paint over what lower layers drew in `material` inside `mask`: a scarf round the hair, whatever its cut. */
+  cover(mask: Mask, material: string, ink: Ink): void {
+    this.each(mask, (x, y) => {
+      const layer = this.px.layerAt(x, y);
+      if (layer < 0 || layer >= this.layer || this.px.materialAt(x, y) !== material || !mask(x, y)) return;
+      this.px.set(x, y, ink, this.layer);
     });
   }
 

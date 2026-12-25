@@ -3,7 +3,7 @@
  * against the body's frame (body.ts), so it fits every body type. The tunic takes the player's outfit color
  * ("cloth"); the rest is fixed.
  */
-import { ink, type Art, type BattleFrame, type Draw, type Piece } from "./art.js";
+import { ink, type Art, type BattleFrame, type Draw, type Frame, type Piece } from "./art.js";
 import {
   BASE, DEEP, LIGHT, SHADOW, both, farSide, grow, minus, polygon, rect, shift, underside, union, type Mask, type Pen,
 } from "./pixels.js";
@@ -14,7 +14,7 @@ export const above = (y: number): Mask => (_x, yy) => yy <= y;
 export const vNeck = (middle: number, top: number, depth: number, half: number): Mask =>
   polygon([[middle - half, top], [middle + 0.5, top + depth], [middle + half + 1, top]]);
 /** The first and last column `mask` covers on row `y`. */
-function columns(mask: Mask, y: number, width: number): [number, number] {
+export function columns(mask: Mask, y: number, width: number): [number, number] {
   let first = -1, last = -1;
   for (let x = 0; x < width; x++) if (mask(x, y)) { if (first < 0) first = x; last = x; }
   return [first, last];
@@ -44,11 +44,26 @@ const battleSleeves: Draw<BattleFrame> = (pen, { arms, hands, middle, armpitY })
   pen.shade(grow(minus(hands, arms)), DEEP); // the cuff, round the wrist
 };
 
-const quarterSleeves: Draw = (pen, { arms, waistY }) => {
-  const sleeves = both(arms, above(waistY));
+/** Where the chibi's sleeves stop: the hands under them are bare, a light row over a shaded one. */
+export const chibiSleeves = ({ arms, waistY }: Frame): Mask => both(arms, above(waistY - 1));
+const bareHands: Draw = (pen, { arms, waistY }) => {
+  const hands = both(arms, below(waistY));
+  pen.fill(hands, ink("skin", BASE));
+  pen.shade(underside(hands, 1), SHADOW, "skin");
+  pen.bare(hands);
+};
+
+const quarterSleeves: Draw = (pen, frame) => {
+  const sleeves = chibiSleeves(frame);
   pen.fill(sleeves, ink("cloth", BASE));
   pen.shade(farSide(sleeves, 1), SHADOW);
   pen.shade((x) => x >= 17, SHADOW);
+  bareHands(pen, frame);
+};
+const chibiArms: Draw = (pen, frame) => {
+  pen.fill(chibiSleeves(frame), ink("cloth", BASE));
+  pen.shade((x) => x >= 16, SHADOW);
+  bareHands(pen, frame);
 };
 
 /**
@@ -66,10 +81,7 @@ const TUNIC: Art = {
         pen.dot(15, waistY, ink("brass", BASE));
         pen.dot(16, waistY, ink("brass", BASE));
       },
-      armwear: (pen, { arms, waistY }) => {
-        pen.fill(both(arms, above(waistY)), ink("cloth", BASE));
-        pen.shade((x) => x >= 16, SHADOW);
-      },
+      armwear: chibiArms,
     },
     back: {
       torsowear: (pen, { torso, neck, middle, collarY, waistY }) => {
@@ -78,10 +90,7 @@ const TUNIC: Art = {
         pen.fill(both(grow(torso), rect(0, waistY, 31, waistY)), ink("leather", BASE));
         for (const y of [waistY - 2, waistY + 1]) pen.dot(middle, y, ink("cloth", DEEP)); // the back seam
       },
-      armwear: (pen, { arms, waistY }) => {
-        pen.fill(both(arms, above(waistY)), ink("cloth", BASE));
-        pen.shade((x) => x >= 16, SHADOW);
-      },
+      armwear: chibiArms,
     },
     frontQuarter: {
       torsowear: (pen, { torso, middle, collarY, waistY }) => {
@@ -113,11 +122,12 @@ const TUNIC: Art = {
         pen.fill(belt, ink("leather", BASE));
         pen.dot(columns(belt, waistY, 32)[0], waistY, ink("brass", BASE));
       },
-      armwear: (pen, { arms, waistY }) => {
-        const sleeve = both(arms, above(waistY));
+      armwear: (pen, frame) => {
+        const sleeve = chibiSleeves(frame);
         pen.fill(sleeve, ink("cloth", BASE));
         pen.shade(farSide(sleeve, 1), SHADOW);
-        pen.shade((_x, y) => y === waistY, DEEP); // the cuff
+        pen.shade((_x, y) => y === frame.waistY - 1, DEEP); // the cuff
+        bareHands(pen, frame);
       },
     },
   },

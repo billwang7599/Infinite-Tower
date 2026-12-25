@@ -11,6 +11,7 @@ import { TRACED_PICTURES } from "./base.js";
 import { BEARD_TYPES, type Beard } from "./beard.js";
 import { leftHanded, type Pose, type SwordPose } from "./battle.js";
 import { BODIES, BODY_TYPES } from "./body.js";
+import { COSTUME_COLORS, chibiSkin, costumeArt, type Costume } from "./costume/index.js";
 import { EYE_TYPES, MOUTH_TYPES } from "./face.js";
 import { FACE_SHAPES } from "./head.js";
 import { CROWN_CUTS, HAIR_STYLES } from "./hair/index.js";
@@ -22,7 +23,7 @@ export type { Look };
 export { BATTLE_FACINGS, CHIBI_FACINGS, type BattleFacing, type ChibiFacing } from "./art.js";
 
 /** A look and what only an NPC's may add to it. */
-export interface NpcOnly { beard?: Beard }
+export interface NpcOnly { beard?: Beard; costume?: Costume }
 export type DrawnLook = Look & NpcOnly;
 
 function lookArts(look: DrawnLook, wear: Wear): (readonly [string, Art])[] {
@@ -40,9 +41,14 @@ export const portraitSketch = (look: Look, wear: Wear = STARTER_CLOTHES): Sketch
 });
 
 export const chibiSketch = (look: DrawnLook, facing: ChibiFacing, wear: Wear = STARTER_CLOTHES): Sketch => ({
-  view: "chibi", frame: BODY_TYPES[look.body].chibi[facing], colors: colorsOf(look),
-  parts: lookArts(look, wear).map(([part, art]) => [part, art.chibi?.[facing]]),
+  view: "chibi", frame: BODY_TYPES[look.body].chibi[facing],
+  colors: { ...colorsOf(look), ...COSTUME_COLORS, skin: chibiSkin(look.skin) },
+  parts: lookArts(look, dressed(look, wear)).map(([part, art]) => [part, art.chibi?.[facing]]),
 });
+
+/** Their costume over the starter clothes and under any gear, whichever the wear lists first. */
+const dressed = ({ costume }: DrawnLook, wear: Wear): Wear =>
+  (costume ? { ...STARTER_CLOTHES, costume: costumeArt(costume), ...wear } : wear);
 
 export function battleSketch(
   look: Look, pose: Pose | SwordPose, frame = 0, facing: BattleFacing = "back", wear: Wear = STARTER_CLOTHES,
