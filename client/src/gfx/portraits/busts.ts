@@ -5,20 +5,26 @@
 import { playerLook, type Character, type NpcId } from "@infinite-tower/shared";
 import { bram } from "./busts/bram.js";
 import { herald } from "./busts/herald.js";
+import { hob } from "./busts/hob.js";
 import { hollis } from "./busts/hollis.js";
 import { ilse } from "./busts/ilse.js";
 import { maren } from "./busts/maren.js";
+import { nim } from "./busts/nim.js";
 import { player } from "./busts/player.js";
+import { ysolde } from "./busts/ysolde.js";
 import type { Canvas } from "./canvas.js";
 
 export const BUST_SIZE = 72;
 
 export const NPC_BUSTS: Partial<Record<NpcId, () => Canvas>> = {
   bram,
+  butcher: hob,
+  carver: ysolde,
   herald,
   hollis,
   ilse,
   maren,
+  scavenger: nim,
 };
 
 const drawn = new Map<string, Canvas>();

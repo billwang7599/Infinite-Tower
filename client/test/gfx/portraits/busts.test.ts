@@ -21,7 +21,7 @@ test("every bust in the table is full size, stands on its bottom edge and is dra
 });
 
 test("only the finished faces are shown: the other townspeople's wait to be redrawn", () => {
-  assert.deepEqual(NPC_IDS.filter((npc) => npcBust(npc)).sort(), ["bram", "herald", "hollis", "ilse", "maren"]);
+  assert.deepEqual(NPC_IDS.filter((npc) => npcBust(npc)).sort(), ["bram", "butcher", "carver", "herald", "hollis", "ilse", "maren", "scavenger"]);
 });
 
 test("yours wears the hair you picked, or the first one until you have", () => {
