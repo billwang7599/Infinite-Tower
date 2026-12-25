@@ -302,7 +302,8 @@ export function personPose(
     held: alive && !o.bow && !STAGGERED.includes(player.action) ? { way: player.way, block: blocking } : null,
     gripped, grip: o.bow ? 0 : smoothstep(0, 1, o.grip ?? +gripped),
     joints, rootY: 0, shift: { x: 0, y: 0, z: 0 }, offFree: false,
-    under: { weighs: false, rootY: 0, hips: joints.hips, spine: joints.spine, chest: joints.chest }, legsExact: false, swing: swing && swung && { at: swing, alpha, set: swung.set },
+    under: { weighs: false, rootY: 0, hips: joints.hips, spine: joints.spine, chest: joints.chest },
+    legsExact: false, swing: swing && swung && { at: swing, alpha, set: swung.set },
   };
   const towardOff = (to: Vec3) => {
     const k = keyed(t, [0], [0, 1]);
@@ -459,6 +460,7 @@ function weightNow(player: Doing, o: PersonMoment, swing: SwingData | null): Wei
     const { left, of, broken } = o.stagger;
     return broken !== undefined ? dazedWeight(broken) : staggerWeight(of > 0 ? 1 - left / of : 1);
   }
+  // A copy: layWeight moves it.
   return player.action === "block" && o.guard ? blockWeight(o.guard === "shield", t, o.guardShiftTime ?? KEY_EASE_TIME)
     : mixWeight(READY_WEIGHT, READY_WEIGHT, 0);
 }

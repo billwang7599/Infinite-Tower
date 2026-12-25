@@ -38,6 +38,7 @@ import { unturned } from "./frame.js";
 import { M_PER_PX, restAt, stretched, type JointName, type Joints } from "./skeleton.js";
 
 export const JOINT_RATE = 30;
+/** A body coming back into its stance after a swing, with its arms. */
 const SETTLE_RATE = 11;
 /** After a swing's recovery, the blade settles back into the guard over at least this long (s), eased in and out. */
 export const SWING_RETURN_TIME = 0.24;
@@ -176,7 +177,8 @@ const standing = (): Under =>
   ({ weighs: false, rootY: 0, hips: { x: 0, y: 0, z: 0 }, spine: { x: 0, y: 0, z: 0 }, chest: { x: 0, y: 0, z: 0 } });
 export const newPerson = (): PersonDrawing => ({
   look: null, equipment: null, shown: {}, build: null, model: null, blade: null, offBlade: null, shield: null,
-  bladeSide: 1, held: null, under: standing(), shift: Vector3.Zero(), elbows: newElbows(), walkedTime: 0, yaw: 0, gait: 0, time: 0, deadTime: 0, bodyParts: null, settled: false, sinceStep: 0,
+  bladeSide: 1, held: null, under: standing(), shift: Vector3.Zero(), elbows: newElbows(), walkedTime: 0,
+  yaw: 0, gait: 0, time: 0, deadTime: 0, bodyParts: null, settled: false, sinceStep: 0,
   sinceLanding: LANDING.durationTime, hair: { sway: STILL_HAIR, at: null, vel: Vector3.Zero() }, bow: restingBow(),
   pose: null, offOnGrip: null, drawnSwing: null,
 });
