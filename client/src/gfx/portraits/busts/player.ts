@@ -115,15 +115,14 @@ export function player(): Canvas {
 
   // The hair over the skull: a dark cap, then its clumps from the crown, back to front.
   const cap = c.fill("18,24 17,18 20,12 27,7 36,5 45,7 52,12 55,20 54,27 51,34 48,31 47,25 43,20 34,17 25,17", hair[2]);
-  c.edge(cap, hair[0]);
   // The fringe's own shade, so the gaps between its clumps close up before the brow.
   c.fill("20,14 44,14 45,26! 42,23! 40,25! 38,21! 36,24! 33,20! 30,24! 27,21! 25,24! 21,22!", hair[1]);
-  locks(c, hair, [
+  const tufts = locks(c, hair, [
     { through: "44,9 39,5 32,3", wide: 6, root: 1, belly: 0.1, seam: 0, shade: "left", strands: false },
     { through: "48,10 45,5 41,2", wide: 5, root: 1, belly: 0.1, seam: 0, strands: false },
-  ]);
+  ], cap);
   c.fill("26,11 34,6 44,6 52,12 50,18 30,18", hair[2]);
-  locks(c, hair, [
+  c.rim(locks(c, hair, [
     { through: "49,17 53,25 52,37", wide: 7, seam: 0 },
     { through: "51,13 57,20 60,30", wide: 6, seam: 0, shine: [0.25, 0.55] },
     { through: "45,9 52,16 54,30", wide: 7, seam: 0, shine: [0.3, 0.55] },
@@ -134,6 +133,6 @@ export function player(): Canvas {
     { through: "37,8 38,17 34,27", wide: 9, seam: 0, shine: [0.35, 0.7] },
     { through: "32,8 26,16 28,31", wide: 8.5, seam: 0, shine: [0.35, 0.65] },
     { through: "33,9 32,18 32,25", wide: 5, seam: 0, shine: [0.4, 0.7] },
-  ]);
+  ], tufts), hair[0]);
   return c;
 }

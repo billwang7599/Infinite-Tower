@@ -121,6 +121,15 @@ export class Canvas {
     });
   }
 
+  /** The outline against what's behind the whole figure: a shape's pixels that touch one with nothing drawn on it. */
+  rim(mask: Mask, colour: string): void {
+    const bare = (x: number, y: number) => this.inside(x, y) && this.pixels[y * this.width + x] === null;
+    mask.forEach((on, i) => {
+      const x = i % this.width, y = Math.floor(i / this.width);
+      if (on && (bare(x - 1, y) || bare(x + 1, y) || bare(x, y - 1) || bare(x, y + 1))) this.pixels[i] = colour;
+    });
+  }
+
   /** Pixels placed by hand: a letter each, coloured by `key`; a dot or a space leaves what's there. */
   stamp(x: number, y: number, rows: readonly string[], key: Readonly<Record<string, string>>): void {
     rows.forEach((row, dy) => [...row].forEach((letter, dx) => {

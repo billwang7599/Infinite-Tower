@@ -58,4 +58,9 @@ export function lock(canvas: Canvas, ramp: Ramp, l: Lock): Mask {
   return body;
 }
 
-export const locks = (canvas: Canvas, ramp: Ramp, all: readonly Lock[]) => all.forEach((l) => lock(canvas, ramp, l));
+/** Several, each over the last; all the pixels they cover, with `over` added. */
+export function locks(canvas: Canvas, ramp: Ramp, all: readonly Lock[], over?: Mask): Mask {
+  const covered = over ? over.slice() : new Uint8Array(canvas.width * canvas.height);
+  for (const l of all) lock(canvas, ramp, l).forEach((on, i) => { if (on) covered[i] = 1; });
+  return covered;
+}
