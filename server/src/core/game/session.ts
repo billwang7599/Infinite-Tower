@@ -7,7 +7,7 @@ import {
   farChunks, finishUse, FIXED_DT, gearBurden, grownVitals, headingToward, Health, heldIn, hpRegenPerSec, JOIN_RANGE_TILES, maxHpOf,
   moveGear, nearCampfire, NO_PILE, overworldPace, placePoint, roundTo, sameWorn, shedUnwieldable, skillOf, Stamina,
   staminaMaxOf, startUse, stepUse, takeBackPoint, validateSkill, wornGear, type Bag, type Burden, type Character, type ChunkData, type Cheat,
-  type CoinId, type CoreState, type Entity, type Faith, type Gear, type God, type Heading, type InscriptionId, type ItemId,
+  type CoinId, type CoreState, type Entity, type Faith, type Gear, type God, type Hair, type Heading, type InscriptionId, type ItemId,
   type SavedSettings, type ShownStat, type Skill, type Skillbook, type Spot, type StepInput, type Stats, type UseSpot,
   type Using, type Vec2, type Vitals, type Word, DEFAULT_PACE, type PaceName,
 } from "@infinite-tower/shared";
@@ -315,6 +315,15 @@ export class GameSession {
     this.save();
     this.link.send({ t: "character", character });
     if (!this.walking) this.enterWorld();
+  }
+
+  /** Only for a character from before hair was a choice, and only once. */
+  setHair(hair: Hair): void {
+    if (!this.character || this.character.hair) return;
+    const character = this.character = { ...this.character, hair };
+    this.save();
+    if (this.walking) this.overworld.playerData(this.me).character = character;
+    this.link.send({ t: "character", character });
   }
 
   /** Refills HP and stamina, if the server's copy of you is standing by a campfire. */

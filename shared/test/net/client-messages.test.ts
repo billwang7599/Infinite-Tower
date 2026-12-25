@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  CAMERA_SENSITIVITY, PLAYER_LOOK, FLICK_SENSITIVITY, HIDDEN_STATS, MAX_ENCOUNTER_FOES, MAX_GIVE_COUNT, MAX_INPUTS_PER_MESSAGE,
+  CAMERA_SENSITIVITY, LOOK_OPTIONS, PLAYER_LOOK, FLICK_SENSITIVITY, HIDDEN_STATS, MAX_ENCOUNTER_FOES, MAX_GIVE_COUNT, MAX_INPUTS_PER_MESSAGE,
   MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES, SHOWN_STATS, SKILLBOOK_PAGES, STRIKES, SWING_DIRS, type StepInput,
 } from "@infinite-tower/shared";
 import {
@@ -226,6 +226,23 @@ describe("parseClientMsg", () => {
       parse({ t: "character", character: { name: "Asuna", gender: "girl", look: { ...PLAYER_LOOK, hair: "long" } } }),
       { t: "character", character: { name: "Asuna", gender: "girl" } },
     );
+  });
+
+  test("character: hair is one of the styles and colours listed, for boys and girls alike", () => {
+    const made = (hair: unknown, gender = "boy") => parse({ t: "character", character: { name: "Asuna", gender, hair } });
+    for (const gender of ["boy", "girl"]) {
+      for (const style of LOOK_OPTIONS.hair) {
+        for (const color of LOOK_OPTIONS.hairColor) {
+          const hair = { style, color };
+          assert.deepEqual(made(hair, gender), { t: "character", character: { name: "Asuna", gender, hair } });
+          assert.deepEqual(parse({ t: "hair", hair }), { t: "hair", hair });
+        }
+      }
+    }
+    for (const hair of [{ style: "mohawk", color: "red" }, { style: "bob", color: "plaid" }, { style: "bob" }, "bob", null]) {
+      assert.equal(made(hair), null);
+      assert.equal(parse({ t: "hair", hair }), null);
+    }
   });
 
   test("character: gender is boy or girl, and required", () => {

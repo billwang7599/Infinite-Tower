@@ -35,7 +35,7 @@ export const players = pgTable("players", {
   /** Only what differs from the defaults, so {} is "all defaults". */
   settings: jsonb().$type<SavedSettings>().notNull().default({}),
   /** null until they've made one, on their first visit. */
-  /** Older saves also hold a look here, dropped on load (savedCharacter). */
+  /** Older saves hold no hair, and some a look, dropped on load (savedCharacter). */
   character: jsonb().$type<Character>(),
   /** Named "inventory" in the database. */
   bag: jsonb("inventory").$type<Bag>().notNull(),

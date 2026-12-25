@@ -34,8 +34,8 @@ export interface ActorSnap {
 }
 
 /**
- * Another player on the overworld. `character` comes only the first time they're sent to you; `gear`, what they
- * wear, then and whenever it changes.
+ * Another player on the overworld. `character` and `gear` (what they wear) come only the first time they're sent to
+ * you, and whenever they change.
  */
 export interface PlayerSnap {
   id: number;

@@ -107,6 +107,17 @@ describe("state snapshot", () => {
     ]);
   });
 
+  test("a character that changes (its hair picked) is sent again, once", () => {
+    const { overworld, me } = overworldIn(BIG_WORLD);
+    const other = overworld.join(TEST_CHARACTER, () => {}), introduced = new Map() as Introduced;
+    stateMsg(overworld, me, introduced);
+    const picked = { ...TEST_CHARACTER, hair: { style: "bob", color: "blue" } } as const;
+    overworld.playerData(other).character = picked;
+    const [again] = stateMsg(overworld, me, introduced).players;
+    assert.deepEqual([again!.character, again!.gear], [picked, undefined]);
+    assert.equal(stateMsg(overworld, me, introduced).players[0]!.character, undefined);
+  });
+
   test("a player who leaves the view or the level is forgotten, and introduced again on coming back", () => {
     const { overworld, me } = overworldIn(BIG_WORLD);
     const other = overworld.join({ ...TEST_CHARACTER, name: "Other" }, () => {});
