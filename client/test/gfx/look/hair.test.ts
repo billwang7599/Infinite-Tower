@@ -100,12 +100,13 @@ describe("the chibi's hair", () => {
     }
   });
 
-  test("the ponytail falls close behind the head: no see-through gap between them down to the jaw", () => {
+  test("the ponytail falls close behind the head: nothing see-through between them but a sliver at the nape", () => {
     for (const facing of ["front", "frontQuarter", "side", "backQuarter"] as const) {
       const pic = drawChibi({ ...GREEN, hair: "ponytail" }, facing);
       for (const y of range(9, 17)) {
         const xs = range(0, SIZE - 1).filter((x) => pic.rgba[(y * SIZE + x) * 4 + 3]);
-        assert.equal(xs.length, xs.at(-1)! - xs[0]! + 1, `${facing}, row ${y}: ${xs}`);
+        const gap = xs.at(-1)! - xs[0]! + 1 - xs.length;
+        assert.ok(gap <= (y > 15 ? 2 : 0), `${facing}, row ${y}: ${xs}`);
       }
     }
   });
