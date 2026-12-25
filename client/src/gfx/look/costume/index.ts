@@ -10,10 +10,10 @@ export { COSTUME_COLORS, chibiSkin } from "./colors.js";
 
 /** Later ones are worn over earlier ones. */
 export const GARMENTS = {
-  apron: body.apron, waistApron: body.waistApron, robe: body.robe, coat: body.coat, vest: body.vest, tabard: body.tabard,
-  cape: over.cape, cloak: over.cloak, mantle: over.mantle, shawl: over.shawl, pelt: over.pelt, neckcloth: over.neckcloth,
-  strap: over.strap, pads: over.pads, headscarf: head.headscarf, skullcap: head.skullcap, cooksCap: head.cooksCap,
-  flatCap: head.flatCap, circlet: head.circlet, crown: head.crown,
+  sleeves: body.sleeves, apron: body.apron, waistApron: body.waistApron, robe: body.robe, coat: body.coat,
+  vest: body.vest, tabard: body.tabard, cape: over.cape, cloak: over.cloak, mantle: over.mantle, shawl: over.shawl,
+  pelt: over.pelt, neckcloth: over.neckcloth, strap: over.strap, pads: over.pads, headscarf: head.headscarf,
+  headband: head.headband, cooksCap: head.cooksCap, circlet: head.circlet, crown: head.crown,
 } as const satisfies Record<string, body.Garment>;
 
 /** "cloth" and "accent" are the look's own outfit and accent colours. */

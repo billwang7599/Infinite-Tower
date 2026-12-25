@@ -23,7 +23,6 @@ export const COSTUME_COLORS = {
   gilt: ["#6e4712", "#94681f", "#bd8b2c", "#dfae42", "#f5d271", "#fff3bd"],
   hide: ["#25160f", "#43291b", "#5f3d29", "#7d553a", "#9b7252", "#bf9a77"],
   fur: ["#2f231d", "#4f3b2f", "#705745", "#927660", "#b29a82", "#d4c1a9"],
-  rust: ["#3a1a0e", "#5e2c17", "#854225", "#a95c36", "#c77f55", "#e6ac84"],
   madder: ["#2b0d12", "#4b1a20", "#6d2830", "#8f3b41", "#b15f5f", "#d69a94"],
   fleece: ["#5b5147", "#8a7e6d", "#b1a590", "#d2c8b2", "#e8e0cd", "#f7f2e6"],
 } as const satisfies Record<string, Ramp>;

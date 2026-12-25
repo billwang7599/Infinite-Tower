@@ -3,7 +3,7 @@ import { ink, type Draw, type Frame } from "../art.js";
 import { WIDTH, cols, fromBehind, lit, row, type Garment } from "./garments.js";
 import { columns } from "../outfit.js";
 import {
-  BASE, DEEP, LIGHT, SHADOW, both, farSide, grow, minus, polygon, rect, underside, union, type Mask,
+  BASE, LIGHT, SHADOW, both, farSide, grow, minus, polygon, rect, underside, union, type Mask,
 } from "../pixels.js";
 
 /** The shoulders and upper arms, down to row `bottom`. */
@@ -87,16 +87,6 @@ export const pads: Garment = (view, { color }) => ({
     pen.fill(arms, ink(color, BASE));
     pen.shade(row(frame.collarY), LIGHT, color);
     pen.shade(farSide(arms, 1), SHADOW, color);
-  },
-});
-
-/** The tunic let down to the knees, belted. */
-export const coat: Garment = (_view, { color, trim }) => ({
-  torsowear: (pen, frame) => {
-    const { waistY, middle } = frame, cloth = skirt(frame, waistY + 1, waistY + 4, 1.2);
-    lit(pen, cloth, color, 3);
-    pen.shade(cols(middle, middle), DEEP, color);
-    if (trim) pen.fill(both(cloth, row(waistY + 4)), ink(trim, BASE));
   },
 });
 

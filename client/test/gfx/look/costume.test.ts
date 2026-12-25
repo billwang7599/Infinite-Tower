@@ -48,7 +48,7 @@ describe("costumes", () => {
   });
 
   // Long hair rightly hangs over the clothes from behind, so only what's on the head is tried under every haircut.
-  const HEADWEAR = new Set<string>(["headscarf", "skullcap", "cooksCap", "flatCap", "circlet", "crown"]);
+  const HEADWEAR = new Set<string>(["headscarf", "headband", "cooksCap", "circlet", "crown"]);
   test("each piece shows from every side, on every body; headwear on every haircut", () => {
     for (const wear of PIECES) for (const body of LOOK_OPTIONS.body) for (const hair of HEADWEAR.has(wear) ? LOOK_OPTIONS.hair : ["short"] as const) {
       const look = { ...PLAYER_LOOK, body, hair };

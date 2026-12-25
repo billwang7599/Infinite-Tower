@@ -45,39 +45,26 @@ export const headscarf: Garment = (view, { color }) => worn((pen) => {
   pen.shade((x) => x > cx + 3, SHADOW, color);
   pen.shade((x, y) => y <= 4 && x < cx + 1, LIGHT, color);
   if (!fromBehind(view)) return;
-  const knot = union(rect(nape - 1, 12, nape, 13), rect(nape - 2, 14, nape - 2, 15), rect(nape + 1, 14, nape + 1, 15));
+  const knot = union(rect(nape - 1, 11, nape, 13), rect(nape - 2, 13, nape - 2, 15), rect(nape + 1, 13, nape + 1, 14));
   pen.fill(knot, ink(color, BASE));
-  pen.shade(rect(nape - 1, 12, nape, 12), DEEP);
   pen.bare(knot);
 });
 
-/** Close to the skull, to the brow: a quarryman's leather cap, its rim in the trim. */
-export const skullcap: Garment = (view, { color, trim = color }) => worn((pen) => {
-  const { cx } = SKULLS[view], cap = aboveLine(view, 6, 7);
-  overHair(pen, view, cap, ink(color, BASE));
+/** A strip of cloth tied round the head at the brow. */
+export const headband: Garment = (view, { color }) => worn((pen) => {
+  const { cx } = SKULLS[view], ring = minus(aboveLine(view, 7, 9), aboveLine(view, 5, 7));
+  overHair(pen, view, ring, ink(color, BASE));
   pen.shade((x) => x > cx + 3, SHADOW, color);
-  pen.shade((x, y) => y <= 4 && x < cx + 1, LIGHT, color);
-  overHair(pen, view, minus(aboveLine(view, 7, 8), cap), ink(trim, BASE));
+  pen.bare(ring);
 });
 
 /** A white puff on a band. */
 export const cooksCap: Garment = (view, { color }) => worn((pen) => {
   const { cx } = SKULLS[view];
-  const puff = ellipse(cx, 3.2, 7, 3.2), band = rect(Math.round(cx) - 5, 5, Math.round(cx) + 4, 6);
+  const puff = ellipse(cx, 4, 7, 3), band = rect(Math.round(cx) - 5, 6, Math.round(cx) + 4, 7);
   pen.fill(union(puff, band), ink(color, BASE));
   pen.shade((x) => x > cx + 3, SHADOW);
-  pen.shade(rect(0, 5, 31, 5), SHADOW);
-});
-
-/** A scholar's: a wide soft disc on a band. */
-export const flatCap: Garment = (view, { color, trim = color }) => worn((pen) => {
-  const { cx } = SKULLS[view], disc = ellipse(cx, 4, 8.9, 3), band = rect(0, 6, 31, 7);
-  overHair(pen, view, band, ink(trim, BASE));
-  pen.shade((x) => x > cx + 3, SHADOW, trim);
-  pen.bare(band);
-  pen.fill(disc, ink(color, BASE));
-  pen.shade((x, y) => disc(x, y) && x > cx + 3, SHADOW, color);
-  pen.shade((x, y) => disc(x, y) && y <= 3 && x < cx + 2, LIGHT, color);
+  pen.shade(rect(0, 6, 31, 6), SHADOW);
 });
 
 /** Round the hair at the brow, a stone in front. */

@@ -119,6 +119,19 @@ export const tabard: Garment = (view, { color, trim = color }) => ({
   },
 });
 
+/** The tunic let down to the knees, belted. */
+export const coat: Garment = (_view, { color, trim }) => ({
+  torsowear: (pen, frame) => {
+    const { waistY, middle } = frame, cloth = skirt(frame, waistY + 1, waistY + 4, 1.2);
+    lit(pen, cloth, color, 3);
+    pen.shade(cols(middle, middle), DEEP, color);
+    if (trim) pen.fill(both(cloth, row(waistY + 4)), ink(trim, BASE));
+  },
+});
+
+/** A shirt's sleeves under a vest or an apron, in a colour of their own. */
+export const sleeves: Garment = (_view, { color }) => ({ armwear: (pen, frame) => lit(pen, chibiSleeves(frame), color, 1) });
+
 /** Draws both, layer by layer. */
 export function together(pieces: readonly Piece[]): Piece {
   const out: Partial<Record<Layer, Draw>> = {};
