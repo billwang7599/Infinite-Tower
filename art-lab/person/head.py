@@ -133,15 +133,15 @@ def shell(locks, start, lift=1.045, low=5, tuck=False):
 
 # Round from the left temple: (ends at, the slit's top, the hem's two corners, half the slit, sway, standing out). Blunt
 # uneven locks swept off a parting, skin showing in three narrow slits.
-FRINGE = [(-29, .17, -.13, .00, 2.6, -4, 0), (-10, .06, .02, -.13, 1.5, -5, .01), (9, .20, -.14, -.34, 2.6, -5, .025),
-          (28, .06, .03, -.12, 1.5, 3, .0), (44, .17, -.15, .00, 2.6, 4, .01)]
+FRINGE = [(-28, .19, -.16, -.06, 2.2, -4, 0), (-10, .06, -.02, -.13, 1.4, -5, .01), (8, .22, -.17, -.34, 2.1, -5, .025),
+          (27, .17, -.02, -.13, 2.0, 3, .0), (44, .05, -.03, -.14, 1.5, 4, .01)]
 
 
 def sides(left, right):
     """What hangs at the temples: a long lock and a shorter one that frame the cheek, then the hair lifts off the ear."""
     # (left: from the ear to the fringe; right: from the fringe to the ear)
-    return ([(300, -.05, left + .36, left + .28, 1.6, 0, .03), (314, .0, left + .05, left, 1.8, 0, .05)],
-            [(61, -.05, right, right + .05, 1.6, 0, .05), (75, .0, right + .18, right + .26, 2.2, 0, .03)])
+    return ([(300, -.05, left + .36, left + .28, 1.6, 0, .03), (314, .0, left + .16, left, 1.8, 0, .05)],
+            [(61, -.05, right, right + .15, 1.6, 0, .05), (75, .0, right + .18, right + .26, 2.2, 0, .03)])
 
 
 def flicks(tips):
@@ -279,7 +279,7 @@ def calm(p, n):
     tips; it turns with the cheek, and under the jaw."""
     x, y, z = ((p - MID) / R).T
     side = np.sign(x) * (.25 * np.abs(x) + 1.5 * ss(.34, .84, np.abs(x)))
-    want = unit(np.stack([side, .42 - 1.7 * ss(-.80, -.99, y) + .3 * ss(.2, .8, y), np.ones(len(p))], 1))
+    want = unit(np.stack([side, .42 - 1.7 * ss(-.80, -.99, y - .35 * x ** 2) + .3 * ss(.2, .8, y), np.ones(len(p))], 1))
     k = (ss(-.05, .30, z) * ss(0, .4, (want * n).sum(1)))[:, None] * .95
     return unit(eased(p, n, MID, .3) * (1 - k) + want * k)
 
