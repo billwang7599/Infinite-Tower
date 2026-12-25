@@ -22,8 +22,6 @@ import { OVERWORLD_AIR } from "../post/places.js";
 import { sceneDepth } from "../post/depth.js";
 import { tiltShift } from "../post/tiltShift.js";
 import { createSky, type Sky } from "../sky/sky.js";
-import { NEW_PEOPLE } from "./people/flag.js";
-import { peopleSheets } from "./people/sheets.js";
 import { Pictures, type Paints } from "./pictures.js";
 import { spriteMaterial, type SpriteDraw } from "../sprites.js";
 import { blobTexture } from "../textures.js";
@@ -94,8 +92,6 @@ export function createOverworldScene(
   camera.inputs.clear();
   const sky = createSky(scene);
   postProcess(camera);
-  // Asked for as the scene is made, so the player is painted by the time the title lifts.
-  if (NEW_PEOPLE) peopleSheets(scene);
   const sprite = (name: string, draw: SpriteDraw) => spriteMaterial(scene, name, draw);
   return {
     scene, camera, sky, state, worn, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(),

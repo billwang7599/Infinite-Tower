@@ -17,9 +17,6 @@ import type { Visual } from "../visuals.js";
 import { speechBubble, type Bubble } from "./bubble.js";
 import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./names.js";
 import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
-import { inCast, type CastId } from "../../gfx/people/cast.js";
-import { drawFigure, dressFigure, dropFigure, needsStandIn, newFigure, type Figure } from "./people/figure.js";
-import { NEW_PEOPLE } from "./people/flag.js";
 import type { Pictures } from "./pictures.js";
 import { labelScale, overHead, spritePictures, standingQuad, type OverworldScene } from "./scene.js";
 import { drawingFor, MOVING_SPEED, newTurning, seenFrom, turnTo, viewFor, type Turning } from "./turning.js";
@@ -49,8 +46,6 @@ interface Walker {
   tint: Float32Array;
   /** One for each view; null for a thing, drawn one way only. */
   pictures: Pictures<StandardMaterial> | null;
-  /** Drawn in the new style (people/), if they have one and it's on; then `pictures` go unused. */
-  figure: Figure | null;
   /** A player's worn gear, as their pictures were drawn with. */
   gear: WornGear | null;
   /** Drawn this far along the screen's right of where they are (spread.ts). */
@@ -98,12 +93,11 @@ function walker(spec: {
       const name = peer?.name ?? npcLook?.name, look = peer || e === view.state.player ? PLAYER_LOOK : npcLook?.look;
       const named = name ? namedExtras(view, name) : null;
       const gear = wornBy(view, world, e);
-      const cast = NEW_PEOPLE ? castOf(world, e) : null;
-      const figure = cast && newFigure(view, cast, gear ?? {});
-      const pictures = figure ? null : look ? lookPictures(view, look, gear ?? {}) : spec.enemy ? materials.enemies[spec.enemy] : null;
+      const pictures = look ? lookPictures(view, look, gear ?? {}) : spec.enemy ? materials.enemies[spec.enemy] : null;
       mesh.material = spec.material?.(view) ?? null;
       return {
-        view, mesh, blobs, tint, alert, named, bubble: null, mirror: 1, pictures, turning: newTurning(heading), figure, gear, spreadTiles: 0, sizeTiles: size,
+        view, mesh, blobs, tint, alert, named, bubble: null, mirror: 1, pictures, turning: newTurning(heading), gear, spreadTiles: 0,
+        sizeTiles: size,
         drawn: { drawn: { x: pos.x, z: pos.z }, last: { x: pos.x, z: pos.z }, sinceSnapTime: 0 }, glide: spec.glide,
         breathes: spec.breathes ?? true, hopPhase: 0, time: 0,
       };
@@ -112,7 +106,6 @@ function walker(spec: {
     dispose(w) {
       w.mesh.dispose();
       w.blobs.dispose();
-      if (w.figure) dropFigure(w.figure);
       w.alert?.dispose();
       w.bubble?.dispose();
       if (!w.named) return;
@@ -130,12 +123,6 @@ export const WALKERS: Record<OverworldActorData["kind"], Visual<Walker, Overworl
   trace: walker({ material: (v) => v.materials.bedroll, sizeTiles: BEDROLL_SIZE_TILES, glide: false, breathes: false }),
   ...byEnemy(({ sprite }, id) => walker({ enemy: id, sizeTiles: sprite.sizeTiles, glide: true, alert: true })),
 };
-
-/** Who they are in the new style, if they're drawn in it. */
-function castOf(world: World, e: Entity): CastId | null {
-  const { kind } = world.require(e, OverworldActor), who = kind === "peer" ? "player" : world.get(e, Npc)?.id ?? kind;
-  return inCast(who) ? who : null;
-}
 
 /** What a player wears, as others see it; null for anyone else. */
 const wornBy = (view: OverworldScene, world: World, e: Entity): WornGear | null =>
@@ -164,7 +151,6 @@ function placeWalker(w: Walker, world: World, e: Entity, dt: number): { actor: O
   } else g.drawn = { x: pos.x, z: pos.z };
   const moving = Math.hypot(actor.vx, actor.vz) > MOVING_SPEED;
   w.time += dt;
-  if (w.figure) return { actor, liftTiles: 0 };
   w.hopPhase = stepHop(w.hopPhase, moving, dt);
   const breath = w.breathes && w.hopPhase === 0 ? breathLiftTiles(w.time, e, w.sizeTiles, moving) : 0;
   return { actor, liftTiles: hopTiles(w.hopPhase) + breath };
@@ -177,23 +163,7 @@ function rewear(w: Walker, world: World, e: Entity): void {
   const gear = wornBy(w.view, world, e);
   if (!gear || gear === w.gear) return;
   w.gear = gear;
-  if (w.figure) {
-    w.pictures = null;
-    return dressFigure(w.figure, gear);
-  }
   w.pictures = lookPictures(w.view, PLAYER_LOOK, gear);
-}
-
-/** The old sprite in a new figure's place, while there's no drawing of it. */
-function standIn(w: Walker, world: World, e: Entity, on: boolean): void {
-  if (!on) {
-    w.pictures = null;
-    w.mesh.scaling.x = 1;
-    return;
-  }
-  const npc = world.get(e, Npc), look = w.figure!.id === "player" ? PLAYER_LOOK : npc && NPC_LOOKS[npc.id].look;
-  if (look) w.pictures ??= lookPictures(w.view, look, w.gear ?? {});
-  w.mesh.setEnabled(true);
 }
 
 /** Turns them a frame's worth, and shows the drawing for the way round they're seen. */
@@ -225,10 +195,6 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   for (let i = 0; i < w.tint.length; i += 4) w.tint.set([tint.r, tint.g, tint.b], i);
   w.mesh.updateVerticesData(VertexBuffer.ColorKind, w.tint);
   w.blobs.place(distXZ(at, here) < BLOBS_TILES ? { x: at.x, y: 0, z: at.z } : null, w.sizeTiles / 2);
-  if (w.figure) {
-    drawFigure(w.figure, w.mesh, w.view, { at: w.drawn.drawn, vx: actor.vx, vz: actor.vz, heading: actor.heading }, e, w.time, dt);
-    standIn(w, world, e, needsStandIn(w.figure));
-  }
   showTurned(w, actor, yaw, dt);
   // What's over their head goes with it as they lean further than usual (the camera high over them).
   const over = (mesh: Mesh, upTiles: number, sideTiles = 0) => {
