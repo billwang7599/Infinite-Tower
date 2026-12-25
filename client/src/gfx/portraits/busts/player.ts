@@ -6,9 +6,7 @@ import type { Look } from "@infinite-tower/shared";
 import { Canvas } from "../canvas.js";
 import { ACCENTS, CLOTH, METAL, PLAYER_HAIRS } from "../ramps.js";
 import { tunic } from "../tunic.js";
-import { CROWNS } from "./player-crown.js";
-import { fitted, type Crown } from "./player-fit.js";
-import { drawHair, drawHairBehind, type HairStyle } from "./player-hair.js";
+import { drawHair, drawHairBehind } from "./player-hair.js";
 import { drawHead } from "./player-head.js";
 import { PLAYER_HAIR } from "./player-styles.js";
 
@@ -16,13 +14,13 @@ const { slate, leather } = CLOTH, { brass } = METAL, { crimson } = ACCENTS;
 
 type Hair = Partial<Pick<Look, "hair" | "hairColor">>;
 
-export function player({ hair = "short", hairColor = "black" }: Hair = {}, cut: HairStyle = PLAYER_HAIR[hair], crown: Crown = CROWNS.slimmer): Canvas {
-  const c = new Canvas(72, 72), ramp = PLAYER_HAIRS[hairColor], style = fitted(cut, crown);
+export function player({ hair = "short", hairColor = "black" }: Hair = {}): Canvas {
+  const c = new Canvas(72, 72), ramp = PLAYER_HAIRS[hairColor], style = PLAYER_HAIR[hair];
   drawHairBehind(c, ramp, style);
 
   const { chest } = tunic(c, slate, crimson);
   // The backpack's strap, over the near shoulder and across the chest.
-  const strap = c.fill("48,49 53,50 52,57 46,64 38,72! 31,72! 41,63 47,56", leather[3]);
+  const strap = c.fill("48,51 52,52 51.6,57 46,64 38,72! 31,72! 41,63 47,56", leather[3]);
   c.fill("47,57 52,56 47,63 39,72! 35,72! 43,63", leather[2], strap);
   c.edge(strap, leather[0]);
   c.line("48,52 47,57 41,64 34,71", leather[4], strap);

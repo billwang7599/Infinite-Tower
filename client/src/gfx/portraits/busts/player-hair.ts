@@ -3,11 +3,11 @@
  * pointed clumps from the crown, back to front, inside one dark outline.
  */
 import type { Ramp } from "../../look/palette.js";
-import { trace, type Canvas, type Mask, type Path } from "../canvas.js";
-import { locks, type Lock } from "../hair.js";
+import type { Canvas, Mask, Path } from "../canvas.js";
+import { locks, locksOnSkull, type Lock } from "../hair.js";
 import { ACCENTS, CLOTH, SKIN } from "../ramps.js";
 
-/** A haircut, as drawn for a roomy head; `fitted` brings it in to a crown. */
+/** A haircut. */
 export interface HairStyle {
   /** Behind the neck and shoulders, drawn before the clothes. */
   behind: readonly Lock[];
@@ -31,39 +31,23 @@ export interface HairStyle {
 const { crimson } = ACCENTS;
 const TIE = [".rr.", "rRSr", "rRRr", "rRRr", "rrRr", ".rr."];
 
-export function drawHairBehind(c: Canvas, ramp: Ramp, style: Fitted): void {
+export function drawHairBehind(c: Canvas, ramp: Ramp, style: HairStyle): void {
   const { behind, tail, hem } = style;
   const covered = locks(c, ramp, [...behind, ...(tail?.locks ?? [])]);
   if (tail || hem !== undefined) c.rim(covered, ramp[0]);
-  if (tail) c.stamp(Math.round(tail.tie[0]), Math.round(tail.tie[1]), TIE, { r: crimson[1], R: crimson[3], S: crimson[4] });
+  if (tail) c.stamp(tail.tie[0], tail.tie[1], TIE, { r: crimson[1], R: crimson[3], S: crimson[4] });
 }
 
-export function drawHair(c: Canvas, ramp: Ramp, style: Fitted): void {
+export function drawHair(c: Canvas, ramp: Ramp, style: HairStyle): void {
   const falls = locks(c, ramp, style.falls ?? []);
   c.edge(falls, ramp[0]);
-  const bare = c.pixels.slice(), dome = c.cover(trace(style.dome, true)), cap = c.fill(style.cap, ramp[2]);
+  const bare = c.pixels.slice(), cap = c.fill(style.cap, ramp[2]);
   c.fill(style.gaps, ramp[1]);
-  c.paint(dome, ramp[2]).forEach((on, i) => { if (on) cap[i] = 1; });
-  for (const path of style.strands ?? []) c.line(path, ramp[1], cap);
-  const hair = locks(c, ramp, style.clumps, cap);
-  for (let i = 0; i < DOME_TO * c.width; i++) if (hair[i] && !dome[i]) { hair[i] = 0; c.pixels[i] = bare[i]!; }
-  for (const path of style.lights) c.line(path, ramp[3], dome);
-  for (const path of style.partings) c.line(path, ramp[1], dome);
-  c.rim(hair, ramp[0]);
+  const hair = locksOnSkull(c, ramp, { clumps: style.clumps, strands: style.strands, cap, bare });
   if (style.hem === undefined) return;
   outlineBelow(c, hair, style.hem, ramp);
   shadeUnder(c, hair.map((on, i) => on | falls[i]!));
 }
-
-/** A cut brought in to a crown, with the skull's outline and the strands over it. */
-export interface Fitted extends HairStyle {
-  dome: Path;
-  partings: readonly Path[];
-  lights: readonly Path[];
-}
-
-/** The row the skull's outline is widest at: above it no clump stands outside it. */
-const DOME_TO = 17;
 
 /** Each lit tone of the skin and the clothes, and the one it turns in the hair's shadow. */
 const IN_SHADE = new Map<string | null, string>([

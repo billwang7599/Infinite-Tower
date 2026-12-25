@@ -64,3 +64,46 @@ export function locks(canvas: Canvas, ramp: Ramp, all: readonly Lock[], over?: M
   for (const l of all) lock(canvas, ramp, l).forEach((on, i) => { if (on) covered[i] = 1; });
   return covered;
 }
+
+/** A round skull's outline over the top, from the far side to the back, and the row down to which no hair stands outside it. */
+const SKULL = "17.5,22! 17.6,18.6 18.9,14.6 22.7,10.6 28.5,7.9 35.3,7 42.1,7.9 47.9,10.6 51.7,14.6 53,18.6 52.8,22!", SKULL_TO = 17;
+
+export interface OnSkull {
+  clumps: readonly Lock[];
+  /** Thin darker lines: under the clumps, and over them on the skull. */
+  strands?: readonly Path[] | undefined;
+  partings?: readonly Path[];
+  /** The hair already drawn under the clumps, and the picture as it was before any. */
+  cap: Mask;
+  bare: readonly (string | null)[];
+  /** The bare brow, where no fringe covers it. */
+  brow?: Path;
+}
+
+/** Clumps lying close on a round skull, inside one dark outline. */
+export function locksOnSkull(c: Canvas, ramp: Ramp, { clumps, strands = [], partings = [], cap, bare, brow }: OnSkull): Mask {
+  const dome = c.cover(trace(SKULL, true));
+  if (brow) c.cover(trace(brow, true)).forEach((on, i) => { if (on) dome[i] = 0; });
+  c.paint(dome, ramp[2]);
+  for (const path of strands) c.line(path, ramp[1], cap);
+  const hair = locks(c, ramp, clumps, cap.map((on, i) => on | dome[i]!));
+  for (let i = 0; i < SKULL_TO * c.width; i++) if (hair[i] && !dome[i]) { hair[i] = 0; c.pixels[i] = bare[i]!; }
+  for (const path of partings) c.line(path, ramp[1], dome);
+  softenSeams(c, ramp, hair);
+  c.rim(hair, ramp[0]);
+  return hair;
+}
+
+/**
+ * Between one clump and the next a seam is only shade; it stays as dark as the outline where a clump ends on the face.
+ * A dark pixel left alone where clumps cross goes too.
+ */
+export function softenSeams(c: Canvas, ramp: Ramp, hair: Mask): void {
+  hair.forEach((on, i) => {
+    if (on && c.pixels[i] === ramp[0] && hair[i - 1] && hair[i + 1] && hair[i + c.width]) c.pixels[i] = ramp[1];
+  });
+  const w = c.width, around = [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1], drawn = c.pixels.slice();
+  hair.forEach((on, i) => {
+    if (on && drawn[i] === ramp[1] && around.every((to) => hair[i + to] && drawn[i + to] !== ramp[1])) c.pixels[i] = drawn[i - 1]!;
+  });
+}

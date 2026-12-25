@@ -3,7 +3,7 @@
  * a tall collar and shoulder plates, all of it edged in gold.
  */
 import { Canvas } from "../canvas.js";
-import { locks } from "../hair.js";
+import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 
@@ -146,7 +146,7 @@ export function herald(): Canvas {
   // Hair: parted high on the far side, his brow bare under it, combed over and back, close at the ear.
   const cap = c.fill("21,26! 19.4,20 20.2,14.8 25,10.2 32,7.6 40,7.6 46,10.4 49.6,15.6 51,22 50.6,28 49.4,33 47.6,31.6 47,26 43,21 40,17 21,17!", hair[2]);
   c.fill("21,14 44,14 45,26! 42,22! 40,22! 37,18! 34,19! 31,16! 27,17! 25,23! 22,24!", hair[1]);
-  c.rim(locks(c, hair, [
+  const combed = locks(c, hair, [
     { through: "44.6,15 48.2,23 47.4,36", wide: 5, tone: 2, seam: 1 },
     { through: "42.6,14 47,20 47,29", wide: 5, tone: 2, seam: 0 },
     { through: "29,12 38,10.8 45.6,15 48.2,25", wide: 5.5, tone: 3, seam: 1, shine: [0.6, 0.72], shade: "left" },
@@ -156,6 +156,8 @@ export function herald(): Canvas {
     { through: "28,12.8 31,12.8 35,15.4 35.6,20", wide: 5.4, tone: 3, seam: 1, shine: [0.3, 0.6], shade: "left" },
     { through: "29,11.6 23,15 21.4,22 21,32", wide: 5, tone: 3, seam: 0, shine: [0.36, 0.48] },
     { through: "29,11.4 25,15.6 23.6,26", wide: 6, tone: 3, seam: 0, shine: [0.38, 0.62] },
-  ], cap), hair[0]);
+  ], cap);
+  softenSeams(c, hair, combed);
+  c.rim(combed, hair[0]);
   return c;
 }

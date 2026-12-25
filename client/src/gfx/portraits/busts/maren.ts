@@ -3,7 +3,7 @@
  * a chalk robe under a mantle hemmed in cyan.
  */
 import { Canvas } from "../canvas.js";
-import { locks } from "../hair.js";
+import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { ACCENTS, CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 
@@ -126,7 +126,7 @@ export function maren(): Canvas {
   c.stamp(27, 37, [".....m", "mtttm.", "..qq.."], key);
 
   // Hair: drawn up and back to the tie, clear of the ear.
-  const cap = c.fill("20,27! 18.6,21 20,15.4 24,11 30,8 36,7 42,7.8 48,10.4 53,14 53,20 49.6,26 47.4,28 44,25 42,20 20,20!", hair[2]);
+  const cap = c.fill("20.6,27! 19,21 20.6,15.6 24.6,11.4 30,8.2 36,7 42,7.8 48,10.4 53,14 53,20 49.6,26 47.4,28 44,25 42,20 20,20!", hair[2]);
   c.fill("21,14 43,14 44,24! 41,18! 37,18! 32,21! 27,24! 22,27! 20,24!", hair[1]);
   const back = locks(c, hair, [
     { through: "46,29 47.4,24 50,18 54,13", wide: 5, tone: 2, seam: 1 },
@@ -141,13 +141,15 @@ export function maren(): Canvas {
   c.stamp(45, 33, ["g", "T", "t"], { g: brass[3], T: cyan[4], t: cyan[2] });
 
   // Her fringe, parted over the near eye and swept across to the far temple; one long lock before the ear.
-  c.rim(locks(c, hair, [
+  const front = locks(c, hair, [
     { through: "41,11 44,16 44,23 41,38", wide: 5.5, tone: 3, seam: 0, shine: [0.3, 0.46] },
-    { through: "34,11.6 25,14 21.4,22 20.6,37", wide: 5.5, tone: 3, seam: 1, shine: [0.34, 0.5] },
+    { through: "23.6,15 21.4,23 21.2,40", wide: 5.4, tone: 3, seam: 1, belly: 0.5, strands: false, shine: [0.34, 0.5] },
     { through: "42,11 40,16 32,20.6 25,26.6", wide: 6, tone: 3, seam: 0, shine: [0.36, 0.56] },
     { through: "41,11 36,14.6 28,18.6 22,27", wide: 7, tone: 3, seam: 1, shine: [0.36, 0.62, 4] },
     { through: "40,10.6 31,12 24.4,17 21,27", wide: 6.5, tone: 3, seam: 1, shine: [0.4, 0.6] },
-  ], back), hair[0]);
+  ], back);
+  softenSeams(c, hair, front);
+  c.rim(front, hair[0]);
   // The cyan tie, its short ends loose.
   const ends = c.fill("55,14 60,19 60,25 57,22 54,17", cyan[2]);
   c.edge(ends, cyan[0]);

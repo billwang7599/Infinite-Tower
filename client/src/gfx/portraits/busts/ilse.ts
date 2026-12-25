@@ -3,7 +3,7 @@
  * smile, a thread of silver on her brow, a violet mantle sewn with stars over ash.
  */
 import { Canvas } from "../canvas.js";
-import { locks } from "../hair.js";
+import { locks, locksOnSkull } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { CLOTH, EYES, HAIRS, SKIN } from "../ramps.js";
 
@@ -28,11 +28,11 @@ export function ilse(): Canvas {
   const c = new Canvas(72, 72);
 
   // The hair behind, falling past the shoulders.
-  locks(c, hair, [
-    { through: "48,16 54,34 56,54 58,74", wide: 13, root: 0.9, tone: 1, seam: 0 },
-    { through: "43.6,24 46.4,42 48,60", wide: 14, root: 0.9, tone: 1, seam: 0 },
-    { through: "20,24 16,40 14,60", wide: 8, root: 0.9, tone: 1, seam: 0 },
-  ]);
+  c.rim(locks(c, hair, [
+    { through: "46,16 48.6,34 50,54 53,74", wide: 11, root: 0.9, tone: 1, seam: 0 },
+    { through: "43.6,24 45,42 46,60", wide: 10, root: 0.9, tone: 1, seam: 0 },
+    { through: "22.4,20 21.4,40 18,62", wide: 7.6, root: 0.9, tone: 1, seam: 0 },
+  ]), hair[0]);
 
   // Dress and shoulders.
   const dress = c.fill("28,49 20,54 13,60 10,72! 62,72! 61,60 54,53 45,48", ash[2]);
@@ -105,36 +105,31 @@ export function ilse(): Canvas {
   // A cat's small curled smile.
   c.stamp(27, 37, ["m....m", ".mtmm.", "..q..."], key);
 
-  // Hair: a fringe opening over the far eye, long smooth curtains, one falling before the shoulder.
-  const cap = c.fill("20,28 17,20 18.6,13 24.6,8 32.6,6.4 41,6.8 47.6,10 52,18 53,34 48,38 44,30 42,23 37,19 31.4,16 26,19 23,24", hair[2]);
-  c.fill("21,14 43,14 43.6,30! 40.6,23 36,19.4 31.4,17! 27.4,19.6 24,23 21,28!", hair[1]);
-  c.rim(locks(c, hair, [
-    { through: "42,9 51,20 55,40 55.6,64", wide: 9, tone: 2, seam: 0 },
-    { through: "38,8 48.6,17 51.6,36 50.6,60", wide: 9, tone: 2, seam: 0, shine: [0.26, 0.36, 3] },
-    { through: "35,8 44,14 47,34 45.6,55", wide: 8, tone: 2, seam: 0, shine: [0.3, 0.44, 4] },
-    { through: "33,8 41,13 44,25 40.8,43", wide: 6.5, tone: 2, seam: 1, shine: [0.3, 0.42, 3] },
-    { through: "32,9 38,13 42.6,22 42,37", wide: 6, tone: 2, seam: 0, shine: [0.36, 0.54, 4] },
-    { through: "32,10 35.6,13 39,18 40.4,24", wide: 5, tone: 2, seam: 1 },
-    { through: "31,8 20.6,13 17,27 18,51", wide: 7, tone: 2, seam: 0, shine: [0.24, 0.32, 3] },
-    { through: "31,8 23.4,13 20.4,22 20.6,36", wide: 6.5, tone: 2, seam: 0, shine: [0.36, 0.52, 4] },
-    { through: "31,10 27,13 24.4,18 23,27", wide: 5, tone: 2, seam: 1, shine: [0.4, 0.62, 3] },
-  ], cap), hair[0]);
-  // The crown, combed smooth above the thread, with a few strands running from the parting.
-  const crown = c.fill("22,16 24,11 28,8.6 32,7.6 42,8 47,11 51,15 46,14 38,13 31,14 25,15", hair[2]);
-  c.line("32,7 31,10 31,14", hair[0], crown);
-  for (const strand of ["33,8 39,10 43,14", "35,7.6 44,10 49,15", "30,8 25,11 22,16"]) c.line(strand, hair[1], crown);
+  // Hair: parted in the middle off a bare brow, in long smooth curtains, the near one falling before the shoulder.
+  const bare = c.pixels.slice();
+  const cap = c.fill("20.4,27 19.4,19.7 21,14 26,9.6 33,8 42,9 48,13 50.4,19 50.4,34 47,38 44,30 42,23 37,19 31.4,16 26,19 23,24", hair[2]);
+  c.fill("21,15 43,15 43.6,30! 40.6,23 36,19.4 31.4,17! 27.4,19.6 24,23 21,28!", hair[1]);
+  locksOnSkull(c, hair, { cap, bare, brow: "31.4,16.4 36,19 40.6,23 43,28 23,28 25,22 28,18.6", partings: ["31.4,8 31,11 31.2,15"], clumps: [
+    { through: "42,10.4 49.4,19 51,38 55,66", wide: 8.4, seam: 0, shine: [0.2, 0.28] },
+    { through: "37,9 46,17 47.6,36 50,60", wide: 9.4, seam: 0, strands: false, shine: [0.2, 0.34, 4] },
+    { through: "33,9 40.8,13.6 44,25 42.8,46", wide: 7.8, seam: 0, shine: [0.3, 0.44, 4] },
+    { through: "32,9.6 38,13.6 41.8,22 41.4,34", wide: 5, seam: 1 },
+    { through: "30.6,9 21.6,13.6 19.6,24 19.6,55", wide: 6.6, seam: 0, shine: [0.22, 0.32] },
+    { through: "31,9.4 24.4,14 21.6,22 21,37", wide: 6, seam: 0, shine: [0.32, 0.5, 4] },
+    { through: "31,10.4 27,13.4 24.4,18.4 23,27", wide: 4.6, seam: 1 },
+  ] });
   // One band of light under the thread, in broken chips.
-  c.stamp(17, 17, [
-    "...........................a...b......",
-    ".a...a....................ab..ab...a..",
-    ".ab.ab....................b...abb..ab.",
-    ".b..ab....................a...ab...a..",
-    ".a..b.........................a.......",
-    "....a..............................a..",
+  c.stamp(19, 17, [
+    "....a....................a......",
+    "..a.ab................a..ab..a..",
+    "..abab................ab.ab..ab.",
+    "...b.b................b..abb.ab.",
+    "...a..................a...b...b.",
+    "..........................a...a.",
   ], { a: hair[3], b: hair[4] });
   // The thread of silver, following her head, and its bead.
-  c.line("19,18 24,15 31,14 38,13 46,13 54,16", silver[0]);
-  c.line("19,17 24,14 31,13 38,12 46,12 54,15", silver[4]);
-  c.stamp(30, 12, [".s.", "sLs", "sVs", ".V."], { s: silver[5], L: shawl[5], V: shawl[3] });
+  c.line("18.6,17.6 24,14.6 31,13.4 38,13.2 46,14.6 52,18.4", silver[0]);
+  c.line("18.6,16.6 24,13.6 31,12.4 38,12.2 46,13.6 52,17.4", silver[4]);
+  c.stamp(30, 11, [".s.", "sLs", "sVs", ".V."], { s: silver[5], L: shawl[5], V: shawl[3] });
   return c;
 }
