@@ -96,7 +96,7 @@ const FINISHED = {
   corwin: "c210efce9daabd61",
   edda: "934aab8d05cb912e",
   fennick: "dc90e36e5f264e5c",
-  hob: "47a3d315bbcc9e06",
+  hob: "b902798f93649165",
   mirela: "fb2013caaf021f39",
   odo: "8386ff88585e48e1",
   perrin: "f95ac252138d53c8",

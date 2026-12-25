@@ -15,10 +15,10 @@ export const hobHead: TiltedHead = {
   face: {
     top: 17,
     rows: `22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45
-      22-44 22-43 23-42 24-41 25-40 26-39 28-37`,
+      22-44 22-43 23-42 24-41 25-40 26-39 27-38 29-36`,
   },
-  chinTo: 36,
-  neck: "32,38 32.6,44 31,52 33,60 46,58 50,50 47,45 46.4,38 43,32",
+  chinTo: 35,
+  neck: "32,38 32.6,44 31,52 33,56 45,55 50,49 47,45 46.4,38 43,32",
   shade: "30,35 32,46 31,57 35,57 36.4,48 41,44.6 45,40 47,36 46,30",
 };
 
@@ -69,18 +69,18 @@ export function hob(): Canvas {
 
   drawTiltedNeck(c, hobHead);
   // A red kerchief knotted at the throat.
-  const scarf = c.fill("26,49 30,53 36,55 44,53 51,46 54,48 53,54 46,60 36,62 28,59 24,54", crimson[3]);
-  c.fill("25,53 31,58 38,60 47,57 54,50 53,55 46,60 36,62 28,59", crimson[2], scarf);
-  c.line("29,55 36,57.6 45,55", crimson[2], scarf);
-  c.line("44,56 50,51", crimson[1], scarf);
+  const scarf = c.fill("26,47 30,51 36,53 44,51 51,44 54,46 53,52 46,58 36,60 28,57 24,52", crimson[3]);
+  c.fill("25,51 31,56 38,58 47,55 54,48 53,53 46,58 36,60 28,57", crimson[2], scarf);
+  c.line("29,53 36,55.6 45,53", crimson[2], scarf);
+  c.line("44,54 50,49", crimson[1], scarf);
   c.edge(scarf, crimson[0]);
-  c.line("27,51 31,54.4 35,55.6", crimson[4], scarf);
-  const ends = c.fill("29,57 25,59 23,65 27,63.6 29,67 32,62 33,59", crimson[3]);
-  c.fill("30,59 32,60 30,67 28,64", crimson[2], ends);
+  c.line("27,49 31,52.4 35,53.6", crimson[4], scarf);
+  const ends = c.fill("29,55 25,57 23,63 27,61.6 29,65 32,60 33,57", crimson[3]);
+  c.fill("30,57 32,58 30,65 28,62", crimson[2], ends);
   c.edge(ends, crimson[0]);
-  const knot = c.fill("28,55.6 33,55.6 34,60 29,60", crimson[3]);
+  const knot = c.fill("28,53.6 33,53.6 34,58 29,58", crimson[3]);
   c.edge(knot, crimson[0]);
-  c.dot(30, 57, crimson[4]);
+  c.dot(30, 55, crimson[4]);
 
   const head = drawPlainHead(c, hobHead);
   // A day's stubble, one soft band round the jaw inside its line.
