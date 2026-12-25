@@ -113,7 +113,7 @@ def shell(locks, start, lift=1.045, low=5, tuck=False):
         # Up on the head its whole last lock dives under, so no step's left there to draw a line.
         e = np.minimum(np.arange(n + 1), n - np.arange(n + 1))
         far = far - np.where(e == 0, .14, np.interp(e, [1, 2, 3, 4], [.075, .05, .02, 0]) * ss(.40, .62, y))
-    outer = over(th + sway * t ** 1.5, y, np.where(k == 0, .1, far))
+    outer = over(th + sway * t ** 1.5, y, np.where(k == 0, 0, far))
     y = np.stack([hem + .03, hem + .30])
     under = over(th + sway * np.array([[.98], [.6]]), y, np.stack([far[-1] - .05, far[-1] - .13]))
     p = np.concatenate([outer, under])
@@ -146,13 +146,6 @@ def sides(left, right):
             [(61, -.05, right, right + .15, 1.6, 0, .05), (75, .0, right + .18, right + .26, 2.2, 0, .03)])
 
 
-def flicks(tips):
-    """Single tips that kick out from the hair's outline: round from the face, the tip's height, how far out, its width."""
-    for at, y, out, w in tips:
-        back = 8 if at < 180 else -8
-        yield lock([on(at - back, .72, .93), on(at - back / 2, .2, .95), on(at, y + .26, 1.0), on(at + back, y, out)], w, .13, .55)
-
-
 def cap(low):
     """The hair's own mass over the skull, down to `low` behind and to the fringe's roots ahead: the dark between the locks."""
     def f(x, y, z):
@@ -167,14 +160,11 @@ def cap(low):
 
 
 # Behind, from the right ear round to the left one, the same way.
-SHORT = [(103, -.10, -.08, -.14, 2, 0, 0), (121, -.46, -.50, -.72, 3, 5, .02), (142, -.58, -.92, -.76, 3, 5, .0), (166, -.70, -.88, -1.06, 3.5, 6, .03), (190, -.76, -1.12, -.94, 3, 3, .0),
-         (213, -.70, -.90, -1.08, 3, -5, .03), (237, -.56, -.92, -.74, 3, -6, .0), (257, -.10, -.70, -.50, 3, -5, .02), (285, .0, -.14, -.08, 2, 0, 0)]
+SHORT = [(103, -.12, .0, -.20, 2, 3, 0), (121, -.46, -.42, -.66, 3, 7, .16), (142, -.58, -.92, -.76, 3, 6, .04), (166, -.70, -.88, -1.06, 3.5, 6, .03), (190, -.76, -1.12, -.94, 3, 3, .0),
+         (213, -.70, -.90, -1.08, 3, -5, .03), (237, -.56, -.92, -.74, 3, -6, .04), (257, -.10, -.62, -.38, 3, -7, .16), (285, .0, -.20, .0, 2, -3, 0)]
 BOB = [(94, -.70, -.92, -1.00, 2, 2, .06), (117, -.80, -1.06, -.98, 2.5, 4, .10), (141, -.74, -.94, -1.08, 2.5, 4, .06), (168, -.84, -1.14, -1.04, 3, 4, .10), (194, -.80, -1.00, -1.10, 2.5, -2, .06),
        (219, -.76, -1.12, -.98, 2.5, -5, .10), (243, -.80, -.96, -1.06, 2.5, -5, .06), (266, -.70, -1.02, -.90, 2.5, -3, .10), (285, -.55, -.86, -.80, 2, 0, .06)]
 LONG = [(100, -.40, -.66, -.74, 2, 4, .02), (125, -.50, -.82, -.90, 3, 6, .04), (152, -.52, -.74, -.66, 3, 5, .0), (180, -.60, -.90, -1.0, 3.5, 5, .04), (208, -.56, -.82, -.72, 3, -5, .0), (235, -.50, -.88, -.80, 3, -6, .04), (260, -.40, -.76, -.66, 2, -4, .02), (285, -.3, -.60, -.56, 2, 0, .0)]
-
-SHORT_FLICKS = [(114, -.30, 1.21, .42), (248, -.46, 1.19, .42), (148, -.66, 1.16, .40)]
-BOB_FLICKS = [(98, -.98, 1.16, .42), (258, -.84, 1.18, .44)]
 
 
 def fall():
@@ -239,8 +229,8 @@ def cut(style):
 
 
 STYLES = {
-    "short": (lambda: [*cut("short"), *flicks(SHORT_FLICKS)], None),
-    "bob": (lambda: [*cut("bob"), *flicks(BOB_FLICKS)], None),
+    "short": (lambda: cut("short"), None),
+    "bob": (lambda: cut("bob"), None),
     "long": (lambda: cut("long"), fall),
     "ponytail": (lambda: [cap(-.58), *tied(), *shell([(-46, *sides(-.92, -.78)[0][1][1:]), *FRINGE, sides(-.92, -.78)[1][0]], -62, tuck=True)], tail),
 }
