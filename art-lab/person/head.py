@@ -7,7 +7,7 @@ R, MID = np.array([9.7, 9.5, 9.4]), np.array([0, 8.5, 0])
 place = lambda u: np.asarray(u, float) * R + MID
 YS = [-1.0, -.95, -.86, -.72, -.55, -.35, -.1, .15, .4, .65, .85, .97, 1.0]
 # Widest at the cheekbones, then a soft slant to a small round chin.
-SKULL_X = [.08, .18, .31, .455, .62, .775, .885, .93, .91, .79, .56, .27, .05]
+SKULL_X = [.07, .16, .285, .43, .605, .775, .885, .93, .91, .79, .56, .27, .05]
 SKULL_AHEAD = [.70, .77, .82, .85, .86, .87, .885, .90, .87, .74, .50, .20, .0]
 SKULL_BACK = [-.55, -.42, -.22, .02, .30, .55, .78, .92, .95, .86, .62, .28, .05]
 # Hair keeps close to the skull, rounds the crown off and draws in to the nape.
@@ -105,8 +105,8 @@ def clump(at, half, tip, sway=0.0, bulge=.09, lift=1.0, hem=1.0, taper=.55, thic
 
 # Root x, tip x, tip y, width, where it starts to close: a few broad locks, no two alike, parted off the middle and swept
 # from there; the longest falls between the eyes.
-FRINGE = [(-.80, -.87, -.34, .54, .55), (-.50, -.62, -.06, .56, .72), (-.17, -.30, .03, .42, .70), (.05, -.03, -.28, .44, .50),
-          (.34, .40, -.03, .54, .74), (.60, .68, -.13, .42, .60), (.84, .91, -.36, .52, .55)]
+FRINGE = [(-.80, -.87, -.44, .54, .55), (-.50, -.62, -.15, .56, .76), (-.17, -.30, -.04, .42, .70), (.05, -.03, -.36, .44, .50),
+          (.34, .40, -.12, .54, .78), (.60, .68, -.24, .42, .60), (.84, .91, -.44, .52, .55)]
 
 
 def fringe():
@@ -127,7 +127,7 @@ def flicks(tips):
     """Single tips that kick out from the hair's outline: round from the face, the tip's height, how far out, its width."""
     for at, y, out, w in tips:
         back = 8 if at < 180 else -8
-        yield lock([on(at - back, .72, .98), on(at - back / 2, .2, 1.0), on(at, y + .26, 1.02), on(at + back, y, out)], w, .13, .55)
+        yield lock([on(at - back, .72, .93), on(at - back / 2, .2, .95), on(at, y + .26, 1.0), on(at + back, y, out)], w, .13, .55)
 
 
 def cap(low):
@@ -157,7 +157,7 @@ def nape(tips, half=17):
 
 
 SHORT = [(82, 19, -.44, 6, 0), (113, 20, -.62, 9, .03), (143, 17, -.48, 5, 0), (176, 25, -.74, 12, .045), (214, 20, -.50, -6, .01), (246, 21, -.66, -9, .035), (278, 19, -.44, -5, 0)]
-BOB = [(80, 25, -.90, 3, .045), (112, 27, -1.03, 8, .05), (150, 20, -.90, 4, .01), (190, 31, -1.06, -9, .06), (228, 19, -.92, -4, .015), (256, 25, -1.02, -8, .05), (280, 25, -.88, -3, .045)]
+BOB = [(70, 14, -.86, 2, .02), (92, 17, -1.0, 4, .055), (112, 27, -1.03, 8, .05), (150, 20, -.90, 4, .01), (190, 31, -1.06, -9, .06), (228, 19, -.92, -4, .015), (252, 20, -1.03, -8, .05), (271, 15, -.90, -4, .015), (290, 15, -.98, -2, .05)]
 LONG = [(82, 19, -.60, 6, 0), (113, 21, -.82, 9, .03), (146, 18, -.58, 5, 0), (182, 27, -.88, -8, .045), (219, 18, -.60, -5, .01), (249, 21, -.80, -9, .035), (278, 19, -.60, -5, 0)]
 
 SHORT_FLICKS = [(104, -.40, 1.13, .40), (252, -.56, 1.14, .42), (148, -.66, 1.16, .40)]
@@ -209,8 +209,8 @@ def eased(p, n, middle, k):
 
 def tresses(locks, length):
     """The hair picture's u is across a lock (its edges the dark seams, 0 the hair's dark inside), its v down from the
-    crown; each lock's shine sits a little higher or lower."""
-    shift = np.concatenate([np.full(len(l[0]), JITTER.uniform(-.045, .045) if i else 0) for i, l in enumerate(locks)])
+    crown; each lock's shine sits higher or lower, so it never makes one even row."""
+    shift = np.concatenate([np.full(len(l[0]), JITTER.uniform(-.10, .07) if i else 0) for i, l in enumerate(locks)])
     u, q, n = merge([l[:3] for l in locks])
     p = place(u)
     uv = np.stack([np.concatenate([l[3] for l in locks]), np.clip((1.05 - u[:, 1]) / length + shift, 0.01, .99)], 1)
