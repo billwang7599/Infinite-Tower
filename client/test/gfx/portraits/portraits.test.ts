@@ -1,15 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { LOOK_OPTIONS, type Look } from "@infinite-tower/shared";
 import { bram } from "../../../src/gfx/portraits/busts/bram.js";
 import { herald } from "../../../src/gfx/portraits/busts/herald.js";
 import { hollis } from "../../../src/gfx/portraits/busts/hollis.js";
 import { ilse } from "../../../src/gfx/portraits/busts/ilse.js";
 import { maren } from "../../../src/gfx/portraits/busts/maren.js";
-import { player, type PlayerHead } from "../../../src/gfx/portraits/busts/player.js";
-import { PLAYER_CUTS } from "../../../src/gfx/portraits/busts/player-cuts.js";
-import { PLAYER_HAIRS } from "../../../src/gfx/portraits/busts/player-hair.js";
-import { PLAYER_HEADS } from "../../../src/gfx/portraits/busts/player-heads.js";
+import { player } from "../../../src/gfx/portraits/busts/player.js";
 import { Canvas } from "../../../src/gfx/portraits/canvas.js";
+import { PLAYER_HAIRS } from "../../../src/gfx/portraits/ramps.js";
 
 test("a filled shape covers the pixels whose middles are inside it", () => {
   const c = new Canvas(4, 4);
@@ -37,23 +36,52 @@ test("a bad point or an unknown colour is told, not drawn", () => {
   assert.throws(() => c.stamp(0, 0, ["z"], {}), /No colour/);
 });
 
-const HEADS = Object.keys({ ...PLAYER_HEADS, ...PLAYER_HAIRS, ...PLAYER_CUTS }) as Exclude<PlayerHead, "now">[];
-const playerHeads = Object.fromEntries(HEADS.map((head) => [`player (${head})`, () => player(head)]));
+const { hair: STYLES, hairColor: COLOURS } = LOOK_OPTIONS;
+/** Which pixels are hair: those that change when only its colour does. */
+const hairOf = (hair: Look["hair"]) => {
+  const all = COLOURS.map((hairColor) => player({ hair, hairColor }).pixels);
+  return all[0]!.map((_, i) => all.some((pixels) => pixels[i] !== all[0]![i]));
+};
+const playerBusts = Object.fromEntries(
+  STYLES.flatMap((hair) => COLOURS.map((hairColor) => [`player (${hairColor}, ${hair})`, () => player({ hair, hairColor })])),
+);
 
-test("the player keeps his first head until another is picked", () => {
-  assert.deepEqual(player().pixels, player("now").pixels);
-  for (const head of HEADS) assert.notDeepEqual(player(head).pixels, player().pixels);
+test("the player's hair is short and black until another is picked", () => {
+  assert.deepEqual(player().pixels, player({ hair: "short", hairColor: "black" }).pixels);
 });
 
-test("the haircuts to choose between are drawn on one and the same chin", () => {
-  // Below the locks: the chin and the throat, clear of the hair and the nape.
-  const chin = (head: PlayerHead) => player(head).pixels.filter((_, i) => i % 72 >= 22 && i % 72 < 38 && i >= 39 * 72 && i < 50 * 72);
-  const cuts = Object.keys(PLAYER_CUTS) as (keyof typeof PLAYER_CUTS)[];
-  for (const cut of cuts) assert.deepEqual(chin(cut), chin(cuts[0]!));
-  assert.notDeepEqual(chin(cuts[0]!), chin("short"));
+test("every haircut has an outline of its own", () => {
+  const outline = (hair: Look["hair"]) => player({ hair }).pixels.map(Boolean);
+  STYLES.forEach((a, i) => STYLES.slice(i + 1).forEach((b) => {
+    const [one, other] = [outline(a), outline(b)];
+    assert.ok(one.filter((on, k) => on !== other[k]).length > 60, `${a} and ${b}`);
+  }));
 });
 
-for (const [name, draw] of Object.entries({ player: () => player(), ...playerHeads, hollis, herald, bram, maren, ilse })) {
+test("a hair colour changes only the hair, and is drawn wholly in its own tones", () => {
+  for (const hair of STYLES) {
+    const isHair = hairOf(hair);
+    for (const hairColor of COLOURS) {
+      const { pixels } = player({ hair, hairColor }), tones: readonly string[] = PLAYER_HAIRS[hairColor];
+      isHair.forEach((on, i) => { if (on) assert.ok(tones.includes(pixels[i]!), `${hairColor} ${hair}: ${pixels[i]}`); });
+    }
+  }
+});
+
+test("one face under every haircut: where no hair falls on it, it is the same", () => {
+  const short = player().pixels, underShort = hairOf("short");
+  for (const hair of STYLES) {
+    const { pixels } = player({ hair }), covered = hairOf(hair);
+    for (let y = 18; y <= 43; y++) for (let x = 21; x <= 43; x++) {
+      const i = y * 72 + x;
+      if (!covered[i] && !underShort[i]) assert.equal(pixels[i], short[i], `${hair} at ${x},${y}`);
+    }
+    // The eyes, the mouth and the chin are never hidden.
+    for (const [x, y] of [[24, 31], [33, 28], [30, 38], [30, 43], [34, 43]] as const) assert.ok(!covered[y * 72 + x], `${hair} at ${x},${y}`);
+  }
+});
+
+for (const [name, draw] of Object.entries({ ...playerBusts, hollis, herald, bram, maren, ilse })) {
   test(`${name}'s bust is one size, in solid colours, and stands on the bottom edge`, () => {
     const c = draw();
     assert.deepEqual([c.width, c.height], [72, 72]);
