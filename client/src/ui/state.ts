@@ -6,7 +6,7 @@
 import {
   blankSkillbook, DEFAULT_PACE, emptyEquipment, NO_PILE, packFor, type Carried, type Character, type ChatLine, type ClientMsg,
   type CoreState, type Credentials, type DayChange, type DialogueOffer, type Faith, type GameServer, type Gear,
-  type Look, type PaceName, type QuestView, type ShopView, type Skill, type Skillbook, type Spot, type Status, type TradeNews, type UseSpot, type Word,
+  type NpcId, type PaceName, type QuestView, type ShopView, type Skill, type Skillbook, type Spot, type Status, type TradeNews, type UseSpot, type Word,
 } from "@infinite-tower/shared";
 import type { FightState } from "@infinite-tower/shared/fight";
 import type { Layer } from "../core/actions.js";
@@ -141,7 +141,8 @@ export interface ChatState {
 export interface DialogueState {
   open: boolean;
   name: string;
-  look: Look | null;
+  /** null when nobody's there: a trace they left. */
+  npc: NpcId | null;
   lines: readonly string[];
   line: number;
   offer: DialogueOffer | null;
@@ -239,7 +240,7 @@ export class UiState {
   readonly challenge = new Store<{ from: string | null }>({ from: null });
   readonly chat = new Store<ChatState>({ open: false, focused: false, lines: [] });
   readonly dialogue = new Store<DialogueState>({
-    open: false, name: "", look: null, lines: [], line: 0, offer: null,
+    open: false, name: "", npc: null, lines: [], line: 0, offer: null,
   });
   readonly questbook = new Store<QuestbookState>({ open: false, quests: [] });
   readonly shop = new Store<{ view: ShopView | null }>({ view: null });
@@ -292,8 +293,8 @@ export class UiState {
   readonly hearChat = (lines: readonly (ChatLine | ChatNote)[]): void =>
     this.chat.set({ lines: [...this.chat.get().lines, ...lines].slice(-CHAT_LOG_LINES) });
   readonly openDialogue = (
-    name: string, look: Look | null, lines: readonly string[], offer: DialogueOffer | null = null,
-  ): void => this.dialogue.set({ open: true, name, look, lines, line: 0, offer });
+    name: string, npc: NpcId | null, lines: readonly string[], offer: DialogueOffer | null = null,
+  ): void => this.dialogue.set({ open: true, name, npc, lines, line: 0, offer });
   // Going on past the last line opens a shop (the barber's too), but anything that binds you (a quest, a hand-over, a spar) waits for its
   // button: tapping through the lines shouldn't take it before you've seen Accept / Not now.
   readonly nextLine = (): DialogueOffer | null => {

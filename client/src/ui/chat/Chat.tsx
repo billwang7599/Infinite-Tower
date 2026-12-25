@@ -2,8 +2,10 @@ import { MAX_CHAT_CHARS } from "@infinite-tower/shared";
 import { useEffect, useRef, useState } from "react";
 import { TEXT_INPUT } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
+import { useDialogueFit } from "../dialogue/useDialogueFit.js";
 import { keyName } from "../keyNames.js";
 import { useGame } from "../context.js";
+import { MARGIN_PX } from "../hud/layout.js";
 import { chatOpacity, CHAT_FADE } from "../hud/vitals.js";
 import { act, outletOf } from "../screens/admin/admin.js";
 import { useStore } from "../useStore.js";
@@ -20,6 +22,7 @@ export function Chat({ commands }: { commands: boolean }) {
   const focused = useStore(chat, (s) => s.focused);
   const lines = useStore(chat, (s) => s.lines);
   const openKey = useStore(bindings, (s) => s.general.openChat[0]);
+  const talk = useDialogueFit();
   const [draft, setDraft] = useState("");
   const [picked, setPicked] = useState(0);
   const log = useRef<HTMLOListElement>(null);
@@ -101,7 +104,7 @@ export function Chat({ commands }: { commands: boolean }) {
   const first = open ? 0 : Math.max(0, lines.length - CLOSED_LINES);
   return (
     <div
-      id="chat"
+      id="chat" style={talk ? { maxWidth: talk.left - 2 * MARGIN_PX } : undefined}
       className={
         "pointer-events-none absolute bottom-45 left-4 flex w-[min(26rem,40%)] flex-col gap-1 text-sm font-normal "
         + "text-bone text-shadow-hud"

@@ -14,8 +14,12 @@ function files(dir: string): string[] {
   });
 }
 
-// The user's call: a profile picture is a default anonymous image, never a render of the avatar.
-test("no screen draws a person's portrait from their look; they all show the anonymous picture", () => {
+// The user's call: a profile picture is a default anonymous image, never a render of the avatar; only a conversation
+// shows who's in it.
+test("only a conversation draws people's busts; every other screen shows the anonymous picture", () => {
+  const busts = files(UI).filter((path) => readFileSync(path, "utf8").includes("gfx/portraits/"));
+  assert.ok(busts.length > 0);
+  assert.deepEqual(busts.filter((path) => !path.startsWith(join(UI, "dialogue/"))), []);
   const drawing = files(UI).filter((path) => /drawPortrait|view="portrait"/.test(readFileSync(path, "utf8")));
   assert.deepEqual(drawing, []);
 });

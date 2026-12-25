@@ -22,9 +22,9 @@ export function hear({ net, welcome }: Joined, ui: UiState): void {
   });
   net.on("joinRefused", ({ reason }) => say(ui.notifications, { kind: "joinRefused", reason }));
   net.on("dialogue", ({ npc, trace, lines, offer }) => {
-    const { name, look } = NPC_LOOKS[npc];
+    const { name } = NPC_LOOKS[npc];
     if (trace) ui.openDialogue(`${name}'s bedroll`, null, lines);
-    else ui.openDialogue(name, look, lines, offer);
+    else ui.openDialogue(name, npc, lines, offer);
   });
   net.on("shop", ({ shop }) => ui.showShop(shop));
   net.on("trade", (msg) => {

@@ -42,8 +42,10 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
 Every character is one look drawn several ways. Players all wear the same one (`PLAYER_LOOK`) under their own hair
 (`playerLook`) and worn gear; only NPCs have looks of their own.
 
-- **Profile picture**: one anonymous cameo (a bust in a stone medallion) for every player and for NPCs in dialogue;
-  the pixel portrait lives only in the art lab.
+- **Profile picture**: one anonymous cameo (a bust in a stone medallion) for every player, wherever a screen shows
+  one, but for conversations.
+- **Conversation bust**: a large three-quarter pixel bust of each of the two talking, mirrored to face each other, in
+  stone niches on the dialogue box (`client/src/gfx/portraits/`). Someone not drawn yet shows the anonymous cameo.
 - **Chibi**: the overworld sprite, about 1.7 heads tall, drawn from
   five views (front, a quarter turned, side, a quarter from behind, back), mirrored for the other side: eight ways round.
 - **Battle sprite**: the arena's 2D figure from behind or the front, in a few poses.

@@ -1,5 +1,6 @@
 import { Chat } from "./chat/Chat.js";
 import { Dialogue } from "./dialogue/Dialogue.js";
+import { useDialogueFit } from "./dialogue/useDialogueFit.js";
 import { BattleHud } from "./hud/BattleHud.js";
 import { CoreCard } from "./hud/CoreCard.js";
 import { OverworldHud } from "./hud/OverworldHud.js";
@@ -29,6 +30,7 @@ export function App() {
   const panelWidthPx = useStore(ui.panel, (s) => s.widthPx);
   const overworldInteraction = useStore(ui.overworld, (s) => s.interaction);
   const battleInteraction = useStore(ui.battle, (s) => s.interaction);
+  const talk = useDialogueFit();
   // Re-rendered as either screen opens or closes, for noticesHeld.
   useStore(ui.questbook, (s) => s.open);
   useStore(ui.settingsScreen, (s) => s.open);
@@ -51,6 +53,7 @@ export function App() {
       <Notices
         notices={ui.notifications.notices} dismiss={ui.notifications.dismissNotice}
         panelWidthPx={playing && panel ? panelWidthPx : null}
+        talkRightPx={playing && talk ? talk.left + talk.widthPx : null}
         promptUp={playing && interactHeard && interaction !== null}
         held={playing && noticesHeld(ui)}
       />

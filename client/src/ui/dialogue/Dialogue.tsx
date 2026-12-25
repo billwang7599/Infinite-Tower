@@ -1,20 +1,24 @@
-import { EngravedFrame } from "../components/EngravedFrame.js";
-import { AnonymousPicture } from "../components/AnonymousPicture.js";
+import { npcBust, playerBust } from "../../gfx/portraits/busts.js";
 import { NO_FOCUS } from "../components/noFocus.js";
 import { BUTTON } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
 import { describeItems } from "../notifications/battleResult.js";
 import { useGame } from "../context.js";
 import { useStore } from "../useStore.js";
+import { DIALOGUE_BOTTOM_PX } from "./fit.js";
 import { withKeys } from "./keys.js";
+import { Niche } from "./Niche.js";
 import { OFFER_BUTTONS } from "./offerButtons.js";
+import { useDialogueFit } from "./useDialogueFit.js";
 
 export function Dialogue() {
   const { ui, input, settings: { bindings }, actions } = useGame();
   const { dialogue, closeDialogue: close } = ui, { interact: next, takeOffer: take } = actions;
   const open = useStore(dialogue, (s) => s.open);
   const name = useStore(dialogue, (s) => s.name);
-  const look = useStore(dialogue, (s) => s.look);
+  const npc = useStore(dialogue, (s) => s.npc);
+  const you = useStore(ui.you, (s) => s.character);
+  const fit = useDialogueFit();
   const keys = useStore(bindings, (s) => s);
   const text = withKeys(useStore(dialogue, (s) => s.lines[s.line] ?? ""), keys);
   const offer = useStore(dialogue, (s) => (s.line === s.lines.length - 1 ? s.offer : null));
@@ -25,23 +29,25 @@ export function Dialogue() {
     if (action === "nextLine") next();
     else close();
   });
-  if (!open) return null;
+  if (!open || !fit) return null;
   return (
     <div
-      id="dialogue"
+      id="dialogue" style={{ left: fit.left, width: fit.widthPx, bottom: DIALOGUE_BOTTOM_PX }}
       className={
-        "pointer-events-auto absolute bottom-5 left-1/2 flex w-[min(40rem,56%)] -translate-x-1/2 flex-col gap-3 "
+        "pointer-events-auto absolute flex flex-col gap-3 "
         + "cut-14 engraved p-5 text-bone animate-carve-in motion-reduce:animate-none"
       }
     >
       <button
         type="button" aria-label={`${name} says`} {...NO_FOCUS} onClick={next}
-        className="flex min-h-24 cursor-pointer items-start gap-4 text-left focus-visible:outline-none"
+        className="flex min-h-24 cursor-pointer items-start text-left focus-visible:outline-none"
       >
-        {look && (
-          <EngravedFrame className="shrink-0">
-            <AnonymousPicture npc className="block size-24" />
-          </EngravedFrame>
+        {npc && (
+          <>
+            {/* Only the townsperson speaks, so far. */}
+            <Niche id="dialogue-them" bust={npcBust(npc)} side="left" speaking bustPx={fit.bustPx} />
+            <Niche id="dialogue-you" bust={playerBust(you)} side="right" speaking={false} bustPx={fit.bustPx} />
+          </>
         )}
         <div className="flex flex-col gap-1.5">
           <div id="dialogue-name" className="text-[15px] font-semibold tracking-[0.16em] text-cinnabar uppercase">

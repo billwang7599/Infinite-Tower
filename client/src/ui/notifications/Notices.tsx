@@ -21,14 +21,16 @@ interface NoticesProps {
   panelWidthPx: number | null;
   /** The Interact prompt is up (bottom centre): the stack rises above it. */
   promptUp: boolean;
+  /** The right end of the conversation on screen, or null. */
+  talkRightPx: number | null;
   /** A screen covers the corner: the stack hides, and none times out until it's let go. */
   held: boolean;
 }
 
 /** Stacked in a corner (placement.ts), newest at the bottom. Only their × takes clicks. */
-export function Notices({ notices, dismiss, panelWidthPx, promptUp, held }: NoticesProps) {
+export function Notices({ notices, dismiss, panelWidthPx, promptUp, talkRightPx, held }: NoticesProps) {
   const items = useStore(notices, (s) => s.items);
-  const { corner, widthPx, ...at } = placeNotices({ view: useStageSize(), panelWidthPx, promptUp });
+  const { corner, widthPx, ...at } = placeNotices({ view: useStageSize(), panelWidthPx, promptUp, talkRightPx });
   const fromLeft = corner === "topLeft";
   return (
     <div

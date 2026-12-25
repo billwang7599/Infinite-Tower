@@ -22,7 +22,7 @@ FORMULAS.md, "The core".
 - **One avatar, your own hair**: every player wears the same default body (Bill: it makes modelling easier); a character
   is a name, boy or girl (words NPCs use) and a hair style and colour, open to all, told apart by those and their gear.
   Hair can be changed later at Highmere's barber, for a few coins; it never touches stats.
-  The profile picture is one anonymous image, never the avatar.
+  The profile picture is one anonymous image, never the avatar; only a conversation shows the two talking, as busts.
 - **The look**: your profile picture sits bottom left and a click flips it to your core, a sphere with light growing from its
   centre, its colour changing by realm; inside a step only the light breathing and sparks near a breakthrough, which
   gets a moment. The character panel shows the stats as a polygon chart with + and −, the hidden ones hidden, with an
