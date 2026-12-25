@@ -101,8 +101,8 @@ def clump(at, half, tip, notch=.3, peak=0.0, sway=0.0, bulge=.09, lift=1.0, hem=
     far = far * np.where((t == 0) & (top > 1), .1, 1)
     th = at + sway * t ** 1.5 + a * half * (1 - gap * ss(.55, 1, t))
     # Near the crown the edges sink in, or their ink would speckle the smooth top.
-    outer = over(th, y, far * (1 - .08 * (1 - round_) * np.abs(a) ** 4) + bulge * round_ * (1 - np.abs(a) ** 2.4))
-    under = over(th, y, far - (thick * round_ + .08 * (1 - round_)) * (1 - .8 * t ** 6))[:, [5, 1]]
+    outer = over(th, y, far * (1 - .15 * (1 - round_) * np.abs(a) ** 4) + bulge * round_ * (1 - np.abs(a) ** 2.4))
+    under = over(th, y, far - (thick * round_ + .15 * (1 - round_)) * (1 - .8 * t ** 6))[:, [5, 1]]
     out = np.concatenate([outer, under], 1)
     out[..., 2] -= .10 * np.interp(out[..., 1], [.75, 1.08], [0, 1])
     p, q, n = grid(out, close_u=True)
@@ -174,7 +174,8 @@ def fall():
     for a, y, w, up in ((103, -1.72, .46, .0), (146, -2.06, .52, .04), (257, -1.78, .46, .0), (214, -1.98, .52, .04), (180, -2.22, .56, .08)):
         x = np.sin(np.radians(a)) * .74
         z = -.96 + .55 * abs(x) ** 2 - up
-        yield lock([on(a, .15, .98), (x * 1.05, -.6, z), (x * .86, (y - .6) / 2 - .1, z - .02), (x * .62, y, z + .02)], w, .20, .62, steps=11, sides=8)
+        # Out of the crown's own locks, closest at the sides, so the head keeps its width.
+        yield lock([on(a, .80, .86), on(a, .30, .86 - .13 * np.cos(np.radians(a)) + up * .5), (x * 1.05, -.6, z), (x * .86, (y - .6) / 2 - .1, z - .02), (x * .62, y, z + .02)], w, .20, .8, steps=12, sides=7)
 
 
 KNOT_AT = np.array([0, .56, -1.02])

@@ -29,18 +29,19 @@ export function hairTone(u: number, v: number, strip = 0): number {
   const deep = Math.min(...flecks.map(([at, half, from, to]) => (v > from && v < to ? Math.abs(u - at) / (half * (1 - ((v - from) / (to - from)) ** 3)) : 1)));
   if (deep < 1) return strip === 1 && deep < 0.55 && v < 0.27 ? SHINE : LIGHT;
   if (v > EDGE_FROM && out > EDGE_OUT) return DEEP;
-  if (v > TIPS_FROM || (v > SHINE_AT && out > SEAM_FROM)) return SHADOW;
+  if (v > TIPS_FROM + 0.1 * (1 - out) || (v > SHINE_AT && out > SEAM_FROM)) return SHADOW;
   return v > 0.16 && strands.some((at) => Math.abs(u - at) < 0.012 + 0.05 * (v - 0.16)) ? SHADOW : BASE;
 }
 
 /**
  * Near-black hair is drawn darker and greyer than its ramp: the arena's sun and grade push a dark cool tone far up and
- * into navy. Lighter hair keeps its ramp.
+ * into navy. Pale hair, held under the noon sun, needs its lightest tone for the shine to show. The rest keep their ramps.
  */
-const NEAR_BLACK = { from: 0.3, to: 0.38, dark: 0.84, chroma: 0.4 } as const;
+const NEAR_BLACK = { from: 0.3, to: 0.38, dark: 0.92, chroma: 0.4 } as const, PALE_FROM = 0.7;
 export function drawnTones(ramp: Ramp): number[][] {
   const tones = ramp.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
   const n = NEAR_BLACK, peak = Math.max(...tones[BASE]!) / 255, k = Math.min(1, Math.max(0, (n.to - peak) / (n.to - n.from)));
+  if (peak > PALE_FROM) tones[LIGHT] = tones[SHINE]!;
   return tones.map((tone) => {
     const grey = (tone[0]! + tone[1]! + tone[2]!) / 3;
     return tone.map((c) => Math.round((grey + (c - grey) * (1 - k * (1 - n.chroma))) * (1 - k * (1 - n.dark))));

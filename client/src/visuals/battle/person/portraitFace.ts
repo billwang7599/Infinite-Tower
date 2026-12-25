@@ -42,9 +42,9 @@ const inside = (u: number, v: number, x: number, y: number, rx: number, ry: numb
 interface Eye { top: P[]; low: P[]; iris: { rx: number; ry: number; y: number }; pupil: { rx: number; ry: number } }
 const OPEN = { inner: -0.185, outer: 0.2 } as const;
 const eye = (up: number, cornerY: number, pupil = { rx: 0.04, ry: 0.06 }): Eye => ({
-  top: curve([OPEN.inner, -0.005], [-0.14, 0.105 * up], [0.1, 0.118 * up], [OPEN.outer, cornerY]),
-  low: curve([OPEN.inner, -0.005], [-0.1, -0.155], [0.12, -0.17], [OPEN.outer, cornerY]),
-  iris: { rx: 0.124, ry: 0.165, y: 0.03 }, pupil,
+  top: curve([OPEN.inner, -0.005], [-0.14, 0.092 * up], [0.1, 0.108 * up], [OPEN.outer, cornerY]),
+  low: curve([OPEN.inner, -0.005], [-0.1, -0.145], [0.12, -0.16], [OPEN.outer, cornerY]),
+  iris: { rx: 0.128, ry: 0.165, y: 0.03 }, pupil,
 });
 const EYES: Record<Look["eyes"], Eye> = {
   round: eye(1, 0.025), sharp: eye(0.76, 0.04), sleepy: eye(0.5, 0), cat: eye(0.95, 0.055, { rx: 0.018, ry: 0.095 }),
@@ -77,7 +77,7 @@ function drawPortraitFace(look: Look): Picture {
   const skin = tone("skin", BASE), shade = tone("skin", SHADOW), line = tone("line", OUTLINE), white = tone("white", BASE);
   const whiteShade = tone("white", SHADOW), warm = tone("skin", DEEP), inner = tone("mouth", DEEP);
   const lip = tone("mouth", LIGHT), lipEnd = tone("mouth", BASE);
-  const iris = [OUTLINE, DEEP, BASE, LIGHT].map((t) => tone("iris", t));
+  const iris = [OUTLINE, DEEP, SHADOW, BASE].map((t) => tone("iris", t));
   const e = EYES[look.eyes], mouth = MOUTHS[look.mouth];
 
   const eyeAt = (x: number, y: number, glint: number): Rgb | null => {
