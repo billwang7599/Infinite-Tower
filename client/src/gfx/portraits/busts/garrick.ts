@@ -58,7 +58,6 @@ export function garrick(): Canvas {
   c.stamp(25, 60, [".y.", "ybG", ".G."], { y: brass[3], b: brass[2], G: brass[0] });
 
   // Neck and the cloth knotted round it.
-  c.fill("44,43 52,42 55,49 50,55 42,55", soot[1]);
   drawTiltedNeck(c, garrickHead);
   c.line("44,41 42,47 38,52", skin[1]);
   const cloth = c.fill("27,49 31,54 37,55.6 44,52.6 50,46.6 53,48 53,53 47,58 38,61 30,59.6 26,55", crimson[2]);

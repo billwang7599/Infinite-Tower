@@ -17,7 +17,7 @@ export const tamsinHead: TiltedHead = {
   face: {
     top: 15,
     rows: `22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 21-41 21-41 21-41 21-41 22-41 22-41 23-41 23-41 23-40 24-40 24-39 24-39
-      24-38 24-37 24-36 24-35 25-34 27-32`,
+      24-38 24-37 25-36 26-35 28-33`,
   },
   chinTo: 33,
   neck: "32,38 33,46 32,58 42,58 45.6,50 42,46 40.6,40 41,34 38,32",
@@ -95,23 +95,22 @@ export function tamsin(): Canvas {
   // A long thin nose.
   c.stamp(23, 30, ["...q.", "...q.", "..hq.", "..hq.", ".hhqr", ".hhhr", "..rr."], key);
   // Lips pressed small, the corners down.
-  c.stamp(27, 39, ["..mm..", "mmttmm", "m.tt.m", "..qq.."], key);
-  c.line("31.4,35.6 34,38 34.4,41", skin[2], face);
+  c.stamp(26, 38, [".mmmmm..", "m.ttt.mm", "...qq..."], key);
+  c.line("31.4,35 34,36.6 35,39", skin[2], face);
   // The hollow of the cheek, and light on the bone above and on her chin.
   c.fill("37,34 41,31 41,37 37,41 35.6,39", skin[2], face);
   c.stamp(35, 33, [".hh.", "hhh."], key);
-  c.stamp(27, 43, ["hhh"], key);
 
   ear(c, skin, "41.6,26 44.6,24.4 46.2,27 45.2,31 42.2,33.4", [[43, 27], [43, 28], [44, 30]]);
   const bare = c.pixels.slice();
   const cap = c.fill("20.8,24 19.4,19 21.4,13.6 26,9.6 34,7.6 42,8.6 48,13 50.6,19 50,28 47,37 44,33 44.6,27 42,22 38,18 32,16 26,17.6 23,21", hair[2]);
   // Drawn back loosely over the ear from an off-centre parting, most of it coming down.
   locksOnSkull(c, hair, { cap, bare, brow: "29.4,15 34,17 39,21 42,26 42,29 23,29 23.6,22 26,17.6", partings: ["30,8.6 29.6,11 29.6,14"], clumps: [
-    { through: "44,11 51.4,20 49,33 44,46", wide: 8.4, root: 0.7, tone: 2, seam: 0, shine: [0.2, 0.36] },
-    { through: "38,9 47.6,16 49.4,28 45.6,42", wide: 7, root: 0.7, tone: 3, seam: 1, shine: [0.24, 0.42] },
+    { through: "43.6,11 49.6,20 48.4,33 44,46", wide: 7.6, root: 0.7, tone: 2, seam: 0, shine: [0.2, 0.36] },
+    { through: "38,9 46.6,16 48.4,28 45.6,42", wide: 7, root: 0.7, tone: 3, seam: 1, shine: [0.24, 0.42] },
     { through: "33,9 42,14 46.4,22 46.6,36", wide: 6, tone: 3, seam: 1, shine: [0.28, 0.46] },
     { through: "31,9.6 37,14 41.6,20 44,27", wide: 5, tone: 3, seam: 1, shine: [0.36, 0.6] },
-    { through: "29,9 22,14 20,24 20.6,38", wide: 5.6, root: 0.7, tone: 3, seam: 0, shine: [0.24, 0.44] },
+    { through: "29,9 22,14 20.4,22 22,32", wide: 5.6, root: 0.7, tone: 3, seam: 0, shine: [0.24, 0.44] },
     { through: "29,10 25,14 22.6,19 21.6,28", wide: 4, tone: 3, seam: 1 },
   ] });
   // Two strands that won't stay back.

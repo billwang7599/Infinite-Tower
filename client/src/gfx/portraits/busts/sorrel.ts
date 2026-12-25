@@ -58,24 +58,13 @@ export function sorrel(): Canvas {
   c.edge(near, moss[0]);
   c.line("44.6,48.6 43,54 39.6,60 32,66 28.6,71", white[4], near);
   c.line("45.6,49.6 44,55 40.4,61 33,67 30,71", white[2], near);
-  // Knots along the hem.
-  for (const [x, y] of [[43, 57], [39, 62], [34, 66]] as const) c.stamp(x, y, ["w.", "sw", "s."], { w: white[5], s: white[2] });
   // A bundle of cut herbs, tied at her breast.
-  c.line("50,62 47,57 47,52", fern[2]);
-  c.line("51,62 51,56 53,51", fern[2]);
-  c.line("52,62 55,57 58,54", fern[2]);
-  c.stamp(44, 50, [
-    "..ab....ab....",
-    ".aabb..aab....",
-    ".abb..aabb..ab",
-    "..ab.b.ab.aabb",
-    ".aabb..ab..abb",
-    ".abb.aabb.aab.",
-    "...b.abb.aabb.",
-    "....bb.b..b...",
-  ], { a: fern[4], b: fern[3] });
-  c.stamp(48, 61, ["hHHhh", "ddddd"], { h: hide[4], H: hide[5], d: hide[1] });
-  c.stamp(48, 63, ["a.b.a", "a.b.a", ".a.a."], { a: fern[2], b: fern[4] });
+  const bunch = c.fill("43,55 45,50 49,49 52,46.6 56,49 60,51 60,56 55,60 53,64 54,69 47,69 48.6,64 46,60", fern[1]);
+  c.edge(bunch, moss[0]);
+  for (const p of ["50,68 50,60 46,53", "51,68 51,57 52,50", "52,68 53,60 57,53"]) c.line(p, fern[3], bunch);
+  for (const [x, y] of [[44, 53], [47, 56], [50, 53], [53, 55], [56, 56], [48, 51]] as const) c.stamp(x, y, ["a.b", ".ab", "bb."], { a: fern[5], b: fern[4] });
+  for (const [x, y] of [[45, 51], [51, 48], [56, 51], [54, 53]] as const) c.stamp(x, y, ["ww", "ws"], { w: "#f3e7a8", s: "#c9a94f" });
+  c.stamp(48, 62, ["hHHHhh", "hhhhhd", "dddddd"], { h: hide[4], H: hide[5], d: hide[1] });
 
   const face = drawTiltedFace(c, sorrelHead, "20,14 48,14 46,27 42,26 38,22 32,20.6 26,22 20,27");
   const key = {
@@ -124,7 +113,7 @@ export function sorrel(): Canvas {
   ear(c, skin, "42.6,27 45.4,25.4 47,28 46,32 43,34.4", [[44, 28], [44, 29], [45, 31]]);
   const cap = c.fill("21,26 19.4,20 21,14 26,9.6 34,7.6 42,8.6 48,13 50.6,19 50,27 48,34 46.6,29 45,25 42,20 34,17 27,18.4 23.6,22", hair[2]);
   // Parted on the near side and tucked behind the ear; the far side swings loose to the chin.
-  locksOnSkull(c, hair, { cap, bare, brow: "39,15.6 42,19 43.4,26 43,29 23,29 24.4,24 29,20.6 35,18.4", clumps: [
+  locksOnSkull(c, hair, { cap, bare, brow: "39,18 42,20 43.4,26 43,29 23,29 24.4,24 29,20.6 35,18.4", clumps: [
     { through: "44,11.6 51.4,20 50.4,32 45,43", wide: 8.4, root: 0.7, tone: 2, seam: 0, shine: [0.22, 0.36] },
     { through: "41,10 48.6,16 50.4,28 47.6,41", wide: 7, root: 0.7, tone: 3, seam: 1, shine: [0.22, 0.42] },
     { through: "40,10.6 45,15 47.4,22 48.6,33", wide: 5, tone: 3, seam: 1, shine: [0.3, 0.56] },

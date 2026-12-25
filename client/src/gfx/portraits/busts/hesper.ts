@@ -28,7 +28,7 @@ export function hesper(): Canvas {
   const c = new Canvas(72, 72);
 
   c.rim(locks(c, hair, [
-    { through: "45,18 50.4,29 46.4,41", wide: 9, root: 0.9, tone: 1, seam: 0 },
+    { through: "45,18 48.6,29 46,41", wide: 9, root: 0.9, tone: 1, seam: 0 },
     { through: "43,26 44,34 42.6,42", wide: 6, root: 0.9, tone: 1, seam: 0 },
   ]), hair[0]);
 
@@ -72,16 +72,17 @@ export function hesper(): Canvas {
   c.line("30,57 31,62 34,65", hide[1]);
   c.line("45,55 41,61 36,65", hide[1]);
   c.stamp(31, 62, [
-    ".ggg...",
-    "g...gg.",
-    "g...g.g",
-    ".ggy..g",
-    "..yg.gG",
-    "..y.gy.",
-    "..yg.y.",
-    "..yG.yg",
-    "......G",
-  ], { g: gold[3], y: gold[4], G: gold[1] });
+    "..GGG..",
+    ".GyyyG.",
+    "Gy.G.yG",
+    "GgG.GgG",
+    ".GgggG.",
+    "..GgG..",
+    "..GyGG.",
+    "..GygyG",
+    "..GyGG.",
+    "..GygyG",
+  ], { g: gold[3], y: gold[4], G: gold[0] });
 
   const face = drawTiltedFace(c, hesperHead, "20,13 48,13 46,27 43,24 39,19 34,18 29,20 25,24 20,30");
   const key = {
@@ -120,16 +121,15 @@ export function hesper(): Canvas {
   // A slim straight nose.
   c.stamp(23, 31, ["...q", "...q", "..hq", "..hq", ".hhr", "..rr"], key);
   // A painted, crooked half-smile, and the mole beside it.
-  c.stamp(26, 38, [
+  c.stamp(26, 37, [
     ".......mm",
     ".ttmttmm.",
     "mmmmmmm..",
     ".tTTt....",
     "..qqq....",
   ], key);
-  c.dot(37, 38, "#5b2420");
+  c.dot(37, 36, "#5b2420");
   c.stamp(34, 33, [".chh.", "cchh.", ".cc.."], key);
-  c.stamp(27, 44, ["hhh"], key);
 
   const bare = c.pixels.slice();
   ear(c, skin, "43,26 46,24.4 47.6,27 46.6,31.4 43.8,34", [[45, 27], [45, 28], [45, 31]]);
@@ -137,7 +137,7 @@ export function hesper(): Canvas {
   const cap = c.fill("21,26 19.4,20 21,14 26,9.6 34,7.6 42,8.6 48,13 50.6,19 50,27 48.6,33 46.6,28 45,25 42,20 36,17 29,18.4 24,24", hair[2]);
   // Parted over the near eye; the far side is one smooth sweep, cut level at the jaw.
   locksOnSkull(c, hair, { cap, bare, brow: "37,14.6 41,18 43.4,24 43.4,29 23,29 24,25 28,20.6 33,18", clumps: [
-    { through: "42,11 51.6,20 51,31 45.6,41", wide: 7.6, root: 0.7, tone: 2, seam: 0, shine: [0.22, 0.38] },
+    { through: "42,11 50,20 50,31 45.6,41", wide: 7, root: 0.7, tone: 2, seam: 0, shine: [0.22, 0.38] },
     { through: "39,10 48.6,16 49.6,24 47.8,32", wide: 6, root: 0.7, tone: 3, seam: 1, shine: [0.26, 0.5] },
     { through: "38,10.6 44,15 46,20 46.4,26", wide: 5, tone: 3, seam: 1, shine: [0.3, 0.6] },
     { through: "37,9.6 26,11.6 19.6,20 20.6,42", wide: 6.4, root: 0.7, belly: 0.6, tone: 3, seam: 0, shine: [0.32, 0.48] },

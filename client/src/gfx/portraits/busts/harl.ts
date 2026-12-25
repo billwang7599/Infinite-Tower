@@ -59,7 +59,6 @@ export function harl(): Canvas {
   }
 
   // Neck and an orange neckerchief.
-  c.fill("44,43 51,42 54,48 50,55 42,55", ash[1]);
   drawTiltedNeck(c, harlHead);
   c.line("44,41 42,47 39,51", skin[1]);
   c.line("37,51 41,49.4", skin[1]);
@@ -133,23 +132,19 @@ export function harl(): Canvas {
   softenSeams(c, hair, whisker);
   ear(c, skin, "46.6,24 50.6,22.4 53,25.4 52,31 48.6,35.6 46.4,33.6", [[48, 27], [49, 25], [50, 25], [49, 30], [48, 31], [49, 29], [51, 27]]);
 
-  // Cropped short and thinning, brushed forward off the crown.
-  const cap = c.fill("21.4,20! 20,16.4 22,12.4 26,9.6 32,8 39,8 45,10 49.6,14 51.4,19 51,23.6 48,24 46.6,28 44.6,28 44,22 41,18 34,15.4 26,16", hair[2]);
-  const crop = locks(c, hair, [
-    { through: "47,13 51,18 50.4,25", wide: 5, tone: 2, seam: 0 },
-    { through: "45,12 48,18 46.4,29", wide: 5, tone: 3, seam: 1, shine: [0.2, 0.45] },
-    { through: "42,10.6 45.4,15 44.6,23", wide: 5, tone: 3, seam: 1, shine: [0.3, 0.55] },
-    { through: "39,9.6 42,13 41.4,19.6", wide: 5, tone: 3, seam: 1, shine: [0.3, 0.6] },
-    { through: "36,9 38,12.6 36.4,17.6", wide: 5.4, tone: 3, seam: 1, shine: [0.3, 0.65] },
-    { through: "32,9 32.6,13 30.6,17", wide: 5.4, tone: 3, seam: 1, shine: [0.3, 0.65] },
-    { through: "28,9.8 27,13.6 24.8,17.4", wide: 5.4, tone: 3, seam: 1, shine: [0.25, 0.6] },
-    { through: "25,11 22.4,15 21.6,21", wide: 4, tone: 3, seam: 1 },
-  ], cap);
-  softenSeams(c, hair, crop);
+  // Cropped short, gone back at the temples: a nap over the skull, lit from the front.
+  const crop = c.fill("22.6,18! 22.4,15 24.6,12 28.6,9.6 34,8.6 40,9 45,11 48.8,14.6 50.4,19 50,23.4 48.4,24.4 47,28! 44.4,28! 44.4,23! 42.6,19.6 40.6,16 39,17.6 35,16.4 31,17.4 28,15.6 25,18!", hair[2]);
+  c.fill("26,12.6 31,10 37,10 41,12 37,14.6 32,14 28,15", hair[3], crop);
+  c.fill("43,11 48,14 51,19 50,25 47,25 46.6,18", hair[1], crop);
+  for (const p of ["29,10 28,13", "33,10 32.4,13.6", "37,10.6 37,14", "41,12 41.6,15", "31,14 30.4,16"]) c.line(p, hair[4], crop);
+  for (const p of ["31,11 30.4,13", "35,11 35,15", "39,12 39.6,15.6", "43,13 44,17", "27,13 26.4,16"]) c.line(p, hair[2], crop);
+  for (const p of ["46,14 47.6,18", "45,19 46,23", "33,15 32.6,16.4"]) c.line(p, hair[1], crop);
   c.rim(crop, hair[0]);
+  crop.forEach((on, i) => { if (on && !crop[i + 72] && c.pixels[i] !== hair[0]) c.pixels[i] = hair[1]; });
   // The stick of chalk behind his ear.
-  const chalk = c.fill("43,21! 44.6,19! 55,24.6! 54,27!", rope[4]);
+  const chalk = c.fill("41,20.4! 42.4,18! 55,23.4! 53.6,26.4!", rope[4]);
   c.edge(chalk, hide[1]);
-  c.line("45,21 53,25", "#ffffff", chalk);
+  c.fill("42,18.6! 54.6,24! 54,25.4! 41.6,20!", "#ffffff", chalk);
+  c.edge(chalk, hide[1], "down");
   return c;
 }

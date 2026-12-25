@@ -1,6 +1,6 @@
 /**
  * Tobin, hunter of the Waking Hollow: forty winters outdoors, dark and rangy-faced on big shoulders, rust-red hair
- * raked back and a short thick beard, narrow gold eyes, arrows at his back and a boar's tusk at his throat.
+ * raked back and a short thick beard, narrow gold eyes, arrows at his back, a fox-fur collar.
  */
 import { Canvas } from "../canvas.js";
 import { CLOTH_B, ear } from "../folk-b.js";
@@ -8,7 +8,7 @@ import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { ACCENTS, CLOTH, ELDER, EYES, PLAYER_HAIRS, SKIN } from "../ramps.js";
 
-const { oxblood } = CLOTH, { hide } = CLOTH_B, { fur, cream } = ELDER, { gold, white } = ACCENTS;
+const { oxblood } = CLOTH, { hide } = CLOTH_B, { fur } = ELDER, { gold, white } = ACCENTS;
 const hair = PLAYER_HAIRS.red, skin = SKIN.dark, iris = EYES.gold;
 
 /** High in the cheekbone, then a long square jaw under the beard. */
@@ -28,12 +28,10 @@ export function tobin(): Canvas {
   const c = new Canvas(72, 72);
 
   // Arrows over the near shoulder.
-  for (const [x, y, f] of [[56, 33, white], [61, 36, gold], [65, 40, white]] as const) {
-    c.line(`${x + 1},${y + 6} ${x - 5},${y + 24}`, hide[1]);
-    c.line(`${x + 2},${y + 6} ${x - 4},${y + 24}`, hide[4]);
-    const vane = c.fill(`${x + 1},${y - 3}! ${x + 4.6},${y - 1.4}! ${x + 3},${y + 8}! ${x - 1},${y + 7}!`, f[3]);
-    c.edge(vane, f[0]);
-    c.line(`${x + 2.6},${y - 1} ${x + 1},${y + 7}`, f[1], vane);
+  for (const [x, y, f] of [[54, 34, white], [60, 37, gold], [65, 41, white]] as const) {
+    c.line(`${x + 2},${y + 6} ${x - 3},${y + 22}`, hide[1]);
+    c.line(`${x + 3},${y + 6} ${x - 2},${y + 22}`, hide[4]);
+    c.stamp(x, y, ["..ooo.", ".oabdo", ".oabdo", "oabbdo", "oabdo.", "oabdo.", ".obo.."], { o: f[0], a: f[4], b: f[2], d: f[1] });
   }
   const quiver = c.fill("51,50! 56,44! 67,48! 70,54! 64,62! 52,58!", hide[2]);
   c.edge(quiver, hide[0]);
@@ -150,8 +148,5 @@ export function tobin(): Canvas {
   ], cap);
   softenSeams(c, hair, crop);
   c.rim(crop, hair[0]);
-  // The tusk on its cord.
-  c.line("29,59 32,63 35,64", hide[0]);
-  c.stamp(30, 63, ["gGg.", "wWwo", "owWo", ".owo", "..o."], { g: gold[3], G: gold[1], w: cream[4], W: "#ffffff", o: cream[1] });
   return c;
 }
