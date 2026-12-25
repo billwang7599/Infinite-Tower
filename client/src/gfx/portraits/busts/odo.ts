@@ -26,30 +26,30 @@ export function odo(): Canvas {
   const c = new Canvas(72, 72);
 
   // Round, stooped shoulders in a black gown.
-  const gown = c.fill("28,52 19,54 13,59 9,72! 64,72! 62,60 56,53 46,50", soot[2]);
-  c.fill("17,57 13,62 12,72! 17,72! 18,64 21,58", soot[3], gown);
-  c.fill("51,55 57,57 61,64 60,72! 57,72! 56,64", soot[3], gown);
-  c.line("24,60 22,66 22,72", soot[0], gown);
-  c.line("51,60 53,66 52,72", soot[0], gown);
-  c.line("56,57 60,63", soot[4], gown);
+  const gown = c.fill("28,49 19,51 13,56 9,72! 64,72! 62,57 56,50 46,47", soot[2]);
+  c.fill("17,54 13,59 12,72! 17,72! 18,61 21,55", soot[3], gown);
+  c.fill("51,52 57,54 61,61 60,72! 57,72! 56,61", soot[3], gown);
+  c.line("24,57 22,63 22,72", soot[0], gown);
+  c.line("51,57 53,63 52,72", soot[0], gown);
+  c.line("56,54 60,60", soot[4], gown);
   c.edge(gown, soot[0]);
 
   drawTiltedNeck(c, odoHead);
   // A limp linen collar, inked at the edge.
-  const back = c.fill("41,48 45,45 48,48 47,55 42,56", linen[2]);
+  const back = c.fill("41,45 45,42 48,45 47,52 42,53", linen[2]);
   c.edge(back, linen[0]);
-  const right = c.fill("35,61 40,57 44,51 47,46.6 50,50 49,57 43,63 37,66", linen[4]);
-  c.fill("38,65 45,59 49,53 49,57 43,63 37,66", linen[2], right);
+  const right = c.fill("35,58 40,54 44,48 47,43.6 50,47 49,54 43,60 37,63", linen[4]);
+  c.fill("38,62 45,56 49,50 49,54 43,60 37,63", linen[2], right);
   c.edge(right, linen[0]);
-  const left = c.fill("30,52 32,57 35,61 33,66 27,63 25,57 27,53", linen[4]);
-  c.fill("25,58 30,62 34,64 33,66 27,64", linen[2], left);
+  const left = c.fill("30,49 32,54 35,58 33,63 27,60 25,54 27,50", linen[4]);
+  c.fill("25,55 30,59 34,61 33,63 27,61", linen[2], left);
   c.edge(left, linen[0]);
-  c.stamp(45, 57, ["ii", ".i"], { i: "#3a3560" });
+  c.stamp(45, 54, ["ii", ".i"], { i: "#3a3560" });
   // Gold bands down the gown's front, and the archive's key.
-  for (const [a, b] of [["27,63 27,67 26,72", 3], ["28,64 28,68 27,72", 2], ["42,64 43,68 44,72", 3], ["43,63 44,68 45,72", 2]] as const) c.line(a, gold[b], gown);
-  c.line("30,66 34,69", gold[2]);
-  c.line("40,65 36,69", gold[2]);
-  c.stamp(33, 67, [".gy.", "g..G", "g..G", ".gG.", ".gG."], { g: gold[3], y: gold[5], G: gold[2] });
+  for (const [a, b] of [["27,60 27,64 26,72", 3], ["28,61 28,65 27,72", 2], ["42,61 43,65 44,72", 3], ["43,60 44,65 45,72", 2]] as const) c.line(a, gold[b], gown);
+  c.line("30,63 34,66", gold[2]);
+  c.line("40,62 36,66", gold[2]);
+  c.stamp(33, 64, [".gy.", "g..G", "g..G", ".gG.", ".gG."], { g: gold[3], y: gold[5], G: gold[2] });
 
   drawTiltedFace(c, odoHead, "20,12 46,12 45,30 42,27 38,24 32,23 26,24 21,27");
   const key = { r: skin[1], q: skin[2], m: "#94505c", u: "#dfb3bd", n: "#3a3560", N: "#7d76a0" };

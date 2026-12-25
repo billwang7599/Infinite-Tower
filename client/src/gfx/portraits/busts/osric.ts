@@ -75,7 +75,7 @@ export function osric(): Canvas {
 
   drawTiltedFace(c, osricHead, "20,14 48,14 47,28 44,24 40,20 32,18.6 26,19.6 21,23");
   const key = { q: skin[2], m: "#8c3a3c" };
-  drawFeatures(c, { iris, skin, line: osricHead.line, lids: "heavy", brows: "straight", nose: "strong", lash: "#33161c", brow: [hair[3], hair[2]], white: "#fff6ec", shade: "#d0bdbb" });
+  drawFeatures(c, { iris, skin, line: osricHead.line, lids: "heavy", brows: "bushy", nose: "strong", lash: "#33161c", brow: [hair[3], hair[1]], white: "#fff6ec", shade: "#d0bdbb" });
   // The pouch under the eye, the fold from nose to mouth.
   c.stamp(33, 32, ["qqqq"], key);
   c.line("32.4,36 34,38", skin[2]);

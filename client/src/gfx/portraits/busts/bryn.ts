@@ -41,36 +41,36 @@ export function bryn(): Canvas {
   locks(c, hair, [{ through: "46,26 50,33 47,41", wide: 6, tone: 1, seam: 0 }]);
 
   // A heavy black coat, scorched and patched.
-  const far = c.fill("27,50 15,53 7,59 3,66 2,72! 26,72! 28,60", soot[3]);
-  c.fill("15,55 9,60 6,67 6,72! 11,72! 12,65 18,58", soot[4], far);
-  c.line("20,60 17,66 18,72", soot[1], far);
+  const far = c.fill("27,48 15,51 7,57 3,64 2,72! 26,72! 28,58", soot[3]);
+  c.fill("15,53 9,58 6,65 6,72! 11,72! 12,63 18,56", soot[4], far);
+  c.line("20,58 17,64 18,72", soot[1], far);
   c.edge(far, soot[0]);
-  const chest = c.fill("27,50 20,56 19,72! 55,72! 56,58 48,49", soot[2]);
+  const chest = c.fill("27,48 20,54 19,72! 55,72! 56,56 48,47", soot[2]);
   c.edge(chest, soot[0]);
-  const near = c.fill("47,50 57,51 65,56 69,64 70,72! 47,72! 46,60", soot[3]);
-  c.fill("46,59 50,62 53,72! 47,72!", soot[1], near);
-  c.fill("55,54 60,55 65,60 64,64 58,58", soot[4], near);
-  c.line("60,64 62,68 61,72", soot[1], near);
+  const near = c.fill("47,48 57,49 65,54 69,62 70,72! 47,72! 46,58", soot[3]);
+  c.fill("46,57 50,60 53,72! 47,72!", soot[1], near);
+  c.fill("55,52 60,53 65,58 64,62 58,56", soot[4], near);
+  c.line("60,62 62,66 61,72", soot[1], near);
   c.edge(near, soot[0]);
-  const patch = c.fill("55,63 61,62 62,68 56,69", apron[2]);
+  const patch = c.fill("55,61 61,60 62,66 56,67", apron[2]);
   c.edge(patch, apron[0]);
-  for (const [x, y] of [[54, 64], [58, 61], [62, 65], [58, 69], [55, 67]] as const) c.dot(x, y, apron[5]);
+  for (const [x, y] of [[54, 62], [58, 59], [62, 63], [58, 67], [55, 65]] as const) c.dot(x, y, apron[5]);
   // The leather straps that hold the axe.
-  const strap = c.fill("19,60 24,57 48,69 50,72! 40,72!", apron[3]);
-  c.fill("19,62 24,60 46,71 47,72! 40,72!", apron[2], strap);
+  const strap = c.fill("19,58 24,55 48,67 50,72! 40,72!", apron[3]);
+  c.fill("19,60 24,58 46,69 47,72! 40,72!", apron[2], strap);
   c.edge(strap, apron[0]);
-  c.stamp(33, 63, ["kkkk", "ksSk", "kSkk", "kssk", "kkkk"], { k: steel[0], s: steel[4], S: steel[3] });
+  c.stamp(33, 61, ["kkkk", "ksSk", "kSkk", "kssk", "kkkk"], { k: steel[0], s: steel[4], S: steel[3] });
 
   drawTiltedNeck(c, brynHead);
   // A coarse shirt, and the coat's turned-up collar.
-  const shirt = c.fill("29,54 34,58 47,54 45,62 36,65 30,61", "#8d8078");
+  const shirt = c.fill("29,52 34,56 47,52 45,60 36,63 30,59", "#8d8078");
   c.edge(shirt, "#3d3438");
-  c.line("37,58 37,64", "#5d5254", shirt);
-  const right = c.fill("36,65 42,59 47,52 49,45 54,47 55,54 49,62 40,69", soot[4]);
-  c.fill("38,67 46,61 53,51 55,54 49,62 40,69", soot[2], right);
+  c.line("37,56 37,62", "#5d5254", shirt);
+  const right = c.fill("36,63 42,57 47,50 49,43 54,45 55,52 49,60 40,67", soot[4]);
+  c.fill("38,65 46,59 53,49 55,52 49,60 40,67", soot[2], right);
   c.edge(right, soot[0]);
-  const left = c.fill("28,48 30,55 34,63 33,67 26,61 23,54 25,50", soot[4]);
-  c.fill("23,54 28,60 33,66 27,63", soot[2], left);
+  const left = c.fill("28,46 30,53 34,61 33,65 26,59 23,52 25,48", soot[4]);
+  c.fill("23,52 28,58 33,64 27,61", soot[2], left);
   c.edge(left, soot[0]);
 
   const head = drawTiltedFace(c, brynHead, "20,12 48,12 47,27 43,25 40,22 33,21 26,22 20,25");

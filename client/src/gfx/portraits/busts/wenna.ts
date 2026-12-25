@@ -30,41 +30,41 @@ export function wenna(): Canvas {
   ]), hair[0]);
 
   // A broad white dress, its sleeves gathered.
-  const dress = c.fill("27,50 17,52 8,58 4,66 4,72! 70,72! 69,63 63,55 54,51 46,49", chalk[3]);
-  c.fill("15,54 9,60 7,67 12,65 18,58", chalk[4], dress);
-  c.fill("52,54 60,56 66,63 64,68 58,62", chalk[4], dress);
-  c.line("18,58 15,64 16,72", chalk[2], dress);
-  c.line("12,60 10,66", chalk[2], dress);
-  c.line("55,60 59,66 59,72", chalk[2], dress);
-  c.line("61,60 64,66 64,72", chalk[2], dress);
-  c.line("50,58 53,64", chalk[2], dress);
+  const dress = c.fill("27,48 17,50 8,56 4,64 4,72! 70,72! 69,61 63,53 54,49 46,47", chalk[3]);
+  c.fill("15,52 9,58 7,65 12,63 18,56", chalk[4], dress);
+  c.fill("52,52 60,54 66,61 64,66 58,60", chalk[4], dress);
+  c.line("18,56 15,62 16,72", chalk[2], dress);
+  c.line("12,58 10,64", chalk[2], dress);
+  c.line("55,58 59,64 59,72", chalk[2], dress);
+  c.line("61,58 64,64 64,72", chalk[2], dress);
+  c.line("50,56 53,62", chalk[2], dress);
   c.edge(dress, chalk[0]);
   // The red apron, a wooden spoon in its bib.
-  const bib = c.fill("23,62 36,64 49,61 52,72! 20,72!", crimson[3]);
-  c.fill("23,62 28,63 26,72! 20,72!", crimson[2], bib);
-  c.fill("44,63 49,61 52,72! 46,72!", crimson[2], bib);
+  const bib = c.fill("23,60 36,62 49,59 52,72! 20,72!", crimson[3]);
+  c.fill("23,60 28,61 26,72! 20,72!", crimson[2], bib);
+  c.fill("44,61 49,59 52,72! 46,72!", crimson[2], bib);
   c.edge(bib, crimson[0]);
-  c.line("24,63.4 36,65.4 48.4,62.4", crimson[5], bib);
-  for (const path of ["48,63 50,57 53,51 56,52 53.4,58 51.4,64", "23,64 20,58 20,53 23,52 24,58 26.4,64"]) {
+  c.line("24,61.4 36,63.4 48.4,60.4", crimson[5], bib);
+  for (const path of ["48,61 50,55 53,49 56,50 53.4,56 51.4,62", "23,62 20,56 20,51 23,50 24,56 26.4,62"]) {
     const strap = c.fill(path, crimson[3]);
     c.edge(strap, crimson[0]);
   }
 
   const neck = drawTiltedNeck(c, wennaHead);
   // The second chin.
-  c.fill("27,42 30,46.6 35,47.6 40,46 45,41 46,36 40,38", skin[3], neck);
-  c.line("31,47 35,48 40,46.6 43,44", skin[2], neck);
+  c.fill("27,40 30,44.6 35,45.6 40,44 45,39 46,34 40,36", skin[3], neck);
+  c.line("31,45 35,46 40,44.6 43,42", skin[2], neck);
   // A plain wide collar.
-  const right = c.fill("34,61 41,57 46,52 48,46.6 53,49 54,55 47,62 38,66", linen[4]);
-  c.fill("37,65 46,60 53,52 54,55 47,62 38,66", linen[2], right);
+  const right = c.fill("34,59 41,55 46,50 48,44.6 53,47 54,53 47,60 38,64", linen[4]);
+  c.fill("37,63 46,58 53,50 54,53 47,60 38,64", linen[2], right);
   c.edge(right, linen[0]);
-  const left = c.fill("29,49 31,55 34,61 32,66 25,62 22,55 25,50", linen[4]);
-  c.fill("22,57 28,62 33,64 32,66 25,63", linen[2], left);
+  const left = c.fill("29,47 31,53 34,59 32,64 25,60 22,53 25,48", linen[4]);
+  c.fill("22,55 28,60 33,62 32,64 25,61", linen[2], left);
   c.edge(left, linen[0]);
-  const spoon = c.fill("40,52 43,50.6 46,53 45.4,57.6 42,59 39.6,56", apron[4]);
-  c.fill("42,53 44.6,54 44,57 42,57", apron[2], spoon);
+  const spoon = c.fill("40,50 43,48.6 46,51 45.4,55.6 42,57 39.6,54", apron[4]);
+  c.fill("42,51 44.6,52 44,55 42,55", apron[2], spoon);
   c.edge(spoon, apron[0]);
-  c.stamp(41, 58, ["kaak", "kaak", "kaAk", "kaAk", "kaAk", "kaAk"], { k: apron[0], a: apron[4], A: apron[3] });
+  c.stamp(41, 56, ["kaak", "kaak", "kaAk", "kaAk", "kaAk", "kaAk"], { k: apron[0], a: apron[4], A: apron[3] });
 
   drawTiltedFace(c, wennaHead, "20,13 47,13 46,27 42,24.6 36,22.4 28,22.4 21,25");
   const key = { q: skin[2], m: "#8f2f33", w: "#fff8ee", t: "#d8615c", c: "#f4ab95" };

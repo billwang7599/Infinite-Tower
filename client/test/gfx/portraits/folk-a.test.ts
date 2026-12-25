@@ -92,15 +92,15 @@ const hash = (c: Canvas) => createHash("sha256").update(c.pixels.join()).digest(
 
 /** Each finished drawing. A change here is a change to a finished picture: look at it before updating. */
 const FINISHED = {
-  bryn: "d15c0592eb0d82c0",
+  bryn: "8fa55aee39da180e",
   corwin: "c210efce9daabd61",
   edda: "934aab8d05cb912e",
   fennick: "dc90e36e5f264e5c",
-  hob: "e017c67dc7327e28",
+  hob: "b64f62e0dedcfdfb",
   mirela: "fb2013caaf021f39",
-  odo: "758843237c96effa",
+  odo: "8386ff88585e48e1",
   perrin: "f95ac252138d53c8",
-  wenna: "d8bfd89aaa275765",
+  wenna: "d46a31227d1dbd4d",
   ysolde: "ceb238bff43e7999",
 };
 
