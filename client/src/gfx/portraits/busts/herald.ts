@@ -120,11 +120,10 @@ export function herald(): Canvas {
     "Kksddwdkk",
     "..wdpdd.K",
     "..wipdi..",
-    "..wiilir.",
-    "...llll..",
+    "..wwllir.",
     "...qrrq..",
   ], key);
-  c.stamp(21, 24, [
+  c.stamp(21, 23, [
     ".bbb..",
     "......",
     "......",
@@ -133,8 +132,7 @@ export function herald(): Canvas {
     "kkkkkk",
     ".sdwdk",
     ".wdpd.",
-    ".wiil.",
-    "..llq.",
+    ".wilq.",
     "..rrq.",
   ], key);
   // A straight nose: its side, its tip and the shade under it.

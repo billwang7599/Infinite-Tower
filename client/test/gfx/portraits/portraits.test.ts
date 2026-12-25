@@ -10,7 +10,7 @@ import { maren, marenHead } from "../../../src/gfx/portraits/busts/maren.js";
 import { player } from "../../../src/gfx/portraits/busts/player.js";
 import { Canvas } from "../../../src/gfx/portraits/canvas.js";
 import { PLAYER_FACE, rowSpans, type FaceRows } from "../../../src/gfx/portraits/head.js";
-import { PLAYER_HAIRS, SKIN } from "../../../src/gfx/portraits/ramps.js";
+import { EYES, PLAYER_HAIRS, SKIN } from "../../../src/gfx/portraits/ramps.js";
 
 test("a filled shape covers the pixels whose middles are inside it", () => {
   const c = new Canvas(4, 4);
@@ -174,9 +174,9 @@ const hash = (c: Canvas) => createHash("sha256").update(c.pixels.join()).digest(
 const FINISHED = {
   hollis: "e2a6572ec8a30d4a",
   bram: "c89e3cecb42f6da8",
-  herald: "a86fe6e4dc7d2ece",
-  maren: "39c37108e2060618",
-  ilse: "59d65a54a1b008a6",
+  herald: "13afeddab555c149",
+  maren: "c429311681789375",
+  ilse: "7b35e3b034e1304f",
   "player (black, short)": "4e69cb47abd18b50",
   "player (brown, short)": "e4801a26aedcf2a0",
   "player (blonde, short)": "3f65d3118ce80b8a",
@@ -251,6 +251,16 @@ test("the three have faces as big as the player's: the chin as low and at least 
   for (const [name, { head }] of Object.entries(TILTED)) {
     assert.equal(bottom(head.face), bottom(PLAYER_FACE), name);
     assert.ok(chin(head.face) >= chin(PLAYER_FACE), `${name}'s chin is ${chin(head.face)} wide`);
+  }
+});
+
+test("the three have level eyes: the far pupil only two pixels under the near one, as in Bill's sprite", () => {
+  const pupils = { herald: EYES.blue[0], maren: EYES.teal[0], ilse: EYES.violet[0] };
+  for (const [name, { draw }] of Object.entries(TILTED)) {
+    const { pixels } = draw(), pupil = pupils[name as keyof typeof pupils];
+    const topIn = (from: number, to: number) =>
+      Math.floor(pixels.findIndex((p, i) => p === pupil && i % 72 >= from && i % 72 <= to) / 72);
+    assert.equal(topIn(21, 26) - topIn(30, 38), 2, name);
   }
 });
 

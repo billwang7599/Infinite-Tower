@@ -107,7 +107,7 @@ export function maren(): Canvas {
     "...KrKr..",
     "..cccc...",
   ], key);
-  c.stamp(21, 24, [
+  c.stamp(21, 23, [
     ".bBb..",
     "b...b.",
     "......",
