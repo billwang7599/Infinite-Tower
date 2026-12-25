@@ -147,7 +147,9 @@ def legs_on(p):
 
 def skirt_on(p):
     x, y, z = p.T
-    t, ahead, r = ss(26.2, 19.5, y), ss(-2.4, 2.4, z), ss(-1.4, 1.4, x)
+    t, ahead = ss(26.2, 19.5, y), ss(-2.4, 2.4, z)
+    # Closed behind, so it takes a wide stance over the whole back, not in one strip down the middle; open in front.
+    r = ss(-1, 1, x / (1.4 + 2.6 * (1 - ahead)))
     out = {"hips": 1 - t}
     for (_, n), side in zip(SIDES, (r, 1 - r)):
         out[f"skirtF.{n}"], out[f"skirtB.{n}"] = t * side * ahead, t * side * (1 - ahead)
