@@ -140,8 +140,8 @@ FRINGE = [(-28, .19, -.16, -.06, 2.2, -4, 0), (-10, .06, -.02, -.13, 1.4, -5, .0
 def sides(left, right, over_ear=.03):
     """What hangs at the temples: a long lock and a shorter one that frame the cheek, then the hair lifts off the ear."""
     # (left: from the ear to the fringe; right: from the fringe to the ear)
-    return ([(300, -.05, left + .36, left + .28, 1.6, 0, over_ear), (314, .0, left + .16, left, 1.8, 0, .05)],
-            [(61, -.05, right, right + .15, 1.6, 0, .05), (75, .0, right + .18, right + .26, 2.2, 0, over_ear)])
+    return ([(300, -.05, left + .36, left + .28, 1.6, 0, over_ear), (314, .0, left + .06, left, 1.8, 0, .20)],
+            [(61, -.05, right, right + .12, 1.6, 0, .11), (75, .0, right + .18, right + .26, 2.2, 0, over_ear)])
 
 
 def cap(low):
@@ -220,7 +220,7 @@ def tail():
 
 
 KNOT = place(KNOT_AT)
-CUTS = {"short": (sides(-.62, -.50), SHORT, -.62), "bob": (sides(-1.02, -.90, .10), BOB, -.88), "long": (sides(-1.30, -1.16, .12), LONG, -.78)}
+CUTS = {"short": (sides(-.74, -.52), SHORT, -.62), "bob": (sides(-1.02, -.90, .10), BOB, -.88), "long": (sides(-1.30, -1.16, .12), LONG, -.78)}
 
 
 def cut(style):
