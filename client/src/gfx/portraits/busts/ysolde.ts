@@ -1,5 +1,6 @@
 /** Ysolde Thatcher of the Collegium of Thresholds: sixty, exact and unhurried, a silver bob cut like stone, a sigil on her breast. */
 import { Canvas } from "../canvas.js";
+import { trimToDome } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { ACCENTS, CLOTH, ELDER, EYES, METAL, SKIN } from "../ramps.js";
@@ -23,7 +24,7 @@ export const ysoldeHead: TiltedHead = {
 export function ysolde(): Canvas {
   const c = new Canvas(72, 72);
   c.rim(locks(c, hair, [
-    { through: "46,16 50.4,26 48,44", wide: 10, root: 0.9, belly: 0.6, tone: 1, seam: 0 },
+    { through: "46,16 48.8,26 46.8,44", wide: 9, root: 0.9, belly: 0.6, tone: 1, seam: 0 },
     { through: "43,24 46,34 44,43", wide: 9, root: 0.9, belly: 0.6, tone: 1, seam: 0 },
   ]), hair[0]);
 
@@ -75,7 +76,7 @@ export function ysolde(): Canvas {
 
   const key = {
     k: "#211527", K: "#7a5470", w: "#ffffff", s: "#cbc6e2", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2],
-    b: hair[1], m: "#8a4a58", t: "#c98088", h: skin[5],
+    b: hair[1], m: "#8a4a58", t: "#c98088", h: skin[4], o: ysoldeHead.line,
   };
   // Heavy lids, fine lines at the corner and under the eye.
   c.stamp(29, 23, [
@@ -84,8 +85,8 @@ export function ysolde(): Canvas {
     "...KKKKK..",
     "..qqqqqqK.",
     ".kkkkkkkkk",
-    "..kkkkkk.r",
-    "..wdpdwk..",
+    "..wdpdwskr",
+    "..wipiwr..",
     "...lLlr.r.",
     "...rrrr...",
     ".q........",
@@ -97,30 +98,31 @@ export function ysolde(): Canvas {
     "..KKK.",
     ".qqqqK",
     ".kkkkk",
-    "..kkkk",
-    "..dpdk",
+    "..dpdw",
+    "..ipiw",
     "..lLr.",
     "..rrr.",
     "......",
     "..qq..",
   ], key);
   // A narrow, high-bridged nose; a mouth used to waiting; the lines beside it.
-  c.stamp(23, 30, ["..q.", ".hq.", ".hq.", ".hq.", ".hqq", ".rr."], key);
+  c.stamp(23, 30, [".hq.", ".hq.", ".hq.", "ohhq", "ohqr", ".oo."], key);
   c.line("30,35 31.6,37 32,38.6", skin[2], head);
   c.stamp(26, 39, ["mmmmmm", ".ttt..", "..qq.."], key);
 
   // The bob: a straight fringe, the sides cut longer to the front in one clean line.
+  const before = c.pixels.slice();
   const cap = c.fill("20.4,27 19.4,19.4 21.4,14 25.6,10.2 31.6,8 38,8 44,10 48.6,14 50.6,20 50.4,33 46,44 41,45.4 42.6,36 42,27 41,24.4 33,23.6 24,24.4 23.4,33 22.6,41 20,38", hair[3]);
   const cut = locks(c, hair, [
     { through: "42,10 49,18 49,30 45.6,46", wide: 7.6, root: 0.8, belly: 0.7, tone: 2, seam: 1, shine: [0.24, 0.38] },
-    { through: "37,9 45,16 46.4,30 43,47", wide: 7.4, root: 0.8, belly: 0.7, tone: 3, seam: 1, shine: [0.22, 0.4] },
+    { through: "37,9 45,16 46.4,30 43,47", wide: 9, root: 0.7, belly: 0.7, tone: 3, seam: 1, shine: [0.22, 0.4] },
     { through: "35,9 41,16 42.6,26", wide: 6, root: 0.8, belly: 0.8, tone: 3, seam: 1, shine: [0.4, 0.7] },
-    { through: "34,9 37,15 38,26", wide: 6, root: 0.8, belly: 0.8, tone: 3, seam: 1, strands: false, shine: [0.35, 0.65] },
+    { through: "34,9 37,15 38,26", wide: 6, root: 0.8, belly: 0.8, tone: 3, seam: 2, strands: false, shine: [0.35, 0.65] },
     { through: "32,9 32.6,15 33,26", wide: 6, root: 0.8, belly: 0.8, tone: 3, seam: 1, shine: [0.35, 0.65] },
-    { through: "30,9.4 28,15 28,26", wide: 6, root: 0.8, belly: 0.8, tone: 3, seam: 1, strands: false, shine: [0.35, 0.65] },
-    { through: "28,10 23,15 21.6,26 21.4,43", wide: 5, root: 0.8, belly: 0.7, tone: 3, seam: 1, shine: [0.25, 0.4] },
+    { through: "30,9.4 28,15 28,26", wide: 6, root: 0.8, belly: 0.8, tone: 3, seam: 2, strands: false, shine: [0.35, 0.65] },
+    { through: "28,10 23,15 20.8,27 21,43", wide: 5, root: 0.8, belly: 0.75, tone: 3, seam: 1, shine: [0.25, 0.4] },
   ], cap);
   softenSeams(c, hair, cut);
-  c.rim(cut, hair[0]);
+  trimToDome(c, hair, cut, cap, before);
   return c;
 }
