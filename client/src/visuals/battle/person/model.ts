@@ -212,7 +212,7 @@ export function buildPerson(
     for (const p of from.parts) {
       if (p.region === "hair" && !p.name.startsWith(`${look.hair}-`)) continue;
       const sways = p.region === "hair" && !p.name.endsWith("-still");
-      const mesh = part(partMesh(scene, `person-${p.name}`, p), p.joints ? holder : sways ? joints.hair : head, mat(p.material as MaterialKey));
+      const mesh = part(partMesh(scene, `person-${p.name}`, p, from.bones), p.joints ? holder : sways ? joints.hair : head, mat(p.material as MaterialKey));
       if (p.joints) bend(mesh, p, on);
     }
     for (const [slot, worn] of Object.entries(wear)) {

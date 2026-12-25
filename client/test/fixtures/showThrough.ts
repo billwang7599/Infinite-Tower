@@ -1,5 +1,6 @@
 import type { AbstractMesh, Vector3 } from "@babylonjs/core";
-import { regionOf } from "../../src/visuals/battle/person/skin.js";
+import type { PersonPart } from "../../src/visuals/battle/person/mesh.js";
+import { hangsWithCoat, regionOf } from "../../src/visuals/battle/person/skin.js";
 import type { PersonDrawing } from "../../src/visuals/battle/person/animation.js";
 import { drawnPoints, MODELLED } from "./modelledBody.js";
 
@@ -9,17 +10,23 @@ const VIEWS = Array.from({ length: 8 }, (_, i) => ({ yaw: i * Math.PI / 4, pitch
 /** Smaller patches (pixels) are an edge's own roughness. */
 const LEAST = 8;
 enum Seen { Nothing, Trousers, Coat, Trim, Other }
-interface Part { points: Vector3[]; indices: Uint32Array; as: Seen }
+interface Part { points: Vector3[]; indices: Uint32Array; as: (v: number) => Seen }
 
 const PARTS = MODELLED.parts.filter((p) => ["torso", "leg.R", "leg.L"].includes(p.region));
 const LOOKS: Record<string, Seen> = { wool: Seen.Trousers, cloth: Seen.Coat, accent: Seen.Trim };
+
+/** The thread down the coat's slit is the trousers' colour, but hangs with the coat. */
+function lookOf(part: PersonPart): Part["as"] {
+  const as = LOOKS[part.material] ?? Seen.Other, hangs = hangsWithCoat(part, MODELLED.bones);
+  return (v) => (as === Seen.Trousers && hangs(v) ? Seen.Coat : as);
+}
 
 /** How much of the trousers (cm² of picture, from the worst side) shows as patches in the middle of the coat's cloth. */
 export function trousersThroughCoat(p: PersonDrawing): number {
   const meshes = p.model!.meshes as AbstractMesh[], hips = p.model!.joints.hips.getAbsolutePosition();
   const parts = PARTS.map((part): Part => {
     const mesh = meshes.find((m) => regionOf(m) === part.region && m.getTotalVertices() === part.positions.length / 3)!;
-    return { points: drawnPoints(mesh).map((v) => v.subtract(hips)), indices: part.indices, as: LOOKS[part.material] ?? Seen.Other };
+    return { points: drawnPoints(mesh).map((v) => v.subtract(hips)), indices: part.indices, as: lookOf(part) };
   });
   return Math.max(...VIEWS.map((view) => patches(pictureOf(parts, view)))) * (100 / PER_M) ** 2;
 }
@@ -44,7 +51,7 @@ function pictureOf(parts: Part[], { yaw, pitch }: (typeof VIEWS)[number]): Uint8
           const v = ((c[0] - x) * (a[1] - y) - (a[0] - x) * (c[1] - y)) / area, w = 1 - u - v;
           if (u < 0 || v < 0 || w < 0) continue;
           const d = u * a[2] + v * b[2] + w * c[2], o = y * ACROSS + x;
-          if (d < depth[o]!) { depth[o] = d; seen[o] = as; }
+          if (d < depth[o]!) { depth[o] = d; seen[o] = as(indices[i]!); }
         }
       }
     }
