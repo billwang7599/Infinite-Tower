@@ -135,6 +135,10 @@ Held and interrupted motions (the block, the dodge, a stagger, a daze, a guard's
 `art-lab/blender/held_clips.py` from `held_keys.py`: a clip moves the body and carries what's held as one, and is
 timed by what it shows (a guard's raise, a dodge's or a stagger's length), held ones looping while they last.
 
+Under a player's clip lies their weight (`person/weight.ts`, its keys in `weightKeys.ts`): feet planted on the ground, hips,
+back and free arm driving the blow. It only ever moves the body behind the hands: whatever is held stays exactly where
+the clip and the fight have it, and a test holds every blade to its path.
+
 ## Models (Blender)
 
 Scenery is modelled by `art-lab/blender/scenery.py` (run headless; how is in its header), which writes one GLB per
