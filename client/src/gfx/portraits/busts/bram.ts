@@ -57,7 +57,7 @@ export function bram(): Canvas {
   c.edge(lapel, coal[0]);
 
   // Face: lean, the cheek hollow, the brow heavy.
-  const face = c.fill("24,13 21.6,20 21.4,26 22.6,29 21.6,32 23,37 26,42 32,45 38,42 43,36 46,30 47,13", skin[3]);
+  const face = c.fill("26,16 22.6,20 21.4,26 22.6,29 21.6,32 23,37 26,42 32,45 38,42 43,36 46,30 47,13", skin[3]);
   c.edge(face, skin[1]);
   c.fill("22,13 47,13 47,20 41,17 33,16 26,18 22,21", skin[2], face);
   c.fill("42,28 46,22 46,34 40,40 34,42 38,36", skin[2], face);

@@ -130,7 +130,7 @@ export function herald(): Canvas {
   ], key);
   // A straight nose: only its tip and the shade under it.
   c.stamp(25, 33, ["q..", ".q.", ".rq"], key);
-  c.stamp(28, 39, [".....m", "mmmmm.", ".qqq.."], key);
+  c.stamp(29, 39, ["....m", "mttm.", ".qq.."], key);
 
   const ear = c.fill("44,26 47,24.5 49,27 48,31 45,35 43,34", skin[3]);
   c.edge(ear, skin[1]);

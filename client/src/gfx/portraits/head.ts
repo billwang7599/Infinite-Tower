@@ -6,8 +6,8 @@
 import type { Ramp } from "../look/palette.js";
 import { trace, type Canvas, type Mask, type Path } from "./canvas.js";
 
-/** Where the chin ends and the near jaw begins, across. */
-const CHIN_TO = 35;
+/** Where the chin ends and the near jaw begins, across; and the ear's foot, above which the cheek only turns softly. */
+const CHIN_TO = 35, EAR_FOOT = 33;
 
 export interface Jaw {
   skin: Ramp;
@@ -27,7 +27,6 @@ export function drawNeck(c: Canvas, { skin, line, face, neck }: Jaw): Mask {
     const x = i % c.width;
     if (on && x > 1 && (!mask[i - 1] || !mask[i - 2] || !mask[i - 3])) c.pixels[i] = skin[2];
   });
-  c.paint(cast(0.4, 1.2), skin[1], mask);
   c.edge(mask, skin[1], "right");
   c.edge(mask, line, "left");
   return mask;
@@ -38,8 +37,9 @@ export function drawFace(c: Canvas, { skin, line, face }: Jaw): Mask {
   const mask = c.fill(face, skin[3]);
   c.edge(mask, skin[1]);
   mask.forEach((on, i) => {
-    const x = i % c.width;
-    if (on && x < CHIN_TO && c.pixels[i] === skin[1]) c.pixels[i] = line;
+    if (!on || c.pixels[i] !== skin[1]) return;
+    if (i % c.width < CHIN_TO) c.pixels[i] = line;
+    else if (Math.floor(i / c.width) < EAR_FOOT) c.pixels[i] = skin[2];
   });
   return mask;
 }

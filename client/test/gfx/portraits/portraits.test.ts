@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { bram } from "../../../src/gfx/portraits/busts/bram.js";
+import { herald } from "../../../src/gfx/portraits/busts/herald.js";
+import { hollis } from "../../../src/gfx/portraits/busts/hollis.js";
+import { ilse } from "../../../src/gfx/portraits/busts/ilse.js";
+import { maren } from "../../../src/gfx/portraits/busts/maren.js";
+import { player } from "../../../src/gfx/portraits/busts/player.js";
+import { Canvas } from "../../../src/gfx/portraits/canvas.js";
+
+test("a filled shape covers the pixels whose middles are inside it", () => {
+  const c = new Canvas(4, 4);
+  c.fill("1,1! 3,1! 3,3! 1,3!", "#ffffff");
+  assert.deepEqual(c.pixels.flatMap((p, i) => (p ? [i] : [])), [5, 6, 9, 10]);
+});
+
+test("a line is one pixel wide, with no doubled corners", () => {
+  const c = new Canvas(5, 5);
+  c.line("0.5,0.5 4.5,4.5", "#ffffff");
+  assert.deepEqual(c.pixels.flatMap((p, i) => (p ? [i] : [])), [0, 6, 12, 18, 24]);
+});
+
+test("an outline marks only where a shape meets nothing", () => {
+  const c = new Canvas(4, 1);
+  c.fill("0,0! 4,0! 4,1! 0,1!", "#111111");
+  c.pixels[3] = null;
+  c.rim(new Uint8Array([1, 1, 1, 0]), "#ffffff");
+  assert.deepEqual(c.pixels, ["#111111", "#111111", "#ffffff", null]);
+});
+
+test("a bad point or an unknown colour is told, not drawn", () => {
+  const c = new Canvas(2, 2);
+  assert.throws(() => c.fill("1,1 x", "#ffffff"), /Bad point/);
+  assert.throws(() => c.stamp(0, 0, ["z"], {}), /No colour/);
+});
+
+for (const [name, draw] of Object.entries({ player, hollis, herald, bram, maren, ilse })) {
+  test(`${name}'s bust is one size, in solid colours, and stands on the bottom edge`, () => {
+    const c = draw();
+    assert.deepEqual([c.width, c.height], [72, 72]);
+    assert.ok(c.pixels.every((p) => p === null || /^#[0-9a-f]{6}$/.test(p)));
+    assert.ok(c.pixels.slice(71 * 72).filter(Boolean).length > 50);
+    assert.ok(c.pixels.slice(0, 72).every((p) => p === null), "headroom above the hair");
+  });
+}
