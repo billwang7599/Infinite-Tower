@@ -108,7 +108,7 @@ def shell(locks, start, lift=1.045, low=5, tuck=False):
     y = np.where(k < len(CROWN), np.interp(k, range(len(CROWN)), CROWN), CROWN[-1] - (CROWN[-1] - hem) * (k - len(CROWN) + 1) / low)
     t = (CROWN[0] - y) / (CROWN[0] - hem)
     body = ss(.95, .6, y)
-    far = 1 + (lift - 1) * (1 if tuck else body) + .03 * bump * ss(.75, .2, y) + out * ss(.25, -.75, y)
+    far = 1 + (lift - 1) * (1 if tuck else body) + .025 * bump * ss(.25, -.15, y) + out * ss(.25, -.75, y)
     if tuck:
         # Up on the head its whole last lock dives under, so no step's left there to draw a line.
         e = np.minimum(np.arange(n + 1), n - np.arange(n + 1))
@@ -198,8 +198,11 @@ def tied():
         q = middle + d * far[..., None]
         far -= .5 * (egg(q[..., 0] * R[0], q[..., 1] * R[1] + MID[1], q[..., 2] * R[2], HAIR) / R[0])
     ridge = np.abs(np.sin(np.arange(n + 1) * np.pi / 3))[None] * np.sin(np.pi * step[..., 0]) ** 1.5
-    p = middle + d * (far + .022 * ridge)[..., None]
-    p = np.concatenate([(middle + (p[:1] - middle) * .88), p])
+    p = middle + d * (far + .012 * ridge)[..., None]
+    # Behind the ears its edge turns in; under the fringe it only slopes away, so no step draws a line across the head.
+    ahead = ss(66, 36, np.minimum(a, 360 - a))[:, None]
+    p[0] = middle + (p[0] - middle) * (1 - .05 * ahead)
+    p = np.concatenate([middle + (p[:1] - middle) * (.88 + .08 * ahead), p])
     p[:, -1] = p[:, 0]
     rows = len(p)
     p, _, m = grid(p)
