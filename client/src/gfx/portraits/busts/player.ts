@@ -1,4 +1,7 @@
-/** The avatar everyone plays: short black hair in a messy fringe, bright blue eyes, a slate tunic with crimson piping. */
+/**
+ * The avatar everyone plays: short black hair in a messy fringe, bright blue eyes, a slate tunic and
+ * half-cape edged in crimson.
+ */
 import { Canvas } from "../canvas.js";
 import { locks } from "../hair.js";
 import { ACCENTS, CLOTH, EYES, HAIRS, LINE, METAL, SKIN } from "../ramps.js";
@@ -23,6 +26,17 @@ export function player(): Canvas {
   c.edge(strap, leather[0]);
   c.line("48,52 47,57 41,64 34,71", leather[4], strap);
   c.stamp(40, 60, [".yyy.", "yGGGy", "yGgGy", "gGGGg", ".ggg."], { y: brass[4], g: brass[2], G: leather[1] });
+
+  // A short cape thrown over the near shoulder, lined and edged in crimson.
+  const cape = c.fill("45,51 54,50 62,53 68,60 71,72! 60,72! 57,66 52,62 47,57", slate[2]);
+  c.fill("53,53 60,55 65,61 67,69 62,66 57,60", slate[3], cape);
+  c.fill("55,53 60,56 62,60 57,57", slate[4], cape);
+  c.line("50,55 56,61 60,67 62,72", slate[1], cape);
+  c.line("58,55 64,62 67,71", slate[1], cape);
+  c.edge(cape, slate[0]);
+  c.line("47,58 52,63 57,67 59,72", crimson[1]);
+  c.line("47,57 52,62 57,66 60,72", crimson[3]);
+  c.line("47,56 52,61 55,64", crimson[4]);
 
   // Neck, shaded under the jaw, and the linen shirt open at the throat.
   const neck = c.fill("31,36 45,30 46,40 48,50 40,57 32,57 29,51 32,43", skin[3]);
@@ -103,11 +117,12 @@ export function player(): Canvas {
     { through: "45,9 52,16 54,30", wide: 7, seam: 0, shine: [0.3, 0.55] },
     { through: "43,13 47,24 45,38", wide: 6, seam: 0, shine: [0.22, 0.5] },
     { through: "25,10 18,17 18,33", wide: 6, seam: 0, shine: [0.3, 0.55] },
-    { through: "38,8 43,16 41,28", wide: 8, seam: 0, shine: [0.4, 0.7] },
+    { through: "38,8 43,16 41,28", wide: 8, seam: 0, shine: [0.4, 0.7, 4] },
     { through: "28,9 22,15 22,28", wide: 6.5, seam: 0, shine: [0.35, 0.65] },
-    { through: "37,8 38,17 34,27", wide: 9, seam: 0, shine: [0.35, 0.7] },
-    { through: "32,8 26,16 28,31", wide: 8.5, seam: 0, shine: [0.35, 0.65] },
+    { through: "37,8 38,17 34,27", wide: 9, seam: 0, shine: [0.35, 0.7, 4] },
+    { through: "32,8 26,16 28,31", wide: 8.5, seam: 0, shine: [0.35, 0.65, 4] },
     { through: "33,9 32,18 32,25", wide: 5, seam: 0, shine: [0.4, 0.7] },
   ], tufts), hair[0]);
+  c.stamp(47, 54, [".gyg.", "gyyGg", "yyrRG", "gGRRG", ".GGG."], { g: brass[3], y: brass[5], G: brass[1], r: crimson[4], R: crimson[2] });
   return c;
 }

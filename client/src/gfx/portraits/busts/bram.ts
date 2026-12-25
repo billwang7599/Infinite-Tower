@@ -1,10 +1,10 @@
-/** Bram, who trains newcomers: an old swordsman, square-jawed and lined, short silver hair, a quilted ash tunic. */
+/** Bram, who trains newcomers: an old swordsman, square-jawed and lined, short silver hair, a quilted ash coat. */
 import { Canvas } from "../canvas.js";
 import { locks } from "../hair.js";
-import { ACCENTS, CLOTH, EYES, HAIRS, SKIN } from "../ramps.js";
+import { ACCENTS, CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 import { tunic } from "../tunic.js";
 
-const { ash, linen } = CLOTH, white = ACCENTS.white;
+const { ash, linen, leather } = CLOTH, { brass } = METAL, white = ACCENTS.white;
 const hair = HAIRS.silver, skin = SKIN.tan, iris = EYES.amber;
 
 export function bram(): Canvas {
@@ -23,6 +23,22 @@ export function bram(): Canvas {
     c.line(`${x + 34},50 ${x + 25},60 ${x + 16},73`, ash[2], chest);
   }
   for (const [x, y] of [[36, 63], [44, 63], [40, 68], [48, 68], [32, 68]] as const) c.dot(x, y, ash[5], chest);
+
+  // The white sash of a fighting master, folded across the chest.
+  const sash = c.fill("20,59 26,61 42,70 45,72! 31,72! 21,66", white[3], chest);
+  c.fill("20,63 32,70 35,72! 31,72! 21,67", white[2], sash);
+  c.line("24,62 34,68 39,72", white[5], sash);
+  c.line("28,65 35,70", white[1], sash);
+  c.line("20,59 26,60 42,69 46,72", ash[0], chest);
+  c.line("20,66 30,72", ash[0], chest);
+  // A boiled-leather guard on the sword shoulder, strapped and riveted.
+  const guard = c.fill("49,53 55,50 62,52 67,58 68,65 62,67 55,65 50,61", leather[3]);
+  c.fill("52,54 57,52 61,54 63,57 57,56", leather[4], guard);
+  c.fill("50,60 55,61 62,62 68,60 68,66 60,68 50,64", leather[2], guard);
+  c.edge(guard, leather[0]);
+  c.line("51,58 56,60 62,61 67,59", leather[1], guard);
+  c.line("51,59 56,61 62,62 67,60", leather[5], guard);
+  for (const [x, y] of [[53, 62], [59, 64], [65, 63]] as const) c.stamp(x, y, ["yb"], { y: brass[4], b: brass[2] });
 
   // Neck: corded with age, over the shirt and a wrapped collar.
   const neck = c.fill("33,38 46,31 47,42 49,52 32,54", skin[3]);
@@ -51,7 +67,7 @@ export function bram(): Canvas {
   c.edge(face, skin[1]);
   c.fill("22,13 47,13 47,27 44,29 43,24 40,22 35,23 31,22 26,23 22,24", skin[2], face);
   c.fill("43,29 46,23 46,33 41,41 36,45 40,38", skin[2], face);
-  c.fill("36,34 40,32 39,36 34,39", skin[2], face);
+  c.line("41,34 39,37 36,39", skin[2], face);
 
   const key = {
     k: "#3a1c1c", w: "#fff4e6", s: "#cdbcb4", p: iris[0], d: iris[2], l: iris[4], r: skin[1], q: skin[2], h: skin[4],
@@ -78,11 +94,11 @@ export function bram(): Canvas {
     "..wdlr.",
     "..rrrq.",
   ], key);
-  // A long nose, bent where it was once broken; the folds from it to a flat mouth; the old scar.
-  c.stamp(23, 31, ["...qh.", "..qhq.", ".qhhh.", "rhhhq.", ".rrqr."], key);
-  c.line("29,35 31,37 31.4,40", skin[2], face);
-  c.stamp(25, 39, ["......q", "mmmmmm.", ".qqqq.."], { m: "#7c3630", q: skin[2] });
-  c.stamp(27, 43, ["qqqq"], key);
+  // A long nose, bent where it was once broken; a flat mouth, pulled down at its corner; the old scar.
+  c.stamp(23, 31, ["..qh.", "..hq.", ".hh..", ".rhq.", "..rr."], key);
+  c.stamp(26, 39, ["mmmmm.", ".qqq.m"], { m: "#7c3630", q: skin[2] });
+  c.stamp(28, 43, ["qqq"], key);
+  c.dot(32, 37, skin[2]); c.dot(33, 38, skin[2]);
   c.stamp(37, 30, ["..c", ".c.", ".c.", "c..", "c.."], key);
 
   const ear = c.fill("45,25 48,23.5 50,26 49,31 46,35 44,34", skin[3]);

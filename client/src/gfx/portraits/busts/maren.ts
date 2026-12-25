@@ -1,8 +1,10 @@
-/** Maren, who keeps the pad in the Waking Hollow: warm and knowing, brown hair tied high in cyan, a chalk tunic. */
+/**
+ * Maren, who keeps the pad in the Waking Hollow: warm and knowing, brown hair tied high in cyan,
+ * a chalk robe under a mantle hemmed in cyan.
+ */
 import { Canvas } from "../canvas.js";
 import { locks } from "../hair.js";
 import { ACCENTS, CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
-import { tunic } from "../tunic.js";
 
 const { chalk } = CLOTH, { brass } = METAL, cyan = ACCENTS.cyan;
 const hair = HAIRS.brown, skin = SKIN.light, iris = EYES.teal;
@@ -19,7 +21,34 @@ export function maren(): Canvas {
   ]), hair[0]);
   locks(c, hair, [{ through: "46,27 49,33 47,41", wide: 7, tone: 1, seam: 0 }]);
 
-  tunic(c, chalk, cyan, 0.94);
+  // The hood, lowered behind her neck.
+  const hood = c.fill("41,42 51,37 60,41 64,49 60,57 46,58", chalk[2]);
+  c.fill("46,43 53,40 59,45 59,52 50,54", chalk[1], hood);
+  c.edge(hood, chalk[0]);
+
+  // The robe: far shoulder, near shoulder, and the mantle laid over them with its teal hem.
+  const body = c.fill("26,48 18,53 11,59 7,66 5,72! 67,72! 65,61 58,54 46,48", chalk[3]);
+  c.fill("16,60 20,62 20,72! 5,72! 8,66", chalk[2], body);
+  c.fill("48,62 56,64 58,72! 45,72!", chalk[2], body);
+  c.line("17,63 14,68 14,72", chalk[1], body);
+  c.line("55,65 58,68 59,72", chalk[1], body);
+  c.line("49,64 47,72", chalk[1], body);
+  c.edge(body, chalk[0]);
+  const sash = c.fill("27,60 34,60 36,72! 26,72!", cyan[2]);
+  c.fill("32,60 34,60 36,72! 33,72!", cyan[1], sash);
+  c.edge(sash, cyan[0]);
+  c.line("29,62 28,72", cyan[4], sash);
+  const mantle = c.fill("29,49 21,51 14,55 11,60 18,64 27,65 32,63 42,66 54,66 65,62 63,56 56,51 47,47", chalk[4]);
+  c.fill("11,58 18,60 28,61 32,58 42,62 54,62 65,58 65,64 54,68 42,68 32,64 18,66 11,62", chalk[3], mantle);
+  c.line("24,52 21,57 21,61", chalk[2], mantle);
+  c.line("19,54 16,59", chalk[2], mantle);
+  c.line("44,54 47,59 47,63", chalk[2], mantle);
+  c.line("52,52 56,57 57,63", chalk[2], mantle);
+  c.line("49,51 52,56 52,59", chalk[1], mantle);
+  c.line("11,58 18,62 27,63 32,61 42,64 54,64 65,60", cyan[1], mantle);
+  c.line("11,59 18,63 27,64 32,62 42,65 54,65 65,61", cyan[3], mantle);
+  c.line("13,60 18,62.6 24,63.4", cyan[4], mantle);
+  c.edge(mantle, chalk[0]);
 
   // Neck and the crossed collar.
   const neck = c.fill("31,36 44,30 45,42 47,50 38,56 30,52 32,43", skin[3]);
@@ -56,8 +85,8 @@ export function maren(): Canvas {
     r: skin[1], q: skin[2], b: hair[2], B: hair[1], m: "#a03f45", t: "#e2716c", c: "#f6b9a2",
   };
   c.stamp(31, 21, [
-    "..bbBBb..",
-    ".b.....b.",
+    ".........",
+    "..BBBBB..",
     ".........",
     "..rrrrr..",
     "..kkkkkk.",

@@ -1,10 +1,12 @@
-/** Aldric, the city's herald: slim, fair and exact, in an oxblood tunic buttoned to a tall collar edged in gold. */
+/**
+ * Aldric, the city's herald: slim, fair and exact, in an oxblood tabard and cape,
+ * a tall collar and shoulder plates, all of it edged in gold.
+ */
 import { Canvas } from "../canvas.js";
 import { locks } from "../hair.js";
-import { ACCENTS, CLOTH, EYES, HAIRS, SKIN } from "../ramps.js";
-import { tunic } from "../tunic.js";
+import { CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 
-const { oxblood } = CLOTH, gold = ACCENTS.gold;
+const { oxblood, oxbloodLit: cape } = CLOTH, { gold } = METAL;
 const hair = HAIRS.blonde, skin = SKIN.porcelain, iris = EYES.blue;
 
 export function herald(): Canvas {
@@ -16,17 +18,52 @@ export function herald(): Canvas {
     { through: "44,28 47,36 45,45", wide: 6, tone: 1, seam: 0 },
   ]);
 
-  const { chest, near } = tunic(c, oxblood, gold, 0.94);
-  // The buttoned front: a flap edged in gold cord, the buttons down it.
-  c.line("33,59 36,64 37,72", oxblood[0], chest);
-  c.line("32,59 35,64 36,72", gold[3], chest);
-  c.line("28,58 28,64 27,72", oxblood[1], chest);
-  for (const y of [62, 68]) c.stamp(30, y, ["yg", "gG"], { y: gold[5], g: gold[3], G: gold[1] });
-  // A gold cord looped at the near shoulder.
-  c.line("51,54 55,54.5 59,58 60,63", gold[1], near);
-  c.line("51,53 55,53.5 59,57 61,62", gold[4], near);
-  c.line("52,55 51,61 45,65 39,64", gold[1], chest);
-  c.line("52,54 50,60 45,64 38,63", gold[3], chest);
+  // The cape, over both shoulders and behind the neck.
+  const cloak = c.fill("28,49 18,53 9,58 5,65 3,72! 70,72! 68,62 60,54 48,48", cape[2]);
+  c.fill("60,56 67,63 69,72! 62,72! 61,64", cape[3], cloak);
+  c.fill("8,62 12,59 12,72! 6,72!", cape[3], cloak);
+  c.line("65,64 66,72", cape[1], cloak);
+  c.edge(cloak, cape[0]);
+
+  // The tabard, with its bright panel and gold borders down the front.
+  const coat = c.fill("26,50 18,56 15,64 15,72! 58,72! 59,62 54,54 46,50", oxblood[2]);
+  c.fill("36,54 48,54 54,61 53,72! 38,72!", oxblood[3], coat);
+  c.line("49,58 46,64 40,66", oxblood[2], coat);
+  c.line("52,62 48,69 41,71", oxblood[1], coat);
+  c.fill("15,60 19,56 19,72! 15,72!", oxblood[1], coat);
+  c.edge(coat, oxblood[0]);
+  c.fill("22,54 34,54 37,62 37,72! 21,72! 21,62", gold[2], coat);
+  c.line("22,56 22,64 21,72", gold[4], coat);
+  c.line("34,55 37,63 37,72", gold[3], coat);
+  const panel = c.fill("24,54 32,54 35,63 35,72! 23,72! 23,63", cape[3], coat);
+  c.fill("30,54 34,60 35,72! 32,72! 32,62", cape[2], panel);
+  c.edge(panel, gold[0]);
+  // The door of Highmere, stitched in gold.
+  c.stamp(25, 62, [
+    "..ggg..",
+    ".gyyyG.",
+    "gyoooyG",
+    "gyoGoyG",
+    "gyoGoyG",
+    "gyoGoyG",
+    "gyoGoyG",
+    "gyoGoyG",
+    "GGGGGGG",
+  ], { g: gold[3], y: gold[4], G: gold[2], o: cape[1] });
+
+  // Shoulder plates, gold round a wine field.
+  const near = c.fill("47,54 54,51 62,53 67,59 68,66 61,68 53,66 48,61", gold[3]);
+  c.fill("48,60 56,64 67,63 68,67 60,69 50,65", gold[2], near);
+  c.fill("50,55 55,52 60,54 56,56", gold[4], near);
+  c.edge(near, gold[0]);
+  const field = c.fill("52,58 57,56 63,58 64,62 59,63 53,61", oxblood[3]);
+  c.fill("53,58 57,57 60,58 55,59", oxblood[4], field);
+  c.edge(field, gold[1]);
+  c.stamp(56, 53, ["yy"], { y: gold[5] });
+  const off = c.fill("21,53 14,53 8,58 7,64 13,65 19,61", gold[3]);
+  c.fill("8,61 14,62 20,58 19,62 13,66 7,65", gold[2], off);
+  c.line("12,56 16,55", gold[5], off);
+  c.edge(off, gold[0]);
 
   // Neck.
   const neck = c.fill("32,38 45,31 46,42 47,52 32,52 33,45", skin[3]);
