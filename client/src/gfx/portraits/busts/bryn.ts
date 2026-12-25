@@ -1,5 +1,6 @@
 /** Bryn, who burns charcoal in the Mistwood: young, broad and blunt, soot to the eyebrows, her axe on her back. */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { FOLK } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -8,17 +9,17 @@ import { EYES, HAIRS, SKIN } from "../ramps.js";
 const { soot, crimson, apron, steel } = FOLK;
 const hair = HAIRS.black, skin = SKIN.light, iris = EYES.amber;
 
-/** Broad and short, full in the cheek, the jaw square and heavy. */
+/** Broad and short, full in the cheek. */
 export const brynHead: TiltedHead = {
   skin, line: "#98403c",
   face: {
     top: 14,
-    rows: `21-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45 21-45 20-45 20-45 20-45 20-45 20-45 20-45 20-45
-      20-45 21-45 21-45 22-45 22-44 23-43 24-42 25-41 27-40 29-38`,
+    rows: `22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 21-45 21-45 21-45 22-45 22-45 22-45
+      22-45 22-44 22-43 22-42 23-41 24-40 25-39 26-38 28-36`,
   },
-  chinTo: 38,
-  neck: "31,36 32,46 32,56 46,56 47,50 45.4,44 45.4,34 42,32",
-  shade: "28,36 31,47 30,58 35,58 36.4,50.6 42,48 47,41.6 48,32",
+  chinTo: 36,
+  neck: "31.4,36 33,44 32.6,56 45,56 46.4,50 44.6,43 44.6,34 42,32",
+  shade: "28,34 31,43 31,57 34.6,57 35.4,48 40,45 45,38 46,30",
 };
 
 export function bryn(): Canvas {
@@ -73,47 +74,12 @@ export function bryn(): Canvas {
   c.edge(left, soot[0]);
 
   const head = drawTiltedFace(c, brynHead, "20,12 48,12 47,27 43,25 40,22 33,21 26,22 20,25");
-  const key = {
-    k: "#1c1014", w: "#fff8ee", s: "#cbbab0", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2], h: skin[4],
-    b: "#211e2a", m: "#8c3a3a", t: "#cf7a70", f: "#d98b72", g: "#c0a197", G: "#98807b",
-  };
-  // Soot wiped across the cheek and the chin.
-  c.fill("35,35.6 40,31.6 45,30 45,33 41,35.6 37,38", key.g, head);
-  c.fill("40,33 45,31 45,32.6 41,34.6", key.G, head);
-  c.line("38,38.6 43,36", key.g, head);
-  c.stamp(31, 41, [".gg.", "gggg"], key);
-  c.edge(head, skin[1], "right");
-  // Thick straight brows, level eyes, freckles.
-  c.stamp(29, 22, [
-    "...bbbbbb.",
-    ".bbbbbbbbb",
-    ".bbb......",
-    "..........",
-    "...rrrrr..",
-    "..kkkkkkk.",
-    ".kkwddwskk",
-    "..wdpddwk.",
-    "..wipilw..",
-    "...lLlr...",
-    "...rrrr...",
-  ], key);
-  c.stamp(20, 23, [
-    "..bbbb.",
-    ".bbbbbb",
-    ".....bb",
-    ".......",
-    "..rrrr.",
-    ".kkkkkk",
-    "..wddwk",
-    "..dpdw.",
-    "..ipiw.",
-    "..lLr..",
-    "..rrr..",
-  ], key);
-  for (const [x, y] of [[29, 34], [31, 35], [33, 34], [35, 35], [22, 34]] as const) c.dot(x, y, key.f);
-  // A short snub nose.
-  c.stamp(23, 31, ["..hq.", ".hhq.", "hHhhq".replace("H", "h"), "rqhqr", ".rrr."], key);
-  c.stamp(26, 39, ["mmmmmmmm", ".tttttq.", "..qqq..."], key);
+  const key = { r: skin[1], q: skin[2], m: "#8c3a3a", t: "#d77f74", f: "#e0a184", g: "#d9b9a8" };
+  // Soot wiped across the cheek.
+  c.fill("37,36 41,33 44,32 44,34 41,36 38,38", key.g, head);
+  drawFeatures(c, { iris, skin, line: brynHead.line, lids: "round", brows: "straight", nose: "small", lash: "#1c1014", brow: ["#211e2a", "#211e2a"], white: "#fff8ee", shade: "#cbbab0" });
+  for (const [x, y] of [[28, 34], [30, 35], [32, 34], [23, 36]] as const) c.dot(x, y, key.f);
+  c.stamp(27, 38, ["mmmmmm", ".ttt..", "..q..."], key);
 
   const ear = c.fill("44.6,26 48,24.4 49.6,27 48.4,32 45,34", skin[3]);
   c.edge(ear, skin[1]);

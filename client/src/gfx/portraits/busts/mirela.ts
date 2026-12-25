@@ -1,5 +1,6 @@
 /** Mirela, the apothecary: long-faced and drowsy, amused by something, a loose braid and a belt of tinctures. */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { FOLK, trimToDome } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -8,17 +9,17 @@ import { ACCENTS, CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 const { slate, linen } = CLOTH, { apron } = FOLK, { brass } = METAL, violet = ACCENTS.violet;
 const hair = HAIRS.black, skin = SKIN.light, iris = EYES.violet;
 
-/** Long and narrow, the cheek hollow, the chin long. */
+/** Slim, running to a small chin. */
 export const mirelaHead: TiltedHead = {
   skin, line: "#a0444a",
   face: {
     top: 14,
-    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42 22-42 22-42
-      22-41 23-41 23-41 23-40 24-40 25-39 25-38 26-37 27-36 28-35 30-34`,
+    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42
+      22-42 22-42 22-41 23-40 24-39 25-38 26-37 27-36 28-35 30-33`,
   },
-  chinTo: 34,
+  chinTo: 33,
   neck: "32,38 33.4,43 32.4,48 30,53 34,59 42,57 47.6,50 43.4,46 42,41 42,34 38,33",
-  shade: "30,36 32,46 30,57 33.4,57 35,48 38.6,44 43,38.6 43,30",
+  shade: "30,36 32,44 30,55 33.4,55 35,46 38.6,42 43,36.6 43,30",
 };
 
 export function mirela(): Canvas {
@@ -56,49 +57,12 @@ export function mirela(): Canvas {
   const belt = c.fill("13,55 17,53 31,65 34,72! 25,72!", apron[3]);
   c.edge(belt, apron[0]);
 
-  const head = drawTiltedFace(c, mirelaHead, "20,12 48,12 46,30 42,30 40,24 35,20.6 29,20.6 25,24 22,29");
-  // A long cheek, a little hollow.
-  c.fill("42,32 42,38 38,42 35,42 39,37", skin[2], head);
-  c.edge(head, skin[1], "right");
-
-  const key = {
-    k: "#1d1220", K: "#6d3f58", w: "#ffffff", s: "#cabfdc", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2], h: skin[4], o: mirelaHead.line,
-    b: "#3b2c3a", m: "#7c2740", t: "#c14f63", c: "#f3b6a4",
-  };
-  // Drowsy eyes: heavy lids drooping at the corner under high thin brows, a tired fold beneath.
-  c.stamp(29, 20, [
-    "..bbbbb...",
-    ".b.....b..",
-    "..........",
-    "...rrrr...",
-    "..KKKKKK..",
-    ".KqqqqqKk.",
-    ".kkkkkkkkk",
-    "kksdwddkkr",
-    "..wdpddr..",
-    "..wilLir..",
-    "...lLL.q..",
-    "..q.rr....",
-    "...qqqq...",
-  ], key);
-  c.stamp(21, 23, [
-    "..bbb.",
-    "......",
-    "......",
-    "..KKK.",
-    ".KqqqK",
-    ".kkkkk",
-    "kkkkkk",
-    ".sdwdr",
-    ".wdpi.",
-    ".wlLr.",
-    "..rr.q",
-    "..qqq.",
-  ], key);
-  // A long nose, a mole, and a slow crooked smile.
-  c.stamp(23, 32, ["...q", "..hq", "..hq", ".hhq", ".hhqr", ".rqr."], key);
-  c.dot(36, 38, "#5b2a2c");
-  c.stamp(27, 40, [".......m", "mmmmmmm.", ".tttt...", "..qq...."], key);
+  drawTiltedFace(c, mirelaHead, "20,12 48,12 46,30 42,30 40,24 35,20.6 29,20.6 25,24 22,29");
+  const key = { q: skin[2], m: "#8a3148", t: "#cc6a78" };
+  // Drowsy eyes under thin brows, a mole, and a slow crooked smile.
+  drawFeatures(c, { iris, skin, line: mirelaHead.line, lids: "soft", brows: "thin", nose: "soft", lash: "#1d1220", lid: "#6d3f58", brow: ["#4a3648", "#4a3648"] });
+  c.dot(36, 37, "#5b2a2c");
+  c.stamp(28, 38, ["....m", "mttm.", ".q..."], key);
 
   // Hair: parted on the far side, sweeping loose over the ear and into the braid.
   const before = c.pixels.slice();

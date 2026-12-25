@@ -1,8 +1,9 @@
 /**
- * Nim, who picks over the Old Quarry: small, quick and unwashed, a pointed freckled face, slanting teal eyes, a chipped
- * grin, red hair yanked up in a bright rag, a patched moss coat too big for her and a hook of old iron on her back.
+ * Nim, who picks over the Old Quarry: small, quick and unwashed, a freckled face, bright teal eyes, a grin,
+ * red hair yanked up in a bright rag, a patched moss coat too big for her and a hook of old iron on her back.
  */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { CLOTH_B, ear } from "../folk-b.js";
 import { lock, locks, locksOnSkull } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -11,17 +12,17 @@ import { ACCENTS, CLOTH, ELDER, EYES, PLAYER_HAIRS, SKIN } from "../ramps.js";
 const { moss, hide } = CLOTH_B, { cyan } = ACCENTS, { ash } = CLOTH, { cream: rope } = ELDER;
 const hair = PLAYER_HAIRS.red, skin = SKIN.light, iris = EYES.teal;
 
-/** Wide at the eyes, running in quick straight cheeks to a sharp little chin. */
+/** Small and quick: a short face on a neat round chin. */
 export const nimHead: TiltedHead = {
   skin, line: "#a83f45",
   face: {
     top: 14,
-    rows: `22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 21-43 21-43 21-43 21-43 22-43 22-43 22-42 22-41 23-40 23-39
-      24-38 24-37 25-36 25-35 26-34 27-33 28-31`,
+    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42
+      22-42 22-41 22-40 23-39 24-38 25-37 26-36 27-35 29-33`,
   },
-  chinTo: 31,
+  chinTo: 33,
   neck: "30.6,36 31.4,42 31,46 30,54 42,54 46,45 42.4,42 41.6,38 41.6,33 38,32",
-  shade: "29,34 30.4,44 30,54 32.4,54 33,45.6 37,42 42,36.6 43.6,30",
+  shade: "29,34 30.4,43 30,53 32.4,53 33,44.6 37,41 42,36.6 43.6,30",
 };
 
 export function nim(): Canvas {
@@ -76,58 +77,19 @@ export function nim(): Canvas {
   c.edge(end, cyan[0]);
 
   const face = drawTiltedFace(c, nimHead, "20,12 48,12 47,27 44,25 41,19.6 35,17 28,18 24,21.6 20,27");
-  const key = {
-    k: "#2b1420", w: "#ffffff", s: "#b8d2d6", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4],
-    r: skin[1], q: skin[2], h: skin[4], b: hair[2], B: hair[3], m: "#7f2a33", f: "#dd9474", o: "#cfa896",
-  };
-  // Cat's eyes: tilted up and out, the pupil a slit.
-  c.stamp(29, 20, [
-    "........BB.",
-    ".....BBBB..",
-    ".BBBBBb....",
-    ".Bb........",
-    "........kk.",
-    "...kkkkkkkk",
-    ".kkkkkkkkkr",
-    ".kwwddkddwk",
-    ".rwwdikidwk",
-    "..wwlikils.",
-    "..swlLkLs..",
-    "...rrLLr...",
-  ], key);
-  c.stamp(20, 23, [
-    ".BB....",
-    "..BBBB.",
-    "....bB.",
-    ".......",
-    ".kk....",
-    ".kkkkk.",
-    "..kkkkk",
-    "..wdkdk",
-    "..wikid",
-    "..wlkl.",
-    "..rLkL.",
-    "...rr..",
-  ], key);
-  // A turned-up nose, freckles across it.
-  c.stamp(23, 32, ["...q", "..hq", ".hhq", "..rr"], key);
-  for (const [x, y] of [[29, 33], [31, 32], [33, 34], [35, 32], [36, 34], [31, 35], [38, 33], [23, 33], [25, 32]] as const) c.dot(x, y, key.f, face);
-  // A lopsided grin with a chipped tooth.
-  c.stamp(26, 36, [
-    "........mm",
-    "mmmmmmmmm.",
-    ".wwwwwww..",
-    ".mwwmwm...",
-    "..mmmm....",
-  ], key);
+  const key = { m: "#8f3038", w: "#ffffff", q: skin[2], f: "#e0a184", o: "#e6c0ab" };
+  drawFeatures(c, { iris, skin, line: nimHead.line, lids: "round", brows: "arched", nose: "small", lash: "#2b1420", brow: [hair[2], hair[2]] });
+  for (const [x, y] of [[24, 35], [28, 34], [30, 35], [36, 34], [34, 33]] as const) c.dot(x, y, key.f, face);
+  // A grin that's up to something.
+  c.stamp(27, 37, ["......m", "mmmmmm.", ".wwww..", "..qq..."], key);
   // Quarry dust on her cheek.
-  c.stamp(37, 35, [".oo", "ooo", "oo."], key);
+  c.stamp(37, 35, [".oo", "oo."], key);
 
   ear(c, skin, "42,26 45.4,24 47.4,26.4 46.6,30.6 43.4,33.4", [[44, 27], [45, 26], [44, 30]]);
   const bare = c.pixels.slice();
   // Dragged up tight off the brow.
-  const cap = c.fill("21,23! 19.6,18.6 21.4,13.6 26,9.6 34,7.6 42,8.6 48,11 52,16 49.6,22 47.4,28 45,25! 44,20 40,16.4 34,14.8 28,15.6 24,18.6!", hair[2]);
-  locksOnSkull(c, hair, { cap, bare, brow: "22,23 24.6,18.6 28.6,16 34,15 39,16.6 42.6,20 44,25 44,29 22,29", clumps: [
+  const cap = c.fill("21,23! 19.6,18.6 21.4,13.6 26,9.6 34,7.6 42,8.6 48,11 52,16 49.6,22 47.4,28 45,25! 44,21 40,18.4 34,17 28,18 24,20.6!", hair[2]);
+  locksOnSkull(c, hair, { cap, bare, brow: "22,24 24.6,20 28.6,18 34,17 39,18.4 42.6,21 44,25 44,29 22,29", clumps: [
     { through: "45.4,29 47,21 51,14", wide: 4.6, tone: 2, seam: 1, shade: "right" },
     { through: "43.6,24 46,18 51,13", wide: 5, tone: 2, seam: 1, shade: "right", shine: [0.3, 0.6, 3] },
     { through: "40.6,18.6 44,14.6 51,12.4", wide: 5, tone: 3, seam: 1, shade: "right", shine: [0.25, 0.55] },
@@ -138,10 +100,11 @@ export function nim(): Canvas {
   ] });
   // What wouldn't stay up: a forelock over one side, a wisp before the ear.
   for (const l of [
-    { through: "34,13 30,15.6 27,20 27.4,26", wide: 4, tone: 3, seam: 1 },
-    { through: "31,14 24,16.6 21,23 21.4,35", wide: 4.4, tone: 3, seam: 0, shine: [0.3, 0.5] as const },
+    { through: "31,12 23,15.6 20.2,23 21,36", wide: 6.4, tone: 3, seam: 1, shine: [0.3, 0.5] as const },
+    { through: "36,13 33,16 32.4,18.6 32.8,21", wide: 4, tone: 3, seam: 1 },
+    { through: "34,13 30,15.6 27,20 27.4,26", wide: 4.6, tone: 3, seam: 1 },
     { through: "43,18 44.6,24 42.6,34", wide: 3.2, tone: 3, seam: 0 },
-  ]) lock(c, hair, l);
+  ]) c.rim(lock(c, hair, l), hair[0]);
   // The rag that ties it, knotted with its ends up.
   const knot = c.fill("47,9.6 50.6,8 52.6,16 49.4,17.6", cyan[3]);
   c.fill("50,9 51.4,9 53,16 51,17", cyan[1], knot);

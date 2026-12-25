@@ -1,5 +1,6 @@
 /** Wenna, the castle's cook: round, rosy and always talking, a red kerchief knotted at her nape and a spoon to hand. */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { FOLK } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -8,16 +9,16 @@ import { CLOTH, EYES, HAIRS } from "../ramps.js";
 const { chalk, linen } = CLOTH, { ruddy: skin, crimson, apron } = FOLK;
 const hair = HAIRS.brown, iris = EYES.teal;
 
-/** All curves: a round cheek and a small chin with a second one under it. */
+/** All curves: a round cheek and a full chin. */
 export const wennaHead: TiltedHead = {
   skin, line: "#a34540",
   face: {
     top: 15,
-    rows: `21-44 21-44 21-44 21-44 21-44 21-44 21-44 21-44 21-44 21-44 21-44 20-44 20-44 20-44 20-44 20-44 20-44 20-44 20-44 20-44
-      20-44 21-44 21-43 22-42 23-41 24-40 25-39 26-38 28-35`,
+    rows: `22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 21-44 21-44 21-44 21-44 21-44 21-44 21-44
+      21-44 21-43 21-42 21-41 22-40 23-39 24-38 25-37 27-35`,
   },
   chinTo: 35,
-  neck: "28,38 29,44 30,48 31,56 46,56 48,49 46,43 45,34 40,32",
+  neck: "30,38 31,44 31,49 31,56 45,56 47,49 45,43 44.6,34 40,32",
   shade: "28,42 31,49 30,58 34,58 36,51.6 42,48.6 46,43 46,32",
 };
 
@@ -65,52 +66,13 @@ export function wenna(): Canvas {
   c.edge(spoon, apron[0]);
   c.stamp(41, 58, ["kaak", "kaak", "kaAk", "kaAk", "kaAk", "kaAk"], { k: apron[0], a: apron[4], A: apron[3] });
 
-  const head = drawTiltedFace(c, wennaHead, "20,13 47,13 46,27 42,24.6 36,22.4 28,22.4 21,25");
-  const key = {
-    k: "#2b1618", w: "#ffffff", s: "#bfd6d2", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2], h: skin[4], H: skin[5],
-    b: hair[2], m: "#8f2f33", t: "#fff8ee", c: "#ef9a86", C: "#f6b39c", T: "#d8615c",
-  };
-  // Round cheeks, pushed up by the smile.
-  c.fill("33,33 37,31.4 41.6,33 41.6,36.6 37,38 33.6,36.4", key.c, head);
-  c.fill("20,33 22.6,33 23,36.6 20.6,37", key.c, head);
-  c.line("36,33 39,33", key.h, head);
-  c.stamp(29, 22, [
-    "...bbbb...",
-    "..b...bb..",
-    "..........",
-    "...rrrr...",
-    "..........",
-    "..kkkkkkk.",
-    ".kwddwskr.",
-    "..dpddw.r.",
-    "..ipiiw...",
-    "..lLLlr...",
-    "...rrr....",
-  ], key);
-  c.stamp(20, 23, [
-    "..bbb..",
-    ".b...b.",
-    ".......",
-    "..rrr..",
-    ".......",
-    ".kkkkk.",
-    ".kddwsk",
-    "..pddw.",
-    "..piiw.",
-    "..LLl..",
-    "..rrr..",
-  ], key);
-  // A button nose.
-  c.stamp(23, 32, [".hq.", "hHhq", "hhhr", "rqr."], key);
-  // Mid-sentence, smiling.
-  c.stamp(24, 37, [
-    "m.........m",
-    ".mmmmmmmmm.",
-    "..mttttttm.",
-    "..mTTTTTm..",
-    "...mmmmm...",
-    "....qq.....",
-  ], key);
+  drawTiltedFace(c, wennaHead, "20,13 47,13 46,27 42,24.6 36,22.4 28,22.4 21,25");
+  const key = { q: skin[2], m: "#8f2f33", w: "#fff8ee", t: "#d8615c", c: "#f4ab95" };
+  drawFeatures(c, { iris, skin, line: wennaHead.line, lids: "round", brows: "arched", nose: "small", lash: "#2b1618", brow: [hair[2], hair[2]] });
+  // Rosy cheeks, and a smile mid-sentence.
+  c.stamp(35, 34, [".ccc.", "ccccc", ".ccc."], key);
+  c.stamp(22, 36, ["cc", "cc"], key);
+  c.stamp(27, 37, ["m.....m", ".mmmmm.", ".mwwwm.", "..mtm.."], key);
 
   // The bob, turned under at the jaw, showing beneath the kerchief.
   const cap = c.fill("20,28 19.4,22 22,18 34,17 46,18 50,24 50,34 47.6,42 43,42 43.6,33 43.6,27 40,23 32,22 25,22.6 23,28 22.4,38 20,38", hair[2]);

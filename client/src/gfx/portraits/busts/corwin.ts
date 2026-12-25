@@ -1,5 +1,6 @@
 /** Corwin, who keeps the east road: a watchman out in every weather, fair beard, creased eyes, arrows at his shoulder. */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { FOLK } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -8,15 +9,15 @@ import { CLOTH, EYES, HAIRS, SKIN } from "../ramps.js";
 const { slate, chalk, linen } = CLOTH, { apron, steel } = FOLK;
 const hair = HAIRS.blonde, skin = SKIN.tan, iris = EYES.blue;
 
-/** Lean, the cheekbone sharp; the beard makes the jaw. */
+/** Lean; the beard makes the jaw. */
 export const corwinHead: TiltedHead = {
   skin, line: "#7e352b",
   face: {
     top: 14,
-    rows: `22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 21-43 21-43 21-43 22-43 22-43 23-43 23-43 23-43
-      23-43 23-42 24-42 24-41 24-40 25-39 25-38 26-37 27-36 28-35 30-34`,
+    rows: `22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 21-43 21-43 21-43 22-43 22-43 22-43
+      22-43 22-43 22-43 22-43 22-42 22-41 23-40 24-39 25-38 26-37 28-35`,
   },
-  chinTo: 34,
+  chinTo: 35,
   neck: "31,36 32,46 31,56 44,56 46,50 44,44 44,34 40,32",
   shade: "28,36 31,48 30,58 37,58 38,50 43,45 45,38 45,30",
 };
@@ -65,39 +66,9 @@ export function corwin(): Canvas {
   c.line("28,47.6 29,55 33,63", chalk[4], left);
   c.stamp(30, 61, [".kkkk.", "ksWSSk", "kWSSdk", "kSSddk", ".kkkk."], { k: steel[0], s: steel[4], W: steel[5], S: steel[3], d: steel[2] });
 
-  const head = drawTiltedFace(c, corwinHead, "20,12 46,12 45,26 42,24 38,20 32,18.4 26,20 20,24");
-  c.fill("35,32 40,30.6 41,33 37,34.6", skin[4], head);
-  const key = {
-    k: "#2a1614", w: "#fff8ee", s: "#c7bcb4", p: iris[0], d: iris[1], i: iris[2], l: iris[4], r: skin[1], q: skin[2], h: skin[4], H: skin[5],
-    b: "#8d6f49", B: "#5f4430", m: "#7a3530", c: "#dd9778",
-  };
-  // Eyes screwed up against weather.
-  c.stamp(29, 22, [
-    "...bbbbbb.",
-    ".bbbBBBBBb",
-    ".BBB......",
-    "...qqqqq..",
-    "..rrrrrrr.",
-    ".kkkkkkkkk",
-    "..wdpdwskr",
-    "..wililr..",
-    "...rrrr.rr",
-    "....qqqq..",
-  ], key);
-  c.stamp(21, 23, [
-    ".bbbb.",
-    "bbBBBb",
-    "....BB",
-    ".qqqq.",
-    ".rrrrr",
-    ".kkkkk",
-    "..dpdk",
-    "..ilw.",
-    "..rrr.",
-    "...qq.",
-  ], key);
-  c.stamp(22, 29, ["...hq.", "...hq.", "..hhq.", "..hHhq", ".hhhhr", ".rrqrr"], key);
-  c.line("36,30 41,28.6", skin[2], head);
+  drawTiltedFace(c, corwinHead, "20,12 46,12 45,26 42,24 38,20 32,18.4 26,20 20,24");
+  const key = { r: skin[1], q: skin[2], m: "#7a3530", c: "#dd9778" };
+  drawFeatures(c, { iris, skin, line: corwinHead.line, lids: "level", brows: "straight", nose: "straight", lash: "#2a1614", brow: ["#8d6f49", "#6f5338"], white: "#fff8ee", shade: "#c7bcb4" });
 
   // The beard: short and full, close to the jaw, the moustache over it.
   const beard = c.fill("44,28 43.6,37 41,42 37,46.4 32,48 27.6,46 24.6,42 23,37 26,36 30,35.4 35,36 38,38 41,34 42.4,28", hair[3]);
@@ -115,7 +86,7 @@ export function corwin(): Canvas {
     { through: "28,36.4 24.6,37 23.4,41", wide: 3, tone: 3, seam: 1, strands: false },
     { through: "28,36.4 33,36.6 36.6,41", wide: 3.4, tone: 3, seam: 1, strands: false, shade: "left" },
   ]);
-  c.line("28,36 32,36.4", hair[5]);
+  c.line("28,36 31,36.4", hair[4]);
 
   const ear = c.fill("43,26 46,24 48,26.4 47,31.6 43.6,34", skin[3]);
   c.edge(ear, skin[1]);

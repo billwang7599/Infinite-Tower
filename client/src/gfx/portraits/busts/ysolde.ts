@@ -1,5 +1,6 @@
 /** Ysolde Thatcher of the Collegium of Thresholds: sixty, exact and unhurried, a silver bob cut like stone, a sigil on her breast. */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { trimToDome } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -8,17 +9,17 @@ import { ACCENTS, CLOTH, ELDER, EYES, METAL, SKIN } from "../ramps.js";
 const { slate } = CLOTH, { brass } = METAL, violet = ACCENTS.violet;
 const hair = ELDER.hoar, skin = SKIN.porcelain, iris = EYES.violet;
 
-/** All bone: a high cheek, a long hollow under it, a small hard chin. */
+/** The narrowest: a high cheek and a small chin. */
 export const ysoldeHead: TiltedHead = {
   skin, line: "#96485a",
   face: {
     top: 14,
-    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42 22-42 22-42
-      23-41 23-41 23-40 24-40 25-39 25-38 26-37 27-36 28-35 29-34`,
+    rows: `22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 22-41 21-41 21-41 21-41 22-41 22-41 22-41
+      22-41 22-41 22-41 23-40 24-39 25-38 26-37 27-36 28-35 30-33`,
   },
-  chinTo: 34,
+  chinTo: 33,
   neck: "32,36 33.4,43 33,48 32,56 42,56 44,48 42.4,42 42.4,33 38,32",
-  shade: "29,34 32,46 31,58 34.6,58 35.4,48 38.6,44 43,38 43.4,30",
+  shade: "29,34 32,45 31,57 34.6,57 35.4,47 38.6,43 43,37 43.4,30",
 };
 
 export function ysolde(): Canvas {
@@ -68,48 +69,13 @@ export function ysolde(): Canvas {
   ].map((row) => row.replace(/\./g, "v")).map((row, i) => (i === 0 || i === 8 ? row.replace(/v/g, ".") : i === 1 || i === 7 ? row.replace(/v/g, ".") : row)),
   { b: brass[2], V: violet[3], L: violet[5], v: violet[1], w: violet[4], W: "#ffffff" });
 
-  const head = drawTiltedFace(c, ysoldeHead, "20,12 48,12 45,30 42,27 40,24.6 35,21.6 30,20.6 26,23 22,28");
-  // The hollow of the cheek, under a bone that catches the light.
-  c.fill("42,31 42,37 38,41.6 35,42 37,38 40,34", skin[2], head);
-  c.edge(head, skin[1], "right");
-
-  const key = {
-    k: "#211527", K: "#7a5470", w: "#ffffff", s: "#cbc6e2", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2],
-    b: hair[1], m: "#8a4a58", t: "#c98088", h: skin[4], o: ysoldeHead.line,
-  };
-  // Sunken lids over a level look; crow's feet, and a fold under each eye.
-  c.stamp(29, 21, [
-    "......bb..",
-    "..bbbbb...",
-    "..........",
-    "..........",
-    "..qqqqqq..",
-    ".KKKKKKKq.",
-    ".kkkkkkkk.",
-    "kksdwddk.q",
-    "..wdpddrq.",
-    "..rilLr...",
-    "...rrr..qq",
-    ".q........",
-    "..qqqqq...",
-  ], key);
-  c.stamp(21, 25, [
-    ".bbbb.",
-    "......",
-    "......",
-    ".qqqq.",
-    ".KKKKK",
-    "kkkkkk",
-    ".sdwdr",
-    ".wdpd.",
-    "..rrr.",
-    ".....q",
-    "..qqq.",
-  ], key);
-  // A narrow, high-bridged nose; thin lips used to waiting; the line from nose to mouth.
-  c.stamp(23, 32, ["...q", "..hq", ".hhq", ".hhq", ".hqr", "..r."], key);
-  c.line("29,36 31.4,37.4 33.4,39.6 33.6,41", skin[2], head);
-  c.stamp(26, 40, ["mmmmmmm", ".tttt..", "..qq..."], key);
+  drawTiltedFace(c, ysoldeHead, "20,12 48,12 45,30 42,27 40,24.6 35,21.6 30,20.6 26,23 22,28");
+  const key = { q: skin[2], m: "#8a4a58", t: "#cf8a90" };
+  // Old lids over a level look, a fold under the near eye; lips used to waiting.
+  drawFeatures(c, { iris, skin, line: ysoldeHead.line, lids: "heavy", brows: "thin", nose: "straight", lash: "#211527", lid: "#7a5470", brow: [hair[1], hair[1]] });
+  c.stamp(33, 32, ["qqq"], key);
+  c.line("33.4,36 34.6,38", skin[2]);
+  c.stamp(28, 39, ["mmmmm", ".tt.."], key);
 
   // The bob: the fringe parted and swept in three clean locks, the sides cut longer to the front in one clean line.
   const before = c.pixels.slice();

@@ -3,6 +3,7 @@
  * tired blue eyes, a stick of marking chalk behind his ear, a coil of rope over an ash-grey coat.
  */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { CLOTH_B, ear } from "../folk-b.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -11,17 +12,17 @@ import { ACCENTS, CLOTH, ELDER, EYES, SKIN } from "../ramps.js";
 const { ash } = CLOTH, { orange } = ACCENTS, { hide } = CLOTH_B, { fur: rope, cream } = ELDER;
 const hair = ELDER.hoar, skin = SKIN.tan, iris = EYES.blue;
 
-/** Broad, the cheeks gone slack beside the mouth, a blunt chin. */
+/** Broad, with a blunt chin. */
 export const harlHead: TiltedHead = {
   skin, line: "#8a3f30",
   face: {
     top: 15,
-    rows: `22-46 22-46 22-46 22-46 22-46 22-46 21-46 21-46 21-46 22-46 22-46 21-46 20-46 20-46 20-46 20-46 20-46 21-46 21-46 21-46 21-46 21-45
-      21-45 20-44 20-44 21-43 21-42 22-41 23-40 24-39 25-38 27-35`,
+    rows: `22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 21-46 21-46 21-46 22-46 22-46 22-46 22-46
+      22-45 22-44 22-43 23-42 24-41 25-40 26-39 27-38 29-36`,
   },
-  chinTo: 37,
+  chinTo: 36,
   neck: "30,38 31,43 29,53 43,53 50,45 47.6,40 47,34 38,32",
-  shade: "28,36 30,48 29,58 32,58 34,51 40,47.6 46,42 49,34 48,30",
+  shade: "28,36 30,45 29,55 32,55 34,48 40,44.6 46,39 49,34 48,30",
 };
 
 export function harl(): Canvas {
@@ -72,63 +73,16 @@ export function harl(): Canvas {
   c.edge(ends, orange[0]);
 
   const face = drawTiltedFace(c, harlHead, "20,13 48,13 48,24 44,23 41,20 34,18.6 27,19 21,22");
-  const key = {
-    k: "#2e1516", w: "#fbf1e6", s: "#c3b2ae", p: iris[0], d: iris[2], l: iris[4], r: skin[1], q: skin[2], h: skin[4], H: skin[5],
-    B: hair[4], b: hair[3], g: hair[2], m: "#6e2f28",
-  };
-  c.line("25,21.4 30,20.6 37,21.4", skin[2], face);
-  c.line("27,19 32,18.4 37,18.8", skin[2], face);
-  // Bushy brows over tired lids that fold at the outer corner.
-  c.stamp(30, 23, [
-    "..BBBBBb..",
-    "BBBBBBBBb.",
-    ".bgbbg.bbb",
-    ".qqqqqqq.g",
-    "..hhhhhqq.",
-    ".rrrrrrrr.",
-    ".kkkkkkkkr",
-    "..wdpds..r",
-    "..sldlrr..",
-    "...rrrr...",
-    ".q.....q..",
-    "..qqqqq...",
-  ], key);
-  c.stamp(20, 24, [
-    "..BBBb..",
-    ".BBBBBb.",
-    ".bgbbgb.",
-    ".qqqqq..",
-    "..hhhq..",
-    ".rrrrr..",
-    ".kkkkk..",
-    "..dpdk..",
-    "..dlsr..",
-    "..rrr...",
-    "..qqq...",
-  ], key);
-  // A big, blunt, sun-reddened nose.
-  const red = "#dd8f73";
-  c.stamp(21, 31, [
-    ".....q..",
-    "....nq..",
-    "...nnnr.",
-    "..nHnnnr",
-    ".nHHnnnr",
-    ".nnnnnqr",
-    "..rnnqr.",
-    "...rrr..",
-  ], { ...key, n: red, H: "#f3b79a" });
-  c.line("30.6,37 34,39.4 35.6,42.6", skin[1], face);
-  c.stamp(24, 40, [".mmmmm....", "mqqqqqmmm.", "..qqqq...m", "..........", "...hhhh..."], key);
-  c.stamp(37, 34, [".hhh", "hhh.", ".h.."], key);
-  c.line("40,31 42,30.6", skin[2]);
-  c.line("40,32.4 42,33", skin[2]);
+  const key = { q: skin[2], m: "#6e2f28" };
+  c.line("29,19.6 33,19 37,19.6", skin[2], face);
+  drawFeatures(c, { iris, skin, line: harlHead.line, lids: "heavy", brows: "bushy", nose: "strong", lash: "#2e1516", brow: [hair[4], hair[2]], white: "#fbf1e6", shade: "#c3b2ae", dx: 1 });
+  c.stamp(27, 39, [".mmmmm.", "m.qq..m"], key);
 
   // Side-whiskers, thick down to the jaw.
   const whisker = locks(c, hair, [
-    { through: "45,27 45,34 41,43", wide: 6.4, tone: 2, seam: 1 },
-    { through: "44.6,26 43.4,33 38,41.6", wide: 5, tone: 3, seam: 1, shine: [0.4, 0.7] },
-    { through: "46,30 46,36 43.6,41", wide: 4, tone: 2, seam: 0, shade: "right" },
+    { through: "45,27 45,33 41.4,40", wide: 6.4, tone: 2, seam: 1 },
+    { through: "44.6,26 43.4,32 38.6,39", wide: 5, tone: 3, seam: 1, shine: [0.4, 0.7] },
+    { through: "46,30 46,34 44,38", wide: 4, tone: 2, seam: 0, shade: "right" },
   ]);
   softenSeams(c, hair, whisker);
   ear(c, skin, "46.6,24 50.6,22.4 53,25.4 52,31 48.6,35.6 46.4,33.6", [[48, 27], [49, 25], [50, 25], [49, 30], [48, 31], [49, 29], [51, 27]]);

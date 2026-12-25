@@ -1,5 +1,6 @@
 /** Odo, keeper of the roll: a stooped archivist who sleeps too little, ink on his face, a quill always behind his ear. */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { FOLK } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -8,17 +9,17 @@ import { CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 const { chalk, linen } = CLOTH, { gold } = METAL, { soot } = FOLK;
 const hair = HAIRS.brown, skin = SKIN.porcelain, iris = EYES.violet;
 
-/** A long box of a face: straight sides, a wide flat chin. */
+/** Long and thin. */
 export const odoHead: TiltedHead = {
   skin, line: "#9c4d5a",
   face: {
     top: 15,
-    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 21-42 22-42 22-42 22-42
-      22-42 22-42 22-42 22-42 23-42 23-42 23-41 23-40 24-39 25-38 26-37 27-36 28-35`,
+    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42 22-42
+      22-42 22-42 22-42 23-42 24-41 25-40 26-39 27-38 28-37 30-35`,
   },
   chinTo: 35,
   neck: "32,38 33.4,46 33,60 41,60 43,52 41.6,46 41.6,36 38,34",
-  shade: "28,38 32,50 32,60 35,60 35.6,51 39,46 42,41 43,32",
+  shade: "28,35 32,47 32,57 35,57 35.6,48 39,43 42,38 43,32",
 };
 
 export function odo(): Canvas {
@@ -50,50 +51,15 @@ export function odo(): Canvas {
   c.line("40,65 36,69", gold[2]);
   c.stamp(33, 67, [".gy.", "g..G", "g..G", ".gG.", ".gG."], { g: gold[3], y: gold[5], G: gold[2] });
 
-  const head = drawTiltedFace(c, odoHead, "20,12 46,12 45,30 42,27 38,24 32,23 26,24 21,27");
-  const key = {
-    k: "#3a2230", K: "#8d6478", w: "#ffffff", s: "#cbc4dc", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2], h: skin[4], o: odoHead.line,
-    b: hair[2], B: hair[1], m: "#94505c", u: "#d3a6b2", n: "#3a3560", N: "#7d76a0",
-  };
-  // Brows that climb in the middle, lids half shut, the bags of a man who reads by candle.
-  c.stamp(29, 22, [
-    ".bbb......",
-    "..bbbbb...",
-    "......bbb.",
-    "..........",
-    "...KKKKK..",
-    "..qqqqqqK.",
-    "..kkkkkkk.",
-    ".kwdpdwskk",
-    "..wipiwr.k",
-    "...lLlr...",
-    "..KrrrrK..",
-    "..uuuuuu..",
-    "...KKKK...",
-  ], key);
-  c.stamp(21, 23, [
-    "...bbb",
-    ".bbb..",
-    "......",
-    "......",
-    "..KKK.",
-    ".qqqqK",
-    "..kkkk",
-    ".kdpdw",
-    "..ipiw",
-    "..lLr.",
-    "..rrrK",
-    "..uuu.",
-    "...KK.",
-  ], key);
-  // A long drooping nose.
-  c.stamp(22, 32, ["...hq.", "...hq.", "..hhq.", ".ohhqq", "ohhhqr", "ohhqqr", ".ooor."], key);
-  c.line("30.6,37.4 32,39 32.6,41", skin[2], head);
-  c.stamp(26, 41, ["mmmmmmm", ".qqqqq.", "..qq..."], key);
+  drawTiltedFace(c, odoHead, "20,12 46,12 45,30 42,27 38,24 32,23 26,24 21,27");
+  const key = { r: skin[1], q: skin[2], m: "#94505c", u: "#dfb3bd", n: "#3a3560", N: "#7d76a0" };
+  // Brows that climb in the middle, lids half shut, the shadows of a man who reads by candle.
+  drawFeatures(c, { iris, skin, line: odoHead.line, lids: "heavy", brows: "worried", nose: "straight", lash: "#3a2230", lid: "#8d6478", brow: [hair[2], hair[2]] });
+  c.stamp(33, 31, ["uuuu"], key);
+  c.stamp(23, 33, ["uuu"], key);
+  c.stamp(28, 39, ["mmmmm", ".qq.."], key);
   // Ink, from a hand he keeps leaning on.
-  c.stamp(36, 38, [".NNn.", "Nnnn.", ".nnN.", ".N..."], key);
-
-
+  c.stamp(37, 36, ["Nn.", ".nn", ".N."], key);
 
   // Hair: fine, flat and overdue a cut, with a stray tuft at the crown.
   const cap = c.fill("20.6,28 19.6,20 21.6,14.4 26,10.4 32,8.4 38.4,8.4 44.4,10.6 48.4,15 50,21 49.4,29 47.6,31 46,25 44,25 42,21 34,19 26,20 23,25", hair[2]);

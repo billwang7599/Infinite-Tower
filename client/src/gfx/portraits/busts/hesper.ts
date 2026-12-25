@@ -3,6 +3,7 @@
  * already up, a sleek red bob cut to the jaw and tucked behind an ear with a gilt hoop, moss wool over linen.
  */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { CLOTH_B, ear } from "../folk-b.js";
 import { locks, locksOnSkull } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
@@ -11,15 +12,15 @@ import { ACCENTS, CLOTH, EYES, METAL, PLAYER_HAIRS, SKIN } from "../ramps.js";
 const { moss, hide } = CLOTH_B, { linen } = CLOTH, { orange } = ACCENTS, { gold } = METAL;
 const hair = PLAYER_HAIRS.red, skin = SKIN.tan, iris = EYES.amber;
 
-/** A long oval: high cheekbones, then a clean slant to a firm chin. */
+/** A clean oval, a firm small chin. */
 export const hesperHead: TiltedHead = {
   skin, line: "#8a3f30",
   face: {
     top: 15,
-    rows: `22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 21-43 21-43 21-43 21-43 21-43 22-43 22-43 22-42 23-42 23-41 23-41
-      23-40 24-39 24-38 25-37 25-36 26-35 28-33`,
+    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42 22-42
+      22-42 22-42 22-41 23-40 24-39 25-38 26-37 27-36 29-34`,
   },
-  chinTo: 33,
+  chinTo: 34,
   neck: "31.4,38 32,43 31.4,47 29,56 43,56 47.6,46.6 44,43 42.6,39 42.6,34 38,33",
   shade: "30,36 31,45 30,54 33,54 33.6,47.4 38,43.6 43,37.6 44,32",
 };
@@ -84,53 +85,12 @@ export function hesper(): Canvas {
   ], { g: gold[3], y: gold[4], G: gold[0] });
 
   drawTiltedFace(c, hesperHead, "20,13 48,13 46,27 43,24 39,19 34,18 29,20 25,24 20,30");
-  const key = {
-    k: "#2c1216", w: "#fffaf2", s: "#d3c2b6", p: iris[0], d: iris[1], i: iris[3], l: iris[4], L: iris[5],
-    r: skin[1], q: skin[2], h: skin[4], H: skin[5], b: hair[2], B: hair[1], m: "#8c2a30", t: "#c8504a", T: "#e58a78", c: "#e6a486",
-  };
+  const key = { q: skin[2], m: "#9a3436", t: "#cf6a5c" };
   // One brow lifted, the other level: she's heard this one before.
-  c.stamp(29, 19, [
-    "..........",
-    "....BBBBB.",
-    "..BBBbbbBB",
-    ".BBb......",
-    "..........",
-    "...rrrrr..",
-    "..kkkkkkkk",
-    ".kkkkkkkkk",
-    ".kwwdddwkk",
-    "..widpwds.",
-    "..widpdis.",
-    "..silLis..",
-    "...rllr...",
-    "....qq....",
-  ], key);
-  c.stamp(21, 22, [
-    ".......",
-    ".BBBBb.",
-    "..bbbB.",
-    ".......",
-    "..rrr..",
-    ".kkkkk.",
-    ".kkkkkk",
-    ".wddwk.",
-    ".wdpdw.",
-    ".wdpd..",
-    ".rlLr..",
-    "..rr...",
-  ], key);
-  // A slim straight nose.
-  c.stamp(23, 31, ["...q", "...q", "..hq", "..hq", ".hhr", "..rr"], key);
-  // A painted, crooked half-smile, and the mole beside it.
-  c.stamp(26, 37, [
-    ".......mm",
-    ".ttmttmm.",
-    "mmmmmmm..",
-    ".tTTt....",
-    "..qqq....",
-  ], key);
-  c.dot(37, 36, "#5b2420");
-  c.stamp(34, 33, [".chh.", "cchh.", ".cc.."], key);
+  drawFeatures(c, { iris, skin, line: hesperHead.line, lids: "soft", brows: "arched", nose: "soft", lash: "#2c1216", lid: "#8a4238", brow: [hair[1], hair[1]], white: "#fffaf2", lift: 1 });
+  // A crooked half-smile, and the mole beside it.
+  c.stamp(27, 38, [".....m", "mttmm.", "..q..."], key);
+  c.dot(36, 37, "#5b2420");
 
   const bare = c.pixels.slice();
   ear(c, skin, "43,26 46,24.4 47.6,27 46.6,31.4 43.8,34", [[45, 27], [45, 28], [45, 31]]);
@@ -142,7 +102,7 @@ export function hesper(): Canvas {
     { through: "39,10 48.6,16 49.6,24 47.8,32", wide: 6, root: 0.7, tone: 3, seam: 1, shine: [0.26, 0.5] },
     { through: "38,10.6 44,15 46,20 46.4,26", wide: 5, tone: 3, seam: 1, shine: [0.3, 0.6] },
     { through: "37,9.6 26,11.6 19.6,20 20.6,42", wide: 6.4, root: 0.7, belly: 0.6, tone: 3, seam: 0, shine: [0.32, 0.48] },
-    { through: "37,10 29,13 23,20 21.8,34", wide: 6, tone: 3, seam: 1, shine: [0.32, 0.54] },
+    { through: "37,10 29,13 22.6,20 20.6,34", wide: 6, tone: 3, seam: 1, shine: [0.32, 0.54] },
     { through: "37.4,11 32,14.6 26.6,19 23,27", wide: 5.4, tone: 3, seam: 1, shine: [0.32, 0.6] },
   ] });
   return c;

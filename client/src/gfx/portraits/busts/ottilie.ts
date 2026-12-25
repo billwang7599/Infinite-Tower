@@ -3,6 +3,7 @@
  * brow and another on the breast of her chalk-white robe.
  */
 import { Canvas } from "../canvas.js";
+import { drawFeatures } from "../features.js";
 import { locksOnSkull } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
@@ -10,17 +11,17 @@ import { CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 const { chalk } = CLOTH, { gold } = METAL;
 const hair = HAIRS.blonde, skin = SKIN.dark, iris = EYES.gold;
 
-/** Round-cheeked, widest beside the mouth, on a soft small chin. */
+/** Round-cheeked, on a soft chin. */
 export const ottilieHead: TiltedHead = {
   skin, line: "#4a1f17",
   face: {
     top: 16,
-    rows: `23-43 23-43 23-43 23-43 23-43 23-43 23-43 23-43 23-43 23-43 22-43 22-43 22-43 21-43 21-43 21-43 20-43 20-43 20-43 20-43 20-42 21-42
-      21-41 22-40 23-39 24-38 25-37 26-36 28-34`,
+    rows: `22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 21-43 21-43 21-43 22-43 22-43 22-43 22-43 22-43
+      22-42 22-41 22-40 23-39 24-38 25-37 26-36 28-34`,
   },
   chinTo: 34,
   neck: "32,38 33,45 32,50 30,58 45,58 46,50 43.6,45 43,38 38,34",
-  shade: "30,36 32,47 30,58 34,58 35,49 39,45 43,38.6 44,32",
+  shade: "30,36 32,46 30,57 34,57 35,48 39,44 43,37.6 44,32",
 };
 
 export function ottilie(): Canvas {
@@ -71,53 +72,10 @@ export function ottilie(): Canvas {
   ], { g: gold[2], y: gold[4], w: gold[5], G: gold[1] });
 
   drawTiltedFace(c, ottilieHead, "20,14 48,14 46,28 42,27 39,22 35,19 31,18 27,20 24,24 20,28");
-  const key = {
-    k: "#200c0c", w: "#fbeeda", s: "#c6a998", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4],
-    r: skin[1], q: skin[2], h: skin[4], H: skin[5], b: hair[0], m: "#4a1719", t: "#a4504a", T: "#c4756a",
-  };
-  c.stamp(29, 22, [
-    "...bbbb...",
-    ".bbbbbbbb.",
-    "..........",
-    "...rrrrr..",
-    "..kkkkkkk.",
-    ".kkkkkkkkk",
-    ".kwddpwdkk",
-    "..wdpddwk.",
-    "..wilLir..",
-    "...LLlr...",
-    "....rr....",
-  ], key);
-  c.stamp(21, 24, [
-    "..bbbb",
-    ".bb...",
-    "......",
-    "..rrr.",
-    ".kkkk.",
-    ".kkkkk",
-    ".wdpwk",
-    ".wdpd.",
-    ".wlLr.",
-    "..rr..",
-  ], key);
-  // Light on the forehead and high on the cheek; a broad, soft nose.
-  c.stamp(29, 20, [".hhhh.", "hhhh.."], key);
-  c.stamp(34, 34, [".hhhh.", "hhHhh.", ".hhh.."], key);
-  c.stamp(23, 32, [
-    "..hq.",
-    "..hq.",
-    ".hHhq",
-    "rhhhr",
-    ".rqr.",
-  ], key);
-  // Full lips, just parted in a smile.
-  c.stamp(26, 38, [
-    "........m",
-    ".ttmttmm.",
-    "mmmmmmm..",
-    ".tTTtt...",
-    "..qqq....",
-  ], key);
+  const key = { q: skin[2], h: skin[4], m: "#4a1719", t: "#a4504a" };
+  drawFeatures(c, { iris, skin, line: ottilieHead.line, lids: "round", brows: "thin", nose: "soft", lash: "#200c0c", brow: [hair[0], hair[0]], white: "#fbeeda", shade: "#c6a998" });
+  c.stamp(35, 34, ["hhh", "hh."], key);
+  c.stamp(27, 38, [".....m", "mttmm.", "..q..."], key);
 
   // The lengths: one heavy wave each side, over the robe.
   const far = c.fill("25,13 20.4,17 18.8,26 20,36 18.6,45 15,52 13.6,59 14,66! 18.6,60 21.4,51 23,43 22.6,34 22,25 27,17", hair[3]);
