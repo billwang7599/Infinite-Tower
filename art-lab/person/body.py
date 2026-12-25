@@ -46,7 +46,7 @@ DEEP = [3.6, 3.3, 2.95, 3.4, 3.7, 3.25, 3.0, 2.8, 2.6, 2.5]
 
 def torso(x, y, z, g=0.0):
     d = column(x, z, prof(y, TALL, WIDE) + g, prof(y, TALL, DEEP) + g, prof(y, [23, 28, 34, 38], [0, 0.15, 0.25, -0.25]))
-    return np.maximum(np.maximum(d, y - 39.9), 26.4 - y)
+    return np.maximum(np.maximum(d, y - 39.9 + 1.0 * ss(0.3, 1.6, z)), 26.4 - y)
 
 
 CUFF_FROM = 13.9
@@ -222,8 +222,8 @@ def collar():
 
 def front():
     """The shirt in the coat's opening, and the piped edges that meet at its point."""
-    ys = np.linspace(33.2, 39.2, 7)
-    half = prof(ys, [33.2, 36, 39.2], [0.05, 0.9, 2.15])
+    ys = np.linspace(33.2, 39.3, 8)
+    half = prof(ys, [33.2, 36, 39.3], [0.05, 0.9, 2.2])
     lie = lambda x, y, up: np.stack([x, y, surface(x, y) + up], -1)
     k, y = np.meshgrid(np.linspace(-1, 1, 5), ys)
     shirt = grid(lie(k * half[:, None], y, 0.1))
@@ -238,7 +238,7 @@ def surface(x, y):
     lo, hi = np.zeros(x.shape), np.full(x.shape, 9.0)
     for _ in range(24):
         mid = (lo + hi) / 2
-        inside = torso(x, np.minimum(y, 39.5), mid) < 0
+        inside = torso(x, np.minimum(y, 38.7), mid) < 0
         lo, hi = np.where(inside, mid, lo), np.where(inside, hi, mid)
     return lo
 
