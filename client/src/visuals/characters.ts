@@ -97,9 +97,8 @@ export class PlayerLook<Sprite> {
 }
 
 /**
- * Turned to the right, like every sprite's side view. `gear`: what they wear, drawn over the starter clothes, each
- * thing in its own hand in the quarter views; from the side there's one hand to see, whichever it is. `foot`: the one
- * ahead, walking.
+ * Turned to the right, like every sprite's side view. `gear`: what they wear, drawn over the starter clothes, a quiver
+ * on its own hip in the quarter views. `foot`: the one ahead, walking.
  */
 export const chibiDraw = (look: DrawnLook, facing: ChibiFacing, gear: WornGear = {}, foot?: Foot): SpriteDraw => (px) => {
   const mirrored = facing !== "front" && facing !== "back", quarter = mirrored && facing !== "side";
@@ -108,7 +107,7 @@ export const chibiDraw = (look: DrawnLook, facing: ChibiFacing, gear: WornGear =
   paint(px, pic, SPRITE_PX / VIEWS.chibi.width, mirrored);
 };
 
-/** A quarter view turned to the left, for gear that a mirrored picture would put in the wrong hand. */
+/** A quarter view turned to the left, for gear that a mirrored picture would put on the wrong hip. */
 export const chibiDrawLeft = (
   look: DrawnLook, facing: "frontQuarter" | "backQuarter", gear: WornGear, foot?: Foot,
 ): SpriteDraw => (px) => {

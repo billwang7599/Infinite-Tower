@@ -120,7 +120,7 @@ const QUIVER = [
 type Pieces = Partial<Record<ChibiFacing, Partial<Record<Layer, Draw>>>>;
 const art = (chibi: Pieces): Art => ({ chibi });
 
-/** Every worn (not held) thing the overworld shows. */
+/** Every worn thing the overworld shows. */
 export const CLOTHES: Readonly<Record<string, Art>> = {
   "wool-cap": art({
     front: { headwear: grid(7, 0, CAP_STRAIGHT, FUR) },
@@ -148,7 +148,7 @@ export const CLOTHES: Readonly<Record<string, Art>> = {
     frontQuarter: { armwear: grid(20, 22, QUIVER, TUBE) },
     backQuarter: { armwear: grid(9, 22, QUIVER, TUBE) },
     back: { armwear: grid(8, 22, QUIVER, TUBE) },
-    side: { armwear: grid(15, 22, QUIVER, TUBE) },
+    side: { armwear: grid(18, 22, QUIVER, TUBE) },
   }),
 } satisfies Partial<Record<ItemId, Art>>;
 

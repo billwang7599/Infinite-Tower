@@ -122,9 +122,9 @@ describe("what others see a player wear", () => {
     ticks(online, 3);
     assert.equal(peersIn(a.link)[0]!.gear, undefined, "unchanged gear isn't sent again");
     const { gear } = b.session;
-    b.session.gear = { ...gear, equipment: { ...gear.equipment, rightHand: "wooden-sword", cap: "wool-cap" } };
+    b.session.gear = { ...gear, equipment: { ...gear.equipment, cap: "wool-cap" } };
     ticks(online, 3);
-    assert.deepEqual(peersIn(a.link)[0]!.gear, { rightHand: "wooden-sword", cap: "wool-cap", back: "canvas-backpack" });
+    assert.deepEqual(peersIn(a.link)[0]!.gear, { cap: "wool-cap", back: "canvas-backpack" });
     ticks(online, 3);
     assert.equal(peersIn(a.link)[0]!.gear, undefined);
   });
@@ -133,6 +133,15 @@ describe("what others see a player wear", () => {
     const { online, a, b } = await twoPlayers();
     ticks(online, 3);
     b.session.gear = { ...b.session.gear, bag: { ...b.session.gear.bag } };
+    ticks(online, 3);
+    assert.equal(peersIn(a.link)[0]!.gear, undefined);
+  });
+
+  test("a weapon taken in hand sends no gear: hands are empty on the overworld", async () => {
+    const { online, a, b } = await twoPlayers();
+    ticks(online, 3);
+    const { gear } = b.session;
+    b.session.gear = { ...gear, equipment: { ...gear.equipment, rightHand: "sword", leftHand: "wooden-shield" } };
     ticks(online, 3);
     assert.equal(peersIn(a.link)[0]!.gear, undefined);
   });

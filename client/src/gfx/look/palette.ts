@@ -83,5 +83,4 @@ export const FIXED = {
   greyfur: ITEM_RAMPS.greyfur,
   oxblood: ITEM_RAMPS.oxblood,
   fat: ITEM_RAMPS.fat,
-  parchment: ITEM_RAMPS.parchment,
 } as const satisfies Record<string, Ramp>;
