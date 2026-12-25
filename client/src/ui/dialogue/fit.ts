@@ -9,13 +9,13 @@ import { CORE_CARD_LEFT_PX, CORE_CARD_WIDTH_PX, MARGIN_PX, type Size } from "../
 export const DIALOGUE_BOTTOM_PX = 20;
 /** From an end of the box to its bust, past the box's cut corner. */
 export const BUST_INSET_PX = 24;
-/** Kept clear between the two busts where there's room: you, and who you're talking to, stand there. */
-const BETWEEN_PX = 240;
-const BETWEEN_MIN_PX = 40;
+/** Of the height (people are drawn by it), kept clear between the two busts where there's room: you both stand there. */
+const BETWEEN_SHARE = 0.44;
+const BETWEEN_MIN_PX = 92;
 
 const BUST_SHARE = 0.3;
 const BUST_MOST_PX = 4 * BUST_SIZE;
-const BOX_SHARE = 0.56;
+const BOX_SHARE = 0.62;
 
 interface Where {
   view: Size;
@@ -32,14 +32,18 @@ export interface DialogueFit {
 }
 
 export function fitDialogue({ view, pixelRatio, panelWidthPx }: Where): DialogueFit {
-  const share = view.width * BOX_SHARE;
+  const pastCard = CORE_CARD_LEFT_PX + CORE_CARD_WIDTH_PX + MARGIN_PX;
+  const share = Math.min(view.width * BOX_SHARE, view.width - 2 * pastCard);
   const room = Math.min(view.height * BUST_SHARE, BUST_MOST_PX, (share - 2 * BUST_INSET_PX - BETWEEN_MIN_PX) / 2);
   const bustPx = (Math.max(1, Math.floor((room * pixelRatio) / BUST_SIZE)) * BUST_SIZE) / pixelRatio;
-  const widthPx = Math.round(Math.min(share, 2 * (bustPx + BUST_INSET_PX) + BETWEEN_PX));
+  const busts = 2 * (bustPx + BUST_INSET_PX);
+  // An open panel takes from the space between the busts first.
+  const besidePanel = panelWidthPx === null ? Infinity
+    : Math.max(busts + BETWEEN_MIN_PX, view.width - panelWidthPx - 2 * MARGIN_PX - pastCard);
+  const widthPx = Math.round(Math.min(share, busts + view.height * BETWEEN_SHARE, besidePanel));
   const middle = Math.round((view.width - widthPx) / 2);
   if (panelWidthPx === null) return { left: middle, widthPx, bustPx };
   // Beside the panel, but never over the core card.
   const beside = view.width - panelWidthPx - 2 * MARGIN_PX - widthPx;
-  const pastCard = CORE_CARD_LEFT_PX + CORE_CARD_WIDTH_PX + MARGIN_PX;
   return { left: Math.min(middle, Math.max(pastCard, Math.floor(beside))), widthPx, bustPx };
 }

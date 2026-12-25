@@ -337,8 +337,10 @@ const LOW_TAIL = {
   },
 } as const satisfies ChibiCut;
 
-/** Parted in the middle, close to the head and over the ears, into one braid that hangs as a low tail does: a shade
- * lighter than the head, so black hair shows on a dark coat. */
+/**
+ * Parted in the middle, close to the head and over the ears, into one braid that hangs as a low tail does: a shade
+ * lighter than the head, so black hair shows on a dark coat.
+ */
 const plaitAt = (column: number, row: number, turns: number) => {
   const plait = Array.from({ length: turns }, () => ["blll", "bllb", ".dd."]).flat().slice(0, -1);
   return [...blank(row), ...[...plait, ".TT.", ".bs."].map((line) => ".".repeat(column) + line)];

@@ -37,6 +37,15 @@ test("both busts fit on the box with room between them, and it stays clear of th
   }
 });
 
+test("on a normal window you both show between the busts, wherever round you they stand", () => {
+  for (const view of SCREENS.filter((v) => v.width >= 1280)) {
+    const { widthPx, bustPx } = fitDialogue({ view, pixelRatio: 1, panelWidthPx: null });
+    // At the overworld's starting zoom: a tile is about 0.107 of the height, they stand up to 1.5 off, and half of
+    // them is about 0.06 more.
+    assert.ok(widthPx - 2 * (bustPx + BUST_INSET_PX) >= view.height * 2 * (1.5 * 0.107 + 0.055), `${view.width}`);
+  }
+});
+
 test("with the character panel open it moves over, clear of the panel and still clear of the core card", () => {
   for (const view of SCREENS.filter((v) => v.width >= 1280)) {
     const { left, widthPx } = fitDialogue({ view, pixelRatio: 1, panelWidthPx: 336 });
