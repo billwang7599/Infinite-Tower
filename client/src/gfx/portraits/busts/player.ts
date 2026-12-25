@@ -7,6 +7,7 @@ import { locks } from "../hair.js";
 import { drawFace, drawNeck, type Jaw } from "../head.js";
 import { ACCENTS, CLOTH, EYES, HAIRS, LINE, METAL, SKIN } from "../ramps.js";
 import { tunic } from "../tunic.js";
+import { drawHead, PLAYER_HEADS } from "./player-heads.js";
 
 const { slate, linen, leather } = CLOTH, { brass } = METAL;
 const hair = HAIRS.black, skin = SKIN.light, crimson = ACCENTS.crimson, iris = EYES.blue;
@@ -17,11 +18,14 @@ const jaw: Jaw = {
   neck: "31.6,37 32.6,42 32.4,47 30.6,51 34,58 41,57 49,51 44.4,47.4 42.6,42 42.6,33 38,32",
 };
 
-export function player(): Canvas {
-  const c = new Canvas(72, 72);
+/** Which head he has; `now` is the first one, drawn here, and the rest are in player-heads.ts. */
+export type PlayerHead = "now" | keyof typeof PLAYER_HEADS;
+
+export function player(head: PlayerHead = "now"): Canvas {
+  const c = new Canvas(72, 72), other = head === "now" ? undefined : PLAYER_HEADS[head];
 
   // The hair behind: the nape, in the dark.
-  locks(c, hair, [
+  locks(c, hair, other?.nape ?? [
     { through: "46,26 50,33 53,41", wide: 7, tone: 1, seam: 0 },
     { through: "43,30 46,38 47,45", wide: 6, tone: 1, seam: 0 },
   ]);
@@ -47,6 +51,16 @@ export function player(): Canvas {
 
   // Neck, shaded under the jaw, and the linen shirt open at the throat.
   c.fill("40,42 47,40 50,44 48,54 40,54", slate[1]);
+  if (other) drawHead(c, other);
+  else firstHead(c);
+  c.dot(34, 69, brass[4], chest);
+  c.dot(34, 70, brass[2], chest);
+  c.stamp(47, 54, [".gyg.", "gyyGg", "yyrRG", "gGRRG", ".GGG."], { g: brass[3], y: brass[5], G: brass[1], r: crimson[4], R: crimson[2] });
+  return c;
+}
+
+/** The throat, the collar, the face and the hair as first drawn. */
+function firstHead(c: Canvas): void {
   const neck = drawNeck(c, jaw);
   c.line("36,53 40,51 45,51", skin[2], neck);
   const shirt = c.fill("29,50 32,54 35,56 40,54 46,49 48,51 43,58 36,65 31,61 28,54", linen[3]);
@@ -65,8 +79,6 @@ export function player(): Canvas {
   c.fill("25,53 28,57 32,63 29,62", slate[1], far);
   c.edge(far, slate[0]);
   c.line("28,46 30,51 32,58 35,65", crimson[3], far);
-  c.dot(34, 69, brass[4], chest);
-  c.dot(34, 70, brass[2], chest);
 
   // Face.
   const face = drawFace(c, jaw);
@@ -127,6 +139,4 @@ export function player(): Canvas {
     { through: "32,8 26,16 28,31", wide: 8.5, seam: 0, shine: [0.35, 0.65, 4] },
     { through: "33,9 32,18 32,25", wide: 5, seam: 0, shine: [0.4, 0.7] },
   ], tufts), hair[0]);
-  c.stamp(47, 54, [".gyg.", "gyyGg", "yyrRG", "gGRRG", ".GGG."], { g: brass[3], y: brass[5], G: brass[1], r: crimson[4], R: crimson[2] });
-  return c;
 }

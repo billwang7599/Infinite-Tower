@@ -6,6 +6,7 @@ import { hollis } from "../../../src/gfx/portraits/busts/hollis.js";
 import { ilse } from "../../../src/gfx/portraits/busts/ilse.js";
 import { maren } from "../../../src/gfx/portraits/busts/maren.js";
 import { player } from "../../../src/gfx/portraits/busts/player.js";
+import { PLAYER_HEADS } from "../../../src/gfx/portraits/busts/player-heads.js";
 import { Canvas } from "../../../src/gfx/portraits/canvas.js";
 
 test("a filled shape covers the pixels whose middles are inside it", () => {
@@ -34,7 +35,15 @@ test("a bad point or an unknown colour is told, not drawn", () => {
   assert.throws(() => c.stamp(0, 0, ["z"], {}), /No colour/);
 });
 
-for (const [name, draw] of Object.entries({ player, hollis, herald, bram, maren, ilse })) {
+const HEADS = Object.keys(PLAYER_HEADS) as (keyof typeof PLAYER_HEADS)[];
+const playerHeads = Object.fromEntries(HEADS.map((head) => [`player (${head})`, () => player(head)]));
+
+test("the player keeps his first head until another is picked", () => {
+  assert.deepEqual(player().pixels, player("now").pixels);
+  for (const head of HEADS) assert.notDeepEqual(player(head).pixels, player().pixels);
+});
+
+for (const [name, draw] of Object.entries({ player: () => player(), ...playerHeads, hollis, herald, bram, maren, ilse })) {
   test(`${name}'s bust is one size, in solid colours, and stands on the bottom edge`, () => {
     const c = draw();
     assert.deepEqual([c.width, c.height], [72, 72]);
