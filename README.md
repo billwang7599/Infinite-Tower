@@ -10,8 +10,8 @@ Postgres (Drizzle).
 ## Features
 
 - **Accounts and servers:** username and password, a server list on the title, a second tab taking over the first.
-- **Character creation:** a name and boy or girl, kept for good. Everyone wears the same default body, told apart by
-  name and the gear they wear.
+- **Character creation:** a name, boy or girl, and a hair style and colour. Everyone wears the same default body,
+  told apart by name, hair and the gear they wear.
 - **The world:** Highmere, the Empire's Door City, where every new player wakes on the summoning platform, and
   test areas beyond it, walked into with no loading. Summoning pads you bind to, campfires to rest at, tall grass that
   starts fights, a day and night cycle, flowing and still water. The Tower's floors are still to come.
