@@ -186,6 +186,9 @@ const UncarveMsg = z.object({
   t: z.literal("uncarve"), inscription: z.enum(INSCRIPTION_IDS as [InscriptionId, ...InscriptionId[]]),
 });
 
+/** From the barber, for coins. */
+const HaircutMsg = z.object({ t: z.literal("haircut"), hair: HairSchema });
+
 const SaveSkillMsg = z.object({
   t: z.literal("saveSkill"), page: PageSchema, skill: SkillSchema,
 });
@@ -233,7 +236,7 @@ export const ClientMsg = z.discriminatedUnion("t", [
   InputMsg, BattleInputMsg, BattleResyncMsg, LeaveBattleMsg, SettingsMsg, CharacterMsg, HairMsg, RestMsg, BindPadMsg, UseItemMsg,
   MoveItemMsg, CloseBagMsg, OpenPileMsg, TalkMsg, TrainMsg, AcceptQuestMsg, DeliverMsg, SaveSkillMsg, PingMsg, CheatMsg,
   ChallengeMsg, AnswerChallengeMsg, JoinBattleMsg, ChatMsg, StatPointMsg, OpenShopMsg, BuyMsg, SellMsg, ExchangeMsg,
-  CarveMsg, UncarveMsg,
+  CarveMsg, UncarveMsg, HaircutMsg,
 ]);
 export type ClientMsg = z.infer<typeof ClientMsg>;
 

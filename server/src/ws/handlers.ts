@@ -34,4 +34,5 @@ export const handlers: Handlers<SessionMsg, GameSession> = {
   exchange: (msg, s) => s.exchange(msg.from, msg.to),
   carve: (msg, s) => s.carve(msg.at),
   uncarve: (msg, s) => s.uncarve(msg.inscription),
+  haircut: (msg, s) => s.haircut(msg.hair),
 };

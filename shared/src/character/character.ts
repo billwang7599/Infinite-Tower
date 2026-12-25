@@ -43,6 +43,8 @@ export interface Hair {
   color: Look["hairColor"];
 }
 
+export const sameHair = (a: Hair, b: Hair): boolean => a.style === b.style && a.color === b.color;
+
 const isHair = (hair: Partial<Hair> | null | undefined): hair is Hair =>
   LOOK_OPTIONS.hair.some((style) => style === hair?.style) && LOOK_OPTIONS.hairColor.some((color) => color === hair?.color);
 

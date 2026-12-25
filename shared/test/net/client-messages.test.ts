@@ -65,6 +65,7 @@ describe("parseClientMsg", () => {
       { t: "ping", id: 0 },
       { t: "chat", text: "hello there" },
       { t: "openShop" },
+      { t: "haircut", hair: { style: "bob", color: "red" } },
       { t: "buy", item: "bread" },
       { t: "sell", at: { in: "cloth", x: 1, y: 2 }, count: 3 },
       { t: "exchange", from: "gold-coin", to: "silver-coin" },

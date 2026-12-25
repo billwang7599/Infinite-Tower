@@ -35,6 +35,7 @@ function fakeSession() {
     chat: record("chat"),
     statPoint: record("statPoint"),
     openShop: record("openShop"),
+    haircut: record("haircut"),
     buy: record("buy"),
     sell: record("sell"),
     exchange: record("exchange"),
@@ -144,11 +145,16 @@ describe("message handlers", () => {
     ]);
   });
 
+  test("haircut passes on the hair asked for", () => {
+    const hair = { style: "bob", color: "red" } as const;
+    assert.deepEqual(handle({ t: "haircut", hair }), [["haircut", hair]]);
+  });
+
   test("every session message type has a handler", () => {
     const types: SessionMsg["t"][] = [
       "input", "battleInput", "battleResync", "leaveBattle", "settings", "character", "hair", "rest", "bindPad",
       "useItem", "moveItem", "closeBag", "openPile", "talk", "train", "acceptQuest", "deliver", "saveSkill", "cheat", "challenge",
-      "answerChallenge", "joinBattle", "chat", "statPoint", "openShop", "buy", "sell", "exchange", "carve", "uncarve",
+      "answerChallenge", "joinBattle", "chat", "statPoint", "openShop", "buy", "sell", "exchange", "carve", "uncarve", "haircut",
     ];
     assert.deepEqual(Object.keys(handlers).sort(), [...types].sort());
   });

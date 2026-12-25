@@ -4,6 +4,7 @@ import type { ShopId } from "../content/shops.js";
 import type { When } from "../game/story.js";
 import { inRegion } from "../world/index.js";
 import { APOTHECARY } from "./apothecary.js";
+import { BARBER } from "./barber.js";
 import { BRAM } from "./bram.js";
 import { BURNER } from "./burner.js";
 import { BUTCHER } from "./butcher.js";
@@ -100,6 +101,7 @@ const WRITTEN: Record<NpcId, Npc> = {
   innkeeper: INNKEEPER,
   carver: CARVER,
   butcher: BUTCHER,
+  barber: BARBER,
 };
 
 export const NPCS = Object.fromEntries(
