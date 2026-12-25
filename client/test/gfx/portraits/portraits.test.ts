@@ -206,3 +206,36 @@ test("the three have chins of their own", () => {
   const chins = Object.values(TILTED).map(({ head }) => rowSpans(head.face).slice(-8).join(" "));
   assert.equal(new Set(chins).size, 3);
 });
+
+test("Aldric's eyebrow is one straight bar, two pixels thick, with no step in it", () => {
+  const { pixels } = herald(), plain: (string | null)[] = [SKIN.porcelain[2], SKIN.porcelain[3]];
+  const marked = (y: number) => [30, 31, 32, 33, 34, 35, 36, 37].filter((x) => !plain.includes(pixels[y * 72 + x]!));
+  assert.deepEqual([21, 22, 23, 24].map((y) => marked(y).length), [0, 6, 8, 0]);
+  assert.deepEqual(marked(22), [30, 31, 32, 33, 34, 35]);
+});
+
+/** Maren's head hair, without the tail: the columns from her far temple to the tie. */
+const MAREN_HEAD = Array.from({ length: 32 }, (_, i) => 19 + i);
+const marenHair: readonly (string | null)[] = PLAYER_HAIRS.brown;
+
+test("Maren's crown is round: it climbs to one summit and falls again, with no long flat", () => {
+  const { pixels } = maren();
+  const tops = MAREN_HEAD.map((x) => pixels.findIndex((p, i) => i % 72 === x && p !== null)).map((i) => Math.floor(i / 72));
+  const summit = Math.min(...tops), first = tops.indexOf(summit), last = tops.lastIndexOf(summit);
+  tops.forEach((y, i) => {
+    if (i > 0 && i <= first) assert.ok(y <= tops[i - 1]!, `column ${i + 19}`);
+    if (i > first) assert.ok(y >= tops[i - 1]!, `column ${i + 19}`);
+  });
+  assert.ok(last - first < 10, `flat for ${last - first + 1}`);
+});
+
+test("Maren's fringe sweeps down from over the near eye to the far temple in one line", () => {
+  const { pixels } = maren();
+  const ends = [26, 28, 30, 32, 34, 36, 38].map((x) => {
+    let y = 12;
+    while (marenHair.includes(pixels[y * 72 + x]!)) y++;
+    return y;
+  });
+  ends.slice(1).forEach((y, i) => assert.ok(y <= ends[i]!, ends.join()));
+  assert.ok(ends[0]! - ends.at(-1)! >= 6, ends.join());
+});

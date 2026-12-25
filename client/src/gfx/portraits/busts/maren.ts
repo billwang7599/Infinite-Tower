@@ -87,7 +87,7 @@ export function maren(): Canvas {
   ], { g: brass[3], y: brass[5], G: brass[1], t: cyan[3], T: cyan[4], w: cyan[5] });
 
   // Face.
-  drawTiltedFace(c, marenHead, "20,14 48,14 48,25 41,25 37,22 31,23 27,25 20,28");
+  drawTiltedFace(c, marenHead, "20,14 48,14 48,22 42,22 38,21 33,24 27,27 20,30");
 
   const key = {
     k: "#2b1420", K: "#7c3b38", w: "#ffffff", s: "#b8d2d6", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4],
@@ -126,12 +126,12 @@ export function maren(): Canvas {
   c.stamp(27, 37, [".....m", "mtttm.", "..qq.."], key);
 
   // Hair: drawn up and back to the tie, clear of the ear.
-  const cap = c.fill("20,26 17.6,20 19,13 25,8 33,6.3 42,6.3 49,9 54,13 53,20 49.6,26 47.4,28 44,25 42,20 20,20", hair[2]);
-  c.fill("21,14 43,14 44,26! 42,21! 40,22! 37,18! 34,23! 31,20! 29,24! 26,21! 24,25! 21,22!", hair[1]);
+  const cap = c.fill("20,27! 18.6,21 20,15.4 24,11 30,8 36,7 42,7.8 48,10.4 53,14 53,20 49.6,26 47.4,28 44,25 42,20 20,20!", hair[2]);
+  c.fill("21,14 43,14 44,24! 41,18! 37,18! 32,21! 27,24! 22,27! 20,24!", hair[1]);
   const back = locks(c, hair, [
     { through: "46,29 47.4,24 50,18 54,13", wide: 5, tone: 2, seam: 1 },
     { through: "42,22 44,18 49,14.6 55,13", wide: 7, tone: 2, seam: 1, shine: [0.35, 0.55, 3] },
-    { through: "36,14 41,10.6 48,10 55,12", wide: 8, tone: 3, seam: 1 },
+    { through: "36,15 42,12.4 48,12.4 55,13.4", wide: 6.5, tone: 3, seam: 1, strands: false },
   ], cap);
 
   // The ear, with its drop of teal.
@@ -140,18 +140,14 @@ export function maren(): Canvas {
   c.stamp(44, 28, ["q.", "q.", ".q"], key);
   c.stamp(45, 33, ["g", "T", "t"], { g: brass[3], T: cyan[4], t: cyan[2] });
 
-  // A soft fringe, and one long lock before the ear.
+  // Her fringe, parted over the near eye and swept across to the far temple; one long lock before the ear.
   c.rim(locks(c, hair, [
-    { through: "36,8 42,13 44,21 40.8,38", wide: 6.5, tone: 3, seam: 0, shine: [0.3, 0.46] },
-    { through: "34,8 39.6,13 41,23.6", wide: 7.5, tone: 3, seam: 1, shine: [0.44, 0.7] },
-    { through: "31,8 21,12 18,21 19.6,37", wide: 6.5, tone: 3, seam: 0, shine: [0.34, 0.46] },
-    { through: "31,8 24,14 22.6,27", wide: 7, tone: 3, seam: 1, shine: [0.42, 0.6] },
-    { through: "33,8 36.4,15 35,24", wide: 7.5, tone: 3, seam: 0, shine: [0.44, 0.72] },
-    { through: "32,8 27.6,15 28.6,28.6", wide: 7.5, tone: 3, seam: 0, shine: [0.4, 0.64] },
-    { through: "33,9 32,17 31.6,24", wide: 4.5, tone: 3, seam: 1 },
+    { through: "41,11 44,16 44,23 41,38", wide: 5.5, tone: 3, seam: 0, shine: [0.3, 0.46] },
+    { through: "34,11.6 25,14 21.4,22 20.6,37", wide: 5.5, tone: 3, seam: 1, shine: [0.34, 0.5] },
+    { through: "42,11 40,16 32,20.6 25,26.6", wide: 6, tone: 3, seam: 0, shine: [0.36, 0.56] },
+    { through: "41,11 36,14.6 28,18.6 22,27", wide: 7, tone: 3, seam: 1, shine: [0.36, 0.62, 4] },
+    { through: "40,10.6 31,12 24.4,17 21,27", wide: 6.5, tone: 3, seam: 1, shine: [0.4, 0.6] },
   ], back), hair[0]);
-  // The brightest of the light on it, in broken chips.
-  c.stamp(20, 13, ["....a..........", "..a.a......a...", ".aa.ab....aa...", ".a..a......ab..", "...........a..."], { a: hair[4], b: hair[5] });
   // The cyan tie, its short ends loose.
   const ends = c.fill("55,14 60,19 60,25 57,22 54,17", cyan[2]);
   c.edge(ends, cyan[0]);

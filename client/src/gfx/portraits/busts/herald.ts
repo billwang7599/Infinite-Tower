@@ -28,8 +28,8 @@ export function herald(): Canvas {
 
   // The hair behind, at the nape.
   locks(c, hair, [
-    { through: "46,24 50,32 49,41", wide: 7, tone: 1, seam: 0 },
-    { through: "43,28 46,36 45,43", wide: 6, tone: 1, seam: 0 },
+    { through: "45,24 47.6,32 46.6,41", wide: 5.4, tone: 1, seam: 0 },
+    { through: "43,28 45.4,36 45,43", wide: 5.5, tone: 1, seam: 0 },
   ]);
 
   // The cape, over both shoulders and behind the neck.
@@ -108,12 +108,12 @@ export function herald(): Canvas {
 
   const key = {
     k: "#3c2230", K: "#7a4a3c", w: "#ffffff", s: "#c3cee6", p: iris[0], d: iris[1], i: iris[2], l: iris[4],
-    r: skin[1], q: skin[2], m: "#8c3a46", t: "#d97f80", b: hair[1],
+    r: skin[1], q: skin[2], m: "#8c3a46", t: "#d97f80", b: hair[1], B: "#5f4430",
   };
   c.stamp(29, 21, [
-    "....bbbb.",
-    ".bbbb...b",
     ".........",
+    ".bbbbbb..",
+    ".BBBBBBBB",
     "...qqqqq.",
     "..kkkkkk.",
     ".kkkkkkkk",
@@ -144,18 +144,18 @@ export function herald(): Canvas {
   for (const [x, y] of [[44, 28], [44, 29], [44, 30], [45, 31]] as const) c.dot(x, y, skin[2]);
 
   // Hair: parted high on the far side, his brow bare under it, combed over and back, close at the ear.
-  const cap = c.fill("20,26 17,20 18.6,14 24,9 32,6.6 41,6.6 48,10 52,16 52.4,24 50.6,32 48,32 47,26 43,21 40,17 20,17", hair[2]);
-  c.fill("20,14 44,14 45,26! 42,22! 40,22! 37,18! 34,19! 31,16! 27,17! 25,23! 21,24!", hair[1]);
+  const cap = c.fill("21,26! 19.4,20 20.2,14.8 25,10.2 32,7.6 40,7.6 46,10.4 49.6,15.6 51,22 50.6,28 49.4,33 47.6,31.6 47,26 43,21 40,17 21,17!", hair[2]);
+  c.fill("21,14 44,14 45,26! 42,22! 40,22! 37,18! 34,19! 31,16! 27,17! 25,23! 22,24!", hair[1]);
   c.rim(locks(c, hair, [
-    { through: "46,14 51,23 49,37", wide: 7, tone: 2, seam: 1 },
-    { through: "43,13 48.6,20 48.4,30", wide: 6, tone: 2, seam: 0 },
-    { through: "28,11 39,9 47.6,14 50.4,25", wide: 7, tone: 3, seam: 1, shine: [0.6, 0.72], shade: "left" },
-    { through: "41,13 44.6,22 41,36", wide: 5, tone: 3, seam: 0 },
-    { through: "28,12 37,10.6 43.4,17 43,29", wide: 8, tone: 3, seam: 1, shine: [0.46, 0.66], shade: "left" },
-    { through: "27,12 34,11.6 39.6,16 40,24", wide: 8, tone: 3, seam: 0, shine: [0.38, 0.52], shade: "left" },
-    { through: "27,12 31,12 35,15 35.6,20", wide: 6, tone: 3, seam: 1, shine: [0.3, 0.6], shade: "left" },
-    { through: "29,10 20.6,14 18.6,22 19.6,33", wide: 6.5, tone: 3, seam: 0, shine: [0.36, 0.48] },
-    { through: "29,10 24,15 22.6,27", wide: 7, tone: 3, seam: 0, shine: [0.38, 0.62] },
+    { through: "44.6,15 48.2,23 47.4,36", wide: 5, tone: 2, seam: 1 },
+    { through: "42.6,14 47,20 47,29", wide: 5, tone: 2, seam: 0 },
+    { through: "29,12 38,10.8 45.6,15 48.2,25", wide: 5.5, tone: 3, seam: 1, shine: [0.6, 0.72], shade: "left" },
+    { through: "41,14 44.2,22 41,36", wide: 4.6, tone: 3, seam: 0 },
+    { through: "29,12.6 36.6,11.8 42.8,17.4 43,28", wide: 6.6, tone: 3, seam: 1, shine: [0.46, 0.66], shade: "left" },
+    { through: "28,12.8 34,12.6 39.6,16.6 40,24", wide: 7, tone: 3, seam: 0, shine: [0.38, 0.52], shade: "left" },
+    { through: "28,12.8 31,12.8 35,15.4 35.6,20", wide: 5.4, tone: 3, seam: 1, shine: [0.3, 0.6], shade: "left" },
+    { through: "29,11.6 23,15 21.4,22 21,32", wide: 5, tone: 3, seam: 0, shine: [0.36, 0.48] },
+    { through: "29,11.4 25,15.6 23.6,26", wide: 6, tone: 3, seam: 0, shine: [0.38, 0.62] },
   ], cap), hair[0]);
   return c;
 }
