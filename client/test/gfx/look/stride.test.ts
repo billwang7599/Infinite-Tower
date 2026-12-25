@@ -39,8 +39,8 @@ describe("a chibi mid-step", () => {
     }
   });
 
-  test("gear in the hands doesn't move", () => {
-    const wear = wornWear({ rightHand: "sword", leftHand: "wooden-shield" });
+  test("worn gear doesn't move", () => {
+    const wear = wornWear({ back: "canvas-backpack", hip: "training-quiver" });
     for (const foot of FEET) {
       assert.deepEqual(rows(drawStep(PLAYER_LOOK, "front", foot, wear), 0, HIP_Y - 2), rows(drawChibi(PLAYER_LOOK, "front", wear), 0, HIP_Y - 2));
     }

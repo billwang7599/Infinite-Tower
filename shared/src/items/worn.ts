@@ -1,11 +1,12 @@
 /**
  * What others see a player wear on the overworld: the slots big enough to show on the walking sprite, each by its
- * item, a cosmetic over what it covers. The server sends it; the client draws it.
+ * item, a cosmetic over what it covers. Hands are empty out there, whatever they hold in fights. The server sends it;
+ * the client draws it.
  */
 import type { Equipment, Slot } from "./gear.js";
 import type { ItemId } from "./items.js";
 
-export const WORN_SLOTS = ["rightHand", "leftHand", "cap", "head", "body", "back", "hip"] as const;
+export const WORN_SLOTS = ["cap", "head", "body", "back", "hip"] as const;
 export type WornSlot = (typeof WORN_SLOTS)[number];
 export type WornGear = Partial<Record<WornSlot, ItemId>>;
 

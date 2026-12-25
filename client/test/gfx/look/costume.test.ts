@@ -93,12 +93,10 @@ describe("costumes", () => {
   });
 
   // A pack's straps, seen from the front, go under a cloak: only the pack itself is held to this.
-  // A cloak also hides part of what the far hand holds, so not every pixel is asked for.
   test("gear still goes over them", () => {
     const behind = ["back", "backQuarter", "side"] as const;
     const GEAR = [
       [{ back: "canvas-backpack" }, behind], [{ cap: "wool-cap" }, CHIBI_FACINGS], [{ cap: "feathered-hat" }, CHIBI_FACINGS],
-      [{ rightHand: "sword" }, CHIBI_FACINGS], [{ leftHand: "training-bow" }, CHIBI_FACINGS],
     ] as const;
     for (const wear of PIECES) for (const [gear, facings] of GEAR) for (const facing of facings) {
       if ("cap" in gear && HEADWEAR.has(wear)) continue; // one hat at a time

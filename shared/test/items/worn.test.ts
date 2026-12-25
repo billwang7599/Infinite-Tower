@@ -9,15 +9,13 @@ describe("wornGear: what others see a player wear on the overworld", () => {
     assert.deepEqual(wornGear(emptyEquipment()), {});
   });
 
-  test("the hands, the cap, the head, the body, the back and the hip show, each by its item", () => {
-    assert.deepEqual(
-      wornGear(wearing({
-        rightHand: "wooden-sword", leftHand: "wooden-shield", cap: "wool-cap", back: "canvas-backpack",
-        hip: "training-quiver",
-      })),
-      { rightHand: "wooden-sword", leftHand: "wooden-shield", cap: "wool-cap", back: "canvas-backpack",
-        hip: "training-quiver" },
-    );
+  test("the cap, the head, the body, the back and the hip show, each by its item", () => {
+    const worn = { cap: "wool-cap", back: "canvas-backpack", hip: "training-quiver" } as const;
+    assert.deepEqual(wornGear(wearing(worn)), worn);
+  });
+
+  test("hands are empty out there: what's in them isn't sent", () => {
+    assert.deepEqual(wornGear(wearing({ rightHand: "sword", leftHand: "wooden-shield" })), {});
   });
 
   test("a cosmetic is seen over what it's worn over", () => {
@@ -36,7 +34,6 @@ describe("wornGear: what others see a player wear on the overworld", () => {
   test("sameWorn compares by what's shown, not by reference", () => {
     assert.ok(sameWorn({ cap: "wool-cap" }, { cap: "wool-cap" }));
     assert.ok(!sameWorn({ cap: "wool-cap" }, {}));
-    assert.ok(!sameWorn({}, { rightHand: "sword" }));
-    assert.ok(!sameWorn({ rightHand: "sword" }, { leftHand: "sword" }));
+    assert.ok(!sameWorn({}, { hip: "training-quiver" }));
   });
 });
