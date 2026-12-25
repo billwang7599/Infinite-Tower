@@ -186,15 +186,13 @@ def skirt():
             return skirt_at(s * a, y, g)
         k, t = np.meshgrid(cols, rows)
         for g, inward in ((0.0, False), (-0.32, True)):
-            p, q, n = facing(*grid(at(k, t, g)), -1 if inward else 1)
-            if s > 0 and not inward:
-                # The lap's free edge turns sideways, so the ink runs down it: a plain slit from the hips.
-                last = np.arange(len(p)) % len(cols) == len(cols) - 1
-                n[last] = unit(n[last] * 0.35 + [-1, 0, 0])
-            cloth.append((p, q, n))
+            cloth.append(facing(*grid(at(k, t, g)), -1 if inward else 1))
+        if s > 0:
+            # Dark thread down the lap's free edge: a plain slit from the hips to the hem.
+            slit = tube(at(np.ones(6), np.linspace(0.36, 0.985, 6), 0.02), 0.13, 4)
         edge = np.concatenate([at(np.zeros(7), np.linspace(0.1, 1, 7), -0.12)[:-1], at(np.linspace(0, 1, 26), np.ones(26), -0.12)])
         pipe.append(tube(edge, 0.33, 5))
-    return merge(cloth), merge(pipe)
+    return merge(cloth), merge(pipe), slit
 
 
 def facing(p, q, n, way=1, z=0.0):
@@ -316,7 +314,7 @@ def parts():
     for material, region, field, voxel, weights in FIELDS:
         p, q = mesh(field, voxel)
         yield material, region, p, q, slope(field, p), weights
-    panels, hem = skirt()
+    panels, hem, slit = skirt()
     stand, lining = collar()
     shirt, piping = front()
     cuff, cuff_pipe = cuffs()
@@ -325,6 +323,7 @@ def parts():
     p, q = mesh(stud_at, 0.5)
     yield "cloth", "torso", *panels, skirt_on
     yield "accent", "torso", *outward(hem), skirt_on
+    yield "wool", "torso", *outward(slit), skirt_on
     yield "cloth", "neck", *stand, on("chest")
     yield "accent", "neck", *outward(lining), on("chest")
     yield "linen", "torso", *shirt, trunk
