@@ -13,12 +13,12 @@ export const mirelaHead: TiltedHead = {
   skin, line: "#a0444a",
   face: {
     top: 14,
-    rows: `23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 22-41 22-41 22-41 23-41 23-41 23-41 24-41 24-41
-      24-40 24-40 24-39 25-39 25-38 26-37 26-36 27-35 28-34 29-33`,
+    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 21-42 21-42 21-42 22-42 22-42 22-42 22-42 22-42
+      22-41 23-41 23-41 23-40 24-40 25-39 25-38 26-37 27-36 28-35 30-34`,
   },
-  chinTo: 33,
-  neck: "31.4,36 32.6,43 32.4,50 30,56 34,62 42,60 47,53 42,48.6 40.6,42 41,33 37,32",
-  shade: "29,34 31.6,46 30,60 33.4,60 34,48.6 37.6,43.6 41.6,38 42,30",
+  chinTo: 34,
+  neck: "32,38 33.4,43 32.4,48 30,53 34,59 42,57 47.6,50 43.4,46 42,41 42,34 38,33",
+  shade: "30,36 32,46 30,57 33.4,57 35,48 38.6,44 43,38.6 43,30",
 };
 
 export function mirela(): Canvas {
@@ -30,86 +30,100 @@ export function mirela(): Canvas {
   ]), hair[0]);
 
   // Narrow sloping shoulders in a slate robe.
-  const robe = c.fill("28,51 20,55 14,61 11,72! 62,72! 61,63 55,56 46,51", slate[3]);
-  c.fill("14,62 19,57 20,72! 11,72!", slate[2], robe);
-  c.fill("24,58 28,60 29,72! 23,72!", slate[2], robe);
-  c.fill("46,62 51,60 52,72! 45,72!", slate[2], robe);
-  c.line("52,60 53,66 52,72", slate[1], robe);
-  c.fill("55,59 58,62 59,68 56,65", slate[4], robe);
+  const robe = c.fill("28,47 20,51 14,57 11,72! 62,72! 61,59 55,52 46,47", slate[3]);
+  c.fill("14,58 19,53 20,72! 11,72!", slate[2], robe);
+  c.fill("24,54 28,56 29,72! 23,72!", slate[2], robe);
+  c.fill("46,58 51,56 52,72! 45,72!", slate[2], robe);
+  c.line("52,56 53,62 52,72", slate[1], robe);
+  c.fill("55,55 58,58 59,64 56,61", slate[4], robe);
   c.edge(robe, slate[0]);
 
   const neck = drawTiltedNeck(c, mirelaHead);
-  c.line("35,57 39,54 43,53", skin[2], neck);
+  c.line("35,53 39,50 43,49", skin[2], neck);
   // A soft shawl collar edged in violet over a linen shift.
-  const shift = c.fill("30,56 35,60 43,57 40,64 34,66 30,62", linen[4]);
-  c.fill("30,56 34,60 36,64 32,65", linen[2], shift);
+  const shift = c.fill("30,52 35,56 43,53 40,60 34,62 30,58", linen[4]);
+  c.fill("30,52 34,56 36,60 32,61", linen[2], shift);
   c.edge(shift, linen[1]);
-  const right = c.fill("33,68 38,62 43,56 45,48 50,49 53,55 48,63 39,72! 33,72!", slate[4]);
-  c.fill("36,70 45,62 51,53 53,56 48,63 39,72! 35,72!", slate[2], right);
+  const right = c.fill("33,64 38,58 43,52 45,44 50,45 53,51 48,59 39,72! 33,72!", slate[4]);
+  c.fill("36,66 45,58 51,49 53,52 48,59 39,72! 35,72!", slate[2], right);
   c.edge(right, slate[0]);
-  c.line("33,69 38,62.6 43,56.6 45,49", violet[4], right);
-  const left = c.fill("28,50 30,57 34,64 34,72! 29,68 24,59 25,52", slate[3]);
-  c.fill("24,57 28,62 33,70 28,67", slate[2], left);
+  c.line("33,65 38,58.6 43,52.6 45,45", violet[4], right);
+  const left = c.fill("28,46 30,53 34,60 34,72! 29,64 24,55 25,48", slate[3]);
+  c.fill("24,53 28,58 33,66 28,63", slate[2], left);
   c.edge(left, slate[0]);
-  c.line("28,51 30,58 34,65", violet[3], left);
+  c.line("28,47 30,54 34,61", violet[3], left);
   // The belt across her chest, a tincture in each loop: red for wounds, green for tired legs.
-  const belt = c.fill("13,59 17,57 31,69 34,72! 25,72!", apron[3]);
+  const belt = c.fill("13,55 17,53 31,65 34,72! 25,72!", apron[3]);
   c.edge(belt, apron[0]);
 
-  const head = drawTiltedFace(c, mirelaHead, "20,12 46,12 44,30 40.6,28 38.6,23 34,20.6 28,21 24,24 21,28");
-  c.fill("41,31 41,36 37,40 35,40 38,36", skin[2], head);
+  const head = drawTiltedFace(c, mirelaHead, "20,12 48,12 46,30 42,30 40,24 35,20.6 29,20.6 25,24 22,29");
+  // A long cheek, a little hollow.
+  c.fill("42,32 42,38 38,42 35,42 39,37", skin[2], head);
   c.edge(head, skin[1], "right");
 
   const key = {
     k: "#1d1220", K: "#6d3f58", w: "#ffffff", s: "#cabfdc", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2], h: skin[4], o: mirelaHead.line,
     b: "#3b2c3a", m: "#7c2740", t: "#c14f63", c: "#f3b6a4",
   };
-  // Drowsy eyes under high thin brows, a tired fold beneath.
-  c.stamp(28, 20, [
+  // Drowsy eyes: heavy lids drooping at the corner under high thin brows, a tired fold beneath.
+  c.stamp(29, 20, [
+    "..bbbbb...",
+    ".b.....b..",
     "..........",
-    "..........",
-    "..bbbbbb..",
-    ".b.....bb.",
-    "...rrrrr..",
-    "..rqqqqqr.",
+    "...rrrr...",
+    "..KKKKKK..",
+    ".KqqqqqKk.",
     ".kkkkkkkkk",
-    "..kKkkkKk.",
-    "..widpiw.r",
-    "...lLlrr..",
-    "....rr....",
+    "kksdwddkkr",
+    "..wdpddr..",
+    "..wilLir..",
+    "...lLL.q..",
+    "..q.rr....",
     "...qqqq...",
   ], key);
-  c.stamp(21, 22, [
+  c.stamp(21, 23, [
+    "..bbb.",
     "......",
-    ".bbb..",
-    "....b.",
-    "..rrr.",
-    ".rqqq.",
+    "......",
+    "..KKK.",
+    ".KqqqK",
     ".kkkkk",
-    ".kkkKk",
-    "..dpiw",
-    "..lLr.",
-    "...r..",
-    "..qq..",
+    "kkkkkk",
+    ".sdwdr",
+    ".wdpi.",
+    ".wlLr.",
+    "..rr.q",
+    "..qqq.",
   ], key);
   // A long nose, a mole, and a slow crooked smile.
-  c.stamp(23, 30, ["..q.", ".hq.", ".hq.", ".hq.", "ohqq", "ohqr", ".oo."], key);
-  c.dot(34, 36, "#5b2a2c");
-  c.stamp(27, 38, [".......m", "mmmmmmm.", ".tttt...", "..qq...."], key);
+  c.stamp(23, 32, ["...q", "..hq", "..hq", ".hhq", ".hhqr", ".rqr."], key);
+  c.dot(36, 38, "#5b2a2c");
+  c.stamp(27, 40, [".......m", "mmmmmmm.", ".tttt...", "..qq...."], key);
 
   // Hair: parted on the far side, sweeping loose over the ear and into the braid.
   const before = c.pixels.slice();
-  const cap = c.fill("21.4,28 19.6,20 21.2,14.4 25.4,10.4 31,8 37,7.4 43,9 47.4,12.6 49.6,18.4 49.6,32 47.6,42 43,38 41.4,29 38.6,22.6 33.6,19.4 28,19.4 24,23", hair[2]);
+  const cap = c.fill("20.6,28 19,20 20.6,14.4 25,10.4 31,8 37.4,7.4 43.6,9 48,12.6 50.4,18.4 50.4,32 48.4,42 44,38 43,29 40.4,22.6 35,19 28.6,19 24.4,23 22.6,29", hair[2]);
   const top = locks(c, hair, [
-    { through: "40,10.4 46,17 46.6,30 47.6,46", wide: 7.4, tone: 2, seam: 0, shine: [0.22, 0.36] },
-    { through: "34,10 43,15 46,27 45,44", wide: 8, tone: 2, seam: 0, shine: [0.22, 0.4, 4] },
-    { through: "28,11 38,14.6 43,24 42,38", wide: 7.6, tone: 2, seam: 0, shine: [0.3, 0.48, 4] },
-    { through: "26,12 34,15.6 40,23 41,32", wide: 6, tone: 2, seam: 1 },
-    { through: "28,10.6 23,15 21.6,26 22.4,38 18.6,54", wide: 5.2, tone: 2, seam: 0, shine: [0.24, 0.36] },
-    { through: "28,10 25,14 23,20 22,29", wide: 4, tone: 2, seam: 1 },
+    { through: "40,10.4 47,17 48,30 48.4,46", wide: 7.4, tone: 2, seam: 0, shine: [0.2, 0.34] },
+    { through: "34,10 44,15 47.4,27 46,44", wide: 7.6, tone: 2, seam: 0, shine: [0.24, 0.42, 4] },
+    { through: "29,10.6 39,14.4 44.6,24 43.8,39", wide: 7, tone: 2, seam: 0, shine: [0.3, 0.48, 4] },
+    { through: "27,12 35,15 41,21.6 43,31", wide: 5, tone: 2, seam: 1, shine: [0.4, 0.56] },
+    { through: "28,10.6 21.6,15 20,26 20.6,38 18,54", wide: 4.8, tone: 2, seam: 0, shine: [0.18, 0.3, 4] },
+    { through: "28,10 24.4,14 22.6,19 21.6,28", wide: 4, tone: 2, seam: 1, shine: [0.35, 0.6] },
   ], cap);
+  c.line("29,9 38,10 44,13.6 47,19", hair[1], top);
   softenSeams(c, hair, top);
   trimToDome(c, hair, top, cap, before);
+
+  // The light across the crown, broken by the strands.
+  c.stamp(23, 12, [
+    "...........a............",
+    "......a...ab...aa.......",
+    "..a..ab.a.bb.a.ab..a....",
+    ".ab..bb.ab.b...abb.ab...",
+    ".a...b..b.......b..ab.a.",
+    "........a..........b..a.",
+  ], { a: hair[3], b: hair[4] });
 
   // The braid, over the near shoulder: strands crossing from either side.
   const strand = (x: number, y: number, side: -1 | 1) => {
@@ -132,7 +146,7 @@ export function mirela(): Canvas {
   ], { v: violet[2], V: violet[3], L: violet[4], g: "#5f7a4e" });
 
   // The bottles.
-  for (const [x, y, glass] of [[14, 58, "red"], [20, 62, "green"], [26, 66, "red"]] as const) {
+  for (const [x, y, glass] of [[14, 54, "red"], [20, 58, "green"], [26, 62, "red"]] as const) {
     const [deep, base, light] = glass === "red" ? ["#6b1420", "#b52a37", "#f08a7e"] : ["#1c4a2e", "#3a8a50", "#a3dc9a"];
     c.stamp(x, y, [".cc..", ".CC..", "kwwk.", "kLbdk", "kLbdk", "kbbdk", ".kkk."], { c: brass[4], C: brass[2], k: "#1a1620", w: "#c9d3dc", L: light, b: base, d: deep });
   }

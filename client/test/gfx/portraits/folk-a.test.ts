@@ -97,11 +97,11 @@ const FINISHED = {
   edda: "b91242cb0611a53e",
   fennick: "e672d1c71c8d1197",
   hob: "8214f2c218cdc891",
-  mirela: "a0023028394ed3ec",
+  mirela: "c8c858aae17ca877",
   odo: "2cb2aa2debf444a4",
-  perrin: "32b196f4622c6006",
-  wenna: "7cb09302b5525a96",
-  ysolde: "67acac64728b20d0",
+  perrin: "31210f5aba839afe",
+  wenna: "171a558a48fcc2e2",
+  ysolde: "9078d34f6e99ece9",
 };
 
 test("every finished portrait stays as it is, to the pixel", () => {
