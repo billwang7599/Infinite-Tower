@@ -5,7 +5,7 @@
  */
 import type { Canvas, Path } from "../canvas.js";
 import { ACCENTS, CLOTH, HAIRS, SKIN } from "../ramps.js";
-import { faceMask, KEY, line, NEAR_EYE } from "./player-heads.js";
+import { faceMask, type Head, KEY, line, NEAR_EYE } from "./player-heads.js";
 
 const { slate, linen } = CLOTH, hair = HAIRS.charcoal, skin = SKIN.light, crimson = ACCENTS.crimson;
 
@@ -23,7 +23,8 @@ export interface Hair {
   gaps?: { at: readonly [x: number, y: number]; rows: readonly string[] };
 }
 
-const FACE = {
+/** The cheek and chin of `short` and `sleek`. */
+const ROUND: Head["face"] = {
   top: 18,
   rows: `22-43 22-43 22-43 22-43 22-43 22-43 22-43 21-43 21-43 21-43 21-43 21-43 21-43 21-43 20-43 20-43 20-43 21-42 21-42 22-41
     23-40 24-39 25-37 27-35 29-33`,
@@ -39,8 +40,8 @@ const FAR_EYE = [
   "..rr..",
 ];
 
-/** The throat, the clothes that stand round it, the face, the ear, then the hair. */
-export function drawRefined(c: Canvas, h: Hair): void {
+/** The throat, the clothes that stand round it, the face and the ear: all but the hair. */
+export function drawRefinedFace(c: Canvas, shape: Head["face"], chin: readonly (readonly [x: number, y: number])[]): void {
   c.fill("28.6,47 33,45 36,52 35,60 31,58", slate[1]);
   const neck = c.fill("32,38 32.4,44 32.8,49 32.6,57 40,57 46,47 43,41 43,32 38,32", skin[3]);
   // The jaw's shadow, from the chin back to the ear.
@@ -60,12 +61,12 @@ export function drawRefined(c: Canvas, h: Hair): void {
   c.edge(far, slate[0]);
   c.line("28.4,46.4 30,51 32,57 35,64", crimson[3], far);
 
-  const face = c.paint(faceMask(c, FACE), skin[3]);
+  const face = c.paint(faceMask(c, shape), skin[3]);
   c.fill("20,14 48,14 48,26 40,26 36,24 24,26 20,28", skin[2], face);
   c.edge(face, skin[1], "right");
   c.edge(face, skin[1], "down");
   c.edge(face, line, "left");
-  for (const [x, y] of [[27, 41], [28, 41], [29, 42], [30, 42], [31, 42], [32, 42], [33, 42]] as const) c.dot(x, y, line);
+  for (const [x, y] of chin) c.dot(x, y, line);
 
   c.stamp(30, 24, NEAR_EYE, KEY);
   c.stamp(21, 27, FAR_EYE, KEY);
@@ -73,6 +74,10 @@ export function drawRefined(c: Canvas, h: Hair): void {
   c.stamp(28, 37, ["....m", "rttr.", ".q..."], KEY);
 
   c.stamp(43, 25, [".rr.", "hhhr", "hqhr", "hqhr", "hhqr", "qhqr", "rhr.", ".r.."], { ...KEY, h: skin[3] });
+}
+
+export function drawRefined(c: Canvas, h: Hair): void {
+  drawRefinedFace(c, ROUND, [[27, 41], [28, 41], [29, 42], [30, 42], [31, 42], [32, 42], [33, 42]]);
   drawHair(c, h);
 }
 

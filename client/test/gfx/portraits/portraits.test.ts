@@ -5,7 +5,8 @@ import { herald } from "../../../src/gfx/portraits/busts/herald.js";
 import { hollis } from "../../../src/gfx/portraits/busts/hollis.js";
 import { ilse } from "../../../src/gfx/portraits/busts/ilse.js";
 import { maren } from "../../../src/gfx/portraits/busts/maren.js";
-import { player } from "../../../src/gfx/portraits/busts/player.js";
+import { player, type PlayerHead } from "../../../src/gfx/portraits/busts/player.js";
+import { PLAYER_CUTS } from "../../../src/gfx/portraits/busts/player-cuts.js";
 import { PLAYER_HAIRS } from "../../../src/gfx/portraits/busts/player-hair.js";
 import { PLAYER_HEADS } from "../../../src/gfx/portraits/busts/player-heads.js";
 import { Canvas } from "../../../src/gfx/portraits/canvas.js";
@@ -36,12 +37,20 @@ test("a bad point or an unknown colour is told, not drawn", () => {
   assert.throws(() => c.stamp(0, 0, ["z"], {}), /No colour/);
 });
 
-const HEADS = Object.keys({ ...PLAYER_HEADS, ...PLAYER_HAIRS }) as (keyof typeof PLAYER_HEADS | keyof typeof PLAYER_HAIRS)[];
+const HEADS = Object.keys({ ...PLAYER_HEADS, ...PLAYER_HAIRS, ...PLAYER_CUTS }) as Exclude<PlayerHead, "now">[];
 const playerHeads = Object.fromEntries(HEADS.map((head) => [`player (${head})`, () => player(head)]));
 
 test("the player keeps his first head until another is picked", () => {
   assert.deepEqual(player().pixels, player("now").pixels);
   for (const head of HEADS) assert.notDeepEqual(player(head).pixels, player().pixels);
+});
+
+test("the haircuts to choose between are drawn on one and the same chin", () => {
+  // Below the locks: the chin and the throat, clear of the hair and the nape.
+  const chin = (head: PlayerHead) => player(head).pixels.filter((_, i) => i % 72 >= 22 && i % 72 < 38 && i >= 39 * 72 && i < 50 * 72);
+  const cuts = Object.keys(PLAYER_CUTS) as (keyof typeof PLAYER_CUTS)[];
+  for (const cut of cuts) assert.deepEqual(chin(cut), chin(cuts[0]!));
+  assert.notDeepEqual(chin(cuts[0]!), chin("short"));
 });
 
 for (const [name, draw] of Object.entries({ player: () => player(), ...playerHeads, hollis, herald, bram, maren, ilse })) {

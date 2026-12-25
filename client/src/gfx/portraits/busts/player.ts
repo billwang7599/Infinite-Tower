@@ -8,6 +8,7 @@ import { drawFace, drawNeck, type Jaw } from "../head.js";
 import { ACCENTS, CLOTH, EYES, HAIRS, LINE, METAL, SKIN } from "../ramps.js";
 import { tunic } from "../tunic.js";
 import { drawRefined, PLAYER_HAIRS } from "./player-hair.js";
+import { drawBehind, drawCut, PLAYER_CUTS } from "./player-cuts.js";
 import { drawHead, PLAYER_HEADS } from "./player-heads.js";
 
 const { slate, linen, leather } = CLOTH, { brass } = METAL;
@@ -19,16 +20,18 @@ const jaw: Jaw = {
   neck: "31.6,37 32.6,42 32.4,47 30.6,51 34,58 41,57 49,51 44.4,47.4 42.6,42 42.6,33 38,32",
 };
 
-/** Which head he has: `now` is the first one, drawn here; the rest are in player-heads.ts, and in player-hair.ts. */
-export type PlayerHead = "now" | keyof typeof PLAYER_HEADS | keyof typeof PLAYER_HAIRS;
+/** Which head he has: `now` is the first one, drawn here; the rest are in player-heads.ts, player-hair.ts and player-cuts.ts. */
+export type PlayerHead = "now" | keyof typeof PLAYER_HEADS | keyof typeof PLAYER_HAIRS | keyof typeof PLAYER_CUTS;
 const has = <T extends object>(all: T, head: PropertyKey): head is keyof T => Object.hasOwn(all, head);
 
 export function player(head: PlayerHead = "now"): Canvas {
   const c = new Canvas(72, 72), other = has(PLAYER_HEADS, head) ? PLAYER_HEADS[head] : undefined;
   const refined = has(PLAYER_HAIRS, head) ? PLAYER_HAIRS[head] : undefined;
+  const cut = has(PLAYER_CUTS, head) ? PLAYER_CUTS[head] : undefined;
 
   // The hair behind: the nape, in the dark.
-  if (refined) refined.nape(c);
+  if (cut) drawBehind(c, cut);
+  else if (refined) refined.nape(c);
   else locks(c, hair, other?.nape ?? [
     { through: "46,26 50,33 53,41", wide: 7, tone: 1, seam: 0 },
     { through: "43,30 46,38 47,45", wide: 6, tone: 1, seam: 0 },
@@ -55,7 +58,8 @@ export function player(head: PlayerHead = "now"): Canvas {
 
   // Neck, shaded under the jaw, and the linen shirt open at the throat.
   c.fill("40,42 47,40 50,44 48,54 40,54", slate[1]);
-  if (refined) drawRefined(c, refined);
+  if (cut) drawCut(c, cut);
+  else if (refined) drawRefined(c, refined);
   else if (other) drawHead(c, other);
   else firstHead(c);
   c.dot(34, 69, brass[4], chest);
