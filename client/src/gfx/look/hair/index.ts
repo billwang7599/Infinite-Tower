@@ -9,7 +9,7 @@ import { gridMask } from "../pixels.js";
 import { BACK_HAIR, drawHairFromBehind } from "./back.js";
 import { BATTLE_FRONT_HAIR, drawBattleBehindHead, drawBattleFront } from "./battle-front.js";
 import { BOB } from "./bob.js";
-import { hairPiece, type ChibiCut } from "./chibi.js";
+import { hairArt, type ChibiCut } from "./chibi.js";
 import { LONG } from "./long.js";
 import { PONYTAIL } from "./ponytail.js";
 import { SHORT } from "./short.js";
@@ -20,7 +20,7 @@ type Style = keyof typeof CHIBI_HAIR & keyof typeof BACK_HAIR & keyof typeof BAT
 
 function hair(style: Style & keyof typeof TRACED.hair): Art {
   const { front, back, shade } = TRACED.hair[style];
-  const chibi = CHIBI_HAIR[style], fromBehind = BACK_HAIR[style], fromFront = BATTLE_FRONT_HAIR[style];
+  const fromBehind = BACK_HAIR[style], fromFront = BATTLE_FRONT_HAIR[style];
   return {
     portrait: {
       hairBack: (pen) => pen.traced(back),
@@ -29,13 +29,7 @@ function hair(style: Style & keyof typeof TRACED.hair): Art {
         pen.traced(front);
       },
     },
-    chibi: {
-      front: hairPiece(chibi.front),
-      frontQuarter: hairPiece(chibi.frontQuarter),
-      side: hairPiece(chibi.side),
-      backQuarter: hairPiece(chibi.backQuarter),
-      back: hairPiece(chibi.back),
-    },
+    ...hairArt(CHIBI_HAIR[style]),
     battle: {
       back: { hair: (pen, { head }) => drawHairFromBehind(pen, fromBehind, head) },
       front: {

@@ -3,7 +3,7 @@ import type { NpcLook } from "../index.js";
 export const bramLook: NpcLook = {
   name: "Bram",
   look: {
-    body: "skinny", face: "square", skin: "tan", hair: "short", hairColor: "silver", eyes: "sleepy",
+    body: "skinny", face: "square", skin: "tan", hair: "short", cut: "highTail", hairColor: "silver", eyes: "sleepy",
     eyeColor: "amber", mouth: "flat", outfit: "ash", accent: "white", beard: "pointed",
     costume: [{ wear: "strap", color: "fleece" }, { wear: "neckcloth", color: "wool" }],
   },

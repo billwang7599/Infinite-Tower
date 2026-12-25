@@ -33,8 +33,8 @@ const SHORT: Partial<Record<ChibiFacing, Mask>> = {
 const cropped: Art = {
   chibi: Object.fromEntries(Object.entries(SHORT).map(([view, mask]) => [view, {
     head: (pen) => {
-      pen.recolor(mask, "skin", ink("hair", BASE));
-      pen.shade(rect(0, 18, 31, 20), SHADOW, "hair");
+      pen.recolor(mask, "skin", ink("hair", SHADOW));
+      pen.shade(rect(0, 18, 31, 20), DEEP, "hair");
     },
   }])) as Art["chibi"],
 };

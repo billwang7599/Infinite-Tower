@@ -14,7 +14,7 @@ export const GARMENTS = {
   vest: body.vest, tabard: body.tabard, cape: over.cape, cloak: over.cloak, mantle: over.mantle, shawl: over.shawl,
   pelt: over.pelt, neckcloth: over.neckcloth, strap: over.strap, pads: over.pads, headscarf: head.headscarf,
   headband: head.headband, cooksCap: head.cooksCap, circlet: head.circlet, crown: head.crown,
-  hairpin: head.hairpin,
+  hairpin: head.hairpin, glasses: head.glasses,
 } as const satisfies Record<string, body.Garment>;
 
 /** "cloth" and "accent" are the look's own outfit and accent colours. */
