@@ -1,6 +1,6 @@
 /** Mirela, the apothecary: long-faced and drowsy, amused by something, a loose braid and a belt of tinctures. */
 import { Canvas } from "../canvas.js";
-import { FOLK } from "../folk-a.js";
+import { FOLK, trimToDome } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { ACCENTS, CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
@@ -24,9 +24,9 @@ export const mirelaHead: TiltedHead = {
 export function mirela(): Canvas {
   const c = new Canvas(72, 72);
   c.rim(locks(c, hair, [
-    { through: "46,14 51,26 50,46", wide: 10, root: 0.9, tone: 1, seam: 0 },
+    { through: "45.4,16 47.6,26 48,46", wide: 8.6, root: 0.9, tone: 1, seam: 0 },
     { through: "44,24 47,38 47,52", wide: 9, root: 0.9, tone: 1, seam: 0 },
-    { through: "23,20 20.6,34 21,46 17,60", wide: 7, root: 0.9, tone: 1, seam: 0 },
+    { through: "23.4,20 22.4,34 22,46 18,60", wide: 6, root: 0.9, tone: 1, seam: 0 },
   ]), hair[0]);
 
   // Narrow sloping shoulders in a slate robe.
@@ -61,7 +61,7 @@ export function mirela(): Canvas {
   c.edge(head, skin[1], "right");
 
   const key = {
-    k: "#1d1220", K: "#6d3f58", w: "#ffffff", s: "#cabfdc", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2], h: skin[4],
+    k: "#1d1220", K: "#6d3f58", w: "#ffffff", s: "#cabfdc", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2], h: skin[4], o: mirelaHead.line,
     b: "#3b2c3a", m: "#7c2740", t: "#c14f63", c: "#f3b6a4",
   };
   // Drowsy eyes under high thin brows, a tired fold beneath.
@@ -93,22 +93,23 @@ export function mirela(): Canvas {
     "..qq..",
   ], key);
   // A long nose, a mole, and a slow crooked smile.
-  c.stamp(23, 30, ["..q.", "..q.", ".hq.", ".hq.", "hhq.", "rqr."], key);
+  c.stamp(23, 30, ["..q.", ".hq.", ".hq.", ".hq.", "ohqq", "ohqr", ".oo."], key);
   c.dot(34, 36, "#5b2a2c");
-  c.stamp(26, 37, [".......m", "mmmmmmm.", ".tttt...", "..qq...."], key);
+  c.stamp(27, 38, [".......m", "mmmmmmm.", ".tttt...", "..qq...."], key);
 
   // Hair: parted on the far side, sweeping loose over the ear and into the braid.
-  const cap = c.fill("21.4,28 19.6,20 21.2,14.4 25.4,10.4 31,8.2 37,7.8 43,9.4 47.6,13 50,19 50,32 47.6,42 43,38 41.4,29 38.6,22.6 33.6,19.4 28,19.4 24,23", hair[2]);
+  const before = c.pixels.slice();
+  const cap = c.fill("21.4,28 19.6,20 21.2,14.4 25.4,10.4 31,8 37,7.4 43,9 47.4,12.6 49.6,18.4 49.6,32 47.6,42 43,38 41.4,29 38.6,22.6 33.6,19.4 28,19.4 24,23", hair[2]);
   const top = locks(c, hair, [
-    { through: "40,10.4 47,17 47.6,30 48,46", wide: 8, tone: 2, seam: 0, shine: [0.22, 0.36] },
+    { through: "40,10.4 46,17 46.6,30 47.6,46", wide: 7.4, tone: 2, seam: 0, shine: [0.22, 0.36] },
     { through: "34,10 43,15 46,27 45,44", wide: 8, tone: 2, seam: 0, shine: [0.22, 0.4, 4] },
     { through: "28,11 38,14.6 43,24 42,38", wide: 7.6, tone: 2, seam: 0, shine: [0.3, 0.48, 4] },
     { through: "26,12 34,15.6 40,23 41,32", wide: 6, tone: 2, seam: 1 },
-    { through: "28,10.6 22.4,15 21,26 22,38 18,54", wide: 5.2, tone: 2, seam: 0, shine: [0.24, 0.36] },
+    { through: "28,10.6 23,15 21.6,26 22.4,38 18.6,54", wide: 5.2, tone: 2, seam: 0, shine: [0.24, 0.36] },
     { through: "28,10 25,14 23,20 22,29", wide: 4, tone: 2, seam: 1 },
   ], cap);
   softenSeams(c, hair, top);
-  c.rim(top, hair[0]);
+  trimToDome(c, hair, top, cap, before);
 
   // The braid, over the near shoulder: strands crossing from either side.
   const strand = (x: number, y: number, side: -1 | 1) => {
