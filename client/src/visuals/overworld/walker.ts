@@ -35,6 +35,12 @@ const PLAYER_SIZE_TILES = 1.6;
 const NAME_GAP_SHARE = 0.05;
 const PILE_SIZE_TILES = 1.4;
 const BEDROLL_SIZE_TILES = 1.4;
+/**
+ * A thing is drawn this much further from the camera than it is. Someone standing right on it leans and turns as it
+ * does, so the two pictures were in one plane and showed through each other in stripes. Too little to see, or to put it
+ * behind someone who's behind it.
+ */
+const THING_BEHIND_TILES = 0.02;
 /** How quickly a spread player (spread.ts) slides to their place, per second. */
 const SPREAD_RATE = 8;
 /** The server sends who's about as far as this (its VIEW_RADIUS_TILES); they fade in over the last of it. */
@@ -235,6 +241,7 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   const at = w.spreadTiles === 0 ? w.drawn.drawn
     : { x: w.drawn.drawn.x + w.spreadTiles * Math.cos(yaw), z: w.drawn.drawn.z - w.spreadTiles * Math.sin(yaw) };
   w.mesh.position.set(at.x, liftTiles, at.z);
+  if (!w.pictures) w.mesh.position.addInPlace(w.mesh.position.subtract(w.view.camera.position).normalize().scaleInPlace(THING_BEHIND_TILES));
   w.mesh.rotation.y = yaw;
   w.mesh.rotation.x = leanRad;
   const here = world.get(w.view.state.player, OverworldPos) ?? at;
