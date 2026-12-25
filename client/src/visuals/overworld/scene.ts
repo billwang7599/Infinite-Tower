@@ -22,6 +22,7 @@ import { OVERWORLD_AIR } from "../post/places.js";
 import { sceneDepth } from "../post/depth.js";
 import { tiltShift } from "../post/tiltShift.js";
 import { createSky, type Sky } from "../sky/sky.js";
+import { holdMarks } from "./marks.js";
 import { Pictures, type Paints } from "./pictures.js";
 import { spriteMaterial, type SpriteDraw } from "../sprites.js";
 import { blobTexture } from "../textures.js";
@@ -95,19 +96,18 @@ export function createOverworldScene(
   const sky = createSky(scene);
   postProcess(camera);
   const sprite = (name: string, draw: SpriteDraw) => spriteMaterial(scene, name, draw);
-  return {
-    scene, camera, sky, state, worn, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(),
-    materials: {
-      enemies: byEnemy(({ sprite: s }, id) => spritePictures(scene, `overworld-${id}`, { ...s.views, side: s.draw })),
-      alert: sprite("overworld-alert", drawAlert),
-      fighting: sprite("overworld-fighting", drawCrossedSwords),
-      pile: sprite("overworld-pile", drawPile),
-      bedroll: sprite("overworld-bedroll", drawBedroll),
-      blob: blobMaterial(scene),
-      looks: new Map(),
-      names: new Map(),
-    },
+  const materials: OverworldScene["materials"] = {
+    enemies: byEnemy(({ sprite: s }, id) => spritePictures(scene, `overworld-${id}`, { ...s.views, side: s.draw })),
+    alert: sprite("overworld-alert", drawAlert),
+    fighting: sprite("overworld-fighting", drawCrossedSwords),
+    pile: sprite("overworld-pile", drawPile),
+    bedroll: sprite("overworld-bedroll", drawBedroll),
+    blob: blobMaterial(scene),
+    looks: new Map(),
+    names: new Map(),
   };
+  holdMarks(scene, materials);
+  return { scene, camera, sky, state, worn, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(), materials };
 }
 
 type Draws = Partial<Record<SpriteView, SpriteDraw>>;

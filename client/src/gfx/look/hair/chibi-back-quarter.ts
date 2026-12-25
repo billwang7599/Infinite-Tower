@@ -1,7 +1,7 @@
 /**
  * The chibi's hair styles a quarter turned from behind, to the left: the back of the head fills most of it, the near
- * temple's locks end at a sliver of cheek, over the near ear; only a ponytail, pulled back, leaves it bare (head.ts draws
- * it). Drawn and lit like the back (chibi-back.ts).
+ * temple's locks end at a sliver of cheek, over the near ear; a ponytail, pulled back, goes round the ear and
+ * leaves it bare (head.ts draws it). Drawn and lit like the back (chibi-back.ts).
  */
 import { ink } from "../art.js";
 import { BEHIND_QUARTER_EAR } from "../head.js";
@@ -31,6 +31,7 @@ const tucked = ({ crown, locks, tie }: Style): Style => ({
 });
 /** In front of the ear. */
 const TEMPLE = lock([10.6, 6], [9.4, 13.8], 4.4, -0.2);
+/** Over the ear, or round it once tucked. */
 const OVER_EAR = lock([12.4, 7], [12.2, 18.8], 5.6);
 
 export const CHIBI_HAIR_BEHIND_QUARTER = {
@@ -59,8 +60,8 @@ export const CHIBI_HAIR_BEHIND_QUARTER = {
   ponytail: tucked({
     crown: CROWN,
     locks: [
-      TEMPLE, polygon([[13, 11], [24.8, 12], [23.6, 16], [21, 18], [14.4, 17.8]]), lock([22.6, 8], [23, 16.6], 4, 0.3),
-      lock([19, 9.6], [23.4, 25], 8, 1.4),
+      OVER_EAR, TEMPLE, polygon([[13, 11], [24.8, 12], [23.6, 16], [21, 18], [14.4, 17.8]]),
+      lock([22.6, 8], [23, 16.6], 4, 0.3), lock([19, 9.6], [23.4, 25], 8, 1.4),
     ],
     tie: ellipse(19.2, 9.8, 1.9, 1.5),
   }),

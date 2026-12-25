@@ -13,7 +13,7 @@ import { leftHanded, type Pose, type SwordPose } from "./battle.js";
 import { BODIES, BODY_TYPES } from "./body.js";
 import { EYE_TYPES, MOUTH_TYPES } from "./face.js";
 import { FACE_SHAPES } from "./head.js";
-import { CROWN_CUTS, FULL_TEMPLES, HAIR_STYLES } from "./hair/index.js";
+import { CROWN_CUTS, HAIR_STYLES } from "./hair/index.js";
 import { STARTER_CLOTHES, type Wear } from "./outfit.js";
 import { ACCENTS, DYES, EYES, FIXED, HAIR, SKIN, type Ramp } from "./palette.js";
 import { SWORD } from "./sword.js";
@@ -22,18 +22,13 @@ export type { Look };
 export { BATTLE_FACINGS, CHIBI_FACINGS, type BattleFacing, type ChibiFacing } from "./art.js";
 
 /** A look and what only an NPC's may add to it. */
-export interface NpcOnly {
-  beard?: Beard;
-  /** Long hair grown full over the temples, with no forehead between its locks. */
-  fullTemples?: boolean;
-}
+export interface NpcOnly { beard?: Beard }
 export type DrawnLook = Look & NpcOnly;
 
 function lookArts(look: DrawnLook, wear: Wear): (readonly [string, Art])[] {
   return [
     ["base", BODIES[look.body]], ["base", FACE_SHAPES[look.face]], ["base", CROWN_CUTS[look.hair]],
     ["hair", HAIR_STYLES[look.hair]], ["eyes", EYE_TYPES[look.eyes]], ["mouth", MOUTH_TYPES[look.mouth]],
-    ...(look.fullTemples ? [["hair", FULL_TEMPLES] as const] : []),
     ...(look.beard ? [["beard", BEARD_TYPES[look.beard]] as const] : []),
     ...Object.entries(wear),
   ];

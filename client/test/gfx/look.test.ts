@@ -218,14 +218,19 @@ describe("hair over the sides of the head", () => {
     for (const y of range(8, 16)) assert.ok(skinColumns(pic, y).length <= 3, `row ${y}: ${skinColumns(pic, y)}`);
   });
 
-  test("full temples leave no forehead between long hair's locks, and change no other view", () => {
-    const LONG = { ...LOOK, hair: "long" } as const, full = { ...LONG, fullTemples: true };
-    for (const y of [7, 8, 9]) {
-      const seen = skinColumns(drawChibi(full, "front"), y);
-      assert.deepEqual(seen.filter((x) => x < 12 || x > 19), [], `row ${y}`);
-    }
-    for (const facing of CHIBI_FACINGS.filter((f) => f !== "front")) {
-      assert.deepEqual(drawChibi(full, facing).rgba, drawChibi(LONG, facing).rgba, facing);
+  test("a ponytail leaves only a small ear and a sliver of cheek bare a quarter from behind", () => {
+    const pic = drawChibi({ ...LOOK, hair: "ponytail" }, "backQuarter");
+    const bare = range(8, 17).map((y) => skinColumns(pic, y).length);
+    assert.ok(Math.max(...bare) <= 4, `skin in rows 8 to 17: ${bare}`);
+    for (const y of [15, 16, 17]) assert.ok(skinColumns(pic, y).length <= 3, `under the ear, row ${y}: ${skinColumns(pic, y)}`);
+    const ear = range(12, 14).flatMap((y) => skinColumns(pic, y).filter((x) => x >= 11));
+    assert.ok(ear.length >= 4, "the ear itself still shows");
+  });
+
+  test("long hair shows no forehead between its locks at the temples, on any face", () => {
+    for (const face of LOOK_OPTIONS.face) for (const y of [7, 8, 9]) {
+      const seen = skinColumns(drawChibi({ ...LOOK, hair: "long", face }, "front"), y);
+      assert.deepEqual(seen.filter((x) => x < 12 || x > 19), [], `${face}, row ${y}`);
     }
   });
 });
