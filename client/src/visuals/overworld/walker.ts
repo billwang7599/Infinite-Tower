@@ -4,6 +4,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { damp, distXZ, playerLook, type EnemyId, type Entity, type Look, type World, type WornGear } from "@infinite-tower/shared";
 import { lopsided, wornKey } from "../../gfx/look/worn/index.js";
+import { drawingFor } from "../../gfx/views.js";
 import { CHIBI_FACINGS, type ChibiFacing, type DrawnLook } from "../../gfx/look/look.js";
 import {
   Npc, OverworldActor, OverworldPos, Peer, Speech, type OverworldActorData,
@@ -20,7 +21,7 @@ import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./name
 import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
 import type { Pictures } from "./pictures.js";
 import { FOOT_SHARE, labelScale, overHead, spritePictures, standingQuad, type OverworldScene } from "./scene.js";
-import { drawingFor, MOVING_SPEED, newTurning, seenFrom, turnTo, viewFor, type Turning } from "./turning.js";
+import { MOVING_SPEED, newTurning, seenFrom, turnTo, viewFor, type Turning } from "./turning.js";
 
 /** The local player drawn between fixed steps, unless the server moved them further (respawn, teleport). */
 const SNAP_DIST_TILES = 3;

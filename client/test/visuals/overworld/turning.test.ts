@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { faceToward, headingToward, type Heading } from "@infinite-tower/shared";
+import { drawingFor } from "../../../src/gfx/views.js";
 import { mapMove } from "../../../src/modes/overworld/facing.js";
 import {
-  drawingFor, newTurning, seenFrom, turnTo, viewFor, type Going, type Turning,
+  newTurning, seenFrom, turnTo, viewFor, type Going, type Turning,
 } from "../../../src/visuals/overworld/turning.js";
 
 const QUARTER = Math.PI / 2, DT = 1 / 60;

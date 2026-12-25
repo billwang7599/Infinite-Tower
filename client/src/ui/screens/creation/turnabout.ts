@@ -1,22 +1,23 @@
-/** The overworld's chibi of a player, drawn from any of its eight ways round, turning to the screen's right. */
+/** The overworld's chibi of a player, seen from any of its eight ways round (gfx/views.ts), turning to the screen's right. */
 import type { Look } from "@infinite-tower/shared";
-import { SPRITE_PX } from "../../../gfx/grid.js";
-import { VIEWS } from "../../../gfx/look/art.js";
-import { chibiDraw } from "../../../visuals/characters.js";
-import { drawingFor } from "../../../visuals/overworld/turning.js";
-import type { Px } from "../../../visuals/sprites.js";
+import type { Picture } from "../../../gfx/look/art.js";
+import { drawChibi } from "../../../gfx/look/look.js";
+import { drawingFor, WAYS } from "../../../gfx/views.js";
 
-/** 0 faces us. */
-export const WAYS_ROUND = 8;
-export const nextWay = (way: number): number => (way + 1) % WAYS_ROUND;
-
-/** Its drawing is this many pixels square. */
-export const CHIBI_PX = VIEWS.chibi.width;
+export const nextWay = (way: number): number => (way + 1) % WAYS;
 
 /** In the starter clothes. */
-export function drawChibiAt(look: Look, way: number, px: Px): void {
-  const { view, side } = drawingFor(way);
-  const scale = CHIBI_PX / SPRITE_PX;
-  chibiDraw(look, view)((x, y, w, h, color) =>
-    px((side === -1 ? SPRITE_PX - x - w : x) * scale, y * scale, w * scale, h * scale, color));
+export function chibiAt(look: Look, way: number): Picture {
+  const { view, side } = drawingFor(way), drawn = drawChibi(look, view);
+  // Every turned drawing faces the screen's left.
+  return side === 1 ? mirrored(drawn) : drawn;
+}
+
+function mirrored({ width, height, rgba }: Picture): Picture {
+  const turned = new Uint8ClampedArray(rgba.length);
+  for (let i = 0; i < width * height; i++) {
+    const x = i % width, from = (i - x + width - 1 - x) * 4;
+    turned.set(rgba.subarray(from, from + 4), i * 4);
+  }
+  return { width, height, rgba: turned };
 }

@@ -1,12 +1,10 @@
 /** Which way round someone is seen: the way they go, turned quickly through the ways between, and the camera's yaw. */
 import { turnToward, wrapAngle, type Heading } from "@infinite-tower/shared";
-import { SPRITE_VIEWS, type SpriteView } from "../../gfx/views.js";
+import { WAYS } from "../../gfx/views.js";
 
 /** Slower than this (tiles/s) counts as standing. */
 export const MOVING_SPEED = 0.1;
 
-/** Eight ways round: 0 facing us, 2 the screen's right, 4 away, 6 its left. */
-const WAYS = 8;
 const EIGHTH = (2 * Math.PI) / WAYS;
 /** Turned this much past the halfway line before the picture changes: someone turning on the line never flickers. */
 const HOLD_RAD = 0.09;
@@ -53,10 +51,4 @@ export const seenFrom = (wayRad: number, cameraRad: number): number => wrapAngle
 export function viewFor(seenRad: number, last: number | null): number {
   if (last !== null && Math.abs(wrapAngle(seenRad - last * EIGHTH)) < EIGHTH / 2 + HOLD_RAD) return last;
   return ((Math.round(seenRad / EIGHTH) % WAYS) + WAYS) % WAYS;
-}
-
-/** The drawing for one of the eight ways, and which side it's turned to: 1 the right, as drawn, -1 mirrored, 0 neither. */
-export function drawingFor(seen: number): { view: SpriteView; side: 1 | -1 | 0 } {
-  const half = WAYS / 2;
-  return { view: SPRITE_VIEWS[seen <= half ? seen : WAYS - seen]!, side: seen % half === 0 ? 0 : seen < half ? 1 : -1 };
 }
