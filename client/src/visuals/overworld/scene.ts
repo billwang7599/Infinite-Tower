@@ -55,7 +55,7 @@ export interface OverworldScene {
 
 /** Radians every upright picture leans back from vertical, toward facing the camera, seen from a little above. */
 export const SPRITE_TILT_RAD = 0.3;
-/** Their feet sit this share of a picture's height above its bottom edge. */
+/** A monster's or a thing's feet are this share of its picture's height above the bottom edge; a person's: figure.ts. */
 export const FOOT_SHARE = 0.1;
 
 /**
