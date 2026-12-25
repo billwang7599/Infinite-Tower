@@ -148,7 +148,7 @@ export const CLOTHES: Readonly<Record<string, Art>> = {
     frontQuarter: { armwear: grid(20, 22, QUIVER, TUBE) },
     backQuarter: { armwear: grid(9, 22, QUIVER, TUBE) },
     back: { armwear: grid(8, 22, QUIVER, TUBE) },
-    side: { armwear: grid(15, 22, QUIVER, TUBE) },
+    side: { armwear: grid(18, 22, QUIVER, TUBE) },
   }),
 } satisfies Partial<Record<ItemId, Art>>;
 

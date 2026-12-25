@@ -48,6 +48,18 @@ describe("worn gear on the overworld's chibi", () => {
     assert.ok(lopsided({ hip: "training-quiver" }) && !lopsided({ cap: "wool-cap" }));
   });
 
+  test("a quiver at the hip leaves most of the empty hands to be seen", () => {
+    const hands = ({ rgba, width }: ReturnType<typeof drawChibi>) => { // the skin on the two rows they're drawn on
+      let n = 0;
+      for (let i = 24 * width * 4; i < 26 * width * 4; i += 4) if (rgba[i]! > 200 && rgba[i + 2]! < rgba[i]!) n++;
+      return n;
+    };
+    for (const facing of CHIBI_FACINGS) {
+      const all = hands(bare[facing]!), seen = hands(drawChibi(PLAYER_LOOK, facing, wornWear({ hip: "training-quiver" })));
+      assert.ok(all > 0 && seen >= all * 0.7, `${facing}: ${seen} of ${all} pixels of hand`);
+    }
+  });
+
   test("the key tells apart gear that draws differently", () => {
     const sets: WornGear[] = [{}, { hip: "training-quiver" }, { cap: "wool-cap" }, { cap: "feathered-hat" },
       { hip: "training-quiver", cap: "wool-cap" }];
