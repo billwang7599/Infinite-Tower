@@ -14,22 +14,31 @@ describe("someone's pictures", () => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const { painted, pictures } = setUp(["front", "side", "back"]);
     assert.deepEqual(painted, [], "nothing until they're seen");
-    assert.equal(pictures.of("side"), "side");
+    assert.equal(pictures.of("side", 1).picture, "side");
     assert.deepEqual(painted, ["side"]);
     t.mock.timers.tick(PAINT_AHEAD_GAP_MS);
     assert.deepEqual(painted, ["side", "front"]);
     for (let i = 0; i < 5; i++) t.mock.timers.tick(PAINT_AHEAD_GAP_MS);
     assert.deepEqual(painted, ["side", "front", "back"]);
-    pictures.of("back");
+    pictures.of("back", 0);
     assert.equal(painted.length, 3);
   });
 
-  test("a view without a picture shows the side", (t) => {
+  test("a view without a picture shows the side, and seen head on or from behind keeps the way it was turned", (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
-    const { painted, pictures } = setUp(["side"]);
-    assert.ok(!pictures.has("front") && pictures.has("side"));
-    assert.equal(pictures.of("front"), "side");
-    assert.deepEqual(painted, ["side"]);
+    const { pictures } = setUp(["side"]);
+    assert.deepEqual(pictures.of("front", 0), { picture: "side", mirror: 0 });
+    assert.deepEqual(pictures.of("frontQuarter", -1), { picture: "side", mirror: -1 });
+    t.mock.timers.runAll();
+  });
+
+  test("turned left is the mirror image, but for a view with a left picture of its own", (t) => {
+    t.mock.timers.enable({ apis: ["setTimeout"] });
+    const pictures = new Pictures({ side: () => "side", front: () => "front", backQuarter: () => "right" }, { backQuarter: () => "left" });
+    assert.deepEqual(pictures.of("side", -1), { picture: "side", mirror: -1 });
+    assert.deepEqual(pictures.of("front", 0), { picture: "front", mirror: 1 });
+    assert.deepEqual(pictures.of("backQuarter", 1), { picture: "right", mirror: 1 });
+    assert.deepEqual(pictures.of("backQuarter", -1), { picture: "left", mirror: 1 });
     t.mock.timers.runAll();
   });
 });

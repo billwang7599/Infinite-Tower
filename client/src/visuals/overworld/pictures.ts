@@ -16,31 +16,42 @@ function paintNext(): void {
   if (ahead.length > 0) next = setTimeout(paintNext, PAINT_AHEAD_GAP_MS);
 }
 
+/** How each view is painted, the turned ones turned to the right. */
+export type Paints<T> = Partial<Record<SpriteView, () => T>>;
+
 export class Pictures<T> {
-  private readonly painted = new Map<SpriteView, T>();
+  private readonly painted = new Map<() => T, T>();
   private asked = false;
 
-  /** How each view is painted; one without its own shows the side. */
-  constructor(private readonly paint: { side: () => T } & Partial<Record<SpriteView, () => T>>) {}
+  /** A view without its own shows the side; one with a picture in `left` isn't mirrored to turn left. */
+  constructor(private readonly paints: { side: () => T } & Paints<T>, private readonly left: Paints<T> = {}) {}
 
-  has(view: SpriteView): boolean {
-    return this.paint[view] !== undefined;
-  }
-
-  of(view: SpriteView): T {
+  /**
+   * For a view and the side it's turned to (0 neither), the picture and how it's drawn: 1 as it is, -1 mirrored, 0 for a
+   * side view in the place of the front or back, which may stay as it was.
+   */
+  of(view: SpriteView, side: 1 | -1 | 0): { picture: T; mirror: 1 | -1 | 0 } {
     if (!this.asked) this.askForRest();
-    return this.made(this.has(view) ? view : "side");
+    const left = side === -1 && this.left[view];
+    if (left) return { picture: this.made(left), mirror: 1 };
+    const own = this.paints[view];
+    return { picture: this.made(own ?? this.paints.side), mirror: side === 0 && own ? 1 : side };
   }
 
-  private made(view: SpriteView): T {
-    let picture = this.painted.get(view);
-    if (picture === undefined) this.painted.set(view, picture = this.paint[view]!());
+  private made(paint: () => T): T {
+    let picture = this.painted.get(paint);
+    if (picture === undefined) this.painted.set(paint, picture = paint());
     return picture;
   }
 
   private askForRest(): void {
     this.asked = true;
-    for (const view of SPRITE_VIEWS) if (this.has(view)) ahead.push(() => this.made(view));
+    for (const paints of [this.paints, this.left]) {
+      for (const view of SPRITE_VIEWS) {
+        const paint = paints[view];
+        if (paint) ahead.push(() => this.made(paint));
+      }
+    }
     next ??= setTimeout(paintNext, PAINT_AHEAD_GAP_MS);
   }
 }

@@ -3,12 +3,12 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { damp, distXZ, PLAYER_LOOK, type EnemyId, type Entity, type Look, type World, type WornGear } from "@infinite-tower/shared";
-import { wornKey } from "../../gfx/look/worn/index.js";
-import { CHIBI_FACINGS } from "../../gfx/look/look.js";
+import { lopsided, wornKey } from "../../gfx/look/worn/index.js";
+import { CHIBI_FACINGS, type ChibiFacing } from "../../gfx/look/look.js";
 import {
   Npc, OverworldActor, OverworldPos, Peer, Speech, type OverworldActorData,
 } from "../../modes/overworld/components.js";
-import { chibiDraw } from "../characters.js";
+import { chibiDraw, chibiDrawLeft } from "../characters.js";
 import { byEnemy } from "../enemies/index.js";
 import { NPC_LOOKS } from "../npcs/index.js";
 import type { Blobs } from "../sky/blobs.js";
@@ -146,8 +146,11 @@ function lookPictures({ scene, materials }: OverworldScene, look: Look, gear: Wo
   const key = `${JSON.stringify(look)}|${wornKey(gear)}`;
   let pictures = materials.looks.get(key);
   if (!pictures) {
-    const draws = Object.fromEntries(CHIBI_FACINGS.map((view) => [view, chibiDraw(look, view, gear)])) as Record<"side", SpriteDraw>;
-    materials.looks.set(key, pictures = spritePictures(scene, "overworld-look", draws));
+    const draws = Object.fromEntries(CHIBI_FACINGS.map((view) => [view, chibiDraw(look, view, gear)])) as Record<ChibiFacing, SpriteDraw>;
+    const left = lopsided(gear) ? {
+      frontQuarter: chibiDrawLeft(look, "frontQuarter", gear), backQuarter: chibiDrawLeft(look, "backQuarter", gear),
+    } : {};
+    materials.looks.set(key, pictures = spritePictures(scene, "overworld-look", draws, left));
   }
   return pictures;
 }
@@ -198,12 +201,11 @@ function showTurned(w: Walker, actor: OverworldActorData, yaw: number, dt: numbe
   turnTo(w.turning, actor, dt);
   w.turning.seen = viewFor(seenFrom(w.turning.wayRad, yaw), w.turning.seen);
   const { view, side } = drawingFor(w.turning.seen);
-  if (side !== 0) w.mirror = side;
   if (!w.pictures) return;
-  if (side === 0 && w.pictures.has(view)) w.mirror = 1;
+  const { picture, mirror } = w.pictures.of(view, side);
+  if (mirror !== 0) w.mirror = mirror;
   w.mesh.scaling.x = w.mirror;
-  const material = w.pictures.of(view);
-  if (w.mesh.material !== material) w.mesh.material = material;
+  if (w.mesh.material !== picture) w.mesh.material = picture;
 }
 
 function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {

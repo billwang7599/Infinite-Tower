@@ -20,6 +20,8 @@ const CHIBI_EYE = { x: 11, y: 12, width: 3 };
 const CHIBI_MOUTH_Y = 16;
 /** Facing side: the eye, and the lips at the front of the face. */
 const SIDE_EYE = { x: 10, y: 12 }, SIDE_LIPS = { x: 9, y: 16 };
+/** A quarter turned: the far eye narrowed to its front two columns at the face's edge, the near one whole. */
+const QUARTER = { farEyeX: 9, nearEyeX: 14, mouthMiddleX: 13 };
 /** The first `n` columns of a grid. */
 const front = (grid: readonly string[], n: number) => grid.map((row) => row.slice(0, n));
 
@@ -32,6 +34,12 @@ function eyes(type: keyof typeof TRACED.eyes, chibi: readonly string[]): Art {
           const { x, y, width } = CHIBI_EYE;
           pen.grid(x, y, chibi, LEGEND);
           pen.grid(32 - x - width, y, chibi, LEGEND, true);
+        },
+      },
+      frontQuarter: {
+        face: (pen) => {
+          pen.grid(QUARTER.farEyeX, CHIBI_EYE.y, front(chibi, 2), LEGEND);
+          pen.grid(QUARTER.nearEyeX, CHIBI_EYE.y, chibi, LEGEND, true);
         },
       },
       side: { face: (pen) => pen.grid(SIDE_EYE.x, SIDE_EYE.y, front(chibi, 2), LEGEND) },
@@ -66,6 +74,9 @@ function mouth(type: keyof typeof TRACED.mouth, chibi: readonly string[]): Art {
     portrait: { face: (pen) => pen.traced(TRACED.mouth[type]) },
     chibi: {
       front: { face: (pen) => pen.grid(16 - Math.floor(chibi[0]!.length / 2), CHIBI_MOUTH_Y, chibi, LEGEND) },
+      frontQuarter: {
+        face: (pen) => pen.grid(QUARTER.mouthMiddleX - Math.floor(chibi[0]!.length / 2), CHIBI_MOUTH_Y, chibi, LEGEND),
+      },
       side: { face: (pen) => pen.grid(SIDE_LIPS.x, SIDE_LIPS.y, front(chibi, 1), LEGEND) },
     },
     battle: {

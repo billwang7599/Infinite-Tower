@@ -12,7 +12,7 @@ const look = { ...PLAYER_LOOK, body: "wide", face: "sharp", hair: "ponytail" } a
 
 test("there's a set of pictures for the portrait, the chibi's facings and each battle pose from either side", () => {
   assert.deepEqual(set("portrait").pages.map((p) => p.name), ["portrait"]);
-  assert.deepEqual(set("chibi").pages.map((p) => p.name), ["front", "back", "side"]);
+  assert.deepEqual(set("chibi").pages.map((p) => p.name), ["front", "frontQuarter", "side", "backQuarter", "back"]);
   assert.deepEqual(set("battle swing-lr back").pages.map((p) => p.name), ["swing-lr 1", "swing-lr 2", "swing-lr 3"]);
   assert.ok(SHOT_SETS.some((s) => s.name === "battle stand front"));
 });
@@ -20,7 +20,7 @@ test("there's a set of pictures for the portrait, the chibi's facings and each b
 test("a look opened as its parts is a layer per part, and the layers stacked are the game's picture", () => {
   const expected = {
     portrait: [drawPortrait(look)],
-    chibi: (["front", "back", "side"] as const).map((f) => drawChibi(look, f)),
+    chibi: (["front", "frontQuarter", "side", "backQuarter", "back"] as const).map((f) => drawChibi(look, f)),
     "battle swing-bt front": [0, 1, 2].map((frame) => drawBattle(look, "swing-bt", frame, "front")),
   };
   for (const [name, pictures] of Object.entries(expected)) {
@@ -45,7 +45,7 @@ test("the layers are named for their parts, a part drawn on several layers named
 test("a part opened alone is just that part, a layer per layer of the game's it's on, on every page of its set", () => {
   const hair = PART_CHOICES.find((c) => c.name === "hair: ponytail")!;
   const project = partAloneProject(hair, set("chibi"), { ...PLAYER_LOOK, body: "skinny" });
-  assert.equal(project.pages.length, 3);
+  assert.equal(project.pages.length, 5);
   assert.deepEqual(project.pages[0]!.layers.map((l) => l.name), ["hair: ponytail (hairBack)", "hair: ponytail (hair)"]);
   project.pages.forEach((page, i) => {
     const sketch = set("chibi").pages[i]!.sketch({ ...PLAYER_LOOK, body: "skinny", hair: "ponytail" }, STARTER_CLOTHES);

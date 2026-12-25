@@ -7,6 +7,7 @@
  */
 import { Pen, Pixels, outline, type Ink, type Mask, type Point, type Tone } from "./pixels.js";
 import type { Ramp } from "./palette.js";
+import { SPRITE_VIEWS, type SpriteView } from "../views.js";
 
 /** The ways a character is drawn, and their size in pixels. */
 export const VIEWS = {
@@ -22,12 +23,9 @@ export const VIEWS = {
 } as const;
 export type View = keyof typeof VIEWS;
 
-/**
- * The ways the chibi faces: front (walking down the screen), back (walking up it) and side (to the left; walking
- * right is its mirror image).
- */
-export const CHIBI_FACINGS = ["front", "back", "side"] as const;
-export type ChibiFacing = (typeof CHIBI_FACINGS)[number];
+/** The ways the chibi faces: every overworld sprite's (views.ts), those turned to a side turned to the left. */
+export const CHIBI_FACINGS = SPRITE_VIEWS;
+export type ChibiFacing = SpriteView;
 
 export const BATTLE_FACINGS = ["back", "front"] as const;
 export type BattleFacing = (typeof BATTLE_FACINGS)[number];
@@ -88,7 +86,8 @@ export interface Frames {
   portrait: Frame;
   /**
    * Facing back it's the front's frame: from behind the body has the same outline. Facing side (left), `middle`
-   * is the torso's middle column, and both `shoulders` are the near one.
+   * is the torso's middle column, and both `shoulders` are the near one. In the quarter views `middle` is the
+   * breastbone's or the spine's column, off the torso's own middle.
    */
   chibi: Record<ChibiFacing, Frame>;
   battle: Record<BattleFacing, BattleFrame>;

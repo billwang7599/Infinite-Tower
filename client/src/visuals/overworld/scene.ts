@@ -24,7 +24,7 @@ import { tiltShift } from "../post/tiltShift.js";
 import { createSky, type Sky } from "../sky/sky.js";
 import { NEW_PEOPLE } from "./people/flag.js";
 import { peopleSheets } from "./people/sheets.js";
-import { Pictures } from "./pictures.js";
+import { Pictures, type Paints } from "./pictures.js";
 import { spriteMaterial, type SpriteDraw } from "../sprites.js";
 import { blobTexture } from "../textures.js";
 
@@ -112,12 +112,15 @@ export function createOverworldScene(
   };
 }
 
-/** A sprite's pictures, one for each view drawn. */
+type Draws = Partial<Record<SpriteView, SpriteDraw>>;
+
+/** A sprite's pictures, one for each view drawn; `left`: any that turned left isn't the other's mirror image. */
 export function spritePictures(
-  scene: Scene, name: string, draws: { side: SpriteDraw } & Partial<Record<SpriteView, SpriteDraw>>,
+  scene: Scene, name: string, draws: { side: SpriteDraw } & Draws, left: Draws = {},
 ): Pictures<StandardMaterial> {
-  const paints = Object.entries(draws).map(([view, draw]) => [view, () => spriteMaterial(scene, `${name}-${view}`, draw)]);
-  return new Pictures(Object.fromEntries(paints) as ConstructorParameters<typeof Pictures<StandardMaterial>>[0]);
+  const paints = (of: Draws, way = ""): Paints<StandardMaterial> => Object.fromEntries(Object.entries(of).map(
+    ([view, draw]) => [view, () => spriteMaterial(scene, `${name}-${view}${way}`, draw)]));
+  return new Pictures({ ...paints(draws), side: paints({ side: draws.side }).side! }, paints(left, "-left"));
 }
 
 export function cutoutMaterial(scene: Scene, name: string, tex: DynamicTexture): StandardMaterial {
