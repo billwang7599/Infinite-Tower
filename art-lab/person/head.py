@@ -88,9 +88,11 @@ def clump(at, half, tip, sway=0.0, bulge=.09, lift=1.0, hem=1.0, taper=.55, thic
         # The locks all meet in one point at the crown.
         far *= .1 if k == 0 and top > 1 else 1
         for m, a in enumerate(u):
-            out[k, m] = on(mid + a * wide[k], ys[k], far + bulge * round_[k] * (1 - abs(a) ** 2.4))
+            # Near the crown the edges sink in, or their ink would speckle the smooth top.
+            sunk = .08 * (1 - round_[k]) * abs(a) ** 4
+            out[k, m] = on(mid + a * wide[k], ys[k], far * (1 - sunk) + bulge * round_[k] * (1 - abs(a) ** 2.4))
         for m, a in enumerate(np.linspace(.72, -.72, 5)):
-            out[k, 7 + m] = on(mid + a * wide[k], ys[k], far - thick * round_[k])
+            out[k, 7 + m] = on(mid + a * wide[k], ys[k], far - thick * round_[k] - .08 * (1 - round_[k]))
     out[..., 2] -= .10 * np.interp(out[..., 1], [.75, 1.08], [0, 1])
     p, q, n = grid(out, close_u=True)
     n = n * np.sign((n * (p * [1, .5, 1])).reshape(rows, 12, 3)[:, 1:6].sum())
