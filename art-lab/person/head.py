@@ -44,7 +44,6 @@ def ears(x, y, z):
 
 
 # --- hair ---
-WHORL = np.array([.04, 1.09, -.16])
 PIVOT = np.array([0, 11.3, -8.6])
 JITTER = np.random.default_rng(5)
 
@@ -133,8 +132,7 @@ def shell(locks, start, lift=1.045, low=5, tuck=False):
         yield *outward((p[:, own].reshape(-1, 3), q, m[:, own].reshape(-1, 3))), np.tile((a - a[0]) / (a[-1] - a[0]), rows + 2)
 
 
-# Round from the left temple: (ends at, the slit's top, the hem's two corners, half the slit, sway, standing out). Blunt
-# uneven locks swept off a parting, skin showing in three narrow slits.
+# `shell`'s locks, round from the left temple: blunt and uneven, swept off a parting, skin showing in three narrow slits.
 FRINGE = [(-28, .19, -.16, -.06, 2.2, -4, 0), (-10, .06, -.02, -.13, 1.4, -5, .01), (8, .22, -.17, -.34, 2.1, -5, .025),
           (27, .17, -.02, -.13, 2.0, 3, .0), (44, .05, -.03, -.14, 1.5, 4, .01)]
 
@@ -159,7 +157,7 @@ def cap(low):
     return u, q, slope(f, p), np.where(u[:, 1] > .8, .5, 0)
 
 
-# Behind, from the right ear round to the left one, the same way.
+# The same, behind: from the right ear round to the left one.
 SHORT = [(103, -.12, .0, -.20, 2, 3, 0), (121, -.46, -.42, -.66, 3, 7, .16), (142, -.58, -.92, -.76, 3, 6, .04), (166, -.70, -.88, -1.06, 3.5, 6, .03), (190, -.76, -1.12, -.94, 3, 3, .0),
          (213, -.70, -.90, -1.08, 3, -5, .03), (237, -.56, -.92, -.74, 3, -6, .04), (257, -.10, -.62, -.38, 3, -7, .16), (285, .0, -.20, .0, 2, -3, 0)]
 BOB = [(94, -.70, -.92, -1.00, 2, 2, .06), (117, -.80, -1.06, -.98, 2.5, 4, .10), (141, -.74, -.94, -1.08, 2.5, 4, .06), (168, -.84, -1.14, -1.04, 3, 4, .10), (194, -.80, -1.00, -1.10, 2.5, -2, .06),
@@ -182,8 +180,7 @@ KNOT_AT = np.array([0, .56, -1.02])
 def tied():
     """Drawn back to the band from the brow, the temples and the nape: one surface too, its strands running to the knot; with
     no shine, which would run along them in whiskers."""
-    # The hairline, round from the brow by the right ear and the nape: on the hair at an angle and height, a slit's worth lower
-    # between the locks.
+    # The hairline, round from the brow by the right ear and the nape: an angle and a height on the hair.
     line = [(0, 1.02), (38, .84), (62, .50), (84, .06), (103, -.12), (124, -.36), (150, -.62), (180, -.70), (210, -.62), (236, -.36), (257, -.12), (276, .06), (298, .50), (322, .84), (360, 1.02)]
     n, step = 3 * (len(line) - 1), np.linspace(0, 1, 8)[:, None, None]
     a, y = (prof(np.arange(n + 1) / 3, range(len(line)), [l[i] for l in line]) for i in (0, 1))
