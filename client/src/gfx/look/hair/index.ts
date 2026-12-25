@@ -1,25 +1,26 @@
 /**
  * Hair styles. Portrait hair is traced from Stable Diffusion pictures (base.ts): the front over the head, the back
- * (what lies outside the base's outline) behind the body, and the shadow it casts on the forehead. Chibi hair
- * (chibi.ts from the front, chibi-*.ts the other views), and the battle sprite's from behind (back.ts), are drawn
- * from shapes; from the front the battle sprite has the chibi's front hair, scaled up.
+ * (what lies outside the base's outline) behind the body, and the shadow it casts on the forehead. Chibi hair is
+ * hand-drawn grids, a file per cut (chibi.ts); the battle sprite's is drawn from shapes (back.ts, battle-front.ts).
  */
 import type { Art } from "../art.js";
 import { TRACED } from "../base.js";
 import { gridMask } from "../pixels.js";
 import { BACK_HAIR, drawHairFromBehind } from "./back.js";
-import { battleFront, CHIBI_HAIR, drawBattleFront, drawBehindHead, drawChibiFront, drawChibiHair } from "./chibi.js";
-import { CHIBI_HAIR_BEHIND, drawChibiFromBehind } from "./chibi-back.js";
-import { CHIBI_HAIR_BEHIND_QUARTER, drawChibiQuarterBehind } from "./chibi-back-quarter.js";
-import { CHIBI_HAIR_QUARTER, QUARTERWAYS } from "./chibi-quarter.js";
-import { CHIBI_HAIR_SIDEWAYS, SIDEWAYS } from "./chibi-side.js";
+import { BATTLE_FRONT_HAIR, drawBattleBehindHead, drawBattleFront } from "./battle-front.js";
+import { BOB } from "./bob.js";
+import { hairPiece, type ChibiCut } from "./chibi.js";
+import { LONG } from "./long.js";
+import { PONYTAIL } from "./ponytail.js";
+import { SHORT } from "./short.js";
 
-type Style = keyof typeof CHIBI_HAIR & keyof typeof BACK_HAIR & keyof typeof CHIBI_HAIR_BEHIND &
-  keyof typeof CHIBI_HAIR_SIDEWAYS & keyof typeof CHIBI_HAIR_QUARTER & keyof typeof CHIBI_HAIR_BEHIND_QUARTER;
+const CHIBI_HAIR = { short: SHORT, bob: BOB, long: LONG, ponytail: PONYTAIL } as const satisfies Record<string, ChibiCut>;
+
+type Style = keyof typeof CHIBI_HAIR & keyof typeof BACK_HAIR & keyof typeof BATTLE_FRONT_HAIR;
 
 function hair(style: Style & keyof typeof TRACED.hair): Art {
   const { front, back, shade } = TRACED.hair[style];
-  const chibi = CHIBI_HAIR[style], quarter = CHIBI_HAIR_QUARTER[style], fromBehind = BACK_HAIR[style];
+  const chibi = CHIBI_HAIR[style], fromBehind = BACK_HAIR[style], fromFront = BATTLE_FRONT_HAIR[style];
   return {
     portrait: {
       hairBack: (pen) => pen.traced(back),
@@ -29,19 +30,17 @@ function hair(style: Style & keyof typeof TRACED.hair): Art {
       },
     },
     chibi: {
-      front: { hairBack: (pen) => drawBehindHead(pen, chibi), hair: (pen) => drawChibiFront(pen, chibi) },
-      frontQuarter: {
-        hairBack: (pen) => drawBehindHead(pen, quarter), hair: (pen) => drawChibiHair(pen, quarter, QUARTERWAYS),
-      },
-      backQuarter: { hair: (pen) => drawChibiQuarterBehind(pen, CHIBI_HAIR_BEHIND_QUARTER[style]) },
-      back: { hair: (pen) => drawChibiFromBehind(pen, CHIBI_HAIR_BEHIND[style]) },
-      side: { hair: (pen) => drawChibiHair(pen, CHIBI_HAIR_SIDEWAYS[style], SIDEWAYS) },
+      front: hairPiece(chibi.front),
+      frontQuarter: hairPiece(chibi.frontQuarter),
+      side: hairPiece(chibi.side),
+      backQuarter: hairPiece(chibi.backQuarter),
+      back: hairPiece(chibi.back),
     },
     battle: {
       back: { hair: (pen, { head }) => drawHairFromBehind(pen, fromBehind, head) },
       front: {
-        hairBack: (pen, { head }) => drawBehindHead(pen, battleFront(chibi, head)),
-        hair: (pen, { head }) => drawBattleFront(pen, chibi, head),
+        hairBack: (pen, { head }) => drawBattleBehindHead(pen, fromFront, head),
+        hair: (pen, { head }) => drawBattleFront(pen, fromFront, head),
       },
     },
   };
