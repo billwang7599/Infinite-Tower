@@ -25,6 +25,7 @@ import { buildSkeleton, M_PER_PX, restInModel, scaleOf, stretched, type JointNam
 import { swingFrame } from "./frame.js";
 import { personMesh, type PersonMesh } from "./mesh.js";
 import { bend, bendLike, buildSkin, partMesh, type PersonSkin } from "./skin.js";
+import { hairPicture } from "./hairPicture.js";
 import { portraitFace } from "./portraitFace.js";
 import { fadesWhole } from "../lens.js";
 
@@ -95,10 +96,10 @@ export function disposePerson(m: PersonModel): void {
   for (const material of m.materials) material.dispose(false, true);
 }
 
-/** `smooth`: sampled smooth (the face's soft ink, the hair's shine and shade), else as crisp pixels. */
+/** `smooth`: sampled smooth and shrunk evenly far off (the face's soft ink, the hair's shine and shade), else as crisp pixels. */
 function pictureTexture(scene: Scene, name: string, pic: Picture, smooth: boolean): RawTexture {
-  const tex = RawTexture.CreateRGBATexture(new Uint8Array(pic.rgba.buffer), pic.width, pic.height, scene, false, false,
-    smooth ? Texture.BILINEAR_SAMPLINGMODE : Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
+  const tex = RawTexture.CreateRGBATexture(new Uint8Array(pic.rgba.buffer), pic.width, pic.height, scene, smooth, false,
+    smooth ? Texture.TRILINEAR_SAMPLINGMODE : Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
   tex.name = name;
   tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
   return tex;
@@ -136,7 +137,7 @@ export function buildPerson(
     if (m) return m;
     if (key === "face" || key === "hair") {
       m = personMaterial(scene, `person-${key}`, key === "hair" ? hairLight(ramps.hair!) : Color3.White());
-      const pic = key === "face" ? (body ? portraitFace(look) : faceTexels(look)) : hairTexels(ramps.hair! as Ramp);
+      const pic = key === "face" ? (body ? portraitFace(look) : faceTexels(look)) : (body ? hairPicture : hairTexels)(ramps.hair! as Ramp);
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, true);
       if (key === "hair") m.backFaceCulling = false;
     } else {

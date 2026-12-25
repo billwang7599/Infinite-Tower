@@ -172,24 +172,23 @@ HEM, WAIST = 15.6, 27.0
 
 
 def skirt():
-    """Two panels, open down the front and a little at the back: outside, lining and a piped edge."""
+    """Two panels, open down the front, one lapped over the other behind as a plain vent: outside, lining, a piped edge."""
     cloth, pipe = [], []
     rows, cols = np.linspace(0, 1, 8), np.linspace(0, 1, 19)
     for s, _ in SIDES:
         def at(k, t, g=0.0):
             open_front = 0.03 + 0.13 * ss(0.05, 1, t)
-            open_back = -0.03 + 0.15 * ss(0.55, 1, t)
-            # The corners by each opening are rounded off, and the hem is a little lower behind.
-            a = open_front + (math.pi - open_back - open_front) * k
-            corner = 1.3 * (np.clip(1 - k / 0.13, 0, 1) ** 2 + np.clip(1 - (1 - k) / 0.13, 0, 1) ** 2)
+            # The front corners are rounded off, and the hem is a little lower behind.
+            a = open_front + (math.pi + (0.10 if s > 0 else 0.02) - open_front) * k
+            g = g + (0.34 * ss(0.84, 0.94, k) if s > 0 else 0)
+            corner = 1.3 * np.clip(1 - k / 0.13, 0, 1) ** 2
             y = WAIST + (HEM - 0.5 * ss(0.3, 1, k) + corner - WAIST) * t
             return skirt_at(s * a, y, g)
         k, t = np.meshgrid(cols, rows)
         for g, inward in ((0.0, False), (-0.32, True)):
             p, q, n = grid(at(k, t, g))
             cloth.append(facing(p, q, n, -1 if inward else 1))
-        edge = np.concatenate([at(np.zeros(7), np.linspace(0.1, 1, 7), -0.12)[:-1], at(np.linspace(0, 1, 26), np.ones(26), -0.12),
-                               at(np.ones(4), np.linspace(1, 0.62, 4), -0.12)[1:]])
+        edge = np.concatenate([at(np.zeros(7), np.linspace(0.1, 1, 7), -0.12)[:-1], at(np.linspace(0, 1, 26), np.ones(26), -0.12)])
         pipe.append(tube(edge, 0.33, 5))
     return merge(cloth), merge(pipe)
 

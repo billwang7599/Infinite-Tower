@@ -1,7 +1,7 @@
 """The head and the four hair styles, rigid on the head joint (a `sway` part on the hair joint), in the head joint's own
 pixels (the game draws the head at 0.56). Laid out on the unit head of person/head.ts: +z the face, +y the crown."""
 import numpy as np
-from fields import ellipsoid, grid, merge, mesh, outward, prof, slope, smin, unit
+from fields import ellipsoid, grid, merge, mesh, outward, prof, slope, smin, ss, unit
 
 R, MID = np.array([9.7, 9.5, 9.4]), np.array([0, 8.5, 0])
 place = lambda u: np.asarray(u, float) * R + MID
@@ -62,7 +62,7 @@ def lock(points, width, thick=.13, tip=.6, out=None, steps=9, sides=6):
     p = q[:, None] + s[:, None] * (w[:, None, None] / 2 * sx[None, :, None]) + n[:, None] * (np.minimum(thick, w)[:, None] * deep)[..., None]
     _, f, _ = grid(p, close_u=True)
     m = unit(s[:, None] * sx[None, :, None] * .8 + n[:, None] * sz[None, :, None])
-    return outward((p.reshape(-1, 3), f, m.reshape(-1, 3)))
+    return *outward((p.reshape(-1, 3), f, m.reshape(-1, 3))), np.tile(np.where(sz > -.1, (sx + 1) / 2, 0), steps)
 
 
 def on(theta, y, lift=1.02):
@@ -73,11 +73,28 @@ def on(theta, y, lift=1.02):
     return np.array([s * r * lift, y, c * r * lift])
 
 
-def ring(angles, y, width, uneven=.12, thick=.13, lift=1.03, flick=0.0, start=WHORL, tip=.6):
-    for i, a in enumerate(angles):
-        end = y + (uneven if i % 2 else 0) + JITTER.uniform(-.04, .04)
-        way = [start, on(a, .86, 1.03), on(a, .4, 1.03), on(a, (end + .3) / 2 - .05, lift), on(a + JITTER.uniform(-5, 5), end, lift + flick)]
-        yield lock(way, width * JITTER.uniform(.9, 1.12), thick, tip)
+def clump(at, half, tip, sway=0.0, bulge=.09, lift=1.0, hem=1.0, taper=.55, thick=.10, top=1.09, rows=11):
+    """A big lock from the crown down the head at `at` degrees round, `half` of them wide each way: rounded across, its
+    edges tucked under its neighbours', closing to a point at height `tip`, `sway` degrees along. `hem`: × out there."""
+    u, t = np.linspace(-1, 1, 7), np.linspace(0, 1, rows)
+    ys = 1.09 - (1.09 - tip) * np.interp(t, [0, .1, .3, 1], [0, .015, .16, 1]) if top > 1 else top - (top - tip) * t
+    close = np.clip((t - taper) / (1 - taper), 0, 1)
+    wide = half * (1 - close ** 1.7) + .15
+    round_ = np.interp(ys, [.55, .95], [1, .15])
+    out = np.zeros((rows, 12, 3))
+    for k in range(rows):
+        mid = at + sway * t[k] ** 1.5
+        far = lift + (hem - 1) * ss(.35, 1, t[k])
+        # The locks all meet in one point at the crown.
+        far *= .1 if k == 0 and top > 1 else 1
+        for m, a in enumerate(u):
+            out[k, m] = on(mid + a * wide[k], ys[k], far + bulge * round_[k] * (1 - abs(a) ** 2.4))
+        for m, a in enumerate(np.linspace(.72, -.72, 5)):
+            out[k, 7 + m] = on(mid + a * wide[k], ys[k], far - thick * round_[k])
+    out[..., 2] -= .10 * np.interp(out[..., 1], [.75, 1.08], [0, 1])
+    p, q, n = grid(out, close_u=True)
+    n = n * np.sign((n * (p * [1, .5, 1])).reshape(rows, 12, 3)[:, 1:6].sum())
+    return *outward((p, q, n)), np.tile(np.concatenate([(u + 1) / 2, np.zeros(5)]), rows)
 
 
 # Root x, tip x, tip y, width: swept to one side, pointed, the brow showing between them.
@@ -100,45 +117,70 @@ def temples(y):
 
 
 def cap(low):
-    """The hair's own mass over the skull, down to `low` behind and to the fringe's roots ahead."""
+    """The hair's own mass over the skull, down to `low` behind and to the fringe's roots ahead: the dark between the locks."""
     def f(x, y, z):
         h, a = (y - MID[1]) / R[1], z / R[2]
         line = np.interp(a, [-.2, -.1, .42, .5], [low, .0, .2, .52])
-        return np.maximum(egg(x, y, z, HAIR, .02), (line - h) * 6)
+        return np.maximum(egg(x, MID[1] + (y - MID[1]) * np.where(y > MID[1], 1.035, 1), z, HAIR, -.02), (line - h) * 6)
     p, q = mesh(f, 1.35, ((-13, 13), (-3, 22), (-13, 13)))
     hidden = egg(*p.T, g=-.05) < 0
     q = q[~hidden[q].all(1)]
-    return (p - MID) / R, q, slope(f, p)
+    u = (p - MID) / R
+    return u, q, slope(f, p), np.where(u[:, 1] > .8, .5, 0)
 
 
-BACK = [84, 105, 126, 147, 168, 189, 210, 231, 252, 273]
-BETWEEN = [96, 124, 152, 180, 208, 236, 264]
+def back(tips, half, hem=1.0, bulge=.09, taper=.55, twist=7, lifts=(0, .035)):
+    """The locks round the back, every other one lying over its neighbours."""
+    for i, (at, tip) in enumerate(tips):
+        yield clump(at, half, tip, twist * (1 if at < 185 else -1), bulge, 1.0 + lifts[i % 2], hem, taper)
+
+
+def nape(tips, half=17):
+    """The short under-layer that hugs the neck."""
+    for at, tip in tips:
+        yield clump(at, half, tip, 0, .05, .99, .97, .3, top=-.15, rows=6)
+
+
+SHORT = [(84, -.46), (115, -.62), (148, -.50), (181, -.72), (214, -.52), (246, -.64), (277, -.44)]
+BOB = [(84, -.92), (115, -1.0), (148, -.95), (181, -1.04), (214, -.96), (246, -1.0), (277, -.90)]
+LONG = [(84, -.62), (115, -.80), (148, -.62), (181, -.86), (214, -.64), (246, -.80), (277, -.60)]
 
 
 def fall():
     """Long hair down the back from the hair joint, drawn in to hang between the shoulders."""
-    for i, a in enumerate([112, 135, 158, 180, 202, 225, 248]):
-        root, nape = on(a, .1, 1.0), on(a, -.6, 1.09)
-        end = np.array([nape[0] * .95, -2.05 - (.22 if i % 2 else 0) + .11 * abs(i - 3), -.98 + .06 * abs(i - 3)])
-        yield lock([root, nape, (nape + end) / 2 + [0, 0, -.12], end], .46, .16, .7, steps=11)
+    for a, y, w, up in ((103, -1.72, .46, .0), (146, -2.06, .52, .04), (257, -1.78, .46, .0), (214, -1.98, .52, .04), (180, -2.22, .56, .08)):
+        x = np.sin(np.radians(a)) * .74
+        z = -.96 + .55 * abs(x) ** 2 - up
+        yield lock([on(a, .15, .98), (x * 1.05, -.6, z), (x * .86, (y - .6) / 2 - .1, z - .02), (x * .62, y, z + .02)], w, .20, .62, steps=11, sides=8)
+
+
+KNOT_AT = np.array([0, .56, -1.02])
 
 
 def tied():
-    for a, y in ((80, .2), (103, -.12), (126, -.38), (150, -.5), (180, -.54), (210, -.5), (234, -.38), (257, -.12), (280, .2)):
-        yield lock([on(a, y, 1.0), on(a + (180 - a) * .5, (y + .45) / 2 + .1, 1.05), (0, .46, -1.0)], .42, .12, .75, steps=8)
+    """Drawn back from the brow, the temples and the nape to the band."""
+    to = KNOT_AT + [0, 0, .06]
+    for x, y, z in ((-.50, .84, .20), (.50, .84, .20), (-.20, 1.03, .16), (.20, 1.03, .16), (.0, 1.05, .10)):
+        yield lock([(x, y, z), (x * .95, min(y + .02, 1.04), -.32), (x * .55, .86, -.76), to], .46, .10, .8, steps=8, sides=8)
+    for a, y, w in ((66, .52, .46), (88, .16, .46), (113, -.16, .46), (142, -.46, .46), (180, -.56, .50), (218, -.46, .46), (247, -.16, .46), (272, .16, .46), (294, .52, .46)):
+        half = on(a + (180 - a) * .55, y + (to[1] - y) * .5, 1.05)
+        yield lock([on(a, y, .98), half, to], w, .13, .8, steps=8, sides=8)
 
 
 def tail():
-    for x, y, w in ((-.24, -.95, .46), (0, -1.4, .56), (.24, -1.1, .46), (.06, -.7, .5)):
-        yield lock([(x * .1, .46, -.98), (x * .9, .64, -1.38), (x * 1.5, -.05, -1.58 + abs(x) * .3), (x * .8 + .04, y, -1.36)], w, .3, .6, (x * 1.5, .1, -1), 11)
+    """Out through the band, swelling as it falls, to a few big points."""
+    root = KNOT_AT + [0, -.03, -.04]
+    for x, y, z, w, up in ((-.30, -.74, -1.30, .44, 0), (.30, -.86, -1.30, .44, 0), (-.13, -1.12, -1.40, .50, .06), (.16, -1.30, -1.42, .50, .08), (.01, -.62, -1.52, .44, .17)):
+        yield lock([root + [x * .22, 0, 0], (x * .5, .34, -1.24 - up), (x * 1.15, -.04, -1.42 - up), (x * 1.12, y * .55, -1.44 - up), (x * .62, y, z)],
+                   w, .28, .55, (x * 1.6, .25, -1), 12, 8)
 
 
-KNOT = place((0, .47, -1.05))
+KNOT = place(KNOT_AT)
 STYLES = {
-    "short": (lambda: [cap(-.55), *ring(BACK, -.88, .34, flick=.03), *ring(BETWEEN, -.42, .32, .1, lift=1.06, flick=.03), *temples(-.62), *fringe()], None),
-    "bob": (lambda: [cap(-.75), *ring(BACK, -1.06, .42, .03, lift=1.09, tip=.85), *ring(BETWEEN, -.72, .34, .1, lift=1.1, tip=.75), *temples(-.98), *fringe()], None),
-    "long": (lambda: [cap(-.75), *ring(BACK, -1.0, .40, .06, lift=1.05), *temples(-1.3), *fringe()], fall),
-    "ponytail": (lambda: [cap(-.58), *tied(), *ring([60, 130, 180, 230, 300], .42, .36, .05, start=np.array([.05, 1.01, .08])), *temples(-.8), *fringe()], tail),
+    "short": (lambda: [cap(-.62), *nape([(118, -.86), (149, -1.0), (180, -.90), (211, -1.0), (242, -.86)]), *back(SHORT, 20, 1.03), *temples(-.62), *fringe()], None),
+    "bob": (lambda: [cap(-.88), *back(BOB, 20, 1.10, .08, .80, 3), *temples(-.98), *fringe()], None),
+    "long": (lambda: [cap(-.78), *back(LONG, 20, 1.04), *temples(-1.3), *fringe()], fall),
+    "ponytail": (lambda: [cap(-.58), *tied(), *temples(-.8), *fringe()], tail),
 }
 
 
@@ -148,11 +190,12 @@ def eased(p, n, middle, k):
 
 
 def tresses(locks, length):
-    """Down from the crown is the hair picture's v; each lock's shine sits a little higher or lower."""
-    shift = np.concatenate([np.full(len(p), JITTER.uniform(-.04, .04) if i else 0) for i, (p, _, _) in enumerate(locks)])
-    u, q, n = merge(locks)
+    """The hair picture's u is across a lock (its edges the dark seams, 0 the hair's dark inside), its v down from the
+    crown; each lock's shine sits a little higher or lower."""
+    shift = np.concatenate([np.full(len(l[0]), JITTER.uniform(-.03, .03) if i else 0) for i, l in enumerate(locks)])
+    u, q, n = merge([l[:3] for l in locks])
     p = place(u)
-    uv = np.stack([np.full(len(u), .5), np.clip((1.05 - u[:, 1]) / length + shift, 0.01, .99)], 1)
+    uv = np.stack([np.concatenate([l[3] for l in locks]), np.clip((1.05 - u[:, 1]) / length + shift, 0.01, .99)], 1)
     return p, q, eased(p, unit(n / R), MID, .45), uv
 
 
@@ -161,8 +204,9 @@ def parts():
     box = ((-12, 12), (-3, 20), (-12, 13))
     p, q = mesh(face, 1.1, box)
     n = eased(p, slope(face, p), MID + [0, .6, -1.5], np.where(p[:, 2] > 0, .85, .3)[:, None])
-    # Every style covers the crown.
-    q = q[~(p[q][:, :, 1] > place((0, .66, 0))[1]).all(1)]
+    # Every style covers the crown and the back.
+    at = ((p - MID) / R)[q]
+    q = q[~((at[..., 1] > .6) | (at[..., 1] > .05) & (at[..., 2] < .1)).all(1)]
     # The face's picture, straight on; behind the ears its plain skin edge.
     u = (p - MID) / R
     uv = np.stack([(1 - u[:, 0]) / 2, (1 - u[:, 1]) / 2], 1)
@@ -173,8 +217,11 @@ def parts():
     for style, (still, sway) in STYLES.items():
         yield "hair", "hair", f"{style}-still", *tresses(still(), 2.15)
         if sway:
-            p, *rest = tresses(list(sway()), 3.4 if style == "long" else 2.6)
-            yield "hair", "hair", f"{style}-sway", p - PIVOT, *rest
-    tie = lambda x, y, z: ellipsoid(x, y, z, KNOT, (1.5, 1.5, 1.0))
-    p, q = mesh(tie, .6, ((-4, 4), (6, 20), (-16, -5)))
+            p, *rest, uv = tresses(list(sway()), 3.4 if style == "long" else 2.6)
+            # Long hair's shine is on the crown alone.
+            uv[:, 1] = np.maximum(uv[:, 1], .4) if style == "long" else uv[:, 1]
+            yield "hair", "hair", f"{style}-sway", p - PIVOT, *rest, uv
+    # The band: a ring round the tail's root.
+    tie = lambda x, y, z: np.hypot(np.hypot(x - KNOT[0], y - KNOT[1]) - 1.75, (z - KNOT[2] + .5) * .8) - .85
+    p, q = mesh(tie, .75, ((-6, 6), (6, 22), (-17, -5)))
     yield "accent", "hair", "ponytail-tie", p - PIVOT, q, slope(tie, p), None
