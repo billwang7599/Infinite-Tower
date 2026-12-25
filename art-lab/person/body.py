@@ -180,14 +180,18 @@ def skirt():
             open_front = 0.03 + 0.13 * ss(0.05, 1, t)
             # The front corners are rounded off, and the hem is a little lower behind.
             a = open_front + (math.pi + (0.10 if s > 0 else 0.02) - open_front) * k
-            g = g + (0.34 * ss(0.84, 0.94, k) if s > 0 else 0)
+            g = g + ((0.12 + 0.42 * ss(0.3, 0.42, t)) * ss(0.86, 0.95, k) if s > 0 else 0)
             corner = 1.3 * np.clip(1 - k / 0.13, 0, 1) ** 2
             y = WAIST + (HEM - 0.5 * ss(0.3, 1, k) + corner - WAIST) * t
             return skirt_at(s * a, y, g)
         k, t = np.meshgrid(cols, rows)
         for g, inward in ((0.0, False), (-0.32, True)):
-            p, q, n = grid(at(k, t, g))
-            cloth.append(facing(p, q, n, -1 if inward else 1))
+            p, q, n = facing(*grid(at(k, t, g)), -1 if inward else 1)
+            if s > 0 and not inward:
+                # The lap's free edge turns sideways, so the ink runs down it: a plain slit from the hips.
+                last = np.arange(len(p)) % len(cols) == len(cols) - 1
+                n[last] = unit(n[last] * 0.35 + [-1, 0, 0])
+            cloth.append((p, q, n))
         edge = np.concatenate([at(np.zeros(7), np.linspace(0.1, 1, 7), -0.12)[:-1], at(np.linspace(0, 1, 26), np.ones(26), -0.12)])
         pipe.append(tube(edge, 0.33, 5))
     return merge(cloth), merge(pipe)

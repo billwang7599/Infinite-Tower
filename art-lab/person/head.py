@@ -84,7 +84,7 @@ def clump(at, half, tip, sway=0.0, bulge=.09, lift=1.0, hem=1.0, taper=.55, thic
     out = np.zeros((rows, 12, 3))
     for k in range(rows):
         mid = at + sway * t[k] ** 1.5
-        far = lift + (hem - 1) * ss(.35, 1, t[k])
+        far = 1 + (lift - 1) * round_[k] + (hem - 1) * ss(.35, 1, t[k])
         # The locks all meet in one point at the crown.
         far *= .1 if k == 0 and top > 1 else 1
         for m, a in enumerate(u):
@@ -120,7 +120,7 @@ def cap(low):
     """The hair's own mass over the skull, down to `low` behind and to the fringe's roots ahead: the dark between the locks."""
     def f(x, y, z):
         h, a = (y - MID[1]) / R[1], z / R[2]
-        line = np.interp(a, [-.2, -.1, .42, .5], [low, .0, .2, .52])
+        line = np.interp(a, [-.42, -.26, .42, .5], [low, -.05, .2, .52])
         return np.maximum(egg(x, MID[1] + (y - MID[1]) * np.where(y > MID[1], 1.035, 1), z, HAIR, -.02), (line - h) * 6)
     p, q = mesh(f, 1.35, ((-13, 13), (-3, 22), (-13, 13)))
     hidden = egg(*p.T, g=-.05) < 0
@@ -129,10 +129,11 @@ def cap(low):
     return u, q, slope(f, p), np.where(u[:, 1] > .8, .5, 0)
 
 
-def back(tips, half, hem=1.0, bulge=.09, taper=.55, twist=7, lifts=(0, .035)):
-    """The locks round the back, every other one lying over its neighbours."""
-    for i, (at, tip) in enumerate(tips):
-        yield clump(at, half, tip, twist * (1 if at < 185 else -1), bulge, 1.0 + lifts[i % 2], hem, taper)
+def back(tips, hem=1.0, bulge=.09, taper=.55, lift=1.0):
+    """The locks round the back, no two alike: round from the face, half as wide, the tip's height, its drift sideways and
+    how far it lies over the ones beside it."""
+    for at, half, tip, sway, over in tips:
+        yield clump(at, half, tip, sway, bulge, lift + over, hem, taper)
 
 
 def nape(tips, half=17):
@@ -141,9 +142,9 @@ def nape(tips, half=17):
         yield clump(at, half, tip, 0, .05, .99, .97, .3, top=-.15, rows=6)
 
 
-SHORT = [(84, -.46), (115, -.62), (148, -.50), (181, -.72), (214, -.52), (246, -.64), (277, -.44)]
-BOB = [(84, -.92), (115, -1.0), (148, -.95), (181, -1.04), (214, -.96), (246, -1.0), (277, -.90)]
-LONG = [(84, -.62), (115, -.80), (148, -.62), (181, -.86), (214, -.64), (246, -.80), (277, -.60)]
+SHORT = [(82, 19, -.44, 6, 0), (113, 20, -.62, 9, .03), (143, 17, -.48, 5, 0), (176, 25, -.74, 12, .045), (214, 20, -.50, -6, .01), (246, 21, -.66, -9, .035), (278, 19, -.44, -5, 0)]
+BOB = [(78, 22, -.90, 3, .02), (112, 27, -1.03, 8, .05), (150, 20, -.90, 4, .01), (190, 31, -1.06, -9, .06), (228, 19, -.92, -4, .015), (256, 25, -1.02, -8, .05), (283, 20, -.88, -3, .02)]
+LONG = [(82, 19, -.60, 6, 0), (113, 21, -.82, 9, .03), (146, 18, -.58, 5, 0), (182, 27, -.88, -8, .045), (219, 18, -.60, -5, .01), (249, 21, -.80, -9, .035), (278, 19, -.60, -5, 0)]
 
 
 def fall():
@@ -177,9 +178,9 @@ def tail():
 
 KNOT = place(KNOT_AT)
 STYLES = {
-    "short": (lambda: [cap(-.62), *nape([(118, -.86), (149, -1.0), (180, -.90), (211, -1.0), (242, -.86)]), *back(SHORT, 20, 1.03), *temples(-.62), *fringe()], None),
-    "bob": (lambda: [cap(-.88), *back(BOB, 20, 1.10, .08, .80, 3), *temples(-.98), *fringe()], None),
-    "long": (lambda: [cap(-.78), *back(LONG, 20, 1.04), *temples(-1.3), *fringe()], fall),
+    "short": (lambda: [cap(-.62), *nape([(118, -.86), (149, -1.0), (180, -.90), (211, -1.0), (242, -.86)]), *back(SHORT, 1.03), *temples(-.62), *fringe()], None),
+    "bob": (lambda: [cap(-.88), *back(BOB, 1.07, .07, .68, 1.03), *temples(-.98), *fringe()], None),
+    "long": (lambda: [cap(-.78), *back(LONG, 1.04), *temples(-1.3), *fringe()], fall),
     "ponytail": (lambda: [cap(-.58), *tied(), *temples(-.8), *fringe()], tail),
 }
 

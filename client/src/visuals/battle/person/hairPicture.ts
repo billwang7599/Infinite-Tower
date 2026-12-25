@@ -1,7 +1,7 @@
 /**
  * The modelled hair's picture (art-lab/person/head.py lays it out): across it one lock, down it from the crown to the
- * tips. A soft band of shine, thin toward the lock's edges; a darker seam at each edge, so big locks read apart from far
- * off; the tips in shade. The far left is the dark between the locks.
+ * tips. A soft band of shine, thin toward the lock's edges; below it a darker seam at each edge, so big locks read apart
+ * from far off, while the crown stays one smooth top; the tips in shade. The far left is the dark between the locks.
  */
 import type { Picture } from "../../../gfx/look/art.js";
 import type { Ramp } from "../../../gfx/look/palette.js";
@@ -15,7 +15,7 @@ export function hairTone(u: number, v: number): number {
   const out = Math.abs(2 * u - 1);
   if (u < 0.5 && out > INSIDE_FROM) return DEEP;
   if (Math.abs(v - SHINE.at - SHINE.bend * out) < SHINE.half * (1 - out * out)) return LIGHT;
-  return out > SEAM_FROM || v > TIPS_FROM ? SHADOW : BASE;
+  return (out > SEAM_FROM && v > SHINE.at) || v > TIPS_FROM ? SHADOW : BASE;
 }
 
 export function hairPicture(ramp: Ramp): Picture {
