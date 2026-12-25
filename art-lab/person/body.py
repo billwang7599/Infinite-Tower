@@ -189,7 +189,7 @@ def skirt():
             p, q, n = grid(at(k, t, g))
             cloth.append(facing(p, q, n, -1 if inward else 1))
         edge = np.concatenate([at(np.zeros(7), np.linspace(0.1, 1, 7), -0.12)[:-1], at(np.linspace(0, 1, 26), np.ones(26), -0.12),
-                               at(np.ones(4), np.linspace(1, 0.55, 4), -0.12)[1:]])
+                               at(np.ones(4), np.linspace(1, 0.62, 4), -0.12)[1:]])
         pipe.append(tube(edge, 0.33, 5))
     return merge(cloth), merge(pipe)
 

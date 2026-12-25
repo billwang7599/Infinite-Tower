@@ -82,19 +82,19 @@ function drawPortraitFace(look: Look): Picture {
     const { iris: i, pupil } = e, open = x > -0.17 && x < 0.2 && y < heightAt(e.top, x) && y > heightAt(e.low, x);
     if (open && (inside(x, y, glint, 0.05, 0.036, 0.046) || inside(x, y, -glint, -0.085, 0.018, 0.022))) return tone("white", LIGHT);
     const lash = toCurve(e.top, x, y);
-    if (lash.d < 0.016 + 0.025 * Math.sin(Math.PI * Math.min(1, 0.12 + lash.t * 0.8))) return line;
+    if (lash.d < 0.022 + 0.032 * Math.sin(Math.PI * Math.min(1, 0.12 + lash.t * 0.8))) return line;
     const end = toCurve(e.lashEnd, x, y);
-    if (end.d < 0.024 * (1 - end.t * 0.8)) return line;
+    if (end.d < 0.03 * (1 - end.t * 0.8)) return line;
     if (open) {
       if (!inside(x, y, 0.005, i.y, i.rx, i.ry)) return y > heightAt(e.top, x) - 0.07 ? whiteShade : white;
       if (inside(x, y, 0.005, i.y, pupil.rx, pupil.ry) || !inside(x, y, 0.005, i.y, i.rx - 0.014, i.ry - 0.014)) return iris[0]!;
-      return iris[y > 0.05 ? 1 : y > -0.09 ? 2 : 3]!;
+      return iris[y > -0.03 ? 1 : y > -0.12 ? 2 : 3]!;
     }
     const lid = toCurve(e.low, x, y);
     if (lid.d < 0.008 && lid.t > 0.4) return brow;
     if (toCurve(e.fold, x, y).d < 0.007) return shade;
     const b = toCurve(e.brow, x, y);
-    return b.d < 0.009 + 0.011 * Math.sin(Math.PI * (0.2 + b.t * 0.75)) ? brow : null;
+    return b.d < 0.012 + 0.013 * Math.sin(Math.PI * (0.2 + b.t * 0.75)) ? brow : null;
   };
 
   const at = (u: number, v: number): Rgb => {
