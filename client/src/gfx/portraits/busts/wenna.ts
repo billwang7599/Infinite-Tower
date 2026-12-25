@@ -24,8 +24,8 @@ export const wennaHead: TiltedHead = {
 export function wenna(): Canvas {
   const c = new Canvas(72, 72);
   c.rim(locks(c, hair, [
-    { through: "46,18 51,28 48,45", wide: 9, root: 0.9, belly: 0.6, tone: 1, seam: 0 },
-    { through: "21,24 19,33 21,43", wide: 6, root: 0.9, belly: 0.6, tone: 1, seam: 0 },
+    { through: "46,18 48.6,28 46.4,44", wide: 8, root: 0.9, belly: 0.6, tone: 1, seam: 0 },
+    { through: "22,24 20.8,33 22.4,43", wide: 5, root: 0.9, belly: 0.6, tone: 1, seam: 0 },
   ]), hair[0]);
 
   // A broad white dress, its sleeves gathered.
@@ -52,7 +52,7 @@ export function wenna(): Canvas {
   const neck = drawTiltedNeck(c, wennaHead);
   // The second chin.
   c.fill("27,42 30,46.6 35,47.6 40,46 45,41 46,36 40,38", skin[3], neck);
-  c.line("29,45.6 32,47.6 37,47.6 42,44.6 45,41", skin[1], neck);
+  c.line("31,47 35,48 40,46.6 43,44", skin[2], neck);
   // A plain wide collar.
   const right = c.fill("34,61 41,57 46,52 48,46.6 53,49 54,55 47,62 38,66", linen[4]);
   c.fill("37,65 46,60 53,52 54,55 47,62 38,66", linen[2], right);
@@ -79,8 +79,8 @@ export function wenna(): Canvas {
     "..b...bb..",
     "..........",
     "...rrrr...",
-    "..kkkkkk..",
-    ".kkkkkkkk.",
+    "..........",
+    "..kkkkkkk.",
     ".kwddwskr.",
     "..dpddw.r.",
     "..ipiiw...",
@@ -92,8 +92,8 @@ export function wenna(): Canvas {
     ".b...b.",
     ".......",
     "..rrr..",
+    ".......",
     ".kkkkk.",
-    ".kkkkkk",
     ".kddwsk",
     "..pddw.",
     "..piiw.",
@@ -112,12 +112,12 @@ export function wenna(): Canvas {
     "....qq.....",
   ], key);
   // Flour.
-  c.stamp(37, 29, [".ww.", "wwww", ".w.."], { w: "#fff9f2" });
+  c.stamp(37, 37, ["..w.", ".www", "ww.."], { w: "#fff9f2" });
 
   // The bob, turned under at the jaw, showing beneath the kerchief.
   const cap = c.fill("20,28 19.4,22 22,18 34,17 46,18 50,24 50,34 47.6,42 43,42 43.6,33 43.6,27 40,23 32,22 25,22.6 23,28 22.4,38 20,38", hair[2]);
   const bob = locks(c, hair, [
-    { through: "46,17 50,26 49.4,34 45,44", wide: 6, root: 0.8, belly: 0.6, tone: 2, seam: 0, shine: [0.35, 0.5] },
+    { through: "46,17 49,26 48.6,34 44.6,44", wide: 6, root: 0.8, belly: 0.6, tone: 2, seam: 0, shine: [0.35, 0.5] },
     { through: "42,17 45.4,25 46,33 43,43", wide: 6, root: 0.8, belly: 0.6, tone: 3, seam: 1, shine: [0.35, 0.55] },
     { through: "37,16 39,20 42,25.6", wide: 5.4, root: 0.9, tone: 3, seam: 1, shine: [0.3, 0.6] },
     { through: "33,16 33.4,20 36,24", wide: 5.4, root: 0.9, tone: 3, seam: 1, shine: [0.3, 0.6] },
