@@ -9,7 +9,7 @@ import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 import { Scene } from "@babylonjs/core/scene.js";
-import type { EnemyId, Entity, WornGear } from "@infinite-tower/shared";
+import { PLAYER_LOOK, type EnemyId, type Entity, type Look, type WornGear } from "@infinite-tower/shared";
 import type { SpriteView } from "../../gfx/views.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import { LENS } from "../../modes/overworld/lens.js";
@@ -23,6 +23,7 @@ import { sceneDepth } from "../post/depth.js";
 import { tiltShift } from "../post/tiltShift.js";
 import { createSky, type Sky } from "../sky/sky.js";
 import { holdMarks } from "./marks.js";
+import { LookCache } from "./lookCache.js";
 import { Pictures, type Paints } from "./pictures.js";
 import { spriteMaterial, type SpriteDraw } from "../sprites.js";
 import { blobTexture } from "../textures.js";
@@ -38,11 +39,12 @@ export interface OverworldScene {
     pile: StandardMaterial;
     bedroll: StandardMaterial;
     blob: StandardMaterial;
-    looks: Map<string, Pictures<StandardMaterial>>;
+    looks: LookCache<StandardMaterial>;
     names: Map<string, StandardMaterial>;
   };
   state: OverworldState;
-  /** What the local player wears, as others see it: the same object until it changes. */
+  /** The local player's look and what they wear, as others see them: each the same object until it changes. */
+  look: () => Look;
   worn: () => WornGear;
   yawRad: number;
   /** How far people lean back (leanFor). */
@@ -84,6 +86,7 @@ const LABEL_SIZED_AT_TILES = 11;
 
 export function createOverworldScene(
   engine: AbstractEngine, state: OverworldState, worn: () => WornGear = () => ({}),
+  look: () => Look = () => PLAYER_LOOK,
 ): OverworldScene {
   const scene = new Scene(engine);
   scene.skipPointerMovePicking = true;
@@ -103,11 +106,11 @@ export function createOverworldScene(
     pile: sprite("overworld-pile", drawPile),
     bedroll: sprite("overworld-bedroll", drawBedroll),
     blob: blobMaterial(scene),
-    looks: new Map(),
+    looks: new LookCache((material) => material.dispose(true, true)),
     names: new Map(),
   };
   holdMarks(scene, materials);
-  return { scene, camera, sky, state, worn, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(), materials };
+  return { scene, camera, sky, state, look, worn, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(), materials };
 }
 
 type Draws = Partial<Record<SpriteView, SpriteDraw>>;

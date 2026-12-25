@@ -2,7 +2,7 @@
  * The game, built once behind the title and joined once per session. Its own lazily loaded chunk: Babylon and the
  * arena's physics are nearly all of the download.
  */
-import { PLAYER_LOOK, sameWorn, World, wornGear, type Equipment, type WornGear } from "@infinite-tower/shared";
+import { playerLook, sameWorn, World, wornGear, type Equipment, type WornGear } from "@infinite-tower/shared";
 import { initPhysics } from "@infinite-tower/shared/fight";
 import { createAudio } from "../audio/audio.js";
 import type { Actions } from "../core/actions.js";
@@ -25,7 +25,10 @@ export async function prepareGame(ui: UiState, settings: Settings, actions: Acti
   });
   const canvas = (id: string) => document.getElementById(id) as HTMLCanvasElement;
   const drawing = createDrawing(canvas("game"), canvas("overlay"), {
-    look: () => (ui.you.get().character ? PLAYER_LOOK : null),
+    look: () => {
+      const { character } = ui.you.get();
+      return character && playerLook(character);
+    },
     worn: wornOf(ui),
     battle: battle.ctx,
     overworld: overworld.state,

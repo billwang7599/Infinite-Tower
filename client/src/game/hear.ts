@@ -4,7 +4,8 @@ import { NPC_LOOKS } from "../visuals/visuals.js";
 import type { Joined } from "../net/net.js";
 
 export function hear({ net, welcome }: Joined, ui: UiState): void {
-  if (!welcome.character) ui.creation.set({ open: true });
+  ui.askWhoYouAre(welcome.character);
+  net.on("encounter", ui.fightCameFirst);
   ui.skills.set({ known: welcome.knownWords, book: welcome.skillbook });
   ui.chat.set({ open: false, focused: false, lines: welcome.chat });
   ui.questbook.set({ open: false, quests: welcome.questbook });
@@ -20,9 +21,6 @@ export function hear({ net, welcome }: Joined, ui: UiState): void {
     say(ui.notifications, { kind: "challenge", news });
   });
   net.on("joinRefused", ({ reason }) => say(ui.notifications, { kind: "joinRefused", reason }));
-  net.on("character", (msg) => {
-    if (!msg.character) ui.creation.set({ open: true });
-  });
   net.on("dialogue", ({ npc, trace, lines, offer }) => {
     const { name, look } = NPC_LOOKS[npc];
     if (trace) ui.openDialogue(`${name}'s bedroll`, null, lines);

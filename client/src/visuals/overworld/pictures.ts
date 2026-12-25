@@ -22,6 +22,7 @@ export type Paints<T> = Partial<Record<SpriteView, () => T>>;
 export class Pictures<T> {
   private readonly painted = new Map<() => T, T>();
   private asked = false;
+  private gone = false;
 
   /** A view without its own shows the side; one with a picture in `left` isn't mirrored to turn left. */
   constructor(private readonly paints: { side: () => T } & Paints<T>, private readonly left: Paints<T> = {}) {}
@@ -38,6 +39,13 @@ export class Pictures<T> {
     return { picture: this.made(own ?? this.paints.side), mirror: side === 0 && own ? 1 : side };
   }
 
+  /** What was painted is dropped, and the rest never is. */
+  dispose(drop: (picture: T) => void): void {
+    this.gone = true;
+    for (const picture of this.painted.values()) drop(picture);
+    this.painted.clear();
+  }
+
   private made(paint: () => T): T {
     let picture = this.painted.get(paint);
     if (picture === undefined) this.painted.set(paint, picture = paint());
@@ -49,7 +57,7 @@ export class Pictures<T> {
     for (const paints of [this.paints, this.left]) {
       for (const view of SPRITE_VIEWS) {
         const paint = paints[view];
-        if (paint) ahead.push(() => this.made(paint));
+        if (paint) ahead.push(() => { if (!this.gone) this.made(paint); });
       }
     }
     next ??= setTimeout(paintNext, PAINT_AHEAD_GAP_MS);

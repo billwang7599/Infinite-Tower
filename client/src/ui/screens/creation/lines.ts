@@ -9,6 +9,12 @@ export const GREETING = [
   "Before you climb, tell me who you are.",
 ];
 
+/** To a character from before hair was a choice. */
+export const HAIR_GREETING = ["Welcome back.", "The tower has learned to tell its climbers apart. Show me your hair."];
+export const HAIR_PROMPT = "How do you wear your hair?";
+export const HAIR_CONFIRM = "This is how the others will see you. Is this you?";
+export const hairFarewell = (name: string): string => `I will know you by it, ${name}.`;
+
 /** Over the creation panel. */
 export const MAKE_PROMPT = "Who are you?";
 

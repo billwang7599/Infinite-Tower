@@ -1,9 +1,14 @@
 /** Class strings for the creation screen, which is dark on white (the rest of the UI is light on dark). */
 
-/** How large the screen is drawn in a `width` × `height` window: as designed up to 1920 × 1080, then growing with it
- * (as far as its height has room for), so it isn't a small island on a big monitor. */
-export const creationScale = (view: { width: number; height: number }): number =>
-  Math.max(1, Math.min(view.width / 1920, view.height / 820));
+/** Its content as designed (px): the soul over the two sheets, a little air included; the page's sides are padded. */
+const DESIGNED = { width: 960, height: 660, padding: 64 };
+
+/** How large the screen is drawn in a `width` × `height` window: as designed up to 1920 × 1080, growing with it past
+ * that (as far as its height has room for), so it isn't a small island on a big monitor, and shrunk to fit a small one. */
+export function creationScale({ width, height }: { width: number; height: number }): number {
+  const fits = Math.min((width - DESIGNED.padding) / DESIGNED.width, height / DESIGNED.height);
+  return fits < 1 ? fits : Math.max(1, Math.min(width / 1920, height / 820));
+}
 
 /** The System's window and the panel: white, a thin border, a soft shadow. */
 export const SHEET =

@@ -160,15 +160,19 @@ export interface PanelState {
   widthPx: number;
 }
 
-/** The game opens it when `welcome` has no character; it closes itself once one is made. There's no leaving it. */
+/** A whole new character, or only the hair of one from before hair was a choice. */
+export type Asked = "character" | "hair";
+
+/** The game opens it when `welcome` lacks either; it closes itself once it's answered. There's no leaving it. */
 export interface CreationState {
   open: boolean;
+  ask: Asked;
 }
 
 export type SignInKind = "login" | "register";
 
 export type UiRequest = Extract<ClientMsg, {
-  t: "buy" | "sell" | "exchange" | "carve" | "uncarve" | "challenge" | "statPoint" | "chat" | "character" | "cheat";
+  t: "buy" | "sell" | "exchange" | "carve" | "uncarve" | "challenge" | "statPoint" | "chat" | "character" | "hair" | "cheat";
 }>;
 
 export interface GameRequests {
@@ -205,7 +209,7 @@ export class UiState {
     open: false, invulnerable: false, keepInventory: false, daySpeed: 1, pace: DEFAULT_PACE,
   });
   readonly ping = new Store<PingState>({ ms: null });
-  readonly creation = new Store<CreationState>({ open: false });
+  readonly creation = new Store<CreationState>({ open: false, ask: "character" });
   readonly panel = new Store<PanelState>({ open: null, widthPx: 0 });
   readonly you = new Store<YouState>({
     character: null, core: null, faith: {}, using: null,
@@ -255,6 +259,13 @@ export class UiState {
 
   readonly openSettings = (): void => this.settingsScreen.set({ open: true });
   readonly closeSettings = (): void => this.settingsScreen.set({ open: false });
+  readonly askWhoYouAre = (character: Character | null): void => {
+    if (!character?.hair) this.creation.set({ open: true, ask: character ? "hair" : "character" });
+  };
+  /** Back in a fight that's still on: it can't wait for a question about hair, so that's left for the next login. */
+  readonly fightCameFirst = (): void => {
+    if (this.creation.get().ask === "hair") this.closeCreation();
+  };
   readonly closeCreation = (): void => this.creation.set({ open: false });
   readonly togglePanel = (panel: Panel): void => {
     this.panel.set({ open: this.panel.get().open === panel ? null : panel });

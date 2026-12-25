@@ -2,7 +2,7 @@ import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { damp, distXZ, PLAYER_LOOK, type EnemyId, type Entity, type World, type WornGear } from "@infinite-tower/shared";
+import { damp, distXZ, playerLook, type EnemyId, type Entity, type Look, type World, type WornGear } from "@infinite-tower/shared";
 import { lopsided, wornKey } from "../../gfx/look/worn/index.js";
 import { CHIBI_FACINGS, type ChibiFacing, type DrawnLook } from "../../gfx/look/look.js";
 import {
@@ -45,7 +45,10 @@ interface Walker {
   tint: Float32Array;
   /** One for each view; null for a thing, drawn one way only. */
   pictures: Pictures<StandardMaterial> | null;
-  /** A player's worn gear, as their pictures were drawn with. */
+  /** Where they're kept (lookCache.ts), to let them go. */
+  lookKey: string | null;
+  /** A player's look and worn gear, as their pictures were drawn with. */
+  look: Look | null;
   gear: WornGear | null;
   /** Drawn this far along the screen's right of where they are (spread.ts). */
   spreadTiles: number;
@@ -90,15 +93,16 @@ function walker(spec: {
         alert.setEnabled(false);
       }
       const npc = world.get(e, Npc);
-      // Players all wear the one player look; an NPC its own.
-      const peer = world.get(e, Peer)?.character, npcLook = npc ? NPC_LOOKS[npc.id] : null;
-      const name = peer?.name ?? npcLook?.name, look = peer || e === view.state.player ? PLAYER_LOOK : npcLook?.look;
+      const npcLook = npc ? NPC_LOOKS[npc.id] : null, look = lookOf(view, world, e);
+      const name = world.get(e, Peer)?.character.name ?? npcLook?.name, drawnLook = look ?? npcLook?.look;
       const named = name ? namedExtras(view, name) : null;
       const gear = wornBy(view, world, e);
-      const pictures = look ? lookPictures(view, look, gear ?? {}) : spec.enemy ? materials.enemies[spec.enemy] : null;
+      const own = drawnLook ? lookPictures(view, drawnLook, gear ?? {}) : null;
+      const pictures = own?.pictures ?? (spec.enemy ? materials.enemies[spec.enemy] : null);
       mesh.material = spec.material?.(view) ?? null;
       return {
-        view, mesh, blobs, tint, alert, headTopPx: spec.headTopPx ?? 0, named, bubble: null, mirror: 1, pictures, turning: newTurning(heading), gear, spreadTiles: 0,
+        view, mesh, blobs, tint, alert, headTopPx: spec.headTopPx ?? 0, named, bubble: null, mirror: 1, pictures, lookKey: own?.key ?? null, look,
+        turning: newTurning(heading), gear, spreadTiles: 0,
         sizeTiles: size,
         drawn: { drawn: { x: pos.x, z: pos.z }, last: { x: pos.x, z: pos.z }, sinceSnapTime: 0 }, glide: spec.glide,
         breathes: spec.breathes ?? true, hopPhase: 0, time: 0,
@@ -110,6 +114,7 @@ function walker(spec: {
       w.blobs.dispose();
       w.alert?.dispose();
       w.bubble?.dispose();
+      if (w.lookKey !== null) w.view.materials.looks.release(w.lookKey);
       if (!w.named) return;
       w.named.name.dispose();
       w.named.fighting.dispose();
@@ -126,22 +131,29 @@ export const WALKERS: Record<OverworldActorData["kind"], Visual<Walker, Overworl
   ...byEnemy(({ sprite }, id) => walker({ enemy: id, sizeTiles: sprite.sizeTiles, glide: true, headTopPx: sprite.headTopPx })),
 };
 
+/** A player's look, as others see it; null for anyone else. */
+const lookOf = (view: OverworldScene, world: World, e: Entity): Look | null => {
+  const peer = world.get(e, Peer);
+  return peer ? playerLook(peer.character) : e === view.state.player ? view.look() : null;
+};
+
 /** What a player wears, as others see it; null for anyone else. */
 const wornBy = (view: OverworldScene, world: World, e: Entity): WornGear | null =>
   e === view.state.player ? view.worn() : world.get(e, Peer)?.gear ?? null;
 
-/** Drawn once for each look and gear: everyone wearing the same shares them. */
-function lookPictures({ scene, materials }: OverworldScene, look: DrawnLook, gear: WornGear): Pictures<StandardMaterial> {
+/** Drawn once for each look and gear: everyone wearing the same shares them (lookCache.ts), until each lets go of `key`. */
+function lookPictures(
+  { scene, materials }: OverworldScene, look: DrawnLook, gear: WornGear,
+): { key: string; pictures: Pictures<StandardMaterial> } {
   const key = `${JSON.stringify(look)}|${wornKey(gear)}`;
-  let pictures = materials.looks.get(key);
-  if (!pictures) {
+  const pictures = materials.looks.take(key, () => {
     const draws = Object.fromEntries(CHIBI_FACINGS.map((view) => [view, chibiDraw(look, view, gear)])) as Record<ChibiFacing, SpriteDraw>;
     const left = lopsided(gear) ? {
       frontQuarter: chibiDrawLeft(look, "frontQuarter", gear), backQuarter: chibiDrawLeft(look, "backQuarter", gear),
     } : {};
-    materials.looks.set(key, pictures = spritePictures(scene, "overworld-look", draws, left));
-  }
-  return pictures;
+    return spritePictures(scene, "overworld-look", draws, left);
+  });
+  return { key, pictures };
 }
 
 function placeWalker(w: Walker, world: World, e: Entity, dt: number): { actor: OverworldActorData; liftTiles: number } {
@@ -160,12 +172,13 @@ function placeWalker(w: Walker, world: World, e: Entity, dt: number): { actor: O
 
 const tint = new Color3();
 
-/** A player's gear, when it's changed since their pictures were drawn. */
+/** A player's hair or gear, when it's changed since their pictures were drawn. */
 function rewear(w: Walker, world: World, e: Entity): void {
-  const gear = wornBy(w.view, world, e);
-  if (!gear || gear === w.gear) return;
-  w.gear = gear;
-  w.pictures = lookPictures(w.view, PLAYER_LOOK, gear);
+  const gear = wornBy(w.view, world, e), look = lookOf(w.view, world, e);
+  if (!gear || !look || (gear === w.gear && look === w.look)) return;
+  const was = w.lookKey, { key, pictures } = lookPictures(w.view, look, gear);
+  Object.assign(w, { gear, look, pictures, lookKey: key });
+  if (was !== null) w.view.materials.looks.release(was);
 }
 
 /** Turns them a frame's worth, and shows the drawing for the way round they're seen. */

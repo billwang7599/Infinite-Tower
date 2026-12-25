@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { PLAYER_LOOK } from "@infinite-tower/shared";
+import { PLAYER_LOOK, type Character } from "@infinite-tower/shared";
 import type { Mode } from "../../src/game/transition.js";
 import { CHAT_LOG_LINES, inWorld, needsPointer, noticesHeld, UiState, whoHasTheKeys, type TitleState } from "../../src/ui/state.js";
 
@@ -11,6 +11,27 @@ describe("UiState screens", () => {
     assert.equal(ui.settingsScreen.get().open, true);
     ui.closeSettings();
     assert.equal(ui.settingsScreen.get().open, false);
+  });
+
+  test("who has no character makes one, one from before hair was a choice is asked for it, anyone else for nothing", () => {
+    const asked = (character: Character | null) => {
+      const ui = new UiState();
+      ui.askWhoYouAre(character);
+      return ui.creation.get();
+    };
+    assert.deepEqual(asked(null), { open: true, ask: "character" });
+    assert.deepEqual(asked({ name: "Asuna", gender: "girl" }), { open: true, ask: "hair" });
+    assert.equal(asked({ name: "Asuna", gender: "girl", hair: { style: "bob", color: "red" } }).open, false);
+  });
+
+  test("a fight you're in comes before your hair, which is asked for another time; a character is always made", () => {
+    const ui = new UiState();
+    ui.askWhoYouAre({ name: "Asuna", gender: "girl" });
+    ui.fightCameFirst();
+    assert.equal(ui.creation.get().open, false);
+    ui.askWhoYouAre(null);
+    ui.fightCameFirst();
+    assert.equal(ui.creation.get().open, true);
   });
 
   test("the creation screen closes itself when it's done", () => {

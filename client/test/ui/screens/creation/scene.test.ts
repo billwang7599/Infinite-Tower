@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { GREETING, SAVE_FAILED } from "../../../../src/ui/screens/creation/lines.js";
-import { nextScene, START, type Scene, type SceneEvent } from "../../../../src/ui/screens/creation/scene.js";
+import { GREETING, HAIR_GREETING, SAVE_FAILED } from "../../../../src/ui/screens/creation/lines.js";
+import { nextScene, sceneOf, type Scene, type SceneEvent } from "../../../../src/ui/screens/creation/scene.js";
+
+const START = sceneOf(GREETING.length);
 
 const play = (events: SceneEvent[], from: Scene = START): Scene => events.reduce(nextScene, from);
 const advance: SceneEvent = { type: "advance" };
@@ -12,6 +14,12 @@ describe("the creation scene", () => {
     assert.equal(play(GREETING.slice(1).map(() => advance)).step, "greet");
     assert.equal(play([advance]).line, 1);
     assert.equal(greeted.step, "make");
+  });
+
+  test("the shorter greeting of an older character opens the panel after its own last line", () => {
+    const start = sceneOf(HAIR_GREETING.length);
+    assert.equal(play(HAIR_GREETING.slice(1).map(() => advance), start).step, "greet");
+    assert.equal(play(HAIR_GREETING.map(() => advance), start).step, "make");
   });
 
   test("Begin asks to confirm; Not yet goes back to the panel, Yes saves", () => {
