@@ -3,6 +3,7 @@ import {
   BASE_STATS, Body, FighterStats, FIXED_DT, Health, newWielder, Player, PLAYER, PLAYER_LOOK, WAYS, Wielder, World,
   type PlayerAction, type SwingData, type Vec2, type WielderData,
 } from "@infinite-tower/shared";
+import { CHARGED_HEAVY } from "@infinite-tower/shared/fight";
 import { BLADE_FROM_M } from "../../src/visuals/battle/blade.js";
 import { setMotionClips } from "../../src/visuals/battle/clips/clip.js";
 import { dropPerson, framePerson, newPerson, type PersonDrawing } from "../../src/visuals/battle/person/animation.js";
@@ -42,6 +43,16 @@ export const others = (held: HeldIn): Move[] => [
     ({ what: `${held} dodge ${x},${z}`, held, action: "dodge", dodge: { x, z }, time: PLAYER.dodge.duration })),
   { what: `${held} walk`, held, speed: 3, time: 0.8 },
 ];
+
+/** Burst strikes (a dash's, a leap's) and swings charged for a danger blow. */
+export const specials = (held: HeldIn): Move[] => (["tb", "rl"] as const).flatMap((way) => {
+  const swing = swingAt("heavy", way, 0), time = swing.endAt * FIXED_DT;
+  return [
+    ...([["dash", "dash"], ["leap", "run"]] as const).map(([name, kind]): Move =>
+      ({ what: `${held} ${name} ${way}`, held, swing: { ...swing, burst: { kind, slide: false, speed: 8, x: 0, z: 1 } }, time })),
+    { what: `${held} charged ${way}`, held, swing: { ...swing, move: CHARGED_HEAVY, charge: 30 }, time },
+  ];
+});
 
 /** Beaten, from its guard. */
 export const defeat = (held: HeldIn): Move => ({ what: `${held} defeat`, held, dead: true, time: 1.2 });

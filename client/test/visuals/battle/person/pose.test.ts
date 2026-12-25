@@ -546,6 +546,18 @@ describe("the 3D player's other actions", () => {
     }
   });
 
+  test("only a charged blow's free hand reaches out at the foe: an ordinary one's is held low, well away from there as it's drawn back", () => {
+    const reach = { x: -BUILD.shoulderM * 0.4, y: BUILD.shoulderY, z: BUILD.reachM * 0.85 };
+    for (const attack of ["light", "heavy"] as const) {
+      for (const way of WAYS) {
+        for (const s of swingSteps(attack, way).filter((x) => x.step >= x.driveAt - 4 && x.step <= x.driveAt)) {
+          const { offHand: at } = pose(ATTACKING, s), awayM = Math.hypot(at.x - reach.x, at.y - reach.y, at.z - reach.z);
+          assert.ok(awayM > 0.35, `${attack} ${way} step ${s.step}: ${awayM} m from it`);
+        }
+      }
+    }
+  });
+
   test("a blow is struck with the whole body: coiled, a step in, the chest driven through it, the body ahead of the arm", () => {
     for (const attack of ["light", "heavy"] as const) {
       for (const way of WAYS) {
