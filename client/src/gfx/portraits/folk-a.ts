@@ -1,5 +1,6 @@
 /** Colours only these townspeople need (the other portraits' are in ramps.ts), outline to shine. */
 import type { Ramp } from "../look/palette.js";
+import type { Canvas, Mask } from "./canvas.js";
 
 export const FOLK = {
   /** Fair skin that's out in all weathers, or over a stove. */
@@ -11,3 +12,12 @@ export const FOLK = {
   soot: ["#0b0a10", "#17161e", "#24232d", "#34333f", "#4b4a58", "#72707f"],
   apron: ["#1f1112", "#42261d", "#66402b", "#8a5c3b", "#ae7f53", "#d8b082"],
 } as const satisfies Record<string, Ramp>;
+
+/**
+ * Keeps a head of hair to a smooth outline down to a row: clumps that stand out from `dome` there are put back to what
+ * was drawn `before` them, and what's left is outlined.
+ */
+export function trimToDome(c: Canvas, ramp: Ramp, hair: Mask, dome: Mask, before: readonly (string | null)[], toRow = 18): void {
+  for (let i = 0; i < toRow * c.width; i++) if (hair[i] && !dome[i]) { hair[i] = 0; c.pixels[i] = before[i]!; }
+  c.rim(hair, ramp[0]);
+}
