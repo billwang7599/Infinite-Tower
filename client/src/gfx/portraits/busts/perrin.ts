@@ -70,9 +70,9 @@ export function perrin(): Canvas {
     "kLLLLLk",
     "kLlkkkk",
   ], { L: apron[5], l: apron[4], k: moss[0] });
-  const pocket = c.fill("37,62.6 49,61 50,72! 38,72!", moss[3]);
+  const pocket = c.fill("37,64.6 49,63 50,72! 38,72!", moss[3]);
   c.edge(pocket, moss[0]);
-  c.line("38,63.6 48,62", moss[5], pocket);
+  c.line("38,65.6 48,64", moss[5], pocket);
 
   const head = drawTiltedFace(c, perrinHead, "20,12 46,12 43,25 40,20 34,17 27,18 23,23");
   const key = {
@@ -85,9 +85,9 @@ export function perrin(): Canvas {
   c.fill("35,32.6 39,32 39,34 36,34.6", key.c, head);
   // Cat's eyes, lashes flicked up at the corner, one brow higher than the other.
   c.stamp(29, 20, [
-    "...bbbb...",
-    ".bbb..bb..",
-    ".b........",
+    "..bbbbb...",
+    ".bb...bb..",
+    "..........",
     "..........",
     "...qrrr..k",
     "..kkkkkkkk",
@@ -99,8 +99,8 @@ export function perrin(): Canvas {
     "...rrr....",
   ], key);
   c.stamp(21, 23, [
-    "..bbb.",
-    ".b..b.",
+    "......",
+    ".bbbb.",
     "......",
     "..rrr.",
     ".kkkkk",
@@ -133,9 +133,9 @@ export function perrin(): Canvas {
     { through: "46,30 50.6,36 51.4,45 49.4,54", wide: 7, root: 0.5, tone: 2, seam: 0, shine: [0.3, 0.5] },
     { through: "47,30 53,37 55,47 53,61", wide: 6, root: 0.5, tone: 2, seam: 1, shine: [0.35, 0.55] },
   ]), hair[0]);
-  const cap = c.fill("20.6,23 19.8,17.4 22,12.6 26.4,9.6 32,8.2 38,8.4 43.4,10.8 47,15 48.4,21 48,28 46.6,32 44,31 43.6,25 41.4,23 40,18 34,15.4 27,16.4 23,20", hair[2]);
+  const cap = c.fill("20.6,23 19.8,17.4 22,12.6 26.4,9.6 32,8.2 38,8.4 43.4,10.8 47,15 48.8,21 48.6,28 47.6,32 46,30 45.4,25 42.6,23.4 40.8,19.4 34.6,16.6 27.4,17.4 23,20.6", hair[2]);
   const comb = locks(c, hair, [
-    { through: "40,22 44,23 47.6,31", wide: 5, tone: 2, seam: 1 },
+    { through: "41.6,21.6 45.6,23 48,31", wide: 4, tone: 2, seam: 1 },
     { through: "38,16 44,18.6 48,29", wide: 5, tone: 3, seam: 1, shine: [0.3, 0.6] },
     { through: "30,14 40,13.4 47,24", wide: 5.6, tone: 2, seam: 1, shine: [0.3, 0.6, 4] },
     { through: "24,15 34,9.8 43,14 47.6,23", wide: 5.6, tone: 3, seam: 1, shine: [0.3, 0.6] },

@@ -67,8 +67,8 @@ export function mirela(): Canvas {
   };
   // Drowsy eyes: heavy lids drooping at the corner under high thin brows, a tired fold beneath.
   c.stamp(29, 20, [
-    "...bbbb...",
-    ".bb....b..",
+    "..bbbbb...",
+    ".b.....b..",
     "..........",
     "...rrrr...",
     "..KKKKKK..",
@@ -82,8 +82,8 @@ export function mirela(): Canvas {
     "...qqqq...",
   ], key);
   c.stamp(21, 23, [
-    "..bb..",
-    ".b..b.",
+    "..bbb.",
+    "......",
     "......",
     "..KKK.",
     ".KqqqK",
@@ -111,9 +111,19 @@ export function mirela(): Canvas {
     { through: "28,10.6 21.6,15 20,26 20.6,38 18,54", wide: 4.8, tone: 2, seam: 0, shine: [0.18, 0.3, 4] },
     { through: "28,10 24.4,14 22.6,19 21.6,28", wide: 4, tone: 2, seam: 1, shine: [0.35, 0.6] },
   ], cap);
-  for (const path of ["27,10 34,11 41,14.4 45,19", "29,9 38,9.6 45,13 48.6,20"]) c.line(path, hair[1], top);
+  c.line("29,9 38,10 44,13.6 47,19", hair[1], top);
   softenSeams(c, hair, top);
   trimToDome(c, hair, top, cap, before);
+
+  // The light across the crown, broken by the strands.
+  c.stamp(23, 12, [
+    "........a..a............",
+    ".....a..ab.aa..a........",
+    "...a.ab.ab.ab..ab.a.....",
+    "..ab.bb.ab..b..ab.ab....",
+    "..ab..b..b.....ab.ab.a..",
+    "..a.............b..b.a..",
+  ], { a: hair[3], b: hair[4] });
 
   // The braid, over the near shoulder: strands crossing from either side.
   const strand = (x: number, y: number, side: -1 | 1) => {

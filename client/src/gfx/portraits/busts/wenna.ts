@@ -111,8 +111,14 @@ export function wenna(): Canvas {
     "...mmmmm...",
     "....qq.....",
   ], key);
-  // Flour.
-  c.stamp(37, 37, ["..w.", ".www", "ww.."], { w: "#fff9f2" });
+  // Flour, where she wiped her cheek with the back of a hand.
+  c.stamp(35, 34, [
+    "...f..f",
+    "..fFFf.",
+    ".fFFFFf",
+    "f.fFFf.",
+    "...f..f",
+  ], { f: "#fbe3d6", F: "#fffaf4" });
 
   // The bob, turned under at the jaw, showing beneath the kerchief.
   const cap = c.fill("20,28 19.4,22 22,18 34,17 46,18 50,24 50,34 47.6,42 43,42 43.6,33 43.6,27 40,23 32,22 25,22.6 23,28 22.4,38 20,38", hair[2]);
@@ -126,19 +132,23 @@ export function wenna(): Canvas {
   ], cap);
   softenSeams(c, hair, bob);
   c.rim(bob, hair[0]);
-  // The kerchief, knotted at the back.
-  const knot = locks(c, crimson, [
-    { through: "48,17 55,20 57,28", wide: 6, root: 0.5, tone: 2, seam: 0 },
-    { through: "48,17 55,16 60,21", wide: 5, root: 0.5, tone: 3, seam: 0 },
+  // The kerchief: tight over the skull from the brow to the nape, knotted there, its corner and two ends hanging.
+  const tails = locks(c, crimson, [
+    { through: "50,27 53,33 52,41", wide: 5.4, root: 0.5, tone: 2, seam: 0 },
+    { through: "50,27 56,30 59,37", wide: 5, root: 0.5, tone: 3, seam: 0, shine: [0.4, 0.6] },
   ]);
-  c.rim(knot, crimson[0]);
-  const kerchief = c.fill("19.4,20 21,14 25.6,9.6 32,7.4 39,7.4 45.4,10 49.6,14.6 51,20 45,17.4 37,16 28,16.4", crimson[3]);
-  c.fill("40,8 47,11 51,20 45,17.4 40,16.4 43,13", crimson[2], kerchief);
-  c.fill("24,13 29,9.6 35,9 31,11.4 26,15", crimson[4], kerchief);
-  c.line("48,18 42,13 38,10", crimson[1], kerchief);
-  c.line("49,18 45,12.6", crimson[1], kerchief);
-  c.line("20,19.4 28,15.6 37,15.2 45,16.6 50.6,19.4", crimson[1], kerchief);
-  for (const [x, y] of [[25, 15], [31, 13], [37, 12], [29, 10], [35, 9], [42, 15]] as const) c.dot(x, y, crimson[5], kerchief);
+  c.rim(tails, crimson[0]);
+  const kerchief = c.fill("20,20.6 20.6,15.4 24.6,10.6 30.6,8 38,7.6 44.6,9.6 49.6,14 51.6,20 51.6,27 49,29.6 46.6,25 42,19.6 36,17 28,17", crimson[3]);
+  c.fill("42,8.6 49,13 51.6,20 51.6,27 49,29 48,22 45,15", crimson[2], kerchief);
+  c.fill("23,14 28,10.4 35,9.4 31,12 26,15.6", crimson[4], kerchief);
+  // Folds, all pulling to the knot.
+  c.line("33,8.6 41,12 47,18.6 50,27", crimson[1], kerchief);
+  c.line("29,13.6 38,14 45,18.6 49.4,26", crimson[2], kerchief);
+  c.line("21,19 28,15.8 36,15.8 42.6,18.4 47,23.6 49.4,28", crimson[1], kerchief);
+  for (const [x, y] of [[25, 13], [31, 11], [37, 11], [34, 14], [43, 15], [40, 9], [46, 13]] as const) c.dot(x, y, crimson[5], kerchief);
   c.edge(kerchief, crimson[0]);
+  const knot = c.fill("48,25 51.6,24.4 53.6,27 52,30.4 48.6,30", crimson[3]);
+  c.dot(50, 26, crimson[4], knot);
+  c.edge(knot, crimson[0]);
   return c;
 }
