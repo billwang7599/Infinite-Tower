@@ -3,9 +3,10 @@
  * and trousers and boots are drawn against those, so any clothes over them (a robe, an apron) hang as they always do.
  */
 import { render, type ChibiFacing, type Draw, type Layer, type Picture, type Piece } from "./art.js";
+import { toTheAnkles } from "./costume/index.js";
 import { chibiSketch, type DrawnLook } from "./look.js";
 import type { Wear } from "./outfit.js";
-import { SHADOW, type Mask } from "./pixels.js";
+import { SHADOW, both, type Mask } from "./pixels.js";
 
 /** Which of their feet is ahead. */
 export const FEET = ["left", "right"] as const;
@@ -16,6 +17,9 @@ export const OTHER_FOOT: Readonly<Record<Foot, Foot>> = { left: "right", right: 
 const HIP_Y = 26;
 /** The column the right one of the two legs starts at, as we look at them. */
 const RIGHT_LEG_X = 16;
+
+/** Under a robe to the ankles, only the toes come out ahead of it: no leg over the cloth it should be under. */
+const toes: Mask = (_x, y) => y >= 29;
 
 interface Leg { dx: number; up: number }
 const DOWN: Leg = { dx: 0, up: 0 }, LIFTED: Leg = { dx: 0, up: 1 };
@@ -46,12 +50,12 @@ const sideLeg = (legs: Mask, { hipX, way, up }: SideLeg): Mask => (x, y) => {
 };
 
 /** Each drawn on its own, the far one first and in shadow. Turned to our left, the near one is their left. */
-function sideSteps(foot: Foot, legs: Mask): (draw: Draw) => Draw {
+function sideSteps(foot: Foot, legs: Mask, shown: Mask): (draw: Draw) => Draw {
   const near = sideLeg(legs, foot === "left" ? AHEAD : BEHIND), far = sideLeg(legs, foot === "left" ? BEHIND : AHEAD);
   return (draw) => (pen, frame) => {
-    draw(pen, { ...frame, legs: far });
+    draw(pen, { ...frame, legs: both(far, shown) });
     pen.shade(() => true, SHADOW);
-    draw(pen, { ...frame, legs: near });
+    draw(pen, { ...frame, legs: both(near, shown) });
   };
 }
 
@@ -63,7 +67,7 @@ const redrawn = (piece: Piece | undefined, by: (draw: Draw) => Draw): Piece | un
 export function drawStep(look: DrawnLook, facing: ChibiFacing, foot: Foot, wear?: Wear): Picture {
   const sketch = chibiSketch(look, facing, wear), { frame, parts } = sketch;
   if (facing === "side") {
-    const steps = sideSteps(foot, frame.legs), hips: Mask = (x, y) => y === HIP_Y && frame.legs(x, y);
+    const steps = sideSteps(foot, frame.legs, toTheAnkles(look.costume) ? toes : () => true), hips: Mask = (x, y) => y === HIP_Y && frame.legs(x, y);
     return render({ ...sketch, frame: { ...frame, legs: hips }, parts: parts.map(([part, piece]) => [part, redrawn(piece, steps)]) });
   }
   return render({ ...sketch, frame: { ...frame, legs: moved(frame.legs, PAIRS[facing][foot]) } });

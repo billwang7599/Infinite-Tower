@@ -3,7 +3,7 @@ import { ink, type Draw, type Frame } from "../art.js";
 import { WIDTH, cols, fromBehind, lit, row, type Garment } from "./garments.js";
 import { columns } from "../outfit.js";
 import {
-  BASE, LIGHT, SHADOW, both, farSide, grow, minus, polygon, rect, underside, union, type Mask,
+  BASE, LIGHT, OUTLINE, SHADOW, both, farSide, grow, minus, polygon, rect, underside, union, type Mask,
 } from "../pixels.js";
 
 /** The shoulders and upper arms, down to row `bottom`. */
@@ -34,7 +34,10 @@ const cloakTo = (hemY: number, yoke: boolean): Garment => (view, { color, trim }
   const fall: Draw = (pen, frame) => {
     const cloth = back(frame);
     lit(pen, cloth, color, 3);
-    if (trim) pen.fill(both(cloth, row(hemY)), ink(trim, BASE));
+    if (!trim) return;
+    pen.fill(both(cloth, row(hemY)), ink(trim, BASE));
+    // Behind the legs its hem is all outline, so a lifted foot bares no bright spot.
+    if (view === "front" || view === "frontQuarter") pen.shade(row(hemY), OUTLINE, trim);
   };
   if (view === "front" || view === "frontQuarter") return { hairBack: fall, armwear: over };
   return { armwear: (pen, frame) => { fall(pen, frame); over(pen, frame); } };

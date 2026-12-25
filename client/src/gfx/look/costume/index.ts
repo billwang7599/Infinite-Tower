@@ -22,6 +22,9 @@ export type Material = "cloth" | "accent" | keyof typeof FIXED | keyof typeof CO
 export interface CostumePiece { wear: keyof typeof GARMENTS; color: Material; trim?: Material }
 export type Costume = readonly CostumePiece[];
 
+/** Whether what they wear reaches the ankles, so only their boots ever show under it. */
+export const toTheAnkles = (costume: Costume | undefined): boolean => !!costume?.some(({ wear }) => wear === "robe");
+
 export const costumeArt = (costume: Costume): Art => ({
   chibi: Object.fromEntries(CHIBI_FACINGS.map((view) =>
     [view, body.together(costume.map(({ wear, ...colors }) => GARMENTS[wear](view, colors)))])) as Record<ChibiFacing, Piece>,

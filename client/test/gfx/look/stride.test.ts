@@ -46,6 +46,17 @@ describe("a chibi mid-step", () => {
     }
   });
 
+  test("from the side, nothing but toes comes out from under a townsperson's robe", () => {
+    for (const { look } of Object.values(NPC_LOOKS).filter((n) => n.look.costume?.some((c) => c.wear === "robe"))) for (const foot of FEET) {
+      assert.deepEqual(rows(drawStep(look, "side", foot), 0, SOLES_Y - 3), rows(drawChibi(look, "side"), 0, SOLES_Y - 3));
+    }
+  });
+
+  test("a lifted foot bares no bright spot of a cloak's hem", () => {
+    const { rgba, width } = drawStep(NPC_LOOKS.corwin.look, "front", "left");
+    for (let i = 28 * width * 4; i < rgba.length; i += 4) assert.ok(!rgba[i + 3] || rgba[i]! < 160 || rgba[i + 2]! < 160, `pixel ${i / 4 % width},${Math.floor(i / 4 / width)}`);
+  });
+
   test("a robe to the ankles keeps its shape: only the boots move under it", () => {
     const hem = SOLES_Y - 1;
     const piece = { torsowear: (pen) => pen.fill(polygon([[11, 24], [21, 24], [22, hem + 1], [10, hem + 1]]), ink("cloth", BASE)) } satisfies NonNullable<Art["chibi"]>["front"];
