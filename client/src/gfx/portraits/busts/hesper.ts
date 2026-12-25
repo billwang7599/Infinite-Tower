@@ -84,7 +84,7 @@ export function hesper(): Canvas {
     "..GygyG",
   ], { g: gold[3], y: gold[4], G: gold[0] });
 
-  const face = drawTiltedFace(c, hesperHead, "20,13 48,13 46,27 43,24 39,19 34,18 29,20 25,24 20,30");
+  drawTiltedFace(c, hesperHead, "20,13 48,13 46,27 43,24 39,19 34,18 29,20 25,24 20,30");
   const key = {
     k: "#2c1216", w: "#fffaf2", s: "#d3c2b6", p: iris[0], d: iris[1], i: iris[3], l: iris[4], L: iris[5],
     r: skin[1], q: skin[2], h: skin[4], H: skin[5], b: hair[2], B: hair[1], m: "#8c2a30", t: "#c8504a", T: "#e58a78", c: "#e6a486",
