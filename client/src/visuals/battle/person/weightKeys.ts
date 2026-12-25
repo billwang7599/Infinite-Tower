@@ -41,12 +41,12 @@ export const weightOf = (n: readonly number[]): Weight => ({ pelvis: vec(n, 0), 
 /** The ready stance: side-on, feet apart, knees soft, the free hand up before the ribs. */
 const READY: Required<Keys> = {
   pelvis: [0.01, 0.05, -0.09], hips: [0.02, 0.24, 0], spine: [0.06, -0.06, 0], chest: [0.08, -0.06, 0],
-  free: [-0.2, -0.27, 0.27], front: [-0.13, 0.13, -0.05, 0, 0], back: [0.17, -0.28, 0.7, 0, 0], arm: 0.36,
+  free: [-0.2, -0.28, 0.32], front: [-0.13, 0.13, -0.05, 0, 0], back: [0.17, -0.28, 0.7, 0, 0], arm: 0.36,
 };
 const from = (base: Required<Keys>, k: Keys): Required<Keys> => ({ ...base, ...k });
 
 /** A swing's weight at the drive (coiled), the hit, the end of its live time and its end. */
-interface Drive { coil: Keys; hit: Keys; through: Keys; end: Keys }
+interface Drive { start?: Keys; coil: Keys; hit: Keys; through: Keys; end: Keys }
 const DRIVES: Record<Way, Drive> = {
   tb: {
     coil: { pelvis: [0.005, 0.06, -0.13], hips: [-0.06, 0.38, 0.04], spine: [-0.1, 0.06, -0.03], chest: [-0.14, 0.06, -0.04],
@@ -69,11 +69,12 @@ const DRIVES: Record<Way, Drive> = {
       free: [-0.32, -0.34, 0.06], front: [-0.14, 0.202, 0, 0, 0], back: [0.17, -0.28, 0.55, 0.35, 0], arm: 0.39 },
   },
   rl: {
+    start: { hips: [0.02, 0.14, 0], pelvis: [-0.01, 0.05, -0.09] },
     coil: { pelvis: [0, 0.095, -0.13], hips: [0.04, 0.24, 0.04], spine: [0.08, -0.04, 0.02], chest: [0.08, -0.04, -0.02],
       free: [-0.2, -0.18, 0.32], front: [-0.13, 0.13, 0.05, 0, 0], back: [0.18, -0.3, 0.8, 0, 0], arm: 0.3 },
     hit: { pelvis: [-0.03, 0.085, -0.01], hips: [0.06, -0.12, 0.03], spine: [0.1, -0.04, 0.03], chest: [0.1, -0.06, 0.03],
       free: [-0.4, -0.3, 0.04], front: [-0.16, 0.25, -0.05, 0, 0], back: [0.17, -0.3, 0.5, 0.35, 0], arm: 0.42 },
-    through: { pelvis: [-0.07, 0.09, 0.02], hips: [0.06, -0.26, 0.05], spine: [0.1, -0.04, 0.05], chest: [0.1, -0.04, 0.05],
+    through: { pelvis: [-0.07, 0.09, 0.02], hips: [0.06, -0.2, 0.05], spine: [0.1, -0.04, 0.05], chest: [0.1, -0.04, 0.05],
       free: [-0.42, -0.34, -0.16], front: [-0.16, 0.266, -0.1, 0, 0], back: [0.15, -0.28, 0.35, 0.65, 0], arm: 0.44 },
     end: { pelvis: [-0.04, 0.075, -0.02], hips: [0.04, -0.08, 0.03], spine: [0.08, -0.04, 0.03], chest: [0.08, -0.04, 0.03],
       free: [-0.34, -0.32, 0.02], front: [-0.15, 0.218, -0.05, 0, 0], back: [0.16, -0.28, 0.5, 0.35, 0], arm: 0.39 },
@@ -100,7 +101,7 @@ const DRIVES: Record<Way, Drive> = {
   },
 };
 export const SWING_WEIGHTS = Object.fromEntries(Object.entries(DRIVES).map(([way, d]) =>
-  [way, [READY, from(READY, d.coil), from(READY, d.hit), from(READY, d.through), from(READY, d.end)].map(flat)])) as Record<Way, number[][]>;
+  [way, [from(READY, d.start ?? {}), from(READY, d.coil), from(READY, d.hit), from(READY, d.through), from(READY, d.end)].map(flat)])) as Record<Way, number[][]>;
 
 export const READY_WEIGHT: Weight = weightOf(flat(READY));
 if (flat(READY).length !== CHANNELS) throw new Error("weightKeys.ts: a key is missing a number");

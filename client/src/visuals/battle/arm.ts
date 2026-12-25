@@ -220,17 +220,17 @@ export function reachRound(
 /**
  * As `reachRound`, but the hand stays exactly on `target` (a hilt held in both hands can't let one hand slip): only
  * the elbow swings round, the least way that keeps the arm out of the body, with the wrist within its limit where it
- * can be (`blade`, the way it points: a unit vector).
+ * can be (`blade`, the way it points: a unit vector; none, the wrist isn't asked after).
  */
 export function reachSwivel(
-  shoulder: Vector3, target: Vector3, bones: ArmBones, pole: Vector3, c: Clearance, blade: Vector3,
+  shoulder: Vector3, target: Vector3, bones: ArmBones, pole: Vector3, c: Clearance, blade: Vector3 | null,
 ): { elbow: Vec3; hand: Vec3 } {
   c.body.forEach((p, i) => p.node.getWorldMatrix().invertToRef((toPart[i] ??= new Matrix())));
   shoulderAt.copyFrom(shoulder);
   targetAt.copyFrom(target);
   poleAt.copyFrom(pole);
-  bladeWay.copyFrom(blade);
-  clearPole(c, bones, true, true);
+  if (blade) bladeWay.copyFrom(blade);
+  clearPole(c, bones, !!blade, true);
   return reachArm(shoulderAt, targetAt, bones, bentPole);
 }
 

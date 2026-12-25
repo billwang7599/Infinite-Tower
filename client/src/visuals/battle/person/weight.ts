@@ -90,7 +90,7 @@ export function dodgeWeight(share: number, way: Vec2, side: 1 | -1): Weight {
     hips: { x: 0.05, y: 0.1 + 0.25 * w.x, z: 0 },
     spine: { x: DODGE.bendRad * (1 - 0.3 * w.z), y: 0, z: -0.12 * w.x },
     chest: { x: DODGE.bendRad * (1 - 0.3 * w.z), y: 0.1 * w.x, z: -0.12 * w.x },
-    free: { x: -0.4 - 0.05 * w.x, y: -0.24, z: -0.22 * Math.max(0, w.z) + 0.1 * Math.max(0, -w.z) + 0.05 } };
+    free: { x: -0.42, y: -0.24 + 0.06 * Math.max(0, -w.x), z: -0.22 * Math.max(0, w.z) + 0.1 * Math.max(0, -w.z) + 0.05 + 0.1 * Math.abs(w.x) } };
   return { ...mixWeight(r, go, out), front: foot("front"), back: foot("back") };
 }
 
