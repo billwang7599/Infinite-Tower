@@ -6,7 +6,7 @@ import { holdingOf } from "../blade.js";
 import type { HeldArms, PersonDrawing } from "./animation.js";
 import type { PersonBuild } from "./model.js";
 import type { PersonPose, PosedJoint } from "./pose.js";
-import { posedPoints } from "./skin.js";
+import { followJoints, posedPoints } from "./skin.js";
 
 /**
  * Beaten, a person goes to the knees, then drops forward and lies face down, a little askew, the head turned to one
@@ -134,6 +134,7 @@ const TIP_UP_M = 0.02;
 /** How far (m) the lowest point of these parts, as posed now, is over the holder's ground. */
 export function lowestPart(meshes: readonly Mesh[], toHolder: Matrix): number {
   let least = Infinity;
+  followJoints(meshes);
   for (const mesh of meshes) {
     const posed = posedPoints(mesh);
     if (posed) {

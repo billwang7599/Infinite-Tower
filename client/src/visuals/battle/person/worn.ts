@@ -24,6 +24,12 @@ const backStrap = (dx: number): Extra => ({
     dz: sackAt(b) - SACK_DEPTH })),
 });
 
+/** Down the back of the modelled coat (px from the back joint, +z ahead): where a pack rests. */
+const COAT_BACK = 0.9;
+const strapDown = (dx: number): Extra => ({
+  on: "back", ramp: "leather", sections: () => [-7.6, -1.4].map((y) => ({ y, x: 0.65, z: 0.4, dx, dz: COAT_BACK - 5.3 })),
+});
+
 // Rings are too small to show.
 export const WORN: Partial<Record<ItemId, PersonWear>> = {
   "wool-cap": { covers: {}, extras: [
@@ -33,6 +39,14 @@ export const WORN: Partial<Record<ItemId, PersonWear>> = {
     ] },
     { on: "crown", ramp: "fat", roundness: 2, sections: () => [
       { y: 0.3, x: 1.2, z: 1.2 }, { y: 1.5, x: 2.1, z: 2.1 }, { y: 2.8, x: 1.6, z: 1.6 }, { y: 3.3, x: 0.3, z: 0.3 },
+    ] },
+  ], bent: [
+    { on: "crown", ramp: "greyfur", sections: () => [
+      { y: -7.6, x: 11.3, z: 11.1 }, { y: -5.4, x: 11.1, z: 10.9 }, { y: -3.4, x: 9.9, z: 9.8 }, { y: -1.4, x: 8, z: 7.9 },
+      { y: 0.4, x: 5.4, z: 5.3 }, { y: 1.4, x: 2.6, z: 2.5 }, { y: 1.7, x: 1.2, z: 1.2 },
+    ] },
+    { on: "crown", ramp: "fat", roundness: 2, sections: () => [
+      { y: 1.4, x: 1.2, z: 1.2 }, { y: 2.6, x: 2.1, z: 2.1 }, { y: 3.9, x: 1.6, z: 1.6 }, { y: 4.4, x: 0.3, z: 0.3 },
     ] },
   ] },
   "feathered-hat": { covers: {}, extras: [
@@ -58,26 +72,7 @@ export const WORN: Partial<Record<ItemId, PersonWear>> = {
       { y: 2.6, x: 5.9, z: SACK_DEPTH + 0.35 }, { y: 3.8, x: 4.6, z: SACK_DEPTH - 0.4 },
     ].map((s) => ({ ...s, dz: sackAt(b) })) },
     backStrap(-2.8), backStrap(2.8), shoulderStrap(-3.2), shoulderStrap(3.2),
-  ] },
-  "leather-belt": { covers: {}, extras: [
-    { on: "belly", ramp: "leather", band: { from: -1, to: 1.2, grow: 0.7 } },
-    { on: "belly", ramp: "steel", roundness: 4, sections: (b) => [-0.9, 1.1].map((y) => ({
-      y, x: 1.4, z: 0.5, dz: b.waist * 0.7 + 0.6,
-    })) },
-  ] },
-  "braided-bracelet": { covers: {}, extras: [
-    { on: "forearm", ramp: "crust", band: { from: -FORE + 1.4, to: -FORE + 3.4, grow: 0.85 } },
-  ] },
-};
-
-/** Down the back of the modelled coat (px from the back joint, +z ahead): where a pack rests. */
-const COAT_BACK = 0.9;
-const strapDown = (dx: number): Extra => ({
-  on: "back", ramp: "leather", sections: () => [-7.6, -1.4].map((y) => ({ y, x: 0.65, z: 0.4, dx, dz: COAT_BACK - 5.3 })),
-});
-/** The same things cut for the modelled body (mesh.ts), where the lofts' own sizes don't fit it. */
-export const BENT_WORN: ReadonlyMap<PersonWear, readonly Extra[]> = new Map([
-  [WORN["canvas-backpack"]!, [
+  ], bent: [
     { on: "back", ramp: "canvas", roundness: 2.7, sections: () => [
       { y: -8.2, x: 3.9, z: 1.7 }, { y: -7.4, x: 4.8, z: 2.4 }, { y: -2.4, x: 5.1, z: 2.6 }, { y: 1.2, x: 4.8, z: 2.4 },
       { y: 2.4, x: 4.2, z: 2 }, { y: 2.8, x: 3.2, z: 1.4 },
@@ -86,20 +81,27 @@ export const BENT_WORN: ReadonlyMap<PersonWear, readonly Extra[]> = new Map([
       { y: -1.6, x: 5.25, z: 2.8 }, { y: -1, x: 5.4, z: 2.9 }, { y: 2.1, x: 4.9, z: 2.65 }, { y: 3.1, x: 3.8, z: 2 },
     ].map((s) => ({ ...s, dz: COAT_BACK - 2.5 })) },
     strapDown(-2.4), strapDown(2.4),
-  ]],
-  [WORN["leather-belt"]!, [
+  ] },
+  "leather-belt": { covers: {}, extras: [
+    { on: "belly", ramp: "leather", band: { from: -1, to: 1.2, grow: 0.7 } },
+    { on: "belly", ramp: "steel", roundness: 4, sections: (b) => [-0.9, 1.1].map((y) => ({
+      y, x: 1.4, z: 0.5, dz: b.waist * 0.7 + 0.6,
+    })) },
+  ], bent: [
     { on: "belly", ramp: "leather", roundness: 2.3, sections: () => [
       { y: -3.2, x: 5.55, z: 4.35 }, { y: -2.9, x: 5.7, z: 4.5 }, { y: -1.4, x: 5.5, z: 4.3 }, { y: -1.1, x: 5.3, z: 4.1 },
     ] },
     { on: "belly", ramp: "steel", roundness: 4, sections: () => [-3.2, -1].map((y) => ({ y, x: 1.4, z: 0.4, dz: 4.4 })) },
-  ]],
-  [WORN["braided-bracelet"]!, [
+  ] },
+  "braided-bracelet": { covers: {}, extras: [
+    { on: "forearm", ramp: "crust", band: { from: -FORE + 1.4, to: -FORE + 3.4, grow: 0.85 } },
+  ], bent: [
     { on: "forearm", ramp: "crust", sections: () => [
       { y: -FORE + 1.6, x: 1.9, z: 1.9 }, { y: -FORE + 1.9, x: 2.15, z: 2.15 }, { y: -FORE + 2.9, x: 2.1, z: 2.1 },
       { y: -FORE + 3.2, x: 1.8, z: 1.8 },
     ] },
-  ]],
-]);
+  ] },
+};
 
 const SHOWN = [
   "legs", "boots", "body", "belt", "back", "leftWrist", "rightWrist", "head", "cap",
@@ -122,8 +124,9 @@ export function shownGear(equipment: Equipment): ShownGear {
 export function wearOf(shown: ShownGear): Record<string, PersonWear> {
   const wear: Record<string, PersonWear> = { ...STARTER_WEAR };
   for (const [slot, item] of Object.entries(shown) as [ShownSlot, ItemId][]) {
-    const look = WORN[item]!, side = slot === "leftWrist" ? "L" : slot === "rightWrist" ? "R" : undefined;
-    wear[slot] = side ? { ...look, extras: look.extras?.map((x) => ({ ...x, side })) } : look;
+    const look = WORN[item]!, side: Extra["side"] = slot === "leftWrist" ? "L" : slot === "rightWrist" ? "R" : undefined;
+    const sided = (extras?: readonly Extra[]) => extras?.map((x): Extra => ({ ...x, side }));
+    wear[slot] = side ? { ...look, extras: sided(look.extras), bent: sided(look.bent) } : look;
   }
   return wear;
 }

@@ -1,5 +1,5 @@
 /**
- * The person's body as made in Blender (art-lab/blender/person/): read from its GLB once, before the first fight, and
+ * The person's body as made by art-lab/person/build.py: read from its GLB once, before the first fight, and
  * kept as plain arrays every fighter is built from (skin.ts). Until it's in, a person is drawn as lofts (model.ts).
  */
 export const REGIONS = ["torso", "neck", "arm.R", "arm.L", "leg.R", "leg.L", "head", "hair"] as const;

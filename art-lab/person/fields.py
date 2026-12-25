@@ -145,6 +145,16 @@ def tube(path, r, sides=6, close=False, flat=None):
     return q, f, unit(out).reshape(-1, 3)
 
 
+def outward(part):
+    """Faces turned the way their normals point (counter-clockwise from outside)."""
+    p, q, n = part
+    face = np.cross(p[q[:, 1]] - p[q[:, 0]], p[q[:, 2]] - p[q[:, 0]])
+    wrong = (face * n[q].sum(1)).sum(1) < 0
+    q = q.copy()
+    q[wrong] = q[wrong][:, ::-1]
+    return p, q, n
+
+
 def merge(parts):
     p, q, n, k = [], [], [], 0
     for a, b, c in parts:

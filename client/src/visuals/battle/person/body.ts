@@ -117,7 +117,12 @@ export interface Extra {
   roundness?: number;
 }
 /** Later pieces lie over earlier ones. */
-export interface PersonWear { covers: Partial<Record<BodyPart, RampName>>; extras?: readonly Extra[] }
+export interface PersonWear {
+  covers: Partial<Record<BodyPart, RampName>>;
+  extras?: readonly Extra[];
+  /** The extras cut for the modelled body (mesh.ts), where the lofts' own sizes don't fit it. */
+  bent?: readonly Extra[];
+}
 
 /** Keyed by the slot each fills, so something worn there replaces it. */
 export const STARTER_WEAR: Readonly<Record<string, PersonWear>> = {

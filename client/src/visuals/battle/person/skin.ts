@@ -12,7 +12,7 @@ import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
 import type { PersonMesh, PersonPart, Region } from "./mesh.js";
 import { restInModel, type JointName, type Joints } from "./skeleton.js";
 
-/** The arms are modelled swung out this far (art-lab/blender/person/shapes.py), so sleeves and coat don't fuse. */
+/** The arms are modelled swung out this far (art-lab/person/body.py), so sleeves and coat don't fuse. */
 const BIND_RAD = (42 * Math.PI) / 180;
 const DOWN = new Vector3(0, -1, 0), INFLUENCES = 4;
 
@@ -178,12 +178,16 @@ const bentOf = (mesh: AbstractMesh): Bent | undefined => bent.get(mesh);
 
 export const regionOf = (mesh: AbstractMesh): Region | null => bentOf(mesh)?.region ?? null;
 
+/** Puts each skin among these meshes where its joints are now, once: before asking where bent meshes are. */
+export function followJoints(meshes: Iterable<AbstractMesh>): void {
+  for (const skin of new Set([...meshes].map((m) => m.skeleton))) if (skin instanceof PersonSkin) skin.follow();
+}
+
 const world = new Matrix();
-/** A bent mesh's boxes as posed now, one a bone it follows; null for a rigid one (its own box is right). */
+/** A bent mesh's boxes as last followed, one a bone it follows; null for a rigid one (its own box is right). */
 export function posedBoxes(mesh: AbstractMesh): BoundingBox[] | null {
   const b = bentOf(mesh);
   if (!b) return null;
-  b.skin.follow();
   const holder = mesh.computeWorldMatrix(true);
   return b.boxes.map(({ bone, box }) => {
     b.skin.widthOf(bone).multiplyToRef(b.skin.at[bone]!, world);
@@ -193,11 +197,10 @@ export function posedBoxes(mesh: AbstractMesh): BoundingBox[] | null {
 }
 
 const placed = new Vector3(), sum = new Vector3();
-/** A bent mesh's outermost points as posed now, in the holder's frame; null for a rigid one. */
+/** A bent mesh's outermost points as last followed, in the holder's frame; null for a rigid one. */
 export function posedPoints(mesh: AbstractMesh): Vector3[] | null {
   const b = bentOf(mesh);
   if (!b) return null;
-  b.skin.follow();
   return b.low.map(({ at, bones, weights }) => {
     sum.setAll(0);
     bones.forEach((bone, i) => sum.addInPlace(Vector3.TransformCoordinatesToRef(at, b.skin.move(bone), placed).scaleInPlace(weights[i]!)));

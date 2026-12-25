@@ -1,7 +1,7 @@
 """The head and the four hair styles, rigid on the head joint (a `sway` part on the hair joint), in the head joint's own
 pixels (the game draws the head at 0.56). Laid out on the unit head of person/head.ts: +z the face, +y the crown."""
 import numpy as np
-from fields import ellipsoid, grid, merge, mesh, prof, slope, smin, unit
+from fields import ellipsoid, grid, merge, mesh, outward, prof, slope, smin, unit
 
 R, MID = np.array([9.7, 9.5, 9.4]), np.array([0, 8.5, 0])
 place = lambda u: np.asarray(u, float) * R + MID
@@ -62,7 +62,7 @@ def lock(points, width, thick=.13, tip=.6, out=None, steps=9, sides=6):
     p = q[:, None] + s[:, None] * (w[:, None, None] / 2 * sx[None, :, None]) + n[:, None] * (np.minimum(thick, w)[:, None] * deep)[..., None]
     _, f, _ = grid(p, close_u=True)
     m = unit(s[:, None] * sx[None, :, None] * .8 + n[:, None] * sz[None, :, None])
-    return p.reshape(-1, 3), f, m.reshape(-1, 3)
+    return outward((p.reshape(-1, 3), f, m.reshape(-1, 3)))
 
 
 def on(theta, y, lift=1.02):

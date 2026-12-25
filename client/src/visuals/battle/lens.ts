@@ -14,7 +14,7 @@ import type { Vec3 } from "@infinite-tower/shared";
 import type { BoundingBox } from "@babylonjs/core/Culling/boundingBox.js";
 import { toSurface } from "./nearest.js";
 import { cutsAtLens } from "./lensCut.js";
-import { posedBoxes } from "./person/skin.js";
+import { followJoints, posedBoxes } from "./person/skin.js";
 import { bulkShown, LENS_FADE, lensShown } from "./occlusion.js";
 import { smoothstep } from "@infinite-tower/shared";
 
@@ -90,7 +90,9 @@ function wholeOver(mesh: AbstractMesh, root: Node): Node | null {
  */
 export function lensFade(root: Node, eye: Vec3, giant = false): Map<AbstractMesh, number> {
   const own = new Map<AbstractMesh, number>(), group = new Map<Node, number>(), groupOf = new Map<AbstractMesh, Node>();
-  for (const mesh of root.getChildMeshes()) {
+  const meshes = root.getChildMeshes();
+  followJoints(meshes);
+  for (const mesh of meshes) {
     // A held weapon is never faded: it's cut at the lens instead (lensCut.ts).
     if (cutsAtLens(mesh)) continue;
     // Where its part is this frame: the pose was just set, the render hasn't placed it yet.
@@ -138,6 +140,7 @@ export function toTrunk(eye: Vec3, root: Node): number {
   const trunk = trunkOf(root);
   if (!trunk) return Infinity;
   trunk.computeWorldMatrix(true);
+  followJoints([trunk]);
   return Math.min(...(posedBoxes(trunk) ?? [trunk.getBoundingInfo().boundingBox]).map((box) =>
     toOrientedBox({ x: eye.x, y: Math.max(eye.y, box.centerWorld.y), z: eye.z }, box)));
 }

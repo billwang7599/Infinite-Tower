@@ -26,12 +26,13 @@ def joints_of(weights, count):
     return best.astype(np.uint8), (share / share.sum(1, keepdims=True)).astype(np.float32)
 
 
-def triangles(p, q):
-    """Each quad cut along its shorter diagonal, slivers dropped."""
+def triangles(p, q, n):
+    """Each quad cut along its shorter diagonal, slivers dropped, each half facing the way its normals point."""
     a, b = np.linalg.norm(p[q[:, 0]] - p[q[:, 2]], axis=1), np.linalg.norm(p[q[:, 1]] - p[q[:, 3]], axis=1)
     t = np.where((a <= b)[:, None, None], q[:, [[0, 1, 2], [0, 2, 3]]], q[:, [[0, 1, 3], [1, 2, 3]]]).reshape(-1, 3)
-    size = np.linalg.norm(np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]), axis=1)
-    return t[size > 1e-7]
+    face = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
+    t = np.where((face * n[t].sum(1)).sum(1, keepdims=True) < 0, t[:, ::-1], t)
+    return t[np.linalg.norm(face, axis=1) > 1e-7]
 
 
 def used(tris, *arrays):
@@ -47,7 +48,7 @@ def add(key, tris, p, n, uv=None, joints=None, weights=None):
 for material, region, p, q, n, weigh in body.parts():
     bones = weigh(p)
     joints, weights = joints_of(bones, len(p))
-    tris = triangles(p, q)
+    tris = triangles(p, q, n)
     if region:
         add((material, region, region), tris, p, n, None, joints, weights)
         continue
@@ -59,7 +60,7 @@ for material, region, p, q, n, weigh in body.parts():
         if (which == i).any():
             add((material, name, name), tris[which == i], p, n, None, joints, weights)
 for material, region, name, p, q, n, uv in head.parts():
-    add((material, region, name), triangles(p, q), p, n, uv)
+    add((material, region, name), triangles(p, q, n), p, n, uv)
 
 # --- the GLB: one buffer, tightly packed; glTF's axes are the game's with x mirrored ---
 data, views, accessors, gltf_meshes, nodes = bytearray(), [], [], [], []

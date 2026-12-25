@@ -20,6 +20,8 @@ import type { ArenaScene } from "../../src/visuals/battle/scene.js";
 import { WEAPON_LOOKS } from "../../src/visuals/battle/weapons.js";
 import { koboldGreatswordVisual } from "../../src/visuals/enemies/kobold-greatsword/animation.js";
 import { koboldSwordsmanVisual } from "../../src/visuals/enemies/kobold-swordsman/animation.js";
+import type { PersonMesh } from "../../src/visuals/battle/person/mesh.js";
+import { posedCopy } from "./modelledBody.js";
 import { playerDoing } from "./players.js";
 
 // Where a locked Kobold's wind-up goes behind the player: its head, both hands and its blade's hilt and tip, projected
@@ -117,14 +119,14 @@ function project(view: ArenaView, p: Vector3): { x: number; y: number; depth: nu
  */
 export function watchWindup(
   kind: KoboldKind, swing: SwingData, view: ArenaView, gapM: number,
-  trace?: (frame: number, spots: Record<Spot, Vector3>) => void,
+  trace?: (frame: number, spots: Record<Spot, Vector3>) => void, body: PersonMesh | null = null,
 ): WindupLook {
   const scene = new Scene(new NullEngine()), sky = { castShadows: (_m: AbstractMesh) => {} };
   const mine: AbstractMesh[] = [], head: AbstractMesh[] = [];
   const node = new TransformNode("me", scene);
   node.position.set(0, CENTER_M, -gapM);
   const build = personBuild(PLAYER_LOOK);
-  const me = buildPerson({ scene, sky } as never, 2, node, build, wearOf({ back: "canvas-backpack" } as never));
+  const me = buildPerson({ scene, sky } as never, 2, node, build, wearOf({ back: "canvas-backpack" } as never), body);
   // On guard with a sword in the right hand, as you stand facing the foe.
   holdBlade({ scene, sky, bows: new Map() } as never, 2 as Entity, me.joints["grip.R"], "sword", 0);
   const p = personPose(playerDoing("none", 1), { swing: null }, MOTIONS.melee, {
@@ -141,7 +143,7 @@ export function watchWindup(
   // Your own blade is a few centimetres wide: crossing one sampled point it hides nothing of a wind-up. Your body only,
   // the head apart.
   head.push(...headMeshes(me.meshes, me.joints));
-  mine.push(...me.meshes.filter((m) => !head.includes(m)));
+  mine.push(...me.meshes.filter((m) => !head.includes(m)).map((m) => m.skeleton ? posedCopy(m) : m));
   const ball = headBall(head)!;
   const headSeen = headSeenGoal(view.eye, ball.at, ball.radiusM,
     { at: { x: 0, y: 0, z: 0 }, heightM: KOBOLD_HEIGHT_M, radiusM: KOBOLD_CENTER_M });

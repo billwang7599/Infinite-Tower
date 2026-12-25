@@ -26,7 +26,6 @@ import { swingFrame } from "./frame.js";
 import { personMesh, type PersonMesh } from "./mesh.js";
 import { bend, bendLike, buildSkin, partMesh, type PersonSkin } from "./skin.js";
 import { portraitFace } from "./portraitFace.js";
-import { BENT_WORN } from "./worn.js";
 import { fadesWhole } from "../lens.js";
 
 /** Light every part gets even facing away from the sun, × its colour, so dark looks don't turn to silhouettes; low, as
@@ -217,7 +216,7 @@ export function buildPerson(
     }
     for (const [slot, worn] of Object.entries(wear)) {
       if (worn === STARTER_WEAR[slot]) continue;
-      for (const extra of BENT_WORN.get(worn) ?? worn.extras ?? []) lay(extra, on, from);
+      for (const extra of worn.bent ?? worn.extras ?? []) lay(extra, on, from);
     }
   }
   function lay(extra: Extra, on: PersonSkin, from: PersonMesh): void {

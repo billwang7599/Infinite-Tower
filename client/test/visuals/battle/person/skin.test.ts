@@ -1,0 +1,184 @@
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
+import { NullEngine, Scene, TransformNode, Vector3, type AbstractMesh, type Mesh } from "@babylonjs/core";
+import { LOOK_OPTIONS, PLAYER_LOOK, WAYS } from "@infinite-tower/shared";
+import type { DrawnLook } from "../../../../src/gfx/look/look.js";
+import { holdingOf } from "../../../../src/visuals/battle/blade.js";
+import { reachArms } from "../../../../src/visuals/battle/person/animation.js";
+import { REGIONS } from "../../../../src/visuals/battle/person/mesh.js";
+import { buildPerson, disposePerson, personBuild } from "../../../../src/visuals/battle/person/model.js";
+import { personPose, POSED_JOINTS } from "../../../../src/visuals/battle/person/pose.js";
+import { posedBoxes, posedPoints, regionOf } from "../../../../src/visuals/battle/person/skin.js";
+import { wearOf, type ShownGear } from "../../../../src/visuals/battle/person/worn.js";
+import { lensFade } from "../../../../src/visuals/battle/lens.js";
+import { headMeshes, neckMeshes } from "../../../../src/visuals/battle/selfFade.js";
+import { MOTIONS, WEAPON_LOOKS } from "../../../../src/visuals/battle/weapons.js";
+import { NPC_LOOKS } from "../../../../src/visuals/npcs/index.js";
+import { makeToon } from "../../../../src/visuals/toon/fighters.js";
+import { drawnPoints, MODELLED } from "../../../fixtures/modelledBody.js";
+import { playerDoing } from "../../../fixtures/players.js";
+import { swingSteps } from "../../../fixtures/swings.js";
+
+const MOST_TRIANGLES = 20_000, LEAST_TRIANGLES = 15_000;
+
+function person(look: DrawnLook = PLAYER_LOOK, gear: ShownGear = {}, scene = new Scene(new NullEngine())) {
+  const node = new TransformNode("p", scene), build = personBuild(look);
+  const model = buildPerson({ scene, sky: { castShadows() {} } } as never, 1, node, build, wearOf(gear), MODELLED);
+  return { scene, node, build, model, joints: model.joints };
+}
+type Person = ReturnType<typeof person>;
+const part = (p: Person, name: string) => p.model.meshes.find((m) => m.name === `person-${name}`)!;
+const triangles = (meshes: readonly AbstractMesh[]) => meshes.reduce((sum, m) => sum + m.getTotalIndices() / 3, 0);
+
+function swing({ model, joints, build }: Person, attack: "light" | "heavy", way: (typeof WAYS)[number], share: number, twoHanded: boolean): void {
+  const steps = swingSteps(attack, way), now = steps[Math.floor(share * (steps.length - 1))]!;
+  const p = personPose(playerDoing("attack", 1, way === "stab" ? null : way), { swing: now }, MOTIONS.melee, {
+    build, alive: true, dodge: { x: 0, z: 1 }, stagger: { left: 0, of: 0 }, deadTime: 0, time: 0,
+    walk: { phase: 0, speed: 0, way: { x: 0, z: 1 } }, side: 1, guard: "one", twoHanded });
+  for (const n of POSED_JOINTS) joints[n].rotation.set(p.joints[n].x, p.joints[n].y, p.joints[n].z);
+  joints.root.position.y = p.rootY;
+  reachArms(joints, build.look.body, 1, p.hand, holdingOf(p.blade, p.edge, p.joints.hips as never),
+    { hand: p.offHand, holding: p.off ? holdingOf(p.off.blade, p.off.edge, p.joints.spine as never) : joints.hips.absoluteRotationQuaternion, held: null },
+    WEAPON_LOOKS.sword, p.gripped ? 1 : 0);
+  model.skin!.follow();
+}
+
+describe("the fighters' body as modelled", () => {
+  test("is whole: every region is there, on bones the game has, and each hair style is one", () => {
+    for (const region of REGIONS) assert.ok(MODELLED.parts.some((p) => p.region === region), region);
+    for (const style of LOOK_OPTIONS.hair) assert.ok(MODELLED.parts.some((p) => p.name === `${style}-still`), style);
+    for (const { name, positions, normals, indices, joints, weights } of MODELLED.parts) {
+      const count = positions.length / 3;
+      assert.equal(normals.length, positions.length, name);
+      assert.ok(indices.every((i) => i < count), name);
+      if (!joints) continue;
+      assert.ok(joints.every((j) => j < MODELLED.bones.length), name);
+      for (let v = 0; v < count; v++) assert.ok(Math.abs(weights!.slice(v * 4, v * 4 + 4).reduce((a, b) => a + b) - 1) < 1e-4, name);
+    }
+  });
+
+  test("a fighter is within its triangles, in every hair style", () => {
+    for (const hair of LOOK_OPTIONS.hair) {
+      const { model } = person({ ...PLAYER_LOOK, hair }), count = triangles(model.meshes);
+      assert.ok(count >= LEAST_TRIANGLES && count <= MOST_TRIANGLES, `${hair}: ${count}`);
+    }
+  });
+
+  test("its faces look outward: they wind the way their normals point", () => {
+    for (const { name, positions, normals, indices } of MODELLED.parts) {
+      let wrong = 0;
+      for (let i = 0; i < indices.length; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => Vector3.FromArray(positions, indices[i + k]! * 3)) as [Vector3, Vector3, Vector3];
+        // Babylon's fronts are clockwise in its left-handed axes.
+        const face = Vector3.Cross(b.subtract(a), c.subtract(a));
+        const n = [0, 1, 2].reduce((sum, k) => sum.add(Vector3.FromArray(normals, indices[i + k]! * 3)), Vector3.Zero());
+        if (Vector3.Dot(face, n) > 0) wrong++;
+      }
+      assert.ok(wrong / (indices.length / 3) < 0.03, `${name}: ${wrong} of ${indices.length / 3}`);
+    }
+  });
+});
+
+describe("a bent person", () => {
+  test("at rest stands on the floor, as tall as the lofted one, its hands at its hand joints", () => {
+    for (const body of LOOK_OPTIONS.body) {
+      const p = person({ ...PLAYER_LOOK, body });
+      const ys = p.model.meshes.flatMap((m) => drawnPoints(m).map((v) => v.y)), floor = p.model.holder.getAbsolutePosition().y;
+      assert.ok(Math.abs(Math.min(...ys.slice(0, 50_000)) - floor) < 0.02, `${body}: feet ${Math.min(...ys) - floor}`);
+      for (const side of ["R", "L"] as const) {
+        const fist = drawnPoints(p.model.meshes.find((m) => regionOf(m) === `arm.${side}` && m.material!.name === "person-skin")!);
+        const hand = p.joints[`hand.${side}`].getAbsolutePosition();
+        assert.ok(Math.min(...fist.map((v) => Vector3.Distance(v, hand))) < 0.06, `${body} ${side}`);
+      }
+    }
+  });
+
+  test("no triangle is stretched out of shape in any swing, with one hand or two", () => {
+    const p = person(), cloth = p.model.meshes.filter((m) => m.skeleton);
+    const rest = new Map(cloth.map((m) => [m, drawnPoints(m)]));
+    for (const two of [false, true]) for (const way of WAYS) for (const share of [0.2, 0.45, 0.6, 0.9]) {
+      swing(p, "heavy", way, share, two);
+      for (const m of cloth) {
+        const now = drawnPoints(m), was = rest.get(m)!, idx = m.getIndices()!;
+        for (let i = 0; i < idx.length; i += 3) {
+          const [a, b] = [idx[i]!, idx[i + 1]!], long = Vector3.Distance(now[a]!, now[b]!);
+          assert.ok(long < 0.12 || long < 2.5 * Vector3.Distance(was[a]!, was[b]!), `${m.name} ${way} ${share}: an edge ${long.toFixed(2)} m long`);
+        }
+      }
+    }
+  });
+
+  test("its boxes and outermost points are where it's drawn, not where it was modelled", () => {
+    const p = person();
+    swing(p, "heavy", "tb", 0.45, false);
+    for (const m of p.model.meshes.filter((x) => regionOf(x)?.startsWith("arm"))) {
+      const points = drawnPoints(m), least = Math.min(...points.map((v) => v.y));
+      const inHolder = p.model.holder.getAbsolutePosition().y;
+      assert.ok(Math.abs(Math.min(...posedPoints(m)!.map((v) => v.y)) + inHolder - least) < 0.02, m.name);
+      const boxes = posedBoxes(m)!;
+      const inside = points.filter((v) => boxes.some((b) => {
+        const d = v.subtract(b.centerWorld);
+        return b.directions.every((way, i) => Math.abs(Vector3.Dot(d, way.normalizeToNew())) <= b.extendSize.asArray()[i]! * way.length() + 0.02);
+      }));
+      assert.ok(inside.length > 0.97 * points.length, `${m.name}: ${inside.length} of ${points.length}`);
+    }
+  });
+
+  test("two people share its buffers; disposing one leaves the other, and nothing of its own behind", () => {
+    const a = person(), before = a.scene.meshes.length, b = person(NPC_LOOKS.bram.look, {}, a.scene);
+    assert.equal(part(a, "torso").geometry, part(b, "torso").geometry);
+    assert.notEqual(part(a, "torso").skeleton, part(b, "torso").skeleton);
+    disposePerson(b.model);
+    assert.equal(a.scene.meshes.length, before);
+    assert.equal(a.scene.skeletons.length, 1);
+    assert.ok(part(a, "torso").getVerticesData("position"));
+  });
+
+  test("an outline hull bends with its part", () => {
+    const p = person(), toon = makeToon(p.scene, () => 1);
+    for (const m of [...p.model.meshes]) toon(m);
+    swing(p, "heavy", "rl", 0.45, true);
+    for (const m of p.model.meshes.filter((x) => x.skeleton)) {
+      const hull = m.getChildMeshes(true).find((h) => h.name === `${m.name}-outline`) as Mesh;
+      assert.equal(hull.skeleton, m.skeleton, m.name);
+      const at = drawnPoints(m), round = drawnPoints(hull);
+      at.forEach((v, i) => assert.ok(Vector3.Distance(v, round[i]!) < 1e-5, m.name));
+    }
+  });
+
+  test("the eye at its sword hand fades that arm, not the other, its legs or its head", () => {
+    const p = person();
+    swing(p, "heavy", "tb", 0.45, false);
+    const hand = p.joints["hand.R"].getAbsolutePosition(), shown = lensFade(p.node, { x: hand.x, y: hand.y, z: hand.z });
+    for (const m of p.model.meshes) {
+      const region = regionOf(m);
+      if (region === "arm.R") assert.ok((shown.get(m) ?? 1) < 0.05, m.name);
+      if (region?.startsWith("leg") || region === "arm.L") assert.ok((shown.get(m) ?? 1) > 0.9, m.name);
+    }
+  });
+
+  test("your head's fade takes its head, hair and collar, and leaves the coat", () => {
+    for (const hair of LOOK_OPTIONS.hair) {
+      const { model, joints } = person({ ...PLAYER_LOOK, hair }), head = headMeshes(model.meshes, joints), neck = neckMeshes(model.meshes, joints);
+      assert.ok(head.some((m) => m.name === "person-head") && head.some((m) => m.name === `person-${hair}-still`), hair);
+      assert.ok(neck.length >= 2 && neck.every((m) => !head.includes(m)));
+      assert.ok(![...head, ...neck].some((m) => regionOf(m) === "torso"));
+    }
+  });
+
+  test("what's worn is drawn over it, bending with the coat at the waist", () => {
+    const plain = person().model.meshes.length;
+    for (const gear of [{ cap: "wool-cap" }, { cap: "feathered-hat" }, { back: "canvas-backpack" }, { leftWrist: "braided-bracelet" }] as ShownGear[]) {
+      assert.ok(person(PLAYER_LOOK, gear).model.meshes.length > plain, JSON.stringify(gear));
+    }
+    const p = person(PLAYER_LOOK, { belt: "leather-belt" }), belts = p.model.meshes.slice(plain);
+    assert.equal(belts.length, 2);
+    for (const belt of belts) assert.equal(belt.skeleton, p.model.skin);
+  });
+
+  test("Bram fights in it too: his own hair, colours and beard", () => {
+    const { model, joints } = person(NPC_LOOKS.bram.look);
+    assert.ok(model.meshes.some((m) => m.name === "person-beard" && m.parent === joints.head));
+    assert.ok(model.meshes.some((m) => m.name === `person-${NPC_LOOKS.bram.look.hair}-still`));
+  });
+});

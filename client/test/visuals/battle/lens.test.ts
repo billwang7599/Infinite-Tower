@@ -5,6 +5,8 @@ import { PLAYER_LOOK, type Vec3 } from "@infinite-tower/shared";
 import { lensFade, toTrunk, trunkOf } from "../../../src/visuals/battle/lens.js";
 import { toBox, trunkShown } from "../../../src/visuals/battle/occlusion.js";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
+import { STARTER_WEAR } from "../../../src/visuals/battle/person/body.js";
+import { drawnPoints, MODELLED } from "../../fixtures/modelledBody.js";
 import { buildLurker } from "../../../src/visuals/enemies/bog-lurker/model.js";
 import { buildGoblin } from "../../../src/visuals/enemies/goblin-warlock/model.js";
 import { buildWolf } from "../../../src/visuals/enemies/grey-wolf/model.js";
@@ -24,10 +26,13 @@ const MODELS: [string, (scene: Scene, node: TransformNode) => Built][] = [
     SWORDSMAN_BUILD)],
   ["Bog Lurker", (scene, node) => buildLurker({ scene, sky } as never, 1, node, def, 0)],
   ["goblin", (scene, node) => buildGoblin({ scene, sky } as never, 1, node, def, 0)],
+  ["modelled player", (scene, node) => ({ head: buildPerson({ scene, sky } as never, 1, node, personBuild(PLAYER_LOOK), STARTER_WEAR, MODELLED).joints.head })],
   ["player", (scene, node) => ({ head: buildPerson({ scene, sky } as never, 1, node, personBuild(PLAYER_LOOK)).joints.head })],
 ];
 
 const boxOf = (m: AbstractMesh) => m.getBoundingInfo().boundingBox;
+
+const nearestPoint = (m: AbstractMesh, eye: Vec3) => Math.min(...drawnPoints(m).map((p) => Math.hypot(p.x - eye.x, p.y - eye.y, p.z - eye.z)));
 
 /** The model, and an eye just in front of its face: `gapM` straight ahead of the tip of its head. */
 function atTheLens(build: (scene: Scene, node: TransformNode) => Built, gapM: number) {
@@ -61,9 +66,9 @@ describe("with the eye by a fighter, every part of a head at the lens fades with
       assert.ok(least < 0.05, `the part nearest the eye is gone (${least})`);
       for (const [part, s] of ofHead) assert.equal(s, least, `${name}'s ${part} fades with its head`);
       const eyes = ofHead.filter(([part]) => /eye|slit|ear/.test(part));
-      if (name !== "player") assert.ok(eyes.length > 0, "it has eyes to check");
+      if (!name.endsWith("player")) assert.ok(eyes.length > 0, "it has eyes to check");
       // A part well away from the face (a leg, a tail, the far end of the body) is untouched.
-      const far = all.filter((m) => !heads.includes(m) && toBox(eye, boxOf(m).minimumWorld, boxOf(m).maximumWorld) > 0.8);
+      const far = all.filter((m) => !heads.includes(m) && (m.skeleton ? nearestPoint(m, eye) : toBox(eye, boxOf(m).minimumWorld, boxOf(m).maximumWorld)) > 0.8);
       assert.ok(far.length > 0, "a part well away from the face");
       for (const m of far) assert.equal(shown.get(m) ?? 1, 1, `${name}'s ${m.name} away from the lens`);
       scene.dispose();

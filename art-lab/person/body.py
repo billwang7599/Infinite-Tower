@@ -4,7 +4,7 @@ the game's own joints (person/skeleton.ts), its weights by rule; the bones betwe
 import math
 
 import numpy as np
-from fields import capsule, column, ellipsoid, grid, merge, mesh, onto, prof, slope, smin, ss, tube, unit
+from fields import capsule, column, ellipsoid, grid, merge, mesh, onto, outward, prof, slope, smin, ss, tube, unit
 
 M = 1.8 / 64
 # The arms are modelled swung out this far, so sleeves and coat don't fuse (BIND_RAD in person/skin.ts).
@@ -178,7 +178,7 @@ def skirt():
     for s, _ in SIDES:
         def at(k, t, g=0.0):
             open_front = 0.03 + 0.13 * ss(0.05, 1, t)
-            open_back = 0.015 + 0.11 * ss(0.55, 1, t)
+            open_back = -0.03 + 0.15 * ss(0.55, 1, t)
             # The corners by each opening are rounded off, and the hem is a little lower behind.
             a = open_front + (math.pi - open_back - open_front) * k
             corner = 1.3 * (np.clip(1 - k / 0.13, 0, 1) ** 2 + np.clip(1 - (1 - k) / 0.13, 0, 1) ** 2)
@@ -197,16 +197,6 @@ def skirt():
 def facing(p, q, n, way=1, z=0.0):
     """Turned away from the body's middle line, or toward it (-1)."""
     return outward((p, q, n * way * np.sign((n * (p - [0, 0, z]) * [1, 0, 1]).sum(1, keepdims=True))))
-
-
-def outward(part):
-    """Faces turned the way their normals point (counter-clockwise from outside)."""
-    p, q, n = part
-    face = np.cross(p[q[:, 1]] - p[q[:, 0]], p[q[:, 2]] - p[q[:, 0]])
-    wrong = (face * n[q[:, 0]]).sum(1) < 0
-    q = q.copy()
-    q[wrong] = q[wrong][:, ::-1]
-    return p, q, n
 
 
 COLLAR_AT = -0.3
