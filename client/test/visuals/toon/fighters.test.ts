@@ -4,6 +4,7 @@ import {
   Color3, MeshBuilder, NullEngine, Scene, StandardMaterial, TransformNode, type Mesh,
 } from "@babylonjs/core";
 import type { Entity } from "@infinite-tower/shared";
+import { buildSkeleton } from "../../../src/visuals/battle/person/skeleton.js";
 import { makeToon, toonFighters } from "../../../src/visuals/toon/fighters.js";
 import { markToon } from "../../../src/visuals/toon/marks.js";
 import { ToonPlugin } from "../../../src/visuals/toon/plugin.js";
@@ -31,7 +32,7 @@ function arena() {
   };
   const hullOf = (mesh: Mesh) => mesh.getChildMeshes(true).find((c) => c.name.endsWith("-outline")) ?? null;
   const toonOf = (m: StandardMaterial) => m.pluginManager?.getPlugin<ToonPlugin>(ToonPlugin.NAME) ?? null;
-  return { scene, add, draw, hullOf, toonOf };
+  return { scene, root, add, draw, hullOf, toonOf };
 }
 
 describe("the toon look on fighters", () => {
@@ -80,5 +81,22 @@ describe("the toon look on fighters", () => {
     markToon(steel.m, { metal: null });
     await draw();
     assert.equal(toonOf(steel.m)!.mirror, 0);
+  });
+
+  test("only a person, their blade and their gear take the person's cap; a monster and its blade don't", async () => {
+    const { scene, root, add, draw, toonOf } = arena();
+    const holder = new TransformNode("holder", scene);
+    holder.parent = root;
+    const joints = buildSkeleton(scene, holder, "medium");
+    const under = (name: string, parent: TransformNode) => {
+      const made = add(name);
+      made.mesh.parent = parent;
+      return made;
+    };
+    const skin = under("person-skin", joints.head), steel = under("blade-steel", joints["grip.R"]);
+    const scales = add("kobold-scales"), theirs = add("blade-steel");
+    await draw();
+    assert.deepEqual([skin, steel, scales, theirs].map(({ m }) => toonOf(m)!.person), [true, true, false, false]);
+    assert.ok([skin, steel, scales, theirs].every(({ m }) => toonOf(m)!.fighter));
   });
 });
