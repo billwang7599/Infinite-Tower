@@ -7,7 +7,7 @@ import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { CAP, CAP_GLSL, personCap, personMost } from "./cap.js";
+import { CAP, CAP_AT_GLSL, personCap, personMost } from "./cap.js";
 import { DITHER_GLSL, DITHER_OUTLINE_GLSL } from "./dither.js";
 import { FIGHTER_LIGHT, fighterGain, MIRROR, OUTLINE, TOON } from "./tone.js";
 
@@ -43,7 +43,7 @@ const RELIGHT = `#ifdef TOON
   diffuseBase = toonHue * toonFull * toonGain * (toonBand(toonT) * mix(toonTone.rgb, vec3(1.0), toonLit) + toonRim);
   // cap.ts: one scale from the fully lit colour, so a pale colour in full sun keeps its hue and bands, not flat white.
   vec3 toonPeak = toonHue * toonFull * toonGain * ${f(TOON.levels[TOON.levels.length - 1]!)} * diffuseColor * baseColor.rgb;
-  float toonScale = toonCapScale(max(max(toonPeak.r, toonPeak.g), toonPeak.b), toonCap.xy);
+  float toonScale = toonCapScaleAt(max(max(toonPeak.r, toonPeak.g), toonPeak.b), toonCap.xy);
   diffuseBase *= toonScale;
 #ifdef SPECULARTERM
   float toonS = dot(specularBase, ${LUMA});
@@ -65,7 +65,7 @@ const MIRROR_GLSL = `#ifdef TOON
     * (1.0 - smoothstep(${f(MIRROR.glintTo - MIRROR.glintSoftness)}, ${f(MIRROR.glintTo + MIRROR.glintSoftness)}, toonY));
   color.rgb *= 1.0 + (toonSky * (1.0 + ${f(MIRROR.glint)} * toonGlint) - 1.0) * toonTone.w;
   // A person's rim, fill and shine are held too, so nothing of theirs blooms (cap.ts' PERSON_CAP).
-  if (toonCap.z > 0.0) color.rgb *= toonCapScale(max(max(color.r, color.g), color.b), toonCap.yz);
+  if (toonCap.z > 0.0) color.rgb *= toonCapScaleAt(max(max(color.r, color.g), color.b), toonCap.yz);
 }
 #endif`;
 
@@ -138,7 +138,7 @@ export class ToonPlugin extends MaterialPluginBase {
   override getCustomCode(shaderType: string) {
     if (shaderType !== "fragment") return null;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef TOON\n${BAND}\n${CAP_GLSL}\n#endif`,
+      CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef TOON\n${BAND}\n${CAP_AT_GLSL}\n#endif`,
       "!vec3 finalDiffuse=": RELIGHT,
       CUSTOM_FRAGMENT_BEFORE_FOG: MIRROR_GLSL,
       // Faded out of the view's way, it's drawn screen-door: whole pixels in a pattern, not see-through (dither.ts).

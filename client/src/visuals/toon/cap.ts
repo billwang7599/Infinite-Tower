@@ -39,8 +39,16 @@ export function capScale(peak: number): number {
   return peak <= CAP.knee ? 1 : softCap(peak) / peak;
 }
 
-/** capScale in GLSL, the knee and ceiling given. */
-export const CAP_GLSL = `float toonCapScale(float peak, vec2 cap) {
+const f = (x: number) => x.toFixed(4);
+
+/** capScale in GLSL, at CAP's own knee and ceiling. */
+export const CAP_GLSL = `float toonCapScale(float peak) {
+  if (peak <= ${f(CAP.knee)}) return 1.0;
+  return (${f(CAP.knee)} + ${f(CAP.ceiling - CAP.knee)} * (1.0 - exp(-(peak - ${f(CAP.knee)}) / ${f(CAP.ceiling - CAP.knee)}))) / peak;
+}`;
+
+/** The same at the knee and ceiling given (a person's move with the exposure). */
+export const CAP_AT_GLSL = `float toonCapScaleAt(float peak, vec2 cap) {
   if (peak <= cap.x) return 1.0;
   return (cap.x + (cap.y - cap.x) * (1.0 - exp(-(peak - cap.x) / (cap.y - cap.x)))) / peak;
 }`;

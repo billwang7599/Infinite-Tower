@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { BLOOM_THRESHOLD } from "../../../src/visuals/post/bloomExposure.js";
-import { CAP, CAP_GLSL, capScale, PERSON_CAP, personCap, personMost, softCap } from "../../../src/visuals/toon/cap.js";
+import { CAP, CAP_AT_GLSL, CAP_GLSL, capScale, PERSON_CAP, personCap, personMost, softCap } from "../../../src/visuals/toon/cap.js";
 
 describe("the lit colour's soft cap", () => {
   it("leaves anything under the knee exactly as it is", () => {
@@ -34,7 +35,9 @@ describe("the lit colour's soft cap", () => {
   });
 
   it("is written the same in GLSL", () => {
-    assert.match(CAP_GLSL, /float toonCapScale\(float peak, vec2 cap\)/);
+    assert.match(CAP_GLSL, /float toonCapScale\(float peak\)/);
+    assert.ok(CAP_GLSL.includes(CAP.knee.toFixed(4)));
+    assert.match(CAP_AT_GLSL, /float toonCapScaleAt\(float peak, vec2 cap\)/);
   });
 });
 
@@ -57,4 +60,13 @@ describe("a person's own cap, however far the exposure is opened", () => {
     const dim = personCap(0.8);
     assert.ok(Math.abs(dim.knee - CAP.knee) < 1e-9 && dim.ceiling === CAP.ceiling);
   });
+});
+
+it("every shader calls a cap it's given: its name and how many values it takes", () => {
+  const root = new URL("../../../src/visuals/", import.meta.url);
+  for (const file of readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts") && f !== "toon/cap.ts")) {
+    const code = readFileSync(new URL(file, root), "utf8");
+    if (/toonCapScale\(/.test(code)) assert.ok(/\bCAP_GLSL\b/.test(code), file);
+    if (/toonCapScaleAt\(/.test(code)) assert.ok(/\bCAP_AT_GLSL\b/.test(code), file);
+  }
 });
