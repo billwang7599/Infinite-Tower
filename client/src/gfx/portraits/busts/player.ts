@@ -4,11 +4,18 @@
  */
 import { Canvas } from "../canvas.js";
 import { locks } from "../hair.js";
+import { drawFace, drawNeck, type Jaw } from "../head.js";
 import { ACCENTS, CLOTH, EYES, HAIRS, LINE, METAL, SKIN } from "../ramps.js";
 import { tunic } from "../tunic.js";
 
 const { slate, linen, leather } = CLOTH, { brass } = METAL;
 const hair = HAIRS.black, skin = SKIN.light, crimson = ACCENTS.crimson, iris = EYES.blue;
+
+const jaw: Jaw = {
+  skin, line: "#a83f45",
+  face: "23,16 21.4,24 21,30 21.2,34.4 22.6,37.6 26,41.2 29.4,43.8 32.6,44 35,42.6 39.6,38 43.4,33.6 45,29 46,16",
+  neck: "31.6,37 32.6,42 32.4,47 30.6,51 34,58 41,57 49,51 44.4,47.4 42.6,42 42.6,33 38,32",
+};
 
 export function player(): Canvas {
   const c = new Canvas(72, 72);
@@ -39,11 +46,9 @@ export function player(): Canvas {
   c.line("47,56 52,61 55,64", crimson[4]);
 
   // Neck, shaded under the jaw, and the linen shirt open at the throat.
-  const neck = c.fill("31,36 45,30 46,40 48,50 40,57 32,57 29,51 32,43", skin[3]);
-  c.fill("30,38 46,31 45,36 40,42 36,47 34,53 29,52", skin[2], neck);
-  c.fill("30,40 37,42 33,46 32,51 29,51", skin[1], neck);
-  c.line("46,34 46,40 48,47", skin[1], neck);
-  c.line("37,52 40,50 44,50", skin[2], neck);
+  c.fill("40,42 47,40 50,44 48,54 40,54", slate[1]);
+  const neck = drawNeck(c, jaw);
+  c.line("36,53 40,51 45,51", skin[2], neck);
   const shirt = c.fill("29,50 32,54 35,56 40,54 46,49 48,51 43,58 36,65 31,61 28,54", linen[3]);
   c.fill("29,53 32,57 35,60 36,65 31,61", linen[2], shirt);
   c.line("45,52 40,57 36,60", linen[2], shirt);
@@ -51,11 +56,11 @@ export function player(): Canvas {
   c.edge(shirt, linen[0]);
 
   // The tunic's standing collar, its edge piped in crimson.
-  const near = c.fill("36,66 40,59 45,53 47,46 50,43 53,46 53,52 48,59 41,66", slate[3]);
-  c.fill("40,63 47,57 51,51 53,46 53,53 48,60 41,67", slate[2], near);
+  const near = c.fill("36,66 39,59 43,53 44.4,46 47,42 51,45 52,52 47,59 41,66", slate[3]);
+  c.fill("40,63 46,57 49.6,51 51,45 53,53 48,60 41,67", slate[2], near);
   c.edge(near, slate[0]);
-  c.line("36,64 40,58 45,52 47,46 50,43", crimson[3], near);
-  c.line("46,49 48,45 50,43", crimson[4], near);
+  c.line("36,64 39,58 43,52 44.6,46 47,42", crimson[3], near);
+  c.line("44.4,48 45,45 47,42", crimson[4], near);
   const far = c.fill("28,46 30,51 32,58 35,66 29,62 25,55 25,49", slate[2]);
   c.fill("25,53 28,57 32,63 29,62", slate[1], far);
   c.edge(far, slate[0]);
@@ -64,8 +69,7 @@ export function player(): Canvas {
   c.dot(34, 70, brass[2], chest);
 
   // Face.
-  const face = c.fill("23,16 21,24 21.3,30 21,33 22.3,37 25.5,40.6 29.5,43.6 33,43.4 38,40 42,35 45,30 46,16", skin[3]);
-  c.edge(face, skin[1]);
+  const face = drawFace(c, jaw);
   c.fill("22,18 44,16 44,27 40,26 36,24 24,26 22,28", skin[2], face);
 
   // Eyes, brows, nose and mouth, pixel by pixel.
@@ -94,8 +98,8 @@ export function player(): Canvas {
     "..LLq.",
     "..rr..",
   ], key);
-  c.stamp(23, 34, ["..q", "q.", "rq"], key);
-  c.stamp(26, 37, ["......m", "mttttm.", "..qq..."], key);
+  c.stamp(25, 33, ["q.", "q.", ".r"], key);
+  c.stamp(28, 37, [".....m", "mtttm.", ".qq..."], key);
 
   // The near ear.
   const ear = c.fill("44,26 47,25 48,28 47,32 44,34", skin[3]);

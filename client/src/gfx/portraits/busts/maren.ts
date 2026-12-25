@@ -4,10 +4,17 @@
  */
 import { Canvas } from "../canvas.js";
 import { locks } from "../hair.js";
+import { drawFace, drawNeck, type Jaw } from "../head.js";
 import { ACCENTS, CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 
 const { chalk } = CLOTH, { brass } = METAL, cyan = ACCENTS.cyan;
 const hair = HAIRS.brown, skin = SKIN.light, iris = EYES.teal;
+
+const jaw: Jaw = {
+  skin, line: "#a83f45",
+  face: "23,16 21.4,24 20.9,30 21,34.4 22.6,37.4 26.4,41 29.4,43.2 32,43.4 34.4,42 39,37.6 43,33 45,28 46,16",
+  neck: "31.6,37 32.6,42 32.4,47 30.6,51 34,58 41,57 49,51 44.4,47.4 42.6,42 42.6,33 38,32",
+};
 
 export function maren(): Canvas {
   const c = new Canvas(72, 72);
@@ -51,15 +58,13 @@ export function maren(): Canvas {
   c.edge(mantle, chalk[0]);
 
   // Neck and the crossed collar.
-  const neck = c.fill("31,36 44,30 45,42 47,50 38,56 30,52 32,43", skin[3]);
-  c.fill("30,38 45,31 44,36 39,41 36,46 34,53 29,52", skin[2], neck);
-  c.fill("30,40 37,40.6 33,45 32,51 29,51", skin[1], neck);
-  c.line("45,34 45,42 47,49", skin[1], neck);
-  c.line("38,51 41,49 44,49", skin[2], neck);
-  const right = c.fill("32,59 38,55 44,50 48,43 52,45 51,52 45,58 36,63", chalk[4]);
-  c.fill("34,61 42,58 50,51 52,46 52,53 45,59 36,64", chalk[2], right);
+  c.fill("41,43 47,41 50,45 48,54 41,54", chalk[1]);
+  const neck = drawNeck(c, jaw);
+  c.line("37,53 40,51 44,51", skin[2], neck);
+  const right = c.fill("32,59 37,55 42.4,50 45,43 49,43 50,52 45,58 36,63", chalk[4]);
+  c.fill("34,61 42,58 48.4,51 49.4,45 52,53 45,59 36,64", chalk[2], right);
   c.edge(right, chalk[0]);
-  c.line("32,58 38,54 44,49 48,43", cyan[3], right);
+  c.line("32,58 37,54 42.4,49 45,43", cyan[3], right);
   const left = c.fill("28,46 31,50 34,57 34,62 29,59 25,52 26,48", chalk[3]);
   c.fill("25,51 29,55 32,61 28,59", chalk[2], left);
   c.edge(left, chalk[0]);
@@ -75,10 +80,8 @@ export function maren(): Canvas {
   ], { g: brass[3], y: brass[5], G: brass[1], t: cyan[3], T: cyan[4], w: cyan[5] });
 
   // Face: soft, a little older than she looks.
-  const face = c.fill("23,16 21.4,24 21.2,29 20.8,33 22.6,37 26,40.6 30,43 33.4,42.4 38.4,39 42.4,34 45,29 46,16", skin[3]);
-  c.edge(face, skin[1]);
+  const face = drawFace(c, jaw);
   c.fill("22,16 46,16 46,27 43,27 42,22 37,19 31,20 27,24 23,27 21,27", skin[2], face);
-  c.fill("43,30 46,25 45,33 41,37", skin[2], face);
 
   const key = {
     k: "#2b1420", K: "#7c3b38", w: "#ffffff", s: "#b8d2d6", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4],
@@ -113,8 +116,8 @@ export function maren(): Canvas {
     "..rKr.",
     "..cc..",
   ], key);
-  c.stamp(24, 33, [".q", "q.", "rq"], key);
-  c.stamp(26, 37, ["m.....m", ".mttmm.", "..tt...", "..qq..."], key);
+  c.stamp(25, 34, ["q.", ".q"], key);
+  c.stamp(27, 37, ["m....m", ".mttm.", "..qq.."], key);
 
   // The ear with its drop of teal.
   const ear = c.fill("44,26 47,24.5 48,27 47,31 44.5,33", skin[3]);

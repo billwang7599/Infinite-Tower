@@ -4,10 +4,17 @@
  */
 import { Canvas } from "../canvas.js";
 import { locks } from "../hair.js";
+import { drawFace, drawNeck, type Jaw } from "../head.js";
 import { CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 
 const { oxblood, oxbloodLit: cape } = CLOTH, { gold } = METAL;
 const hair = HAIRS.blonde, skin = SKIN.porcelain, iris = EYES.blue;
+
+const jaw: Jaw = {
+  skin, line: "#a5485a",
+  face: "24,14 22,22 21.8,30 22,35 23.2,38.6 26,42 28.6,44.6 33.4,45 36,43.4 40.4,38.6 43.8,33.6 45.4,29 46,14",
+  neck: "31.6,38 32.4,43 32.2,48 31,54 38,56 48,52 45,48 43.4,42 43.4,33 38,32",
+};
 
 export function herald(): Canvas {
   const c = new Canvas(72, 72);
@@ -66,18 +73,16 @@ export function herald(): Canvas {
   c.edge(off, gold[0]);
 
   // Neck.
-  const neck = c.fill("32,38 45,31 46,42 47,52 32,52 33,45", skin[3]);
-  c.fill("32,39 46,32 45,37 41,43 37,48 36,52 31,52", skin[2], neck);
-  c.fill("32,42 38,43 34,48 33,52 31,52", skin[1], neck);
+  drawNeck(c, jaw);
 
   // The tall collar: its inside at the back, then the two wings meeting at a clasp.
-  const inside = c.fill("44,41 50,38 53,42 52,50 45,52", oxblood[1]);
+  const inside = c.fill("43,42 48,38 52,41 51,50 44,52", oxblood[1]);
   c.edge(inside, oxblood[0]);
-  const wing = c.fill("32,56 38,52 45,47 51,40 54,41 54,49 49,55 38,60 32,60", oxblood[3]);
-  c.fill("34,58 42,55 50,50 54,45 54,50 48,56 38,60", oxblood[2], wing);
+  const wing = c.fill("32,57 37,53 43,48 48,39.6 52,41 53,49 48,55 38,60 32,60", oxblood[3]);
+  c.fill("34,58 42,55 49,50 52,44 54,50 48,56 38,60", oxblood[2], wing);
   c.edge(wing, oxblood[0]);
-  c.line("32,56 38,52 45,47 51,40", gold[4], wing);
-  c.line("33,57 39,53 46,48 52,41", gold[2], wing);
+  c.line("32,57 37,53 43,48 48,40", gold[4], wing);
+  c.line("33,58 38,54 44,49 49,41", gold[2], wing);
   const flap = c.fill("30,46 32,50 32,59 28,57 25,51 27,46", oxblood[3]);
   c.fill("25,51 28,52 30,58 27,57", oxblood[2], flap);
   c.edge(flap, oxblood[0]);
@@ -91,10 +96,8 @@ export function herald(): Canvas {
   ], { g: gold[3], y: gold[5], G: gold[1], r: gold[4], R: gold[2] });
 
   // Face: long and narrow, the chin clean.
-  const face = c.fill("24,14 22,22 22,28 22.5,30 22,33 23.4,37.5 26.4,41.6 30.4,44.6 34,44.2 38.6,40.6 42.5,35.5 45,30 46,14", skin[3]);
-  c.edge(face, skin[1]);
+  const face = drawFace(c, jaw);
   c.fill("22,14 46,14 46,27 44,29 43,23 39,25 35,23 31,24 27,21 22,26", skin[2], face);
-  c.fill("43,30 46,24 45,34 39,41 35,44 40,37", skin[2], face);
 
   const key = {
     k: "#3c2230", K: "#7a4a3c", w: "#ffffff", s: "#c3cee6", p: iris[0], d: iris[1], i: iris[2], l: iris[4],
@@ -126,8 +129,8 @@ export function herald(): Canvas {
     "..rrq.",
   ], key);
   // A straight nose: only its tip and the shade under it.
-  c.stamp(24, 33, ["..q", ".q.", "rrq"], key);
-  c.stamp(27, 38, [".....m", "mttmm.", ".qqq.."], key);
+  c.stamp(25, 33, ["q..", ".q.", ".rq"], key);
+  c.stamp(28, 39, [".....m", "mmmmm.", ".qqq.."], key);
 
   const ear = c.fill("44,26 47,24.5 49,27 48,31 45,35 43,34", skin[3]);
   c.edge(ear, skin[1]);

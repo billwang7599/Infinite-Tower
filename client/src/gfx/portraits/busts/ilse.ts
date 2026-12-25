@@ -1,13 +1,21 @@
 /**
  * Ilse, Nyra's weaver by the lake: pale and still, long black hair, half-closed violet eyes, a cat's
- * smile, a thread of silver on her brow, an ash mantle sewn with violet stars.
+ * smile, a thread of silver on her brow, a violet mantle sewn with stars over ash.
  */
 import { Canvas } from "../canvas.js";
 import { locks } from "../hair.js";
-import { ACCENTS, CLOTH, EYES, HAIRS, SKIN } from "../ramps.js";
+import { drawFace, drawNeck, type Jaw } from "../head.js";
+import { CLOTH, EYES, HAIRS, SKIN } from "../ramps.js";
 
-const { ash } = CLOTH, violet = ACCENTS.violet;
+const { ash } = CLOTH;
+const shawl = CLOTH.plum;
 const hair = HAIRS.black, silver = HAIRS.silver, skin = SKIN.porcelain, iris = EYES.violet;
+
+const jaw: Jaw = {
+  skin, line: "#a5485a",
+  face: "23,16 21.6,24 21.2,30 21.2,34 22.8,37.6 26.6,41.4 29.8,43.6 31.8,43.6 34,42 38.6,37.6 42.4,33 44.6,28 45,16",
+  neck: "31.4,37 32.4,42 32.2,46 29,50 27.6,53 33,60 41,59 49,51 43.6,47 42,42 42,33 38,32",
+};
 
 export function ilse(): Canvas {
   const c = new Canvas(72, 72);
@@ -19,49 +27,39 @@ export function ilse(): Canvas {
     { through: "20,24 16,40 14,60", wide: 8, root: 0.9, tone: 1, seam: 0 },
   ]);
 
-  // The robe's front, deep violet, with woven knots down it.
-  const front = c.fill("26,52 42,52 48,72! 20,72!", violet[1]);
-  c.fill("34,54 40,56 42,72! 34,72!", violet[2], front);
-  for (const y of [61, 65, 69]) c.stamp(31, y, [".v.", "vwv", ".v."], { v: violet[3], w: violet[5] });
+  // Dress and shoulders.
+  const dress = c.fill("28,49 20,54 13,60 10,72! 62,72! 61,60 54,53 45,48", ash[2]);
+  c.fill("30,56 40,58 44,72! 28,72!", ash[3], dress);
+  c.line("34,58 34,65 32,72", ash[1], dress);
+  c.line("40,60 41,66 40,72", ash[1], dress);
+  c.edge(dress, ash[0]);
 
-  // The ash mantle, wrapped: the far side, then the near side crossing over, its hem sewn with stars.
-  const far = c.fill("28,49 19,52 11,57 6,64 4,72! 26,72! 31,66 32,58", ash[2]);
-  c.fill("20,54 13,59 9,66 8,72! 15,72! 16,65 23,58", ash[3], far);
-  c.line("24,55 20,62 19,71", ash[1], far);
-  c.line("28,56 25,63 24,71", ash[1], far);
-  c.edge(far, ash[0]);
-  const near = c.fill("46,48 55,51 64,57 69,65 70,72! 32,72! 36,66 42,60 45,54", ash[3]);
-  c.fill("32,72! 37,66 44,60 48,55 51,59 46,66 43,72!", ash[2], near);
-  c.fill("52,54 58,57 62,62 55,60", ash[4], near);
-  c.line("50,56 49,62 43,68 41,72", ash[1], near);
-  c.line("55,60 54,66 50,72", ash[1], near);
-  c.line("62,61 64,67 62,72", ash[1], near);
-  c.line("58,63 58,68 56,72", ash[2], near);
-  c.edge(near, ash[0]);
-  c.line("45,52 43,58 38,64 33,71", violet[4], near);
-  c.line("47,53 45,59 40,65 35,72", violet[2], near);
-  c.line("30,52 30,58 29,66 25,72", violet[3], far);
-  for (const [x, y] of [[48, 58], [44, 63], [40, 68]] as const) c.stamp(x, y, [".v.", "vwv", ".v."], { v: violet[4], w: violet[5] });
-  for (const [x, y] of [[60, 60], [56, 66], [63, 69], [12, 65], [21, 58], [16, 70]] as const) c.dot(x, y, violet[5]);
+  // Neck and the bare collarbones above a wrapped neckline.
+  const neck = drawNeck(c, jaw);
+  c.line("36,54 40,51.6 45,51", skin[2], neck);
+  c.line("33,55 30,52", skin[1], neck);
 
-  // Neck.
-  const neck = c.fill("32,36 43,31 44,42 47,50 41,56 33,56 28,51 32,45", skin[3]);
-  c.fill("30,38 44,32 43,36 38,41 35,46 33,52 28,51", skin[2], neck);
-  c.fill("31,40 37,40 33.5,45 32,50 29,50", skin[1], neck);
-  c.line("44,34 44,42 47,49", skin[1], neck);
-
-  // A high soft collar, folded over once, with a violet band.
-  const collar = c.fill("29,47 32,50 37,50 42,47 46,43 50,46 51,53 46,58 38,61 30,60 26,55 26,50", ash[3]);
-  c.fill("27,54 32,57 39,57 46,53 50,48 51,54 46,59 38,62 30,61", ash[2], collar);
-  c.fill("38,51 43,48 46,45 48,47 43,51 38,53", ash[4], collar);
-  c.edge(collar, ash[0]);
-  c.line("27,53 32,56 38,56.6 45,53 50,48", violet[1], collar);
-  c.line("27,52 32,55 38,55.6 45,52 50,47", violet[3], collar);
-  c.line("38,55.6 45,52 48,49", violet[4], collar);
+  // The violet shawl: the far side, then the near side crossing over it.
+  const far = c.fill("28,49 19,52 11,57 6,64 4,72! 27,72! 34,66 33,59", shawl[2]);
+  c.fill("20,54 13,59 9,66 8,72! 14,72! 16,65 22,59", shawl[3], far);
+  c.line("25,54 21,61 20,71", shawl[1], far);
+  c.line("29,56 26,63 25,71", shawl[1], far);
+  c.edge(far, shawl[0]);
+  c.line("29,50 33,58 34,64", silver[3], far);
+  const near = c.fill("45,48 55,51 64,57 69,65 70,72! 26,72! 31,65 40,59 44,53", shawl[3]);
+  c.fill("26,72! 32,66 42,60 47,54 50,58 44,66 40,72!", shawl[2], near);
+  c.fill("52,54 58,57 61,62 55,60", shawl[4], near);
+  c.line("49,55 47,62 40,68 37,72", shawl[1], near);
+  c.line("55,60 53,66 48,72", shawl[1], near);
+  c.line("62,61 63,67 61,72", shawl[1], near);
+  c.edge(near, shawl[0]);
+  c.line("46,48 44,54 40,60 31,66 27,71", silver[4], near);
+  // Stars sewn over it, and a hem of woven knots.
+  for (const [x, y] of [[57, 60], [62, 66], [54, 67], [12, 63], [18, 58], [15, 69]] as const) c.dot(x, y, shawl[5]);
+  for (const [x, y] of [[42, 60], [37, 64], [32, 68]] as const) c.stamp(x, y, [".s.", "sws", ".s."], { s: silver[2], w: silver[5] });
 
   // Face: a soft oval, a small pointed chin.
-  const face = c.fill("23,16 21.6,24 21.4,29 21.2,33 23,37 26.4,40.6 30,43 32.6,42.4 38,38.6 42,33.6 44.6,28 45,16", skin[3]);
-  c.edge(face, skin[1]);
+  const face = drawFace(c, jaw);
   c.fill("22,16 46,16 45,30 42,30 41,23 36,18 30,18 25,22 22,28", skin[2], face);
 
   const key = {
@@ -97,9 +95,9 @@ export function ilse(): Canvas {
     "..KKr.",
     "..cc..",
   ], key);
-  c.stamp(24, 34, [".q", "rq"], key);
+  c.stamp(25, 34, ["q.", ".r"], key);
   // A cat's small curled smile.
-  c.stamp(25, 38, ["m.....m", ".mmtmm.", "...t...", "..qq..."], key);
+  c.stamp(27, 37, ["m....m", ".mtmm.", "..q..."], key);
 
   // Hair: a fringe opening over the far eye, long smooth curtains, one falling before the shoulder.
   const cap = c.fill("22,26 19,20 20,12 26,6.6 34,4.6 43,6 50,11 55,20 56,34 50,38 46,30 44,23 39,17 33,15 28,17 24,21", hair[2]);
@@ -118,6 +116,6 @@ export function ilse(): Canvas {
   // The thread of silver, following her head, and its bead.
   c.line("19,18 24,15 31,14 38,13 46,13 54,16", silver[0]);
   c.line("19,17 24,14 31,13 38,12 46,12 54,15", silver[4]);
-  c.stamp(30, 12, [".s.", "sLs", "sVs", ".V."], { s: silver[5], L: violet[5], V: violet[3] });
+  c.stamp(30, 12, [".s.", "sLs", "sVs", ".V."], { s: silver[5], L: shawl[5], V: shawl[3] });
   return c;
 }
