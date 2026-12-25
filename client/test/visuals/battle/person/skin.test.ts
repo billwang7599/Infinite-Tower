@@ -83,6 +83,36 @@ describe("the fighters' body as modelled", () => {
     assert.ok(steps.every((s) => s > 0 && s < 0.3), steps.map((s) => s.toFixed(2)).join(" "));
   });
 
+  test("the light takes the nose, the mouth and the skin between as one, so its edge never crosses them", () => {
+    const { positions, normals, uvs } = MODELLED.parts.find((p) => p.material === "face")!, front: Vector3[] = [];
+    // Across the face's picture, then down it; not the jaw's underside.
+    for (let i = 0; i < uvs!.length / 2; i++) {
+      const [u, v] = [uvs![i * 2]!, uvs![i * 2 + 1]!];
+      if (Math.abs(u - 0.5) < 0.12 && v > 0.62 && v < 0.86 && positions[i * 3 + 2]! > 0.06) front.push(Vector3.FromArray(normals, i * 3));
+    }
+    assert.ok(front.length > 40);
+    const middle = front.reduce((a, b) => a.add(b)).normalize();
+    const most = Math.max(...front.map((n) => (Math.acos(Math.min(1, Vector3.Dot(n, middle))) * 180) / Math.PI));
+    assert.ok(most < 12, `${most.toFixed(0)} degrees apart`);
+  });
+
+  test("the hair over the crown is one surface: separate locks there outline each other in dots", () => {
+    for (const style of LOOK_OPTIONS.hair) {
+      const { positions: v, indices } = MODELLED.parts.find((p) => p.name === `${style}-still`)!;
+      const ids = new Map<string, number>(), at = Array.from({ length: v.length / 3 }, (_, i) => {
+        const key = [0, 1, 2].map((k) => Math.round(v[i * 3 + k]! * 1e5)).join();
+        return ids.get(key) ?? (ids.set(key, ids.size), ids.size - 1);
+      });
+      const of = Array.from({ length: ids.size }, (_, i) => i);
+      const root = (i: number): number => (of[i] === i ? i : (of[i] = root(of[i]!)));
+      for (let i = 0; i < indices.length; i += 3) for (const k of [1, 2]) of[root(at[indices[i + k]!]!)] = root(at[indices[i]!]!);
+      const ys = Array.from({ length: at.length }, (_, i) => v[i * 3 + 1]!), low = Math.min(...ys), high = Math.max(...ys);
+      const crowning = new Set(at.filter((_, i) => ys[i]! > high - 0.08 * (high - low)).map(root));
+      // The dark inside, and the hair; a ponytail's fringe lies over what's drawn back.
+      assert.ok(crowning.size <= (style === "ponytail" ? 3 : 2), `${style}: ${crowning.size}`);
+    }
+  });
+
   test("a ponytail has a tie at its root and is a thick tail below it", () => {
     const tie = span("ponytail-tie", 1), tail = span("ponytail-sway", 1);
     assert.ok(tie[1] > tail[1], "the tie shows over the tail, from behind");

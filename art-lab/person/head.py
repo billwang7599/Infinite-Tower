@@ -7,7 +7,7 @@ R, MID = np.array([9.7, 9.5, 9.4]), np.array([0, 8.5, 0])
 place = lambda u: np.asarray(u, float) * R + MID
 YS = [-1.0, -.95, -.86, -.72, -.55, -.35, -.1, .15, .4, .65, .85, .97, 1.0]
 # Widest at the temples, then a soft slant to a round chin; from the side the brow leads and the chin sits a little back.
-SKULL_X = [.10, .20, .325, .455, .60, .745, .85, .905, .90, .79, .56, .27, .05]
+SKULL_X = [.12, .23, .36, .495, .635, .76, .835, .87, .865, .77, .55, .27, .05]
 SKULL_AHEAD = [.60, .70, .765, .805, .825, .84, .86, .895, .87, .74, .50, .20, .0]
 SKULL_BACK = [-.55, -.42, -.22, .02, .30, .55, .78, .92, .95, .86, .62, .28, .05]
 # Hair keeps close to the skull, rounds the crown off and draws in to the nape.
@@ -39,8 +39,8 @@ def face(x, y, z):
 
 def ears(x, y, z):
     ax = np.abs(x)
-    d = ellipsoid(ax, y, z, place((.885, -.16, -.06)), (1.0, 2.0, 1.4))
-    return np.maximum(d, -ellipsoid(ax, y, z, place((.985, -.14, .0)), (.55, 1.3, .8)))
+    d = ellipsoid(ax, y, z, place((.86, -.16, -.06)), (1.0, 2.0, 1.4))
+    return np.maximum(d, -ellipsoid(ax, y, z, place((.96, -.14, .0)), (.55, 1.3, .8)))
 
 
 # --- hair ---
@@ -81,51 +81,67 @@ def on(theta, y, lift=1.02):
     return over(theta, np.array(float(y)), lift)
 
 
-CROWN = [1.09, 1.07, .99, .86, .66]
+CROWN = [1.09, 1.075, 1.03, .955, .85, .70]
 
 
-def clump(at, half, tip, notch=.3, peak=0.0, sway=0.0, bulge=.09, lift=1.0, hem=1.0, gap=.12, thick=.10, top=1.09, rows=10):
-    """A big lock from the crown down the head at `at` degrees round, `half` of them wide each way: rounded across, its
-    edges tucked under its neighbours', `sway` degrees along. It ends blunt: the hem dips to `tip` at `peak` across
-    (-1 to 1) and is `notch` higher at its edges, drawn in by `gap` of its width. `hem`: × out there."""
-    a, t = np.linspace(-1, 1, 7), np.linspace(0, 1, rows)[:, None]
-    low = tip + notch * np.where(a < peak, (peak - a) / (1 + peak), (a - peak) / (1 - peak)) ** 1.25
-    # Closer rows over the crown, so its outline is round.
-    y = top - (top - low) * t
-    if top > 1:
-        k = np.arange(rows)[:, None]
-        y = np.where(k < len(CROWN), np.interp(k, range(len(CROWN)), CROWN), CROWN[-1] - (CROWN[-1] - low) * (k - len(CROWN) + 1) / (rows - len(CROWN)))
-    round_ = np.interp(y, [.55, .95], [1, .15])
-    far = 1 + (lift - 1) * round_ + (hem - 1) * ss(.35, 1, t)
-    # The locks all meet in one point at the crown.
-    far = far * np.where((t == 0) & (top > 1), .1, 1)
-    th = at + sway * t ** 1.5 + a * half * (1 - gap * ss(.55, 1, t))
-    # Near the crown the edges sink in, or their ink would speckle the smooth top.
-    outer = over(th, y, far * (1 - .15 * (1 - round_) * np.abs(a) ** 4) + bulge * round_ * (1 - np.abs(a) ** 2.4))
-    under = over(th, y, far - (thick * round_ + .15 * (1 - round_)) * (1 - .8 * t ** 6))[:, [5, 1]]
-    out = np.concatenate([outer, under], 1)
-    out[..., 2] -= .10 * np.interp(out[..., 1], [.75, 1.08], [0, 1])
-    p, q, n = grid(out, close_u=True)
-    n = n * np.sign((n * (p * [1, .5, 1])).reshape(rows, 9, 3)[:, 1:6].sum())
-    return *outward((p, q, n)), np.tile(np.concatenate([(a + 1) / 2, [1, 0]]), rows)
+def shell(locks, start, lift=1.045, low=5, tuck=False):
+    """The hair's mass, one unbroken surface from the crown down: locks laid over each other each took an outline, which came
+    through its neighbours in dots. Each lock, going round to the right from `start` degrees: where it ends, the height of the
+    slit there, its blunt hem's height at both corners, half the slit's width, its sway and how far it stands out at the hem.
+    `tuck`: the shell stops there, its ends sunk under what's beside them."""
+    th, hem, sway, out, bump, ends, was = [], [], [], [], [], [0], (start, *(locks[-1][i] for i in (1, 4)))
+    for end, slit, left, right, half, turn, stand in locks:
+        a, b = was[0] + was[2], end - half
+        th += [was[0], a, (a + b) / 2, b]
+        hem += [was[1], left, (left + right) / 2 - .03, right]
+        sway += [np.nan, turn, turn, turn]
+        out += [np.nan, stand, stand, stand]
+        bump += [0, .75, 1, .75]
+        ends.append(len(th))
+        was = (end, slit, half)
+    n = len(th)
+    th, hem, bump = np.append(th, th[0] + 360 if not tuck else was[0]), np.append(hem, hem[0]), np.append(bump, 0)
+    # At a slit, halfway between its two locks.
+    sway, out = (np.array([np.nanmean([v[(i - 1) % n], v[(i + 1) % n]]) if np.isnan(v[i % n]) else v[i % n] for i in range(n + 1)]) for v in (sway, out))
+    rows = len(CROWN) + low
+    k = np.arange(rows)[:, None]
+    y = np.where(k < len(CROWN), np.interp(k, range(len(CROWN)), CROWN), CROWN[-1] - (CROWN[-1] - hem) * (k - len(CROWN) + 1) / low)
+    t = (CROWN[0] - y) / (CROWN[0] - hem)
+    body = ss(.95, .6, y)
+    far = 1 + (lift - 1) * (1 if tuck else body) + .03 * bump * ss(.75, .2, y) + out * ss(.25, -.75, y)
+    if tuck:
+        # Up on the head its whole last lock dives under, so no step's left there to draw a line.
+        e = np.minimum(np.arange(n + 1), n - np.arange(n + 1))
+        far = far - np.where(e == 0, .14, np.interp(e, [1, 2, 3, 4], [.075, .05, .02, 0]) * ss(.40, .62, y))
+    outer = over(th + sway * t ** 1.5, y, np.where(k == 0, .1, far))
+    y = np.stack([hem + .03, hem + .30])
+    under = over(th + sway * np.array([[.98], [.6]]), y, np.stack([far[-1] - .05, far[-1] - .13]))
+    p = np.concatenate([outer, under])
+    p[..., 2] -= .10 * np.interp(p[..., 1], [.75, 1.08], [0, 1])
+    if not tuck:
+        p[:, -1] = p[:, 0]
+    p, _, m = grid(p)
+    p, m = p.reshape(-1, n + 1, 3), m.reshape(-1, n + 1, 3)
+    if not tuck:
+        m[:, 0] = m[:, -1] = unit(m[:, 0] + m[:, -1])
+    m = m * np.sign((m[:rows] * (p[:rows] * [1, .5, 1])).sum())
+    for i, j in zip(ends, ends[1:]):
+        a, own = th[i:j + 1], slice(i, j + 1)
+        q = grid(p[:, own])[1]
+        yield *outward((p[:, own].reshape(-1, 3), q, m[:, own].reshape(-1, 3))), np.tile((a - a[0]) / (a[-1] - a[0]), rows + 2)
 
 
-# Round from the face, half as wide, the tip's height, the notch, where the tip is across, its drift, over its neighbours,
-# drawn in at the hem: one mass of broad blunt locks down to the lashes, open in two narrow gaps.
-FRINGE = [(-62, 19, -.34, .24, .3, -4, .0, .10), (-36, 17, -.13, .17, .45, -4, .035, .12), (-16, 12, -.04, .13, -.3, -2, .01, .08),
-          (2, 13, -.31, .33, .2, -2, .055, .26), (21, 12, -.07, .13, -.4, 2, .01, .06), (40, 16, -.17, .20, .2, 4, .045, .16), (64, 18, -.32, .24, -.3, 4, .015, .10)]
+# Round from the left temple: (ends at, the slit's top, the hem's two corners, half the slit, sway, standing out). Blunt
+# uneven locks swept off a parting, skin showing in three narrow slits.
+FRINGE = [(-29, .17, -.13, .00, 2.6, -4, 0), (-10, .06, .02, -.13, 1.5, -5, .01), (9, .20, -.14, -.34, 2.6, -5, .025),
+          (28, .06, .03, -.12, 1.5, 3, .0), (44, .17, -.15, .00, 2.6, 4, .01)]
 
 
-def fringe():
-    for at, half, tip, notch, peak, sway, over_, gap in FRINGE:
-        yield clump(at, half, tip, notch, peak, sway, .07, 1.0 + over_, 1.0, gap)
-
-
-def temples(y):
-    """The side locks: a long one that frames the cheek, longer on one side, and two shorter ones before the ear."""
-    for s, drop in ((-1, 0), (1, .16)):
-        yield lock([(s * .46, .78, .2), (s * .80, .52, .36), (s * .93, .15, .52), (s * .91, (y + drop) * .5, .56), (s * .80, y + drop, .60)], .42, .13, .78)
-        yield lock([(s * .48, .78, .08), (s * .85, .52, .14), (s * .97, .15, .16), (s * .97, -.42 + drop, .16)], .38, .12, .78)
+def sides(left, right):
+    """What hangs at the temples: a long lock and a shorter one that frame the cheek, then the hair lifts off the ear."""
+    # (left: from the ear to the fringe; right: from the fringe to the ear)
+    return ([(300, -.05, left + .36, left + .28, 1.6, 0, .03), (314, .0, left + .05, left, 1.8, 0, .05)],
+            [(61, -.05, right, right + .05, 1.6, 0, .05), (75, .0, right + .18, right + .26, 2.2, 0, .03)])
 
 
 def flicks(tips):
@@ -148,24 +164,14 @@ def cap(low):
     return u, q, slope(f, p), np.where(u[:, 1] > .8, .5, 0)
 
 
-def back(tips, hem=1.0, bulge=.09, lift=1.0, notch=.24):
-    """The locks round the back, no two alike: round from the face, half as wide, the tip's height, its drift sideways and
-    how far it lies over the ones beside it."""
-    for i, (at, half, tip, sway, over_) in enumerate(tips):
-        yield clump(at, half, tip, notch, (-.45, .3, 0, .5)[i % 4], sway, bulge, lift + over_, hem)
+# Behind, from the right ear round to the left one, the same way.
+SHORT = [(103, -.10, -.08, -.14, 2, 0, 0), (121, -.46, -.50, -.72, 3, 5, .02), (142, -.58, -.92, -.76, 3, 5, .0), (166, -.70, -.88, -1.06, 3.5, 6, .03), (190, -.76, -1.12, -.94, 3, 3, .0),
+         (213, -.70, -.90, -1.08, 3, -5, .03), (237, -.56, -.92, -.74, 3, -6, .0), (257, -.10, -.70, -.50, 3, -5, .02), (285, .0, -.14, -.08, 2, 0, 0)]
+BOB = [(94, -.70, -.92, -1.00, 2, 2, .06), (117, -.80, -1.06, -.98, 2.5, 4, .10), (141, -.74, -.94, -1.08, 2.5, 4, .06), (168, -.84, -1.14, -1.04, 3, 4, .10), (194, -.80, -1.00, -1.10, 2.5, -2, .06),
+       (219, -.76, -1.12, -.98, 2.5, -5, .10), (243, -.80, -.96, -1.06, 2.5, -5, .06), (266, -.70, -1.02, -.90, 2.5, -3, .10), (285, -.55, -.86, -.80, 2, 0, .06)]
+LONG = [(100, -.40, -.66, -.74, 2, 4, .02), (125, -.50, -.82, -.90, 3, 6, .04), (152, -.52, -.74, -.66, 3, 5, .0), (180, -.60, -.90, -1.0, 3.5, 5, .04), (208, -.56, -.82, -.72, 3, -5, .0), (235, -.50, -.88, -.80, 3, -6, .04), (260, -.40, -.76, -.66, 2, -4, .02), (285, -.3, -.60, -.56, 2, 0, .0)]
 
-
-def nape(tips, half=17):
-    """The short under-layer that hugs the neck."""
-    for at, tip in tips:
-        yield clump(at, half, tip, .35, 0, 0, .05, .99, .97, .3, top=-.15, rows=5)
-
-
-SHORT = [(82, 19, -.44, 6, 0), (113, 20, -.62, 9, .03), (143, 17, -.48, 5, 0), (176, 25, -.74, 12, .045), (214, 20, -.50, -6, .01), (246, 21, -.66, -9, .035), (278, 19, -.44, -5, 0)]
-BOB = [(70, 14, -.84, 2, .0), (92, 17, -1.0, 3, .02), (116, 20, -1.10, 5, .05), (145, 19, -.94, 4, .01), (171, 20, -1.12, 5, .06), (201, 20, -.96, -4, .015), (227, 19, -1.10, -6, .055), (253, 19, -.92, -4, .01), (272, 15, -1.02, -3, .025), (290, 15, -.88, -2, .0)]
-LONG = [(82, 19, -.60, 6, 0), (113, 21, -.82, 9, .03), (146, 18, -.58, 5, 0), (182, 27, -.88, -8, .045), (219, 18, -.60, -5, .01), (249, 21, -.80, -9, .035), (278, 19, -.60, -5, 0)]
-
-SHORT_FLICKS = [(104, -.40, 1.13, .40), (252, -.56, 1.14, .42), (148, -.66, 1.16, .40)]
+SHORT_FLICKS = [(114, -.30, 1.21, .42), (248, -.46, 1.19, .42), (148, -.66, 1.16, .40)]
 BOB_FLICKS = [(98, -.98, 1.16, .42), (258, -.84, 1.18, .44)]
 
 
@@ -182,13 +188,35 @@ KNOT_AT = np.array([0, .56, -1.02])
 
 
 def tied():
-    """Drawn back from the brow, the temples and the nape to the band; with no shine, which would run along them in whiskers."""
-    to = KNOT_AT + [0, 0, .06]
-    for x, y, z in ((-.50, .84, .20), (.50, .84, .20), (-.20, 1.03, .16), (.20, 1.03, .16), (.0, 1.05, .10)):
-        yield *lock([(x, y, z), (x * .95, min(y + .02, 1.04), -.32), (x * .55, .86, -.76), to], .46, .10, .8, steps=7, sides=5), 0
-    for a, y, w in ((66, .52, .46), (88, .16, .46), (113, -.16, .46), (142, -.46, .46), (180, -.56, .50), (218, -.46, .46), (247, -.16, .46), (272, .16, .46), (294, .52, .46)):
-        half = on(a + (180 - a) * .55, y + (to[1] - y) * .5, 1.05)
-        yield *lock([on(a, y, .98), half, to], w, .13, .8, steps=7, sides=6), 0
+    """Drawn back to the band from the brow, the temples and the nape: one surface too, its strands running to the knot; with
+    no shine, which would run along them in whiskers."""
+    # The hairline, round from the brow by the right ear and the nape: on the hair at an angle and height, a slit's worth lower
+    # between the locks.
+    line = [(0, 1.02), (38, .84), (62, .50), (84, .06), (103, -.12), (124, -.36), (150, -.62), (180, -.70), (210, -.62), (236, -.36), (257, -.12), (276, .06), (298, .50), (322, .84), (360, 1.02)]
+    n, step = 3 * (len(line) - 1), np.linspace(0, 1, 8)[:, None, None]
+    a, y = (prof(np.arange(n + 1) / 3, range(len(line)), [l[i] for l in line]) for i in (0, 1))
+    root = over(a, y, 1.0)
+    root[..., 2] -= .10 * np.interp(y, [.75, 1.08], [0, 1])
+    ray = root * (1 - step) + (KNOT_AT + [0, 0, .06]) * step
+    # Laid back on the hair: straight lines to the knot would cut through the head.
+    middle = np.array([0, .12, -.05])
+    d = unit(ray - middle)
+    far = np.full(d.shape[:2], .5)
+    for _ in range(40):
+        q = middle + d * far[..., None]
+        far -= .5 * (egg(q[..., 0] * R[0], q[..., 1] * R[1] + MID[1], q[..., 2] * R[2], HAIR) / R[0])
+    ridge = np.abs(np.sin(np.arange(n + 1) * np.pi / 3))[None] * np.sin(np.pi * step[..., 0]) ** 1.5
+    p = middle + d * (far + .022 * ridge)[..., None]
+    p = np.concatenate([(middle + (p[:1] - middle) * .88), p])
+    p[:, -1] = p[:, 0]
+    rows = len(p)
+    p, _, m = grid(p)
+    p, m = p.reshape(rows, n + 1, 3), m.reshape(rows, n + 1, 3)
+    m[:, 0] = m[:, -1] = unit(m[:, 0] + m[:, -1])
+    m = m * np.sign((m * (p - middle)).sum())
+    for i in range(0, n, 3):
+        own = slice(i, i + 4)
+        yield *outward((p[:, own].reshape(-1, 3), grid(p[:, own])[1], m[:, own].reshape(-1, 3))), np.tile(np.linspace(0, 1, 4), rows), 0
 
 
 def tail():
@@ -200,11 +228,19 @@ def tail():
 
 
 KNOT = place(KNOT_AT)
+CUTS = {"short": (sides(-.62, -.50), SHORT, -.62), "bob": (sides(-1.02, -.90), BOB, -.88), "long": (sides(-1.30, -1.16), LONG, -.78)}
+
+
+def cut(style):
+    (left, right), behind, low = CUTS[style]
+    return [cap(low), *shell([*FRINGE, *right, *behind, *left], -46)]
+
+
 STYLES = {
-    "short": (lambda: [cap(-.62), *nape([(118, -.86), (149, -1.0), (180, -.90), (211, -1.0), (242, -.86)]), *back(SHORT, 1.03), *temples(-.80), *flicks(SHORT_FLICKS), *fringe()], None),
-    "bob": (lambda: [cap(-.88), *back(BOB, 1.03, .10, 1.0, .24), *temples(-1.12), *flicks(BOB_FLICKS), *fringe()], None),
-    "long": (lambda: [cap(-.78), *back(LONG, 1.04), *temples(-1.45), *fringe()], fall),
-    "ponytail": (lambda: [cap(-.58), *tied(), *temples(-1.05), *fringe()], tail),
+    "short": (lambda: [*cut("short"), *flicks(SHORT_FLICKS)], None),
+    "bob": (lambda: [*cut("bob"), *flicks(BOB_FLICKS)], None),
+    "long": (lambda: cut("long"), fall),
+    "ponytail": (lambda: [cap(-.58), *tied(), *shell([(-46, *sides(-.92, -.78)[0][1][1:]), *FRINGE, sides(-.92, -.78)[1][0]], -62, tuck=True)], tail),
 }
 
 
@@ -238,6 +274,16 @@ def tresses(locks, length):
     return p, q, eased(p, unit(n / R), MID, .45), uv
 
 
+def calm(p, n):
+    """The face's normals: one way all over its front, so the light's edge never crosses the nose or mouth however the head
+    tips; it turns with the cheek, and under the jaw."""
+    x, y, z = ((p - MID) / R).T
+    side = np.sign(x) * (.25 * np.abs(x) + 1.5 * ss(.34, .84, np.abs(x)))
+    want = unit(np.stack([side, .42 - 1.7 * ss(-.80, -.99, y) + .3 * ss(.2, .8, y), np.ones(len(p))], 1))
+    k = (ss(-.05, .30, z) * ss(0, .4, (want * n).sum(1)))[:, None] * .95
+    return unit(eased(p, n, MID, .3) * (1 - k) + want * k)
+
+
 def finer(f):
     """The face's surface, its cells closer round the nose, mouth and chin, so the profile runs smooth."""
     steps = lambda *runs: np.concatenate([np.arange(a, b - 1e-6, d) for a, b, d in runs])
@@ -250,7 +296,7 @@ def parts():
     """(material, region, name, points, quads, normals, uv)."""
     box = ((-12, 12), (-3, 20), (-12, 13))
     p, q = finer(face)
-    n = eased(p, slope(face, p), MID + [0, .6, -1.5], np.where(p[:, 2] > 0, .85, .3)[:, None])
+    n = calm(p, slope(face, p))
     # Every style covers the crown and the back.
     at = ((p - MID) / R)[q]
     q = q[~((at[..., 1] > .6) | (at[..., 1] > .05) & (at[..., 2] < .1)).all(1)]
