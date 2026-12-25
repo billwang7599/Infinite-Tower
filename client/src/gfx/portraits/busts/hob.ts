@@ -148,7 +148,7 @@ export function hob(): Canvas {
   // Hair: cropped, gone back at both temples, one stubborn tuft left in the middle.
   const cap = c.fill("20.6,20 20.4,14.6 23.4,10.4 29,7.6 36,6.4 43.6,7.6 48.6,11 51,17 50.6,23 48.6,24 47,32 45,31 44.8,22 43.6,17 40.6,13 37,13.4 34,16 30.6,15.4 28,12.4 24.6,13.4 22.6,20", hair[2]);
   const crop = locks(c, hair, [
-    { through: "46,11 50.4,17 48,27", wide: 5, tone: 2, seam: 1 },
+    { through: "46,11 49.2,17 47.6,27", wide: 4.6, tone: 2, seam: 1 },
     { through: "41,12 46,14 47,24", wide: 5, tone: 2, seam: 1, shine: [0.3, 0.5, 3] },
     { through: "37,13.6 42,9.4 48,12", wide: 5, tone: 3, seam: 2, shade: "right", shine: [0.2, 0.5] },
     { through: "34,15 36,10 43,8", wide: 5, tone: 3, seam: 2, shade: "right", shine: [0.25, 0.55] },
