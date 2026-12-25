@@ -7,7 +7,7 @@ import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import type { Look } from "@infinite-tower/shared";
+import { smoothstep, type Look } from "@infinite-tower/shared";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
 import type { PersonMesh, PersonPart, Region } from "./mesh.js";
 import { restInModel, type JointName, type Joints } from "./skeleton.js";
@@ -28,6 +28,13 @@ type BoneName = JointName | `${Between}.${Side}`;
 
 /** How much of a thigh's swing the coat's panel on the other side of it takes. */
 const SKIRT_FOLLOW = 0.2;
+/**
+ * The coat hangs by its own weight. Lying face down, its back sinks (rad) onto the legs and its front is pressed up to
+ * them, the whole of it flatter and wider (a share); a thigh pushing a panel out by `heldRad` holds it there. Kneeling,
+ * the calves folded under it (from `from` to `to` rad at the knee, the thighs upright) spread its back out behind.
+ */
+const HANG = { backRad: 0.3, frontRad: 0.14, flat: 0.3, wide: 0.14, heldRad: 0.35 } as const;
+const KNEELT = { from: 0.95, to: 1.4, backRad: 0.4, frontRad: 0.12 } as const;
 
 const turn = new Quaternion(), half = new Quaternion(), swung = new Vector3(), was = new Vector3();
 const halved = (q: Quaternion): Quaternion => Quaternion.SlerpToRef(Quaternion.Identity(), q, 0.5, half);
@@ -118,19 +125,28 @@ export class PersonSkin extends Skeleton {
     within(hips, knee.subtract(hip), swung);
     arc(DOWN, swung);
     this.put(`hip.${side}`, first, halved(turn), hips, hip);
+    const lies = Math.max(-1, Math.min(1, within(hips, DOWN, was).z));
+    const flat = Matrix.ScalingToRef(1 + HANG.wide * Math.abs(lies), 1, 1 - HANG.flat * Math.abs(lies), flattened);
     const ahead = Math.atan2(swung.z, -swung.y), out = Math.asin(Math.max(-1, Math.min(1, swung.x)));
+    const thigh = rotationOf(this.inHolder[`thigh.${side}`], thighTurn);
+    within(thigh, ankle.subtract(knee), was);
+    const knelt = smoothstep(KNEELT.from, KNEELT.to, Math.acos(Math.max(-1, Math.min(1, -was.y))))
+      * (1 - Math.abs(lies)) * (1 - smoothstep(0.3, 0.7, Math.abs(ahead)));
     for (const [panel, way] of [["skirtF", 1], ["skirtB", -1]] as const) {
-      const a = ahead * way > 0 ? ahead : ahead * SKIRT_FOLLOW;
+      const pushed = ahead * way > 0, free = pushed ? 1 - smoothstep(0, HANG.heldRad, Math.abs(ahead)) : 1;
+      // Face down (or on its back), the panel above falls onto the legs, the one below is pressed against them.
+      const hang = -way * Math.abs(lies) * (lies * way < 0 ? HANG.backRad : HANG.frontRad);
+      const a = (pushed ? ahead : ahead * SKIRT_FOLLOW) + free * hang + way * knelt * (way < 0 ? KNEELT.backRad : KNEELT.frontRad);
       was.set(Math.sin(out), -Math.cos(out) * Math.cos(a), Math.cos(out) * Math.sin(a));
-      this.put(`${panel}.${side}`, first, arc(DOWN, was), hips, hip);
+      this.put(`${panel}.${side}`, flat, arc(DOWN, was), hips, hip);
     }
-    const thigh = rotationOf(this.inHolder[`thigh.${side}`], frameTurn);
     within(thigh, ankle.subtract(knee), swung);
     this.put(`knee.${side}`, first, halved(arc(DOWN, swung)), thigh, knee);
   }
 }
 
 const spare = new Matrix(), turned = new Matrix(), bound = new Matrix(), carried = new Matrix(), frameTurn = new Matrix();
+const flattened = new Matrix(), thighTurn = new Matrix();
 const back = new Matrix();
 
 const rotationOf = (m: Matrix, out: Matrix): Matrix => m.getRotationMatrixToRef(out);
@@ -248,6 +264,21 @@ function shapeOf(part: PersonPart, skin: PersonSkin): Shape {
   return shape;
 }
 
+/** Under the coat (from `fromM` up the body as modelled, wholly by `toM`) the trousers are drawn this share slimmer, so a
+ * thigh swung far out in a lunge never comes through the cloth over it. */
+const UNDER_COAT = { fromM: 0.44, toM: 0.58, slim: 0.6 } as const;
+function underCoat({ material, region, positions }: PersonPart): Float32Array {
+  if (material !== "wool") return positions;
+  const slim = Float32Array.from(positions);
+  for (let i = 0; i < slim.length; i += 3) {
+    const by = 1 - UNDER_COAT.slim * smoothstep(UNDER_COAT.fromM, UNDER_COAT.toM, slim[i + 1]!);
+    const axis = region === "torso" ? 0 : restInModel(region === "leg.R" ? "thigh.R" : "thigh.L", "medium").x;
+    slim[i] = axis + (slim[i]! - axis) * by;
+    slim[i + 2]! *= by;
+  }
+  return slim;
+}
+
 /** Each part's mesh, kept out of its scene: a person's own are clones, sharing its buffers. */
 const molds = new WeakMap<Scene, Map<PersonPart, Mesh>>();
 export function partMesh(scene: Scene, name: string, part: PersonPart): Mesh {
@@ -256,8 +287,8 @@ export function partMesh(scene: Scene, name: string, part: PersonPart): Mesh {
   let mold = kept.get(part);
   if (!mold) {
     mold = new Mesh(name, scene);
-    const { positions, normals, indices, uvs, joints, weights } = part;
-    Object.assign(new VertexData(), { positions, normals, indices, ...(uvs && { uvs }),
+    const { normals, indices, uvs, joints, weights } = part;
+    Object.assign(new VertexData(), { positions: underCoat(part), normals, indices, ...(uvs && { uvs }),
       ...(joints && { matricesIndices: joints, matricesWeights: weights }) }).applyToMesh(mold);
     scene.removeMesh(mold);
     kept.set(part, mold);

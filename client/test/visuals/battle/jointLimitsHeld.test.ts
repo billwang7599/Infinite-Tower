@@ -13,7 +13,7 @@ import { setMotionClips } from "../../../src/visuals/battle/clips/clip.js";
 import { heldAt, type HeldSample } from "../../../src/visuals/battle/clips/heldClip.js";
 import { react, type ReactionKind } from "../../../src/visuals/battle/clips/reactions.js";
 import {
-  easeArms, guardShiftTime, heldKey, reachArms, type ShownArms,
+  easeArms, guardShiftTime, heldKey, reachUnder, type ShownArms,
 } from "../../../src/visuals/battle/person/animation.js";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
 import { easeGrip, personPose, POSED_JOINTS, type PersonPose } from "../../../src/visuals/battle/person/pose.js";
@@ -172,7 +172,7 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
             const p = poseOf(f, side, guard, twoHanded, grip ?? undefined);
             grip = easeGrip(grip ?? +p.gripped, p.gripped, DT, SHIFT_TIME);
             for (const name of POSED_JOINTS) joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
-            joints.root.position.y = p.rootY;
+            joints.root.position.copyFromFloats(p.shift.x, p.rootY, p.shift.z);
             wanted.hand.set(p.hand.x, p.hand.y, p.hand.z);
             holdingOf(p.blade, p.edge, wanted.holding);
             wanted.offHand.set(p.offHand.x, p.offHand.y, p.offHand.z);
@@ -181,7 +181,7 @@ describe("the 3D player's held motions bend its arms only as real ones can", () 
             held = easeArms(held, wanted, { key: heldKey(p), side, swung: p.swing && { swing: p.swing.at,
               set: p.swing.set }, shiftTime: SHIFT_TIME, returnTime: SHIFT_TIME, dt: DT,
               ...(p.gripped && { ahead: { x: 0, y: 0, z: 1 } }) });
-            reachArms(joints, BUILD.look.body, side, held.hand, held.holding, { hand: held.offHand,
+            reachUnder(joints, BUILD.look.body, side, p.under, p.shift, held.hand, held.holding, { hand: held.offHand, free: p.offFree,
               holding: held.offHolding, held: offLook(guard) }, WEAPON_LOOKS.sword, p.grip);
             const what = `${guard} ${side} ${f.what}`;
             noteArm(worst, joints, s, what);

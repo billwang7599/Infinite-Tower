@@ -4,7 +4,7 @@ import { NullEngine, Ray, Scene, TransformNode, Vector3, type AbstractMesh, type
 import { LOOK_OPTIONS, PLAYER_LOOK, WAYS } from "@infinite-tower/shared";
 import type { DrawnLook } from "../../../../src/gfx/look/look.js";
 import { holdingOf } from "../../../../src/visuals/battle/blade.js";
-import { reachArms } from "../../../../src/visuals/battle/person/animation.js";
+import { reachUnder } from "../../../../src/visuals/battle/person/animation.js";
 import { REGIONS } from "../../../../src/visuals/battle/person/mesh.js";
 import { buildPerson, disposePerson, personBuild } from "../../../../src/visuals/battle/person/model.js";
 import { personPose, POSED_JOINTS } from "../../../../src/visuals/battle/person/pose.js";
@@ -36,9 +36,9 @@ function swing({ model, joints, build }: Person, attack: "light" | "heavy", way:
     build, alive: true, dodge: { x: 0, z: 1 }, stagger: { left: 0, of: 0 }, deadTime: 0, time: 0,
     walk: { phase: 0, speed: 0, way: { x: 0, z: 1 } }, side: 1, guard: "one", twoHanded });
   for (const n of POSED_JOINTS) joints[n].rotation.set(p.joints[n].x, p.joints[n].y, p.joints[n].z);
-  joints.root.position.y = p.rootY;
-  reachArms(joints, build.look.body, 1, p.hand, holdingOf(p.blade, p.edge, p.joints.hips as never),
-    { hand: p.offHand, holding: p.off ? holdingOf(p.off.blade, p.off.edge, p.joints.spine as never) : joints.hips.absoluteRotationQuaternion, held: null },
+  joints.root.position.copyFromFloats(p.shift.x, p.rootY, p.shift.z);
+  reachUnder(joints, build.look.body, 1, p.under, p.shift, p.hand, holdingOf(p.blade, p.edge, p.joints.hips as never),
+    { hand: p.offHand, holding: p.off ? holdingOf(p.off.blade, p.off.edge, p.joints.spine as never) : joints.hips.absoluteRotationQuaternion, held: null, free: p.offFree },
     WEAPON_LOOKS.sword, p.gripped ? 1 : 0);
   model.skin!.follow();
 }

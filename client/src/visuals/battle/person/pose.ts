@@ -1,5 +1,5 @@
 import {
-  clamp, FIXED_DT, PLAYER, smoothstep, type GuardKind, type PlayerData, type SwingData, type SwingDir, type Vec2,
+  clamp, FIXED_DT, mirrorWay, PLAYER, smoothstep, type GuardKind, type PlayerData, type SwingData, type SwingDir, type Vec2,
   type Vec3, type WielderData,
 } from "@infinite-tower/shared";
 import { along, carryPose, guardPose, unit } from "../guard.js";
@@ -14,9 +14,14 @@ import { heldOnPerson } from "../clips/heldPerson.js";
 import type { PersonBuild } from "./model.js";
 import { BREATH, breathOf, plantLegs, strideOf, WALK, walkKey } from "./motion.js";
 import { restAt, type JointName } from "./skeleton.js";
-import { frameReach, frameShoulder, keptInWorld, rootRise } from "./frame.js";
+import { frameReach, frameShoulder, keptInWorld, rootRise, unturned } from "./frame.js";
 import { defeatBody, fallenHands, type Fallen } from "./defeat.js";
 import { burstLook } from "../burstLook.js";
+import { motionClips } from "../clips/clip.js";
+import {
+  bendBack, blockWeight, dazedWeight, dodgeWeight, freeHand, mixWeight, staggerWeight, standOn, stayBack, swingWeight,
+} from "./weight.js";
+import { READY_WEIGHT, type Weight } from "./weightKeys.js";
 
 export const KEY_EASE_TIME = 0.07;
 const CREEP_SHARE = 0.25;
@@ -193,12 +198,24 @@ export interface PersonPose {
   /** Beaten: where the hands and what's in them fall to, on the ground, and how far (m) the root slides. */
   fallen?: Fallen;
   slideZ?: number;
+  /**
+   * The body as the fight's pose has it, before its weight is laid on (weight.ts): the hands are in this root's frame,
+   * and everything held is reached from here (animation.ts), so it never moves with the weight.
+   */
+  under: Under;
+  /** How far (m) the body's weight moves the root from there. */
+  shift: Vec3;
+  /** The other hand holds nothing and is put to use by the weight. */
+  offFree: boolean;
   /** Walking: the legs and root's height are exact, so a planted foot stays put. */
   legsExact: boolean;
   /** How much higher (m) the body's legs hold the root than the swing frame's (frame.ts); the hands make up for it. */
   frameRise?: number;
   swing: { at: SwingData; alpha: number; set: number } | null;
 }
+
+/** `weighs`: a weight is laid on it; without, this body is the one drawn. */
+export interface Under { weighs: boolean; rootY: number; hips: Vec3; spine: Vec3; chest: Vec3 }
 
 export interface PersonMoment {
   build: PersonBuild;
@@ -284,7 +301,9 @@ export function personPose(
     off: carry ? carry.off : null,
     held: alive && !o.bow && !STAGGERED.includes(player.action) ? { way: player.way, block: blocking } : null,
     gripped, grip: o.bow ? 0 : smoothstep(0, 1, o.grip ?? +gripped),
-    joints, rootY: 0, legsExact: false, swing: swing && swung && { at: swing, alpha, set: swung.set },
+    joints, rootY: 0, shift: { x: 0, y: 0, z: 0 }, offFree: false,
+    under: { weighs: false, rootY: 0, hips: joints.hips, spine: joints.spine, chest: joints.chest },
+    legsExact: false, swing: swing && swung && { at: swing, alpha, set: swung.set },
   };
   const towardOff = (to: Vec3) => {
     const k = keyed(t, [0], [0, 1]);
@@ -417,7 +436,63 @@ export function personPose(
   p.hand = reached(p.hand, side);
   // The frame's arm fell short of a drawn bow's string, reaching across the body; this one takes it.
   p.offHand = o.bow ? keptInWorld(p.offHand, rise, joints.root) : reached(p.offHand, -side as 1 | -1);
+  const weighs = alive && !o.bow && motionClips();
+  p.under = { weighs, rootY: p.rootY, hips: joints.hips, spine: joints.spine, chest: joints.chest };
+  if (weighs) layWeight(p, player, o, swing, walking, !offHeld && (!gripped || p.grip < 1), burst?.leapM ?? 0);
   return p;
+}
+
+/** The free hand keeps to the ready stance's place in these; the others put it to use. */
+const FREE_ARM: readonly PlayerData["action"][] = ["none", "attack", "dodge", "stagger"];
+/** Of the walk's arm swing, the share a hand held ready still takes. */
+const READY_ARM_SWING = 0.5;
+
+/** The free hand is at least this far (m) from the sword's. */
+const FREE_ROOM_M = 0.26;
+/** Of how far the body stays back for its arms, the share its feet go with it. */
+const FEET_FOLLOW = 0.5;
+
+function weightNow(player: Doing, o: PersonMoment, swing: SwingData | null): Weight {
+  const t = player.actionTime;
+  if (swing) return swingWeight(swing, drawnStep(swing, o.alpha ?? 1), o.side === 1 ? swing.way : mirrorWay(swing.way));
+  if (player.action === "dodge") return dodgeWeight(t / PLAYER.dodge.duration, o.dodge, o.side);
+  if (player.action === "stagger") {
+    const { left, of, broken } = o.stagger;
+    return broken !== undefined ? dazedWeight(broken) : staggerWeight(of > 0 ? 1 - left / of : 1);
+  }
+  // A copy: layWeight moves it.
+  return player.action === "block" && o.guard ? blockWeight(o.guard === "shield", t, o.guardShiftTime ?? KEY_EASE_TIME)
+    : mixWeight(READY_WEIGHT, READY_WEIGHT, 0);
+}
+
+/** The body's weight laid under the finished pose (weight.ts): everything held stays where it is in the world. */
+function layWeight(
+  p: PersonPose, player: Doing, o: PersonMoment, swing: SwingData | null, walking: boolean, handFree: boolean, leapM: number,
+): void {
+  const w = weightNow(player, o, swing), { side, build: b } = o, stands = player.grounded && !walking;
+  bendBack(p.joints, w, side, stands, p.grip);
+  if (stands) {
+    const main = side === 1 ? "R" : "L", other = side === 1 ? "L" : "R", gripAt = along(p.hand, p.blade, -OFF_GRIP_M);
+    const back = (offHand: Vec3 | null) =>
+      stayBack(p.joints, w, side, b.look.body, { [main]: p.hand, [other]: offHand } as Record<"R" | "L", Vec3 | null>);
+    // Taking hold of the hilt, or letting go, the other arm comes to count as its hand does.
+    const free = p.grip < 1 ? back(handFree || p.gripped ? null : p.offHand) : 0;
+    const backM = p.grip > 0 ? free + (back(gripAt) - free) * p.grip : free;
+    w.pelvis.z -= backM;
+    for (const foot of [w.front, w.back]) foot.at.z -= backM * FEET_FOLLOW;
+    const root = standOn(p.joints, w, side, b.look.body, p.rootY, leapM);
+    p.shift = { x: root.x, y: root.y - p.rootY, z: root.z };
+    p.rootY = root.y;
+  }
+  p.offFree = handFree;
+  if (!handFree || !FREE_ARM.includes(player.action)) return;
+  const at = freeHand(w, side, { x: p.shift.x, y: p.rootY, z: p.shift.z });
+  if (walking) at.z += walkKey(o.walk.phase / (2 * Math.PI) + (side === 1 ? 0 : 0.5), WALK.arm) * READY_ARM_SWING;
+  const free = unturned({ x: at.x, y: at.y - p.under.rootY, z: at.z }, p.joints.root);
+  // The sword held on that side, the free hand makes room for it.
+  const room = FREE_ROOM_M ** 2 - (free.y - p.hand.y) ** 2 - (free.z - p.hand.z) ** 2;
+  if (room > 0) free.x = side * Math.min(side * free.x, side * p.hand.x - Math.sqrt(room));
+  p.offHand = free;
 }
 
 function swingBody(joints: PersonPose["joints"], swing: SwingData, arcRad: number, alpha: number, side: 1 | -1): void {

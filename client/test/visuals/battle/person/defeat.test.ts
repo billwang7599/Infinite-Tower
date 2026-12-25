@@ -31,6 +31,9 @@ const HELD: Record<string, WielderData["hands"]> = {
   "empty hands": { rightHand: null, leftHand: null, active: "rightHand" },
 };
 
+/** From this far (m) below the hips the coat is its hem; and the highest it may lie, over legs about 0.2 m up. */
+const HEM_FROM_M = 0.15, HEM_HIGH_M = 0.24;
+
 /** The lowest and highest point (m over the floor) of a drawn mesh. */
 function heights(mesh: Mesh | AbstractMesh): { low: number; high: number } {
   let low = Infinity, high = -Infinity;
@@ -178,4 +181,21 @@ for (const [name, body] of [["lofted", null], ["modelled", MODELLED]] as const) 
       for (const { low, high } of shield) assert.ok(low > -0.02 && high < 0.25, `the shield is at ${low.toFixed(2)} to ${high.toFixed(2)} m`);
     });
   }
+});
+
+describe("a beaten person's coat", () => {
+  before(() => keepPersonMesh(MODELLED));
+  after(() => keepPersonMesh(null));
+
+  test("lies down on the legs: its hem no hoop standing off them", () => {
+    fall(HELD["a sword in one hand"]!, () => {}, undefined, undefined, (p) => {
+      const { joints, meshes } = p.model!, coat = meshes.find((m) => regionOf(m) === "torso")!;
+      const hips = joints.hips.getAbsolutePosition(), knees = Vector3.Center(joints["shin.R"].getAbsolutePosition(), joints["shin.L"].getAbsolutePosition());
+      const along = knees.subtract(hips).normalize();
+      const hem = drawnPoints(coat).filter((at) => Vector3.Dot(at.subtract(hips), along) > HEM_FROM_M).map((at) => at.y - FLOOR_M);
+      const high = Math.max(...hem);
+      if (process.env.SHOW) console.log("hem", hem.length, high);
+      assert.ok(hem.length > 50 && high < HEM_HIGH_M, `it stands ${high.toFixed(2)} m up`);
+    });
+  });
 });

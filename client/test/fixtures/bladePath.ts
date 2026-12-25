@@ -5,7 +5,7 @@ import {
 import { holdingOf } from "../../src/visuals/battle/blade.js";
 import { setMotionClips } from "../../src/visuals/battle/clips/clip.js";
 import { overlayDanger } from "../../src/visuals/battle/danger.js";
-import { ARM_POLE, bladeReach, reachBoth } from "../../src/visuals/battle/person/animation.js";
+import { ARM_POLE, bladeReach, reachBoth, reachUnder } from "../../src/visuals/battle/person/animation.js";
 import { buildPerson, personBuild } from "../../src/visuals/battle/person/model.js";
 import { personPose, POSED_JOINTS, type PersonMoment } from "../../src/visuals/battle/person/pose.js";
 import { MOTIONS, WEAPON_LOOKS } from "../../src/visuals/battle/weapons.js";
@@ -91,14 +91,25 @@ export function handsAt(clear = true): HandsAt[] {
       overlayDanger(p, m.swing, false, 0.3, { x: -side * build.shoulderM * 0.4, y: build.shoulderY, z: build.reachM * 0.85 },
         p.gripped);
       for (const name of POSED_JOINTS) joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
-      joints.root.position.y = p.rootY;
+      joints.root.position.copyFromFloats(p.shift.x, p.rootY, p.shift.z);
+      if (!clear) {
+        // Straight for it, from the body the fight's pose has, its weight not laid on.
+        for (const name of ["hips", "spine", "chest"] as const) {
+          joints[name].rotation.set(p.under[name].x, p.under[name].y, p.under[name].z);
+        }
+        joints.root.position.copyFromFloats(0, p.under.rootY, 0);
+      }
       const turn = holdingOf(p.blade, p.edge, new Quaternion());
       const off = p.off ? holdingOf(p.off.blade, p.off.edge, new Quaternion()) : Quaternion.Identity();
       const pole = (s: 1 | -1) => ({ x: s * ARM_POLE.x, y: ARM_POLE.y, z: ARM_POLE.z });
-      reachBoth(joints, build.look.body, side, { at: new Vector3(p.hand.x, p.hand.y, p.hand.z), turn, pole: pole(side),
+      const offHeld = m.guard === "dual" ? WEAPON_LOOKS["kobold-blade"] : null;
+      if (clear) {
+        reachUnder(joints, build.look.body, side, p.under, p.shift, p.hand, turn, { hand: p.offHand, holding: off,
+          held: offHeld, free: p.offFree }, bow ? null : WEAPON_LOOKS.sword, p.gripped ? 1 : 0);
+      } else reachBoth(joints, build.look.body, side, { at: new Vector3(p.hand.x, p.hand.y, p.hand.z), turn, pole: pole(side),
         blade: bladeReach(bow ? null : WEAPON_LOOKS.sword) }, { at: new Vector3(p.offHand.x, p.offHand.y, p.offHand.z),
-        turn: off, pole: pole(-side as 1 | -1), blade: bladeReach(m.guard === "dual" ? WEAPON_LOOKS["kobold-blade"] : null) },
-      p.gripped ? 1 : 0, clear);
+        turn: off, pole: pole(-side as 1 | -1), blade: bladeReach(offHeld) },
+      p.gripped ? 1 : 0, false);
       const at: number[] = [];
       // The sword hand always; the other when it holds a shield, a blade or the hilt. (A drawn bow's string hand: the
       // toy-like body's arm fell short of the string, reaching across it.)

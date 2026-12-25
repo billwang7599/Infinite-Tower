@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { inCodeMotion } from "../../../fixtures/motion.js";
 import { Matrix, Vector3 } from "@babylonjs/core";
 import {
-  PLAYER_LOOK, FIXED_DT, PLAYER, SCREEN_DIR, SWING_DIRS, type SwingData, type SwingDir, type Vec3,
+  PLAYER_LOOK, FIXED_DT, PLAYER, SCREEN_DIR, SWING_DIRS, type SwingData, type SwingDir, type Vec3, WAYS,
 } from "@infinite-tower/shared";
 import { BLADE_FROM_M } from "../../../../src/visuals/battle/blade.js";
 import { personBuild } from "../../../../src/visuals/battle/person/model.js";
@@ -46,6 +46,26 @@ function inCodeMotion2<T>(make: () => T): T {
     out = make();
   });
   return out!;
+}
+
+const jointAt = (p: PersonPose, chain: readonly PosedJoint[]) => {
+  let m = Matrix.Identity();
+  for (const j of chain) {
+    const r = p.joints[j], at = j === "root" ? { x: p.shift.x, y: p.rootY, z: p.shift.z } : restAt(j, BUILD.look.body);
+    m = m.multiply(Matrix.RotationYawPitchRoll(r.y, r.x, r.z).multiply(Matrix.Translation(at.x, at.y, at.z)));
+  }
+  return Vector3.TransformCoordinates(Vector3.Zero(), m);
+};
+const footAt = (p: PersonPose, leg: "R" | "L") =>
+  jointAt(p, [`foot.${leg}`, `shin.${leg}`, `thigh.${leg}`, "hips", "root"]);
+const headY = (p: PersonPose) => jointAt(p, ["neck", "chest", "spine", "hips", "root"]).y;
+/** Its hips as high and its feet on the same spots, whatever the back is turned to. */
+function standsWhere(p: PersonPose, stood: PersonPose, what: string): void {
+  // Idling, the knees give a little more.
+  assert.ok(Math.abs(p.rootY - stood.rootY) < 0.035, `${what}: as high: ${p.rootY} vs ${stood.rootY}`);
+  for (const s of ["R", "L"] as const) {
+    assert.ok(Vector3.Distance(footAt(p, s), footAt(stood, s)) < 1e-3, `${what}: foot ${s} where it stood`);
+  }
 }
 
 describe("keyed poses", () => {
@@ -331,9 +351,12 @@ describe("the 3D player's other actions", () => {
     const D = PLAYER.dodge.duration, at = (t: number, dodge = AHEAD, side: 1 | -1 = 1) =>
       pose(playerDoing("dodge", t), null, { dodge, side });
     const start = at(0), mid = at(0.6 * D), end = at(D);
-    assert.ok(Math.abs(lean(start)) < 1e-3 && Math.abs(crouch(start)) < 1e-3, "starts from standing: no jump");
-    assert.ok(lean(mid) > 0.5 && crouch(mid) > 0.5, `ahead: low and leaning ahead (${lean(mid)}, ${crouch(mid)})`);
-    assert.ok(lean(end) < lean(mid) / 2 && crouch(end) < crouch(mid) / 2, "coming up by its end");
+    assert.ok(Math.abs(lean(start)) < 1e-3, "starts from standing: no jump");
+    standsWhere(start, pose(), "starts from standing");
+    const stood = pose(), feetApart = (p: PersonPose) => Vector3.Distance(footAt(p, "R"), footAt(p, "L"));
+    assert.ok(lean(mid) > 0.5 && headY(mid) < headY(stood) - 0.15, `ahead: low and leaning ahead (${lean(mid)}, ${headY(mid)})`);
+    assert.ok(feetApart(mid) > feetApart(stood) + 0.15, `a long step: ${feetApart(mid)}`);
+    assert.ok(lean(end) < lean(mid) / 2 && headY(end) > (headY(mid) + headY(stood)) / 2, "coming up by its end");
     assert.ok(lean(at(0.6 * D, { x: 0, z: -1 })) < -0.2, "back: leaning back");
     for (const side of [1, -1] as const) {
       assert.ok(roll(at(0.6 * D, { x: 1, z: 0 }, side)) < -0.2, `${side}: right, leaning right whichever hand`);
@@ -359,7 +382,7 @@ describe("the 3D player's other actions", () => {
   test("a held block's clip settles in the guard's own shift time, then breathes, never leaving its guard far", () => {
     const at = (t: number, guardShiftTime = 0.2) =>
       pose(playerDoing("block", t), null, { guard: "one", guardShiftTime });
-    assert.ok(crouch(at(0)) < 1e-3, "no jump into it");
+    standsWhere(at(0), pose(), "no jump into it");
     close(crouch(at(0.2)), crouch(at(0.4, 0.4)), "a slower guard settles slower, to the same pose");
     const loop = [0.3, 0.8, 1.4, 2.0, 2.6].map((t) => at(t));
     assert.ok(loop.some((p) => Math.abs(crouch(p) - crouch(loop[0]!)) > 1e-3), "it moves while held");
@@ -389,12 +412,12 @@ describe("the 3D player's other actions", () => {
     close(at(2).joints.root.x, Math.PI / 2, "fallen");
   });
 
-  test("the feet stay flat whatever the legs do", () => {
+  test("made in code, the feet stay flat whatever the legs do", () => inCodeMotion(() => {
     const p = pose(playerDoing("dodge", KEY_EASE_TIME));
     for (const s of ["R", "L"] as const) {
       close(p.joints[`foot.${s}`].x + p.joints[`thigh.${s}`].x + p.joints[`shin.${s}`].x, 0, s);
     }
-  });
+  }));
 
   test("chanting holds the free hand out in front; aimed, the guard is held on that side", () => {
     assert.ok(pose(playerDoing("chant", 1)).offHand.z > pose(playerDoing("none", 1)).offHand.z + 0.1);
@@ -413,16 +436,6 @@ describe("the 3D player's other actions", () => {
     pose(undefined, null, { walk: { phase: share * 2 * Math.PI, speed, way } });
   const held = (key: number) => WALK.at[key]! + 0.9 / WALK.at.length;
 
-  const jointAt = (p: PersonPose, chain: readonly PosedJoint[]) => {
-    let m = Matrix.Identity();
-    for (const j of chain) {
-      const r = p.joints[j], at = j === "root" ? { x: 0, y: p.rootY, z: 0 } : restAt(j, BUILD.look.body);
-      m = m.multiply(Matrix.RotationYawPitchRoll(r.y, r.x, r.z).multiply(Matrix.Translation(at.x, at.y, at.z)));
-    }
-    return Vector3.TransformCoordinates(Vector3.Zero(), m);
-  };
-  const footAt = (p: PersonPose, leg: "R" | "L") =>
-    jointAt(p, [`foot.${leg}`, `shin.${leg}`, `thigh.${leg}`, "hips", "root"]);
 
   test("a stride: the legs take turns, the body bobs, the hips and shoulders turn against each other", () => {
     const { duty } = strideOf(PLAYER.moveSpeed, 0);
@@ -478,8 +491,11 @@ describe("the 3D player's other actions", () => {
   test("standing, the feet are apart and the weight on one leg; a left-handed stance is its mirror", () => {
     const right = pose(), left = pose(undefined, null, { side: -1 });
     assert.ok(right.joints["thigh.R"].z > 0 && right.joints["thigh.L"].z < 0, "apart");
-    close(left.joints["thigh.L"].x, right.joints["thigh.R"].x, "mirrored");
-    close(left.joints["thigh.L"].z, -right.joints["thigh.R"].z, "mirrored out");
+    for (const [one, other] of [["R", "L"], ["L", "R"]] as const) {
+      const at = footAt(right, one), mirrored = footAt(left, other);
+      assert.ok(Math.hypot(at.x + mirrored.x, at.y - mirrored.y, at.z - mirrored.z) < 1e-6, `${one}: mirrored`);
+    }
+    close(left.shift.x, -right.shift.x, "the weight on the other leg");
   });
 
   test("every pose keeps its joints within a half turn, and a foot on the ground", () => {
@@ -493,10 +509,68 @@ describe("the 3D player's other actions", () => {
         const most = j.startsWith("shin") ? KNEE_MOST_RAD : Math.PI / 2;
         for (const v of Object.values(p.joints[j])) assert.ok(Math.abs(v) < most, `${j}: ${v}`);
       }
-      const drop = (s: "R" | "L") => legDrop(p.joints[`thigh.${s}`], p.joints[`shin.${s}`]);
-      const low = Math.min(drop("R"), drop("L")), ground = restInModel("foot.L", BUILD.look.body).y;
-      if (p.legsExact) assert.ok(Math.min(footAt(p, "R").y, footAt(p, "L").y) > ground - 0.003, "no foot underground");
-      else close(p.rootY, -low, "the lower foot down");
+      const ground = restInModel("foot.L", BUILD.look.body).y, low = Math.min(footAt(p, "R").y, footAt(p, "L").y);
+      assert.ok(low > ground - 0.003, "no foot underground");
+      // A dodge skims it; in a step the back foot is on its toes.
+      if (!p.legsExact) assert.ok(low < ground + 0.05, `a foot down: ${low - ground} m up`);
+    }
+  });
+
+  const footTurn = (p: PersonPose, s: "R" | "L") => (["root", "hips", `thigh.${s}`, `shin.${s}`, `foot.${s}`] as const)
+    .reduceRight((v, j) => Vector3.TransformNormal(v, Matrix.RotationYawPitchRoll(p.joints[j].y, p.joints[j].x, p.joints[j].z)), Vector3.Up());
+  const standsOn = (p: PersonPose, s: "R" | "L", what: string) => {
+    const ground = restInModel("foot.L", BUILD.look.body).y, up = footTurn(p, s), at = footAt(p, s);
+    assert.ok(Math.abs(at.y - ground) < 1e-3 && up.y > 0.9999, `${what}: foot ${s} at ${at.y - ground} m, up ${up.y}`);
+  };
+
+  test("the weight is on feet flat on the ground: ready, blocking, coiled for a blow, and its front foot after", () => {
+    for (const side of [1, -1] as const) {
+      const front = side === 1 ? "L" : "R", back = side === 1 ? "R" : "L";
+      for (const guard of ["one", "shield", "dual"] as const) {
+        for (const action of ["none", "block"] as const) {
+          const p = pose(playerDoing(action, 1), null, { side, guard });
+          standsOn(p, front, `${guard} ${action}`);
+          if (guard !== "shield" || action === "none") standsOn(p, back, `${guard} ${action}`);
+        }
+      }
+      for (const attack of ["light", "heavy"] as const) {
+        for (const way of WAYS) {
+          for (const s of swingSteps(attack, way)) {
+            const p = pose(ATTACKING, s, { side }), what = `${side} ${attack} ${way} step ${s.step}`;
+            if (s.step <= s.driveAt || s.step >= s.liveAt) standsOn(p, front, what);
+            const heelUp = footAt(p, back).y - restInModel("foot.L", BUILD.look.body).y;
+            assert.ok(heelUp > -1e-3 && heelUp < 0.09, `${what}: up on its toes at most, ${heelUp}`);
+          }
+        }
+      }
+    }
+  });
+
+  test("only a charged blow's free hand reaches out at the foe: an ordinary one's is held low, well away from there as it's drawn back", () => {
+    const reach = { x: -BUILD.shoulderM * 0.4, y: BUILD.shoulderY, z: BUILD.reachM * 0.85 };
+    for (const attack of ["light", "heavy"] as const) {
+      for (const way of WAYS) {
+        for (const s of swingSteps(attack, way).filter((x) => x.step >= x.driveAt - 4 && x.step <= x.driveAt)) {
+          const { offHand: at } = pose(ATTACKING, s), awayM = Math.hypot(at.x - reach.x, at.y - reach.y, at.z - reach.z);
+          assert.ok(awayM > 0.35, `${attack} ${way} step ${s.step}: ${awayM} m from it`);
+        }
+      }
+    }
+  });
+
+  test("a blow is struck with the whole body: coiled, a step in, the chest driven through it, the body ahead of the arm", () => {
+    for (const attack of ["light", "heavy"] as const) {
+      for (const way of WAYS) {
+        const steps = swingSteps(attack, way), at = (step: number) => pose(ATTACKING, steps.find((s) => s.step === Math.round(step))!);
+        const { driveAt, liveAt, liveUntil } = steps[0]!, coil = at(driveAt), hit = at(liveAt), through = at(liveUntil);
+        const chest = (p: PersonPose) => jointAt(p, ["neck", "chest", "spine", "hips", "root"]);
+        // A rising cut comes up out of a crouch; the rest go ahead.
+        const driven = way === "bt" ? chest(hit).y - chest(coil).y : chest(through).z - chest(coil).z;
+        assert.ok(driven > 0.05, `${attack} ${way}: driven ${driven} m`);
+        assert.ok(footAt(hit, "L").z > footAt(coil, "L").z + 0.05, `${attack} ${way}: stepped into`);
+        const turned = (p: PersonPose) => twist(p) - twist(coil), mid = turned(at((driveAt + liveAt) / 2)) / turned(hit);
+        if (Math.abs(turned(hit)) > 0.3) assert.ok(mid > 0.45, `${attack} ${way}: the body leads, ${mid}`);
+      }
     }
   });
 });
