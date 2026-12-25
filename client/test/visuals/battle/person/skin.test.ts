@@ -72,6 +72,17 @@ describe("the fighters' body as modelled", () => {
     }
   });
 
+  test("the face narrows from the cheekbones to a small chin in one soft slant, with no corner at the jaw", () => {
+    const [chin, crown] = span("head", 1), high = crown - chin;
+    const wide = [0.04, 0.12, 0.2, 0.28, 0.36, 0.44].map((up) => {
+      const y = chin + up * high, [from, to] = span("head", 0, (at) => Math.abs(at - y) < 0.05 * high);
+      return to - from;
+    });
+    const steps = wide.slice(1).map((w, i) => (w - wide[i]!) / wide.at(-1)!);
+    assert.ok(wide[1]! < 0.62 * wide.at(-1)!, `at the chin ${(wide[1]! / wide.at(-1)!).toFixed(2)}`);
+    assert.ok(steps.every((s) => s > 0 && s < 0.3), steps.map((s) => s.toFixed(2)).join(" "));
+  });
+
   test("a ponytail has a tie at its root and is a thick tail below it", () => {
     const tie = span("ponytail-tie", 1), tail = span("ponytail-sway", 1);
     assert.ok(tie[1] > tail[1], "the tie shows over the tail, from behind");

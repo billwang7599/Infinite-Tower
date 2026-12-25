@@ -53,7 +53,7 @@ const EYES: Record<Look["eyes"], Eye> = {
   cat: eye(0.95, 0.075, { rx: 0.018, ry: 0.11 }, 0.02),
 };
 /** The eyes are drawn `size` × the shapes above, so they read from the fight camera. */
-const EYE_AT = { x: 0.365, y: -0.18, size: 1.16 } as const, MOUTH_Y = -0.635;
+const EYE_AT = { x: 0.322, y: -0.18, size: 1.1 } as const, MOUTH_Y = -0.635;
 
 const MOUTHS: Record<Look["mouth"], { lines: P[][]; open?: { rx: number; ry: number } }> = {
   smile: { lines: [curve([-0.09, 0], [-0.03, -0.035], [0.04, -0.035], [0.1, 0.012])] },

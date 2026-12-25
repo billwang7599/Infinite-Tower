@@ -15,11 +15,11 @@ const SHAPES: Partial<Record<Beard, BeardShape>> = {
   /** Narrow, to a point, short enough to hang clear of the chest when the head dips. */
   pointed: {
     moustache: [-1, 1].map((s) => ({
-      from: { x: s * 0.03, y: -0.53, z: 0.87 }, to: { x: s * 0.4, y: -0.92, z: 0.56 }, width: 0.24, bow: 0.1,
+      from: { x: s * 0.03, y: -0.53, z: 0.87 }, to: { x: s * 0.31, y: -0.92, z: 0.6 }, width: 0.22, bow: 0.1,
     })),
     chin: [
-      { y: -0.76, z: 0.6, half: 0.27, thick: 0.13 }, { y: -0.94, z: 0.56, half: 0.33, thick: 0.19 },
-      { y: -1.14, z: 0.56, half: 0.25, thick: 0.17 }, { y: -1.3, z: 0.6, half: 0.14, thick: 0.1 },
+      { y: -0.76, z: 0.6, half: 0.23, thick: 0.13 }, { y: -0.94, z: 0.56, half: 0.26, thick: 0.19 },
+      { y: -1.14, z: 0.56, half: 0.21, thick: 0.17 }, { y: -1.3, z: 0.6, half: 0.12, thick: 0.1 },
       { y: -1.44, z: 0.65, half: 0, thick: 0 },
     ],
   },
