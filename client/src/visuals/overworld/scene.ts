@@ -10,7 +10,7 @@ import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import type { EnemyId, Entity, WornGear } from "@infinite-tower/shared";
-import type { ChibiFacing } from "../../gfx/look/look.js";
+import type { SpriteView } from "../../gfx/views.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import { LENS } from "../../modes/overworld/lens.js";
 import { drawAlert, drawCrossedSwords } from "../characters.js";
@@ -22,8 +22,7 @@ import { OVERWORLD_AIR } from "../post/places.js";
 import { sceneDepth } from "../post/depth.js";
 import { tiltShift } from "../post/tiltShift.js";
 import { createSky, type Sky } from "../sky/sky.js";
-import { NEW_PEOPLE } from "./people/flag.js";
-import { peopleSheets } from "./people/sheets.js";
+import { Pictures, type Paints } from "./pictures.js";
 import { spriteMaterial, type SpriteDraw } from "../sprites.js";
 import { blobTexture } from "../textures.js";
 
@@ -32,14 +31,13 @@ export interface OverworldScene {
   camera: UniversalCamera;
   sky: Sky;
   materials: {
-    player: Record<ChibiFacing, StandardMaterial>;
-    enemies: Record<EnemyId, StandardMaterial>;
+    enemies: Record<EnemyId, Pictures<StandardMaterial>>;
     alert: StandardMaterial;
     fighting: StandardMaterial;
     pile: StandardMaterial;
     bedroll: StandardMaterial;
     blob: StandardMaterial;
-    looks: Map<string, Record<ChibiFacing, StandardMaterial>>;
+    looks: Map<string, Pictures<StandardMaterial>>;
     names: Map<string, StandardMaterial>;
   };
   state: OverworldState;
@@ -94,18 +92,11 @@ export function createOverworldScene(
   camera.inputs.clear();
   const sky = createSky(scene);
   postProcess(camera);
-  // Asked for as the scene is made, so the player is painted by the time the title lifts.
-  if (NEW_PEOPLE) peopleSheets(scene);
   const sprite = (name: string, draw: SpriteDraw) => spriteMaterial(scene, name, draw);
   return {
     scene, camera, sky, state, worn, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(),
     materials: {
-      player: {
-        front: sprite("overworld-player-front", () => {}),
-        back: sprite("overworld-player-back", () => {}),
-        side: sprite("overworld-player-side", () => {}),
-      },
-      enemies: byEnemy(({ sprite: s }, id) => sprite(`overworld-${id}`, s.draw)),
+      enemies: byEnemy(({ sprite: s }, id) => spritePictures(scene, `overworld-${id}`, { ...s.views, side: s.draw })),
       alert: sprite("overworld-alert", drawAlert),
       fighting: sprite("overworld-fighting", drawCrossedSwords),
       pile: sprite("overworld-pile", drawPile),
@@ -115,6 +106,17 @@ export function createOverworldScene(
       names: new Map(),
     },
   };
+}
+
+type Draws = Partial<Record<SpriteView, SpriteDraw>>;
+
+/** A sprite's pictures, one for each view drawn; `left`: any that turned left isn't the other's mirror image. */
+export function spritePictures(
+  scene: Scene, name: string, draws: { side: SpriteDraw } & Draws, left: Draws = {},
+): Pictures<StandardMaterial> {
+  const paints = (of: Draws, way = ""): Paints<StandardMaterial> => Object.fromEntries(Object.entries(of).map(
+    ([view, draw]) => [view, () => spriteMaterial(scene, `${name}-${view}${way}`, draw)]));
+  return new Pictures({ ...paints(draws), side: paints({ side: draws.side }).side! }, paints(left, "-left"));
 }
 
 export function cutoutMaterial(scene: Scene, name: string, tex: DynamicTexture): StandardMaterial {

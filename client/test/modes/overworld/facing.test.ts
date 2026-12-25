@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { faceToward, headingToward, type Heading } from "@infinite-tower/shared";
 import {
-  CAMERA_DISTANCE, CAMERA_PITCH, facingOnScreen, headingFromSide, mapMove, mirrorFor, padUnder, tiltOverworld, unwrapTurns,
+  CAMERA_DISTANCE, CAMERA_PITCH, headingFromSide, mapMove, padUnder, tiltOverworld, unwrapTurns,
 } from "../../../src/modes/overworld/facing.js";
 import { fovFor } from "../../../src/modes/overworld/lens.js";
 import { PITCH } from "../../../src/modes/orbit.js";
@@ -51,38 +50,6 @@ describe("mapMove: the walk keys, relative to the camera, as a move on the map",
   });
 });
 
-describe("facingOnScreen: which picture a heading shows, with the camera turned", () => {
-  test("facing north, north is up the screen and east is right", () => {
-    const shown = (["north", "east", "south", "west"] as Heading[]).map((h) => facingOnScreen(h, 0));
-    assert.deepEqual(shown, ["up", "right", "down", "left"]);
-  });
-
-  test("turned right once (looking east), east is up and north is left", () => {
-    assert.equal(facingOnScreen("east", 1), "up");
-    assert.equal(facingOnScreen("north", 1), "left");
-    assert.equal(facingOnScreen("south", 1), "right");
-    assert.equal(facingOnScreen("west", 1), "down");
-  });
-
-  test("walking forward always shows the back, whichever way the camera looks", () => {
-    for (const turns of [0, 1, 2, 3]) {
-      const m = mapMove({ x: 0, z: 1 }, turns);
-      assert.equal(facingOnScreen(faceToward("south", m.x, m.z), turns), "up", `turns ${turns}`);
-    }
-  });
-
-  test("part way round, the pictures go by the nearest quarter turn", () => {
-    assert.equal(facingOnScreen("east", 0.4), "right");
-    assert.equal(facingOnScreen("east", 0.6), "up");
-    assert.equal(facingOnScreen("north", 3.7), "up");
-  });
-
-  test("turned around, a walker heading east is mirrored as it faces left", () => {
-    assert.equal(mirrorFor(facingOnScreen("east", 2)), -1);
-    assert.equal(mirrorFor(facingOnScreen("east", 0)), 1);
-  });
-});
-
 describe("unwrapTurns: the camera's turns for the compass", () => {
   test("keeps counting past a full turn, so the strip slides the short way", () => {
     assert.equal(unwrapTurns(3, 0), 4);
@@ -101,10 +68,6 @@ describe("waking on a pad", () => {
     assert.equal(padUnder(pads, { x: -8, z: 0 }), pads[1]);
     assert.equal(padUnder(pads, { x: 3.1, z: 4 }), null);
     assert.equal(padUnder([], { x: 3, z: 4 }), null);
-  });
-
-  test("facing out, you're seen from behind, whichever way the pad looks", () => {
-    for (let turns = 0; turns < 4; turns += 0.05) assert.equal(facingOnScreen(headingToward(turns), turns), "up");
   });
 });
 

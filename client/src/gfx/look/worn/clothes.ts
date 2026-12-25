@@ -80,6 +80,17 @@ const PACK_BACK = [
   ".sbbbbbbs.",
   "..ssssss..",
 ];
+/** A quarter from behind: its near side in shadow, then its face. */
+const PACK_BACK_QUARTER = [
+  "..dddddd.",
+  ".slbbbbbs",
+  "sslbttbbs",
+  "sslbkkbbs",
+  "sslbbbbbs",
+  "sslbbbbbs",
+  ".slbbbbs.",
+  "..ssssss.",
+];
 const PACK_STRAPS = [
   "u....u",
   "u....u",
@@ -113,22 +124,38 @@ const art = (chibi: Pieces): Art => ({ chibi });
 export const CLOTHES: Readonly<Record<string, Art>> = {
   "wool-cap": art({
     front: { headwear: grid(8, 0, CAP_FRONT, FUR) },
+    frontQuarter: { headwear: grid(9, 0, CAP_SIDE, FUR) },
+    backQuarter: { headwear: grid(9, 0, CAP_SIDE, FUR) },
     back: { headwear: grid(8, 0, CAP_FRONT, FUR) },
     side: { headwear: grid(9, 0, CAP_SIDE, FUR) },
   }),
   "feathered-hat": art({
     front: { headwear: grid(6, 1, HAT_FRONT, FELT) },
+    frontQuarter: { headwear: grid(7, 1, HAT_FRONT, FELT) },
+    backQuarter: { headwear: grid(7, 1, HAT_FRONT, FELT) },
     back: { headwear: grid(6, 1, HAT_FRONT, FELT) },
     side: { headwear: grid(7, 1, HAT_SIDE, FELT) },
   }),
   "canvas-backpack": art({
     front: { torsowear: grid(13, 20, PACK_STRAPS, PACK) },
+    frontQuarter: { hairBack: grid(20, 19, PACK_SIDE, PACK), torsowear: grid(12, 20, PACK_STRAPS, PACK) },
+    backQuarter: { armwear: grid(14, 19, PACK_BACK_QUARTER, PACK) },
     back: { armwear: grid(11, 19, PACK_BACK, PACK) },
     side: { armwear: grid(19, 19, PACK_SIDE, PACK) },
   }),
   "training-quiver": art({
     front: { armwear: grid(21, 22, QUIVER, TUBE) },
+    frontQuarter: { armwear: grid(20, 22, QUIVER, TUBE) },
+    backQuarter: { armwear: grid(9, 22, QUIVER, TUBE) },
     back: { armwear: grid(8, 22, QUIVER, TUBE) },
     side: { armwear: grid(15, 22, QUIVER, TUBE) },
+  }),
+} satisfies Partial<Record<ItemId, Art>>;
+
+/** The same on the hip away from us, a quarter turned: past the body, behind it. */
+export const FAR_HIP: Readonly<Record<string, Art>> = {
+  "training-quiver": art({
+    frontQuarter: { hairBack: grid(9, 22, QUIVER, TUBE) },
+    backQuarter: { hairBack: grid(20, 22, QUIVER, TUBE) },
   }),
 } satisfies Partial<Record<ItemId, Art>>;

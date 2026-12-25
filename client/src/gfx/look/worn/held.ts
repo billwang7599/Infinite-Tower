@@ -4,11 +4,16 @@
  * some color inside its outline to read as one.
  */
 import type { Hand, ItemId } from "@infinite-tower/shared";
-import { ink, type Art, type ChibiFacing, type Draw, type Layer, type Piece } from "../art.js";
+import { CHIBI_FACINGS, ink, type Art, type ChibiFacing, type Draw, type Layer, type Piece } from "../art.js";
 import { BASE, LIGHT, SHADOW, SHINE, ellipse, polygon, rect, type Mask, type Point } from "../pixels.js";
 
-/** The fists, as the body frame (body.ts) draws them: front and back mirror; facing side there's the near one. */
-const FIST = { left: [11, 25], right: [20, 25], side: [16, 25] } as const satisfies Record<string, Point>;
+/**
+ * The fists, as the body frame (chibi-body.ts) draws them: front and back mirror; facing side there's the near one; a
+ * quarter turned, the near one's on our right from the front and on our left from behind.
+ */
+const FIST = {
+  left: [11, 25], right: [20, 25], side: [16, 25], quarterLeft: [11, 25], quarterRight: [19, 25],
+} as const satisfies Record<string, Point>;
 
 type Held =
   | { kind: "blade"; lengthPx: number; widthPx: number; blade: string; hilt: string }
@@ -32,29 +37,39 @@ export const HELD: Readonly<Record<string, Held>> = {
   skillbook: { kind: "book" },
 } satisfies Partial<Record<ItemId, Held>>;
 
-/** Where a hand is in one picture, which way is away from the body (-1 left, 1 right), and its layer. */
-interface Grip { fist: Point; out: -1 | 1; layer: Layer }
+/**
+ * Where a hand is in one picture, which way is away from the body (-1 left, 1 right), which way a blade in it points,
+ * and its layer.
+ */
+interface Grip { fist: Point; out: -1 | 1; blade: Point; layer: Layer }
+/** Held up and out, as seen from the front or the back; and pointing ahead, lower: the face is in the way above. */
+const UP_AND_OUT = 0.5, AHEAD: Point = [-0.85, -0.53];
 
 /**
  * Facing us, the right hand is on our left; from behind, on our right. Facing side (left) there's one fist: it
  * holds whatever the hands hold, a shield over the front of the body; a second blade shows past the body, behind it.
+ * A quarter turned (to the left) the left hand is the near one. A blade points both out and ahead: on our left the two
+ * add up, and on our right they nearly cancel, so it stands almost upright.
  */
 function gripOf(facing: ChibiFacing, hand: Hand, both: boolean): Grip {
   if (facing === "side") return hand === "leftHand" && both
-    ? { fist: [FIST.side[0] + 1, FIST.side[1] - 1], out: -1, layer: "hairBack" }
-    : { fist: FIST.side, out: -1, layer: "weapon" };
-  const ourLeft = (facing === "front") === (hand === "rightHand");
-  return { fist: ourLeft ? FIST.left : FIST.right, out: ourLeft ? -1 : 1, layer: "weapon" };
+    ? { fist: [FIST.side[0] + 1, FIST.side[1] - 1], out: -1, blade: AHEAD, layer: "hairBack" }
+    : { fist: FIST.side, out: -1, blade: AHEAD, layer: "weapon" };
+  if (facing === "frontQuarter" || facing === "backQuarter") {
+    const ourLeft = (facing === "frontQuarter") === (hand === "rightHand");
+    if (ourLeft) return { fist: FIST.quarterLeft, out: -1, blade: AHEAD, layer: "weapon" };
+    return { fist: FIST.quarterRight, out: 1, blade: [0.34, -0.94], layer: facing === "backQuarter" ? "hairBack" : "weapon" };
+  }
+  const ourLeft = (facing === "front") === (hand === "rightHand"), out = ourLeft ? -1 : 1;
+  return { fist: ourLeft ? FIST.left : FIST.right, out, blade: [out * UP_AND_OUT, -0.87], layer: "weapon" };
 }
 
 /**
  * A blade held out and up, away from the body. The hilt is in the fist; the blade passes in front of the big head's
  * edge (it's held beside it, and the head would hide it all), unless it's the far hand's, behind the body.
  */
-function blade(held: Extract<Held, { kind: "blade" }>, grip: Grip, facing: ChibiFacing): Piece {
-  const { fist: [fx, fy], out } = grip;
-  // Facing side it points ahead, lower: the face is in the way above.
-  const [ux, uy] = facing === "side" ? [out * 0.85, -0.53] : [out * 0.5, -0.87];
+function blade(held: Extract<Held, { kind: "blade" }>, grip: Grip): Piece {
+  const { fist: [fx, fy], blade: [ux, uy] } = grip;
   const at = (along: number, across: number): Point =>
     [fx + 0.5 + ux * along - uy * across, fy + 0.5 + uy * along + ux * across];
   const half = held.widthPx / 2, len = held.lengthPx;
@@ -120,16 +135,24 @@ function bow({ fist: [fx, fy], out, layer }: Grip, facing: ChibiFacing): Piece {
   return { weapon: cord, [side ? "armwear" : "headwear"]: wood };
 }
 
-/** A round wooden shield on the forearm, its face to us from the front, its back (boards, no boss) from behind. */
+/** How wide a round shield looks, and whether its face (with the boss) is to us or its back (boards). */
+function shieldSeen(facing: ChibiFacing, out: -1 | 1): { halfWidth: number; face: boolean } {
+  if (facing === "side") return { halfWidth: 2.6, face: false };
+  if (facing === "front" || facing === "back") return { halfWidth: 3.6, face: facing === "front" };
+  const near = (facing === "frontQuarter") === (out === 1);
+  return { halfWidth: near ? 3.3 : 2.6, face: near };
+}
+
+/** A round wooden shield on the forearm. */
 function shield({ fist: [fx, fy], out }: Grip, facing: ChibiFacing): Draw {
+  const { halfWidth, face: faceOn } = shieldSeen(facing, out);
   const cx = facing === "side" ? fx - 2.5 : fx + 0.5 + out * 0.5, cy = fy - 0.5;
-  const face = ellipse(cx, cy, facing === "side" ? 2.6 : 3.6, 4);
-  const inner = ellipse(cx, cy, facing === "side" ? 1.6 : 2.6, 3);
+  const face = ellipse(cx, cy, halfWidth, 4), inner = ellipse(cx, cy, halfWidth - 1, 3);
   return (pen) => {
     pen.fill(face, ink("steel", SHADOW));
     pen.fill(inner, ink("root", BASE));
     pen.shade((x, y) => inner(x, y) && !inner(x - 1, y - 1), LIGHT);
-    if (facing === "front") pen.fill(rect(Math.floor(cx), Math.floor(cy), Math.floor(cx), Math.floor(cy)),
+    if (faceOn) pen.fill(rect(Math.floor(cx), Math.floor(cy), Math.floor(cx), Math.floor(cy)),
       ink("steel", LIGHT));
   };
 }
@@ -147,10 +170,13 @@ function book({ fist: [fx, fy], out }: Grip): Draw {
 
 function heldPiece(held: Held, grip: Grip, facing: ChibiFacing): Piece {
   switch (held.kind) {
-    case "blade": return blade(held, grip, facing);
+    case "blade": return blade(held, grip);
     case "bow": return bow(grip, facing);
-    // Over the arm it's strapped to, facing us or side on; from behind, the arm's over it.
-    case "shield": return { [facing === "back" ? grip.layer : "armwear"]: shield(grip, facing) };
+    // Over the arm it's strapped to, but for one seen from its back: that arm's over it.
+    case "shield": {
+      const over = facing === "side" || shieldSeen(facing, grip.out).face;
+      return { [over ? "armwear" : grip.layer]: shield(grip, facing) };
+    }
     case "book": return { [grip.layer]: book(grip) };
   }
 }
@@ -164,8 +190,6 @@ export function heldArt(item: ItemId, hand: Hand, other?: ItemId): Art | null {
   if (!held) return null;
   const otherHeld = other ? HELD[other] : undefined;
   const both = !!otherHeld && held.kind !== "shield" && otherHeld.kind !== "shield";
-  const piece = (facing: ChibiFacing): Piece => {
-    return heldPiece(held, gripOf(facing, hand, both), facing);
-  };
-  return { chibi: { front: piece("front"), back: piece("back"), side: piece("side") } };
+  const pieces = CHIBI_FACINGS.map((facing) => [facing, heldPiece(held, gripOf(facing, hand, both), facing)]);
+  return { chibi: Object.fromEntries(pieces) as Record<ChibiFacing, Piece> };
 }

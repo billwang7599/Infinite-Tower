@@ -1,4 +1,5 @@
-import type { Look, NpcId } from "@infinite-tower/shared";
+import type { NpcId } from "@infinite-tower/shared";
+import type { DrawnLook } from "../../gfx/look/look.js";
 import { apothecaryLook } from "./apothecary/look.js";
 import { bramLook } from "./bram/look.js";
 import { burnerLook } from "./burner/look.js";
@@ -26,7 +27,7 @@ import { tobinLook } from "./tobin/look.js";
 
 export interface NpcLook {
   name: string;
-  look: Look;
+  look: DrawnLook;
 }
 
 export const NPC_LOOKS: Record<NpcId, NpcLook> = {

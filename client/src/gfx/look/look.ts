@@ -8,6 +8,7 @@ import {
   render, type Art, type BattleFacing, type BattleFrame, type ChibiFacing, type Picture, type Sketch,
 } from "./art.js";
 import { TRACED_PICTURES } from "./base.js";
+import { BEARD_TYPES, type Beard } from "./beard.js";
 import { leftHanded, type Pose, type SwordPose } from "./battle.js";
 import { BODIES, BODY_TYPES } from "./body.js";
 import { EYE_TYPES, MOUTH_TYPES } from "./face.js";
@@ -20,10 +21,15 @@ import { SWORD } from "./sword.js";
 export type { Look };
 export { BATTLE_FACINGS, CHIBI_FACINGS, type BattleFacing, type ChibiFacing } from "./art.js";
 
-function lookArts(look: Look, wear: Wear): (readonly [string, Art])[] {
+/** A look and what only an NPC's may add to it. */
+export interface NpcOnly { beard?: Beard }
+export type DrawnLook = Look & NpcOnly;
+
+function lookArts(look: DrawnLook, wear: Wear): (readonly [string, Art])[] {
   return [
     ["base", BODIES[look.body]], ["base", FACE_SHAPES[look.face]], ["base", CROWN_CUTS[look.hair]],
     ["hair", HAIR_STYLES[look.hair]], ["eyes", EYE_TYPES[look.eyes]], ["mouth", MOUTH_TYPES[look.mouth]],
+    ...(look.beard ? [["beard", BEARD_TYPES[look.beard]] as const] : []),
     ...Object.entries(wear),
   ];
 }
@@ -33,7 +39,7 @@ export const portraitSketch = (look: Look, wear: Wear = STARTER_CLOTHES): Sketch
   parts: lookArts(look, wear).map(([part, art]) => [part, art.portrait]),
 });
 
-export const chibiSketch = (look: Look, facing: ChibiFacing, wear: Wear = STARTER_CLOTHES): Sketch => ({
+export const chibiSketch = (look: DrawnLook, facing: ChibiFacing, wear: Wear = STARTER_CLOTHES): Sketch => ({
   view: "chibi", frame: BODY_TYPES[look.body].chibi[facing], colors: colorsOf(look),
   parts: lookArts(look, wear).map(([part, art]) => [part, art.chibi?.[facing]]),
 });
@@ -52,7 +58,7 @@ export function battleSketch(
 export const drawPortrait = (look: Look, wear?: Wear): Picture => render(portraitSketch(look, wear));
 
 /** The chibi facing `facing`; the overworld picks one by where the player last walked. */
-export const drawChibi = (look: Look, facing: ChibiFacing, wear?: Wear): Picture =>
+export const drawChibi = (look: DrawnLook, facing: ChibiFacing, wear?: Wear): Picture =>
   render(chibiSketch(look, facing, wear));
 
 const TRACED_PARTS: Readonly<Record<string, Readonly<Record<string, Art>>>> = {
