@@ -182,13 +182,13 @@ KNOT_AT = np.array([0, .56, -1.02])
 
 
 def tied():
-    """Drawn back from the brow, the temples and the nape to the band."""
+    """Drawn back from the brow, the temples and the nape to the band; with no shine, which would run along them in whiskers."""
     to = KNOT_AT + [0, 0, .06]
     for x, y, z in ((-.50, .84, .20), (.50, .84, .20), (-.20, 1.03, .16), (.20, 1.03, .16), (.0, 1.05, .10)):
-        yield lock([(x, y, z), (x * .95, min(y + .02, 1.04), -.32), (x * .55, .86, -.76), to], .46, .10, .8, steps=7, sides=5)
+        yield *lock([(x, y, z), (x * .95, min(y + .02, 1.04), -.32), (x * .55, .86, -.76), to], .46, .10, .8, steps=7, sides=5), 0
     for a, y, w in ((66, .52, .46), (88, .16, .46), (113, -.16, .46), (142, -.46, .46), (180, -.56, .50), (218, -.46, .46), (247, -.16, .46), (272, .16, .46), (294, .52, .46)):
         half = on(a + (180 - a) * .55, y + (to[1] - y) * .5, 1.05)
-        yield lock([on(a, y, .98), half, to], w, .13, .8, steps=7, sides=6)
+        yield *lock([on(a, y, .98), half, to], w, .13, .8, steps=7, sides=6), 0
 
 
 def tail():
@@ -229,7 +229,7 @@ def tresses(locks, length):
     the crown; each lock's shine sits higher or lower, so it never makes one even row."""
     across, shift = [], []
     for i, l in enumerate(locks):
-        k = strip_of(l[0], i) if i else 0
+        k = 0 if not i else l[4] if len(l) > 4 else strip_of(l[0], i)
         across.append((k + (np.clip(l[3], .04, .96) if i else l[3])) / STRIPS)
         shift.append(np.full(len(l[0]), JITTER.uniform(-.06, .05) if i else 0))
     u, q, n = merge([l[:3] for l in locks])
