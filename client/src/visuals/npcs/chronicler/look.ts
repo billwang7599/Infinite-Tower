@@ -5,5 +5,6 @@ export const chroniclerLook: NpcLook = {
   look: {
     body: "skinny", face: "square", skin: "porcelain", hair: "short", hairColor: "brown", eyes: "sleepy",
     eyeColor: "violet", mouth: "flat", outfit: "soot", accent: "gold",
+    costume: [{ wear: "robe", color: "cloth", trim: "accent" }, { wear: "flatCap", color: "cloth", trim: "accent" }],
   },
 };

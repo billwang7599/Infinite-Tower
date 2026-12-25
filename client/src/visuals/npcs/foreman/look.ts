@@ -5,5 +5,10 @@ export const foremanLook: NpcLook = {
   look: {
     body: "wide", face: "square", skin: "tan", hair: "short", hairColor: "silver", eyes: "sleepy",
     eyeColor: "blue", mouth: "flat", outfit: "ash", accent: "orange",
+    costume: [
+      { wear: "coat", color: "cloth" },
+      { wear: "strap", color: "fleece" },
+      { wear: "neckcloth", color: "accent" },
+    ],
   },
 };

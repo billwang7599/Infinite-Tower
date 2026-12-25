@@ -5,5 +5,6 @@ export const herbalistLook: NpcLook = {
   look: {
     body: "medium", face: "soft", skin: "tan", hair: "bob", hairColor: "silver", eyes: "round",
     eyeColor: "teal", mouth: "smile", outfit: "moss", accent: "white",
+    costume: [{ wear: "waistApron", color: "canvas" }, { wear: "shawl", color: "cloth", trim: "accent" }],
   },
 };

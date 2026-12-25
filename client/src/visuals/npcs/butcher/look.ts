@@ -5,5 +5,6 @@ export const butcherLook: NpcLook = {
   look: {
     body: "wide", face: "square", skin: "light", hair: "short", hairColor: "brown", eyes: "round",
     eyeColor: "blue", mouth: "grin", outfit: "chalk", accent: "crimson",
+    costume: [{ wear: "apron", color: "hide" }, { wear: "neckcloth", color: "accent" }],
   },
 };

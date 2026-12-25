@@ -5,5 +5,10 @@ export const apothecaryLook: NpcLook = {
   look: {
     body: "skinny", face: "soft", skin: "light", hair: "long", hairColor: "black", eyes: "sleepy",
     eyeColor: "violet", mouth: "cat", outfit: "slate", accent: "violet",
+    costume: [
+      { wear: "coat", color: "cloth", trim: "accent" },
+      { wear: "neckcloth", color: "accent" },
+      { wear: "strap", color: "hide", trim: "rust" },
+    ],
   },
 };

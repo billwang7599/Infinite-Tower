@@ -5,5 +5,6 @@ export const scavengerLook: NpcLook = {
   look: {
     body: "skinny", face: "sharp", skin: "light", hair: "ponytail", hairColor: "red", eyes: "cat",
     eyeColor: "teal", mouth: "grin", outfit: "moss", accent: "cyan",
+    costume: [{ wear: "cloak", color: "hide" }, { wear: "neckcloth", color: "accent" }],
   },
 };

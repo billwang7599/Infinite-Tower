@@ -5,5 +5,6 @@ export const smithLook: NpcLook = {
   look: {
     body: "wide", face: "square", skin: "dark", hair: "short", hairColor: "black", eyes: "round",
     eyeColor: "gold", mouth: "flat", outfit: "soot", accent: "crimson",
+    costume: [{ wear: "apron", color: "hide" }, { wear: "neckcloth", color: "accent" }],
   },
 };
