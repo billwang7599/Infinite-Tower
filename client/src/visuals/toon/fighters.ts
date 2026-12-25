@@ -2,11 +2,13 @@ import type { Material } from "@babylonjs/core/Materials/material.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import type { Geometry } from "@babylonjs/core/Meshes/geometry.js";
 import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Entity } from "@infinite-tower/shared";
+import { bendHull } from "../battle/person/skin.js";
 import { ownOutline } from "../battle/pixel.js";
 import { ditherFades, ditherPlain } from "./ditherPass.js";
 import { hullNormals } from "./hull.js";
@@ -43,6 +45,15 @@ export function toonFighters(scene: Scene, nodes: ReadonlyMap<Entity, TransformN
 
 /** Outline hulls, so a hull being made isn't taken for a new part to shade. */
 const hulls = new WeakSet<AbstractMesh>();
+
+/** Each geometry's hull normals, found once however many meshes share it (every person's body). */
+const hullOf = new WeakMap<Geometry, Float32Array>();
+function hullNormalsOf(mesh: Mesh, positions: ArrayLike<number>, normals: ArrayLike<number>): Float32Array {
+  const { geometry } = mesh;
+  const kept = geometry && hullOf.get(geometry), found = kept ?? hullNormals(positions, normals);
+  if (geometry && !kept) hullOf.set(geometry, found);
+  return found;
+}
 
 /**
  * The cel look for one scene, for fighters and loaded models alike. `blockPx`: the arena's pixel block (1 when it
@@ -100,7 +111,8 @@ export function makeToon(scene: Scene, blockPx: () => number): ToonMesh {
     if (mark.outline === false || !positions || !normals || !indices) return null;
     const hull = new Mesh(`${mesh.name}-outline`, scene, mesh);
     hulls.add(hull);
-    Object.assign(new VertexData(), { positions, indices, normals: hullNormals(positions, normals) }).applyToMesh(hull);
+    Object.assign(new VertexData(), { positions, indices, normals: hullNormalsOf(mesh, positions, normals) }).applyToMesh(hull);
+    bendHull(hull, mesh);
     hull.material = outlineOf(material, mark.base ?? material.diffuseColor);
     hull.isPickable = false;
     hull.receiveShadows = false;

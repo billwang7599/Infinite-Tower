@@ -3,6 +3,7 @@ import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { type EnemyAttacks, smoothstep, type Vec3 } from "@infinite-tower/shared";
 import type { Joints } from "./person/skeleton.js";
+import { regionOf } from "./person/skin.js";
 
 /**
  * In the close view your own head sits between the eye and a foe at sword's reach: a short foe's sword hip, low blade
@@ -108,7 +109,7 @@ export const headMeshes = (meshes: readonly AbstractMesh[], joints: Joints): Abs
 
 /** Your neck's parts (and the collar round it), not the head's: faded with the head, so no solid stump is left. */
 export const neckMeshes = (meshes: readonly AbstractMesh[], joints: Joints): AbstractMesh[] =>
-  meshes.filter((m) => m.isDescendantOf(joints.neck) && !m.isDescendantOf(joints.head));
+  meshes.filter((m) => regionOf(m) === "neck" || (m.isDescendantOf(joints.neck) && !m.isDescendantOf(joints.head)));
 
 /**
  * Everything drawn for these parts: each with what hangs on it, its ink outline hull above all. The hull is made

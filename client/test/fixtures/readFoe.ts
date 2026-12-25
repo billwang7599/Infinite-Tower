@@ -15,7 +15,7 @@ import { personPose, POSED_JOINTS } from "../../src/visuals/battle/person/pose.j
 import { MOTIONS } from "../../src/visuals/battle/weapons.js";
 import { headBall, headMeshes, headSeenGoal } from "../../src/visuals/battle/selfFade.js";
 import { buildPerson, personBuild } from "../../src/visuals/battle/person/model.js";
-import { wearOf } from "../../src/visuals/battle/person/body.js";
+import { wearOf } from "../../src/visuals/battle/person/worn.js";
 import type { ArenaScene } from "../../src/visuals/battle/scene.js";
 import { WEAPON_LOOKS } from "../../src/visuals/battle/weapons.js";
 import { koboldGreatswordVisual } from "../../src/visuals/enemies/kobold-greatsword/animation.js";

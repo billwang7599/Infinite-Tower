@@ -19,7 +19,7 @@ import { LocalPlayer } from "../../../modes/components.js";
 import { blinkedOut } from "../blink.js";
 import type { ArenaScene } from "../scene.js";
 import { motionOf, WEAPON_LOOKS, type WeaponLook } from "../weapons.js";
-import { SHAPES, shownGear, wearOf, type ShownGear } from "./body.js";
+import { SHAPES } from "./body.js";
 import { ROUNDNESS, type Section } from "./loft.js";
 import { buildPerson, disposePerson, personBuild, toMetres, type PersonBuild, type PersonModel } from "./model.js";
 import { flashPerson } from "./flash.js";
@@ -27,6 +27,8 @@ import { DEFEAT, fallenArms, keepArmsUp, restOnGround } from "./defeat.js";
 import { reactionAt } from "../clips/reactions.js";
 import { FLINCH, flinchOf, type Flinch } from "../flinch.js";
 import { overlayDanger } from "../danger.js";
+import { regionOf } from "./skin.js";
+import { shownGear, wearOf, type ShownGear } from "./worn.js";
 import { STILL_HAIR, strideOf, swayHair, type Sway } from "./motion.js";
 import { drawnStep, easeGrip, LANDING, OFF_GRIP_M, personPose, POSED_JOINTS, type PersonPose } from "./pose.js";
 import { M_PER_PX, restAt, stretched, type JointName, type Joints } from "./skeleton.js";
@@ -378,7 +380,8 @@ export function framePerson(
 
 /** Every part but the arms, which lie where their hands are put. */
 const bodyParts = ({ meshes, joints }: PersonModel): Mesh[] =>
-  meshes.filter((m) => !m.isDescendantOf(joints["upper_arm.R"]) && !m.isDescendantOf(joints["upper_arm.L"]));
+  meshes.filter((m) => !regionOf(m)?.startsWith("arm") && !m.isDescendantOf(joints["upper_arm.R"])
+    && !m.isDescendantOf(joints["upper_arm.L"]));
 
 /** The flinch's bend and roll on the chest and neck, their signs as the skeleton's joints turn. */
 export const FLINCH_SIGN = { back: -1, roll: -1 } as const;

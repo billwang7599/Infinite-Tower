@@ -14,6 +14,7 @@ import type { Vec3 } from "@infinite-tower/shared";
 import type { BoundingBox } from "@babylonjs/core/Culling/boundingBox.js";
 import { toSurface } from "./nearest.js";
 import { cutsAtLens } from "./lensCut.js";
+import { posedBoxes } from "./person/skin.js";
 import { bulkShown, LENS_FADE, lensShown } from "./occlusion.js";
 import { smoothstep } from "@infinite-tower/shared";
 
@@ -66,6 +67,10 @@ export function toPart(eye: Vec3, mesh: AbstractMesh): number {
   return Math.max(boxM, toSurface(eye, mesh) ?? boxM);
 }
 
+/** How far the eye is from a part as it's posed: from its own box, or, bending on a skeleton, each bone's stretch of it. */
+const toPosed = (eye: Vec3, mesh: AbstractMesh): number =>
+  Math.min(...(posedBoxes(mesh) ?? [mesh.getBoundingInfo().boundingBox]).map((box) => toOrientedBox(eye, box)));
+
 /** How thick a part is across the view, at its thinner side (half, m): its box's middle half-size. */
 const bulkOf = (box: BoundingBox): number => {
   const half = box.directions.map((a, i) => Math.abs(box.extendSize.asArray()[i]!) * Math.hypot(a.x, a.y, a.z));
@@ -95,7 +100,7 @@ export function lensFade(root: Node, eye: Vec3, giant = false): Map<AbstractMesh
     // long limb swung across (a giant's arm) isn't measured by the far larger world box around it.
     const s = g && exact.has(g) ? smoothstep(LENS_FADE.goneM, LENS_FADE.clearM, toPart(eye, mesh))
       : g ? lensShown(eye, box.minimumWorld, box.maximumWorld)
-      : bulkShown(toOrientedBox(eye, box), giant ? bulkOf(box) : 0);
+      : bulkShown(toPosed(eye, mesh), giant ? bulkOf(box) : 0);
     own.set(mesh, s);
     if (g && mesh.isEnabled()) {
       groupOf.set(mesh, g);
@@ -133,6 +138,6 @@ export function toTrunk(eye: Vec3, root: Node): number {
   const trunk = trunkOf(root);
   if (!trunk) return Infinity;
   trunk.computeWorldMatrix(true);
-  const box = trunk.getBoundingInfo().boundingBox;
-  return toOrientedBox({ x: eye.x, y: Math.max(eye.y, box.centerWorld.y), z: eye.z }, box);
+  return Math.min(...(posedBoxes(trunk) ?? [trunk.getBoundingInfo().boundingBox]).map((box) =>
+    toOrientedBox({ x: eye.x, y: Math.max(eye.y, box.centerWorld.y), z: eye.z }, box)));
 }

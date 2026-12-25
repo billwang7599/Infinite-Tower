@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { Mesh, NullEngine, Scene, TransformNode } from "@babylonjs/core";
 import { PLAYER_LOOK } from "@infinite-tower/shared";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
-import { wearOf } from "../../../src/visuals/battle/person/body.js";
+import { wearOf } from "../../../src/visuals/battle/person/worn.js";
 import { headBall, headMeshes } from "../../../src/visuals/battle/selfFade.js";
 import { selfHead } from "../../../src/visuals/battle/selfHead.js";
 

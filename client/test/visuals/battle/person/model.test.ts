@@ -9,9 +9,8 @@ import {
 import { ACCENTS, DYES, EYES, HAIR, SKIN } from "../../../../src/gfx/look/palette.js";
 import { BASE } from "../../../../src/gfx/look/pixels.js";
 import { SPRITE_SIZE } from "../../../../src/visuals/battle/pose.js";
-import {
-  shownGear, STARTER_WEAR, wearOf, WORN, type PersonWear,
-} from "../../../../src/visuals/battle/person/body.js";
+import { STARTER_WEAR, type PersonWear } from "../../../../src/visuals/battle/person/body.js";
+import { shownGear, wearOf, WORN } from "../../../../src/visuals/battle/person/worn.js";
 import {
   buildPerson, disposePerson, FILL_EMISSIVE, FILL_LIGHT, personBuild,
 } from "../../../../src/visuals/battle/person/model.js";

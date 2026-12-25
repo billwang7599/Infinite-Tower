@@ -26,6 +26,7 @@ import { createMaterials, type Materials } from "./materials.js";
 import type { DamageNumber } from "./numbers.js";
 import { TOON_ON } from "../toon/flag.js";
 import { makeToon, toonFighters, type ToonMesh } from "../toon/fighters.js";
+import { loadPersonMesh } from "./person/mesh.js";
 import { pixelFlags, pixelPost, pixelScale, type PixelFlags } from "./pixel.js";
 import { createSkillKit, type SkillKit } from "./skills.js";
 
@@ -75,6 +76,7 @@ export function createBattleScene(engine: AbstractEngine, battle: BattleContext)
     : null;
   if (toon) toonFighters(scene, nodes, toon);
   preloadModels(scene);
+  void loadPersonMesh(search);
   preloadTrees(scene);
   return {
     scene, camera, sky, materials, skills: createSkillKit(scene, floorY, materials.slashFx),

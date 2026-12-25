@@ -6,6 +6,7 @@ import { holdingOf } from "../blade.js";
 import type { HeldArms, PersonDrawing } from "./animation.js";
 import type { PersonBuild } from "./model.js";
 import type { PersonPose, PosedJoint } from "./pose.js";
+import { posedPoints } from "./skin.js";
 
 /**
  * Beaten, a person goes to the knees, then drops forward and lies face down, a little askew, the head turned to one
@@ -134,6 +135,11 @@ const TIP_UP_M = 0.02;
 export function lowestPart(meshes: readonly Mesh[], toHolder: Matrix): number {
   let least = Infinity;
   for (const mesh of meshes) {
+    const posed = posedPoints(mesh);
+    if (posed) {
+      least = Math.min(least, ...posed.map((p) => p.y));
+      continue;
+    }
     const at = mesh.getVerticesData("position");
     if (!at) continue;
     const m = mesh.computeWorldMatrix(true).multiply(toHolder).m;
