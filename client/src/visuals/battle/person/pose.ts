@@ -19,9 +19,9 @@ import { defeatBody, fallenHands, type Fallen } from "./defeat.js";
 import { burstLook } from "../burstLook.js";
 import { motionClips } from "../clips/clip.js";
 import {
-  bendBack, blockWeight, dazedWeight, dodgeWeight, freeHand, READY_WEIGHT, staggerWeight, standOn, stayBack, swingWeight,
-  mixWeight, type Weight,
+  bendBack, blockWeight, dazedWeight, dodgeWeight, freeHand, mixWeight, staggerWeight, standOn, stayBack, swingWeight,
 } from "./weight.js";
+import { READY_WEIGHT, type Weight } from "./weightKeys.js";
 
 export const KEY_EASE_TIME = 0.07;
 const CREEP_SHARE = 0.25;
@@ -446,6 +446,8 @@ const FREE_ARM: readonly PlayerData["action"][] = ["none", "attack", "dodge", "s
 /** Of the walk's arm swing, the share a hand held ready still takes. */
 const READY_ARM_SWING = 0.5;
 
+/** The free hand is at least this far (m) from the sword's. */
+const FREE_ROOM_M = 0.26;
 /** Of how far the body stays back for its arms, the share its feet go with it. */
 const FEET_FOLLOW = 0.5;
 
@@ -480,7 +482,11 @@ function layWeight(
   if (!handFree || !FREE_ARM.includes(player.action)) return;
   const at = freeHand(w, side, { x: p.shift.x, y: p.rootY, z: p.shift.z });
   if (walking) at.z += walkKey(o.walk.phase / (2 * Math.PI) + (side === 1 ? 0 : 0.5), WALK.arm) * READY_ARM_SWING;
-  p.offHand = unturned({ x: at.x, y: at.y - p.under.rootY, z: at.z }, p.joints.root);
+  const free = unturned({ x: at.x, y: at.y - p.under.rootY, z: at.z }, p.joints.root);
+  // The sword held on that side, the free hand makes room for it.
+  const room = FREE_ROOM_M ** 2 - (free.y - p.hand.y) ** 2 - (free.z - p.hand.z) ** 2;
+  if (room > 0) free.x = side * Math.min(side * free.x, side * p.hand.x - Math.sqrt(room));
+  p.offHand = free;
   p.offFree = true;
 }
 
