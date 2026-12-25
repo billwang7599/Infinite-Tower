@@ -6,17 +6,18 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { PLAYER, type Entity, type Look } from "@infinite-tower/shared";
+import { PLAYER, type Entity } from "@infinite-tower/shared";
 import { ITEM_RAMPS } from "../../../gfx/items/items.js";
 import type { Picture } from "../../../gfx/look/art.js";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
-import { colorsOf } from "../../../gfx/look/look.js";
+import { colorsOf, type DrawnLook } from "../../../gfx/look/look.js";
 import type { Ramp } from "../../../gfx/look/palette.js";
 import { BASE, DEEP, SHADOW } from "../../../gfx/look/pixels.js";
 import { colorMaterial } from "../../materials.js";
 import { TOON_ON } from "../../toon/flag.js";
 import { markToon } from "../../toon/marks.js";
 import type { ArenaScene } from "../scene.js";
+import { buildBeard } from "./beard.js";
 import { buildHead, faceTexels, HEAD, hairTexels } from "./head.js";
 import { SHAPES, STARTER_WEAR, type BodyPart, type PersonWear, type RampName, type Shape } from "./body.js";
 import { loft, sectionAt, type Section } from "./loft.js";
@@ -35,7 +36,7 @@ export const FILL_EMISSIVE = Color3.White().scale(FILL_LIGHT / DIFFUSE_SHARE);
 const COLORS = ["skin", "hair", "iris", "cloth", "accent", "leather", "wool", "line", "linen"] as const;
 
 export interface PersonBuild {
-  look: Look;
+  look: DrawnLook;
   colors: Record<(typeof COLORS)[number], string>;
   shoulderM: number;
   waistM: number;
@@ -50,7 +51,7 @@ export interface PersonBuild {
   headY: number;
 }
 
-export function personBuild(look: Look): PersonBuild {
+export function personBuild(look: DrawnLook): PersonBuild {
   const b = BATTLE_BUILDS[look.body], ramps = colorsOf(look), at = (j: JointName) => restInModel(j, look.body);
   const head = scaleOf("head") * M_PER_PX;
   // The hands are placed from the swing frame, not the body's own shoulder (frame.ts).
@@ -181,6 +182,7 @@ export function buildPerson(
     }
   }
   buildHead({ scene, part, mat }, fadesWhole(joints.head), joints.hair, look);
+  if (look.beard) buildBeard({ scene, part, mat }, joints.head, look.beard);
 
   for (const m of meshes) sky.castShadows(m);
   return { holder, joints, materials: [...materials.values()], meshes };

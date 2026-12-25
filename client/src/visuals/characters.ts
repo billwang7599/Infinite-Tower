@@ -21,7 +21,7 @@ export const PAINT_GAP_MS = 16;
 /** Front frames are painted only when first shown: only other players ever see them. */
 export class PlayerLook<Sprite> {
   private worn: string | null = null;
-  private look: Look | null = null;
+  private look: DrawnLook | null = null;
   private hand: Hand | null = "rightHand";
   private unpainted: (() => void)[] = [];
   private nextSlice: ReturnType<typeof setTimeout> | undefined;
@@ -32,11 +32,11 @@ export class PlayerLook<Sprite> {
     private readonly redraw: (sprite: Sprite, draw: SpriteDraw) => void,
   ) {}
 
-  get current(): Look | null {
+  get current(): DrawnLook | null {
     return this.look;
   }
 
-  wear(look: Look): void {
+  wear(look: DrawnLook): void {
     const key = JSON.stringify(look);
     if (key === this.worn) return;
     this.worn = key;

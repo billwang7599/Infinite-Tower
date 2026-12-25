@@ -6,7 +6,7 @@ import type { Look, Vec3 } from "@infinite-tower/shared";
 import type { Picture } from "../../../gfx/look/art.js";
 import type { Ramp } from "../../../gfx/look/palette.js";
 import { BASE, DEEP, LIGHT, SHADOW } from "../../../gfx/look/pixels.js";
-import { sweepRings } from "../../enemies/form.js";
+import { sweepRings, type Knot, type SweepOptions } from "../../enemies/form.js";
 import { ringSurface } from "../../toon/rings.js";
 import { loft, type Section } from "./loft.js";
 import { drawFace } from "./face.js";
@@ -49,7 +49,8 @@ export function hairTexels(ramp: Ramp): Picture {
 const unitSphere = (): VertexData => VertexData.CreateSphere({ segments: 24, diameter: 2 });
 const R = { x: HEAD.x * M_PER_PX, y: HEAD.y * M_PER_PX, z: HEAD.z * M_PER_PX };
 const MIDDLE_M = HEAD.middlePx * M_PER_PX;
-const inHead = (u: Vec3): Vec3 => ({ x: u.x * R.x, y: MIDDLE_M + u.y * R.y, z: u.z * R.z });
+/** A point of the unit head (+z the face, +y the crown), in metres from the head joint. */
+export const inHead = (u: Vec3): Vec3 => ({ x: u.x * R.x, y: MIDDLE_M + u.y * R.y, z: u.z * R.z });
 
 function meshOf(kit: Kit, name: string, positions: number[], indices: number[], uvs: number[]): Mesh {
   const normals: number[] = [];
@@ -80,7 +81,7 @@ function headMesh(kit: Kit, face: Look["face"]): Mesh {
 }
 
 /** `sways`: hangs from the hair joint, so it swings. */
-interface Lock { from: Vec3; to: Vec3; width: number; sways?: boolean; bow?: number }
+export interface Lock { from: Vec3; to: Vec3; width: number; sways?: boolean; bow?: number }
 export interface HairStyle {
   /** Where on the unit head the hair lies (+z the face, +y the crown). */
   covers: (x: number, y: number, z: number) => boolean;
@@ -172,22 +173,24 @@ function hairShell(kit: Kit, style: HairStyle): Mesh {
   return meshOf(kit, "person-hair", positions, indices, uvs);
 }
 
+export const sweptData = (knots: readonly Knot[], o: SweepOptions & { sides: number }): VertexData =>
+  Object.assign(new VertexData(), ringSurface(sweepRings(knots, o), o.sides));
+
 /**
  * A lock of hair: a ribbon thick at its root, bowed out over the head and coming to a point, its flat side on the
  * head, so locks lie on the hair like an anime's, not as spikes.
  */
-function lockData(lock: Lock, on: (at: Vec3) => Vec3): VertexData {
+export function lockData(lock: Lock, on: (at: Vec3) => Vec3): VertexData {
   const mid = { x: (lock.from.x + lock.to.x) / 2, y: (lock.from.y + lock.to.y) / 2, z: (lock.from.z + lock.to.z) / 2 };
   const out = Math.hypot(mid.x, mid.y, mid.z) || 1, bow = lock.bow ?? 0.12;
   const bowed = { x: mid.x * (1 + bow / out), y: mid.y * (1 + bow / out), z: mid.z * (1 + bow / out) };
   const [a, m, b] = [lock.from, bowed, lock.to].map((u) => on(inHead(u))) as [Vec3, Vec3, Vec3];
   const along = { x: b.x - a.x, y: b.y - a.y, z: b.z - a.z }, n = { x: mid.x, y: mid.y, z: mid.z };
   const side = { x: along.y * n.z - along.z * n.y, y: along.z * n.x - along.x * n.z, z: along.x * n.y - along.y * n.x };
-  const r = (lock.width * R.x) / 2, sides = 10;
-  const rings = sweepRings([
+  const r = (lock.width * R.x) / 2;
+  return sweptData([
     { at: a, r, flat: 0.42 }, { at: m, r: r * 0.85, flat: 0.42 }, { at: b, r: 0, flat: 0.42 },
-  ], { smooth: 5, sides, side, domes: [true, false] });
-  return Object.assign(new VertexData(), ringSurface(rings, sides));
+  ], { smooth: 5, sides: 10, side, domes: [true, false] });
 }
 
 const PIVOT = restAt("hair", "medium");
