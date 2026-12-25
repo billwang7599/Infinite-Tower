@@ -40,6 +40,8 @@ export interface OverworldScene {
     bedroll: StandardMaterial;
     blob: StandardMaterial;
     looks: LookCache<StandardMaterial>;
+    /** People mid-step (steps.ts), only while someone who looks like that walks. */
+    steps: LookCache<StandardMaterial>;
     names: Map<string, StandardMaterial>;
   };
   state: OverworldState;
@@ -107,6 +109,7 @@ export function createOverworldScene(
     bedroll: sprite("overworld-bedroll", drawBedroll),
     blob: blobMaterial(scene),
     looks: new LookCache((material) => material.dispose(true, true)),
+    steps: new LookCache((material) => material.dispose(true, true), 0),
     names: new Map(),
   };
   holdMarks(scene, materials);

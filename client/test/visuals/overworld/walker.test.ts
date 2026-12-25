@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { describe, mock, test } from "node:test";
 import { VIEWS } from "../../../src/gfx/look/art.js";
 import { PERSON_FOOT_SHARE } from "../../../src/visuals/overworld/figure.js";
 import { ENEMY_LOOKS } from "../../../src/visuals/enemies/index.js";
@@ -8,6 +8,8 @@ import { FRAME_TIME, someone } from "../../fixtures/walkers.js";
 
 const SIZE = 1.6, PIXEL = SIZE / VIEWS.chibi.height, WALK = 5;
 const frames = (seconds: number) => Math.round(seconds / FRAME_TIME);
+// One fake clock for them all: pictures painted ahead wait in a queue that outlives a test.
+mock.timers.enable({ apis: ["setTimeout"] });
 const near = (a: number, b: number) => Math.abs(a - b) < 1e-6;
 
 describe("a person's feet", () => {
@@ -32,6 +34,57 @@ describe("a person's feet", () => {
       who.frame(i < frames(2) ? WALK : 0);
       assert.ok(who.scene.getMeshByName("overworld-bubble")!.position.y >= who.heights()[0]!);
     }
+  });
+});
+
+describe("a walking person's pictures", () => {
+  const shown = (who: ReturnType<typeof someone>) => who.mesh.material!.name;
+  const run = (who: ReturnType<typeof someone>, seconds: number, vx = 0, vz = 0) => {
+    const names: string[] = [];
+    for (let i = 0; i < frames(seconds); i++) { who.frame(vx, vz); mock.timers.tick(FRAME_TIME * 1000); names.push(shown(who)); }
+    return names;
+  };
+  const stepsHeld = (who: ReturnType<typeof someone>) => who.scene.materials.filter((m) => m.name.startsWith("overworld-step")).length;
+
+  test("standing never paints a step; walking one way paints two pictures", () => {
+    const who = someone("player");
+    assert.ok(run(who, 5).every((n) => n === "overworld-look-front"));
+    assert.equal(stepsHeld(who), 0);
+    const names = run(who, 2, WALK);
+    assert.ok(names.includes("overworld-step-side") && names.includes("overworld-look-side"));
+    assert.equal(stepsHeld(who), 2);
+  });
+
+  test("stopping at any moment shows them standing on both feet in that very frame", () => {
+    const who = someone("player");
+    for (let after = 0.05; after < 0.6; after += 0.05) {
+      run(who, 1 + after, WALK);
+      who.frame(0);
+      assert.equal(shown(who), "overworld-look-side");
+    }
+  });
+
+  test("turning mid-step keeps the foot that's ahead", () => {
+    const who = someone("player");
+    run(who, 1, WALK); run(who, 1, 0, WALK); run(who, 1, WALK, WALK); run(who, 1, WALK); // every view on the way painted
+    for (let i = 0; i < frames(1) && !shown(who).startsWith("overworld-step"); i++) run(who, FRAME_TIME, WALK);
+    assert.ok(shown(who).startsWith("overworld-step"));
+    const names = run(who, 0.09, WALK / Math.SQRT2, WALK / Math.SQRT2);
+    assert.ok(new Set(names.map((n) => n.split("-")[1])).size <= 2);
+    assert.ok(names.filter((n, i) => i > 0 && n.split("-")[1] !== names[i - 1]!.split("-")[1]).length <= 1, names.join());
+  });
+
+  test("everyone alike shares them, and they're let go once nobody walks", () => {
+    const who = someone("player");
+    run(who, 1, WALK);
+    assert.ok(stepsHeld(who) > 0);
+    run(who, 1);
+    assert.equal(who.dropped.length, 0, "kept while they only pause");
+    run(who, 4);
+    assert.equal(stepsHeld(who), 0);
+    run(who, 1, WALK);
+    who.dispose();
+    assert.equal(stepsHeld(who), 0);
   });
 });
 

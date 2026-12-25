@@ -23,7 +23,7 @@ export function overworldView(gear: WornGear = {}) {
       enemies: Object.fromEntries(Object.entries(ENEMY_LOOKS).map(([id, { sprite }]) =>
         [id, spritePictures(scene, id, { ...sprite.views, side: sprite.draw })])),
       alert: material("alert"), fighting: material("fighting"), pile: material("pile"), bedroll: material("bedroll"),
-      blob: material("blob"), looks: cache(), strides: cache(0), names: new Map(),
+      blob: material("blob"), looks: cache(), steps: cache(0), names: new Map(),
     },
     state: { world, player: -1, playerFrom: { x: 0, z: 0 }, stepFraction: 1 },
     look: () => PLAYER_LOOK, worn: () => gear, yawRad: 0, leanRad: 0.3, spread: new Map(),
