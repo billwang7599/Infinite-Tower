@@ -3,13 +3,19 @@
  * tilted to the far side, and the near ear. The face is given row by row, since at this size one pixel is a jaw corner.
  */
 import type { Canvas, Mask, Path } from "../canvas.js";
-import { PLAYER_FACE, rowSpans } from "../head.js";
 import { ACCENTS, CLOTH, EYES, LINE, SKIN } from "../ramps.js";
 
 const { slate, linen } = CLOTH;
 const skin = SKIN.light, crimson = ACCENTS.crimson, iris = EYES.blue;
 /** The strong line, down the far cheek and round the chin to `CHIN_TO`; the near jaw beyond it is softer. */
 const line = "#a83f45", CHIN_TO = 34;
+
+/** The face from its top row down: its first and last pixel in each. */
+const FACE = {
+  top: 18,
+  rows: `22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 21-43 21-43 21-43 22-43 22-43 22-43 22-43 22-42 22-42 22-41
+    23-40 24-39 25-38 26-37 28-36 29-34`,
+};
 
 const KEY = {
   k: LINE[0], K: skin[0], w: "#ffffff", s: "#b9c9e4", d: iris[1], i: iris[2], l: iris[3], L: iris[4], p: iris[0],
@@ -39,8 +45,9 @@ const FAR_EYE = [
 
 function faceMask(c: Canvas): Mask {
   const mask = new Uint8Array(c.width * c.height);
-  rowSpans(PLAYER_FACE).forEach(([from, to], dy) => {
-    for (let x = from; x <= to; x++) mask[(PLAYER_FACE.top + dy) * c.width + x] = 1;
+  FACE.rows.trim().split(/\s+/).forEach((row, dy) => {
+    const [from, to] = row.split("-").map(Number) as [number, number];
+    for (let x = from; x <= to; x++) mask[(FACE.top + dy) * c.width + x] = 1;
   });
   return mask;
 }

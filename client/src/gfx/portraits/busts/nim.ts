@@ -5,17 +5,22 @@
 import { Canvas } from "../canvas.js";
 import { CLOTH_B, ear } from "../folk-b.js";
 import { locks, locksOnSkull } from "../hair.js";
-import { drawTiltedNeck, PLAYER_FACE, type TiltedHead } from "../head.js";
+import { drawTiltedNeck, type TiltedHead } from "../head.js";
 import { drawPlainFeatures, drawPlainHead, shadeBrow } from "../plain-face.js";
 import { ACCENTS, CLOTH, ELDER, EYES, PLAYER_HAIRS, SKIN } from "../ramps.js";
 
 const { moss, hide } = CLOTH_B, { cyan } = ACCENTS, { ash } = CLOTH, { cream: rope } = ELDER;
 const hair = PLAYER_HAIRS.red, skin = SKIN.light, iris = EYES.teal;
 
+/** Small and quick: a short face on a neat round chin. */
 export const nimHead: TiltedHead = {
   skin, line: "#a83f45",
-  face: PLAYER_FACE,
-  chinTo: 34,
+  face: {
+    top: 18,
+    rows: `22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-42 22-41 22-40
+      23-39 24-38 25-37 26-36 27-35 29-33`,
+  },
+  chinTo: 33,
   neck: "30.6,36 31.4,42 31,46 30,54 42,54 46,45 42.4,42 41.6,38 41.6,33 38,32",
   shade: "29,34 30.4,43 30,53 33,53 34,45.6 38,42 42.4,38 44,30",
 };
@@ -90,9 +95,9 @@ export function nim(): Canvas {
     { through: "41,10.9 43.2,20 40.6,37", wide: 6, tone: 3, seam: 0, shine: [0.26, 0.5] },
     { through: "36.6,9.8 41.8,16 40.4,28", wide: 7.6, tone: 3, seam: 0, shine: [0.4, 0.66, 4] },
     { through: "26.7,11.4 22.4,17 22.6,28", wide: 5.6, tone: 3, seam: 0, shine: [0.35, 0.65] },
-    { through: "32.6,10.6 33.6,17 31.8,24.6", wide: 5.6, tone: 3, seam: 0, shine: [0.4, 0.7] },
+    { through: "32.6,10.6 33.6,17 31.6,23", wide: 5.6, tone: 3, seam: 0, shine: [0.4, 0.7] },
     { through: "35.6,9.9 38,17 35,26.4", wide: 9, tone: 3, seam: 0, shine: [0.35, 0.7, 4] },
-    { through: "30.6,10.3 25.5,17.4 28.4,30.6", wide: 8.4, tone: 3, seam: 0, shine: [0.35, 0.65, 4] },
+    { through: "30.6,10.3 25.6,17 27.6,27.4", wide: 8.2, tone: 3, seam: 0, shine: [0.35, 0.65, 4] },
   ] });
   shadeBrow(c, skin, crop);
   // The rag that ties it, knotted with its ends up.

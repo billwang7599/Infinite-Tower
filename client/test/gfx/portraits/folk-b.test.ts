@@ -39,7 +39,7 @@ const FINISHED: Record<string, string> = {
   garrick: "bc91884a23de643a",
   harl: "a3e897a59f2d423e",
   hesper: "8e686703f0af55c1",
-  nim: "20a23e11f20873a7",
+  nim: "5791da9fa8bc825d",
   osric: "2d31765aac6a6cce",
   ottilie: "a32cb37a7e1faef7",
   sorrel: "742c6abf4b9ec8c2",
@@ -70,9 +70,9 @@ for (const [name, { draw, head }] of Object.entries(FOLK)) {
   });
 
   test(`${name}'s far cheek has no one-off jump`, () => {
-    // The lowest row is the chin's own flat; a broad chin, like the player's, turns up over two rows.
+    // The lowest row is the chin's own flat.
     const starts = spans.map(([from]) => from).slice(0, -1);
-    starts.slice(1).forEach((from, i, rest) => assert.ok(Math.abs(from - starts[i]!) <= (i === rest.length - 1 ? 2 : 1), `${starts[i]} to ${from}`));
+    starts.slice(1).forEach((from, i) => assert.ok(Math.abs(from - starts[i]!) <= 1, `${starts[i]} to ${from}`));
   });
 
   test(`${name}'s neck is clearly narrower than the face`, () => {

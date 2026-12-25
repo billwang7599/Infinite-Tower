@@ -9,13 +9,13 @@ import { CLOTH, EYES, HAIRS } from "../ramps.js";
 const { chalk } = CLOTH, { ruddy: skin, crimson, apron, steel } = FOLK;
 const hair = HAIRS.brown, iris = EYES.blue;
 
-/** Broad: a pixel wider than the player's, chin and all. */
+/** Broad: two pixels wider than the player's, on a wider chin. */
 export const hobHead: TiltedHead = {
   skin, line: "#8c3530",
   face: {
-    top: 18,
-    rows: `22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 22-44 21-44 21-44 21-44 22-44 22-44 22-44 22-44 22-43 22-43 22-42
-      23-41 24-40 25-39 26-38 28-37 29-35`,
+    top: 17,
+    rows: `22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45
+      22-44 22-43 23-42 24-41 25-40 26-39 27-38 29-36`,
   },
   chinTo: 35,
   neck: "32,38 32.6,44 31,52 33,56 45,55 50,49 47,45 46.4,38 43,32",
@@ -88,31 +88,27 @@ export function hob(): Canvas {
   const soft = "#eab698";
   c.fill("23,39 27,41 33,41.4 38,39.6 42,36 44,31.6 47,31 47,42 38,47 26,47", soft, head);
   outline.forEach((p, i) => { if (head[i] && (p === hobHead.line || p === skin[1])) c.pixels[i] = p; });
-  drawPlainFeatures(c, { eyes: "heavy", iris, skin, lash: "#23110f", lashEnd: "#5a2018", lid: skin[1], brow: hair[2], brows: "strong" });
+  drawPlainFeatures(c, { eyes: "almond", iris, skin, lash: "#23110f", lashEnd: "#5a2018", lid: skin[1], brow: hair[2], brows: "strong" });
   c.stamp(28, 38, ["m....m", ".mttm.", "..qq.."], { m: "#96403a", t: "#c9675c", q: skin[2] });
   // Past fifty: a fold under the near eye, a crease where he smiles.
-  c.stamp(33, 33, [".sss", "....", "....", "....", ".r..", "..r.", "..r."], { s: soft, r: skin[2] });
+  c.stamp(33, 33, ["sss.", "....", "....", "..s.", "...s", "...s"], { s: soft });
 
-  // The back of the head, cropped close behind the ear.
-  c.rim(locks(c, hair, [
-    { through: "49,16 51.4,24 48,37", wide: 6, root: 0.9, belly: 0.4, tone: 1, seam: 0 },
-  ]), hair[0]);
   const ear = c.fill("45,25 48,22.6 51,24.6 50.6,30 48,35 45,34", skin[3]);
   c.edge(ear, skin[1]);
   for (const [x, y] of [[47, 26], [48, 27], [48, 28], [47, 29]] as const) c.dot(x, y, skin[2]);
 
   // Hair: cropped, pushed forward in short uneven tufts, the sideburn down to the ear's foot.
-  const cap = c.fill("19.6,25! 18.4,19 19.4,14 23,10 29,7.4 36.6,6.4 44.4,7.6 50,11 52.8,17 52.4,23 50.4,24 46.4,25 45.4,33! 42.6,31! 42.4,22! 38,18! 24,19! 22,25!", hair[2]);
+  const cap = c.fill("21,24! 20,19 20.6,14 24,10 29.6,7.4 36.6,6.4 43.6,7.6 48.6,11 50.8,17 50.4,23 48.6,24 46.4,25 45.4,33! 42.6,31! 42.4,22! 38,18! 24,19! 22,25!", hair[2]);
   const crop = locks(c, hair, [
-    { through: "47,11 51,17 49.4,26", wide: 5.4, tone: 2, seam: 1 },
+    { through: "46,11 49,17 47.6,26", wide: 4.6, tone: 2, seam: 1 },
     { through: "42,12 45,18 43.8,34", wide: 4.6, tone: 2, seam: 0 },
-    { through: "40,9 46.6,12 48.6,21", wide: 6, tone: 3, seam: 1, shine: [0.3, 0.55] },
-    { through: "25,11 20,16 20.6,28", wide: 5, tone: 3, seam: 0, shine: [0.3, 0.5] },
+    { through: "39,9 45,12 47,20", wide: 6, tone: 3, seam: 1, shine: [0.3, 0.55] },
+    { through: "25,11 21.4,16 22,27", wide: 4.4, tone: 3, seam: 0, shine: [0.3, 0.5] },
     { through: "38,8.6 43,13 42,24", wide: 7, tone: 3, seam: 0, shine: [0.35, 0.6, 4] },
-    { through: "34,8.6 34,14 32,20.4", wide: 6, tone: 3, seam: 0, shine: [0.3, 0.6] },
-    { through: "28,9 23.6,14 24,23", wide: 6, tone: 3, seam: 0, shine: [0.35, 0.6, 4] },
-    { through: "36,8.6 39,14 36.8,21.6", wide: 7.4, tone: 3, seam: 0, shine: [0.3, 0.6, 4] },
-    { through: "31,8.6 27.4,14 29,22", wide: 7.4, tone: 3, seam: 0, shine: [0.35, 0.65] },
+    { through: "34,8.6 34,14 32,20", wide: 6, tone: 3, seam: 0, shine: [0.3, 0.6] },
+    { through: "28,9 24,14 24.4,24.6", wide: 6, tone: 3, seam: 0, shine: [0.35, 0.6, 4] },
+    { through: "36,8.6 39,14 36.4,23", wide: 7.4, tone: 3, seam: 0, shine: [0.3, 0.6, 4] },
+    { through: "31,8.6 27.6,14 29.4,23.6", wide: 7.4, tone: 3, seam: 0, shine: [0.35, 0.65] },
   ], cap);
   softenSeams(c, hair, crop);
   c.rim(crop, hair[0]);
