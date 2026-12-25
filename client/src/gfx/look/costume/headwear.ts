@@ -127,13 +127,13 @@ export const hairpin: Garment = (view, { color }) => worn((pen) => {
 /** Thin rims under the eyes and a bridge between them, over the face (face.ts). */
 export const glasses: Garment = (view, { color }) => {
   const RIMS: Partial<Record<ChibiFacing, readonly [number, number, readonly string[]]>> = {
-    front: [10, 13, ["b...bb...b", "b...bb...b", ".bbb..bbb."]],
-    frontQuarter: [9, 13, ["..bbb...bb", "...bb...b.", "bb...bbb.."]],
+    front: [10, 13, ["....bb....", "b...bb...b", ".bbb..bbb."]],
+    frontQuarter: [9, 13, ["..bbb...bb", "..b.b...b.", "bb...bbb.."]],
     side: [10, 13, ["...bbbbb", "...b....", ".bb....."]],
   };
   const [x, y, rows] = RIMS[view] ?? [0, 0, []];
   return worn((pen) => {
-    pen.grid(x, y, rows, { b: ink(color, BASE) });
+    pen.grid(x, y, rows, { b: ink(color, DEEP) });
     pen.bare(() => true);
   });
 };

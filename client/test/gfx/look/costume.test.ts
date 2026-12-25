@@ -48,13 +48,14 @@ describe("costumes", () => {
   });
 
   // Long hair rightly hangs over the clothes from behind, so only what's on the head is tried under every haircut.
-  const HEADWEAR = new Set<string>(["headscarf", "headband", "cooksCap", "circlet", "crown", "hairpin"]);
-  test("each piece shows from every side, on every body; headwear on every haircut", () => {
+  const HEADWEAR = new Set<string>(["headscarf", "headband", "cooksCap", "circlet", "crown", "hairpin", "glasses"]);
+  test("each piece shows from every side it can be seen from, on every body; headwear on every haircut", () => {
     for (const wear of PIECES) for (const body of LOOK_OPTIONS.body) for (const hair of HEADWEAR.has(wear) ? LOOK_OPTIONS.hair : ["short"] as const) {
       const look = { ...PLAYER_LOOK, body, hair };
       for (const facing of CHIBI_FACINGS) {
         const n = differ(drawChibi(look, facing), drawChibi({ ...look, costume: [{ wear, color: "gilt" }] }, facing));
-        assert.ok(n >= 4, `${wear} on ${body}, ${hair}, facing ${facing}: ${n} pixels`);
+        const hidden = wear === "glasses" && (facing === "back" || facing === "backQuarter"); // they're on the face
+        assert.ok(hidden ? n === 0 : n >= 4, `${wear} on ${body}, ${hair}, facing ${facing}: ${n} pixels`);
       }
     }
   });
@@ -158,8 +159,8 @@ describe("the chibi's face", () => {
   });
 
   test("a short beard keeps the face's outline", () => {
-    for (const face of LOOK_OPTIONS.face) for (const facing of CHIBI_FACINGS) {
-      const bare = drawChibi({ ...LOOK, face }, facing), pic = drawChibi({ ...LOOK, face, beard: "short" }, facing);
+    for (const beard of ["short", "shortFair"] as const) for (const face of LOOK_OPTIONS.face) for (const facing of CHIBI_FACINGS) {
+      const bare = drawChibi({ ...LOOK, face }, facing), pic = drawChibi({ ...LOOK, face, beard }, facing);
       for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) assert.equal(!hexAt(pic, x, y), !hexAt(bare, x, y), `${face} ${facing} ${x},${y}`);
     }
   });

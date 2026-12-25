@@ -48,6 +48,7 @@ Every character is one look drawn several ways. Players all wear the same one (`
   stone niches on the dialogue box (`client/src/gfx/portraits/`). Someone not drawn yet shows the anonymous cameo.
 - **Chibi**: the overworld sprite, about 1.7 heads tall, drawn from
   five views (front, a quarter turned, side, a quarter from behind, back), mirrored for the other side: eight ways round.
+  A townsperson may have a haircut of their own there, to match their bust (`gfx/look/hair/folk.ts`).
 - **Battle sprite**: the arena's 2D figure from behind or the front, in a few poses.
 - **3D person**: in the arena, players and people are simple 3D models built from the look's colours and the battle
   sprite's proportions, posed in code; enemies are lofted 3D models.
