@@ -19,10 +19,14 @@ import { markToon } from "../../toon/marks.js";
 import type { ArenaScene } from "../scene.js";
 import { buildBeard } from "./beard.js";
 import { buildHead, faceTexels, HEAD, hairTexels } from "./head.js";
-import { SHAPES, STARTER_WEAR, type BodyPart, type PersonWear, type RampName, type Shape } from "./body.js";
+import { SHAPES, STARTER_WEAR, type BodyPart, type Extra, type PersonWear, type RampName, type Shape } from "./body.js";
 import { loft, sectionAt, type Section } from "./loft.js";
 import { buildSkeleton, M_PER_PX, restInModel, scaleOf, stretched, type JointName, type Joints } from "./skeleton.js";
 import { swingFrame } from "./frame.js";
+import { personMesh, type PersonMesh } from "./mesh.js";
+import { bend, bendLike, buildSkin, partMesh, type PersonSkin } from "./skin.js";
+import { hairPicture } from "./hairPicture.js";
+import { portraitFace } from "./portraitFace.js";
 import { fadesWhole } from "../lens.js";
 
 /** Light every part gets even facing away from the sun, × its colour, so dark looks don't turn to silhouettes; low, as
@@ -82,17 +86,20 @@ export interface PersonModel {
   materials: StandardMaterial[];
   /** Every part, for what's drawn over them all (the hit flash). */
   meshes: Mesh[];
+  /** What bends its body (mesh.ts); null while it's the lofted one. */
+  skin: PersonSkin | null;
 }
 
 export function disposePerson(m: PersonModel): void {
+  m.skin?.dispose();
   m.holder.dispose();
   for (const material of m.materials) material.dispose(false, true);
 }
 
-/** `smooth`: sampled smooth (the face's soft ink, the hair's shine and shade), else as crisp pixels. */
+/** `smooth`: sampled smooth and shrunk evenly far off (the face's soft ink, the hair's shine and shade), else as crisp pixels. */
 function pictureTexture(scene: Scene, name: string, pic: Picture, smooth: boolean): RawTexture {
-  const tex = RawTexture.CreateRGBATexture(new Uint8Array(pic.rgba.buffer), pic.width, pic.height, scene, false, false,
-    smooth ? Texture.BILINEAR_SAMPLINGMODE : Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
+  const tex = RawTexture.CreateRGBATexture(new Uint8Array(pic.rgba.buffer), pic.width, pic.height, scene, smooth, false,
+    smooth ? Texture.TRILINEAR_SAMPLINGMODE : Texture.NEAREST_SAMPLINGMODE, Constants.TEXTURETYPE_UNSIGNED_BYTE);
   tex.name = name;
   tex.wrapU = tex.wrapV = Texture.CLAMP_ADDRESSMODE;
   return tex;
@@ -120,7 +127,7 @@ function personMaterial(scene: Scene, name: string, color: Color3): StandardMate
 
 export function buildPerson(
   { scene, sky }: Pick<ArenaScene, "scene" | "sky">, e: Entity, parent: TransformNode, b: PersonBuild,
-  wear: Readonly<Record<string, PersonWear>> = STARTER_WEAR,
+  wear: Readonly<Record<string, PersonWear>> = STARTER_WEAR, body: PersonMesh | null = personMesh(),
 ): PersonModel {
   const { look } = b, build = BATTLE_BUILDS[look.body];
   const ramps: Readonly<Record<string, Ramp>> = { ...ITEM_RAMPS, ...colorsOf(look) };
@@ -130,7 +137,7 @@ export function buildPerson(
     if (m) return m;
     if (key === "face" || key === "hair") {
       m = personMaterial(scene, `person-${key}`, key === "hair" ? hairLight(ramps.hair!) : Color3.White());
-      const pic = key === "face" ? faceTexels(look) : hairTexels(ramps.hair! as Ramp);
+      const pic = key === "face" ? (body ? portraitFace(look) : faceTexels(look)) : (body ? hairPicture : hairTexels)(ramps.hair! as Ramp);
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, true);
       if (key === "hair") m.backFaceCulling = false;
     } else {
@@ -165,32 +172,60 @@ export function buildPerson(
   holder.position.y = -PLAYER.height / 2;
   const joints = buildSkeleton(scene, holder, look.body);
 
-  const covered: Partial<Record<BodyPart, RampName>> = Object.assign({}, ...Object.values(wear).map((w) => w.covers));
-  for (const [name, shape] of Object.entries(SHAPES) as [BodyPart, Shape][]) {
-    const sections = shape.sections(build).map(toMetres);
-    for (const j of shape.joints) {
-      const mesh = part(loft(scene, `person-${name}`, stretched(j, sections), shape.roundness), joints[j],
-        mat(covered[name] ?? "skin"));
-      // Its loft's +y turned to the joint's +z (ahead), its +z to down.
-      if (shape.ahead) mesh.rotation.x = Math.PI / 2;
-    }
-  }
-  for (const extra of Object.values(wear).flatMap((w) => w.extras ?? [])) {
-    const shape = extra.on in SHAPES ? SHAPES[extra.on as BodyPart] : null, { band } = extra;
-    const sections = extra.sections ? extra.sections(build) : [band!.from, band!.to].map((y) => {
-      const s = sectionAt(shape!.sections(build), y);
-      return { ...s, x: s.x + band!.grow, z: s.z + band!.grow };
-    });
-    const on = (shape?.joints ?? [extra.on as JointName]).filter((j) => !extra.side || j.endsWith(`.${extra.side}`));
-    for (const j of on) {
-      const mesh = loft(scene, `person-${extra.on}-trim`, stretched(j, sections.map(toMetres)),
-        extra.roundness ?? shape?.roundness);
-      part(mesh, joints[j], mat(extra.ramp));
-    }
-  }
-  buildHead({ scene, part, mat }, fadesWhole(joints.head), joints.hair, look);
+  const skin = body && buildSkin(scene, holder, joints, body, look.body);
+  if (body && skin) wearBent(body, skin); else wearLofts();
   if (look.beard) buildBeard({ scene, part, mat }, joints.head, look.beard);
 
   for (const m of meshes) sky.castShadows(m);
-  return { holder, joints, materials: [...materials.values()], meshes };
+  return { holder, joints, materials: [...materials.values()], meshes, skin };
+
+  function wearLofts(): void {
+    const covered: Partial<Record<BodyPart, RampName>> = Object.assign({}, ...Object.values(wear).map((w) => w.covers));
+    for (const [name, shape] of Object.entries(SHAPES) as [BodyPart, Shape][]) {
+      const sections = shape.sections(build).map(toMetres);
+      for (const j of shape.joints) {
+        const mesh = part(loft(scene, `person-${name}`, stretched(j, sections), shape.roundness), joints[j],
+          mat(covered[name] ?? "skin"));
+        // Its loft's +y turned to the joint's +z (ahead), its +z to down.
+        if (shape.ahead) mesh.rotation.x = Math.PI / 2;
+      }
+    }
+    for (const extra of Object.values(wear).flatMap((w) => w.extras ?? [])) {
+      const shape = extra.on in SHAPES ? SHAPES[extra.on as BodyPart] : null, { band } = extra;
+      const sections = extra.sections ? extra.sections(build) : [band!.from, band!.to].map((y) => {
+        const s = sectionAt(shape!.sections(build), y);
+        return { ...s, x: s.x + band!.grow, z: s.z + band!.grow };
+      });
+      const on = (shape?.joints ?? [extra.on as JointName]).filter((j) => !extra.side || j.endsWith(`.${extra.side}`));
+      for (const j of on) {
+        const mesh = loft(scene, `person-${extra.on}-trim`, stretched(j, sections.map(toMetres)),
+          extra.roundness ?? shape?.roundness);
+        part(mesh, joints[j], mat(extra.ramp));
+      }
+    }
+    buildHead({ scene, part, mat }, fadesWhole(joints.head), joints.hair, look);
+  }
+
+  /** The body with its starter clothes is one mesh; only what's put on over them is lofted. */
+  function wearBent(from: PersonMesh, on: PersonSkin): void {
+    const head = fadesWhole(joints.head);
+    for (const p of from.parts) {
+      if (p.region === "hair" && !p.name.startsWith(`${look.hair}-`)) continue;
+      const sways = p.region === "hair" && !p.name.endsWith("-still");
+      const mesh = part(partMesh(scene, `person-${p.name}`, p), p.joints ? holder : sways ? joints.hair : head, mat(p.material as MaterialKey));
+      if (p.joints) bend(mesh, p, on);
+    }
+    for (const [slot, worn] of Object.entries(wear)) {
+      if (worn === STARTER_WEAR[slot]) continue;
+      for (const extra of worn.bent ?? worn.extras ?? []) lay(extra, on, from);
+    }
+  }
+  function lay(extra: Extra, on: PersonSkin, from: PersonMesh): void {
+    const shape = extra.on in SHAPES ? SHAPES[extra.on as BodyPart] : null;
+    for (const j of (shape?.joints ?? [extra.on as JointName]).filter((j) => !extra.side || j.endsWith(`.${extra.side}`))) {
+      const mesh = loft(scene, `person-${extra.on}-trim`, extra.sections!(build).map(toMetres), extra.roundness ?? shape?.roundness);
+      part(mesh, joints[j], mat(extra.ramp));
+      if (j === "spine" || j === "chest") bendLike(mesh, j, from, on);
+    }
+  }
 }

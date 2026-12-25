@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "node:test";
+import { after, before, describe, test } from "node:test";
 import { NullEngine, Scene, TransformNode, Vector3, type AbstractMesh, type Mesh } from "@babylonjs/core";
 import {
   BASE_STATS, Body, FighterStats, Health, newWielder, Player, PLAYER, PLAYER_LOOK, Skilled, Wielder, World, type HealthData, type SkilledData, type WielderData,
@@ -7,6 +7,9 @@ import {
 import { facingOf, lyingMiddle, lyingOf, lyingSpots } from "../../../../src/modes/battle/fallenBody.js";
 import { bladeEdge } from "../../../../src/visuals/battle/blade.js";
 import { DEFEAT, lyingShift } from "../../../../src/visuals/battle/person/defeat.js";
+import { keepPersonMesh } from "../../../../src/visuals/battle/person/mesh.js";
+import { regionOf } from "../../../../src/visuals/battle/person/skin.js";
+import { drawnPoints, MODELLED } from "../../../fixtures/modelledBody.js";
 import { framePerson, newPerson } from "../../../../src/visuals/battle/person/animation.js";
 import type { ArenaScene } from "../../../../src/visuals/battle/scene.js";
 import { WEAPON_LOOKS } from "../../../../src/visuals/battle/weapons.js";
@@ -30,12 +33,10 @@ const HELD: Record<string, WielderData["hands"]> = {
 
 /** The lowest and highest point (m over the floor) of a drawn mesh. */
 function heights(mesh: Mesh | AbstractMesh): { low: number; high: number } {
-  const at = mesh.getVerticesData("position") ?? [], m = mesh.computeWorldMatrix(true);
   let low = Infinity, high = -Infinity;
-  for (let i = 0; i < at.length; i += 3) {
-    const y = Vector3.TransformCoordinates(new Vector3(at[i], at[i + 1], at[i + 2]), m).y - FLOOR_M;
-    low = Math.min(low, y);
-    high = Math.max(high, y);
+  for (const { y } of drawnPoints(mesh)) {
+    low = Math.min(low, y - FLOOR_M);
+    high = Math.max(high, y - FLOOR_M);
   }
   return { low, high };
 }
@@ -70,7 +71,7 @@ function fall(hands: WielderData["hands"], each: (f: ReturnType<typeof frameOf>,
 }
 
 function frameOf(p: ReturnType<typeof newPerson>) {
-  const { joints } = p.model!, arm = (m: Mesh) => ["R", "L"].some((s) => m.isDescendantOf(joints[`upper_arm.${s}` as "upper_arm.R"]));
+  const { joints } = p.model!, arm = (m: Mesh) => regionOf(m)?.startsWith("arm") || ["R", "L"].some((s) => m.isDescendantOf(joints[`upper_arm.${s}` as "upper_arm.R"]));
   const parts = p.model!.meshes.map((m) => ({ name: `${m.name} on ${m.parent!.name}`, arm: arm(m), ...heights(m) }));
   const blades = [p.blade, p.offBlade].flatMap((b) => b ? [bladeEdge(b.hand, WEAPON_LOOKS[b.weapon])] : []);
   const shield = p.shield?.root.getChildMeshes().map(heights) ?? [];
@@ -115,7 +116,10 @@ describe("the way a beaten person faces", () => {
   });
 });
 
-describe("a beaten person", () => {
+for (const [name, body] of [["lofted", null], ["modelled", MODELLED]] as const) describe(`a beaten person, a ${name} body`, () => {
+  before(() => keepPersonMesh(body));
+  after(() => keepPersonMesh(null));
+
   test("a human foe, whose body's middle is lower than a player's, stands and lies on the ground too", () => {
     const lows: number[] = [], highs: number[] = [];
     fall(HELD["a sword in one hand"]!, (f) => {

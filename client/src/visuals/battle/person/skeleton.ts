@@ -1,4 +1,5 @@
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Node } from "@babylonjs/core/node.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import type { Look, Vec3 } from "@infinite-tower/shared";
 import { VIEWS } from "../../../gfx/look/art.js";
@@ -110,8 +111,13 @@ export function scaleOf(name: JointName): number {
 
 export type Joints = Record<JointName, TransformNode>;
 
+const people = new WeakSet<Node>();
+/** Whether a person's skeleton hangs from this node: what's under it is theirs, a blade or a hat too. */
+export const isPerson = (node: Node): boolean => people.has(node);
+
 export function buildSkeleton(scene: Scene, parent: TransformNode, body: Look["body"]): Joints {
   const joints = {} as Joints;
+  people.add(parent);
   for (const j of SKELETON) {
     const node = new TransformNode(`person-${j.name}`, scene);
     node.parent = j.parent ? joints[j.parent] : parent;

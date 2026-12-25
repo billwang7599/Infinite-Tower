@@ -5,6 +5,9 @@
  */
 import type { Scene } from "@babylonjs/core/scene.js";
 
+/** An arena's bloom starts here: only what's brighter than lit white. */
+export const BLOOM_THRESHOLD = 0.95;
+
 /** What Babylon's bloom keeps to itself (bloomEffect.d.ts); read every frame, as changing its scale makes a new one. */
 type WithBloom = { bloom: { _downscale: { _exposure: number } } };
 

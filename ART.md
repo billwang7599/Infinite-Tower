@@ -150,6 +150,12 @@ is what blocks; in an arena they stand outside the ring. The trees are apart: `a
 in its header) grows each from a seed and draws their pictures too (leaf clusters, bark and its relief), the one place
 models have textures. Each has a fine shape, a middling one and a picture of itself for far off, faded into each other
 by dither (`client/src/visuals/trees/`). A tree's trunk is what blocks; its crown may hang over the tiles round it.
+
+The person who fights is apart too: `art-lab/person/build.py` (numpy only, no Blender) writes their body, clothes, head
+and hair styles as one skinned mesh on the game's own joints, which `client/src/visuals/battle/person/` bends, colours by
+the look and fades by region. The joints, the reach and the poses stay the game's. `?body=loft` draws the older body made
+in code, to compare.
+
 Being made here, models are no licence row; a bought or downloaded model would be one, CC0 only.
 
 ## Image assets

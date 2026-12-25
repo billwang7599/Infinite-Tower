@@ -12,7 +12,7 @@ import type { BattleContext } from "../../modes/battle/context.js";
 import type { PlayerLook } from "../characters.js";
 import { preloadModels } from "../models/load.js";
 import { preloadTrees } from "../trees/treeModels.js";
-import { bloomFollowsExposure } from "../post/bloomExposure.js";
+import { BLOOM_THRESHOLD, bloomFollowsExposure } from "../post/bloomExposure.js";
 import { antialias } from "../post/antialias.js";
 import { atmosphere } from "../post/atmosphere.js";
 import { quality, tierRank } from "../quality.js";
@@ -26,6 +26,7 @@ import { createMaterials, type Materials } from "./materials.js";
 import type { DamageNumber } from "./numbers.js";
 import { TOON_ON } from "../toon/flag.js";
 import { makeToon, toonFighters, type ToonMesh } from "../toon/fighters.js";
+import { loadPersonMesh } from "./person/mesh.js";
 import { pixelFlags, pixelPost, pixelScale, type PixelFlags } from "./pixel.js";
 import { createSkillKit, type SkillKit } from "./skills.js";
 
@@ -75,6 +76,7 @@ export function createBattleScene(engine: AbstractEngine, battle: BattleContext)
     : null;
   if (toon) toonFighters(scene, nodes, toon);
   preloadModels(scene);
+  void loadPersonMesh(search);
   preloadTrees(scene);
   return {
     scene, camera, sky, materials, skills: createSkillKit(scene, floorY, materials.slashFx),
@@ -93,7 +95,7 @@ function postProcess(scene: Scene, camera: Camera, pixel: PixelFlags, sky: Sky):
   }
   // Only what's brighter than lit white blooms: the sun, fire, glints and skill light, never a lit wall.
   pipeline.bloomEnabled = true;
-  pipeline.bloomThreshold = 0.95;
+  pipeline.bloomThreshold = BLOOM_THRESHOLD;
   pipeline.bloomWeight = 0.5;
   pipeline.bloomKernel = pixel.scale !== null && pixel.fixed ? 16 : 64;
   // A quarter of the size, so the same few taps spread twice as wide: a soft glow round the sun, and cheaper.

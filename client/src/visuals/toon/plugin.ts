@@ -7,7 +7,7 @@ import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase
 import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { CAP_GLSL } from "./cap.js";
+import { CAP, CAP_AT_GLSL, personCap, personMost } from "./cap.js";
 import { DITHER_GLSL, DITHER_OUTLINE_GLSL } from "./dither.js";
 import { FIGHTER_LIGHT, fighterGain, MIRROR, OUTLINE, TOON } from "./tone.js";
 
@@ -43,7 +43,7 @@ const RELIGHT = `#ifdef TOON
   diffuseBase = toonHue * toonFull * toonGain * (toonBand(toonT) * mix(toonTone.rgb, vec3(1.0), toonLit) + toonRim);
   // cap.ts: one scale from the fully lit colour, so a pale colour in full sun keeps its hue and bands, not flat white.
   vec3 toonPeak = toonHue * toonFull * toonGain * ${f(TOON.levels[TOON.levels.length - 1]!)} * diffuseColor * baseColor.rgb;
-  float toonScale = toonCapScale(max(max(toonPeak.r, toonPeak.g), toonPeak.b));
+  float toonScale = toonCapScaleAt(max(max(toonPeak.r, toonPeak.g), toonPeak.b), toonCap.xy);
   diffuseBase *= toonScale;
 #ifdef SPECULARTERM
   float toonS = dot(specularBase, ${LUMA});
@@ -64,6 +64,8 @@ const MIRROR_GLSL = `#ifdef TOON
   float toonGlint = smoothstep(${f(MIRROR.glintFrom - MIRROR.glintSoftness)}, ${f(MIRROR.glintFrom + MIRROR.glintSoftness)}, toonY)
     * (1.0 - smoothstep(${f(MIRROR.glintTo - MIRROR.glintSoftness)}, ${f(MIRROR.glintTo + MIRROR.glintSoftness)}, toonY));
   color.rgb *= 1.0 + (toonSky * (1.0 + ${f(MIRROR.glint)} * toonGlint) - 1.0) * toonTone.w;
+  // A person's rim, fill and shine are held too, so nothing of theirs blooms (cap.ts' PERSON_CAP).
+  if (toonCap.z > 0.0) color.rgb *= toonCapScaleAt(max(max(color.r, color.g), color.b), toonCap.yz);
 }
 #endif`;
 
@@ -100,6 +102,8 @@ export class ToonPlugin extends MaterialPluginBase {
   /** A fighter's: its light rolled off in bright sun (tone.ts' fighterGain) and only a tint of its hue
    * (fighterLightHue); scenery takes the light as it is. */
   fighter = false;
+  /** A person's, or what they wear or hold: kept under the bloom however far noon opens the exposure (personCap). */
+  person = false;
 
   constructor(material: Material) {
     super(material, ToonPlugin.NAME, 200, { TOON: false });
@@ -115,8 +119,9 @@ export class ToonPlugin extends MaterialPluginBase {
   override getUniforms() {
     return {
       ubo: [{ name: "toonLight", size: 4, type: "vec4" }, { name: "toonTone", size: 4, type: "vec4" },
-        { name: "toonGain", size: 1, type: "float" }, { name: "toonTint", size: 1, type: "float" }],
-      fragment: "#ifdef TOON\nuniform vec4 toonLight;\nuniform vec4 toonTone;\nuniform float toonGain;\nuniform float toonTint;\n#endif",
+        { name: "toonGain", size: 1, type: "float" }, { name: "toonTint", size: 1, type: "float" },
+        { name: "toonCap", size: 3, type: "vec3" }],
+      fragment: "#ifdef TOON\nuniform vec4 toonLight;\nuniform vec4 toonTone;\nuniform float toonGain;\nuniform float toonTint;\nuniform vec3 toonCap;\n#endif",
     };
   }
 
@@ -126,12 +131,14 @@ export class ToonPlugin extends MaterialPluginBase {
     ubo.updateFloat4("toonTone", this.shade.r, this.shade.g, this.shade.b, this.mirror);
     ubo.updateFloat("toonGain", this.fighter ? fighterGain(full) : 1);
     ubo.updateFloat("toonTint", this.fighter ? FIGHTER_LIGHT.hueShare : 1);
+    const { exposure } = scene.imageProcessingConfiguration, cap = this.person ? personCap(exposure) : CAP;
+    ubo.updateFloat3("toonCap", cap.knee, cap.ceiling, this.person ? personMost(exposure) : 0);
   }
 
   override getCustomCode(shaderType: string) {
     if (shaderType !== "fragment") return null;
     return {
-      CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef TOON\n${BAND}\n${CAP_GLSL}\n#endif`,
+      CUSTOM_FRAGMENT_DEFINITIONS: `#ifdef TOON\n${BAND}\n${CAP_AT_GLSL}\n#endif`,
       "!vec3 finalDiffuse=": RELIGHT,
       CUSTOM_FRAGMENT_BEFORE_FOG: MIRROR_GLSL,
       // Faded out of the view's way, it's drawn screen-door: whole pixels in a pattern, not see-through (dither.ts).
