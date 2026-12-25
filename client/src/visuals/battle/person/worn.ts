@@ -97,9 +97,10 @@ export const WORN: Partial<Record<ItemId, PersonWear>> = {
     })) },
   ], bent: [
     { on: "belly", ramp: "leather", roundness: 2.3, sections: () => [
-      { y: -3.2, x: 5.55, z: 4.35 }, { y: -2.9, x: 5.7, z: 4.5 }, { y: -1.4, x: 5.5, z: 4.3 }, { y: -1.1, x: 5.3, z: 4.1 },
+      { y: -3.3, x: 5.35, z: 4.05 }, { y: -3, x: 5.5, z: 4.2 }, { y: -2.4, x: 5.5, z: 4.2 }, { y: -1.5, x: 5.15, z: 3.9 },
+      { y: -1.1, x: 4.75, z: 3.5 },
     ] },
-    { on: "belly", ramp: "steel", roundness: 4, sections: () => [-3.2, -1].map((y) => ({ y, x: 1.4, z: 0.4, dz: 4.4 })) },
+    { on: "belly", ramp: "steel", roundness: 4, sections: () => [-3.2, -1.2].map((y) => ({ y, x: 1.35, z: 0.4, dz: 4.3 })) },
   ] },
   "braided-bracelet": { covers: {}, extras: [
     { on: "forearm", ramp: "crust", band: { from: -FORE + 1.4, to: -FORE + 3.4, grow: 0.85 } },
