@@ -29,10 +29,11 @@ const COAT_BACK = 0.9;
 const strapDown = (dx: number): Extra => ({
   on: "back", ramp: "leather", sections: () => [-7.6, -1.4].map((y) => ({ y, x: 0.65, z: 0.4, dx, dz: COAT_BACK - 5.3 })),
 });
-/** Over a shoulder of the modelled coat and down its front to the armpit (px from the chest joint). */
+/** Over a shoulder of the modelled coat, down its front and under the arm to the pack (px from the chest joint). */
 const strapOver = (side: 1 | -1): Extra => ({
   on: "ribs", ramp: "leather", roundness: 3, sections: () => [
-    { y: -4, z: 0.3, dx: 3.5, dz: 2.35 }, { y: -2, z: 0.3, dx: 3.3, dz: 3.05 }, { y: 0, z: 0.3, dx: 3.2, dz: 3.45 },
+    { y: -5.9, z: 1.7, dx: 4.35, dz: -1 }, { y: -5.1, z: 1.9, dx: 4.35, dz: -0.6 }, { y: -4.6, z: 0.9, dx: 4.15, dz: 1.1 },
+    { y: -4, z: 0.4, dx: 3.85, dz: 2.1 }, { y: -3, z: 0.3, dx: 3.5, dz: 2.75 }, { y: -2, z: 0.3, dx: 3.3, dz: 3.05 }, { y: 0, z: 0.3, dx: 3.2, dz: 3.45 },
     { y: 1, z: 0.3, dx: 3.2, dz: 3.45 }, { y: 2, z: 0.3, dx: 3.2, dz: 3.2 }, { y: 3, z: 0.35, dx: 3.2, dz: 2.8 },
     { y: 4, z: 0.5, dx: 3.15, dz: 2.1 }, { y: 4.8, z: 2, dx: 3.1, dz: -0.35 }, { y: 5.6, z: 1.5, dx: 3.05, dz: -0.4 },
   ].map((s) => ({ ...s, x: 0.7, dx: side * s.dx })),

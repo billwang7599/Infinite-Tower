@@ -211,6 +211,13 @@ describe("a bent person", () => {
         const over = near(coat) - near(straps);
         assert.ok(over > 0 && over < 0.03, `${body} ${side} ${up}: ${over} m over the coat`);
       }
+      // And under the arm, back to the pack: never a loose end on the chest.
+      const pack = model.meshes.filter((m) => m.name === "person-back-trim").flatMap(drawnPoints), packFront = Math.max(...pack.map((q) => q.z));
+      for (const strap of model.meshes.filter((m) => m.name === "person-ribs-trim")) {
+        const points = drawnPoints(strap), low = Math.min(...points.map((q) => q.y));
+        const end = Math.min(...points.filter((q) => q.y < low + 0.02).map((q) => q.z));
+        assert.ok(end < packFront + 0.01 && low > Math.min(...pack.map((q) => q.y)), `${body}: its low end ${end}, the pack's front ${packFront}`);
+      }
       p.scene.dispose();
     }
   });
