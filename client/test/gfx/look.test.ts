@@ -8,7 +8,7 @@ import { BODY_TYPES } from "../../src/gfx/look/body.js";
 import { LEATHER_JERKIN } from "../../src/gfx/look/jerkin.js";
 import { CHIBI_FACINGS, drawBattle, drawChibi, drawPortrait } from "../../src/gfx/look/look.js";
 import { STARTER_CLOTHES, type Wear } from "../../src/gfx/look/outfit.js";
-import { EYES, FIXED } from "../../src/gfx/look/palette.js";
+import { EYES, FIXED, SKIN } from "../../src/gfx/look/palette.js";
 import { BASE, LIGHT } from "../../src/gfx/look/pixels.js";
 
 const WEARS: Record<string, Wear> = {
@@ -202,6 +202,30 @@ describe("the chibi turned a quarter", () => {
     for (const hair of LOOK_OPTIONS.hair) {
       const pic = drawChibi({ ...LOOK, hair }, "backQuarter");
       assert.deepEqual(columnsOf(pic, [...EYES.violet, ...FIXED.mouth]), [], hair);
+    }
+  });
+});
+
+describe("hair over the sides of the head", () => {
+  const LOOK = { ...PLAYER_LOOK, skin: "porcelain", hairColor: "green" } as const;
+  const skinColumns = (pic: Picture, y: number) => {
+    const skin = new Set<string>(SKIN.porcelain);
+    return range(0, pic.width - 1).filter((x) => skin.has(hexAt(pic, y * pic.width + x)));
+  };
+
+  test("short hair covers the near ear a quarter from behind: only a sliver of cheek is past it", () => {
+    const pic = drawChibi({ ...LOOK, hair: "short" }, "backQuarter");
+    for (const y of range(8, 16)) assert.ok(skinColumns(pic, y).length <= 3, `row ${y}: ${skinColumns(pic, y)}`);
+  });
+
+  test("full temples leave no forehead between long hair's locks, and change no other view", () => {
+    const LONG = { ...LOOK, hair: "long" } as const, full = { ...LONG, fullTemples: true };
+    for (const y of [7, 8, 9]) {
+      const seen = skinColumns(drawChibi(full, "front"), y);
+      assert.deepEqual(seen.filter((x) => x < 12 || x > 19), [], `row ${y}`);
+    }
+    for (const facing of CHIBI_FACINGS.filter((f) => f !== "front")) {
+      assert.deepEqual(drawChibi(full, facing).rgba, drawChibi(LONG, facing).rgba, facing);
     }
   });
 });

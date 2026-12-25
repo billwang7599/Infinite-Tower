@@ -4,9 +4,9 @@
  * (chibi.ts from the front, chibi-*.ts the other views), and the battle sprite's from behind (back.ts), are drawn
  * from shapes; from the front the battle sprite has the chibi's front hair, scaled up.
  */
-import type { Art } from "../art.js";
+import { ink, VIEWS, type Art } from "../art.js";
 import { TRACED } from "../base.js";
-import { gridMask } from "../pixels.js";
+import { BASE, gridMask, mirror, rect } from "../pixels.js";
 import { BACK_HAIR, drawHairFromBehind } from "./back.js";
 import { battleFront, CHIBI_HAIR, drawBattleFront, drawBehindHead, drawChibiFront, drawChibiHair } from "./chibi.js";
 import { CHIBI_HAIR_BEHIND, drawChibiFromBehind } from "./chibi-back.js";
@@ -57,6 +57,13 @@ const crownCut = (style: keyof typeof TRACED.hair): Art => {
 export const CROWN_CUTS = {
   short: crownCut("short"), bob: crownCut("bob"), long: crownCut("long"), ponytail: crownCut("ponytail"),
 } as const satisfies Record<Style, Art>;
+
+/** Fills the gaps between the long style's locks at the temples (from the front only: no other view has them). */
+export const FULL_TEMPLES: Art = {
+  chibi: { front: { hair: (pen) => {
+    pen.fill(mirror(rect(9, 7, 10, 10), VIEWS.chibi.width), ink("hair", BASE));
+  } } },
+};
 
 export const HAIR_STYLES = {
   short: hair("short"),
