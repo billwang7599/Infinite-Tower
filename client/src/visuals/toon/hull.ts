@@ -1,3 +1,5 @@
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+
 /** Points nearer than this (m) are one corner. */
 const WELD_M = 1e-5;
 
@@ -22,4 +24,15 @@ export function hullNormals(positions: ArrayLike<number>, normals: ArrayLike<num
     }
   }
   return out;
+}
+
+export const HULL_SUFFIX = "-outline";
+
+/** A mesh whose shape was changed (a bow's limbs, bent as it's drawn) takes its outline hull, if it has one, with it. */
+export function refitHull(mesh: Mesh): void {
+  const hull = mesh.getChildMeshes(true).find((c) => c.name === `${mesh.name}${HULL_SUFFIX}`);
+  const positions = mesh.getVerticesData("position"), normals = mesh.getVerticesData("normal");
+  if (!hull || !positions || !normals) return;
+  hull.updateVerticesData("position", positions);
+  hull.updateVerticesData("normal", hullNormals(positions, normals));
 }

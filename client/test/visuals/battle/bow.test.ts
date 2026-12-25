@@ -11,6 +11,7 @@ import {
 } from "../../../src/visuals/battle/bow.js";
 import { WEAPON_LOOKS } from "../../../src/visuals/battle/weapons.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
+import { makeToon } from "../../../src/visuals/toon/fighters.js";
 
 const SHOOTER = 1 as Entity;
 const ARROW = BOW.projectile, { lifeTime, stuckTime } = ARROW, speedMps = WEAPONS["training-bow"].powerMps ?? 0;
@@ -190,5 +191,19 @@ describe("a held bow", () => {
       assert.ok(Math.abs(full![i]!.y) < Math.abs(rest![i]!.y), `tip ${i} in`);
       near(held.path[i === 0 ? 0 : held.path.length - 1]!, full![i]!, `the stave's end ${i}`);
     }
+  });
+});
+
+describe("a drawn bow's outline", () => {
+  test("bends with its limbs, drawn and let go", () => {
+    const look = WEAPON_LOOKS["training-bow"], plain = new StandardMaterial("bow-stave-plain", scene);
+    const { held } = buildBow(scene, new TransformNode("hand", scene), { ...look, bow: look.bow! }, plain, plain);
+    const hull = makeToon(scene, () => 1)(held.limbs)!, at = (m: typeof hull) => [...m.getVerticesData("position")!];
+    const rest = at(hull);
+    pullString(held, 1, true);
+    assert.notDeepEqual(at(held.limbs), rest, "the limbs bend");
+    assert.deepEqual(at(hull), at(held.limbs));
+    pullString(held, 0, false);
+    assert.deepEqual(at(hull), at(held.limbs));
   });
 });

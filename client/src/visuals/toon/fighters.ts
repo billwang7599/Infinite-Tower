@@ -12,7 +12,7 @@ import { bendHull } from "../battle/person/skin.js";
 import { ownOutline } from "../battle/pixel.js";
 import { ditherFades, ditherPlain } from "./ditherPass.js";
 import { isPerson } from "../battle/person/skeleton.js";
-import { hullNormals } from "./hull.js";
+import { HULL_SUFFIX, hullNormals } from "./hull.js";
 import { toonMarkOf } from "./marks.js";
 import { OutlinePlugin, ToonPlugin, type OutlineWidth } from "./plugin.js";
 import {
@@ -117,9 +117,13 @@ export function makeToon(scene: Scene, blockPx: () => number): ToonMesh {
     const positions = mesh.getVerticesData("position"), normals = mesh.getVerticesData("normal");
     const indices = mesh.getIndices();
     if (mark.outline === false || !positions || !normals || !indices) return null;
-    const hull = new Mesh(`${mesh.name}-outline`, scene, mesh);
+    const hull = new Mesh(`${mesh.name}${HULL_SUFFIX}`, scene, mesh);
     hulls.add(hull);
-    Object.assign(new VertexData(), { positions, indices, normals: hullNormalsOf(mesh, positions, normals) }).applyToMesh(hull);
+    // One that changes shape keeps its own copy: refitHull brings it along.
+    const bends = mesh.getVertexBuffer("position")?.isUpdatable() ?? false;
+    Object.assign(new VertexData(), {
+      positions: bends ? positions.slice() : positions, indices, normals: hullNormalsOf(mesh, positions, normals),
+    }).applyToMesh(hull, bends);
     bendHull(hull, mesh);
     hull.material = outlineOf(material, mark.base ?? material.diffuseColor);
     hull.isPickable = false;
