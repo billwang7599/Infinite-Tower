@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { bram } from "../../../src/gfx/portraits/busts/bram.js";
-import { herald } from "../../../src/gfx/portraits/busts/herald.js";
+import { herald, heraldHead } from "../../../src/gfx/portraits/busts/herald.js";
 import { hollis } from "../../../src/gfx/portraits/busts/hollis.js";
-import { ilse } from "../../../src/gfx/portraits/busts/ilse.js";
-import { maren } from "../../../src/gfx/portraits/busts/maren.js";
+import { ilse, ilseHead } from "../../../src/gfx/portraits/busts/ilse.js";
+import { maren, marenHead } from "../../../src/gfx/portraits/busts/maren.js";
 import { player, type PlayerHead } from "../../../src/gfx/portraits/busts/player.js";
 import { PLAYER_CUTS } from "../../../src/gfx/portraits/busts/player-cuts.js";
 import { PLAYER_HAIRS } from "../../../src/gfx/portraits/busts/player-hair.js";
 import { PLAYER_HEADS } from "../../../src/gfx/portraits/busts/player-heads.js";
 import { Canvas } from "../../../src/gfx/portraits/canvas.js";
+import { rowSpans } from "../../../src/gfx/portraits/head.js";
 
 test("a filled shape covers the pixels whose middles are inside it", () => {
   const c = new Canvas(4, 4);
@@ -62,3 +64,44 @@ for (const [name, draw] of Object.entries({ player: () => player(), ...playerHea
     assert.ok(c.pixels.slice(0, 72).every((p) => p === null), "headroom above the hair");
   });
 }
+
+const hash = (c: Canvas) => createHash("sha256").update(c.pixels.join()).digest("hex").slice(0, 16);
+
+test("Hollis and Bram stay as approved, to the pixel", () => {
+  assert.equal(hash(hollis()), "e2a6572ec8a30d4a");
+  assert.equal(hash(bram()), "c89e3cecb42f6da8");
+});
+
+const TILTED = { herald: { head: heraldHead, draw: herald }, maren: { head: marenHead, draw: maren }, ilse: { head: ilseHead, draw: ilse } };
+
+for (const [name, { head, draw }] of Object.entries(TILTED)) {
+  test(`${name}'s near jaw climbs evenly from the chin, never more than a pixel a row`, () => {
+    const ends = rowSpans(head.face).map(([, to]) => to).reverse();
+    // The lowest row is the chin's own flat.
+    ends.slice(1, -1).forEach((to, i) => {
+      const step = ends[i + 2]! - to;
+      assert.ok(step === 0 || step === 1, `a step of ${step} above ${to}`);
+    });
+  });
+
+  test(`${name}'s chin and jaw show as given, over the collar and clear of the hair`, () => {
+    const spans = rowSpans(head.face), { pixels } = draw();
+    spans.slice(-5).forEach(([from, to], i) => {
+      const y = head.face.top + spans.length - 5 + i;
+      assert.equal(pixels[y * 72 + from], head.line);
+      assert.equal(pixels[y * 72 + to], to <= head.chinTo ? head.line : head.skin[1]);
+    });
+  });
+
+  test(`${name}'s neck is clearly narrower than the face`, () => {
+    const spans = rowSpans(head.face), { pixels } = draw(), y = head.face.top + spans.length + 1;
+    const row = pixels.slice(y * 72, (y + 1) * 72), skin: (string | null)[] = [head.skin[1], head.skin[2], head.skin[3]];
+    const neck = row.filter((p) => skin.includes(p)).length, face = Math.max(...spans.map(([from, to]) => to - from + 1));
+    assert.ok(neck > 5 && neck <= face * 0.65, `${neck} of ${face}`);
+  });
+}
+
+test("the three have chins of their own", () => {
+  const chins = Object.values(TILTED).map(({ head }) => rowSpans(head.face).slice(-8).join(" "));
+  assert.equal(new Set(chins).size, 3);
+});

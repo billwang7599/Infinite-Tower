@@ -4,16 +4,23 @@
  */
 import { Canvas } from "../canvas.js";
 import { locks } from "../hair.js";
-import { drawFace, drawNeck, type Jaw } from "../head.js";
+import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { CLOTH, EYES, HAIRS, METAL, SKIN } from "../ramps.js";
 
 const { oxblood, oxbloodLit: cape } = CLOTH, { gold } = METAL;
 const hair = HAIRS.blonde, skin = SKIN.porcelain, iris = EYES.blue;
 
-const jaw: Jaw = {
+/** A grown man's: the jaw a row longer than the player's, the chin broader and squarer. */
+export const heraldHead: TiltedHead = {
   skin, line: "#a5485a",
-  face: "24,14 22,22 21.8,30 22,35 23.2,38.6 26,42 28.6,44.6 33.4,45 36,43.4 40.4,38.6 43.8,33.6 45.4,29 46,14",
-  neck: "31.6,38 32.4,43 32.2,48 31,54 38,56 48,52 45,48 43.4,42 43.4,33 38,32",
+  face: {
+    top: 16,
+    rows: `22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 22-43 21-43 21-43 21-43 22-43 22-43 22-43 22-43 22-43 22-42 22-42
+      22-41 23-40 24-39 25-38 26-37 27-36 29-35`,
+  },
+  chinTo: 35,
+  neck: "32,36 33,43 32.6,48 32,57 40,57 47,47 44,41 44,33 38,32",
+  shade: "30,34 32,46 31,58 34,58 34.6,48.4 39,44.4 44.4,38.6 45,30",
 };
 
 export function herald(): Canvas {
@@ -21,8 +28,8 @@ export function herald(): Canvas {
 
   // The hair behind, at the nape.
   locks(c, hair, [
-    { through: "46,24 52,32 50,42", wide: 8, tone: 1, seam: 0 },
-    { through: "44,28 47,36 45,45", wide: 6, tone: 1, seam: 0 },
+    { through: "46,24 50,32 49,41", wide: 7, tone: 1, seam: 0 },
+    { through: "43,28 46,36 45,43", wide: 6, tone: 1, seam: 0 },
   ]);
 
   // The cape, over both shoulders and behind the neck.
@@ -72,8 +79,9 @@ export function herald(): Canvas {
   c.line("12,56 16,55", gold[5], off);
   c.edge(off, gold[0]);
 
-  // Neck.
-  drawNeck(c, jaw);
+  // Neck, in the dark of the tall collar.
+  c.fill("28.6,46 33,43 36,52 34,58 30,57", oxblood[1]);
+  drawTiltedNeck(c, heraldHead);
 
   // The tall collar: its inside at the back, then the two wings meeting at a clasp.
   const inside = c.fill("43,42 48,38 52,41 51,50 44,52", oxblood[1]);
@@ -95,17 +103,16 @@ export function herald(): Canvas {
     ".GGG.",
   ], { g: gold[3], y: gold[5], G: gold[1], r: gold[4], R: gold[2] });
 
-  // Face: long and narrow, the chin clean.
-  const face = drawFace(c, jaw);
-  c.fill("22,14 46,14 46,27 44,29 43,23 39,25 35,23 31,24 27,21 22,26", skin[2], face);
+  // Face.
+  drawTiltedFace(c, heraldHead, "20,14 48,14 48,25 43,26 39,23 35,20 30,18 26,22 20,27");
 
   const key = {
     k: "#3c2230", K: "#7a4a3c", w: "#ffffff", s: "#c3cee6", p: iris[0], d: iris[1], i: iris[2], l: iris[4],
     r: skin[1], q: skin[2], m: "#8c3a46", t: "#d97f80", b: hair[1],
   };
-  c.stamp(30, 22, [
+  c.stamp(29, 21, [
     "....bbbb.",
-    ".bbbb..bb",
+    ".bbbb...b",
     ".........",
     "...qqqqq.",
     "..kkkkkk.",
@@ -116,9 +123,9 @@ export function herald(): Canvas {
     "..wwllir.",
     "...qrrq..",
   ], key);
-  c.stamp(22, 23, [
-    ".bbbb.",
-    "b.....",
+  c.stamp(21, 24, [
+    ".bbb..",
+    "......",
     "......",
     ".qqqq.",
     ".kkkk.",
@@ -128,28 +135,27 @@ export function herald(): Canvas {
     ".wilq.",
     "..rrq.",
   ], key);
-  // A straight nose: only its tip and the shade under it.
-  c.stamp(25, 33, ["q..", ".q.", ".rq"], key);
-  c.stamp(29, 39, ["....m", "mttm.", ".qq.."], key);
+  // A straight nose: its side, its tip and the shade under it.
+  c.stamp(24, 33, [".qq.", ".q..", "..q.", "..rq"], key);
+  c.stamp(28, 39, ["mttmm", ".qq.."], key);
 
-  const ear = c.fill("44,26 47,24.5 49,27 48,31 45,35 43,34", skin[3]);
+  const ear = c.fill("43,27 46,25 47.6,27.6 46.4,32 43,34.6", skin[3]);
   c.edge(ear, skin[1]);
-  c.stamp(45, 27, ["qq.", ".rq", ".q.", "q.."], key);
+  for (const [x, y] of [[44, 28], [44, 29], [44, 30], [45, 31]] as const) c.dot(x, y, skin[2]);
 
-  // Hair: parted high on the far side, swept over the brow and back, close at the ear.
-  const cap = c.fill("22,23 20,17 23,11 30,8 39,7 48,10 54,16 55.5,24 53,32 49,30 48,24 45,24 42,20 37,17 30,16 26,18", hair[3]);
+  // Hair: parted high on the far side, his brow bare under it, combed over and back, close at the ear.
+  const cap = c.fill("20,26 17,20 18.6,14 24,9 32,6.6 41,6.6 48,10 52,16 52.4,24 50.6,32 48,32 47,26 43,21 40,17 20,17", hair[2]);
+  c.fill("20,14 44,14 45,26! 42,22! 40,22! 37,18! 34,19! 31,16! 27,17! 25,23! 21,24!", hair[1]);
   c.rim(locks(c, hair, [
-    { through: "50,17 55,25 52,37", wide: 7, tone: 2, seam: 0, shine: [0.2, 0.5] },
-    { through: "47,18 50,25 48,34", wide: 5, tone: 2, seam: 0 },
-    { through: "44,17 47,23 45,32", wide: 4.5, tone: 3, seam: 0, shine: [0.3, 0.5] },
-    { through: "29,12 40,8 51,14 57,27", wide: 8, tone: 3, seam: 1, shine: [0.35, 0.62], shade: "left" },
-    { through: "28,13 38,10 47,16 51,27", wide: 8, tone: 3, seam: 1, shine: [0.35, 0.62], shade: "left" },
-    { through: "28,14 37,12 44,18 46,27", wide: 7, tone: 3, seam: 1, shine: [0.35, 0.62], shade: "left" },
-    { through: "28,14 35,14 40,19 41,25", wide: 7, tone: 3, seam: 1, shine: [0.35, 0.65], shade: "left" },
-    { through: "28,14 32,16 34,20 34,25", wide: 5.5, tone: 3, seam: 1, shine: [0.35, 0.65], shade: "left" },
-    { through: "30,12 23,13 19,20 20,32", wide: 6, tone: 3, seam: 1, shine: [0.3, 0.55] },
-    { through: "31,13 25,16 25,26", wide: 5.5, tone: 3, seam: 1, shine: [0.35, 0.65] },
+    { through: "46,14 51,23 49,37", wide: 7, tone: 2, seam: 1 },
+    { through: "43,13 48.6,20 48.4,30", wide: 6, tone: 2, seam: 0 },
+    { through: "28,11 39,9 47.6,14 50.4,25", wide: 7, tone: 3, seam: 1, shine: [0.6, 0.72], shade: "left" },
+    { through: "41,13 44.6,22 41,36", wide: 5, tone: 3, seam: 0 },
+    { through: "28,12 37,10.6 43.4,17 43,29", wide: 8, tone: 3, seam: 1, shine: [0.46, 0.66], shade: "left" },
+    { through: "27,12 34,11.6 39.6,16 40,24", wide: 8, tone: 3, seam: 0, shine: [0.38, 0.52], shade: "left" },
+    { through: "27,12 31,12 35,15 35.6,20", wide: 6, tone: 3, seam: 1, shine: [0.3, 0.6], shade: "left" },
+    { through: "29,10 20.6,14 18.6,22 19.6,33", wide: 6.5, tone: 3, seam: 0, shine: [0.36, 0.48] },
+    { through: "29,10 24,15 22.6,27", wide: 7, tone: 3, seam: 0, shine: [0.38, 0.62] },
   ], cap), hair[0]);
-  c.line("30,12 33,10 38,9", hair[1]);
   return c;
 }
