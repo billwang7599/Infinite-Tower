@@ -1,5 +1,6 @@
 /** Fennick Cooper, the money changer: old, thin and exact, gold spectacles down a long nose, a high collar in oxblood. */
 import { Canvas } from "../canvas.js";
+import { trimToDome } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
 import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
 import { CLOTH, ELDER, EYES, METAL, SKIN } from "../ramps.js";
@@ -11,8 +12,8 @@ const hair = ELDER.hoar, skin = SKIN.porcelain, iris = EYES.gold;
 export const fennickHead: TiltedHead = {
   skin, line: "#954754",
   face: {
-    top: 12,
-    rows: `23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 22-41 22-41 22-41 23-41 23-41
+    top: 8,
+    rows: `31-41 29-41 27-41 26-41 25-41 24-41 24-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 23-41 22-41 22-41 22-41 23-41 23-41
       24-41 24-41 24-41 25-40 25-40 25-39 25-38 24-38 24-37 24-36 25-35 25-34 26-33 27-31`,
   },
   chinTo: 31,
@@ -39,12 +40,13 @@ export function fennick(): Canvas {
   drawTiltedNeck(c, fennickHead);
   c.line("37,47 37.6,53", skin[2]);
   c.line("40,48 39.4,54", skin[1]);
-  // The stock at his throat.
+  // The stock, wound high round his throat.
   const back = c.fill("40,46 45,42 49,46 49,55 42,57", oxblood[1]);
   c.edge(back, oxblood[0]);
-  const stock = c.fill("30,53 35,57 42,53 43,59 39,63 41,70 34,71 30,69 31,63 28,58", chalk[4]);
+  const stock = c.fill("31,49 35,52 41,48 43,51 43,59 39,63 41,70 34,71 30,69 31,63 29,58", chalk[4]);
   c.fill("36,58 43,55 43,59 39,63 41,70 37,71 36,64", chalk[2], stock);
   c.line("33,63 33,69", chalk[2], stock);
+  c.line("31,53 35,56 42,52", chalk[2], stock);
   c.edge(stock, chalk[0]);
   c.stamp(32, 59, [".gg.", "gyyG", "gyGG", ".GG."], { g: gold[3], y: gold[5], G: gold[1] });
   // The collar's tall wings, piped in gold.
@@ -64,6 +66,8 @@ export function fennick(): Canvas {
   const head = drawTiltedFace(c, fennickHead, "22,9 46,9 46,17 41,15 36,13 30,13 25,14 22,17");
   c.fill("42,29 42,37 36,42 33,42 35,38 38,34", skin[2], head);
   c.edge(head, skin[1], "right");
+  c.rim(head.map((on, i) => (i % 72 < 32 ? on : 0)), fennickHead.line);
+  c.fill("27,12 31,10 34,11 30,13", skin[5], head);
   c.line("26,17.6 31,16.6 37,17.4", skin[2], head);
   c.line("26,20 31,19 38,20", skin[2], head);
 
@@ -94,7 +98,7 @@ export function fennick(): Canvas {
     "..lir.",
   ], key);
   // The long nose, hooked, its tip over the lip.
-  c.stamp(20, 28, ["....hq", "....hq", "...hhq", "...hhq", "..hhhq", ".hhhqq", ".hhqqr", ".rqrr.", "..r..."], key);
+  c.stamp(20, 28, ["...hhq", "...hhq", "..ohhq", ".ohhhq", "ohhhhq", "ohhhqq", "ohhqqr", ".ooor."], { ...key, o: fennickHead.line, h: skin[4] });
   // The half-moon spectacles, and their arm to the ear.
   c.stamp(29, 30, [
     "gggggggggggg.",
@@ -113,7 +117,8 @@ export function fennick(): Canvas {
   c.stamp(43, 25, ["qq", ".r", ".r", "r."], key);
 
   // Hair: what's left, combed straight back; whiskers before the ear.
-  const cap = c.fill("28,12.4 31,8.4 37,6.6 43,8 47.6,12 49.6,18 49.4,26 47,33 45.6,31 47,24 45,21 42,23 41,18 37,13", hair[3]);
+  const before = c.pixels.slice();
+  const cap = c.fill("28,12.4 31,8.4 36.4,7 42.4,8 47.6,12 49.6,18 49.4,26 47,33 45.6,31 47,24 45,21 42,23 41,18 37,13", hair[3]);
   const back2 = locks(c, hair, [
     { through: "44,19 48,24 47,36", wide: 4.6, tone: 2, seam: 1 },
     { through: "41,18 46,17.6 49,24", wide: 5, tone: 3, seam: 1, shine: [0.3, 0.6] },
@@ -121,9 +126,9 @@ export function fennick(): Canvas {
     { through: "32,12 38,8.6 46,12.6", wide: 5, tone: 3, seam: 1, shine: [0.25, 0.6] },
   ], cap);
   softenSeams(c, hair, back2);
-  c.rim(back2, hair[0]);
+  trimToDome(c, hair, back2, cap, before);
   const whisker = c.fill("41,24 43,25 42.6,33 40,38 38.6,37 40,31", hair[3]);
   c.line("42,26 41.6,32 39.6,36", hair[4], whisker);
-  c.edge(whisker, hair[1]);
+  c.edge(whisker, hair[2], "left");
   return c;
 }
