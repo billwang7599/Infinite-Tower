@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { NullEngine, Scene, TransformNode, Vector3, type AbstractMesh, type Mesh } from "@babylonjs/core";
+import { NullEngine, Ray, Scene, TransformNode, Vector3, type AbstractMesh, type Mesh } from "@babylonjs/core";
 import { LOOK_OPTIONS, PLAYER_LOOK, WAYS } from "@infinite-tower/shared";
 import type { DrawnLook } from "../../../../src/gfx/look/look.js";
 import { holdingOf } from "../../../../src/visuals/battle/blade.js";
@@ -110,6 +110,19 @@ describe("the fighters' body as modelled", () => {
       const crowning = new Set(at.filter((_, i) => ys[i]! > high - 0.08 * (high - low)).map(root));
       // The dark inside, and the hair; a ponytail's fringe lies over what's drawn back.
       assert.ok(crowning.size <= (style === "ponytail" ? 3 : 2), `${style}: ${crowning.size}`);
+    }
+  });
+
+  test("a bob and long hair cover the ears: straight out from each of an ear's points there's hair", () => {
+    const { positions: ear } = MODELLED.parts.find((p) => p.name === "ears")!;
+    for (const style of ["bob", "long"]) {
+      const { positions: v, indices } = MODELLED.parts.find((p) => p.name === `${style}-still`)!;
+      const corner = (i: number) => Vector3.FromArray(v, indices[i]! * 3);
+      const hair = Array.from({ length: indices.length / 3 }, (_, i) => [corner(i * 3), corner(i * 3 + 1), corner(i * 3 + 2)] as const);
+      for (let i = 0; i < ear.length; i += 3) {
+        const at = Vector3.FromArray(ear, i), out = new Ray(at, new Vector3(Math.sign(at.x), 0, 0), 1);
+        assert.ok(hair.some(([a, b, c]) => out.intersectsTriangle(a, b, c)), `${style}: bare at ${at}`);
+      }
     }
   });
 
