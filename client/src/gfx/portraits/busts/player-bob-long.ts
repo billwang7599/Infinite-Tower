@@ -23,7 +23,7 @@ export const bob: HairStyle = {
     { through: "45,9 49.6,18 50.4,32 46.6,47", wide: 8, seam: 1, belly: 0.55, strands: false, shine: [0.27, 0.47, 4] },
     { through: "24,10 17.7,18 17,31 19.4,43.6", wide: 6, seam: 0, belly: 0.55, shine: [0.25, 0.42] },
     { through: "47,12 51,20 51,35", wide: 4.4, seam: 0, belly: 0.5, strands: false, shine: [0.22, 0.5, 4] },
-    { through: "41,9 45.8,19 45,31 41,45", wide: 7.5, seam: 1, belly: 0.55, strands: false, shine: [0.27, 0.46, 4] },
+    { through: "41,9 46,19 45.6,31 41,45", wide: 8.2, seam: 1, belly: 0.55, strands: false, shine: [0.27, 0.46, 4] },
     NEAR_LOCK, ...FRINGE,
   ],
 };
