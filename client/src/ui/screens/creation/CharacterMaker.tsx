@@ -1,6 +1,7 @@
 /**
- * The creation panel: a name, unless it has one, then a row per choice (options.ts). Up / Down or Tab (or W / S off the name) pick a row,
- * Left / Right (A / D) step through its options; the mouse works too. Enter, or Begin, asks to confirm.
+ * The creation panel: a name, unless it has one, then a row per choice (options.ts). Up / Down or Tab (or W / S off the
+ * name) pick a row, Left / Right (A / D) step through its options; the mouse works too. Enter, or the button, asks to
+ * confirm.
  */
 import { CHARACTER_NAME_RULES, rulesHint } from "@infinite-tower/shared";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
@@ -94,7 +95,7 @@ export function CharacterMaker({ naming, rows, choices, setChoices, begin, error
       </div>
       <p id="creation-error" role="alert" className="min-h-6 px-5 pt-2 text-[15px] text-ink-error">{error}</p>
       <footer className="mt-auto flex items-center justify-end px-5 pt-1 pb-5">
-        <button type="submit" {...NO_FOCUS} className={BUTTON.primary}>Begin</button>
+        <button type="submit" {...NO_FOCUS} className={BUTTON.primary}>{naming ? "Begin" : "Done"}</button>
       </footer>
     </form>
   );

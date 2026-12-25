@@ -100,6 +100,13 @@ function pictureTexture(scene: Scene, name: string, pic: Picture, smooth: boolea
 
 const ACCENT_DEPTH = 0.4;
 
+/** How bright hair's base tone may be: paler (silver, blonde, pink), the sun burned it to a glowing white. */
+const HAIR_MAX_BRIGHT = 0.6;
+function hairLight(ramp: Ramp): Color3 {
+  const { r, g, b } = Color3.FromHexString(ramp[BASE]);
+  return Color3.White().scale(Math.min(1, HAIR_MAX_BRIGHT / Math.max(r, g, b)));
+}
+
 function flatPicture(c: Color3): Picture {
   return { width: 1, height: 1, rgba: new Uint8ClampedArray([c.r * 255, c.g * 255, c.b * 255, 255]) };
 }
@@ -122,7 +129,7 @@ export function buildPerson(
     let m = materials.get(key);
     if (m) return m;
     if (key === "face" || key === "hair") {
-      m = personMaterial(scene, `person-${key}`, Color3.White());
+      m = personMaterial(scene, `person-${key}`, key === "hair" ? hairLight(ramps.hair!) : Color3.White());
       const pic = key === "face" ? faceTexels(look) : hairTexels(ramps.hair! as Ramp);
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, true);
       if (key === "hair") m.backFaceCulling = false;
