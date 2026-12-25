@@ -8,6 +8,8 @@ export { ACCENTS, EYES, SKIN };
 
 export const HAIRS = {
   black: ["#0f0f19", "#1b1c29", "#2a2c3d", "#3a3d50", "#5a6079", "#8f97b0"],
+  /** Barely blue, so it stands apart from slate cloth. */
+  charcoal: ["#0b0c12", "#1a1b23", "#2d2e38", "#3b3c48", "#565866", "#747686"],
   blonde: ["#4a3427", "#86694a", "#b0976c", "#d2bf92", "#ebdfb8", "#fffaea"],
   brown: ["#20131a", "#3b2628", "#553c36", "#735548", "#97745e", "#caa88c"],
   silver: HAIR.silver,

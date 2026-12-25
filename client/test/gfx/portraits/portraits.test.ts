@@ -6,6 +6,7 @@ import { hollis } from "../../../src/gfx/portraits/busts/hollis.js";
 import { ilse } from "../../../src/gfx/portraits/busts/ilse.js";
 import { maren } from "../../../src/gfx/portraits/busts/maren.js";
 import { player } from "../../../src/gfx/portraits/busts/player.js";
+import { PLAYER_HAIRS } from "../../../src/gfx/portraits/busts/player-hair.js";
 import { PLAYER_HEADS } from "../../../src/gfx/portraits/busts/player-heads.js";
 import { Canvas } from "../../../src/gfx/portraits/canvas.js";
 
@@ -35,7 +36,7 @@ test("a bad point or an unknown colour is told, not drawn", () => {
   assert.throws(() => c.stamp(0, 0, ["z"], {}), /No colour/);
 });
 
-const HEADS = Object.keys(PLAYER_HEADS) as (keyof typeof PLAYER_HEADS)[];
+const HEADS = Object.keys({ ...PLAYER_HEADS, ...PLAYER_HAIRS }) as (keyof typeof PLAYER_HEADS | keyof typeof PLAYER_HAIRS)[];
 const playerHeads = Object.fromEntries(HEADS.map((head) => [`player (${head})`, () => player(head)]));
 
 test("the player keeps his first head until another is picked", () => {

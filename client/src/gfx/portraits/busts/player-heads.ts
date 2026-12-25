@@ -7,7 +7,9 @@ import { locks, type Lock } from "../hair.js";
 import { ACCENTS, CLOTH, EYES, HAIRS, LINE, SKIN } from "../ramps.js";
 
 const { slate, linen } = CLOTH;
-const hair = HAIRS.black, skin = SKIN.light, crimson = ACCENTS.crimson, iris = EYES.blue, line = "#a83f45";
+const hair = HAIRS.black, skin = SKIN.light, crimson = ACCENTS.crimson, iris = EYES.blue;
+/** The line down the far cheek and round the chin. */
+export const line = "#a83f45";
 
 type Spot = readonly [x: number, y: number];
 
@@ -37,12 +39,12 @@ export interface Head {
   clumps: readonly Lock[];
 }
 
-const KEY = {
+export const KEY = {
   k: LINE[0], K: skin[0], w: "#ffffff", s: "#b9c9e4", d: iris[1], i: iris[2], l: iris[3], L: iris[4], p: iris[0],
   r: skin[1], q: skin[2], m: "#9c3f44", t: "#e0706e",
 };
 
-const NEAR_EYE = [
+export const NEAR_EYE = [
   "..qrrrr..",
   "..kkkkk..",
   ".kkkkkkkk",
@@ -75,7 +77,7 @@ function lean(path: Path, degrees: number): Path {
 }
 const leanAll = (all: readonly Lock[], degrees: number): Lock[] => all.map((l) => ({ ...l, through: lean(l.through, degrees) }));
 
-function faceMask(c: Canvas, { top, rows }: Head["face"]): Mask {
+export function faceMask(c: Canvas, { top, rows }: Head["face"]): Mask {
   const mask = new Uint8Array(c.width * c.height);
   rows.trim().split(/\s+/).forEach((row, dy) => {
     const [from, to] = row.split("-").map(Number) as [number, number];
