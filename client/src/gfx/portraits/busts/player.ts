@@ -6,14 +6,14 @@ import type { Look } from "@infinite-tower/shared";
 import { Canvas } from "../canvas.js";
 import { ACCENTS, CLOTH, METAL, PLAYER_HAIRS } from "../ramps.js";
 import { tunic } from "../tunic.js";
-import { drawHair, drawHairBehind } from "./player-hair.js";
+import { drawHair, drawHairBehind, type HairStyle } from "./player-hair.js";
 import { drawHead } from "./player-head.js";
 import { PLAYER_HAIR } from "./player-styles.js";
 
 const { slate, leather } = CLOTH, { brass } = METAL, { crimson } = ACCENTS;
 
-export function player({ hair = "short", hairColor = "black" }: Partial<Pick<Look, "hair" | "hairColor">> = {}): Canvas {
-  const c = new Canvas(72, 72), style = PLAYER_HAIR[hair], ramp = PLAYER_HAIRS[hairColor];
+export function player({ hair = "short", hairColor = "black" }: Partial<Pick<Look, "hair" | "hairColor">> = {}, style: HairStyle = PLAYER_HAIR[hair]): Canvas {
+  const c = new Canvas(72, 72), ramp = PLAYER_HAIRS[hairColor];
   drawHairBehind(c, ramp, style);
 
   const { chest } = tunic(c, slate, crimson);
