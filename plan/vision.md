@@ -65,8 +65,8 @@ character levels.
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
   monsters may chase across borders. Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry)
   are on it. Bill: "the starter stuff is just to test things": test regions, items and numbers can change freely.
-- **Highmere**, the Empire's sacred Door City, grows ward by ward behind gates. It has three shops, one summoning pad
-  (the Castle Ward's platform), no campfires and no enemies but the butcher's chickens.
+- **Highmere**, the Empire's sacred Door City, grows ward by ward behind gates. It has three shops, a barber, one summoning
+  pad (the Castle Ward's platform), no campfires and no enemies but the butcher's chickens.
 - **The start is linear.** New players wake on Highmere's platform with nothing but a starter backpack (no words,
   empty hands). The herald greets them and names the controls only in what he says; then Bram's training yard (he
   gives a wooden sword, and another to anyone carrying no weapon at all; no shop buys them), then the butcher's
