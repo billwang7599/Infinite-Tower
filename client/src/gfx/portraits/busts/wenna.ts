@@ -1,4 +1,4 @@
-/** Wenna, the castle's cook: round, rosy and always talking, a red kerchief over her hair and flour on her cheek. */
+/** Wenna, the castle's cook: round, rosy and always talking, a red kerchief knotted at her nape and a spoon to hand. */
 import { Canvas } from "../canvas.js";
 import { FOLK } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
@@ -111,14 +111,6 @@ export function wenna(): Canvas {
     "...mmmmm...",
     "....qq.....",
   ], key);
-  // Flour, where she wiped her cheek with the back of a hand.
-  c.stamp(35, 34, [
-    "...f..f",
-    "..fFFf.",
-    ".fFFFFf",
-    "f.fFFf.",
-    "...f..f",
-  ], { f: "#fbe3d6", F: "#fffaf4" });
 
   // The bob, turned under at the jaw, showing beneath the kerchief.
   const cap = c.fill("20,28 19.4,22 22,18 34,17 46,18 50,24 50,34 47.6,42 43,42 43.6,33 43.6,27 40,23 32,22 25,22.6 23,28 22.4,38 20,38", hair[2]);
@@ -138,7 +130,7 @@ export function wenna(): Canvas {
     { through: "50,27 56,30 59,37", wide: 5, root: 0.5, tone: 3, seam: 0, shine: [0.4, 0.6] },
   ]);
   c.rim(tails, crimson[0]);
-  const kerchief = c.fill("20,20.6 20.6,15.4 24.6,10.6 30.6,8 38,7.6 44.6,9.6 49.6,14 51.6,20 51.6,27 49,29.6 46.6,25 42,19.6 36,17 28,17", crimson[3]);
+  const kerchief = c.fill("20,20.6 20.6,15.4 24.6,10.6 30.6,8 37.6,7.7 44.6,9.8 49.6,14 51.6,20 51.6,27 49,29.6 46.6,25 42,19.6 36,17 28,17", crimson[3]);
   c.fill("42,8.6 49,13 51.6,20 51.6,27 49,29 48,22 45,15", crimson[2], kerchief);
   c.fill("23,14 28,10.4 35,9.4 31,12 26,15.6", crimson[4], kerchief);
   // Folds, all pulling to the knot.

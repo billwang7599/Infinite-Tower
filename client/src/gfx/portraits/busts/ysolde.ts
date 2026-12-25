@@ -29,15 +29,15 @@ export function ysolde(): Canvas {
   ]), hair[0]);
 
   // A scholar's robe, straight-shouldered, its yoke cut in runes.
-  const robe = c.fill("27,49 16,51 9,56 7,64 6,72! 65,72! 64,61 60,54 54,50 46,48", slate[3]);
+  const robe = c.fill("27,49 16,51 9,56 7,64 6,72! 64,72! 63,61 59.6,54 54,50 46,48", slate[3]);
   c.fill("8,58 14,56 15,72! 6,72!", slate[2], robe);
   c.fill("53,60 64,58 65,72! 54,72!", slate[2], robe);
   c.line("55,63 53,72", slate[1], robe);
   c.line("18,62 17,72", slate[1], robe);
   c.edge(robe, slate[0]);
-  const yoke = c.fill("27,47 17,50.6 9,57 19,63.6 32,66.6 46,64.6 59,59.6 64,57 56,50 46,47", slate[1]);
+  const yoke = c.fill("27,47 17,50.6 9,57 19,63.6 32,66.6 46,64.6 59,60 62.6,58 61,54.6 55,50.4 46,47", slate[1]);
   c.edge(yoke, slate[0]);
-  c.line("10,58 19,62 32,65.2 46,63.2 63,57", violet[3], yoke);
+  c.line("10,58 19,62 32,65.2 46,63.2 61.6,58.4", violet[3], yoke);
   for (const [x, y, rune] of [
     [14, 55, ["v.v", ".v.", "v.."]], [21, 58, ["vv.", ".v.", ".vv"]], [43, 58, [".vv", "v..", "vv."]], [50, 56, ["v.v", "vv.", "v.."]], [56, 53, [".v.", "v.v", ".v."]],
   ] as const) c.stamp(x, y, rune, { v: violet[4] });
@@ -77,45 +77,45 @@ export function ysolde(): Canvas {
     k: "#211527", K: "#7a5470", w: "#ffffff", s: "#cbc6e2", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2],
     b: hair[1], m: "#8a4a58", t: "#c98088", h: skin[4], o: ysoldeHead.line,
   };
-  // Heavy lids over a level look, fine lines at the corner and under the eye.
+  // Sunken lids over a level look; crow's feet, and a fold under each eye.
   c.stamp(29, 21, [
     "......bb..",
     "..bbbbb...",
     "..........",
-    "...qqqq...",
-    "..KKKKKK..",
-    ".kkkkkkkk.",
-    "kkkkkkkkkk",
-    "k.sdwddkq.",
-    "..wdpddr.q",
-    "..wilLir..",
-    "...rLrr.q.",
     "..........",
+    "..qqqqqq..",
+    ".KKKKKKKq.",
+    ".kkkkkkkk.",
+    "kksdwddk.q",
+    "..wdpddrq.",
+    "..rilLr...",
+    "...rrr..qq",
+    ".q........",
     "..qqqqq...",
   ], key);
   c.stamp(21, 25, [
     ".bbbb.",
     "......",
-    "..qqq.",
-    ".KKKK.",
-    ".kkkkk",
+    "......",
+    ".qqqq.",
+    ".KKKKK",
     "kkkkkk",
     ".sdwdr",
     ".wdpd.",
-    ".rlLr.",
-    "......",
-    "..qq..",
+    "..rrr.",
+    ".....q",
+    "..qqq.",
   ], key);
-  // A narrow, high-bridged nose; a mouth used to waiting; the lines beside it.
+  // A narrow, high-bridged nose; thin lips used to waiting; the line from nose to mouth.
   c.stamp(23, 32, ["...q", "..hq", ".hhq", ".hhq", ".hqr", "..r."], key);
-  c.line("30,37 31.6,38.6 32,40", skin[2], head);
+  c.line("29,36 31.4,37.4 33.4,39.6 33.6,41", skin[2], head);
   c.stamp(26, 40, ["mmmmmmm", ".tttt..", "..qq..."], key);
 
   // The bob: the fringe parted and swept in three clean locks, the sides cut longer to the front in one clean line.
   const before = c.pixels.slice();
   const cap = c.fill("20.4,27 19.4,19.4 21.4,14 25.6,10.2 31.6,8 38,8 44,10 48.6,14 50.6,20 50.4,33 47,43 42.6,44 43.6,36 43.4,28 40.6,23.6 35,21 29,20.6 25,23 22.4,28 21.8,41 20,38", hair[3]);
   const cut = locks(c, hair, [
-    { through: "42,10 49,18 49.4,30 46.6,45", wide: 7.6, root: 0.8, belly: 0.7, tone: 2, seam: 1, shine: [0.24, 0.38] },
+    { through: "42,10 48,18 48.2,30 46,45", wide: 7, root: 0.8, belly: 0.7, tone: 2, seam: 1, shine: [0.24, 0.38] },
     { through: "36,9 45,15 47.4,29 44.6,46", wide: 8, root: 0.7, belly: 0.7, tone: 3, seam: 1, strands: false, shine: [0.24, 0.42] },
     { through: "28,10 22.6,15 20.4,27 20.6,43", wide: 4.4, root: 0.8, belly: 0.75, tone: 3, seam: 1, strands: false, shine: [0.22, 0.38] },
     { through: "28,9 24.4,14 23.4,20 22,28", wide: 5, root: 0.8, belly: 0.5, tone: 3, seam: 1, strands: false, shine: [0.3, 0.55] },
@@ -123,6 +123,7 @@ export function ysolde(): Canvas {
     { through: "28,9.6 28.6,14 33,19 40,23.6", wide: 6, root: 0.7, belly: 0.45, tone: 3, seam: 1, strands: false, shine: [0.3, 0.6] },
   ], cap);
   softenSeams(c, hair, cut);
+  c.stamp(33, 9, ["hhh", "hhh", "hhh"], { h: hair[3] });
   trimToDome(c, hair, cut, cap, before);
   return c;
 }

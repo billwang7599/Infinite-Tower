@@ -117,12 +117,12 @@ export function mirela(): Canvas {
 
   // The light across the crown, broken by the strands.
   c.stamp(23, 12, [
-    "........a..a............",
-    ".....a..ab.aa..a........",
-    "...a.ab.ab.ab..ab.a.....",
-    "..ab.bb.ab..b..ab.ab....",
-    "..ab..b..b.....ab.ab.a..",
-    "..a.............b..b.a..",
+    "...........a............",
+    "......a...ab...aa.......",
+    "..a..ab.a.bb.a.ab..a....",
+    ".ab..bb.ab.b...abb.ab...",
+    ".a...b..b.......b..ab.a.",
+    "........a..........b..a.",
   ], { a: hair[3], b: hair[4] });
 
   // The braid, over the near shoulder: strands crossing from either side.
