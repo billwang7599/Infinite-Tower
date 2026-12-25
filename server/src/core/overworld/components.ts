@@ -21,6 +21,7 @@ export const OverworldActor = defineComponent<OverworldActorData>("OverworldActo
 export interface QueuedInput { seq: number; moveX: number; moveZ: number }
 
 export interface OverworldPlayerData {
+  /** Replaced, never changed in place. */
   character: Character;
   /** What others see them wear: replaced, never changed in place. */
   worn: WornGear;

@@ -10,6 +10,7 @@ export const handlers: Handlers<SessionMsg, GameSession> = {
   leaveBattle: (_msg, s) => s.leaveBattle(),
   settings: (msg, s) => s.setSettings(msg.settings),
   character: (msg, s) => s.setCharacter(msg.character),
+  hair: (msg, s) => s.setHair(msg.hair),
   rest: (_msg, s) => s.rest(),
   bindPad: (_msg, s) => s.bindPad(),
   useItem: (msg, s) => s.useItem(msg.at),
@@ -33,4 +34,5 @@ export const handlers: Handlers<SessionMsg, GameSession> = {
   exchange: (msg, s) => s.exchange(msg.from, msg.to),
   carve: (msg, s) => s.carve(msg.at),
   uncarve: (msg, s) => s.uncarve(msg.inscription),
+  haircut: (msg, s) => s.haircut(msg.hair),
 };

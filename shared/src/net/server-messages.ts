@@ -34,8 +34,8 @@ export interface ActorSnap {
 }
 
 /**
- * Another player on the overworld. `character` comes only the first time they're sent to you; `gear`, what they
- * wear, then and whenever it changes.
+ * Another player on the overworld. `character` and `gear` (what they wear) come only the first time they're sent to
+ * you, and whenever they change.
  */
 export interface PlayerSnap {
   id: number;
@@ -109,6 +109,8 @@ export type DialogueOffer =
   | { kind: "quest"; quest: string; title: string; step: string }
   | { kind: "deliver"; quest: string; item: ItemId; count: number }
   | { kind: "shop"; name: string }
+  /** Opens like a shop. */
+  | { kind: "haircut"; name: string }
   | { kind: "train"; foe: string };
 
 /** Prices in copper. `price` is what the next one costs you (the first purchase there is cheaper than `fullPrice`). */
@@ -118,6 +120,8 @@ export interface ShopView {
   /** What it pays for one of each thing it buys. */
   buys: Partial<Record<ItemId, number>>;
   carving?: { carve: Record<Rarity, CarvePrice>; remove: Record<Rarity, CarvePrice> };
+  /** The barber's: any style and colour together. */
+  haircut?: { price: number };
 }
 
 /** `essence`: monster essences of any kind, counted one each. */
@@ -130,10 +134,12 @@ export type TradeNews =
   | { kind: "exchanged"; from: CoinId; to: CoinId; onCloth: boolean }
   | { kind: "carved"; inscription: InscriptionId; price: CarvePrice }
   | { kind: "uncarved"; inscription: InscriptionId; price: CarvePrice }
+  | { kind: "haircut"; price: number; onCloth: boolean }
   | {
     kind: "refused";
     reason:
-      | "tooPoor" | "noRoom" | "notSold" | "notBought" | "noCoins" | "noEssence" | "noSlot" | "carved" | "notCarved";
+      | "tooPoor" | "noRoom" | "notSold" | "notBought" | "noCoins" | "noEssence" | "noSlot" | "carved" | "notCarved"
+      | "sameHair";
   };
 
 export type ServerMsg =
@@ -182,7 +188,7 @@ export type ServerMsg =
   | { t: "faith"; faith: Faith; gained: Faith; blessed: BlessingGod[] }
   | { t: "dialogue"; npc: NpcId; trace: boolean; lines: readonly string[]; offer: DialogueOffer | null }
   | { t: "questbook"; quests: QuestView[]; news: QuestNews[] }
-  /** A shop opened beside the bag (`openShop`), or null: it closed. */
+  /** A shop opened (`openShop`): beside the bag, or the barber's own screen, or null: it closed. */
   | { t: "shop"; shop: ShopView | null }
   | { t: "trade"; news: TradeNews; gear: Gear; shop: ShopView }
   /**

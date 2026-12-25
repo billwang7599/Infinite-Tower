@@ -39,12 +39,13 @@ Environment pictures (skies, HDRIs, ground and material textures) may be image f
 
 ## Characters
 
-Every character is one look drawn several ways. Players all wear the same one (`PLAYER_LOOK`), with worn gear drawn
-over it; only NPCs have looks of their own.
+Every character is one look drawn several ways. Players all wear the same one (`PLAYER_LOOK`) under their own hair
+(`playerLook`) and worn gear; only NPCs have looks of their own.
 
 - **Profile picture**: one anonymous cameo (a bust in a stone medallion) for every player and for NPCs in dialogue;
   the pixel portrait lives only in the art lab.
-- **Chibi**: the overworld sprite, about 1.7 heads tall, facing front, back or side (mirrored for the other side).
+- **Chibi**: the overworld sprite, about 1.7 heads tall, drawn from
+  five views (front, a quarter turned, side, a quarter from behind, back), mirrored for the other side: eight ways round.
 - **Battle sprite**: the arena's 2D figure from behind or the front, in a few poses.
 - **3D person**: in the arena, players and people are simple 3D models built from the look's colours and the battle
   sprite's proportions, posed in code; enemies are lofted 3D models.

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { PLAYER_LOOK } from "@infinite-tower/shared";
+import { PLAYER_LOOK, type Character, type ShopView } from "@infinite-tower/shared";
 import type { Mode } from "../../src/game/transition.js";
 import { CHAT_LOG_LINES, inWorld, needsPointer, noticesHeld, UiState, whoHasTheKeys, type TitleState } from "../../src/ui/state.js";
 
@@ -11,6 +11,27 @@ describe("UiState screens", () => {
     assert.equal(ui.settingsScreen.get().open, true);
     ui.closeSettings();
     assert.equal(ui.settingsScreen.get().open, false);
+  });
+
+  test("who has no character makes one, one from before hair was a choice is asked for it, anyone else for nothing", () => {
+    const asked = (character: Character | null) => {
+      const ui = new UiState();
+      ui.askWhoYouAre(character);
+      return ui.creation.get();
+    };
+    assert.deepEqual(asked(null), { open: true, ask: "character" });
+    assert.deepEqual(asked({ name: "Asuna", gender: "girl" }), { open: true, ask: "hair" });
+    assert.equal(asked({ name: "Asuna", gender: "girl", hair: { style: "bob", color: "red" } }).open, false);
+  });
+
+  test("a fight you're in comes before your hair, which is asked for another time; a character is always made", () => {
+    const ui = new UiState();
+    ui.askWhoYouAre({ name: "Asuna", gender: "girl" });
+    ui.fightCameFirst();
+    assert.equal(ui.creation.get().open, false);
+    ui.askWhoYouAre(null);
+    ui.fightCameFirst();
+    assert.equal(ui.creation.get().open, true);
   });
 
   test("the creation screen closes itself when it's done", () => {
@@ -118,17 +139,19 @@ describe("UiState dialogue", () => {
     assert.equal(ui.dialogue.get().open, false);
   });
 
-  test("a shop offer comes with the last line: going on past it closes the box and opens it; closing doesn't", () => {
-    const offer = { kind: "shop", name: "Garrick's Arms" } as const;
-    const ui = new UiState();
-    ui.openDialogue("Garrick", PLAYER_LOOK, LINES, offer);
-    assert.deepEqual([ui.nextLine(), ui.nextLine()], [null, null]);
-    assert.equal(ui.nextLine(), offer);
-    assert.equal(ui.dialogue.get().open, false);
-    ui.openDialogue("Garrick", PLAYER_LOOK, LINES, offer);
-    ui.closeDialogue();
-    assert.equal(ui.dialogue.get().open, false);
-  });
+  for (const kind of ["shop", "haircut"] as const) {
+    test(`a ${kind} offer comes with the last line: going on past it closes the box and opens it; closing doesn't`, () => {
+      const offer = { kind, name: "Garrick's Arms" };
+      const ui = new UiState();
+      ui.openDialogue("Garrick", PLAYER_LOOK, LINES, offer);
+      assert.deepEqual([ui.nextLine(), ui.nextLine()], [null, null]);
+      assert.equal(ui.nextLine(), offer);
+      assert.equal(ui.dialogue.get().open, false);
+      ui.openDialogue("Garrick", PLAYER_LOOK, LINES, offer);
+      ui.closeDialogue();
+      assert.equal(ui.dialogue.get().open, false);
+    });
+  }
 
   for (const offer of [
     { kind: "quest", quest: "q", title: "Q", step: "Do it" },
@@ -153,6 +176,56 @@ describe("UiState dialogue", () => {
     assert.equal(ui.dialogue.get().open, false);
     ui.openDialogue("Hollis", PLAYER_LOOK, LINES);
     assert.equal(ui.dialogue.get().line, 0);
+  });
+});
+
+describe("UiState shops", () => {
+  const HAIR = { style: "bob", color: "red" } as const;
+  const STALL: ShopView = { name: "Food stall", stock: [], buys: {} };
+  const BARBER: ShopView = { name: "Barber", stock: [], buys: {}, haircut: { price: 5 } };
+  const setup = (character: Character = { name: "Asuna", gender: "girl", hair: HAIR }) => {
+    const ui = new UiState();
+    ui.title.set({ phase: "playing" });
+    ui.you.set({ character });
+    return ui;
+  };
+
+  test("a stall opens beside the bag, once", () => {
+    const ui = setup();
+    ui.showShop(STALL);
+    ui.showShop(STALL);
+    assert.deepEqual([ui.shop.get().view, ui.panel.get().open], [STALL, "inventory"]);
+    assert.deepEqual(whoHasTheKeys(ui, "overworld"), ["overworld", "bag"]);
+  });
+
+  test("the barber has a screen of its own, over the world and with its keys, until it closes", () => {
+    const ui = setup();
+    ui.showShop(BARBER);
+    assert.equal(ui.panel.get().open, null);
+    assert.deepEqual(whoHasTheKeys(ui, "overworld"), ["overworld", "barber"]);
+    assert.ok(ui.keyStores.includes(ui.shop));
+    ui.openSettings();
+    assert.equal(whoHasTheKeys(ui, "overworld").at(-1), "settings");
+    ui.closeSettings();
+    ui.showShop(null);
+    assert.deepEqual(whoHasTheKeys(ui, "overworld"), ["overworld"]);
+  });
+
+  test("who hasn't picked their hair yet is asked that, free, instead of being sold a haircut", () => {
+    const ui = setup({ name: "Asuna", gender: "girl" });
+    ui.showShop(BARBER);
+    assert.equal(ui.shop.get().view, null);
+    assert.deepEqual(ui.creation.get(), { open: true, ask: "hair" });
+  });
+
+  test("a haircut's change left on the cloth opens the bag, so it can be picked up", () => {
+    for (const onCloth of [false, true]) {
+      const ui = setup();
+      ui.showShop(BARBER);
+      ui.traded({ kind: "haircut", price: 5, onCloth }, BARBER);
+      ui.showShop(null);
+      assert.equal(ui.panel.get().open, onCloth ? "inventory" : null);
+    }
   });
 });
 

@@ -160,6 +160,7 @@ const TRADE_REFUSED: Record<Extract<TradeNews, { kind: "refused" }>["reason"], s
   noSlot: "Your core has no room for another ring: it holds more as it grows.",
   carved: "That ring is carved into your core already.",
   notCarved: "That isn't carved into your core.",
+  sameHair: "That's how you wear it already.",
 };
 
 function tradeLines(news: TradeNews): string[] {
@@ -172,6 +173,7 @@ function tradeLines(news: TradeNews): string[] {
       : `${name} is unmade from your core, for ${paid}. It's gone.`];
   }
   const onCloth = news.onCloth ? ["Not all of it fits in the bag: the rest is on the cloth."] : [];
+  if (news.kind === "haircut") return [`Your hair is done, for ${formatPrice(news.price)}.`, ...onCloth];
   if (news.kind === "bought") {
     return [`You buy ${describeItems({ [news.item]: 1 })} for ${formatPrice(news.price)}.`, ...onCloth];
   }

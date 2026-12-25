@@ -7,6 +7,7 @@ import {
   type ItemId, type Look, type PlayerData, type SwingData, type Vec2, type Vec3, type WeaponId, type World,
 } from "@infinite-tower/shared";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
+import type { DrawnLook } from "../../../gfx/look/look.js";
 import { clearHilt, reachArm, reachRound, reachSwivel, wristPole, type BladeReach, type Clearance } from "../arm.js";
 import {
   BLADE_FROM_M, dropBlade, dropShield, holdBlade, holdingOf, holdShield, showCue, type HeldBlade, type HeldShield,
@@ -38,7 +39,7 @@ const UPPER_ARM_M = -restAt("forearm.R", "medium").y;
 const LEGS = new Set<string>(["thigh.R", "thigh.L", "shin.R", "shin.L", "foot.R", "foot.L"]);
 
 export interface PersonDrawing {
-  look: Look | null;
+  look: DrawnLook | null;
   equipment: Equipment | null;
   shown: ShownGear;
   build: PersonBuild | null;

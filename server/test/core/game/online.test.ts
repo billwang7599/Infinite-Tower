@@ -65,6 +65,40 @@ describe("joining", () => {
     assert.deepEqual(store.saved.get(ACCOUNT.id)?.character, TEST_CHARACTER);
   });
 
+  describe("hair", () => {
+    const HAIR = { style: "long", color: "silver" } as const, OTHER_HAIR = { style: "bob", color: "red" } as const;
+
+    test("a new character's is saved with it, and can't be answered again", async () => {
+      const { online, store } = setup();
+      const { link, session } = await joinNew(online);
+      session.setCharacter({ ...TEST_CHARACTER, hair: HAIR });
+      session.setHair(OTHER_HAIR);
+      assert.deepEqual(store.saved.get(ACCOUNT.id)?.character, { ...TEST_CHARACTER, hair: HAIR });
+      assert.deepEqual(link.last("character").character.hair, HAIR);
+      assert.equal(store.saves.length, 1);
+    });
+
+    test("a character without any takes one answer, saved and sent back; a second changes nothing", async () => {
+      const { online, store } = setup({ withCharacter: true });
+      const { link, session } = await joinNew(online);
+      session.setHair(HAIR);
+      session.setHair(OTHER_HAIR);
+      assert.deepEqual(store.saved.get(ACCOUNT.id)?.character, { ...TEST_CHARACTER, hair: HAIR });
+      assert.equal(store.saves.length, 1);
+      assert.deepEqual(link.sent.map((m) => m.t), ["welcome", "world", "chunks", "character"]);
+      assert.deepEqual(link.last("character").character, { ...TEST_CHARACTER, hair: HAIR });
+      assert.deepEqual(session.overworld.playerData(session.me).character.hair, HAIR, "for the others to see");
+    });
+
+    test("with no character yet there's nobody to give it to", async () => {
+      const { online, store } = setup();
+      const { session } = await joinNew(online);
+      session.setHair(HAIR);
+      assert.equal(session.character, null);
+      assert.equal(store.saves.length, 0);
+    });
+  });
+
   test("a player with a saved character gets welcome and then the world", async () => {
     const { online } = setup({ withCharacter: true });
     const { link } = await joinNew(online);

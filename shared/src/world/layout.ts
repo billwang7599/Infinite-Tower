@@ -52,7 +52,7 @@ export function regionAt(map: Pick<WorldMap, "regions">, x: number, z: number): 
 export const NPC_IDS = [
   "hollis", "maren", "tobin", "corwin", "ilse", "herald", "grocer", "apothecary", "smith", "changer", "bram", "captain",
   "cook", "tamsin", "chronicler", "priest", "foreman", "scavenger", "herbalist", "burner", "king", "innkeeper",
-  "carver", "butcher",
+  "carver", "butcher", "barber",
 ] as const;
 export type NpcId = (typeof NPC_IDS)[number];
 

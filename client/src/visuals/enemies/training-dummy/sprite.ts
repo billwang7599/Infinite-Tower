@@ -2,6 +2,7 @@ import type { EnemySprite } from "../index.js";
 
 export const trainingDummySprite: EnemySprite = {
   sizeTiles: 2,
+  headTopPx: 4,
   draw(px) {
     const wood = "#6a4b30", straw = "#b89a52", rope = "#4a3a26";
     px(11, 4, 2, 18, wood);

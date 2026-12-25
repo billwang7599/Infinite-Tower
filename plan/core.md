@@ -19,9 +19,10 @@ FORMULAS.md, "The core".
   by a fixed number of core steps per area (their realms not shown), and a higher realm's foe gives more essence;
   equal realms take as many hits at every step; buffs stop at a cap. Weapon tiers keep their weight and raise only
   damage; strength lightens a weapon only a little.
-- **One avatar**: every player wears the same default body; a character is a name and boy or girl (words NPCs
-  use), told apart by name and the gear and armour they wear (Bill: it makes modelling easier). The profile picture
-  is one anonymous image, never the avatar.
+- **One avatar, your own hair**: every player wears the same default body (Bill: it makes modelling easier); a character
+  is a name, boy or girl (words NPCs use) and a hair style and colour, open to all, told apart by those and their gear.
+  Hair can be changed later at Highmere's barber, for a few coins; it never touches stats.
+  The profile picture is one anonymous image, never the avatar.
 - **The look**: your profile picture sits bottom left and a click flips it to your core, a sphere with light growing from its
   centre, its colour changing by realm; inside a step only the light breathing and sparks near a breakthrough, which
   gets a moment. The character panel shows the stats as a polygon chart with + and −, the hidden ones hidden, with an

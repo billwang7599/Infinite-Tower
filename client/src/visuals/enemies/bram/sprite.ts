@@ -2,6 +2,7 @@ import type { EnemySprite } from "../index.js";
 
 export const bramSprite: EnemySprite = {
   sizeTiles: 2,
+  headTopPx: 3,
   draw(px) {
     const skin = "#c99a6e", hair = "#c8c8c8", coat = "#7a7670", dark = "#3a3633";
     const blade = "#a07a4e", hilt = "#5a3e26";

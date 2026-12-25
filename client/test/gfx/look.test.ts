@@ -3,11 +3,12 @@ import { describe, test } from "node:test";
 import { PLAYER_LOOK, LOOK_OPTIONS } from "@infinite-tower/shared";
 import { BATTLE_FACINGS, VIEWS, type Picture } from "../../src/gfx/look/art.js";
 import { POSES, SWORD_POSES, type SwordPose } from "../../src/gfx/look/battle.js";
+import { BEARD_TYPES, type Beard } from "../../src/gfx/look/beard.js";
 import { BODY_TYPES } from "../../src/gfx/look/body.js";
 import { LEATHER_JERKIN } from "../../src/gfx/look/jerkin.js";
 import { CHIBI_FACINGS, drawBattle, drawChibi, drawPortrait } from "../../src/gfx/look/look.js";
 import { STARTER_CLOTHES, type Wear } from "../../src/gfx/look/outfit.js";
-import { EYES, FIXED } from "../../src/gfx/look/palette.js";
+import { EYES, FIXED, SKIN } from "../../src/gfx/look/palette.js";
 import { BASE, LIGHT } from "../../src/gfx/look/pixels.js";
 
 const WEARS: Record<string, Wear> = {
@@ -178,6 +179,62 @@ const chibiLegs = () => LOOK_OPTIONS.body.flatMap((body) => (["front", "back"] a
   };
 }));
 
+describe("the chibi turned a quarter", () => {
+  const LOOK = { ...PLAYER_LOOK, eyeColor: "violet", skin: "porcelain", hair: "bob", hairColor: "green", mouth: "grin" } as const;
+  const columnsOf = (pic: Picture, colors: readonly string[]) => {
+    const wanted = new Set<string>(colors);
+    return [...new Set(range(0, pic.width * pic.height - 1).filter((i) => wanted.has(hexAt(pic, i))).map((i) => i % pic.width))]
+      .sort((a, b) => a - b);
+  };
+
+  test("from the front both eyes show, the far one narrower and nearer the face's edge, the mouth between them", () => {
+    for (const eyes of LOOK_OPTIONS.eyes) for (const hair of LOOK_OPTIONS.hair) for (const face of LOOK_OPTIONS.face) {
+      const name = `${eyes} ${hair} ${face}`, pic = drawChibi({ ...LOOK, eyes, hair, face }, "frontQuarter");
+      const iris = columnsOf(pic, EYES.violet), middle = 12;
+      const far = iris.filter((x) => x < middle), near = iris.filter((x) => x >= middle);
+      assert.ok(far.length > 0 && near.length > far.length, `${name}: ${iris}`);
+      const mouth = columnsOf(pic, [FIXED.mouth[BASE]]);
+      assert.ok(mouth[0]! > far.at(-1)! && mouth.at(-1)! < near.at(-1)!, `${name}: mouth ${mouth}, eyes ${iris}`);
+    }
+  });
+
+  test("from behind no eye or mouth shows, only a sliver of cheek", () => {
+    for (const hair of LOOK_OPTIONS.hair) {
+      const pic = drawChibi({ ...LOOK, hair }, "backQuarter");
+      assert.deepEqual(columnsOf(pic, [...EYES.violet, ...FIXED.mouth]), [], hair);
+    }
+  });
+});
+
+describe("hair over the sides of the head", () => {
+  const LOOK = { ...PLAYER_LOOK, skin: "porcelain", hairColor: "green" } as const;
+  const skinColumns = (pic: Picture, y: number) => {
+    const skin = new Set<string>(SKIN.porcelain);
+    return range(0, pic.width - 1).filter((x) => skin.has(hexAt(pic, y * pic.width + x)));
+  };
+
+  test("short hair covers the near ear a quarter from behind: only a sliver of cheek is past it", () => {
+    const pic = drawChibi({ ...LOOK, hair: "short" }, "backQuarter");
+    for (const y of range(8, 16)) assert.ok(skinColumns(pic, y).length <= 3, `row ${y}: ${skinColumns(pic, y)}`);
+  });
+
+  test("a ponytail leaves only a small ear and a sliver of cheek bare a quarter from behind", () => {
+    const pic = drawChibi({ ...LOOK, hair: "ponytail" }, "backQuarter");
+    const bare = range(8, 17).map((y) => skinColumns(pic, y).length);
+    assert.ok(Math.max(...bare) <= 4, `skin in rows 8 to 17: ${bare}`);
+    for (const y of [15, 16, 17]) assert.ok(skinColumns(pic, y).length <= 3, `under the ear, row ${y}: ${skinColumns(pic, y)}`);
+    const ear = range(12, 14).flatMap((y) => skinColumns(pic, y).filter((x) => x >= 11));
+    assert.ok(ear.length >= 4, "the ear itself still shows");
+  });
+
+  test("long hair shows no forehead between its locks at the temples, on any face", () => {
+    for (const face of LOOK_OPTIONS.face) for (const y of [7, 8, 9]) {
+      const seen = skinColumns(drawChibi({ ...LOOK, hair: "long", face }, "front"), y);
+      assert.deepEqual(seen.filter((x) => x < 12 || x > 19), [], `${face}, row ${y}`);
+    }
+  });
+});
+
 // The legs used to stand apart under one boot as wide as both, and read as a bench.
 describe("the chibi's legs, facing front and back", () => {
   test("they stand together, in boots as wide as they are, the soles a pixel wider each side", () => {
@@ -195,6 +252,24 @@ describe("the chibi's legs, facing front and back", () => {
         const [left, line, right] = [-1, 0, 1].map((dx) => brightness(pic, middle + dx, y));
         assert.ok(left! > right! && right! > line!, `${name}, ${part}: ${left} > ${right} > ${line}`);
       }
+    }
+  });
+});
+
+describe("an old man's beard", () => {
+  const drawn = (facing: (typeof CHIBI_FACINGS)[number], beard?: Beard) => drawChibi({ ...PLAYER_LOOK, mouth: "grin", ...(beard && { beard }) }, facing);
+
+  test("shows from every way but behind, where nothing changes", () => {
+    for (const beard of Object.keys(BEARD_TYPES) as Beard[]) for (const facing of CHIBI_FACINGS) {
+      const same = Buffer.from(drawn(facing, beard).rgba).equals(Buffer.from(drawn(facing).rgba));
+      assert.equal(same, facing === "back", `${beard} ${facing}`);
+    }
+  });
+
+  test("leaves a gap for the mouth", () => {
+    const mouthPixels = (pic: Picture) => range(0, pic.width * pic.height - 1).filter((i) => hexAt(pic, i) === FIXED.mouth[BASE]).length;
+    for (const beard of Object.keys(BEARD_TYPES) as Beard[]) for (const facing of ["front", "frontQuarter", "side"] as const) {
+      assert.equal(mouthPixels(drawn(facing, beard)), mouthPixels(drawn(facing)), `${beard} ${facing}`);
     }
   });
 });

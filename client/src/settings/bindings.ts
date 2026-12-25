@@ -101,6 +101,15 @@ export const MENUS = {
   },
   dialogue: { nextLine: ["Enter"], closeDialogue: ["Escape"] },
   questbook: { closeQuestbook: ["Escape"] },
+  /** As at creation, but Tab goes round its buttons, as in every modal. */
+  barber: {
+    confirm: ["Enter"],
+    closeBarber: ["Escape"],
+    menuUp: ["ArrowUp", "KeyW"],
+    menuDown: ["ArrowDown", "KeyS"],
+    menuLeft: ["ArrowLeft", "KeyA"],
+    menuRight: ["ArrowRight", "KeyD"],
+  },
 } as const satisfies Record<string, Record<string, readonly string[]>>;
 
 export type MenuAction<M extends keyof typeof MENUS> = keyof (typeof MENUS)[M] & string;

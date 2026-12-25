@@ -6,17 +6,18 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { PLAYER, type Entity, type Look } from "@infinite-tower/shared";
+import { PLAYER, type Entity } from "@infinite-tower/shared";
 import { ITEM_RAMPS } from "../../../gfx/items/items.js";
 import type { Picture } from "../../../gfx/look/art.js";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
-import { colorsOf } from "../../../gfx/look/look.js";
+import { colorsOf, type DrawnLook } from "../../../gfx/look/look.js";
 import type { Ramp } from "../../../gfx/look/palette.js";
 import { BASE, DEEP, SHADOW } from "../../../gfx/look/pixels.js";
 import { colorMaterial } from "../../materials.js";
 import { TOON_ON } from "../../toon/flag.js";
 import { markToon } from "../../toon/marks.js";
 import type { ArenaScene } from "../scene.js";
+import { buildBeard } from "./beard.js";
 import { buildHead, faceTexels, HEAD, hairTexels } from "./head.js";
 import { SHAPES, STARTER_WEAR, type BodyPart, type PersonWear, type RampName, type Shape } from "./body.js";
 import { loft, sectionAt, type Section } from "./loft.js";
@@ -35,7 +36,7 @@ export const FILL_EMISSIVE = Color3.White().scale(FILL_LIGHT / DIFFUSE_SHARE);
 const COLORS = ["skin", "hair", "iris", "cloth", "accent", "leather", "wool", "line", "linen"] as const;
 
 export interface PersonBuild {
-  look: Look;
+  look: DrawnLook;
   colors: Record<(typeof COLORS)[number], string>;
   shoulderM: number;
   waistM: number;
@@ -50,7 +51,7 @@ export interface PersonBuild {
   headY: number;
 }
 
-export function personBuild(look: Look): PersonBuild {
+export function personBuild(look: DrawnLook): PersonBuild {
   const b = BATTLE_BUILDS[look.body], ramps = colorsOf(look), at = (j: JointName) => restInModel(j, look.body);
   const head = scaleOf("head") * M_PER_PX;
   // The hands are placed from the swing frame, not the body's own shoulder (frame.ts).
@@ -99,6 +100,13 @@ function pictureTexture(scene: Scene, name: string, pic: Picture, smooth: boolea
 
 const ACCENT_DEPTH = 0.4;
 
+/** How bright hair's base tone may be: paler (silver, blonde, pink), the sun burned it to a glowing white. */
+const HAIR_MAX_BRIGHT = 0.6;
+function hairLight(ramp: Ramp): Color3 {
+  const { r, g, b } = Color3.FromHexString(ramp[BASE]);
+  return Color3.White().scale(Math.min(1, HAIR_MAX_BRIGHT / Math.max(r, g, b)));
+}
+
 function flatPicture(c: Color3): Picture {
   return { width: 1, height: 1, rgba: new Uint8ClampedArray([c.r * 255, c.g * 255, c.b * 255, 255]) };
 }
@@ -121,7 +129,7 @@ export function buildPerson(
     let m = materials.get(key);
     if (m) return m;
     if (key === "face" || key === "hair") {
-      m = personMaterial(scene, `person-${key}`, Color3.White());
+      m = personMaterial(scene, `person-${key}`, key === "hair" ? hairLight(ramps.hair!) : Color3.White());
       const pic = key === "face" ? faceTexels(look) : hairTexels(ramps.hair! as Ramp);
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, pic, true);
       if (key === "hair") m.backFaceCulling = false;
@@ -181,6 +189,7 @@ export function buildPerson(
     }
   }
   buildHead({ scene, part, mat }, fadesWhole(joints.head), joints.hair, look);
+  if (look.beard) buildBeard({ scene, part, mat }, joints.head, look.beard);
 
   for (const m of meshes) sky.castShadows(m);
   return { holder, joints, materials: [...materials.values()], meshes };

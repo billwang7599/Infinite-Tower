@@ -1,4 +1,3 @@
-import type { DialogueOffer } from "@infinite-tower/shared";
 import { EngravedFrame } from "../components/EngravedFrame.js";
 import { AnonymousPicture } from "../components/AnonymousPicture.js";
 import { NO_FOCUS } from "../components/noFocus.js";
@@ -8,10 +7,7 @@ import { describeItems } from "../notifications/battleResult.js";
 import { useGame } from "../context.js";
 import { useStore } from "../useStore.js";
 import { withKeys } from "./keys.js";
-
-const OFFER_BUTTON: Record<DialogueOffer["kind"], string> = {
-  quest: "Accept", deliver: "Hand over", shop: "Trade", train: "Begin",
-};
+import { OFFER_BUTTONS } from "./offerButtons.js";
 
 export function Dialogue() {
   const { ui, input, settings: { bindings }, actions } = useGame();
@@ -65,12 +61,13 @@ export function Dialogue() {
           <span className="mr-auto text-sm text-bone/75">
             {offer.kind === "quest"
               ? <><span className="font-semibold text-cinnabar">{offer.title}</span>: {offer.step}</>
-              : offer.kind === "shop" ? <span className="font-semibold text-cinnabar">{offer.name}</span>
+              : offer.kind === "shop" || offer.kind === "haircut"
+                ? <span className="font-semibold text-cinnabar">{offer.name}</span>
               : offer.kind === "train" ? <>Spar with <span className="font-semibold text-cinnabar">{offer.foe}</span></>
               : `Hand over ${describeItems({ [offer.item]: offer.count })}?`}
           </span>
           <button type="button" id="dialogue-take" {...NO_FOCUS} className={BUTTON.primary} onClick={() => take(offer)}>
-            {OFFER_BUTTON[offer.kind]}
+            {OFFER_BUTTONS[offer.kind]}
           </button>
           <button type="button" id="dialogue-decline" {...NO_FOCUS} className={BUTTON.plain} onClick={close}>
             Not now

@@ -8,7 +8,7 @@
 import { ink } from "../art.js";
 import { frontHead, onFrontHead } from "../battle.js";
 import {
-  BASE, DEEP, LIGHT, SHADOW, SHINE, both, ellipse, minus, rect, shift, symmetric, taper, underside, union,
+  BASE, DEEP, LIGHT, SHADOW, SHINE, both, ellipse, minus, mirror, rect, shift, symmetric, taper, underside, union,
   type Mask, type Pen, type Point,
 } from "../pixels.js";
 
@@ -24,6 +24,8 @@ export interface Style {
   crown: Mask;
   /** Later locks lie over earlier ones. */
   locks: readonly Mask[];
+  /** Grown full here, facing front: hair where the locks part, never forehead. */
+  temples?: Mask;
   /** A tie in the accent color, over the locks. */
   tie?: Mask;
 }
@@ -64,7 +66,10 @@ export function drawBehindHead(pen: Pen, { back }: Style): void {
   pen.shade(underside(back, 3), DEEP);
 }
 
-export const drawChibiFront = (pen: Pen, style: Style): void => drawChibiHair(pen, style, FRONT);
+export function drawChibiFront(pen: Pen, style: Style): void {
+  drawChibiHair(pen, style, FRONT);
+  if (style.temples) pen.fill(style.temples, ink("hair", BASE));
+}
 
 export function battleFront(style: Style, head: Point): Style {
   const big = (mask: Mask) => frontHead(mask, head);
@@ -131,6 +136,7 @@ export const CHIBI_HAIR = {
     back: symmetric([[16, 2], [10, 3], [6.5, 8], [6, 16], [5.5, 26], [7, 28], [16, 28]], C),
     crown: crownTo(6),
     locks: [pair([8.5, 8], [8, 27], 3.5, 0.6), pair([15.5, 4], [10, 14], 6, 0.6)],
+    temples: mirror(rect(9, 7, 10, 10), C),
   },
   ponytail: {
     back: union(

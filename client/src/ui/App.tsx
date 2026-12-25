@@ -5,6 +5,7 @@ import { CoreCard } from "./hud/CoreCard.js";
 import { OverworldHud } from "./hud/OverworldHud.js";
 import { Notices } from "./notifications/Notices.js";
 import { AdminPanel } from "./screens/admin/AdminPanel.js";
+import { BarberScreen } from "./screens/barber/BarberScreen.js";
 import { CreationScreen } from "./screens/creation/CreationScreen.js";
 import { QuestbookScreen } from "./screens/questbook/QuestbookScreen.js";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.js";
@@ -54,6 +55,7 @@ export function App() {
         held={playing && noticesHeld(ui)}
       />
       <Fade screen={ui.screen} />
+      {playing && <BarberScreen />}
       {playing && <QuestbookScreen />}
       {playing && cheatsAllowed && <AdminPanel />}
       {playing && <SettingsScreen />}

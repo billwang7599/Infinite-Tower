@@ -1,21 +1,25 @@
 /**
  * A new player making their character, on the white the enter sequence flashes into (under the title, so the title's
  * white clears onto it). The System greets them, then the panel; Yes sends it to the server, and once it's saved the
- * System says goodbye and the white clears off the world. Nothing is saved until Yes.
+ * System says goodbye and the white clears off the world. Nothing is saved until Yes. A character from before hair was
+ * a choice comes here once too, asked only for that.
  */
-import { CHARACTER_NAME_RULES, type Character } from "@infinite-tower/shared";
+import { CHARACTER_NAME_RULES, playerLook } from "@infinite-tower/shared";
 import { useEffect, useReducer, useState } from "react";
 import type { MenuAction } from "../../../settings/bindings.js";
 import { useAction } from "../../components/useAction.js";
 import { useGame } from "../../context.js";
-import { inWorld } from "../../state.js";
+import { inWorld, type Asked } from "../../state.js";
 import { useStore } from "../../useStore.js";
 import { useReducedMotion } from "../title/useSequence.js";
-import { CONFIRM, CONFIRM_NO, CONFIRM_YES, farewell, GREETING, MAKE_PROMPT } from "./lines.js";
+import {
+  CONFIRM, CONFIRM_NO, CONFIRM_YES, farewell, GREETING, HAIR_CONFIRM, HAIR_GREETING, HAIR_PROMPT, hairFarewell,
+  MAKE_PROMPT,
+} from "./lines.js";
 import { CharacterMaker } from "./CharacterMaker.js";
-import type { Choices } from "./options.js";
-import { nextScene, START, type Scene } from "./scene.js";
-import { SoulMark } from "./SoulMark.js";
+import { characterOf, FIRST_CHOICES, hairOf, rowsFor } from "./options.js";
+import { nextScene, sceneOf, type Scene } from "./scene.js";
+import { SoulFigure } from "./SoulFigure.js";
 import { creationScale } from "./styles.js";
 import { SystemWindow } from "./SystemWindow.js";
 import { useTyped } from "./useTyped.js";
@@ -32,30 +36,36 @@ const CONTENT_OUT_MS = { moving: 450, still: 150 };
 const OUT_MS = { moving: 1300, still: 300 };
 
 export function CreationScreen() {
-  const open = useStore(useGame().ui.creation, (s) => s.open);
-  return open ? <Creation /> : null;
+  const { open, ask } = useStore(useGame().ui.creation, (s) => s);
+  return open ? <Creation ask={ask} /> : null;
 }
 
-function Creation() {
+const LINES: Record<Asked, { greeting: readonly string[]; prompt: string; confirm: string; farewell: (name: string) => string }> = {
+  character: { greeting: GREETING, prompt: MAKE_PROMPT, confirm: CONFIRM, farewell },
+  hair: { greeting: HAIR_GREETING, prompt: HAIR_PROMPT, confirm: HAIR_CONFIRM, farewell: hairFarewell },
+};
+
+function Creation({ ask }: { ask: Asked }) {
   const { ui, input, actions } = useGame();
   const { you, title, closeCreation: close } = ui;
-  const save = (character: Character) => actions.request({ t: "character", character });
   // The title has cleared off this screen.
   const active = inWorld(useStore(ui.screen, (s) => s.mode), useStore(title, (s) => s.phase));
   const username = useStore(title, (s) => s.username);
-  const saved = useStore(you, (s) => s.character);
+  const character = useStore(you, (s) => s.character);
+  const saved = character?.hair !== undefined;
   const still = useReducedMotion();
   const motion = still ? "still" : "moving";
-  const [scene, dispatch] = useReducer(nextScene, START);
+  const [scene, dispatch] = useReducer(nextScene, LINES[ask].greeting.length, sceneOf);
   // Usernames may have "_", names may not: "sir_boar" suggests "sir boar".
-  const [name, setName] = useState(() => (username ?? "").replaceAll("_", " ").slice(0, CHARACTER_NAME_RULES.max));
-  const [choices, setChoices] = useState<Choices>({ gender: "boy" });
+  const [typedName, setName] = useState(() => (username ?? "").replaceAll("_", " ").slice(0, CHARACTER_NAME_RULES.max));
+  const name = ask === "hair" ? character?.name ?? "" : typedName;
+  const [choices, setChoices] = useState(FIRST_CHOICES);
   const [nameError, setNameError] = useState<string | null>(null);
   const [answer, setAnswer] = useState(0);
 
   const zoom = creationScale(useWindowSize());
   const { step } = scene;
-  const text = lineFor(scene, name.trim());
+  const text = lineFor(ask, scene, name.trim());
   const typed = useTyped(text, still);
   const goOn = () => (typed.done ? dispatch({ type: "advance" }) : typed.finish());
 
@@ -82,7 +92,8 @@ function Creation() {
     const trimmed = name.trim();
     // The input's own checks count leading / trailing spaces; the server trims them.
     const { min, pattern, allowed } = CHARACTER_NAME_RULES;
-    const problem = trimmed.length < min ? `Names need at least ${min} letters.`
+    const problem = ask === "hair" ? null
+      : trimmed.length < min ? `Names need at least ${min} letters.`
       : !new RegExp(pattern).test(trimmed) ? `Names use ${allowed} only.`
       : null;
     setNameError(problem);
@@ -91,7 +102,9 @@ function Creation() {
     dispatch({ type: "begin" });
   };
   const respond = (yes: boolean) => {
-    if (yes) save({ name: name.trim(), gender: choices.gender });
+    if (yes) {
+      actions.request(ask === "hair" ? { t: "hair", hair: hairOf(choices) } : { t: "character", character: characterOf(name, choices) });
+    }
     dispatch({ type: "answer", yes });
   };
 
@@ -142,15 +155,17 @@ function Creation() {
           }`}
           style={{ transitionDuration: `${CONTENT_OUT_MS[motion]}ms` }}
         >
-          <div className="flex w-full max-w-[960px] flex-col items-center gap-8" style={{ zoom }}>
-            <div className="animate-rise motion-reduce:animate-none"><SoulMark name={name} still={still} /></div>
+          <div className="flex w-[960px] shrink-0 flex-col items-center gap-6" style={{ zoom }}>
+            <div className="animate-rise motion-reduce:animate-none">
+              <SoulFigure name={name} look={playerLook({ name, gender: choices.gender, hair: hairOf(choices) })} still={still} />
+            </div>
             {/* One row under the soul, as tall as each other. The maker stays (faded) after Yes, so nothing jumps. */}
             <div className="grid w-full grid-cols-2 gap-5">
               {system}
               <CharacterMaker
-                name={name} setName={(n) => { setName(n); setNameError(null); }} choices={choices}
-                setChoices={setChoices} begin={begin} error={nameError ?? scene.error} enabled={step === "make"}
-                shown={making} input={input}
+                naming={ask === "hair" ? null : { name, setName: (n) => { setName(n); setNameError(null); } }}
+                rows={rowsFor(ask)} choices={choices} setChoices={setChoices} begin={begin}
+                error={nameError ?? scene.error} enabled={step === "make"} shown={making} input={input}
               />
             </div>
           </div>
@@ -161,11 +176,12 @@ function Creation() {
 }
 
 /** What the System says at each step. */
-function lineFor(scene: Scene, name: string): string {
+function lineFor(ask: Asked, scene: Scene, name: string): string {
+  const lines = LINES[ask];
   switch (scene.step) {
-    case "greet": return GREETING[scene.line]!;
-    case "make": return MAKE_PROMPT;
-    case "confirm": case "saving": return CONFIRM;
-    case "farewell": case "out": return farewell(name);
+    case "greet": return lines.greeting[scene.line]!;
+    case "make": return lines.prompt;
+    case "confirm": case "saving": return lines.confirm;
+    case "farewell": case "out": return lines.farewell(name);
   }
 }

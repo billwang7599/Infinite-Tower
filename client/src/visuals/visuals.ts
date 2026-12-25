@@ -2,7 +2,7 @@ import "./babylonSideEffects.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import {
-  Body, Enemy, Player, PLAYER_LOOK, Projectile, regionAt, SkillObject, weaponHandIn, Wielder, type DayChange,
+  Body, Enemy, Player, playerLook, Projectile, regionAt, SkillObject, weaponHandIn, Wielder, type DayChange,
   type EnemyId, type Entity,
   type Hand, type Look, type NpcId, type SkillObjectKind, type Theme, type World, type WornGear,
 } from "@infinite-tower/shared";
@@ -192,12 +192,11 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
   const arena = createBattleScene(engine, from.battle);
   // Dev only: the arena's scene for browser measurements (frame times, blade paths).
   if (import.meta.env.DEV) Object.assign(window, { arenaScene: arena.scene });
-  const overworld = createOverworldScene(engine, from.overworld, from.worn);
+  const overworld = createOverworldScene(engine, from.overworld, from.worn, () => from.look() ?? playerLook(null));
   const stage = arenaStage(arena);
   const overlay = arenaOverlay(arena, overlayCanvas);
   const land = overworldStage(overworld);
-  const frames = { chibi: overworld.materials.player, battle: arena.materials.player };
-  const playerLook = new PlayerLook(frames, redrawSprite);
+  const myLook = new PlayerLook({ battle: arena.materials.player }, redrawSprite);
   const newPeer = (i: number | string): Peer =>
     ({ look: new PlayerLook({ battle: playerFrames(arena.scene, `peer${i}`) }, redrawSprite), painted: null });
   // In order among the other players, kept between fights: making materials as a fight starts would slow it.
@@ -208,7 +207,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
   let fired = new FiredEffects();
   let shown: Mode | null = null;
   let fresh = false, coveredFrames = 0;
-  let worn: Look | null = null, wornGear: WornGear | null = null;
+  let worn: Look | null = null;
   let painted: Painted = null;
   let drawnFight: Fight | null = null;
   const warmer = new ShaderWarmer();
@@ -224,21 +223,21 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
     return { fight, hand } as Painted;
   };
 
-  /** The chibi is painted at once, the arena's frames bit by bit, and all of them before a fight shows. */
+  /** The arena's frames are painted bit by bit, and all of them before a fight shows. */
   const paintPlayer = () => {
-    const look = from.look(), gear = from.worn();
-    if (look && (look !== worn || gear !== wornGear)) playerLook.wear(worn = look, wornGear = gear);
+    const look = from.look();
+    if (look && look !== worn) myLook.wear(worn = look);
     const fight = from.battle.fight;
     const me = fight?.players.find((e) => fight.world.has(e, LocalPlayer));
     arena.looks.clear();
     if (!fight || me === undefined) return;
-    painted = paintHeld(playerLook, painted, fight, me);
-    arena.looks.set(me, playerLook);
+    painted = paintHeld(myLook, painted, fight, me);
+    arena.looks.set(me, myLook);
     fight.players.filter((e) => e !== me).forEach((e, i) => {
       const who = from.battle.who[fight.players.indexOf(e)];
       if (!who) return;
       const peer = peers[i] ??= newPeer(i);
-      peer.look.wear(PLAYER_LOOK);
+      peer.look.wear(playerLook(who.character));
       peer.painted = paintHeld(peer.look, peer.painted, fight, e);
       arena.looks.set(e, peer.look);
     });

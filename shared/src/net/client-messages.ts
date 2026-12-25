@@ -14,7 +14,7 @@ import { SHOWN_STATS } from "../battle/stats.js";
 import { INSCRIPTION_IDS, type InscriptionId } from "../soul/inscriptions.js";
 import { GODS } from "../soul/blessings.js";
 import { MODIFIERS, ELEMENTS, FORMS, SKILLBOOK_PAGES, type Skill } from "../skills/skill.js";
-import { CHARACTER_NAME_RULES, GENDERS, type Character } from "../character/character.js";
+import { CHARACTER_NAME_RULES, GENDERS, LOOK_OPTIONS, type Character, type Hair } from "../character/character.js";
 import {
   CAMERA_SENSITIVITY, FLICK_SENSITIVITY, MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES, QUALITY_CHOICES,
 } from "./settings.js";
@@ -141,14 +141,21 @@ export type SavedSettings = z.infer<typeof SavedSettingsSchema>;
 
 const SettingsMsg = z.object({ t: z.literal("settings"), settings: SavedSettingsSchema });
 
-/** Ignored if you have a character already. There's no look to send: an old client's is dropped. */
+const HairSchema = z.object({
+  style: z.enum(LOOK_OPTIONS.hair), color: z.enum(LOOK_OPTIONS.hairColor),
+}) satisfies z.ZodType<Hair>;
+
+/** Ignored if you have a character already. The hair is all there is to choose of a look: an old client's is dropped. */
 const CharacterMsg = z.object({
   t: z.literal("character"),
   character: z.object({
     name: ruledText(CHARACTER_NAME_RULES, "Names"),
     gender: z.enum(GENDERS),
+    hair: HairSchema.optional(),
   }),
 }) satisfies z.ZodType<{ t: "character"; character: Character }>;
+/** For a character from before hair was a choice; ignored if it has any. */
+const HairMsg = z.object({ t: z.literal("hair"), hair: HairSchema });
 
 const RestMsg = z.object({ t: z.literal("rest") });
 const BindPadMsg = z.object({ t: z.literal("bindPad") });
@@ -178,6 +185,9 @@ const CarveMsg = z.object({ t: z.literal("carve"), at: UseSpotSchema });
 const UncarveMsg = z.object({
   t: z.literal("uncarve"), inscription: z.enum(INSCRIPTION_IDS as [InscriptionId, ...InscriptionId[]]),
 });
+
+/** From the barber, for coins. */
+const HaircutMsg = z.object({ t: z.literal("haircut"), hair: HairSchema });
 
 const SaveSkillMsg = z.object({
   t: z.literal("saveSkill"), page: PageSchema, skill: SkillSchema,
@@ -223,10 +233,10 @@ export type Cheat = z.infer<typeof CheatSchema>;
 const CheatMsg = z.object({ t: z.literal("cheat"), cheat: CheatSchema });
 
 export const ClientMsg = z.discriminatedUnion("t", [
-  InputMsg, BattleInputMsg, BattleResyncMsg, LeaveBattleMsg, SettingsMsg, CharacterMsg, RestMsg, BindPadMsg, UseItemMsg,
+  InputMsg, BattleInputMsg, BattleResyncMsg, LeaveBattleMsg, SettingsMsg, CharacterMsg, HairMsg, RestMsg, BindPadMsg, UseItemMsg,
   MoveItemMsg, CloseBagMsg, OpenPileMsg, TalkMsg, TrainMsg, AcceptQuestMsg, DeliverMsg, SaveSkillMsg, PingMsg, CheatMsg,
   ChallengeMsg, AnswerChallengeMsg, JoinBattleMsg, ChatMsg, StatPointMsg, OpenShopMsg, BuyMsg, SellMsg, ExchangeMsg,
-  CarveMsg, UncarveMsg,
+  CarveMsg, UncarveMsg, HaircutMsg,
 ]);
 export type ClientMsg = z.infer<typeof ClientMsg>;
 

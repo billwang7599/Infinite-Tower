@@ -177,6 +177,19 @@ describe("the 3D person's model", () => {
     scene.dispose();
   });
 
+  test("pale hair (silver, blonde, pink) is lit no brighter than it can show in the sun; darker hair is as it was", () => {
+    const lit = (hairColor: Look["hairColor"]) => {
+      const { scene, model } = built({ ...PLAYER_LOOK, hairColor });
+      const lightOn = (name: string) => model.materials.find((m) => m.name === name)!.diffuseColor.r;
+      const of = lightOn("person-hair") / lightOn("person-face");
+      scene.dispose();
+      const channels = [1, 3, 5].map((i) => parseInt(HAIR[hairColor][BASE].slice(i, i + 2), 16) / 255);
+      return { of, bright: of * Math.max(...channels) };
+    };
+    for (const color of LOOK_OPTIONS.hairColor) assert.ok(lit(color).bright <= 0.6 + 1e-6, `${color} ${lit(color).bright.toFixed(2)}`);
+    for (const color of ["black", "brown", "red", "blue", "green"] as const) assert.equal(lit(color).of, 1, color);
+  });
+
   test("a sword, a hat or something slung on the back has a joint to hang from", () => {
     const { scene, model } = built(PLAYER_LOOK);
     const { joints } = model;

@@ -7,7 +7,7 @@ import {
   farChunks, finishUse, FIXED_DT, gearBurden, grownVitals, headingToward, Health, heldIn, hpRegenPerSec, JOIN_RANGE_TILES, maxHpOf,
   moveGear, nearCampfire, NO_PILE, overworldPace, placePoint, roundTo, sameWorn, shedUnwieldable, skillOf, Stamina,
   staminaMaxOf, startUse, stepUse, takeBackPoint, validateSkill, wornGear, type Bag, type Burden, type Character, type ChunkData, type Cheat,
-  type CoinId, type CoreState, type Entity, type Faith, type Gear, type God, type Heading, type InscriptionId, type ItemId,
+  type CoinId, type CoreState, type Entity, type Faith, type Gear, type God, type Hair, type Heading, type InscriptionId, type ItemId,
   type SavedSettings, type ShownStat, type Skill, type Skillbook, type Spot, type StepInput, type Stats, type UseSpot,
   type Using, type Vec2, type Vitals, type Word, DEFAULT_PACE, type PaceName,
 } from "@infinite-tower/shared";
@@ -24,6 +24,7 @@ import type { Chat } from "./chat.js";
 import { runCheat } from "./cheats.js";
 import type { Duels } from "./duels.js";
 import { carveSigil, removeInscription } from "./carving.js";
+import { cutHair } from "./haircut.js";
 import { buy, exchange, openShop, sell } from "./shop.js";
 import { stateMsg, type Introduced } from "./snapshot.js";
 import { progressStory, questbookOf, type Story } from "./story.js";
@@ -317,6 +318,20 @@ export class GameSession {
     if (!this.walking) this.enterWorld();
   }
 
+  /** Only for a character from before hair was a choice, and only once. */
+  setHair(hair: Hair): void {
+    if (this.character && !this.character.hair) this.wearHair(hair);
+  }
+
+  /** Saved at once and shown to everyone near. */
+  wearHair(hair: Hair): void {
+    if (!this.character) return;
+    const character = this.character = { ...this.character, hair };
+    this.save();
+    if (this.walking) this.overworld.playerData(this.me).character = character;
+    this.link.send({ t: "character", character });
+  }
+
   /** Refills HP and stamina, if the server's copy of you is standing by a campfire. */
   rest(): void {
     this.acted();
@@ -375,6 +390,10 @@ export class GameSession {
     removeInscription(this, inscription);
   }
 
+  haircut(hair: Hair): void {
+    cutHair(this, hair);
+  }
+
   /**
    * Taking from the pile they have open is first come first served: the overworld's copy is the one taken from. In
    * the arena after a win there's no cloth.
@@ -429,14 +448,17 @@ export class GameSession {
       this.using = null;
       this.link.send({ t: "using", at: null });
     }
-    if (this.shop) {
-      this.shop = null;
-      this.link.send({ t: "shop", shop: null });
-    }
+    this.closeShop();
     if (this.gear.cloth.items.length === 0 && this.pileOpen === null) return;
     this.pileOpen = null;
     this.gear = { ...this.gear, cloth: emptyCloth(), pile: NO_PILE };
     this.link.send({ t: "gear", gear: this.gear });
+  }
+
+  closeShop(): void {
+    if (!this.shop) return;
+    this.shop = null;
+    this.link.send({ t: "shop", shop: null });
   }
 
   statPoint(stat: ShownStat, add: boolean): void {

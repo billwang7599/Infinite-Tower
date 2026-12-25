@@ -44,6 +44,13 @@ const battleSleeves: Draw<BattleFrame> = (pen, { arms, hands, middle, armpitY })
   pen.shade(grow(minus(hands, arms)), DEEP); // the cuff, round the wrist
 };
 
+const quarterSleeves: Draw = (pen, { arms, waistY }) => {
+  const sleeves = both(arms, above(waistY));
+  pen.fill(sleeves, ink("cloth", BASE));
+  pen.shade(farSide(sleeves, 1), SHADOW);
+  pen.shade((x) => x >= 17, SHADOW);
+};
+
 /**
  * A plain tunic over a linen shirt, belted. Cel-shaded with the light from our left: the near side of the chest and
  * the near arm in shadow. The portrait has none: there the bodysuit traced with the body (body.ts) is the clothing.
@@ -75,6 +82,26 @@ const TUNIC: Art = {
         pen.fill(both(arms, above(waistY)), ink("cloth", BASE));
         pen.shade((x) => x >= 16, SHADOW);
       },
+    },
+    frontQuarter: {
+      torsowear: (pen, { torso, middle, collarY, waistY }) => {
+        pen.fill(torso, ink("cloth", BASE));
+        pen.shade((x) => x > middle + 3, SHADOW);
+        pen.fill(rect(middle, collarY, middle + 1, collarY + 1), ink("linen", BASE));
+        pen.fill(both(torso, rect(0, waistY, 31, waistY)), ink("leather", BASE));
+        pen.dot(middle, waistY, ink("brass", BASE));
+        pen.dot(middle + 1, waistY, ink("brass", BASE));
+      },
+      armwear: quarterSleeves,
+    },
+    backQuarter: {
+      torsowear: (pen, { torso, neck, middle, collarY, waistY }) => {
+        pen.fill(union(torso, both(grow(neck), rect(0, collarY - 1, 31, collarY))), ink("cloth", BASE));
+        pen.shade((x) => x > middle, SHADOW);
+        pen.fill(both(torso, rect(0, waistY, 31, waistY)), ink("leather", BASE));
+        for (const y of [waistY - 2, waistY + 1]) pen.dot(middle, y, ink("cloth", DEEP)); // the back seam
+      },
+      armwear: quarterSleeves,
     },
     side: {
       torsowear: (pen, { torso, neck, middle, collarY, waistY }) => {
@@ -135,20 +162,22 @@ function twoLegs(pen: Pen, middle: number): void {
   pen.shade((x) => x > middle, SHADOW);
   pen.shade((x) => x === middle, DEEP);
 }
-const chibiTrousers: Piece = {
-  legwear: (pen, { legs, middle }) => {
+const chibiTrousers = (middle: number): Piece => ({
+  legwear: (pen, { legs }) => {
     pen.fill(minus(legs, ankles(legs)), ink("wool", BASE));
     twoLegs(pen, middle);
   },
-};
+});
 /** A boot on each leg, side by side, the soles a pixel wider on the outside. */
-const chibiBoots: Piece = {
-  footwear: (pen, { legs, middle }) => {
+const chibiBoots = (middle: number): Piece => ({
+  footwear: (pen, { legs }) => {
     const soles = shift(underside(union(legs, outward(legs, middle)), 1), 0, 1);
     pen.fill(union(ankles(legs), soles), ink("leather", BASE));
     twoLegs(pen, middle);
   },
-};
+});
+/** The column the legs meet at: facing us or away, and a quarter turned. */
+const LEGS_MEET = 16, QUARTER_LEGS_MEET = 15;
 
 const battleTrousers: Piece<BattleFrame> = {
   legwear: (pen, { legs }) => {
@@ -159,8 +188,10 @@ const battleTrousers: Piece<BattleFrame> = {
 
 const TROUSERS: Art = {
   chibi: {
-    front: chibiTrousers,
-    back: chibiTrousers,
+    front: chibiTrousers(LEGS_MEET),
+    back: chibiTrousers(LEGS_MEET),
+    frontQuarter: chibiTrousers(QUARTER_LEGS_MEET),
+    backQuarter: chibiTrousers(QUARTER_LEGS_MEET),
     side: {
       legwear: (pen, { legs }) => {
         pen.fill(minus(legs, ankles(legs)), ink("wool", BASE));
@@ -182,8 +213,10 @@ const battleBoots: Piece<BattleFrame> = {
 
 const BOOTS: Art = {
   chibi: {
-    front: chibiBoots,
-    back: chibiBoots,
+    front: chibiBoots(LEGS_MEET),
+    back: chibiBoots(LEGS_MEET),
+    frontQuarter: chibiBoots(QUARTER_LEGS_MEET),
+    backQuarter: chibiBoots(QUARTER_LEGS_MEET),
     side: {
       // A boot on each leg, heels flush with the backs of the legs. The near boot's toe points forward (left),
       // sloping down to the sole, and hides the far one's.

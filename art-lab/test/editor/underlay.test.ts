@@ -29,8 +29,8 @@ test("with hair or dressed, those parts are drawn on it too", () => {
 
 test("on an animation it follows the page: each frame gets its own pose", () => {
   const u = { ...base, shots: "chibi" };
-  assert.notDeepEqual(underlayPicture(u, 0, 32, 32)!.rgba, underlayPicture(u, 2, 32, 32)!.rgba);
-  assert.deepEqual(underlayPicture(u, 7, 32, 32)!.rgba, underlayPicture(u, 2, 32, 32)!.rgba);
+  assert.notDeepEqual(underlayPicture(u, 0, 32, 32)!.rgba, underlayPicture(u, 4, 32, 32)!.rgba);
+  assert.deepEqual(underlayPicture(u, 7, 32, 32)!.rgba, underlayPicture(u, 4, 32, 32)!.rgba);
 });
 
 test("none is drawn when it's off, or its pictures aren't the drawing's size", () => {

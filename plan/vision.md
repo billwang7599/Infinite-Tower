@@ -65,8 +65,8 @@ character levels.
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
   monsters may chase across borders. Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry)
   are on it. Bill: "the starter stuff is just to test things": test regions, items and numbers can change freely.
-- **Highmere**, the Empire's sacred Door City, grows ward by ward behind gates. It has three shops, one summoning pad
-  (the Castle Ward's platform), no campfires and no enemies but the butcher's chickens.
+- **Highmere**, the Empire's sacred Door City, grows ward by ward behind gates. It has three shops, a barber, one summoning
+  pad (the Castle Ward's platform), no campfires and no enemies but the butcher's chickens.
 - **The start is linear.** New players wake on Highmere's platform with nothing but a starter backpack (no words,
   empty hands). The herald greets them and names the controls only in what he says; then Bram's training yard (he
   gives a wooden sword, and another to anyone carrying no weapon at all; no shop buys them), then the butcher's
@@ -222,9 +222,9 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   details are in [core.md](core.md).
 - **Dying is hardcore**: everything you carry drops where you fell, and today the core loses its fill (or a step). Words,
   skillbook pages, the story and inscriptions are kept. HP and stamina carry over between fights and logins.
-- A character is a name and boy or girl (words NPCs use, never a look), classless. Everyone wears one default body
-  for now, told apart by name and gear, with one anonymous profile picture. A second body may come later on the same
-  skeleton, animations and hitbox.
+- A character is a name, boy or girl (words NPCs use, never a look) and a hair style and colour, classless. Everyone
+  wears one default body for now, told apart by name, hair and gear, with one anonymous profile picture. A second body may
+  come later on the same skeleton, animations and hitbox.
 
 ## Items and money ([items.md](items.md))
 
