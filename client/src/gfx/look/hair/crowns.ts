@@ -1,5 +1,6 @@
 /**
  * The top of the hair, shared by every cut so hats fit them all: rows 3 to 8, no wider than the skull (head.ts).
+ * The shine is one short band, broken once, lower at its ends as the skull rounds; two apart would read as eyes.
  * One for the front and back, and one turned to the left, whichever way.
  */
 export const CROWNS = {
@@ -7,16 +8,16 @@ export const CROWNS = {
     ".......bbbbbb.......",
     ".....bbllbbbbbs.....",
     "....bblllllbbbss....",
-    "...blllllllbbbbss...",
-    "...blhhllhlbbbbss...",
-    "..bbbllbbllbbbbsss..",
+    "...bllhhhllbbbbss...",
+    "...bhhllllhbbbbss...",
+    "..bbbllllbbbbbbsss..",
   ],
   turned: [
     "........bbbbbb......",
     "......bbllbbbbbs....",
     ".....bblllllbbbss...",
-    "....blllllllbbbbss..",
-    "...bblhhllhlbbbbss..",
-    "..bbbllbbllbbbbbsss.",
+    "....bllhhhllbbbbss..",
+    "...bbhhllllhbbbbss..",
+    "..bbbllllbbbbbbbsss.",
   ],
 } as const;

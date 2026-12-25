@@ -89,23 +89,41 @@ describe("the chibi's hair", () => {
     });
   });
 
-  test("the ponytail's tie sits on rows 6 and 7 wherever it shows, on the back of the head", () => {
-    const middle = { back: 15.5, backQuarter: 20, side: 24.5, frontQuarter: 24.5 } as const;
+  test("the ponytail's tie sits on rows 9 and 10 wherever it shows, on the back of the head", () => {
+    const middle = { back: 15.5, backQuarter: 21, side: 24, frontQuarter: 25.5 } as const;
     for (const [facing, x] of Object.entries(middle)) {
       const pic = drawChibi({ ...GREEN, hair: "ponytail" }, facing as ChibiFacing);
-      const rows = range(0, 12).filter((y) => columns(pic, y, ACCENTS.crimson).length);
-      assert.deepEqual(rows, [6, 7], facing);
+      const rows = range(0, 14).filter((y) => columns(pic, y, ACCENTS.crimson).length);
+      assert.deepEqual(rows, [9, 10], facing);
       const xs = rows.flatMap((y) => columns(pic, y, ACCENTS.crimson));
       assert.equal(xs.reduce((a, b) => a + b) / xs.length, x, facing);
     }
   });
 
-  test("either hat covers the crown of every cut, a tie and its tail aside", () => {
+  test("the ponytail falls close behind the head: no see-through gap between them down to the jaw", () => {
+    for (const facing of ["front", "frontQuarter", "side", "backQuarter"] as const) {
+      const pic = drawChibi({ ...GREEN, hair: "ponytail" }, facing);
+      for (const y of range(9, 17)) {
+        const xs = range(0, SIZE - 1).filter((x) => pic.rgba[(y * SIZE + x) * 4 + 3]);
+        assert.equal(xs.length, xs.at(-1)! - xs[0]! + 1, `${facing}, row ${y}: ${xs}`);
+      }
+    }
+  });
+
+  test("the shine is one band, not two squares: no wider gap than its own length", () => {
+    each((hair, facing, name) => {
+      const pic = drawChibi({ ...GREEN, hair }, facing);
+      const xs = [...new Set(range(3, 9).flatMap((y) => columns(pic, y, [HAIR.green[5]])))].sort((a, b) => a - b);
+      const gaps = xs.slice(1).filter((x, i) => x - xs[i]! > 1).length;
+      assert.ok(xs.length >= 5 && gaps <= 1, `${name}: ${xs}`);
+    });
+  });
+
+  test("either hat covers the crown of every cut, and a tail comes out from under it", () => {
     for (const cap of ["wool-cap", "feathered-hat"] as const) each((hair, facing, name) => {
       const pic = drawChibi({ ...GREEN, hair }, facing, wornWear({ cap }));
       for (const y of range(0, 7)) {
-        const tail = hair === "ponytail" ? 22 : SIZE;
-        assert.deepEqual(columns(pic, y, HAIR.green).filter((x) => x < tail), [], `${cap}, ${name}, row ${y}`);
+        assert.deepEqual(columns(pic, y, [...HAIR.green, ...ACCENTS.crimson]), [], `${cap}, ${name}, row ${y}`);
       }
     });
   });
