@@ -23,7 +23,7 @@ import { FIGURE_VERTICES, figureQuad, PERSON_FOOT_SHARE, raiseFigure } from "./f
 import type { Pictures } from "./pictures.js";
 import { FOOT_SHARE, labelScale, overHead, standingQuad, type OverworldScene } from "./scene.js";
 import { lookKey, personPictures, Steps } from "./steps.js";
-import { MOVING_SPEED, newTurning, seenFrom, turnTo, viewFor, type Turning } from "./turning.js";
+import { isTurning, MOVING_SPEED, newTurning, seenFrom, turnTo, viewFor, type Turning } from "./turning.js";
 
 /** The local player drawn between fixed steps, unless the server moved them further (respawn, teleport). */
 const SNAP_DIST_TILES = 3;
@@ -222,7 +222,7 @@ function showTurned(w: Walker, actor: OverworldActorData, yaw: number, dt: numbe
 function stepping({ person, gear, turning }: Walker, view: SpriteView, side: 1 | -1 | 0, dt: number) {
   if (!person) return null;
   const foot = footAhead(person.stride);
-  if (foot) return person.steps.of(person.look, gear ?? {}, foot, view, side, turning.wayRad !== turning.standingRad);
+  if (foot) return person.steps.of(person.look, gear ?? {}, foot, view, side, isTurning(turning));
   if (person.stride.tiles === null) person.steps.rest(dt);
   return null;
 }

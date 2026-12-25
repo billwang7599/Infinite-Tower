@@ -55,6 +55,19 @@ describe("a walking person's pictures", () => {
     assert.equal(stepsHeld(who), 2);
   });
 
+  test("both feet go ahead in turn, whichever of the eight ways they walk and turned from", () => {
+    const who = someone("player");
+    for (const turn of [1, -1, 3, -3]) for (let i = 1; i <= 8; i++) {
+      const way = (i * turn * Math.PI) / 4, vx = WALK * Math.sin(way), vz = WALK * Math.cos(way), pictures = new Set<unknown>();
+      run(who, 0.5, vx, vz);
+      for (let f = 0; f < frames(0.5); f++) {
+        run(who, FRAME_TIME, vx, vz);
+        if (shown(who).startsWith("overworld-step")) pictures.add(who.mesh.material);
+      }
+      assert.equal(pictures.size, 2, `walking ${i * turn * 45} degrees round from north`);
+    }
+  });
+
   test("stopping at any moment shows them standing on both feet in that very frame", () => {
     const who = someone("player");
     for (let after = 0.05; after < 0.6; after += 0.05) {
