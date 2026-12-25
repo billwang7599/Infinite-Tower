@@ -264,6 +264,21 @@ function shapeOf(part: PersonPart, skin: PersonSkin): Shape {
   return shape;
 }
 
+/** Under the coat (from `fromM` up the body as modelled, wholly by `toM`) the trousers are drawn this share slimmer, so a
+ * thigh swung far out in a lunge never comes through the cloth over it. */
+const UNDER_COAT = { fromM: 0.44, toM: 0.58, slim: 0.6 } as const;
+function underCoat({ material, region, positions }: PersonPart): Float32Array {
+  if (material !== "wool") return positions;
+  const slim = Float32Array.from(positions);
+  for (let i = 0; i < slim.length; i += 3) {
+    const by = 1 - UNDER_COAT.slim * smoothstep(UNDER_COAT.fromM, UNDER_COAT.toM, slim[i + 1]!);
+    const axis = region === "torso" ? 0 : restInModel(region === "leg.R" ? "thigh.R" : "thigh.L", "medium").x;
+    slim[i] = axis + (slim[i]! - axis) * by;
+    slim[i + 2]! *= by;
+  }
+  return slim;
+}
+
 /** Each part's mesh, kept out of its scene: a person's own are clones, sharing its buffers. */
 const molds = new WeakMap<Scene, Map<PersonPart, Mesh>>();
 export function partMesh(scene: Scene, name: string, part: PersonPart): Mesh {
@@ -272,8 +287,8 @@ export function partMesh(scene: Scene, name: string, part: PersonPart): Mesh {
   let mold = kept.get(part);
   if (!mold) {
     mold = new Mesh(name, scene);
-    const { positions, normals, indices, uvs, joints, weights } = part;
-    Object.assign(new VertexData(), { positions, normals, indices, ...(uvs && { uvs }),
+    const { normals, indices, uvs, joints, weights } = part;
+    Object.assign(new VertexData(), { positions: underCoat(part), normals, indices, ...(uvs && { uvs }),
       ...(joints && { matricesIndices: joints, matricesWeights: weights }) }).applyToMesh(mold);
     scene.removeMesh(mold);
     kept.set(part, mold);
