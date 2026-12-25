@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { Body, FIXED_DT, newWielder, Wielder, World, type Entity, type Vec3 } from "@infinite-tower/shared";
 import {
-  clash, HIT_STOP_EASE_MS, HIT_STOP_MS, heldSwing, hitStopKickRad, hurtMark, impactPose, JOLT_M, joltOf, parried,
-  SHAKE_RAD_PER_M, shakeTurn, strike, type HitStop, type Impact, type Swung,
+  ActiveHit, Body, FIXED_DT, newWielder, WAYS, Wielder, World, type ActiveHitData, type Entity, type Vec3, type Way,
+} from "@infinite-tower/shared";
+import {
+  clash, DANGER_JOLT_SHARE, HIT_STOP_EASE_MS, HIT_STOP_MS, heldSwing, hitStopKickRad, hurtMark, impactPose, JOLT_M, joltOf,
+  parried, SHAKE_RAD_PER_M, shakeTurn, strike, type HitStop, type Impact, type Swung,
 } from "../../../src/visuals/battle/impact.js";
 import { setFx } from "../../../src/visuals/battle/fx/tier.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
@@ -146,6 +148,28 @@ describe("weapon contact: whose drawing it touches", () => {
     assert.ok(kick(hit, hit.by) < kick(perfect, perfect.target), "a perfect block lands harder than a light hit");
   });
 
+  test("whatever lands, the target is pushed level with the ground, so its feet stay on it, and all the way", () => {
+    type Blow = { danger?: boolean; blow?: boolean };
+    const plain: [Blow, number][] = [[{}, 1], [{ danger: true }, DANGER_JOLT_SHARE]];
+    const pushed = (way: Way | null, o: Blow) => {
+      const { world, scene, by, target } = fighters(), swing = way && { ...swingAt("light", way, 6), danger: o.danger };
+      if (swing) Object.assign(world.require(by, Wielder), { swing });
+      else {
+        world.remove(by, Wielder); // A beast: no blade.
+        if (o.danger) world.add(by, ActiveHit, { danger: true } as ActiveHitData);
+      }
+      strike(scene, world, by, target, undefined, o.blow);
+      return (scene.impacts.get(target) as Impact).push;
+    };
+    for (const way of [...WAYS, null]) {
+      for (const [o, share] of way ? [...plain, [{ blow: true }, 1.8] as [Blow, number]] : plain) {
+        const push = pushed(way, o), what = `${way ?? "a beast"} ${JSON.stringify(o)}`;
+        assert.equal(push.y, 0, `${what}: level`);
+        assert.ok(Math.abs(len(push) - JOLT_M * share) < 1e-9, `${what}: ${len(push)} m`);
+      }
+    }
+  });
+
   test("an arrow's hit holds nobody", () => {
     const { world, scene, by, target } = fighters();
     strike(scene, world, by, target, { x: 0, y: 1, z: 1.2 });
@@ -166,11 +190,15 @@ describe("the jolt of a hit", () => {
 
   test("goes away from the attacker and the way the cut went across the screen", () => {
     const lr = joltOf(wayCut("lr"), AWAY, RIGHT), rl = joltOf(wayCut("rl"), AWAY, RIGHT);
-    const tb = joltOf(wayCut("tb"), AWAY, RIGHT);
-    assert.ok(lr.x > 0 && lr.z > 0, `lr ${JSON.stringify(lr)}`);
-    assert.ok(rl.x < 0 && rl.z > 0, `rl ${JSON.stringify(rl)}`);
-    assert.ok(tb.y < 0 && Math.abs(tb.x) < 1e-9, `tb ${JSON.stringify(tb)}`);
-    for (const v of [lr, rl, tb]) assert.ok(Math.abs(len(v) - JOLT_M) < 1e-9);
+    assert.ok(lr.x > 0 && lr.z > 0 && lr.x > lr.z, `lr ${JSON.stringify(lr)}`);
+    assert.ok(rl.x < 0 && rl.z > 0 && -rl.x > rl.z, `rl ${JSON.stringify(rl)}`);
+  });
+
+  test("an overhead, a rising cut and a stab push straight back: the body leans back, not off to a side", () => {
+    for (const way of WAYS.filter((w) => wayCut(w).x === 0)) {
+      const v = joltOf(wayCut(way), AWAY, RIGHT);
+      assert.ok(Math.abs(v.x) < 1e-9 && Math.abs(v.z - JOLT_M) < 1e-9, `${way} ${JSON.stringify(v)}`);
+    }
   });
 
   test("an attack gone by pushes straight away", () => {

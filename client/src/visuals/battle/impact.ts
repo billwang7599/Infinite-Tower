@@ -94,12 +94,15 @@ export function heldSwing(stop: HitStop | undefined, live: Swung | null, last: S
   return { swing: live.swing, step: live.step + (held.step - live.step) * k };
 }
 
-/** `away` and `right` (the camera's) are unit and level. */
+/**
+ * `away` and `right` (the camera's) are unit and level, and so is the push: it moves the whole body, whose feet stay on
+ * the ground. An overhead or rising cut pushes straight back, a sideways one off to its side (flinch.ts bends with it).
+ */
 export function joltOf(cut: Cut | null, away: Vec3, right: Vec3): Vec3 {
   const way = cut ?? { x: 0, y: 0 };
-  const x = away.x * JOLT_AWAY_SHARE + right.x * way.x, z = away.z * JOLT_AWAY_SHARE + right.z * way.x, y = way.y;
-  const k = JOLT_M / Math.hypot(x, y, z);
-  return { x: x * k, y: y * k, z: z * k };
+  const x = away.x * JOLT_AWAY_SHARE + right.x * way.x, z = away.z * JOLT_AWAY_SHARE + right.z * way.x;
+  const k = JOLT_M / Math.hypot(x, z);
+  return { x: x * k, y: 0, z: z * k };
 }
 
 export const levelUnit = (from: Vec3, to: Vec3): Vec3 => {
