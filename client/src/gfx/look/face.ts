@@ -96,6 +96,7 @@ export const MOUTH_TYPES = {
   smile: mouth("smile", ["n..n", ".MM."], CHIBI_MOUTH_Y - 1),
   flat: mouth("flat", ["nn"]),
   grin: mouth("grin", ["MM"]),
-  cat: mouth("cat", ["q..q", ".qq."]),
+  /** One corner up: a knowing half-smile. */
+  cat: mouth("cat", ["...n", ".MM."], CHIBI_MOUTH_Y - 1),
   pout: mouth("pout", ["q"]),
 } as const satisfies Record<string, Art>;

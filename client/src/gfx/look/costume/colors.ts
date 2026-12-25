@@ -26,5 +26,7 @@ export const COSTUME_COLORS = {
   // Crimson and orange for big patches of cloth, quieter than the accents (ART.md: no bright, saturated clothes).
   madder: ["#2c0a11", "#52151f", "#79212e", "#a03341", "#bd5a61", "#dc9a98"],
   rust: ["#3a1a0b", "#642e12", "#91481d", "#bd662f", "#d68c55", "#efbd92"],
+  // Violet for a whole robe, quieter too.
+  plum: ["#1a1026", "#2f1f45", "#463064", "#5f4484", "#8067a4", "#b3a1cc"],
   fleece: ["#5b5147", "#8a7e6d", "#b1a590", "#d2c8b2", "#e8e0cd", "#f7f2e6"],
 } as const satisfies Record<string, Ramp>;

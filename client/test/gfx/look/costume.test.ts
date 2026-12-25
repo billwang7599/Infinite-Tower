@@ -48,7 +48,7 @@ describe("costumes", () => {
   });
 
   // Long hair rightly hangs over the clothes from behind, so only what's on the head is tried under every haircut.
-  const HEADWEAR = new Set<string>(["headscarf", "headband", "cooksCap", "circlet", "crown"]);
+  const HEADWEAR = new Set<string>(["headscarf", "headband", "cooksCap", "circlet", "crown", "hairpin"]);
   test("each piece shows from every side, on every body; headwear on every haircut", () => {
     for (const wear of PIECES) for (const body of LOOK_OPTIONS.body) for (const hair of HEADWEAR.has(wear) ? LOOK_OPTIONS.hair : ["short"] as const) {
       const look = { ...PLAYER_LOOK, body, hair };
@@ -64,6 +64,30 @@ describe("costumes", () => {
       const pic = drawChibi(NPC_LOOKS.king.look, facing), gold = COSTUME_COLORS.gilt;
       const bright = count(pic, gold.slice(BASE), 0, 7).length, dark = count(pic, gold.slice(0, BASE), 0, 7).length;
       assert.ok(bright >= 40 && bright > dark, `${facing}: ${bright} bright, ${dark} dark`);
+    }
+  });
+
+  test("bands go round the head: inside its silhouette, and lower at the sides than in the middle", () => {
+    const LOOK = { ...PLAYER_LOOK, hair: "long" } as const;
+    for (const wear of ["circlet", "headband"] as const) for (const facing of CHIBI_FACINGS) {
+      const bare = drawChibi(LOOK, facing), pic = drawChibi({ ...LOOK, costume: [{ wear, color: "gilt" }] }, facing);
+      const rows = new Map<number, number>(), first = COSTUME_COLORS.gilt[0], cloth = COSTUME_COLORS.gilt;
+      for (let x = 0; x < 32; x++) for (let y = 31; y >= 0; y--) if (cloth.includes(hexAt(pic, x, y) as never)) rows.set(x, y);
+      const xs = [...rows.keys()].sort((a, b) => a - b), mid = rows.get(xs[xs.length >> 1]!)!;
+      for (const x of [xs[0]!, xs.at(-1)!]) {
+        assert.ok(rows.get(x)! > mid, `${wear} ${facing}: column ${x}`);
+        assert.equal(hexAt(pic, x, rows.get(x)!), first, `${wear} ${facing}: its end is the outline's tone`);
+      }
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) assert.equal(!hexAt(pic, x, y), !hexAt(bare, x, y), `${wear} ${facing} ${x},${y}`);
+    }
+  });
+
+  test("Bette's cap is pulled down over the crown, no taller than the wool cap and no wider than her hair", () => {
+    for (const facing of CHIBI_FACINGS) {
+      const xs = count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece);
+      assert.equal(count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece, 0, 1).length, 0, facing);
+      assert.ok(count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece, 8, 9).length >= 14, facing);
+      assert.ok(Math.min(...xs) >= 7 && Math.max(...xs) <= 24, `${facing}: ${Math.min(...xs)} to ${Math.max(...xs)}`);
     }
   });
 
@@ -123,6 +147,20 @@ describe("the chibi's face", () => {
     for (const eyes of LOOK_OPTIONS.eyes) {
       const pic = drawChibi({ ...LOOK, eyes }, "side"), first = Math.min(...count(pic, EYES.violet, 12, 14));
       assert.ok(bareSkin(LOOK).includes(hexAt(pic, first - 1, 14) as never), eyes);
+    }
+  });
+
+  test("no mouth has dark corners, which read as fangs", () => {
+    for (const mouth of LOOK_OPTIONS.mouth) for (const facing of ["front", "frontQuarter", "side"] as const) {
+      const dark = count(drawChibi({ ...LOOK, mouth }, facing), [FIXED.mouth[1]], 15, 17);
+      assert.ok(dark.length <= 1, `${mouth} ${facing}: ${dark}`);
+    }
+  });
+
+  test("a short beard keeps the face's outline", () => {
+    for (const face of LOOK_OPTIONS.face) for (const facing of CHIBI_FACINGS) {
+      const bare = drawChibi({ ...LOOK, face }, facing), pic = drawChibi({ ...LOOK, face, beard: "short" }, facing);
+      for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) assert.equal(!hexAt(pic, x, y), !hexAt(bare, x, y), `${face} ${facing} ${x},${y}`);
     }
   });
 

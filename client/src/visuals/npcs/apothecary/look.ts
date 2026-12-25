@@ -9,6 +9,7 @@ export const apothecaryLook: NpcLook = {
       { wear: "coat", color: "cloth", trim: "accent" },
       { wear: "neckcloth", color: "accent" },
       { wear: "strap", color: "hide", trim: "madder" },
+      { wear: "hairpin", color: "accent" },
     ],
   },
 };

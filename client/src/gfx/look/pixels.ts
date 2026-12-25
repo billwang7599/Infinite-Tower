@@ -120,6 +120,24 @@ export class Pen {
     });
   }
 
+  /** Turn what this layer already painted in `material` inside `mask` into something else, its outline still to come. */
+  recolor(mask: Mask, material: string, ink: Ink): void {
+    this.each(mask, (x, y) => {
+      if (this.px.layerAt(x, y) === this.layer && this.px.materialAt(x, y) === material && mask(x, y)) {
+        this.px.set(x, y, ink, this.layer);
+      }
+    });
+  }
+
+  /** The silhouette's tone for pixels this layer painted next to nothing at all: for a bare band round a head. */
+  rim(tone: Tone): void {
+    this.each(rect(0, 0, this.px.width - 1, this.px.height - 1), (x, y) => {
+      if (this.px.layerAt(x, y) !== this.layer) return;
+      const open = ([[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]] as const).some(([nx, ny]) => this.px.layerAt(nx, ny) < 0);
+      if (open) this.px.retone(x, y, tone);
+    });
+  }
+
   /** Darken pixels of a lower layer inside `mask`: a shadow this layer casts (bangs on the forehead, say). */
   castShadow(mask: Mask, onMaterial: string, tone: Tone = SHADOW): void {
     this.each(mask, (x, y) => {
