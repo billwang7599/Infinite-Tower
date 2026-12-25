@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import { FreeCamera, NullEngine, Scene, StandardMaterial, Vector3 } from "@babylonjs/core";
 import { gradeUnder } from "../../../src/visuals/mood/noon.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
+import { speechBubble } from "../../../src/visuals/overworld/bubble.js";
 import { holdMarks } from "../../../src/visuals/overworld/marks.js";
 
 /** The "!"'s red, as drawAlert paints it. */
@@ -29,5 +30,26 @@ describe('the marks over heads (the "!", the crossed swords, names)', () => {
       assert.ok(r! < 0.7 && g! < 0.1, `${at}: red is drawn at ${r}, ${g}`);
     }
     scene.dispose();
+  });
+
+  test("what someone says stays readable by day, and leaves nothing running once it's gone", () => {
+    const engine = new NullEngine(), scene = new Scene(engine);
+    new FreeCamera("camera", Vector3.Zero(), scene);
+    const ctx = new Proxy({}, { get: (_, key) => (key === "measureText" ? () => ({ width: 10 }) : () => {}), set: () => true });
+    engine.createCanvas = (width, height) => ({ width, height, getContext: () => ctx }) as unknown as ReturnType<typeof engine.createCanvas>;
+    const watching = scene.onBeforeCameraRenderObservable.observers.length;
+    const bubble = speechBubble(scene, "Good day to you.");
+    const { exposure } = gradeUnder(MOODS[MOOD_NAMES[0]!], 45);
+    scene.imageProcessingConfiguration.exposure = exposure;
+    scene.render();
+    const white = (bubble.mesh.material as StandardMaterial).emissiveColor.r ** 2.2 * exposure;
+    assert.ok(white > 0.8 && white < 1, `white is drawn at ${white}`);
+    bubble.dispose();
+    scene.render(); // a removed observer is dropped on the next turn
+    return new Promise<void>((done) => setTimeout(() => {
+      assert.equal(scene.onBeforeCameraRenderObservable.observers.length, watching);
+      scene.dispose();
+      done();
+    }, 5));
   });
 });

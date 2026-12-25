@@ -4,6 +4,7 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js"
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
+import { holdMarkLight } from "./marks.js";
 import { standingQuad } from "./scene.js";
 
 const TEXTURE_PX = { width: 640, height: 176 };
@@ -52,6 +53,7 @@ export function speechBubble(scene: Scene, text: string): Bubble {
   material.useAlphaFromDiffuseTexture = true;
   material.disableLighting = true;
   material.emissiveColor = Color3.White();
+  const light = holdMarkLight(scene, () => [material]);
   material.backFaceCulling = false;
   // Read whole, over a wall they stand by.
   material.depthFunction = Constants.ALWAYS;
@@ -60,6 +62,7 @@ export function speechBubble(scene: Scene, text: string): Bubble {
   return {
     text, mesh,
     dispose() {
+      light.remove();
       mesh.dispose();
       material.dispose(false, true);
     },
