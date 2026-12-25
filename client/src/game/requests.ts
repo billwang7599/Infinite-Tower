@@ -59,7 +59,7 @@ export function createRequests(
 
   const takeOffer = (offer: DialogueOffer) => {
     ui.closeDialogue();
-    if (offer.kind === "shop") send({ t: "openShop" });
+    if (offer.kind === "shop" || offer.kind === "haircut") send({ t: "openShop" });
     else if (offer.kind === "train") send({ t: "train" });
     else if (offer.kind === "quest") send({ t: "acceptQuest", quest: offer.quest });
     else send({ t: "deliver", quest: offer.quest });

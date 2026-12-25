@@ -3,7 +3,7 @@ import {
   type Equipment, type ItemCounts, type ItemId, type NpcId, type Stowed, type WorldLayout,
 } from "@infinite-tower/shared";
 import { QUESTS, type Quests } from "../content/quests.js";
-import { SHOPS, type ShopId } from "../content/shops.js";
+import { BARBER_SHOP, SHOPS, type ShopId } from "../content/shops.js";
 import { ENEMIES } from "../enemies/index.js";
 import { NPCS, type Hands, type Npc, type Stop, type Talk, type Trace } from "../npcs/index.js";
 import type { GameSession } from "./session.js";
@@ -78,7 +78,7 @@ function foeNamed(foe: EnemyId): string {
 
 function offerOf(offer: Talk["offer"], story: Story, stowed: Stowed, quests: Quests): DialogueOffer | null {
   if (!offer) return null;
-  if ("shop" in offer) return { kind: "shop", name: SHOPS[offer.shop].name };
+  if ("shop" in offer) return { kind: offer.shop === BARBER_SHOP ? "haircut" : "shop", name: SHOPS[offer.shop].name };
   if ("train" in offer) return { kind: "train", foe: foeNamed(offer.train) };
   if ("start" in offer) {
     const quest = quests[offer.start], first = quest?.steps[0];

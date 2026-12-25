@@ -47,7 +47,7 @@ describe("the barber", () => {
 
   test("offers a haircut at one price, a few coppers, and trades in nothing", () => {
     const { said, link } = atBarber(emptyBag());
-    assert.deepEqual(said.offer, { kind: "shop", name: SHOPS[BARBER_SHOP].name });
+    assert.deepEqual(said.offer, { kind: "haircut", name: SHOPS[BARBER_SHOP].name });
     const view = link.last("shop").shop!;
     assert.deepEqual([view.stock, view.buys, view.haircut], [[], {}, { price: HAIRCUT_PRICE }]);
     assert.ok(HAIRCUT_PRICE < ITEM_VALUES["health-potion"]! / 2, "cheap beside the stalls");

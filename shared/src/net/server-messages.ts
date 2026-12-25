@@ -109,6 +109,8 @@ export type DialogueOffer =
   | { kind: "quest"; quest: string; title: string; step: string }
   | { kind: "deliver"; quest: string; item: ItemId; count: number }
   | { kind: "shop"; name: string }
+  /** Opens like a shop. */
+  | { kind: "haircut"; name: string }
   | { kind: "train"; foe: string };
 
 /** Prices in copper. `price` is what the next one costs you (the first purchase there is cheaper than `fullPrice`). */
