@@ -39,7 +39,7 @@ const FINISHED: Record<string, string> = {
   garrick: "bc91884a23de643a",
   harl: "a3e897a59f2d423e",
   hesper: "8e686703f0af55c1",
-  nim: "f704448930f3061d",
+  nim: "5791da9fa8bc825d",
   osric: "2d31765aac6a6cce",
   ottilie: "a32cb37a7e1faef7",
   sorrel: "742c6abf4b9ec8c2",

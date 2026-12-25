@@ -4,8 +4,8 @@ import { NPC_BUSTS } from "../../../src/gfx/portraits/busts.js";
 import type { Canvas } from "../../../src/gfx/portraits/canvas.js";
 import { EYES } from "../../../src/gfx/portraits/ramps.js";
 
-/** Faces with brows, hair or an age of their own way of drawing eyes, finished and pinned before the shared pair. */
-const OWN_EYES = new Set(["bram", "herald", "hollis", "ilse", "maren"]);
+/** Faces with their own way of drawing eyes, and those from the plain face (plain-face.test.ts). */
+const OWN_EYES = new Set(["bram", "herald", "hollis", "ilse", "maren", "butcher", "carver", "scavenger"]);
 
 const IRIS = new Set<string | null>(Object.values(EYES).flatMap((ramp) => ramp.slice(0, 5)));
 

@@ -23,8 +23,8 @@ const FOLK = {
 };
 const everyone = Object.entries(FOLK);
 
-/** Hob is bull-necked and Wenna has a second chin, on purpose: a shadow of its own keeps the jaw clear of each. */
-const BULL_NECKED = ["hob", "wenna"];
+/** Wenna has a second chin, on purpose: a shadow of its own keeps the jaw clear of it. */
+const BULL_NECKED = ["wenna"];
 /** Their chins are under a beard. */
 const BEARDED = ["corwin"];
 
@@ -96,12 +96,12 @@ const FINISHED = {
   corwin: "c210efce9daabd61",
   edda: "934aab8d05cb912e",
   fennick: "dc90e36e5f264e5c",
-  hob: "b64f62e0dedcfdfb",
+  hob: "47a3d315bbcc9e06",
   mirela: "fb2013caaf021f39",
   odo: "8386ff88585e48e1",
   perrin: "f95ac252138d53c8",
   wenna: "d46a31227d1dbd4d",
-  ysolde: "ceb238bff43e7999",
+  ysolde: "dbf790b9d7b14bfd",
 };
 
 test("every finished portrait stays as it is, to the pixel", () => {

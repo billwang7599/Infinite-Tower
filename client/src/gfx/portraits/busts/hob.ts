@@ -1,25 +1,25 @@
-/** Hob, the butcher: a big cheerful man past fifty, bull-necked and stubbled, in a leather apron with his knives in it. */
+/** Hob, the butcher: a big cheerful man past fifty, thick-browed, in a leather apron with his knives in it. */
 import { Canvas } from "../canvas.js";
-import { drawFeatures } from "../features.js";
 import { FOLK } from "../folk-a.js";
 import { locks, softenSeams } from "../hair.js";
-import { drawTiltedFace, drawTiltedNeck, type TiltedHead } from "../head.js";
+import { drawTiltedNeck, type TiltedHead } from "../head.js";
+import { drawPlainFeatures, drawPlainHead, shadeBrow } from "../plain-face.js";
 import { CLOTH, EYES, HAIRS } from "../ramps.js";
 
 const { chalk } = CLOTH, { ruddy: skin, crimson, apron, steel } = FOLK;
 const hair = HAIRS.brown, iris = EYES.blue;
 
-/** Broad and square, as wide at the jaw as at the brow. */
+/** Broad: two pixels wider than the player's, on a wider chin. */
 export const hobHead: TiltedHead = {
   skin, line: "#8c3530",
   face: {
-    top: 13,
-    rows: `22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 22-46 21-46 21-46 21-46 22-46 22-46
-      22-46 22-46 22-46 22-45 22-44 22-43 23-42 24-41 25-40 26-39 28-37`,
+    top: 17,
+    rows: `22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45 22-45
+      22-44 22-43 23-42 24-41 25-40 26-39 28-37`,
   },
-  chinTo: 37,
-  neck: "30,38 30,46 28,54 31,62 47,60 53,52 49.6,47 49,36 44,32",
-  shade: "26,35 28,44 27,57 36,57 39,51 45,47.6 48.6,42 51,36 48,30",
+  chinTo: 36,
+  neck: "32,38 32.6,44 31,52 33,60 46,58 50,50 47,45 46.4,38 43,32",
+  shade: "30,35 32,46 31,57 35,57 36.4,48 41,44.6 45,40 47,36 46,30",
 };
 
 export function hob(): Canvas {
@@ -82,34 +82,36 @@ export function hob(): Canvas {
   c.edge(knot, crimson[0]);
   c.dot(30, 57, crimson[4]);
 
-  const head = drawTiltedFace(c, hobHead, "20,10 48,10 48,22 45,22 43,18 36,16 28,16 22,19");
-  // The jaw's stubble, up to the sideburn, inside its line.
+  const head = drawPlainHead(c, hobHead);
+  // A day's stubble, one soft band round the jaw inside its line.
   const outline = c.pixels.slice();
-  c.fill("23,38.6 27,41.6 35,41.6 41,38 44.6,30 47,30 47,42 38,47 26,47", "#e6b098", head);
+  const soft = "#eab698";
+  c.fill("23,39 27,41 33,41.4 38,39.6 42,36 44,31.6 47,31 47,42 38,47 26,47", soft, head);
   outline.forEach((p, i) => { if (head[i] && (p === hobHead.line || p === skin[1])) c.pixels[i] = p; });
-
-  const key = { r: skin[1], q: skin[2], t: "#fff6ea", m: "#6b2026", c: "#f2a590" };
-  drawFeatures(c, { iris, skin, line: hobHead.line, lids: "round", brows: "straight", nose: "strong", lash: "#2b1216", brow: [hair[2], hair[2]], dx: 1 });
-  // Ruddy cheeks, and a grin.
-  c.stamp(38, 34, [".ccc.", "cccc."], key);
-  c.stamp(28, 38, ["m.....m", "mmmmmmm", ".mtttm.", "..mmm.."], key);
+  drawPlainFeatures(c, { eyes: "almond", iris, skin, lash: "#23110f", lashEnd: "#5a2018", lid: skin[1], brow: hair[2], brows: "strong" });
+  c.stamp(28, 38, ["m....m", ".mttm.", "..qq.."], { m: "#96403a", t: "#c9675c", q: skin[2] });
+  // Past fifty: a fold under the near eye, a crease where he smiles.
+  c.stamp(33, 33, ["sss.", "....", "....", "..s.", "...s", "...s"], { s: soft });
 
   const ear = c.fill("45,25 48,22.6 51,24.6 50.6,30 48,35 45,34", skin[3]);
   c.edge(ear, skin[1]);
-  c.stamp(47, 26, ["qq", ".r", ".r", "r.", "q."], key);
+  for (const [x, y] of [[47, 26], [48, 27], [48, 28], [47, 29]] as const) c.dot(x, y, skin[2]);
 
-  // Hair: cropped, gone back at both temples, one stubborn tuft left in the middle.
-  const cap = c.fill("20.6,20 20.4,14.6 23.4,10.4 29,7.6 36,6.4 43.6,7.6 48.6,11 51,17 50.6,23 48.6,24 47,32 45,31 44.8,22 43.6,17 40.6,13 37,13.4 34,16 30.6,15.4 28,12.4 24.6,13.4 22.6,20", hair[2]);
+  // Hair: cropped, pushed forward in short uneven tufts, the sideburn down to the ear's foot.
+  const cap = c.fill("21,24! 20,19 20.6,14 24,10 29.6,7.4 36.6,6.4 43.6,7.6 48.6,11 50.8,17 50.4,23 48.6,24 46.4,25 45.4,33! 42.6,31! 42.4,22! 38,18! 24,19! 22,25!", hair[2]);
   const crop = locks(c, hair, [
-    { through: "46,11 49.2,17 47.6,27", wide: 4.6, tone: 2, seam: 1 },
-    { through: "41,12 46,14 47,24", wide: 5, tone: 2, seam: 1, shine: [0.3, 0.5, 3] },
-    { through: "37,13.6 42,9.4 48,12", wide: 5, tone: 3, seam: 2, shade: "right", shine: [0.2, 0.5] },
-    { through: "34,15 36,10 43,8", wide: 5, tone: 3, seam: 2, shade: "right", shine: [0.25, 0.55] },
-    { through: "31,14.6 31.6,9.6 38,7.4", wide: 5, tone: 3, seam: 1, shine: [0.25, 0.55] },
-    { through: "27,13 28,9.6 33,8", wide: 4.4, tone: 3, seam: 2, shine: [0.2, 0.6] },
-    { through: "24,13 22,15.6 21.8,21", wide: 3.4, tone: 2, seam: 1 },
+    { through: "46,11 49,17 47.6,26", wide: 4.6, tone: 2, seam: 1 },
+    { through: "42,12 45,18 43.8,34", wide: 4.6, tone: 2, seam: 0 },
+    { through: "39,9 45,12 47,20", wide: 6, tone: 3, seam: 1, shine: [0.3, 0.55] },
+    { through: "25,11 21.4,16 22,27", wide: 4.4, tone: 3, seam: 0, shine: [0.3, 0.5] },
+    { through: "38,8.6 43,13 42,24", wide: 7, tone: 3, seam: 0, shine: [0.35, 0.6, 4] },
+    { through: "34,8.6 34,14 32,20", wide: 6, tone: 3, seam: 0, shine: [0.3, 0.6] },
+    { through: "28,9 24,14 24.4,24.6", wide: 6, tone: 3, seam: 0, shine: [0.35, 0.6, 4] },
+    { through: "36,8.6 39,14 36.4,23", wide: 7.4, tone: 3, seam: 0, shine: [0.3, 0.6, 4] },
+    { through: "31,8.6 27.6,14 29.4,23.6", wide: 7.4, tone: 3, seam: 0, shine: [0.35, 0.65] },
   ], cap);
   softenSeams(c, hair, crop);
   c.rim(crop, hair[0]);
+  shadeBrow(c, skin, crop);
   return c;
 }
