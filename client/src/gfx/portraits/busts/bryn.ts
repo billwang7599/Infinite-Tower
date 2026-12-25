@@ -17,7 +17,7 @@ export const brynHead: TiltedHead = {
       20-45 21-45 21-45 22-45 22-44 23-43 24-42 25-41 27-40 29-38`,
   },
   chinTo: 38,
-  neck: "31,36 31.6,46 31,56 47,56 49,50 47.4,44 47,34 42,32",
+  neck: "31,36 32,46 32,56 46,56 47,50 45.4,44 45.4,34 42,32",
   shade: "28,36 31,47 30,58 35,58 36.4,50.6 42,48 47,41.6 48,32",
 };
 
@@ -75,12 +75,13 @@ export function bryn(): Canvas {
   const head = drawTiltedFace(c, brynHead, "20,12 48,12 47,27 43,25 40,22 33,21 26,22 20,25");
   const key = {
     k: "#1c1014", w: "#fff8ee", s: "#cbbab0", p: iris[0], d: iris[1], i: iris[2], l: iris[3], L: iris[4], r: skin[1], q: skin[2], h: skin[4],
-    b: "#211e2a", m: "#8c3a3a", t: "#cf7a70", f: "#d98b72", g: "#a38a84", G: "#7a6664",
+    b: "#211e2a", m: "#8c3a3a", t: "#cf7a70", f: "#d98b72", g: "#c0a197", G: "#98807b",
   };
   // Soot wiped across the cheek and the chin.
-  c.fill("38,31 45,29 45,36 41,38 37,35", key.g, head);
-  c.fill("41,31 45,30 45,34 42,34", key.G, head);
-  c.stamp(30, 41, ["..ggg.", ".ggggg", "...gg."], key);
+  c.fill("35,35.6 40,31.6 45,30 45,33 41,35.6 37,38", key.g, head);
+  c.fill("40,33 45,31 45,32.6 41,34.6", key.G, head);
+  c.line("38,38.6 43,36", key.g, head);
+  c.stamp(31, 41, [".gg.", "gggg"], key);
   c.edge(head, skin[1], "right");
   // Thick straight brows, level eyes, freckles.
   c.stamp(29, 22, [
