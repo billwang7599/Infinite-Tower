@@ -39,6 +39,7 @@ function skull(px: Px): void {
 
 export const drawnKobold = (cloth: string, blade: Blade): Required<EnemySprite> => ({
   sizeTiles: 1.6,
+  headTopPx: 4,
   draw(px) {
     sword(px, 19, blade);
     px(7, 5, 3, 1, bone); px(6, 4, 1, 1, bone); // horn

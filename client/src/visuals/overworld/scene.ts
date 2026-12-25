@@ -52,6 +52,8 @@ export interface OverworldScene {
 
 /** Radians every upright picture leans back from vertical, toward facing the camera, seen from a little above. */
 export const SPRITE_TILT_RAD = 0.3;
+/** Their feet sit this share of a picture's height above its bottom edge. */
+export const FOOT_SHARE = 0.1;
 
 /**
  * How far people, their names and what they say lean back: not at all seen from the level or below (they'd lie back

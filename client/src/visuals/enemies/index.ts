@@ -28,6 +28,8 @@ import { wardenSprite } from "./quarry-warden/sprite.js";
 /** The overworld's pictures. */
 export interface EnemySprite {
   sizeTiles: number;
+  /** The row its head's top (horns, comb or shell) is on in every view: the "!" goes just over it. */
+  headTopPx: number;
   /** The side view, facing right. */
   draw: SpriteDraw;
   /** The other views, the quarter ones turned to the right too. A view without one shows the side. */

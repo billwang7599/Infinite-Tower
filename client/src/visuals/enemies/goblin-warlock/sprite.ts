@@ -20,6 +20,7 @@ function gown(px: Px, x: number): void {
 
 export const goblinSprite: EnemySprite = {
   sizeTiles: 1.4,
+  headTopPx: 4,
   draw(px) {
     staff(px, 19);
     px(9, 4, 7, 4, robe);                // hood

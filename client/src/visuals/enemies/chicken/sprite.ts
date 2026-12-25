@@ -9,6 +9,7 @@ function legs(px: Px, near: number, far: number): void {
 
 export const chickenSprite: EnemySprite = {
   sizeTiles: 1,
+  headTopPx: 5,
   draw(px) {
     px(5, 9, 3, 4, white);               // tail
     px(7, 12, 10, 7, white);

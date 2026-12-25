@@ -14,6 +14,7 @@ function shield(px: Px, x: number, width: number): void {
 
 export const koboldShieldbearerSprite: EnemySprite = {
   sizeTiles: kobold.sizeTiles,
+  headTopPx: kobold.headTopPx,
   draw(px) {
     kobold.draw(px);
     shield(px, 8, 7);

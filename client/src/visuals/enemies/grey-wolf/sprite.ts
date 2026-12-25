@@ -4,6 +4,7 @@ const fur = "#7c7a76", furHi = "#9c9a95", dark = "#484643", pale = "#bdb7ab", no
 
 export const wolfSprite: EnemySprite = {
   sizeTiles: 1.7,
+  headTopPx: 6,
   draw(px) {
     px(1, 9, 2, 2, dark); px(2, 10, 3, 2, dark);     // tail, raised
     px(4, 11, 12, 6, fur);                           // body

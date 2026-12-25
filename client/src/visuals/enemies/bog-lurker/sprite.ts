@@ -10,6 +10,7 @@ function foreleg(px: Px, x: number, footX = x): void {
 
 export const lurkerSprite: EnemySprite = {
   sizeTiles: 2.2,
+  headTopPx: 9,
   draw(px) {
     px(0, 15, 3, 2, dark); px(2, 14, 4, 3, hide); // tail
     px(4, 11, 13, 7, hide);

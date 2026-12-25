@@ -10,6 +10,7 @@ function pairs(px: Px, xs: number[], y: number, w: number, h: number, color: str
 
 export const boarSprite: EnemySprite = {
   sizeTiles: 2,
+  headTopPx: 7,
   draw(px) {
     px(3, 10, 1, 3, dark);               // tail
     px(4, 9, 13, 9, hide);               // body

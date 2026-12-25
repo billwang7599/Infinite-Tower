@@ -14,18 +14,17 @@ import { NPC_LOOKS } from "../npcs/index.js";
 import type { Blobs } from "../sky/blobs.js";
 import type { SpriteDraw } from "../sprites.js";
 import type { Visual } from "../visuals.js";
+import { ALERT_TILES, alertSpot } from "./alert.js";
 import { speechBubble, type Bubble } from "./bubble.js";
 import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./names.js";
 import { breathLiftTiles, glide, hopTiles, stepHop, stepped, type Glide } from "./motion.js";
 import type { Pictures } from "./pictures.js";
-import { labelScale, overHead, spritePictures, standingQuad, type OverworldScene } from "./scene.js";
+import { FOOT_SHARE, labelScale, overHead, spritePictures, standingQuad, type OverworldScene } from "./scene.js";
 import { drawingFor, MOVING_SPEED, newTurning, seenFrom, turnTo, viewFor, type Turning } from "./turning.js";
 
 /** The local player drawn between fixed steps, unless the server moved them further (respawn, teleport). */
 const SNAP_DIST_TILES = 3;
 
-/** The feet sit this share of a sprite's height above its bottom edge. */
-const FOOT_SHARE = 0.1;
 const BLOB_LENGTH_SHARE = 0.6;
 const BLOB_WIDTH_SHARE = 0.4;
 const PLAYER_SIZE_TILES = 1.6;
@@ -51,6 +50,8 @@ interface Walker {
   /** Drawn this far along the screen's right of where they are (spread.ts). */
   spreadTiles: number;
   alert: Mesh | null;
+  /** The head's top row in a monster's pictures, which the "!" goes over. */
+  headTopPx: number;
   named: Named | null;
   bubble: Bubble | null;
   sizeTiles: number;
@@ -71,7 +72,8 @@ function walker(spec: {
   sizeTiles: number;
   glide: boolean;
   breathes?: boolean;
-  alert?: boolean;
+  /** Has an "!" over its head (this many rows down its pictures) while it sees you. */
+  headTopPx?: number;
 }): Visual<Walker, OverworldScene> {
   return {
     spawn(view, world, e) {
@@ -82,8 +84,8 @@ function walker(spec: {
       mesh.setVerticesData(VertexBuffer.ColorKind, tint, true);
       const blobs = view.sky.blobs(materials.blob, size * BLOB_LENGTH_SHARE, size * BLOB_WIDTH_SHARE);
       let alert: Mesh | null = null;
-      if (spec.alert) {
-        alert = standingQuad(scene, "overworld-alert", 0.9, 0.9);
+      if (spec.headTopPx !== undefined) {
+        alert = standingQuad(scene, "overworld-alert", ALERT_TILES, ALERT_TILES);
         alert.material = materials.alert;
         alert.setEnabled(false);
       }
@@ -96,7 +98,7 @@ function walker(spec: {
       const pictures = look ? lookPictures(view, look, gear ?? {}) : spec.enemy ? materials.enemies[spec.enemy] : null;
       mesh.material = spec.material?.(view) ?? null;
       return {
-        view, mesh, blobs, tint, alert, named, bubble: null, mirror: 1, pictures, turning: newTurning(heading), gear, spreadTiles: 0,
+        view, mesh, blobs, tint, alert, headTopPx: spec.headTopPx ?? 0, named, bubble: null, mirror: 1, pictures, turning: newTurning(heading), gear, spreadTiles: 0,
         sizeTiles: size,
         drawn: { drawn: { x: pos.x, z: pos.z }, last: { x: pos.x, z: pos.z }, sinceSnapTime: 0 }, glide: spec.glide,
         breathes: spec.breathes ?? true, hopPhase: 0, time: 0,
@@ -121,7 +123,7 @@ export const WALKERS: Record<OverworldActorData["kind"], Visual<Walker, Overworl
   npc: walker({ sizeTiles: PLAYER_SIZE_TILES, glide: false }),
   pile: walker({ material: (v) => v.materials.pile, sizeTiles: PILE_SIZE_TILES, glide: false, breathes: false }),
   trace: walker({ material: (v) => v.materials.bedroll, sizeTiles: BEDROLL_SIZE_TILES, glide: false, breathes: false }),
-  ...byEnemy(({ sprite }, id) => walker({ enemy: id, sizeTiles: sprite.sizeTiles, glide: true, alert: true })),
+  ...byEnemy(({ sprite }, id) => walker({ enemy: id, sizeTiles: sprite.sizeTiles, glide: true, headTopPx: sprite.headTopPx })),
 };
 
 /** What a player wears, as others see it; null for anyone else. */
@@ -197,8 +199,7 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   w.blobs.place(distXZ(at, here) < BLOBS_TILES ? { x: at.x, y: 0, z: at.z } : null, w.sizeTiles / 2);
   showTurned(w, actor, yaw, dt);
   // What's over their head goes with it as they lean further than usual (the camera high over them).
-  const over = (mesh: Mesh, upTiles: number, sideTiles = 0) => {
-    const { back, up } = overHead(upTiles, leanRad);
+  const over = (mesh: Mesh, { back, up }: { back: number; up: number }, sideTiles = 0) => {
     mesh.position.set(
       at.x + sideTiles * Math.cos(yaw) + back * Math.sin(yaw), up, at.z - sideTiles * Math.sin(yaw) + back * Math.cos(yaw));
     mesh.rotation.x = leanRad;
@@ -206,15 +207,18 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   };
   if (w.alert) {
     w.alert.setEnabled(actor.alert);
-    if (actor.alert) over(w.alert, w.sizeTiles * 0.9, 0.2 * w.mirror);
+    if (actor.alert) {
+      const { back, up } = alertSpot(w.sizeTiles, w.headTopPx, leanRad);
+      over(w.alert, { back, up: up + liftTiles }, 0.2 * w.mirror);
+    }
   }
   const eye = w.view.camera.position, scale = labelScale(Math.hypot(eye.x - at.x, eye.y - w.sizeTiles, eye.z - at.z));
   let overHeadY = w.sizeTiles * 0.95;
   if (w.named) {
     const fighting = world.get(e, Peer)?.fighting ?? false;
-    over(w.named.name, overHeadY);
+    over(w.named.name, overHead(overHeadY, leanRad));
     w.named.fighting.setEnabled(fighting);
-    over(w.named.fighting, overHeadY + NAME_HEIGHT_TILES * scale);
+    over(w.named.fighting, overHead(overHeadY + NAME_HEIGHT_TILES * scale, leanRad));
     w.named.name.scaling.setAll(scale);
     w.named.fighting.scaling.setAll(scale);
     overHeadY += (NAME_HEIGHT_TILES + (fighting ? MARKER_TILES : 0)) * scale;
@@ -225,6 +229,6 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
     w.bubble = said === null ? null : speechBubble(w.view.scene, said);
   }
   if (!w.bubble) return;
-  over(w.bubble.mesh, overHeadY);
+  over(w.bubble.mesh, overHead(overHeadY, leanRad));
   w.bubble.mesh.scaling.setAll(scale);
 }

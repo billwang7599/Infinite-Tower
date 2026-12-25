@@ -31,3 +31,32 @@ for (const [id, { sprite }] of Object.entries(ENEMY_LOOKS).filter(([id]) => id !
     }
   });
 }
+
+/** Which colour each pixel ends up. */
+function painted(draw: SpriteDraw): string[] {
+  const out = new Array<string>(SPRITE_PX * SPRITE_PX).fill("");
+  draw((x, y, w, h, color) => {
+    for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) out[j * SPRITE_PX + i] = color;
+  });
+  return out;
+}
+
+test("the Quarry Warden's views are clearly different: a tenth of the picture or more changes from each to the next", () => {
+  const { draw, views } = ENEMY_LOOKS["quarry-warden"].sprite;
+  const round = [views!.front!, views!.frontQuarter!, draw, views!.backQuarter!, views!.back!].map(painted);
+  round.slice(1).forEach((view, i) => {
+    const changed = view.filter((c, p) => c !== round[i]![p]).length;
+    assert.ok(changed >= view.length / 10, `${i} to ${i + 1}: ${changed} pixels`);
+  });
+});
+
+// What it holds up (a sword, a staff) is out at the picture's sides.
+const HEAD_COLUMNS = { from: 6, to: 18 };
+for (const [id, { sprite }] of Object.entries(ENEMY_LOOKS)) {
+  test(`${id}: its head's top row is the topmost drawn in every view, weapons aside`, () => {
+    for (const [view, draw] of Object.entries({ side: sprite.draw, ...sprite.views })) {
+      const at = painted(draw).findIndex((c, p) => c && p % SPRITE_PX >= HEAD_COLUMNS.from && p % SPRITE_PX < HEAD_COLUMNS.to);
+      assert.equal(Math.floor(at / SPRITE_PX), sprite.headTopPx, view);
+    }
+  });
+}

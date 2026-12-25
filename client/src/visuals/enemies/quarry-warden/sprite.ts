@@ -3,25 +3,43 @@ import type { EnemySprite } from "../index.js";
 
 const stone = "#66656a", lit = "#a3a09a", shade = "#4e4c51", dark = "#38363b", glow = "#ffcf7a";
 
-function head(px: Px, x: number, eyes: number[]): void {
-  px(x, 4, 8, 3, stone); px(x, 4, 8, 1, dark);
+/** The head from `x`, `w` wide, under its dark brow; an eye at each of `eyes`. */
+function head(px: Px, x: number, w: number, eyes: number[]): void {
+  px(x, 4, w, 3, stone); px(x, 4, w, 1, dark);
   for (const eye of eyes) px(eye, 5, 1, 1, glow);
 }
 
-/** Chest and legs; the glowing core's column, when it's on this side of it. */
-function trunk(px: Px, core: number | null, coreWidth = 2): void {
-  px(6, 7, 12, 8, stone); px(6, 7, 12, 1, lit); px(6, 13, 12, 2, shade);
-  if (core !== null) px(core, 8, coreWidth, 2, glow);
+function trunk(px: Px, x: number, w: number): void {
+  px(x, 7, w, 8, stone); px(x, 7, w, 1, lit); px(x, 13, w, 2, shade);
 }
 
-function legs(px: Px): void {
-  px(8, 15, 3, 7, stone); px(13, 15, 3, 7, stone); px(8, 18, 3, 1, lit); px(13, 18, 3, 1, lit);
-  px(7, 22, 4, 2, dark); px(13, 22, 4, 2, dark);
+/** The glowing core in its chest, from the side only its edge. */
+const core = (px: Px, x: number, w: number) => px(x, 8, w, 2, glow);
+
+/** A leg from `x`, its foot from `footX`. */
+function leg(px: Px, x: number, footX: number): void {
+  px(x, 15, 3, 7, stone); px(x, 18, 3, 1, lit); px(footX, 22, 4, 2, dark);
+}
+
+/** The leg on the far side, in the near one's shade. */
+function farLeg(px: Px, x: number, footX: number): void {
+  px(x, 15, 3, 7, shade); px(footX, 22, 4, 2, dark);
 }
 
 /** An arm hanging from `x`, its fist from `fistX`. */
 function arm(px: Px, x: number, fistX: number): void {
   px(x, 8, 3, 8, stone); px(x, 8, 3, 1, lit); px(x, 13, 3, 3, shade); px(fistX, 16, 4, 3, dark);
+}
+
+/** The near arm, hanging over the body: a wide shoulder block, its edge in shade so it stands off the chest. */
+function nearArm(px: Px, x: number): void {
+  px(x - 1, 8, 6, 8, shade); px(x, 8, 4, 8, stone); px(x - 1, 7, 6, 2, lit); px(x, 13, 4, 3, shade); px(x - 1, 16, 6, 3, dark);
+}
+
+/** The blocks of its back, laid like a wall: a joint at `upper` in the top course, two at `lower` in the one under. */
+function backBlocks(px: Px, x: number, w: number, upper: number, lower: readonly [number, number]): void {
+  px(x, 6, w, 2, lit); px(x, 10, w, 1, dark); px(upper, 8, 1, 2, dark);
+  for (const joint of lower) px(joint, 11, 1, 2, dark);
 }
 
 /**
@@ -30,37 +48,48 @@ function arm(px: Px, x: number, fistX: number): void {
  */
 export const wardenSprite: EnemySprite = {
   sizeTiles: 3,
+  headTopPx: 4,
   draw(px) {
-    head(px, 8, [10, 13]);
-    trunk(px, 9);
-    px(4, 8, 3, 9, stone); px(4, 8, 3, 1, lit); px(4, 13, 3, 4, shade);
-    arm(px, 17, 17);
-    legs(px);
+    px(16, 9, 2, 6, shade); px(16, 15, 4, 3, dark); // the far arm, ahead of it
+    farLeg(px, 13, 14);
+    leg(px, 8, 9);
+    head(px, 11, 7, [16]);
+    trunk(px, 7, 10);
+    core(px, 16, 1);
+    nearArm(px, 9);
   },
   views: {
     front(px) {
-      head(px, 8, [9, 14]);
-      trunk(px, 11);
+      head(px, 8, 8, [9, 14]);
+      trunk(px, 6, 12);
+      core(px, 11, 2);
       arm(px, 4, 3); arm(px, 17, 17);
-      legs(px);
+      leg(px, 8, 7); leg(px, 13, 13);
     },
     frontQuarter(px) {
-      head(px, 8, [10, 14]);
-      trunk(px, 10);
-      arm(px, 4, 3); arm(px, 17, 17);
-      legs(px);
+      px(17, 8, 2, 7, shade); px(17, 8, 2, 1, lit); px(17, 15, 3, 3, dark); // the far arm
+      farLeg(px, 13, 13);
+      leg(px, 8, 8);
+      head(px, 10, 8, [12, 16]);
+      trunk(px, 6, 12);
+      core(px, 13, 2);
+      nearArm(px, 5);
     },
     backQuarter(px) {
-      head(px, 8, [15]);
-      trunk(px, null);
-      arm(px, 4, 3); arm(px, 17, 17);
-      legs(px);
+      px(4, 8, 2, 7, shade); px(4, 8, 2, 1, lit); px(3, 15, 3, 3, dark); // the far arm
+      farLeg(px, 8, 7);
+      leg(px, 13, 13);
+      head(px, 10, 7, [16]);
+      trunk(px, 6, 12);
+      backBlocks(px, 6, 8, 10, [8, 12]);
+      nearArm(px, 14);
     },
     back(px) {
-      head(px, 8, []);
-      trunk(px, null);
+      head(px, 8, 8, []);
+      trunk(px, 6, 12);
       arm(px, 4, 3); arm(px, 17, 17);
-      legs(px);
+      backBlocks(px, 7, 10, 12, [9, 14]);
+      leg(px, 8, 7); leg(px, 13, 13);
     },
   },
 };
