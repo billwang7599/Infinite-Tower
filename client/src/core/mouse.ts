@@ -57,6 +57,9 @@ export class Mouse extends Buttons {
   private refused = false;
   /** Captured as the window lost its focus: taken back as it returns. */
   private lostToBlur = false;
+  /** The game asked the browser to let go, which it confirms a moment later: that change isn't the player's Esc. */
+  private lettingGo = false;
+  private escHeld = false;
   private rawSupported = true;
   private rawMovement = false;
   private dragLockButtons: readonly string[] | null = null;
@@ -67,20 +70,28 @@ export class Mouse extends Buttons {
   ) {
     super();
     doc.addEventListener("pointerlockchange", () => {
-      const was = this.locked;
+      const was = this.locked, byGame = this.lettingGo;
+      this.lettingGo = false;
       this.locked = doc.pointerLockElement === canvas;
       if (this.locked) this.refused = this.lostToBlur = false;
       else if (was && this.lockable && !doc.hasFocus()) this.lostToBlur = true;
-      if (this.locked !== was) this.lockChanged(this.locked, !this.locked && this.lockable && doc.hasFocus());
+      if (this.locked !== was) {
+        this.lockChanged(this.locked, !this.locked && !byGame && this.lockable && doc.hasFocus());
+      }
       if (!this.locked) {
         this.dragLockButtons = null;
         this.releaseAll();
+        // Wanted again before the browser had let go (a screen opened and closed at once): taken back.
+        if (byGame && this.lockable && this.wish.autoLock) {
+          this.autoLockDue = true;
+          if (!this.escHeld) this.lockIfDue();
+        }
       } else if (this.lockable || this.dragLockButtons) {
         // A browser may report the jump into the lock as the first move after it.
         if (!was) this.skipNextMove = true;
       } else {
         // A request answered after the game stopped wanting the mouse, or after the drag.
-        doc.exitPointerLock();
+        this.letGo();
       }
     });
     // Babylon's scene cancels every pointerdown, and then the browser sends no mousedown, mouseup or held mousemove.
@@ -127,7 +138,7 @@ export class Mouse extends Buttons {
     this.release(name);
     if (this.dragLockButtons && !this.dragLockButtons.some((b) => this.held.has(b))) {
       this.dragLockButtons = null;
-      if (this.locked) this.doc.exitPointerLock();
+      if (this.locked) this.letGo();
     }
   }
 
@@ -148,12 +159,14 @@ export class Mouse extends Buttons {
     const wasLockable = this.lockable, { autoLock, raw = false } = wish;
     this.lockable = lockable;
     this.wish = wish;
+    this.escHeld = escHeld;
     if (lockable) this.dragLockButtons = null;
     else this.refused = this.lostToBlur = false;
     this.autoLockDue = lockable
       && (this.autoLockDue || shouldAutoLock({ wasLockable, lockable, autoLock, locked: this.locked }));
     // Captured already (from the overworld into a fight, or back): only the kind of movement is asked again.
-    if (lockable && this.locked && this.rawMovement !== (raw && this.rawSupported)) void this.lock(raw);
+    const rawChanges = this.rawMovement !== (raw && this.rawSupported);
+    if (lockable && this.locked && !this.lettingGo && rawChanges) void this.lock(raw);
     if (!escHeld) this.lockIfDue();
     if (!lockable) this.unlock();
   }
@@ -193,7 +206,12 @@ export class Mouse extends Buttons {
   /** Lets go of the pointer lock and forgets all buttons. */
   unlock(): void {
     this.dragLockButtons = null;
-    if (this.locked) this.doc.exitPointerLock();
+    if (this.locked) this.letGo();
     this.releaseAll(true);
+  }
+
+  private letGo(): void {
+    this.lettingGo = true;
+    this.doc.exitPointerLock();
   }
 }

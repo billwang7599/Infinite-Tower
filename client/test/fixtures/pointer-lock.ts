@@ -6,10 +6,12 @@ export function fakePointerLock(answer: LockAnswer = "grant") {
     pointerLockElement: null as unknown,
     exits: 0,
     focused: true,
+    /** As in a real browser, letting go is confirmed a moment later: by `letGo()`. */
+    slowExit: false,
     hasFocus: () => doc.focused,
     exitPointerLock() {
       doc.exits++;
-      lockChange(null);
+      if (!doc.slowExit) lockChange(null);
     },
   });
   const lockChange = (element: unknown) => {
@@ -31,6 +33,7 @@ export function fakePointerLock(answer: LockAnswer = "grant") {
   return {
     win: win as unknown as Window, doc, canvas, grant,
     escape: () => lockChange(null),
+    letGo: () => lockChange(null),
     blur: () => {
       doc.focused = false;
       win.dispatchEvent(new Event("blur"));
