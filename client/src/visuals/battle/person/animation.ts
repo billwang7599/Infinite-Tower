@@ -246,9 +246,12 @@ const ahead = new Vector3(), bladeWay = new Vector3();
 const armBones = (joints: Joints, side: "R" | "L") =>
   ({ upperM: -joints[`forearm.${side}`].position.y, foreM: -joints[`hand.${side}`].position.y });
 
+/** Whether an arm goes round the body; `"hilt"`, only the hilt held in both hands does, no elbow looked for. */
+export type Clear = boolean | "hilt";
+
 export function reachWith(
   joints: Joints, body: Look["body"], side: "R" | "L", target: Vec3, holding: Quaternion, pole: Vec3,
-  blade: BladeReach | null = null, clear = true, gripped = false,
+  blade: BladeReach | null = null, clear: Clear = true, gripped = false,
 ): void {
   const upper = joints[`upper_arm.${side}`], fore = joints[`forearm.${side}`], hand = joints[`hand.${side}`];
   for (const j of ["root", "hips", "spine", "chest"] as const) joints[j].computeWorldMatrix(true);
@@ -266,8 +269,8 @@ export function reachWith(
     poleAt.set(x, y, z);
   }
   // On a hilt held in both hands, the hand never moves off its place on the grip: only the elbow swings clear.
-  const reach = clear && gripped ? reachSwivel(shoulderAt, targetAt, bones, poleAt, clearanceOf(joints, body), bladeWay)
-    : clear ? reachRound(shoulderAt, targetAt, bones, poleAt, clearanceOf(joints, body), ahead,
+  const reach = clear === true && gripped ? reachSwivel(shoulderAt, targetAt, bones, poleAt, clearanceOf(joints, body), bladeWay)
+    : clear && !gripped ? reachRound(shoulderAt, targetAt, bones, poleAt, clearanceOf(joints, body), ahead,
       blade && { ...blade, way: bladeWay }) : reachArm(shoulderAt, targetAt, bones, poleAt);
   elbowAt.set(reach.elbow.x, reach.elbow.y, reach.elbow.z);
   aimBone(upper, shoulderAt, elbowAt);
@@ -440,11 +443,12 @@ const target = new Vector3(), freeOff = new Vector3();
 export function reachArms(
   joints: Joints, body: Look["body"], side: 1 | -1, hand: Vec3, bladeTurn: Quaternion,
   off: { hand: Vec3; holding: Quaternion; held: WeaponLook | null }, held: WeaponLook | null, onGrip = 0,
+  gripClear: Clear = true,
 ): void {
   const pole = (s: 1 | -1) => ({ x: s * ARM_POLE.x, y: ARM_POLE.y, z: ARM_POLE.z });
   reachBoth(joints, body, side, { at: target.set(hand.x, hand.y, hand.z), turn: bladeTurn, pole: pole(side),
     blade: bladeReach(held) }, { at: freeOff.set(off.hand.x, off.hand.y, off.hand.z), turn: off.holding,
-    pole: pole(-side as 1 | -1), blade: bladeReach(off.held) }, onGrip);
+    pole: pole(-side as 1 | -1), blade: bladeReach(off.held) }, onGrip, true, gripClear);
 }
 
 const TRUNK = ["hips", "spine", "chest"] as const;
@@ -468,7 +472,8 @@ export function reachUnder(
     joints[name].rotation.copyFromFloats(under[name].x, under[name].y, under[name].z);
   });
   position.copyFromFloats(x - shift.x, under.rootY, z - shift.z);
-  reachArms(joints, body, side, hand, bladeTurn, off, held, onGrip);
+  // Only where the hands get to matters here; the elbows are found on the drawn body.
+  reachArms(joints, body, side, hand, bladeTurn, off, held, onGrip, "hilt");
   for (const s of ["R", "L"] as const) {
     heldAt[s].copyFrom(joints[`hand.${s}`].getAbsolutePosition());
     // The way its elbow points, that the drawn arm's keeps to.
@@ -586,7 +591,7 @@ function placeArm(joints: Joints, s: "R" | "L", worldElbow: Vector3, worldHand: 
 
 export function reachBoth(
   joints: Joints, body: Look["body"], side: 1 | -1, main: ArmTarget, off: ArmTarget, onGrip: number, clear = true,
-  gripClear = clear,
+  gripClear: Clear = clear,
 ): void {
   const swordSide = side === 1 ? "R" : "L", offSide = side === 1 ? "L" : "R";
   if (onGrip < 1) {
