@@ -25,6 +25,8 @@ export const osricHead: TiltedHead = {
 
 export function osric(): Canvas {
   const c = new Canvas(72, 72);
+  // No gap between the neck and the hair behind it.
+  c.fill("44,38! 49,38! 49,45! 44,45!", hair[1]);
 
   // Long hair behind, down on the mantle.
   c.rim(locks(c, hair, [

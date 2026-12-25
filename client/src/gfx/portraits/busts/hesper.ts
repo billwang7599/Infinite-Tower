@@ -91,17 +91,17 @@ export function hesper(): Canvas {
   };
   // One brow lifted, the other level: she's heard this one before.
   c.stamp(29, 19, [
-    "....BBBB..",
-    "..BBbb.BBB",
-    ".Bb......B",
     "..........",
+    "....BBBBB.",
+    "..BBBbbbBB",
+    ".BBb......",
     "..........",
     "...rrrrr..",
     "..kkkkkkkk",
     ".kkkkkkkkk",
-    ".kwddpdwk.",
-    "..wipwis..",
-    "..wllLlr..",
+    ".kwddpdwkk",
+    "..wdpwds..",
+    "..wilLis..",
     "...rllr...",
     "....qq....",
   ], key);

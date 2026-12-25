@@ -16,7 +16,7 @@ export const betteHead: TiltedHead = {
   face: {
     top: 17,
     rows: `22-46 22-46 22-46 22-46 22-46 22-46 22-46 21-46 21-46 21-46 21-46 20-46 20-46 19-46 19-46 19-46 19-46 19-46 19-46 19-46 19-45 19-45
-      20-44 20-44 21-43 22-42 23-41 24-40 25-39 27-37 29-35`,
+      20-44 20-44 21-43 22-42 23-41 24-40 25-39 26-38 28-36`,
   },
   chinTo: 36,
   neck: "29,40 30,48 27,58 48,58 53,51 48,44 47,36 38,34",
@@ -73,7 +73,7 @@ export function bette(): Canvas {
 
   const face = drawTiltedFace(c, betteHead, "18,16 48,16 48,27 45,26 42,22 34,20.6 26,21.4 20,26");
   const blush = "#e39a7c", key = {
-    k: "#33191a", w: "#fffaf2", s: "#d9c6ba", p: iris[0], d: iris[1], i: iris[3], l: iris[4],
+    k: "#33191a", w: "#fffaf2", s: "#d9c6ba", p: iris[0], d: iris[1], i: iris[3], l: iris[4], L: iris[5],
     r: skin[1], q: skin[2], h: skin[4], H: skin[5], b: hair[3], m: "#7e2c2c", t: "#c1625a", c: blush, C: "#eeb094",
   };
   // Apple cheeks, pushed up by the laugh.
@@ -86,10 +86,11 @@ export function bette(): Canvas {
     "..........",
     "...rrrrr..",
     "..kkkkkkk.",
-    ".kkddpdkkk",
+    ".kkddddkkk",
     ".kwdpwdwk.",
-    "..wiilis.r",
-    "..rillrrr.",
+    "..wdppdw.r",
+    "..silLsrr.",
+    "...rrrr...",
     "...qqqq...",
   ], key);
   c.stamp(20, 23, [
@@ -99,9 +100,10 @@ export function bette(): Canvas {
     ".......",
     "..rrrr.",
     ".kkkkk.",
-    ".kdpdkk",
-    ".wdwdw.",
-    ".wilis.",
+    ".kdddkk",
+    ".wpwdw.",
+    ".wdpdw.",
+    ".silLs.",
     "..rlrr.",
     "...qq..",
   ], key);

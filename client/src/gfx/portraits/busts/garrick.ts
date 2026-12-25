@@ -16,7 +16,7 @@ export const garrickHead: TiltedHead = {
   face: {
     top: 14,
     rows: `21-46 21-46 21-46 21-46 21-46 21-46 21-46 20-46 20-46 20-46 21-46 21-46 21-46 21-46 20-46 20-46 20-46 20-46 20-46 21-46 21-46 21-45
-      21-45 21-45 21-44 21-44 22-43 22-42 23-41 24-40 25-39 27-38 29-36`,
+      21-45 21-45 21-44 21-44 22-43 22-42 23-41 24-40 25-39 26-38 28-36`,
   },
   chinTo: 36,
   neck: "30,38 31,46 29,58 46,58 52,48 48.6,42 48,34 38,32",
@@ -72,11 +72,13 @@ export function garrick(): Canvas {
     r: skin[1], q: skin[2], h: skin[4], H: skin[5], B: hair[0], b: hair[1], m: "#3c1512", t: "#84473c",
   };
   const c4 = skin[4];
-  // A day's beard over the lip and the whole jaw, under everything else.
+  // A day's beard over the lip and the whole jaw, inside its line and under everything else.
+  const outline = c.pixels.slice();
   const beard = "#7f4b36";
   c.fill("25,38 33,36.6 37,39 45,33 45,39 41,43 36,45.6 29,45.6 24,41", beard, face);
   c.stamp(26, 43, ["hhhhh"], key);
   for (const [x, y] of [[24, 40], [26, 42], [36, 43], [38, 41], [40, 39], [42, 37], [43, 40], [40, 42], [37, 45], [33, 45], [44, 35]] as const) c.dot(x, y, skin[1], face);
+  outline.forEach((p, i) => { if (face[i] && (p === garrickHead.line || p === skin[1])) c.pixels[i] = p; });
   // Light on the brow, the near cheekbone and the chin.
   c.stamp(27, 18, ["..hhhhh..", ".hhhhhhh.", "...hhh..."], key);
   c.stamp(36, 33, [".hhhh", "hhhh.", ".h..."], { h: c4 });

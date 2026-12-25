@@ -98,7 +98,7 @@ export function tamsin(): Canvas {
   c.stamp(26, 38, [".mmmmm..", "m.ttt.mm", "...qq..."], key);
   c.line("31.4,35 34,36.6 35,39", skin[2], face);
   // The hollow of the cheek, and light on the bone above and on her chin.
-  c.fill("37,34 41,31 41,37 37,41 35.6,39", skin[2], face);
+  c.fill("37,34 40,31 40,35 36.6,39 35.6,38", skin[2], face);
   c.stamp(35, 33, [".hh.", "hhh."], key);
 
   ear(c, skin, "41.6,26 44.6,24.4 46.2,27 45.2,31 42.2,33.4", [[43, 27], [43, 28], [44, 30]]);

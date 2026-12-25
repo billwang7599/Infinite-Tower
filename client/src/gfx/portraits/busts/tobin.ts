@@ -28,10 +28,9 @@ export function tobin(): Canvas {
   const c = new Canvas(72, 72);
 
   // Arrows over the near shoulder.
-  for (const [x, y, f] of [[54, 34, white], [60, 37, gold], [65, 41, white]] as const) {
-    c.line(`${x + 2},${y + 6} ${x - 3},${y + 22}`, hide[1]);
-    c.line(`${x + 3},${y + 6} ${x - 2},${y + 22}`, hide[4]);
-    c.stamp(x, y, ["..ooo.", ".oabdo", ".oabdo", "oabbdo", "oabdo.", "oabdo.", ".obo.."], { o: f[0], a: f[4], b: f[2], d: f[1] });
+  for (const [x, y, f] of [[54, 32, white], [60, 35, gold], [65, 39, white]] as const) {
+    c.line(`${x + 3},${y + 8} ${x},${y + 22}`, hide[4]);
+    c.stamp(x, y, ["...k..", "..ohbo", ".oahbo", ".oahbo", "oahbbo", "oahbo.", "oahbo.", "oohoo.", "..h..."], { o: f[0], a: f[4], b: f[2], h: hide[3], k: hide[0] });
   }
   const quiver = c.fill("51,50! 56,44! 67,48! 70,54! 64,62! 52,58!", hide[2]);
   c.edge(quiver, hide[0]);
@@ -62,6 +61,7 @@ export function tobin(): Canvas {
   c.stamp(41, 57, [".gg.", "gyyG", "gyyG", ".GG."], { g: gold[3], y: gold[5], G: gold[1] });
 
   // A collar of fox fur, and the neck in it.
+  c.fill("25,46 34,45 36,54 26,56", fur[0]);
   drawTiltedNeck(c, tobinHead);
   c.line("44,42 42,47 39,52", skin[1]);
   const ruff = c.fill("26,48 30,53 36,56 43,53 49,46 53,47 55,52 50,58 42,62 34,63 26,59 22,53", fur[2]);

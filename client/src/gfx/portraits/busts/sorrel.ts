@@ -26,6 +26,8 @@ export const sorrelHead: TiltedHead = {
 
 export function sorrel(): Canvas {
   const c = new Canvas(72, 72);
+  // No gap between the neck and the hair behind it.
+  c.fill("40,24! 45,24! 45,43! 40,43!", hair[1]);
 
   // The bob behind the neck.
   c.rim(locks(c, hair, [
