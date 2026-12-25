@@ -52,19 +52,12 @@ export function rootRise(
  */
 export function keptInWorld(at: Vec3, rise: number, turn: Vec3): Vec3 {
   if (!rise) return at;
-  // The world's (0, −rise, 0) in the root's frame: undo its turn, y then x then z (Babylon's order is y, x, z).
-  let x = 0, y = -rise, z = 0;
-  const cy = Math.cos(turn.y), sy = Math.sin(turn.y);
-  [x, z] = [x * cy - z * sy, x * sy + z * cy];
-  const cx = Math.cos(turn.x), sx = Math.sin(turn.x);
-  [y, z] = [y * cx + z * sx, -y * sx + z * cx];
-  const cz = Math.cos(turn.z), sz = Math.sin(turn.z);
-  [x, y] = [x * cz + y * sz, -x * sz + y * cz];
+  const { x, y, z } = unturned({ x: 0, y: -rise, z: 0 }, turn);
   return { x: at.x + x, y: at.y + y, z: at.z + z };
 }
 
 /** `v` turned by Babylon's Euler `r` (z, then x, then y). */
-function turned(v: Vec3, r: Vec3): Vec3 {
+export function turned(v: Vec3, r: Vec3): Vec3 {
   let { x, y, z } = v;
   const cz = Math.cos(r.z), sz = Math.sin(r.z);
   [x, y] = [x * cz - y * sz, x * sz + y * cz];
@@ -72,6 +65,18 @@ function turned(v: Vec3, r: Vec3): Vec3 {
   [y, z] = [y * cx - z * sx, y * sx + z * cx];
   const cy = Math.cos(r.y), sy = Math.sin(r.y);
   [x, z] = [x * cy + z * sy, -x * sy + z * cy];
+  return { x, y, z };
+}
+
+/** `v` as seen from a frame turned by `r`: `turned`, undone. */
+export function unturned(v: Vec3, r: Vec3): Vec3 {
+  let { x, y, z } = v;
+  const cy = Math.cos(r.y), sy = Math.sin(r.y);
+  [x, z] = [x * cy - z * sy, x * sy + z * cy];
+  const cx = Math.cos(r.x), sx = Math.sin(r.x);
+  [y, z] = [y * cx + z * sx, -y * sx + z * cx];
+  const cz = Math.cos(r.z), sz = Math.sin(r.z);
+  [x, y] = [x * cz + y * sz, -x * sz + y * cz];
   return { x, y, z };
 }
 

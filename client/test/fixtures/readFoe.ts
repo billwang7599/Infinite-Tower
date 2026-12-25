@@ -10,7 +10,7 @@ import { Blend, type BattleContext } from "../../src/modes/battle/context.js";
 import { LocalPlayer } from "../../src/modes/components.js";
 import { Quaternion } from "@babylonjs/core";
 import { BLADE_FROM_M, holdBlade, holdingOf } from "../../src/visuals/battle/blade.js";
-import { reachArms } from "../../src/visuals/battle/person/animation.js";
+import { reachUnder } from "../../src/visuals/battle/person/animation.js";
 import { personPose, POSED_JOINTS } from "../../src/visuals/battle/person/pose.js";
 import { MOTIONS } from "../../src/visuals/battle/weapons.js";
 import { headBall, headMeshes, headSeenGoal } from "../../src/visuals/battle/selfFade.js";
@@ -135,11 +135,11 @@ export function watchWindup(
     guardShiftTime: 0.1, reaction: null,
   } as never);
   for (const name of POSED_JOINTS) me.joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
-  me.joints.root.position.y = p.rootY;
+  me.joints.root.position.copyFromFloats(p.shift.x, p.rootY, p.shift.z);
   const holding = new Quaternion(), offHolding = Quaternion.Identity();
   holdingOf(p.blade, p.edge, holding);
-  reachArms(me.joints, build.look.body, 1, new Vector3(p.hand.x, p.hand.y, p.hand.z), holding,
-    { hand: new Vector3(p.offHand.x, p.offHand.y, p.offHand.z), holding: offHolding, held: null }, WEAPON_LOOKS.sword, 0);
+  reachUnder(me.joints, build.look.body, 1, p.under, p.shift, p.hand, holding,
+    { hand: p.offHand, holding: offHolding, held: null, free: p.offFree }, WEAPON_LOOKS.sword, 0);
   // Your own blade is a few centimetres wide: crossing one sampled point it hides nothing of a wind-up. Your body only,
   // the head apart.
   head.push(...headMeshes(me.meshes, me.joints));

@@ -7,7 +7,7 @@ import {
 import { JOINT_LIMITS } from "../../../src/visuals/battle/arm.js";
 import { holdingOf } from "../../../src/visuals/battle/blade.js";
 import { grippedClipPose, setMotionClips } from "../../../src/visuals/battle/clips/clip.js";
-import { reachArms } from "../../../src/visuals/battle/person/animation.js";
+import { reachUnder } from "../../../src/visuals/battle/person/animation.js";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
 import { personPose, POSED_JOINTS } from "../../../src/visuals/battle/person/pose.js";
 import type { Joints } from "../../../src/visuals/battle/person/skeleton.js";
@@ -97,10 +97,10 @@ describe("the 3D player's sword arm bends only as a real arm can", () => {
           for (const name of POSED_JOINTS) {
             joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
           }
-          joints.root.position.y = p.rootY;
+          joints.root.position.copyFromFloats(p.shift.x, p.rootY, p.shift.z);
           const turn = holdingOf(p.blade, p.edge, new Quaternion());
           const off = p.off ? holdingOf(p.off.blade, p.off.edge, new Quaternion()) : Quaternion.Identity();
-          reachArms(joints, BUILD.look.body, side, p.hand, turn, { hand: p.offHand, holding: off,
+          reachUnder(joints, BUILD.look.body, side, p.under, p.shift, p.hand, turn, { hand: p.offHand, holding: off, free: p.offFree,
             held: m.guard === "dual" ? WEAPON_LOOKS["kobold-blade"] : null }, WEAPON_LOOKS.sword, p.gripped ? 1 : 0);
           noteArm(worst, joints, s, `${side} ${m.what}`);
           if (p.gripped) noteArm(worst, joints, s === "R" ? "L" : "R", `${side} ${m.what}, the other hand`);

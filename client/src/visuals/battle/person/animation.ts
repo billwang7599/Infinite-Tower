@@ -30,10 +30,14 @@ import { overlayDanger } from "../danger.js";
 import { regionOf } from "./skin.js";
 import { shownGear, wearOf, type ShownGear } from "./worn.js";
 import { STILL_HAIR, strideOf, swayHair, type Sway } from "./motion.js";
-import { drawnStep, easeGrip, LANDING, OFF_GRIP_M, personPose, POSED_JOINTS, type PersonPose } from "./pose.js";
+import {
+  drawnStep, easeGrip, LANDING, OFF_GRIP_M, personPose, POSED_JOINTS, type PersonPose, type Under,
+} from "./pose.js";
+import { unturned } from "./frame.js";
 import { M_PER_PX, restAt, stretched, type JointName, type Joints } from "./skeleton.js";
 
 export const JOINT_RATE = 30;
+const SETTLE_RATE = 11;
 /** After a swing's recovery, the blade settles back into the guard over at least this long (s), eased in and out. */
 export const SWING_RETURN_TIME = 0.24;
 const YAW_RATE = 15;
@@ -50,8 +54,13 @@ export interface PersonDrawing {
   offBlade: HeldBlade | null;
   shield: HeldShield | null;
   bladeSide: 1 | -1;
-  /** In the root's frame, eased toward the pose. */
+  /** In the root's frame as the fight's pose has it (pose.ts `under`), eased toward the pose. */
   held: ShownArms | null;
+  /** The body under its weight (pose.ts `under`), and how far the weight has moved the root: both as eased so far. */
+  under: Under;
+  shift: Vector3;
+  /** Seconds walking: the legs are taken over by the stride. */
+  walkedTime: number;
   yaw: number;
   gait: number;
   time: number;
@@ -160,9 +169,11 @@ export type PersonStance = Pick<PlayerData, "action" | "actionTime" | "actionDir
   aim: Vec2;
 };
 
+const standing = (): Under =>
+  ({ weighs: false, rootY: 0, hips: { x: 0, y: 0, z: 0 }, spine: { x: 0, y: 0, z: 0 }, chest: { x: 0, y: 0, z: 0 } });
 export const newPerson = (): PersonDrawing => ({
   look: null, equipment: null, shown: {}, build: null, model: null, blade: null, offBlade: null, shield: null,
-  bladeSide: 1, held: null, yaw: 0, gait: 0, time: 0, deadTime: 0, bodyParts: null, settled: false, sinceStep: 0,
+  bladeSide: 1, held: null, under: standing(), shift: Vector3.Zero(), walkedTime: 0, yaw: 0, gait: 0, time: 0, deadTime: 0, bodyParts: null, settled: false, sinceStep: 0,
   sinceLanding: LANDING.durationTime, hair: { sway: STILL_HAIR, at: null, vel: Vector3.Zero() }, bow: restingBow(),
   pose: null, offOnGrip: null, drawnSwing: null,
 });
@@ -269,6 +280,8 @@ export const handSide = (hands: Hands, weapon: WeaponId | null): 1 | -1 =>
   weapon ? (WEAPON_LOOKS[weapon].bow || weaponHandIn(hands) === "leftHand" ? -1 : 1)
     : isShield(hands.rightHand) && !isShield(hands.leftHand) ? -1 : 1;
 
+/** Stepping off, the legs are in the stride within this long (s). */
+const STEP_OFF_TIME = 0.12;
 const up = Vector3.Up(), UNTURNED = Quaternion.Identity();
 const wanted = { hand: new Vector3(), holding: new Quaternion(), offHand: new Vector3(), offHolding: new Quaternion() };
 
@@ -347,18 +360,36 @@ export function framePerson(
   // Struck, the chest gives away from the blow and the neck a little further, over the pose (flinch.ts).
   if (alive) layFlinch(pose, flinchOf(ctx.impacts?.get(e), p.yaw));
   const { joints } = model, jointDt = swingHeld(stop) ? 0 : shownDt;
+  p.walkedTime = pose.legsExact ? p.walkedTime + jointDt : 0;
+  // Stepping off, the legs come into the stride from where they stood; then they follow it exactly.
+  const stepping = Math.max(dampFactor(JOINT_RATE, jointDt), smoothstep(0, STEP_OFF_TIME, p.walkedTime));
+  // After a swing the body settles back into its stance along with the arms, not ahead of them (its root, which
+  // carries what's held, eases as ever).
+  const settling = pose.under.weighs && stance.action === "none" && !pose.swing && !!p.held?.from?.time;
+  const rate = settling ? SETTLE_RATE : JOINT_RATE;
   for (const name of POSED_JOINTS) {
     const exact = pose.legsExact && LEGS.has(name);
-    const ease = (current: number, to: number) => exact ? to : damp(current, to, JOINT_RATE, jointDt);
+    const ease = (current: number, to: number) =>
+      exact ? current + (to - current) * stepping : damp(current, to, name === "root" ? JOINT_RATE : rate, jointDt);
     const r = joints[name].rotation, to = pose.joints[name];
     r.set(ease(r.x, to.x), ease(r.y, to.y), ease(r.z, to.z));
   }
-  joints.root.position.z = damp(joints.root.position.z, pose.slideZ ?? 0, JOINT_RATE, jointDt);
+  // The body under its weight is eased as ever, so what's held moves just as the fight's pose has it.
+  const { under } = p, { position } = joints.root;
+  for (const name of TRUNK) {
+    for (const axis of ["x", "y", "z"] as const) under[name][axis] = damp(under[name][axis], pose.under[name][axis], JOINT_RATE, jointDt);
+  }
+  position.subtractInPlace(p.shift);
+  Vector3.LerpToRef(p.shift, wanted.hand.copyFromFloats(pose.shift.x, pose.shift.y, pose.shift.z),
+    dampFactor(rate, jointDt), p.shift);
+  position.z = damp(position.z, pose.slideZ ?? 0, JOINT_RATE, jointDt);
   if (pose.fallen) {
     if (!p.settled) restOnGround(joints.root, p.bodyParts ??= bodyParts(model), p.deadTime);
     p.settled = p.deadTime >= DEFEAT.settledTime;
   }
-  else joints.root.position.y = pose.legsExact ? pose.rootY : damp(joints.root.position.y, pose.rootY, JOINT_RATE, jointDt);
+  else position.y = pose.legsExact ? pose.under.rootY : damp(position.y, pose.under.rootY, JOINT_RATE, jointDt);
+  under.rootY = position.y;
+  under.weighs = pose.under.weighs;
 
   wanted.hand.set(pose.hand.x, pose.hand.y, pose.hand.z);
   holdingOf(pose.blade, pose.edge, wanted.holding);
@@ -372,8 +403,9 @@ export function framePerson(
   const arms = p.held ?? wanted, offHeld = p.offBlade && WEAPON_LOOKS[p.offBlade.weapon];
   const toTipM = (look: WeaponLook | null) => look && !look.bow ? BLADE_FROM_M + look.blade.lengthM : 0;
   if (pose.fallen) keepArmsUp(arms, joints.root, toTipM(held), toTipM(offHeld));
-  reachArms(joints, build.look.body, side, arms.hand, arms.holding, { hand: arms.offHand, holding: arms.offHolding,
-    held: offHeld }, alive ? held : null, pose.grip);
+  position.addInPlace(p.shift);
+  reachUnder(joints, build.look.body, side, under, p.shift, arms.hand, arms.holding, { hand: arms.offHand,
+    holding: arms.offHolding, held: offHeld, free: pose.offFree }, alive ? held : null, pose.grip);
   if (p.blade?.bow) pullString(p.blade.bow, p.bow.string, drawing?.nocked ?? false);
   swing(p, joints, shownDt);
 }
@@ -409,6 +441,68 @@ export function reachArms(
   reachBoth(joints, body, side, { at: target.set(hand.x, hand.y, hand.z), turn: bladeTurn, pole: pole(side),
     blade: bladeReach(held) }, { at: freeOff.set(off.hand.x, off.hand.y, off.hand.z), turn: off.holding,
     pole: pole(-side as 1 | -1), blade: bladeReach(off.held) }, onGrip);
+}
+
+const TRUNK = ["hips", "spine", "chest"] as const;
+const drawnTrunk = TRUNK.map(() => new Vector3()), heldAt = { R: new Vector3(), L: new Vector3() };
+
+/**
+ * As `reachArms`, with the hands in the frame of the body `under` its weight. They're reached from there first, round
+ * that body as the fight's pose has it; then the body as drawn, its root `shift` (m) on, takes hold at the very same
+ * places, only its elbows finding their own way. So however the weight moves the body, nothing held moves.
+ */
+export function reachUnder(
+  joints: Joints, body: Look["body"], side: 1 | -1, under: Under, shift: Vec3, hand: Vec3, bladeTurn: Quaternion,
+  off: { hand: Vec3; holding: Quaternion; held: WeaponLook | null; free?: boolean }, held: WeaponLook | null, onGrip = 0,
+): void {
+  if (!under.weighs) return reachArms(joints, body, side, hand, bladeTurn, off, held, onGrip);
+  const { position } = joints.root, { x, y, z } = position;
+  TRUNK.forEach((name, i) => {
+    drawnTrunk[i]!.copyFrom(joints[name].rotation);
+    joints[name].rotation.copyFromFloats(under[name].x, under[name].y, under[name].z);
+  });
+  position.copyFromFloats(x - shift.x, under.rootY, z - shift.z);
+  reachArms(joints, body, side, hand, bladeTurn, off, held, onGrip);
+  for (const s of ["R", "L"] as const) heldAt[s].copyFrom(joints[`hand.${s}`].getAbsolutePosition());
+
+  TRUNK.forEach((name, i) => joints[name].rotation.copyFrom(drawnTrunk[i]!));
+  position.copyFromFloats(x, y, z);
+  for (const j of ["root", ...TRUNK] as const) joints[j].computeWorldMatrix(true);
+  for (const s of ["R", "L"] as const) {
+    const main = (s === "R") === (side === 1), out = s === "R" ? 1 : -1, look = main ? held : off.held;
+    if (!main && off.free && onGrip <= 0) {
+      // The free hand is no one's but the drawn body's: in its place, and round that body.
+      const by = unturned(shift, joints.root.rotation);
+      reachWith(joints, body, s, { x: off.hand.x - by.x, y: off.hand.y - by.y, z: off.hand.z - by.z }, off.holding,
+        { x: out * ARM_POLE.x, y: ARM_POLE.y, z: ARM_POLE.z });
+      continue;
+    }
+    const turn = joints[`hand.${s}`].absoluteRotationQuaternion.clone(), pole = poleOf(out, onGrip);
+    holdStill(joints, body, s, heldAt[s], turn, pole, onGrip < 1 && look && !look.bow);
+  }
+}
+
+const poleOf = (out: 1 | -1, onGrip: number): Vec3 => ({ x: out * (ARM_POLE.x + (GRIP_ELBOW_POLE.x - ARM_POLE.x) * onGrip),
+  y: ARM_POLE.y * (1 - onGrip), z: ARM_POLE.z * (1 - onGrip) });
+
+/** An arm to a hand that stays exactly where it is (`at` and `turn` in the world): only the elbow finds a clear way. */
+function holdStill(
+  joints: Joints, body: Look["body"], s: "R" | "L", at: Vector3, turn: Quaternion, pole: Vec3, blade: boolean | null,
+): void {
+  const upper = joints[`upper_arm.${s}`], bones = armBones(joints, s);
+  upper.computeWorldMatrix(true);
+  shoulderAt.copyFrom(upper.getAbsolutePosition());
+  Vector3.TransformNormalToRef(poleAt.set(pole.x, pole.y, pole.z), joints.root.getWorldMatrix(), poleAt);
+  Vector3.Up().applyRotationQuaternionToRef(turn, bladeWay);
+  if (blade) {
+    const { x, y, z } = wristPole(shoulderAt, at, bones, poleAt, bladeWay, upper);
+    poleAt.set(x, y, z);
+  }
+  const reach = reachSwivel(shoulderAt, at, bones, poleAt, clearanceOf(joints, body), bladeWay);
+  elbowAt.set(reach.elbow.x, reach.elbow.y, reach.elbow.z);
+  aimBone(upper, shoulderAt, elbowAt);
+  aimBone(joints[`forearm.${s}`], elbowAt, at);
+  turnInParent(joints[`hand.${s}`], turn);
 }
 
 export interface ArmTarget { at: Vector3; turn: Quaternion; pole: Vec3; blade: BladeReach | null }

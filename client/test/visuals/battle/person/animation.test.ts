@@ -11,7 +11,7 @@ import { BATTLE_BUILDS } from "../../../../src/gfx/look/body.js";
 import { BLADE_FROM_M, holdingOf } from "../../../../src/visuals/battle/blade.js";
 import { HIT_STOP_EASE_MS, HIT_STOP_MS, type HitStop } from "../../../../src/visuals/battle/impact.js";
 import {
-  dropPerson, framePerson, handSide, newPerson, reachArms, reachWith, type PersonDrawing,
+  dropPerson, framePerson, handSide, newPerson, reachUnder, reachWith, type PersonDrawing,
 } from "../../../../src/visuals/battle/person/animation.js";
 import { SHAPES } from "../../../../src/visuals/battle/person/body.js";
 import { ROUNDNESS } from "../../../../src/visuals/battle/person/loft.js";
@@ -158,11 +158,12 @@ function place(joints: Joints, build: PersonBuild, side: 1 | -1, c: Case): void 
     deadTime: 0, time: 0, walk: { phase: 0, speed: 0, way: { x: 0, z: 1 } }, ...c.extra,
   });
   for (const name of POSED_JOINTS) joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
-  joints.root.position.y = p.rootY;
+  joints.root.position.copyFromFloats(p.shift.x, p.rootY, p.shift.z);
   const turn = holdingOf(p.blade, p.edge, new Quaternion());
   const offTurn = p.off ? holdingOf(p.off.blade, p.off.edge, new Quaternion()) : Quaternion.Identity();
   const hand = new Vector3(p.hand.x, p.hand.y, p.hand.z), offHeld = c.offWeapon ? WEAPON_LOOKS[c.offWeapon] : null;
-  reachArms(joints, build.look.body, side, hand, turn, { hand: p.offHand, holding: offTurn, held: offHeld },
+  reachUnder(joints, build.look.body, side, p.under, p.shift, hand, turn,
+    { hand: p.offHand, holding: offTurn, held: offHeld, free: p.offFree },
     alive ? held : null, p.gripped ? 1 : 0);
   for (const j of Object.values(joints)) j.computeWorldMatrix(true);
 }

@@ -5,7 +5,7 @@ import { PLAYER_LOOK, WAYS, type PlayerAction, type SwingData, type Way } from "
 import { BATTLE_BUILDS } from "../../../../src/gfx/look/body.js";
 import type { DrawnLook } from "../../../../src/gfx/look/look.js";
 import { holdingOf } from "../../../../src/visuals/battle/blade.js";
-import { reachArms } from "../../../../src/visuals/battle/person/animation.js";
+import { reachUnder } from "../../../../src/visuals/battle/person/animation.js";
 import { SHAPES, type BodyPart } from "../../../../src/visuals/battle/person/body.js";
 import { ROUNDNESS, sectionAt } from "../../../../src/visuals/battle/person/loft.js";
 import { buildPerson, personBuild, toMetres } from "../../../../src/visuals/battle/person/model.js";
@@ -62,9 +62,9 @@ test("the beard never cuts into his chest or arms: on guard, blocking, swinging,
       build, alive: true, dodge: { x: 0, z: 1 }, stagger: action === "stagger" ? { left: 0.6 - t, of: 0.6 } : { left: 0, of: 0 },
       deadTime: 0, time: 0, walk: { phase: 0, speed: 0, way: { x: 0, z: 1 } }, side: 1, guard: "one", twoHanded });
     for (const name of POSED_JOINTS) joints[name].rotation.set(p.joints[name].x, p.joints[name].y, p.joints[name].z);
-    joints.root.position.y = p.rootY;
-    reachArms(joints, build.look.body, 1, p.hand, holdingOf(p.blade, p.edge, new Quaternion()),
-      { hand: p.offHand, holding: Quaternion.Identity(), held: null }, WEAPON_LOOKS["wooden-sword"], p.gripped ? 1 : 0);
+    joints.root.position.copyFromFloats(p.shift.x, p.rootY, p.shift.z);
+    reachUnder(joints, build.look.body, 1, p.under, p.shift, p.hand, holdingOf(p.blade, p.edge, new Quaternion()),
+      { hand: p.offHand, holding: Quaternion.Identity(), held: null, free: p.offFree }, WEAPON_LOOKS["wooden-sword"], p.gripped ? 1 : 0);
     const world = joints.head.computeWorldMatrix(true);
     for (const { part, joint, power, sections } of parts) {
       world.multiplyToRef(Matrix.Invert(joints[joint].computeWorldMatrix(true)), into);
