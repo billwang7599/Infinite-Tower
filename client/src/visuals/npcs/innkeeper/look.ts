@@ -5,5 +5,10 @@ export const innkeeperLook: NpcLook = {
   look: {
     body: "medium", face: "soft", skin: "tan", hair: "bob", hairColor: "red", eyes: "round",
     eyeColor: "amber", mouth: "grin", outfit: "moss", accent: "orange",
+    costume: [
+      { wear: "waistApron", color: "fleece" },
+      { wear: "neckcloth", color: "fleece" },
+      { wear: "strap", color: "accent" },
+    ],
   },
 };

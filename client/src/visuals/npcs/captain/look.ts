@@ -5,5 +5,6 @@ export const captainLook: NpcLook = {
   look: {
     body: "wide", face: "square", skin: "brown", hair: "ponytail", hairColor: "black", eyes: "sharp",
     eyeColor: "amber", mouth: "flat", outfit: "slate", accent: "crimson",
+    costume: [{ wear: "cape", color: "madder" }, { wear: "vest", color: "steel" }, { wear: "pads", color: "steel" }],
   },
 };

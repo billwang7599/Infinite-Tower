@@ -5,7 +5,7 @@
  * Letters: tones of hair, o outline, d deep, s shadow, b base, l light; "." is left alone.
  */
 import { ink, type Art, type ChibiFacing } from "./art.js";
-import { BASE, DEEP, LIGHT, OUTLINE, SHADOW, type Ink } from "./pixels.js";
+import { BASE, DEEP, LIGHT, OUTLINE, SHADOW, rect, union, type Ink, type Mask } from "./pixels.js";
 
 const LEGEND: Record<string, Ink> = {
   o: ink("hair", OUTLINE), d: ink("hair", DEEP), s: ink("hair", SHADOW), b: ink("hair", BASE), l: ink("hair", LIGHT),
@@ -21,7 +21,27 @@ const beard = (grids: Grids): Art => ({
     [view, { face: (pen) => pen.grid(x, TOP_Y, rows, LEGEND) }])) as Art["chibi"],
 });
 
+/** Cropped close: the jaw itself in the hair's color, so it keeps every face shape's outline and never sticks out. */
+const SHORT: Partial<Record<ChibiFacing, Mask>> = {
+  front: union(rect(8, 17, 23, 20), rect(8, 15, 9, 16), rect(22, 15, 23, 16), rect(13, 15, 18, 15),
+    rect(12, 16, 14, 16), rect(17, 16, 19, 16)),
+  frontQuarter: union(rect(8, 17, 22, 20), rect(19, 15, 22, 16), rect(10, 15, 15, 15),
+    rect(9, 16, 11, 16), rect(14, 16, 16, 16)),
+  side: union(rect(7, 17, 18, 20), rect(15, 14, 17, 16), rect(8, 15, 10, 15), rect(10, 16, 14, 16)),
+  backQuarter: rect(8, 16, 13, 20),
+};
+const cropped: Art = {
+  chibi: Object.fromEntries(Object.entries(SHORT).map(([view, mask]) => [view, {
+    head: (pen) => {
+      pen.recolor(mask, "skin", ink("hair", BASE));
+      pen.shade(rect(0, 18, 31, 20), SHADOW, "hair");
+    },
+  }])) as Art["chibi"],
+};
+
 export const BEARD_TYPES = {
+  /** Along the jaw and round the mouth. */
+  short: cropped,
   /** Wide and rounded, from cheek to cheek. */
   full: beard({
     front: [9, [

@@ -5,5 +5,6 @@ export const tamsinLook: NpcLook = {
   look: {
     body: "skinny", face: "soft", skin: "tan", hair: "long", hairColor: "silver", eyes: "sleepy",
     eyeColor: "blue", mouth: "pout", outfit: "ash", accent: "violet",
+    costume: [{ wear: "robe", color: "cloth" }, { wear: "shawl", color: "accent" }],
   },
 };

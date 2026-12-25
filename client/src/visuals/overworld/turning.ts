@@ -41,6 +41,9 @@ export function turnTo(t: Turning, { vx, vz, heading }: Going, dt: number): void
   t.wayRad = turnToward(t.wayRad, t.standingRad, TURN_RATE * dt);
 }
 
+/** Still on the way round to where they're going. The two may be whole turns apart. */
+export const isTurning = ({ wayRad, standingRad }: Turning): boolean => Math.abs(wrapAngle(standingRad - wayRad)) > 1e-3;
+
 /**
  * The way they face on the screen: 0 toward us, a quarter turn the screen's right. `cameraRad`: the camera's yaw,
  * turned right from north.
