@@ -8,7 +8,7 @@ import { ilse } from "../../../src/gfx/portraits/busts/ilse.js";
 import { maren } from "../../../src/gfx/portraits/busts/maren.js";
 import { player } from "../../../src/gfx/portraits/busts/player.js";
 import { Canvas } from "../../../src/gfx/portraits/canvas.js";
-import { PLAYER_HAIRS } from "../../../src/gfx/portraits/ramps.js";
+import { PLAYER_HAIRS, SKIN } from "../../../src/gfx/portraits/ramps.js";
 
 test("a filled shape covers the pixels whose middles are inside it", () => {
   const c = new Canvas(4, 4);
@@ -68,13 +68,16 @@ test("a hair colour changes only the hair, and is drawn wholly in its own tones"
   }
 });
 
-test("one face under every haircut: where no hair falls on it, it is the same", () => {
+test("one face under every haircut: where no hair falls on it, it is the same but for the hair's shade on the brow", () => {
   const short = player().pixels, underShort = hairOf("short");
+  const SHADE_TO = 28, brow: readonly (string | null)[] = [SKIN.light[2], SKIN.light[3]];
   for (const hair of STYLES) {
     const { pixels } = player({ hair }), covered = hairOf(hair);
     for (let y = 18; y <= 43; y++) for (let x = 21; x <= 43; x++) {
       const i = y * 72 + x;
-      if (!covered[i] && !underShort[i]) assert.equal(pixels[i], short[i], `${hair} at ${x},${y}`);
+      if (covered[i] || underShort[i]) continue;
+      if (y < SHADE_TO && brow.includes(pixels[i]!) && brow.includes(short[i]!)) continue;
+      assert.equal(pixels[i], short[i], `${hair} at ${x},${y}`);
     }
     // The eyes, the mouth and the chin are never hidden.
     for (const [x, y] of [[24, 31], [33, 28], [30, 38], [30, 43], [34, 43]] as const) assert.ok(!covered[y * 72 + x], `${hair} at ${x},${y}`);

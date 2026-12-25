@@ -36,7 +36,7 @@ export function player({ hair = "short", hairColor = "black" }: Partial<Pick<Loo
   c.line("47,56 52,61 55,64", crimson[4]);
 
   c.fill("40,42 47,40 50,44 48,54 40,54", slate[1]);
-  drawHead(c);
+  drawHead(c, style.browShade);
   c.dot(34, 69, brass[4], chest);
   c.dot(34, 70, brass[2], chest);
   c.stamp(47, 54, [".gyg.", "gyyGg", "yyrRG", "gGRRG", ".GGG."], { g: brass[3], y: brass[5], G: brass[1], r: crimson[4], R: crimson[2] });

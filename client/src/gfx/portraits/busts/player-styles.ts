@@ -61,6 +61,7 @@ const long: HairStyle = {
     { through: "47,14 51,30 55,46 54,62", wide: 9, strands: false, root: 0.9, seam: 0, belly: 0.7 },
   ],
   cap: CAP, gaps: "19.2,15.3 43.1,13.2 45.1,25! 40,24! 36,23! 32,19.4! 30.4,19.4! 25,24! 20.9,24!", crown: CROWN,
+  browShade: "20,14 48,14 48,26 40,26 36,23 33,20.6 31,20.6 28,24 24,26 20,28",
   clumps: [
     { through: "44,9 52.6,20 55.6,46", wide: 10, root: 0.5, seam: 0, belly: 0.5, shine: [0.24, 0.42] },
     { through: "24,10 17,20 16.2,34 17.4,52", wide: 6, seam: 0, belly: 0.6, shine: [0.18, 0.32] },

@@ -2,7 +2,7 @@
  * The player's bare head, the same under every haircut: the throat, the shirt and high collar round it, the face
  * tilted to the far side, and the near ear. The face is given row by row, since at this size one pixel is a jaw corner.
  */
-import type { Canvas, Mask } from "../canvas.js";
+import type { Canvas, Mask, Path } from "../canvas.js";
 import { ACCENTS, CLOTH, EYES, LINE, SKIN } from "../ramps.js";
 
 const { slate, linen } = CLOTH;
@@ -52,7 +52,10 @@ function faceMask(c: Canvas): Mask {
   return mask;
 }
 
-export function drawHead(c: Canvas): void {
+/** What a fringe right across the brow shades. */
+const FRINGE_SHADE = "20,14 48,14 48,26 40,26 36,24 24,26 20,28";
+
+export function drawHead(c: Canvas, browShade: Path = FRINGE_SHADE): void {
   c.fill("28,45 33,42 36,50 35,58 31,56", slate[1]);
   const neck = c.fill("32,36 33,43 32.6,47 32,56 40,56 46,46 43,40 43,33 38,32", skin[3]);
   // The jaw's shadow on the neck.
@@ -73,7 +76,7 @@ export function drawHead(c: Canvas): void {
   c.line("28.6,43 30,48 31.6,55 35,63", crimson[3], far);
 
   const face = c.paint(faceMask(c), skin[3]);
-  c.fill("20,14 48,14 48,26 40,26 36,24 24,26 20,28", skin[2], face);
+  c.fill(browShade, skin[2], face);
   c.edge(face, skin[1], "right");
   c.edge(face, skin[1], "down");
   c.edge(face, skin[1], "left");

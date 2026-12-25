@@ -18,6 +18,8 @@ export interface HairStyle {
   /** The fringe's own shade, so the gaps between its clumps close up before the brow. */
   gaps: Path;
   crown: Path;
+  /** What the hair shades of the brow, where it isn't a fringe right across. */
+  browShade?: Path;
   clumps: readonly Lock[];
   /** Thin partings, drawn over the cap and under the clumps. */
   strands?: readonly Path[];
