@@ -10,7 +10,6 @@ import { Scene } from "@babylonjs/core/scene.js";
 import "../../src/visuals/post/airFog.js";
 import { bladeMaterial } from "../../src/visuals/overworld/bladeMaterial.js";
 import { plantMaterial } from "../../src/visuals/overworld/plants/plantMaterial.js";
-import { crownInPaint } from "../../src/visuals/overworld/crowns.js";
 import { holeIn } from "../../src/visuals/overworld/holePlugin.js";
 import { GROUND_LOOKS, groundIn } from "../../src/visuals/overworld/groundMaterial.js";
 import { pixelSkinIn } from "../../src/visuals/overworld/pixelSkin.js";
@@ -36,7 +35,6 @@ function everyPlugin(): MaterialPluginBase[] {
     waterMaterial(scene, "water", REGION_LOOKS["grass-field"].water)];
   const skinned = lit("oak-leaves");
   pixelSkinIn(skinned);
-  crownInPaint(skinned);
   const swaying = lit("tuft");
   swayIn(swaying, "tuft", 1);
   const ground = lit("ground");
@@ -113,7 +111,6 @@ test("a material with one of our plugins never shares its shader with one withou
   const adds: [string, (m: StandardMaterial) => void][] = [
     ["Ground", (m) => groundIn(m, GROUND_LOOKS["grass-field"], 1 / 64)],
     ["PixelSkin", (m) => pixelSkinIn(m)],
-    ["Crown", (m) => crownInPaint(m)],
     ...(["bark", "leaves", "far"] as const).map((part): [string, (m: StandardMaterial) => void] => [`Tree ${part}`, (m) => treeIn(m, part, () => EVERYWHERE)]),
     ["Sway", (m) => swayIn(m, "tuft", 1)],
     ["WalkerHole", (m) => holeIn(m)],

@@ -2,8 +2,6 @@
  * The models made in Blender (art-lab/blender/scenery.py) and served as GLB files from client/public/models/. The
  * trees are apart (trees/treeCatalog.ts). Names here match the script's MODELS; add one there, run it, then add it here.
  */
-import { ARENA_MODELS } from "./arenaCatalog.js";
-
 /**
  * The overworld's smooth look (art-lab/blender/scenery_soft.py): painted in vertex colours, drawn with no pixels and
  * no outline.
@@ -18,8 +16,6 @@ export const MODELS = [
   "rock-a", "rock-b", "rock-c",
   "ring-a", "ring-b", "ring-c", "anvil", "forge",
   ...PAINTED_MODELS,
-  // The arenas' own (art-lab/blender/arena_scenery.py).
-  ...ARENA_MODELS,
 ] as const;
 
 export type ModelName = (typeof MODELS)[number];
