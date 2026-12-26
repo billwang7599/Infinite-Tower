@@ -3,6 +3,7 @@ import { GRASS_FIELD_LANDMARKS } from "../../regions/grass-field/landmarks.js";
 import { FALLOW_ORCHARD_LANDMARKS } from "../../regions/orchard/landmarks.js";
 import { LONG_MERE_LANDMARKS } from "../../regions/mere/landmarks.js";
 import { LOOMSEND_LANDMARKS } from "../../regions/loomsend/landmarks.js";
+import { MISTWOOD_LANDMARKS } from "../../regions/mistwood/landmarks.js";
 import { CAIRN_MOOR_LANDMARKS } from "../../regions/moor/landmarks.js";
 import type { Ledge } from "../scenery.js";
 import { middleIn } from "../town.js";
@@ -23,6 +24,7 @@ export const LANDMARKS: Readonly<Record<string, readonly Landmark[]>> = {
   "fallow-orchard": FALLOW_ORCHARD_LANDMARKS,
   "long-mere": LONG_MERE_LANDMARKS,
   "cairn-moor": CAIRN_MOOR_LANDMARKS,
+  mistwood: MISTWOOD_LANDMARKS,
   loomsend: LOOMSEND_LANDMARKS,
 };
 
