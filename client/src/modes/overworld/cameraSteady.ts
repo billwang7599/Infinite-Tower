@@ -17,7 +17,7 @@ export const STEADY = {
 } as const;
 
 /** One number of the room, as how tight it is (more: nearer, higher), followed smoothly. */
-interface Follow { value: number; speed: number }
+export interface Follow { value: number; speed: number }
 
 /** A critically damped spring: smooth from any start, never past its goal, the same at any frame rate. */
 export function follow(f: Follow, goal: number, time: number, dt: number): void {

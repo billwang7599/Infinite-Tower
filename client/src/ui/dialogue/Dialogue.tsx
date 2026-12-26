@@ -1,4 +1,4 @@
-import { npcBust, playerBust } from "../../gfx/portraits/busts.js";
+import { playerBust } from "../../gfx/portraits/busts.js";
 import { NO_FOCUS } from "../components/noFocus.js";
 import { BUTTON } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
@@ -17,6 +17,7 @@ export function Dialogue() {
   const open = useStore(dialogue, (s) => s.open);
   const name = useStore(dialogue, (s) => s.name);
   const npc = useStore(dialogue, (s) => s.npc);
+  const face = useStore(dialogue, (s) => s.face);
   const you = useStore(ui.you, (s) => s.character);
   const fit = useDialogueFit();
   const keys = useStore(bindings, (s) => s);
@@ -42,11 +43,14 @@ export function Dialogue() {
         type="button" aria-label={`${name} says`} {...NO_FOCUS} onClick={next}
         className="flex min-h-24 cursor-pointer items-start text-left focus-visible:outline-none"
       >
-        {npc && (
+        {npc && fit.busts && (
           <>
             {/* Only the townsperson speaks, so far. */}
-            <Niche id="dialogue-them" bust={npcBust(npc)} side="left" speaking bustPx={fit.bustPx} />
-            <Niche id="dialogue-you" bust={playerBust(you)} side="right" speaking={false} bustPx={fit.bustPx} />
+            <Niche id="dialogue-them" face={face} side="left" speaking fit={fit.busts.them} framePx={fit.busts.framePx} />
+            <Niche
+              id="dialogue-you" face={playerBust(you)} side="right" speaking={false} fit={fit.busts.you}
+              framePx={fit.busts.framePx}
+            />
           </>
         )}
         <div className="flex flex-col gap-1.5">

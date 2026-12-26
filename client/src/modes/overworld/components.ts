@@ -44,6 +44,8 @@ export interface OverworldState {
   /** What the player asks of the view (facing.ts CAMERA_PITCH) and the zoom; lens.ts turns them into a place. */
   cameraPitchRad: number;
   cameraDistanceTiles: number;
+  /** Where the one you're talking to stands: the camera takes them in too (talkView.ts). */
+  talkingTo: Vec2 | null;
   /** The player before the last fixed step, and how far the frame is into the next: drawing goes between. */
   playerFrom: Vec2;
   stepFraction: number;

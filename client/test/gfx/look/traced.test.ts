@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, test } from "node:test";
-import { distance, outside, readPng, source, SOURCES } from "../../../scripts/trace-portraits.js";
+import { readPng } from "../../../scripts/png.js";
+import { distance, outside, source, SOURCES } from "../../../scripts/trace-portraits.js";
 import { VIEWS } from "../../../src/gfx/look/art.js";
 import { TRACED_COLORS, TRACED_PICTURES } from "../../../src/gfx/look/base.js";
 import { drawTraced } from "../../../src/gfx/look/look.js";
