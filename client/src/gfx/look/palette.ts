@@ -3,6 +3,7 @@
  * accent ramp). Every material is a ramp of six tones (pixels.ts): outline, deep, shadow, base, light, shine.
  * Outlines are a dark shade of the material itself, never black; shadows lean pink on skin and cool elsewhere.
  */
+import type { Look } from "@infinite-tower/shared";
 import { ITEM_RAMPS } from "../items/items.js";
 
 export type Ramp = readonly [string, string, string, string, string, string];
@@ -16,7 +17,7 @@ export const SKIN = {
   dark: ["#33140d", "#5c2e1f", "#78442f", "#955e45", "#ad785d", "#c8987e"],
 } as const satisfies Record<string, Ramp>;
 
-/** Hair is greyed too: blue-black, ash, wheat, dusty rose. */
+/** Townspeople's hair is greyed too: blue-black, ash, wheat, dusty rose. */
 export const HAIR = {
   black: ["#111118", "#1c1d26", "#282a35", "#373a48", "#4f5363", "#7d8296"],
   brown: ["#1c1512", "#322521", "#4a3a32", "#655146", "#836e60", "#ad9886"],
@@ -27,6 +28,21 @@ export const HAIR = {
   blue: ["#121925", "#212b40", "#323f5a", "#465674", "#637392", "#97a3bd"],
   green: ["#10201e", "#1d3633", "#2c4c47", "#3f655e", "#5d827a", "#93b0a7"],
 } as const satisfies Record<string, Ramp>;
+
+/**
+ * Every colour a player's hair can be, richer than the townspeople's: the one table for their figure, their
+ * conversation bust and the swatches they pick from.
+ */
+export const PLAYER_HAIRS = {
+  black: ["#161422", "#1e1e2e", "#2a2b3e", "#3a3c50", "#545874", "#7e84a4"],
+  brown: ["#2c161e", "#4a2828", "#683e34", "#8c5a44", "#b27c5a", "#deb084"],
+  blonde: ["#60362c", "#9e663e", "#cc9654", "#eec474", "#fce09a", "#fff6ce"],
+  red: ["#3a0e1c", "#6a1c26", "#982c2c", "#c44438", "#e46c50", "#fca87e"],
+  pink: ["#682646", "#a44a6c", "#d2708e", "#f49cb0", "#fec0ca", "#ffe4e4"],
+  silver: ["#3e3c56", "#6e6e8c", "#9c9eb8", "#caccdc", "#e6e8f2", "#ffffff"],
+  blue: ["#141a3a", "#223464", "#324e8c", "#4a70b4", "#729cd6", "#b0d0f0"],
+  green: ["#0e262a", "#18423e", "#266052", "#3e846a", "#68ac88", "#a8d8b0"],
+} as const satisfies Record<Look["hairColor"], Ramp>;
 
 /** Iris colors: the brightest thing on a character. The deep tone is the lid's shadow on the iris. */
 export const EYES = {
