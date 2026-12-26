@@ -19,6 +19,8 @@ import { MARKER_TILES, NAME_HEIGHT_TILES, namedExtras, type Named } from "./name
 import {
   breathLiftTiles, footAhead, glide, hopTiles, newStride, passing, stepHop, stepped, stride, type Glide, type Stride,
 } from "./motion.js";
+import { setGlass } from "./glass.js";
+import { leftOf, TALK_FADE, TalkFade } from "./talkFade.js";
 import { FIGURE_VERTICES, figureQuad, PERSON_FOOT_SHARE, raiseFigure } from "./figure.js";
 import type { Pictures } from "./pictures.js";
 import { FOOT_SHARE, labelScale, overHead, standingQuad, type OverworldScene } from "./scene.js";
@@ -78,6 +80,8 @@ interface Walker {
   turning: Turning;
   /** A sprite with only a side view keeps its last side while it goes toward or away from the camera. */
   mirror: 1 | -1;
+  /** Your own only: you fade while you hide whoever you talk to. */
+  talkFade: TalkFade | null;
 }
 
 interface Person {
@@ -128,7 +132,7 @@ function walker(spec: {
         turning: newTurning(heading), gear, spreadTiles: 0,
         sizeTiles: size, person: person && drawnLook ? { look: drawnLook, stride: newStride(), steps: new Steps(view), riseTiles: 0 } : null,
         drawn: { drawn: { x: pos.x, z: pos.z }, last: { x: pos.x, z: pos.z }, sinceSnapTime: 0 }, glide: spec.glide,
-        breathes: spec.breathes ?? true, hopPhase: 0, time: 0,
+        breathes: spec.breathes ?? true, hopPhase: 0, time: 0, talkFade: e === view.state.player ? new TalkFade() : null,
       };
     },
     frame: drawWalker,
@@ -247,11 +251,14 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   const here = world.get(w.view.state.player, OverworldPos) ?? at;
   const seen = Math.min(1, Math.max(0, (SENT_TILES - distXZ(at, here)) / FADE_TILES));
   for (const m of [w.mesh, w.alert, w.named?.name, w.named?.fighting]) if (m) m.visibility = seen;
+  const faded = w.talkFade?.frame(w.view, at, w.view.state.talkingTo, w.sizeTiles, dt) ?? 0;
+  if (faded > 0) w.mesh.visibility = leftOf(faded, TALK_FADE.shown);
   sky.tintAt({ x: at.x, y: w.sizeTiles / 2, z: at.z }, tint);
   for (let i = 0; i < w.tint.length; i += 4) w.tint.set([tint.r, tint.g, tint.b], i);
   w.mesh.updateVerticesData(VertexBuffer.ColorKind, w.tint);
-  w.blobs.place(distXZ(at, here) < BLOBS_TILES ? { x: at.x, y: 0, z: at.z } : null, w.sizeTiles / 2);
+  w.blobs.place(distXZ(at, here) < BLOBS_TILES ? { x: at.x, y: 0, z: at.z } : null, w.sizeTiles / 2, 1, leftOf(faded, TALK_FADE.shadowShown));
   showTurned(w, actor, yaw, dt);
+  if (w.talkFade) setGlass(w.mesh, faded > 0);
   // What's over their head goes with it as they lean further than usual (the camera high over them).
   const over = (mesh: Mesh, { back, up }: { back: number; up: number }, sideTiles = 0) => {
     mesh.position.set(
@@ -285,4 +292,5 @@ function drawWalker(w: Walker, world: World, e: Entity, dt: number): void {
   if (!w.bubble) return;
   over(w.bubble.mesh, overHead(overHeadY, leanRad));
   w.bubble.mesh.scaling.setAll(scale);
+  w.bubble.mesh.visibility = leftOf(faded, TALK_FADE.shown);
 }
