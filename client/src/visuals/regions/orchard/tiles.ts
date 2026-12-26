@@ -19,8 +19,9 @@ const PALETTE: GroundPalette = {
 const PAINT = groundPainters(PALETTE);
 
 export const ORCHARD_TILES: TileLooks = {
-  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.25, scale: 1 }, blades: shortBlades(PALETTE), growth: lawn(1) },
-  flowers: { ground: PAINT.flowers, props: { kinds: ["flowers"], count: 2, scale: 1 }, blades: shortBlades(PALETTE, 0.6), growth: lawn(0.9) },
+  grass: { ground: PAINT.grass, props: { kinds: ["tuft"], count: 0.25, scale: 1 }, blades: shortBlades(PALETTE), growth: lawn(0.85) },
+  // Drifts of windfalls: they're painted on the ground (smooth.ts), so its grass is thin enough to see them in.
+  flowers: { ground: PAINT.flowers, blades: shortBlades(PALETTE, 0.3), growth: lawn(0.3, 0.2) },
   path: { ground: PAINT.dirt },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },

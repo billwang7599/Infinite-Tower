@@ -14,7 +14,7 @@ before(() => initPhysics());
 const WARDS = ["kingdom", "market-ward"];
 const TOWNSFOLK: [NpcId, readonly string[]][] = [
   ["captain", ["captain-boars"]],
-  ["cook", ["cook-meat"]],
+  ["cook", ["cook-meat", "cook-press"]],
   ["tamsin", ["tamsin-son"]],
   ["chronicler", ["chronicler-roads"]],
   ["priest", []],

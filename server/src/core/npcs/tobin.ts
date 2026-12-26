@@ -1,3 +1,4 @@
+import { regionRect } from "../world/index.js";
 import type { Npc } from "./index.js";
 
 export const TOBIN: Npc = {
@@ -43,6 +44,34 @@ export const TOBIN: Npc = {
         },
       ],
     },
+    "tobin-winter": {
+      title: "Hides for the Winter",
+      half: "side",
+      when: { done: "tobin-kobold" },
+      steps: [
+        {
+          id: "reach",
+          task: { kind: "reach", region: "fallow-orchard", area: regionRect("fallow-orchard", { x: -7, z: -10, w: 16, h: 7 }) },
+          text: "Go down to the millpond in Fallow Orchard.",
+          hint: "Tobin said the Orchard is south of the Hollow, and the millpond lies just below its press house. The "
+            + "boars water there.",
+        },
+        {
+          id: "gather",
+          task: { kind: "gather", item: "boar-hide", count: 2 },
+          text: "Gather 2 boar hides.",
+          hint: "Tobin said one boar in three has a hide worth keeping. They root along the Orchard's brook, and in its "
+            + "long grass.",
+        },
+        {
+          id: "bring",
+          task: { kind: "deliver", item: "boar-hide", count: 2, to: "tobin" },
+          text: "Bring the 2 boar hides to Tobin.",
+          hint: "He keeps watch by the footbridge in the Hollow.",
+          reward: { items: { "wool-cap": 1, "copper-coin": 40 }, lore: ["fat-on-windfalls"] },
+        },
+      ],
+    },
   },
   stops: [
     {
@@ -50,6 +79,40 @@ export const TOBIN: Npc = {
       at: { x: 4.5, z: 2.5 },
       heading: "west",
       talk: [
+        {
+          when: { done: "tobin-winter" },
+          lines: [
+            "The hides are curing. Somebody will sleep warm on them and never ask where they came from.",
+            "Kill what you need and no more, avatar. You did.",
+          ],
+        },
+        {
+          when: { quest: "tobin-winter", step: "bring" },
+          lines: ["Two? Let me see the backs. Fat on them, and no holes I can't sew. Hand them over."],
+          offer: { deliver: "tobin-winter" },
+        },
+        {
+          when: { quest: "tobin-winter", step: "gather" },
+          lines: [
+            "Two hides. One boar in three has a coat worth the salt, so don't lose heart at the first.",
+            "And leave the biggest be, unless you've a reason. That one was old when I was learning.",
+          ],
+        },
+        {
+          when: { quest: "tobin-winter", step: "reach" },
+          lines: ["South out of the Hollow and past the press house. Find the millpond, and you'll find where they drink."],
+        },
+        {
+          when: { canStart: "tobin-winter" },
+          lines: [
+            "Cold's coming. It comes to the Hollow first, and whoever wakes on that stone wakes with nothing on their "
+              + "back.",
+            "The Orchard boars run fatter than ours. Nobody's pruned a branch there in years, and they've eaten well "
+              + "on it.",
+            "Go down to the millpond and bring me two hides. No more than two.",
+          ],
+          offer: { start: "tobin-winter" },
+        },
         {
           when: { done: "tobin-kobold" },
           lines: [

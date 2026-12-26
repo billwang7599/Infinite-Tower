@@ -9,11 +9,11 @@ const rgb = (r: number, g: number, b: number) => new Color3(r, g, b);
  * the rows.
  */
 export const ORCHARD_MOOD: SkyLook = {
-  sky: rgb(0.68, 0.7, 0.76),
-  fogDensity: 0.014,
+  sky: rgb(0.77, 0.71, 0.66),
+  fogDensity: 0.016,
   ambient: rgb(0.31, 0.29, 0.3),
   skyLight: { color: rgb(0.66, 0.71, 0.86), ground: rgb(0.46, 0.34, 0.2), intensity: 0.54 },
-  sun: { color: rgb(1, 0.87, 0.66), intensity: 2.05, leastShare: 0.75 },
+  sun: { color: rgb(1, 0.81, 0.54), intensity: 2.15, leastShare: 0.62 },
   moon: { color: rgb(0.74, 0.76, 0.9), intensity: 0.8, nightFill: 1.15, skyTint: rgb(1.3, 1.08, 0.7),
     airTint: rgb(1.16, 1.02, 0.66), fight: { intensity: 1.2, nightFill: 1.6 } },
   grade: {
@@ -28,6 +28,6 @@ export const ORCHARD_MOOD: SkyLook = {
 };
 
 export const ORCHARD_CLOUDS: CloudLook = {
-  cover: 0.4, baseM: 460, thicknessM: 240, density: 0.045, lit: [1.06, 1.0, 0.92], shade: [0.72, 0.7, 0.78],
+  cover: 0.4, baseM: 460, thicknessM: 240, density: 0.045, lit: [1.1, 0.99, 0.84], shade: [0.74, 0.69, 0.74],
   shadow: 0.26,
 };
