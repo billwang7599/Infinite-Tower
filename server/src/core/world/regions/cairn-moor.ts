@@ -54,14 +54,15 @@ export const CAIRN_MOOR: RegionDef = {
   arenaId: GRASS_FIELD_ARENA.id,
   duelArenaId: KOBOLD_RUINS_ARENA.id,
   enemySteps: 3,
+  // Each comes back near its own place, even with somebody waiting there: a quest sends you to these.
   spawns: [
-    { enemy: "cairn-wolf", at: { x: 4.5, z: 8.5 }, respawnTime: 14 },
-    { enemy: "cairn-wolf", at: { x: 1.5, z: -11.5 }, respawnTime: 14 },
-    { enemy: "cairn-wolf", at: { x: -9.5, z: 9.5 }, respawnTime: 14 },
-    { enemy: "goblin-warlock", at: { x: -2.5, z: 0.5 }, respawnTime: 15, arenaId: KOBOLD_RUINS_ARENA.id },
-    { enemy: "kobold-swordsman", at: { x: 23.5, z: 2.5 }, respawnTime: 15, arenaId: KOBOLD_RUINS_ARENA.id },
-    { enemy: "kobold-shieldbearer", at: { x: 26.5, z: 3.5 }, respawnTime: 15, arenaId: KOBOLD_RUINS_ARENA.id },
-    { enemy: "kobold-greatsword", at: { x: 15.5, z: -2.5 }, respawnTime: 15, arenaId: KOBOLD_RUINS_ARENA.id },
+    { enemy: "cairn-wolf", at: { x: 4.5, z: 8.5 }, away: { x: 10.5, z: 12.5 }, respawnTime: 14 },
+    { enemy: "cairn-wolf", at: { x: 1.5, z: -11.5 }, away: { x: -4.5, z: -5.5 }, respawnTime: 14 },
+    { enemy: "cairn-wolf", at: { x: -9.5, z: 9.5 }, away: { x: -16.5, z: 10.5 }, respawnTime: 14 },
+    { enemy: "goblin-warlock", at: { x: -2.5, z: 0.5 }, away: { x: 8.5, z: 0.5 }, respawnTime: 15, arenaId: KOBOLD_RUINS_ARENA.id },
+    { enemy: "kobold-swordsman", at: { x: 23.5, z: 2.5 }, away: { x: 17.5, z: 3.5 }, respawnTime: 15, arenaId: KOBOLD_RUINS_ARENA.id },
+    { enemy: "kobold-shieldbearer", at: { x: 26.5, z: 3.5 }, away: { x: 18.5, z: 4.5 }, respawnTime: 15, arenaId: KOBOLD_RUINS_ARENA.id },
+    { enemy: "kobold-greatsword", at: { x: 15.5, z: -2.5 }, away: { x: 8.5, z: -5.5 }, respawnTime: 15, arenaId: KOBOLD_RUINS_ARENA.id },
   ],
   grass: { stepDist: 1, chance: 0.12, enemies: [{ enemy: "cairn-wolf", weight: 2 }, { enemy: "grey-wolf", weight: 2 }] },
 };

@@ -55,6 +55,15 @@ describe("Cairn Moor", () => {
     }
   });
 
+  test("a beast that finds somebody waiting on its spot comes back near by, on open ground, off the pad", () => {
+    for (const { enemy, at: spot, away } of MOOR.spawns) {
+      assert.ok(!isSolid(layout, away.x, away.z), `${enemy}'s other spot`);
+      const far = distXZ(spot, away);
+      assert.ok(far >= 6 && far <= 12, `${enemy}: ${far}`);
+      assert.ok(distXZ(away, MOOR.spawn) > 8, enemy);
+    }
+  });
+
   test("the fold is walled but for its gap on the north, and you can walk in", () => {
     assert.ok(walkable(MOOR.spawn, at(6.5, -10.5), ["cairn-moor"]));
     for (const [x, z] of [[2.5, -10.5], [11.5, -10.5]] as const) assert.ok(!isSolid(layout, at(x, z).x, at(x, z).z), "open past the wall");
