@@ -233,11 +233,12 @@ check that ids are real and places reachable.
 - **A region.** A file in `server/src/core/world/regions/` (its tile map, origin, fill, spawns, maybe tall grass)
   and its line in `DEFS`; it must meet its neighbours. A new look: a `Theme` and its folder in
   `client/src/visuals/regions/`, with a mood from `visuals/mood/moods.ts` (or a new one there).
-- **A mood.** Its line in `MOODS` (`client/src/visuals/mood/moods.ts`): sky, sun, fill, fog and grade; a region or
-  arena look names it.
+- **A mood.** Its line in `MOODS` (`client/src/visuals/mood/moods.ts`): sky, sun, fill, fog and grade; a region
+  names it, and its fights take it from there (`fightMood.ts`).
 - **A tile kind.** Its line in `TILES` (`shared/src/world/tiles.ts`), then its look in every region look's tiles.
-- **An arena or arena look.** An `ArenaDef` in `server/src/core/world/arenas.ts`; a look is a folder in
-  `client/src/visuals/arenas/` and its line in `ARENA_LOOKS`. Looks never change how a fight plays.
+- **A fight's arena.** Nothing to add: it's the real land where the fight began. The server picks the spot
+  (`core/world/fightPlace.ts`) and sends it with the fight; the client builds that piece of the map with the overworld's
+  own chunk builder (`client/src/visuals/arenas/land/`), its ring cleared. Looks never change how a fight plays.
 - **An enemy.** Its id in `EnemyId`, a file in `server/src/core/enemies/` (its def, drops, overworld behaviour) and a
   folder in `client/src/visuals/enemies/` (model, pose, animation, sprite), and a spawn or a grass table. A new
   behaviour is a def shape, a component, a system in `fight/behaviors/` and a row in `ATTACKS`.

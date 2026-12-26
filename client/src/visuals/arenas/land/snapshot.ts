@@ -4,10 +4,6 @@
  * be spread over the black before a fight.
  */
 import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
-import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import {
@@ -17,9 +13,7 @@ import {
 import { waterMap } from "../../../modes/overworld/water.js";
 import { ownOutline } from "../../battle/pixel.js";
 import type { ArenaScene } from "../../battle/scene.js";
-import type { PropSpot } from "../../models/place.js";
 import { setBladeFrame } from "../../overworld/bladeMaterial.js";
-import { farCell } from "../../overworld/farLand.js";
 import { PLANT_COST, floraOf } from "../../overworld/plants/kinds.js";
 import type { ChunkPlants } from "../../overworld/plants/plantChunk.js";
 import { loadSceneryModels, type SceneryModels } from "../../overworld/sceneryDrawn.js";
@@ -32,12 +26,15 @@ import { placeArenaTrees, type ArenaTree } from "../../trees/arenaTrees.js";
 import { clearSpace } from "../../trees/treePlugin.js";
 import { mirrorSky } from "../../water/skyShare.js";
 import { clearing } from "./clearing.js";
+import { farShape, treeIn } from "./far.js";
 import { ringTurf, SHORT_COVER_M } from "./turf.js";
 
 /** Solid things stand at least this far past the ring (m), so none hangs over the fight or into the camera. */
 const PAST_RING_M = 1.5;
-/** The land is whole this far from the middle, and only its shape (farLand.ts) from there to `far`, tiles. */
-const WHOLE_TILES = 20, FAR_TILES = 72;
+/** The land is whole this far from the middle, and only its shape (far.ts) past there, tiles. */
+const WHOLE_TILES = 20;
+/** Grass is thickest this near the middle, and trees throw shadows: further than either is seen from in the ring. */
+const CLOSE_GRASS_TILES = 12, SHADE_TILES = 16;
 /** Asked for as the game starts, long before a fight. */
 const MODELS_WAIT_MS = 60_000;
 const CARD_TURN_RAD = 0.03;
@@ -88,7 +85,7 @@ export function* landArena(
     scenery: cleared.scenery,
     landmarks: cleared.landmarks,
     props: (props) => props.filter((p) => p.kind === "chips" || !inRing(p)),
-    plants: (plants) => trimmed(plants, inRing),
+    plants: (plants) => trimmed(plants, inRing, (r) => distToRect(r, place.x, place.z) < CLOSE_GRASS_TILES),
     ground(chunk) {
       const picture = land.ground(chunk);
       return picture && { picture, otherwise: cleared.otherwise(chunk) };
@@ -107,7 +104,7 @@ export function* landArena(
     for (const m of d.meshes) if (m.material) ownOutline(m.material);
     for (const [m, only] of d.casters) sky.castShadows(m, only);
     for (const m of d.coarse) m.setEnabled(false);
-    for (const t of d.trees) trees.push(treeIn(place, t.name, t.spot, true));
+    for (const t of d.trees) trees.push(treeIn(place, t.name, t.spot, Math.hypot(t.spot.x - place.x, t.spot.z - place.z) < SHADE_TILES));
     yield;
   }
   const turf = yield* ringTurf(scene, map, place, clearTiles, put, new TransformNode("arena-turf", scene));
@@ -131,12 +128,8 @@ export function* landArena(
   root.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(keep));
 }
 
-const treeIn = (place: FightPlace, name: ArenaTree["name"], spot: PropSpot, shadow: boolean): ArenaTree => ({
-  name, shadow, spot: { ...inArena(place, spot), y: (spot.y ?? 0) * TILE_M, scale: spot.scale * TILE_M, yaw: spot.yaw - place.turnRad },
-});
-
 /** Where fighters stand only what's shorter than an ankle grows; its grass is turf.ts's. */
-function trimmed({ grass, flora }: ChunkPlants, inRing: (p: Vec2) => boolean): ChunkPlants {
+function trimmed({ grass, flora }: ChunkPlants, inRing: (p: Vec2) => boolean, near: (r: Rect) => boolean): ChunkPlants {
   const most = SHORT_COVER_M / TILE_M;
   const out = <S extends Vec2>(spots: S[]) => spots.filter((s) => !inRing(s));
   for (const [kind, spots] of flora) {
@@ -144,7 +137,7 @@ function trimmed({ grass, flora }: ChunkPlants, inRing: (p: Vec2) => boolean): C
     if (kept.length) flora.set(kind, kept);
     else flora.delete(kind);
   }
-  const close = grass.close.map(({ cell, spots }) => ({ cell, spots: out(spots) }));
+  const close = grass.close.filter(({ cell }) => near(cell)).map(({ cell, spots }) => ({ cell, spots: out(spots) }));
   return { grass: { ...grass, lawn: out(grass.lawn), close }, flora };
 }
 
@@ -157,45 +150,4 @@ function nearFlow(flow: ReadonlyMap<string, Flow>, at: Vec2): Map<string, Flow> 
     }
   }
   return near;
-}
-
-const farLooks = new WeakMap<Scene, StandardMaterial>();
-function farLook(scene: Scene): StandardMaterial {
-  let m = farLooks.get(scene);
-  if (!m) {
-    farLooks.set(scene, m = new StandardMaterial("arena-far-land", scene));
-    m.specularColor = Color3.Black();
-    ownOutline(m);
-  }
-  return m;
-}
-
-function* farShape(
-  scene: Scene, map: WorldMap, place: FightPlace, whole: ReadonlySet<string>, root: TransformNode,
-  put: (n: TransformNode) => void, trees: ArenaTree[],
-): Generator<void, void> {
-  const positions: number[] = [], normals: number[] = [], colors: number[] = [], indices: number[] = [];
-  const from = (v: number) => Math.floor((v - FAR_TILES) / CHUNK_TILES) * CHUNK_TILES;
-  for (let x = from(place.x); x < place.x + FAR_TILES; x += CHUNK_TILES) {
-    for (let z = from(place.z); z < place.z + FAR_TILES; z += CHUNK_TILES) {
-      const rect: Rect = { x, z, w: CHUNK_TILES, h: CHUNK_TILES };
-      if (whole.has(chunkKey(x, z)) || distToRect(rect, place.x, place.z) > FAR_TILES) continue;
-      const { shape, own, wild } = farCell(map, rect, true, 1), first = positions.length / 3;
-      for (const v of shape.positions) positions.push(v);
-      for (const v of shape.normals) normals.push(v);
-      for (const v of shape.colors) colors.push(v);
-      for (const i of shape.indices) indices.push(i + first);
-      for (const t of [...own, ...wild]) trees.push(treeIn(place, t.name, t.spot, false));
-      yield;
-    }
-  }
-  const mesh = new Mesh("arena-far-land", scene), data = new VertexData(), holder = new TransformNode("arena-far", scene);
-  put(holder);
-  Object.assign(data, { positions, normals, colors, indices });
-  data.applyToMesh(mesh);
-  mesh.material = farLook(scene);
-  mesh.parent = holder;
-  mesh.isPickable = false;
-  mesh.freezeWorldMatrix();
-  holder.parent = root;
 }

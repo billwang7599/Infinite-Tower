@@ -23,7 +23,7 @@ export interface ArenaTree { name: TreeName; spot: PropSpot; shadow: boolean }
 
 /** Metres from the ring's middle to where the middling trees and the pictures start. */
 const FROM: ByTier<{ mid: number; far: number }> = {
-  low: { mid: 0, far: 34 }, medium: { mid: 24, far: 44 }, high: { mid: 29, far: 56 }, ultra: { mid: 40, far: 70 },
+  low: { mid: 0, far: 30 }, medium: { mid: 20, far: 38 }, high: { mid: 24, far: 44 }, ultra: { mid: 32, far: 60 },
 };
 
 export function arenaDetail({ name, spot }: Pick<ArenaTree, "name" | "spot">, { mid, far } = quality.pick(FROM)): Detail {

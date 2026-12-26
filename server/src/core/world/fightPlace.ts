@@ -9,7 +9,7 @@ export const MOST_SHIFT_TILES = 7;
 const MISSED: Partial<Record<TileKind, number>> = { tree: 1, rock: 1, fence: 1, lamp: 1, water: 2, cutStone: 3 };
 const BUILT_MISSED = 4, NOTHING_MISSED = 6;
 /** × each tile the ring moves: it stays where the fight began unless there's something to save. */
-const MOVED = 3;
+const MOVED = 6;
 
 /**
  * The arena for a fight begun at `at` by someone looking `turns` quarter turns right from north: the land right there, or
