@@ -7,8 +7,8 @@ import { useGame } from "../context.js";
 import { useStore } from "../useStore.js";
 import { DIALOGUE_BOTTOM_PX } from "./fit.js";
 import { withKeys } from "./keys.js";
-import { Niche } from "./Niche.js";
 import { OFFER_BUTTONS } from "./offerButtons.js";
+import { Talker } from "./Talker.js";
 import { useDialogueFit } from "./useDialogueFit.js";
 
 export function Dialogue() {
@@ -46,11 +46,8 @@ export function Dialogue() {
         {npc && fit.busts && (
           <>
             {/* Only the townsperson speaks, so far. */}
-            <Niche id="dialogue-them" face={face} side="left" speaking fit={fit.busts.them} framePx={fit.busts.framePx} />
-            <Niche
-              id="dialogue-you" face={playerBust(you)} side="right" speaking={false} fit={fit.busts.you}
-              framePx={fit.busts.framePx}
-            />
+            <Talker who="you" face={playerBust(you)} speaking={false} fit={fit.busts.you} framePx={fit.busts.framePx} />
+            <Talker who="them" face={face} speaking fit={fit.busts.them} framePx={fit.busts.framePx} />
           </>
         )}
         <div className="flex flex-col gap-1.5">

@@ -67,6 +67,15 @@ test("neither floats over the box, nor loses the top of its hair", () => {
   });
 });
 
+test("your shoulders stand in the middle of your end of the box, and never hang over it", () => {
+  every(({ framePx, you }, _, where) => {
+    // Your drawing's shoulders fill columns 6 to 70.
+    const each = you.sizePx / BUST_SIZE, from = you.leftPx + 6 * each, to = you.leftPx + 71 * each;
+    assert.ok(Math.abs(from - (framePx - to)) <= 1 + 1e-9, `${where}: ${from} and ${framePx - to}`);
+    assert.ok(from > -BUST_INSET_PX / 2 && to < framePx + BUST_INSET_PX / 2, where);
+  });
+});
+
 test("big on a normal window, and smaller on a small one", () => {
   const at = (width: number, height: number) => alone({ width, height }).busts.framePx;
   assert.equal(at(1280, 720), 256);

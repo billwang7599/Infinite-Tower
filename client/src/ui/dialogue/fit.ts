@@ -23,6 +23,8 @@ const MOST_SCALE_PX = 3 * PORTRAIT_SIZE;
 const BOX_MIN_PX = 260;
 /** The row your eyes are on, from the top, and the clear rows over your hair. */
 const YOUR_EYES = 29.5, YOUR_HEADROOM = 6;
+/** The columns your drawing keeps clear on the side you face, and how many it fills (your shoulders, the widest of you). */
+const YOUR_FRONT = 6, YOUR_WIDTH = 65;
 /** Yours goes no lower than this part of the frame to meet low eyes: you'd be all but gone behind the box. */
 const LOWEST_SHARE = 0.12;
 /** Yours fills the frame, or falls short of it by at most this part of a scale: a little big looks better than small. */
@@ -37,7 +39,10 @@ interface Where {
   eyeRow?: number;
 }
 
-/** A picture's side as shown, and its corner's place in the frame, which cuts off what's outside it. */
+/**
+ * A picture's side as shown, and its corner's place in the frame, facing left as drawn. The frame is only a measure,
+ * nothing you see: a picture may reach out of its sides, but what's under its foot is behind the box.
+ */
 export interface BustFit {
   sizePx: number;
   leftPx: number;
@@ -68,7 +73,7 @@ function fitBusts(scale: number, pixelRatio: number, eyeRow: number): BustsFit {
   return {
     framePx: px(frame),
     them: { sizePx: px(frame), leftPx: 0, topPx: 0 },
-    you: { sizePx: px(size), leftPx: px(Math.floor((frame - size) / 2)), topPx: px(top) },
+    you: { sizePx: px(size), leftPx: px(Math.round((frame - YOUR_WIDTH * each) / 2) - YOUR_FRONT * each), topPx: px(top) },
   };
 }
 

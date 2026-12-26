@@ -1,6 +1,7 @@
-/** A bust in its frame, in crisp pixels. Every one is drawn facing the screen's left; `mirrored` turns it right. */
+/** A bust standing free, in crisp pixels. Every one is drawn facing the screen's left; `mirrored` turns it right. */
 import { useLayoutEffect, useRef } from "react";
 import type { Canvas } from "../../gfx/portraits/canvas.js";
+import { roundCuts } from "../../gfx/portraits/roundCuts.js";
 import type { BustFit } from "./fit.js";
 
 export type Face = Canvas | HTMLImageElement;
@@ -17,7 +18,13 @@ interface BustProps {
 const isPicture = (face: Face): face is HTMLImageElement => "decode" in face;
 
 function draw(ctx: CanvasRenderingContext2D, face: Face, width: number): void {
-  if (isPicture(face)) return void ctx.drawImage(face, 0, 0);
+  if (isPicture(face)) {
+    ctx.drawImage(face, 0, 0);
+    const pixels = ctx.getImageData(0, 0, width, face.height);
+    roundCuts(pixels);
+    ctx.putImageData(pixels, 0, 0);
+    return;
+  }
   face.pixels.forEach((colour, i) => {
     if (!colour) return;
     ctx.fillStyle = colour;
@@ -33,18 +40,17 @@ export function Bust({ face, mirrored = false, fit, framePx, className = "" }: B
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
-    ctx.setTransform(mirrored ? -1 : 1, 0, 0, 1, mirrored ? width : 0, 0);
     ctx.clearRect(0, 0, width, height);
     draw(ctx, face, width);
-  }, [face, mirrored, width, height]);
+  }, [face, width, height]);
 
   const left = mirrored ? framePx - fit.leftPx - fit.sizePx : fit.leftPx;
   return (
-    <div className="relative overflow-hidden" style={{ width: framePx, height: framePx }}>
+    <div className="relative" style={{ width: framePx, height: framePx }}>
       <canvas
         ref={canvas} width={width} height={height} aria-hidden
         style={{ width: fit.sizePx, height: fit.sizePx, left, top: fit.topPx }}
-        className={`absolute [image-rendering:pixelated] ${className}`}
+        className={`absolute max-w-none [image-rendering:pixelated] ${mirrored ? "-scale-x-100" : ""} ${className}`}
       />
     </div>
   );
