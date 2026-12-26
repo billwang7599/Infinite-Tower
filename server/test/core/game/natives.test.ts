@@ -14,7 +14,7 @@ before(() => initPhysics());
 
 const NATIVES: [NpcId, readonly string[]][] = [
   ["corwin", ["corwin-blind", "corwin-count", "corwin-water"]],
-  ["ilse", ["ilse-weights", "ilse-snapped"]],
+  ["ilse", ["ilse-weights", "ilse-snapped", "ilse-end"]],
 ];
 
 describe("the Grass Field's and the Mistwood's natives", () => {

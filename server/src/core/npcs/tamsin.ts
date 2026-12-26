@@ -1,3 +1,4 @@
+import { regionRect } from "../world/index.js";
 import type { Npc } from "./index.js";
 
 export const TAMSIN: Npc = {
@@ -22,6 +23,27 @@ export const TAMSIN: Npc = {
         },
       ],
     },
+    "tamsin-ashes": {
+      title: "Warm Ashes",
+      half: "side",
+      when: { done: "burner-south" },
+      steps: [
+        {
+          id: "stair",
+          task: { kind: "reach", region: "loomsend", area: regionRect("loomsend", { x: -2, z: -13, w: 4, h: 3 }) },
+          text: "Go to the foot of the stair in Loomsend.",
+          hint: "It stands in the south of Loomsend, past the Mistwood's gap. The way down the middle runs straight "
+            + "to it, over the stone floor nobody finished.",
+        },
+        {
+          id: "back",
+          task: { kind: "talk", to: "tamsin" },
+          text: "Tell Tamsin what's at the stair.",
+          hint: "She waits by her door in the south-west of Highmere's Market Ward.",
+          reward: { items: { "feathered-hat": 1 }, lore: ["one-way-prints"] },
+        },
+      ],
+    },
   },
   stops: [
     {
@@ -29,6 +51,43 @@ export const TAMSIN: Npc = {
       at: { x: -35.5, z: -27.5 },
       heading: "south",
       talk: [
+        {
+          when: { done: "tamsin-ashes" },
+          lines: [
+            "One pair of boots. I'd know them anywhere, the left heel turns in. I had them mended twice.",
+            "People tell me what that stair is. The priest says one thing and Bette says another, and neither "
+              + "of them has seen it.",
+            "I don't need to know what it is. I need him to come back down it. The hat suits you, by the way.",
+          ],
+        },
+        {
+          when: { quest: "tamsin-ashes", step: "back" },
+          lines: [
+            "Go on. Slowly.",
+            "Prints. Going to the stair, and none coming away. Left heel turned in? Then it was him.",
+            "He'll have looked up at it and not been able to help himself. He was the same with the town wall, and "
+              + "the bell tower, and the king's pear tree.",
+            "Ilse says his thread still runs, so I'll believe that and not the other thing. Take his spare hat. He "
+              + "said it was too fine for hunting, and it's no use to a hook on the wall.",
+          ],
+        },
+        {
+          when: { quest: "tamsin-ashes", step: "stair" },
+          lines: [
+            "The stair, out past the trees. You've seen it, or you've seen where it stands. Look at the ground, "
+              + "not the top. He never did pick up his feet.",
+          ],
+        },
+        {
+          when: { canStart: "tamsin-ashes" },
+          lines: [
+            "You've got ash on your cuffs. You've been at a fire, and not yours. Whose?",
+            "Warm. You're sure? Then he sat there. Then he got up again.",
+            "And there's a stair out there, all by itself? Oh, Rook. Of course there is.",
+            "Find me where he went. Go to the foot of it and look. Only look, mind.",
+          ],
+          offer: { start: "tamsin-ashes" },
+        },
         {
           when: { done: "burner-rook" },
           lines: [
