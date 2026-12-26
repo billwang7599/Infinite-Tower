@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { inRect, isSolid, seededRandom } from "@infinite-tower/shared";
+import { tileLooksOf } from "../../../../src/visuals/regions/index.js";
+import { tileProps } from "../../../../src/visuals/regions/tiles.js";
 import { WORLD } from "../../../../../server/src/core/world/index.js";
-import { LANDMARKS, landmarksIn, landmarksOf } from "../../../../src/visuals/overworld/solids/landmarks.js";
+import { clearOfLandmarks, LANDMARKS, landmarksIn, landmarksOf } from "../../../../src/visuals/overworld/solids/landmarks.js";
 
 const placed = landmarksIn(WORLD.layout);
 
@@ -26,6 +28,15 @@ describe("landmarks", () => {
         assert.ok(pos[k + 1]! <= heightTiles + 0.5 && pos[k + 1]! >= -0.01, `corner at ${pos[k + 1]}`);
       }
     }
+  });
+  test("what its tiles carry gives way to it, boulders too", () => {
+    const { x, z, w, h } = WORLD.layout.bounds, all = tileProps(WORLD.layout, { x, z, w, h }, tileLooksOf(WORLD.layout));
+    const under = (props: readonly { x: number; z: number }[]) =>
+      props.filter((p) => placed.some(({ block: { rect } }) => inRect(rect, p.x, p.z))).length;
+    assert.ok(under(all) > 0, "nothing to clear");
+    const kept = clearOfLandmarks(WORLD.layout, all);
+    assert.equal(under(kept), 0);
+    assert.equal(kept.length, all.length - under(all));
   });
   test("one chunk draws each", () => {
     for (const { block } of placed) {

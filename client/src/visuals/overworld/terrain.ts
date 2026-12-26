@@ -41,7 +41,7 @@ import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from ".
 import { isLow, propVariant } from "./propVariant.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import type { PlacedTree } from "../trees/farTrees.js";
-import { landmarksIn, landmarksOf } from "./solids/landmarks.js";
+import { clearOfLandmarks, landmarksOf } from "./solids/landmarks.js";
 import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
 
@@ -86,7 +86,8 @@ export function* buildChunk(
   const looksAt = tileLooksOf(map), casters: Caster[] = [], receivers: Mesh[] = [];
   const theme = mainTheme(map, chunk), smooth = smoothTheme(theme);
   const drawn = drawSceneryModels(
-    models, map, chunk, chunkScenery(map, chunk), tileProps(map, chunk, looksAt), root, smooth);
+    models, map, chunk, chunkScenery(map, chunk), clearOfLandmarks(map, tileProps(map, chunk, looksAt)), root,
+    smooth);
   const scenery = drawn.scenery;
   for (const m of drawn.lit) {
     casters.push([m]);
@@ -99,8 +100,7 @@ export function* buildChunk(
   }
   yield;
   // Without the models the scenery's own props (statues, stall goods) are still to draw too.
-  const taken = landmarksIn(map).map((l) => l.block.rect);
-  const all = [...drawn.scenery.props, ...drawn.sprites].filter((p) => !taken.some((r) => inRect(r, p.x, p.z)));
+  const all = clearOfLandmarks(map, [...drawn.scenery.props, ...drawn.sprites]);
   const plantCost = quality.pick(PLANT_COST);
   // In the smooth look every plant is grown in 3D (plants/), none a picture.
   const plants = smooth ? {
