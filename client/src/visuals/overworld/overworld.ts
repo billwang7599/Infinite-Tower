@@ -1,7 +1,7 @@
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { clamp, damp, dampFactor, wrapAngle } from "@infinite-tower/shared";
 import { OverworldPos } from "../../modes/overworld/components.js";
-import { roomAhead } from "../../modes/overworld/cameraRoom.js";
+import { cameraRoom, roomAhead, tightest } from "../../modes/overworld/cameraRoom.js";
 import { cameraSteady } from "../../modes/overworld/cameraSteady.js";
 import { placeCamera } from "../../modes/overworld/cameraPlace.js";
 import { orbitFor } from "../../modes/overworld/lens.js";
@@ -75,7 +75,10 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     const walker = { x: player.x + aside.x, z: player.z + aside.z };
     const wishRad = pair ? mix(pitchRad, talkPitch(pitchRad, pair)) : pitchRad;
     const out = orbitBack(view.yawRad, 0), orbit = orbitFor(wishRad, mix(distanceTiles, Math.max(distanceTiles, TALK.nearTiles)));
-    const drawn = steady.step(roomAhead(world.solids(), focus, walker, out, orbit), orbit, dt, fresh);
+    const solids = world.solids(), rooms = [roomAhead(solids, focus, walker, out, orbit)];
+    // Nothing may stand before either of the two talking, nor before what's between them.
+    if (talk && state.talkingTo) for (const at of [player, talk.them]) rooms.push(cameraRoom(solids, at, out, orbit));
+    const drawn = steady.step(tightest(rooms), orbit, dt, fresh);
     const placed = placeCamera(focus, view.yawRad, wishRad, orbit, drawn), { eye, viewRad } = placed;
     const reachTiles = Math.min(drawn.distanceTiles, orbit.distanceTiles);
     const fovRad = pair ? mix(placed.fovRad, talkFov(placed.fovRad, pair, reachTiles, viewRad, orbit.pivotTiles)) : placed.fovRad;

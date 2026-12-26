@@ -183,9 +183,12 @@ export function roomAhead(
   if (Math.hypot(dx, dz) < 1e-3) return cameraRoom(solids, walker, out, wish);
   const rooms = [0, 1, 1 + LEAD / 2, 1 + LEAD]
     .map((k) => cameraRoom(solids, { x: focus.x + dx * k, z: focus.z + dz * k }, out, wish));
-  return {
-    pitchRad: Math.max(...rooms.map((r) => r.pitchRad)),
-    distanceTiles: Math.min(...rooms.map((r) => r.distanceTiles)),
-    shiftTiles: Math.max(...rooms.map((r) => r.shiftTiles)),
-  };
+  return tightest(rooms);
 }
+
+/** What suits them all: as high, as near and as far in as any of them needs. */
+export const tightest = (rooms: readonly CameraRoom[]): CameraRoom => ({
+  pitchRad: Math.max(...rooms.map((r) => r.pitchRad)),
+  distanceTiles: Math.min(...rooms.map((r) => r.distanceTiles)),
+  shiftTiles: Math.max(...rooms.map((r) => r.shiftTiles)),
+});
