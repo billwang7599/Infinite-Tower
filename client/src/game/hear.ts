@@ -29,9 +29,10 @@ export function hear({ net, welcome }: Joined, ui: UiState, faces: Faces): void 
   net.on("joinRefused", ({ reason }) => say(ui.notifications, { kind: "joinRefused", reason }));
   net.on("dialogue", ({ npc, trace, lines, offer }) => {
     const { name } = NPC_LOOKS[npc];
+    const asked = ++talks;
     if (trace) return ui.openDialogue(`${name}'s bedroll`, null, lines);
     const open = (face: HTMLImageElement | null) => ui.openDialogue(name, npc, lines, offer, face);
-    const face = faces.get(npc), asked = ++talks;
+    const face = faces.get(npc);
     if (face) return open(face);
     // Its picture is still on the way. Something else may have begun by the time it's here.
     void faces.wait(npc).then((late) => {
