@@ -11,7 +11,7 @@ const RING = [
 const CAIRN = { x: -0.5, z: 4.5 };
 
 const ring = RING.map(([x, z, high, wide]): Landmark => ({
-  rect: { x, z, w: 1, h: 1 }, heightTiles: Math.ceil(high * 1.3),
+  rect: { x, z, w: 1, h: 1 }, heightTiles: Math.ceil(high * 1.3), far: true,
   shape: (rand) => {
     const g = new Geo();
     standing(g, rand, 0, 0, high, wide, Math.atan2(x + 0.5 - CAIRN.x, z + 0.5 - CAIRN.z));
@@ -30,9 +30,9 @@ const wall = (x: number, z: number, w: number, h: number, fallen?: number): Land
 const CRAG = [[-18, 7], [-11, 7], [-2, 7], [5, 7], [12, 6]] as const;
 
 export const CAIRN_MOOR_LANDMARKS: readonly Landmark[] = [
-  { rect: { x: -2, z: 3, w: 3, h: 3 }, heightTiles: 4, shape: cairn },
+  { rect: { x: -2, z: 3, w: 3, h: 3 }, heightTiles: 4, shape: cairn, far: true },
   ...ring,
-  ...CRAG.map(([z, h]): Landmark => ({ rect: { x: -32, z, w: 2, h: h - 0.01 }, heightTiles: 6, shape: crag(h) })),
+  ...CRAG.map(([z, h]): Landmark => ({ rect: { x: -32, z, w: 2, h: h - 0.01 }, heightTiles: 6, shape: crag(h), far: true })),
   ...WAYMARKS.map(([x, z]): Landmark => ({ rect: { x, z, w: 1, h: 1 }, heightTiles: 2, shape: waymark })),
   { rect: { x: 2, z: -4, w: 3, h: 1 }, heightTiles: 1, shape: cupStone },
   { rect: { x: -15, z: -7, w: 2, h: 1 }, heightTiles: 1, shape: sledge },

@@ -16,6 +16,8 @@ export interface Landmark {
   heightTiles: number;
   /** Drawn round (0, 0, 0), the middle of its rect at the ground: +x east, +z north. `SOLID_CELL` names its pictures. */
   shape: (rand: () => number) => Geo;
+  /** Tall enough to know the place by: a fight shows it from further off than the land round it is whole. */
+  far?: true;
 }
 
 /** By region id. */

@@ -73,6 +73,15 @@ describe("a fight's piece of the land", () => {
     scene.dispose();
   });
 
+  test("a tall landmark stands in the distance too, where it is on the map", () => {
+    const { build, scene } = stage(), at = { x: 50.5, z: 30.5, turnRad: 0 };
+    const far = build(at).getChildMeshes().find((m) => m.name === "arena-far-landmarks")!, box = far.getBoundingInfo().boundingBox;
+    // The crag along the moor's west edge, x 20 to 22.
+    assert.ok(Math.abs(box.minimumWorld.x - 2 * (20 - at.x)) < 1.5, `${box.minimumWorld.x}`);
+    assert.ok(box.maximumWorld.y > 8 && box.maximumWorld.y < 13);
+    scene.dispose();
+  });
+
   test("the lake is on its true side, turned with the fight", () => {
     const { build, scene } = stage();
     const water = [...Array(41)].flatMap((_, i) => [...Array(41)].map((_, k) => ({ x: SHORE.x + i - 20, z: SHORE.z + k - 20 })))

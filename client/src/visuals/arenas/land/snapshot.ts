@@ -28,7 +28,7 @@ import { placeArenaTrees, type ArenaTree } from "../../trees/arenaTrees.js";
 import { clearSpace } from "../../trees/treePlugin.js";
 import { mirrorSky } from "../../water/skyShare.js";
 import { clearing, fireStays } from "./clearing.js";
-import { farShape, treeIn } from "./far.js";
+import { farLandmarks, farShape, treeIn } from "./far.js";
 import { ringTurf, SHORT_COVER_M } from "./turf.js";
 
 /** The land is whole this far from the middle, and only its shape (far.ts) past there, tiles. */
@@ -131,6 +131,8 @@ export function* landArena(
   const turf = yield* ringTurf(scene, map, place, clear, low);
   if (turf) planted.push(turf);
   yield* farShape(scene, map, place, whole, root, put, trees);
+  farLandmarks(scene, map, place, whole, own.art.solids, root, put);
+  yield;
   placeArenaTrees(ctx, root, trees);
 
   const { cos, sin } = { cos: Math.cos(place.turnRad) / TILE_M, sin: Math.sin(place.turnRad) / TILE_M };

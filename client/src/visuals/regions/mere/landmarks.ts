@@ -5,8 +5,8 @@ import { bellRope, boatWithNoRope, fishingHut, koboldTally, netRack, reedStooks,
 
 /** Most stand on water tiles: nobody walks there, and the lake is drawn round their feet. */
 export const LONG_MERE_LANDMARKS: readonly Landmark[] = [
-  { rect: { x: -1, z: 2, w: 4, h: 4 }, heightTiles: 9.1, shape: belfryTower },
-  { rect: { x: 3, z: 3, w: 5, h: 1 }, heightTiles: 4.8, shape: belfryGable },
+  { rect: { x: -1, z: 2, w: 4, h: 4 }, heightTiles: 9.1, shape: belfryTower, far: true },
+  { rect: { x: 3, z: 3, w: 5, h: 1 }, heightTiles: 4.8, shape: belfryGable, far: true },
   { rect: { x: 4, z: -6, w: 5, h: 2 }, heightTiles: 0.9, shape: drownedStones },
   { rect: { x: -16, z: 2, w: 9, h: 3 }, heightTiles: 1, shape: drownedLane },
   { rect: { x: -7, z: 2, w: 5, h: 4 }, heightTiles: 2.5, shape: drownedRoof({ x: 2.2, z: 1.75 }, 1.65, 0.58) },

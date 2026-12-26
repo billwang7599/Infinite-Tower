@@ -9,9 +9,14 @@ import { chunkKey, CHUNK_TILES, distToRect, inArena, TILE_M, type FightPlace, ty
 import { ownOutline } from "../../battle/pixel.js";
 import type { PropSpot } from "../../models/place.js";
 import { farCell } from "../../overworld/farLand.js";
+import { bake, Geo } from "../../overworld/solids/geo.js";
+import { landmarksIn } from "../../overworld/solids/landmarks.js";
+import type { SolidArt } from "../../overworld/solids/solids.js";
 import type { ArenaTree } from "../../trees/arenaTrees.js";
 
 const FAR_TILES = 72;
+/** A tall landmark is drawn as it is this far off; past there the air has nearly taken it. */
+const LANDMARK_TILES = 50;
 
 /** One of the map's trees, where it stands in the fight. */
 export const treeIn = (place: FightPlace, name: ArenaTree["name"], spot: PropSpot, shadow: boolean): ArenaTree => ({
@@ -53,6 +58,25 @@ export function* farShape(
   Object.assign(data, { positions, normals, colors, indices });
   data.applyToMesh(mesh);
   mesh.material = farLook(scene);
+  mesh.parent = holder;
+  mesh.isPickable = false;
+  mesh.freezeWorldMatrix();
+  holder.parent = root;
+}
+
+/** The tall landmarks standing past the land that's whole, all in one mesh. */
+export function farLandmarks(
+  scene: Scene, map: WorldMap, place: FightPlace, whole: ReadonlySet<string>, art: SolidArt, root: TransformNode, put: (n: TransformNode) => void,
+): void {
+  const all = new Geo(), cell = (v: number) => Math.floor(v / CHUNK_TILES) * CHUNK_TILES;
+  for (const { landmark, block: { rect }, rand } of landmarksIn(map)) {
+    const mid = { x: rect.x + rect.w / 2, z: rect.z + rect.h / 2 };
+    if (!landmark.far || whole.has(chunkKey(cell(mid.x), cell(mid.z))) || distToRect(rect, place.x, place.z) > LANDMARK_TILES) continue;
+    bake(all, landmark.shape(rand), { ...mid, y: 0, yaw: 0, scale: 1 });
+  }
+  if (all.idx.length === 0) return;
+  const mesh = all.mesh("arena-far-landmarks", scene, art.material), holder = new TransformNode("arena-far-landmarks", scene);
+  put(holder);
   mesh.parent = holder;
   mesh.isPickable = false;
   mesh.freezeWorldMatrix();
