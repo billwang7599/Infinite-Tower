@@ -238,7 +238,8 @@ check that ids are real and places reachable.
 - **A tile kind.** Its line in `TILES` (`shared/src/world/tiles.ts`), then its look in every region look's tiles.
 - **A fight's arena.** Nothing to add: it's the real land where the fight began. The server picks the spot
   (`core/world/fightPlace.ts`) and sends it with the fight; the client builds that piece of the map with the overworld's
-  own chunk builder (`client/src/visuals/arenas/land/`), its ring cleared. Looks never change how a fight plays.
+  own chunk builder (`client/src/visuals/arenas/land/`), its ring cleared. A region's `landmarks` are left standing:
+  a fight by one is held just outside it, looking at it. Looks never change how a fight plays.
 - **An enemy.** Its id in `EnemyId`, a file in `server/src/core/enemies/` (its def, drops, overworld behaviour) and a
   folder in `client/src/visuals/enemies/` (model, pose, animation, sprite), and a spawn or a grass table. A new
   behaviour is a def shape, a component, a system in `fight/behaviors/` and a row in `ATTACKS`.

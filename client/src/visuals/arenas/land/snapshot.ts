@@ -158,7 +158,7 @@ export function wholeChunks(map: WorldMap, place: FightPlace): Rect[] {
   return chunksNear(map.bounds, place.x, place.z, TOWN_AHEAD_TILES).filter((r) => {
     if (distToRect(r, place.x, place.z) <= WHOLE_TILES) return true;
     const { x, z } = inArena(place, { x: r.x + r.w / 2, z: r.z + r.h / 2 });
-    return z > 0 && Math.abs(x) < z;
+    return z > 0 && Math.abs(x) < z + CHUNK_TILES * TILE_M;
   });
 }
 

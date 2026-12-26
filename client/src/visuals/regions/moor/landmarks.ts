@@ -25,9 +25,9 @@ const WAYMARKS = [[-27, -2], [-20, -3], [-15, -1], [-10, -3], [-9, 2], [10, -4],
 const wall = (x: number, z: number, w: number, h: number, fallen?: number): Landmark =>
   ({ rect: { x, z, w, h }, heightTiles: 1, shape: (rand) => dyke(Math.max(w, h), w >= h, rand, fallen) });
 
-/** Along the west, either side of the way down to the Quarry, whose cut face would stand there bare. Each a
- * hair short of the next, so every spot is one landmark's. */
-const CRAG = [[-18, 7], [-11, 7], [-2, 7], [5, 7], [12, 6]] as const;
+/** Along the west and on past the land's north edge, either side of the way down to the Quarry, whose cut face would
+ * stand there bare. Each a hair short of the next, so every spot is one landmark's. */
+const CRAG = [[-18, 7], [-11, 7], [-2, 7], [5, 7], [12, 7], [19, 7], [26, 7]] as const;
 
 export const CAIRN_MOOR_LANDMARKS: readonly Landmark[] = [
   { rect: { x: -2, z: 3, w: 3, h: 3 }, heightTiles: 4, shape: cairn, far: true },
