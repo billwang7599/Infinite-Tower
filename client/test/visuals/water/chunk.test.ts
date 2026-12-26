@@ -95,6 +95,31 @@ describe("the sunk ground by water", () => {
     }
     assert.ok(wall >= 4, `bridge walls: ${wall} triangles`);
   });
+
+  test("where a deck meets land that sinks to the water, its wall closes the step: nothing shows through", () => {
+    // The deck's two ends, on the lines z = 11 and z = 8; each quarter of a tile along them.
+    const gaps: string[] = [];
+    let steps = 0;
+    for (const z of [11, 8]) for (let q = 0; q < 4; q++) {
+      const x = 11 + (q + 0.5) / 4;
+      const onLine = (v: number) => Math.abs(pos[v * 3 + 2]! - z) < 1e-6;
+      const lowest = (upright: boolean) => {
+        let low = 0;
+        for (let k = 0; k < idx.length; k += 3) {
+          const vs = tri(k), on = vs.filter(onLine), xs = on.map((v) => pos[v * 3]!);
+          if ((on.length === 3) !== upright || on.length < 2 || Math.min(...xs) > x || Math.max(...xs) < x) continue;
+          low = Math.min(low, ...on.map((v) => pos[v * 3 + 1]!));
+        }
+        return low;
+      };
+      const land = lowest(false);
+      if (land > -0.01) continue;
+      steps++;
+      if (lowest(true) > land + 1e-6) gaps.push(`(${x}, ${z}) open down to ${land.toFixed(2)}`);
+    }
+    assert.ok(steps > 0, "the land by the deck's ends sinks somewhere");
+    assert.deepEqual(gaps, []);
+  });
 });
 
 describe("sunk land takes the bed's colour", () => {
