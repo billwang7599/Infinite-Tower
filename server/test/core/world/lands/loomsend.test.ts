@@ -18,14 +18,6 @@ const tilesOf = ({ x, z, w, h }: Rect) => Array.from({ length: w * h }, (_, i) =
 const AREAS = { firstFire: { x: 11, z: 12, w: 7, h: 6 }, westFire: { x: -20, z: -9, w: 7, h: 6 }, stairFoot: { x: -2, z: -13, w: 4, h: 3 }, slab: { x: -5, z: -4, w: 11, h: 7 } };
 
 describe("Loomsend's map", () => {
-  test("its trees stand in columns: every one in the open is on a column five apart", () => {
-    const columns = new Set<number>();
-    for (let x = -21.5; x < 20; x++) for (let z = -12.5; z < 17; z++) if (at(x, z) === "tree") columns.add(Math.floor(x));
-    const sorted = [...columns].sort((a, b) => a - b);
-    assert.ok(sorted.length >= 5);
-    for (let i = 1; i < sorted.length; i++) assert.equal((sorted[i]! - sorted[0]!) % 5, 0, `a tree at ${sorted[i]}`);
-  });
-
   test("one line runs from the bare plinth over the slab to the stair, open all the way", () => {
     for (let z = 14.5; z > -12; z--) for (const x of [-0.5, 0.5]) assert.ok(["path", "ruinFloor"].includes(at(x, z)!), `${x}, ${z}`);
     assert.ok(isSolid(layout, LAND.area.x + LAND.area.w / 2, LAND.area.z + LAND.area.h / 2 - 12.5), "the stair is shut");

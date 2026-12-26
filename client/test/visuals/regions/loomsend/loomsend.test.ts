@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { tileAt } from "@infinite-tower/shared";
+import { inRect, tileAt } from "@infinite-tower/shared";
 import { WORLD } from "../../../../../server/src/core/world/index.js";
+import { LOOMSEND_LANDMARKS } from "../../../../src/visuals/regions/loomsend/landmarks.js";
 import { LOOMSEND_TREES } from "../../../../src/visuals/regions/loomsend/nature.js";
+import { paleTree } from "../../../../src/visuals/regions/loomsend/paleTree.js";
 import { BOOT_TRAIL, printAt } from "../../../../src/visuals/regions/loomsend/prints.js";
 import { carvedAt, SLAB } from "../../../../src/visuals/regions/loomsend/slab.js";
 import { COLD_STAIR, coldStair } from "../../../../src/visuals/regions/loomsend/stair.js";
@@ -46,6 +48,26 @@ describe("the boot prints", () => {
   });
 });
 
-test("Loomsend grows one tree only, near and far", () => {
-  assert.equal(new Set(Object.values(LOOMSEND_TREES).flat()).size, 1);
+describe("Loomsend's trees", () => {
+  const { area } = WORLD.regions.find((r) => r.id === "loomsend")!, east = area.x + area.w / 2, north = area.z + area.h / 2;
+
+  test("stand in columns five apart in the open, each a copy of the same one", () => {
+    const columns = [...new Set(LOOMSEND_LANDMARKS.filter((l) => l.shape === paleTree).map((l) => l.rect.x))].sort((a, b) => a - b);
+    assert.ok(columns.length >= 5);
+    for (let i = 1; i < columns.length; i++) assert.equal(columns[i]! - columns[i - 1]!, 5);
+    assert.deepEqual(paleTree().pos, paleTree().pos);
+  });
+
+  test("every stone-solid tile carries something of the land's own: no bare brick stub is left", () => {
+    for (let x = area.x + 0.5; x < area.x + area.w; x++) {
+      for (let z = area.z + 0.5; z < area.z + area.h; z++) {
+        if (tileAt(WORLD.layout, x, z) !== "ruinWall") continue;
+        assert.ok(LOOMSEND_LANDMARKS.some((l) => inRect(l.rect, x - east, z - north)), `${x - east}, ${z - north}`);
+      }
+    }
+  });
+
+  test("the woods past them are of one kind too", () => {
+    assert.equal(new Set(Object.values(LOOMSEND_TREES).flat()).size, 1);
+  });
 });

@@ -14,7 +14,7 @@ export const LOOMSEND_GROUND: GroundLook = { pictureBump: 1, rollBump: 0.08, pat
 /** Its ground from afar (farLand.ts). */
 export const LOOMSEND_TURF: { ramp: Ramp; tone: number } = { ramp: RAMPS.castleStone, tone: 0.45 };
 
-/** One tree, over and over, near and far: bare and pale, as if somebody had made one and copied it. */
+/** What stands past the land's own pale trees (paleTree.ts): bare too, and one kind only. */
 const COPIED: readonly TreeName[] = ["tree-dead-a"];
 export const LOOMSEND_TREES: TreesHere = { tree: COPIED, pine: COPIED, deadTree: COPIED };
 

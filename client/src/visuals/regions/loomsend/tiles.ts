@@ -16,8 +16,8 @@ const PALETTE: GroundPalette = {
   petals: ["#f0ece0", "#ffffff"],
 };
 
-/** A little taller than Mistwood's dead trees. */
-const TREE_SCALE = 0.72;
+/** The game's own dead trees, only far off behind the land's pale ones (paleTree.ts), and few. */
+const BEHIND = { count: 0.3, scale: 0.72 };
 
 const PAINT = groundPainters(PALETTE);
 
@@ -28,7 +28,7 @@ export const LOOMSEND_TILES: TileLooks = {
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
   tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["tallGrass"], count: 4, scale: 1 }, blades: tallBlades(PALETTE), growth: lawn(1.6, TALL_GRASS_TILES) },
-  tree: { ground: PAINT.grass, props: { kinds: ["deadTree"], count: 1, scale: TREE_SCALE }, blades: shortBlades(PALETTE, 0.5), growth: lawn(0.9) },
+  tree: { ground: PAINT.grass, props: { kinds: ["deadTree"], ...BEHIND }, blades: shortBlades(PALETTE, 0.5), growth: lawn(0.9) },
   rock: { ground: PAINT.grass, props: { kinds: ["rock"], count: 1, scale: 0.75 }, growth: lawn(0.9) },
   water: { ground: PAINT.riverbed },
   ruinWall: { ground: PAINT.grass, props: { kinds: ["ruin"], count: 1, scale: 1 } },

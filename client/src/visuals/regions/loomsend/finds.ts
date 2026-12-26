@@ -28,25 +28,25 @@ export function halfTree(): Geo {
     const [y0, r0] = rows[k]!, [y1, r1] = rows[k + 1]!;
     for (let i = 0; i < sides; i++) {
       const mid = ((i + 0.5) / sides) * Math.PI, out: V = [Math.cos(mid), 0, Math.sin(mid)];
-      g.poly([at(i, r0, y0), at(i + 1, r0, y0), at(i + 1, r1, y1), at(i, r1, y1)], [[0, 0], [0.15, 0], [0.15, 0.6], [0, 0.6]], C.planks, out);
+      g.poly([at(i, r0, y0), at(i + 1, r0, y0), at(i + 1, r1, y1), at(i, r1, y1)], [[0, 0], [0.15, 0], [0.15, 0.6], [0, 0.6]], C.cutPlain, out);
     }
-    g.poly([[-r0, y0, 0], [r0, y0, 0], [r1, y1, 0], [-r1, y1, 0]], [[0.3, 0], [0.7, 0], [0.7, 0.8], [0.3, 0.8]], C.cutPlain, [0, 0, -1]);
+    g.poly([[-r0, y0, 0], [r0, y0, 0], [r1, y1, 0], [-r1, y1, 0]], [[0.3, 0], [0.7, 0], [0.7, 0.8], [0.3, 0.8]], C.footing, [0, 0, -1]);
   }
   // Its limbs all go the one way too, or lie along the cut.
   for (const [a, b, w] of [
     [[0.05, 1.9, 0.08], [0.76, 2.9, 0.12], 0.11], [[-0.05, 1.5, 0.08], [-0.78, 2.4, 0.12], 0.12], [[0, 2.5, 0.1], [0.3, 3.4, 0.76], 0.09],
     [[0, 2.1, 0.1], [-0.35, 3, 0.78], 0.1], [[-0.5, 2.02, 0.12], [-0.6, 2.9, 0.4], 0.07], [[0.45, 2.45, 0.12], [0.5, 3.4, 0.3], 0.07],
-  ] as [V, V, number][]) beam(g, a, b, w, C.planks);
+  ] as [V, V, number][]) beam(g, a, b, w, C.cutPlain);
   return g;
 }
 
 /** A snapped trunk by the first fire, with a hunter's arrow in it, shoulder high, on the side the way passes. */
 export function arrowTrunk(): Geo {
   const g = new Geo();
-  cone(g, 0, 0, 9, 0.44, 0, 0.32, 0.3, C.planks);
-  cone(g, 0, 0, 9, 0.32, 0.3, 0.25, 2.3, C.planks);
+  cone(g, 0, 0, 9, 0.44, 0, 0.32, 0.3, C.cutPlain);
+  cone(g, 0, 0, 9, 0.32, 0.3, 0.25, 2.3, C.cutPlain);
   cone(g, 0, 0, 9, 0.25, 2.3, 0.03, 2.75, C.cutPlain);
-  beam(g, [-0.1, 1.7, 0], [-0.75, 2.3, 0.2], 0.12, C.planks);
+  beam(g, [-0.1, 1.7, 0], [-0.75, 2.3, 0.2], 0.12, C.cutPlain);
   const tail: V = [0.88, 1.42, -0.12];
   beam(g, [0.2, 1.25, 0], tail, 0.045, C.woodDark);
   for (const [dy, dz] of [[0.09, 0], [0, 0.09]] as const) {
