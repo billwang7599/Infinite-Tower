@@ -9,6 +9,7 @@ export const grocerLook: NpcLook = {
     costume: [
       { wear: "sleeves", color: "white" },
       { wear: "apron", color: "rust" },
+      { wear: "neckcloth", color: "madder" },
       { wear: "cooksCap", color: "fleece" },
     ],
   },
