@@ -13,7 +13,7 @@ before(() => initPhysics());
 
 const MISTWOOD = getRegion("mistwood");
 const MISTWOOD_FOLK: [NpcId, readonly string[]][] = [
-  ["herbalist", ["herbalist-fangs", "herbalist-mist"]],
+  ["herbalist", ["herbalist-fangs", "herbalist-mist", "herbalist-tarn"]],
   ["burner", ["burner-rook", "burner-south"]],
 ];
 const QUEST_IDS = MISTWOOD_FOLK.flatMap(([, chain]) => chain);
