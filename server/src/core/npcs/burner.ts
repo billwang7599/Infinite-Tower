@@ -1,3 +1,4 @@
+import { regionRect } from "../world/index.js";
 import type { Npc } from "./index.js";
 
 export const BURNER: Npc = {
@@ -29,6 +30,34 @@ export const BURNER: Npc = {
         },
       ],
     },
+    "burner-south": {
+      title: "Where No Road Goes",
+      half: "side",
+      when: { done: "burner-rook" },
+      steps: [
+        {
+          id: "gap",
+          task: { kind: "reach", region: "loomsend", area: regionRect("loomsend", { x: 11, z: 12, w: 7, h: 6 }) },
+          text: "Find the campfire south of the Mistwood's gap.",
+          hint: "Bryn said the gap is in the Mistwood's south-east trees, past the goblin's broken walls. If Rook "
+            + "stopped at all, he stopped near it.",
+        },
+        {
+          id: "west",
+          task: { kind: "reach", region: "loomsend", area: regionRect("loomsend", { x: -20, z: -9, w: 7, h: 6 }) },
+          text: "Find the campfire in Loomsend's far west.",
+          hint: "West over the stone floor in the middle, and keep on west. It's beside the way that leads out of the "
+            + "pale trees, toward the Long Mere.",
+        },
+        {
+          id: "back",
+          task: { kind: "talk", to: "burner" },
+          text: "Tell Bryn about the fires.",
+          hint: "She burns charcoal in the Mistwood's south, below the lake.",
+          reward: { items: { "silver-coin": 2 }, lore: ["banked-fires"] },
+        },
+      ],
+    },
   },
   stops: [
     {
@@ -36,6 +65,52 @@ export const BURNER: Npc = {
       at: { x: -1.5, z: -12.5 },
       heading: "north",
       talk: [
+        {
+          when: { done: "burner-south" },
+          lines: [
+            "Two fires, both warm. I think about that when I'm raking mine.",
+            "I taught him that. Bank it with ash, leave it a mouth on the lee side, and it'll wait for you till "
+              + "morning. So he was listening.",
+            "His mother should hear it. You've better legs than I have.",
+          ],
+        },
+        {
+          when: { quest: "burner-south", step: "back" },
+          lines: [
+            "Well? Sit. Were they out?",
+            "Warm. Both of them. And banked, with ash over, the way I do it? Then nobody chased him off. He got up "
+              + "when he was ready.",
+            "I don't like the rest of it. Trees in rows, and no birds. I've cut wood all my life and never met "
+              + "a forest that could count.",
+            "And a stair, with nothing at the top? Somebody's tower, maybe, that fell. Tamsin might make more of "
+              + "it. Here, that's for walking where I wouldn't.",
+          ],
+        },
+        {
+          when: { quest: "burner-south", step: "west" },
+          lines: [
+            "One fire, still warm? Then there'll be another. He never could sleep twice in the same place.",
+            "Keep on west. If he'd turned back, he'd have come past me.",
+          ],
+        },
+        {
+          when: { quest: "burner-south", step: "gap" },
+          lines: [
+            "South-east from here, past the goblin's broken walls, there's a gap in the trees. No road, only "
+              + "grass. Go through it and look for his fire.",
+          ],
+        },
+        {
+          when: { canStart: "burner-south" },
+          lines: [
+            "You told her? How did she take it? No, don't say. I can guess.",
+            "I've been thinking about that boy. He went south with one good arm and my second-best flint. He'll "
+              + "have lit fires. He was a great one for fires.",
+            "If his fires are out, I'd sooner know. If they're warm, I'd sooner know that faster.",
+            "It's no walk for a new blade, past those trees. Go rested, and don't go for my sake.",
+          ],
+          offer: { start: "burner-south" },
+        },
         {
           when: { done: "burner-rook" },
           lines: [

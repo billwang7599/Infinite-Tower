@@ -14,7 +14,7 @@ before(() => initPhysics());
 const MISTWOOD = getRegion("mistwood");
 const MISTWOOD_FOLK: [NpcId, readonly string[]][] = [
   ["herbalist", ["herbalist-fangs", "herbalist-mist"]],
-  ["burner", ["burner-rook"]],
+  ["burner", ["burner-rook", "burner-south"]],
 ];
 const QUEST_IDS = MISTWOOD_FOLK.flatMap(([, chain]) => chain);
 const MIN_GAP_TILES = 1.5;

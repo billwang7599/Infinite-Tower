@@ -16,7 +16,7 @@ const TOWNSFOLK: [NpcId, readonly string[]][] = [
   ["captain", ["captain-boars"]],
   ["cook", ["cook-meat"]],
   ["tamsin", ["tamsin-son"]],
-  ["chronicler", ["chronicler-roads"]],
+  ["chronicler", ["chronicler-roads", "chronicler-lands"]],
   ["priest", []],
   ["king", []],
   ["innkeeper", []],

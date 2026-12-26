@@ -55,7 +55,7 @@ export const LOOMSEND: RegionDef = {
     'TTTTTTTTTQQQQQQQQQTTTTTT####TTTTTTQQQQQQQQQTTTTTTTTT',
   ],
   campfires: [{ x: 14.5, z: 15.5 }, { x: -16.5, z: -5.5 }],
-  spawn: { x: 17.5, z: 15.5 },
+  spawn: { x: 17.5, z: 18.5 },
   view: 2,
   arenaId: KOBOLD_RUINS_ARENA.id,
   duelArenaId: KOBOLD_RUINS_ARENA.id,
@@ -67,7 +67,7 @@ export const LOOMSEND: RegionDef = {
     { enemy: "kobold-shieldbearer", at: { x: 2.5, z: -1.5 }, respawnTime: 18 },
     { enemy: "goblin-warlock", at: { x: 4.5, z: -8.5 }, respawnTime: 18 },
     { enemy: "cairn-wolf", at: { x: 11.5, z: 5.5 }, respawnTime: 16, arenaId: GRASS_FIELD_ARENA.id },
-    { enemy: "kobold-greatsword", at: { x: -0.5, z: -11.5 }, respawnTime: 18 },
+    { enemy: "kobold-greatsword", at: { x: -8.5, z: -8.5 }, respawnTime: 18 },
   ],
   grass: { stepDist: 1, chance: 0.12, enemies: [{ enemy: "cairn-wolf", weight: 2 }, { enemy: "pale-lurker", weight: 1 }] },
 };
