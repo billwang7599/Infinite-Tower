@@ -64,7 +64,7 @@ export interface SkyLook {
 }
 
 /** `flicker`: how far its brightness wavers, as a share. */
-/** `unshadowed`: too far off for its shadows to be seen (six more drawings of all it reaches). */
+/** `unshadowed`: too far off for its shadows to be seen (they'd be six more drawings of all it reaches). */
 /** `dayShare`: the share of its intensity a fire keeps in full daylight (fireLight.ts); none burns the same all day. */
 export interface MapLight { at: Vec3; color: Color3; intensity: number; rangeM: number; flicker: number; dayShare?: number; unshadowed?: boolean }
 
@@ -285,7 +285,7 @@ export function createSky(scene: Scene): Sky {
 
     castShadows(mesh, only) {
       if (only === "direct") bodyShadows.addShadowCaster(mesh);
-      else if (only) lamps.find((l) => l.def === only)?.shadows.addShadowCaster(mesh);
+      else if (only) lamps.find((l) => l.def === only && !only.unshadowed)?.shadows.addShadowCaster(mesh);
       else if (!casters.has(mesh)) {
         casters.add(mesh);
         if (!watched.has(mesh)) {

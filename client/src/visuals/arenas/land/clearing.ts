@@ -27,6 +27,9 @@ const ONLY_THERE: ReadonlySet<TileKind> = new Set<TileKind>(["bridge", "pad", "t
 const CROWN_TILES = 1.4;
 /** What a tile is shows on the ground this far round it (a path's ragged edge, a wall's shade). */
 const SHOWS_TILES = 2;
+/** Whether a fire is still drawn by a ring cleared `radius` tiles wide. */
+export const fireStays = (at: Vec2, fire: Vec2, radius: number): boolean => Math.hypot(fire.x - at.x, fire.z - at.z) > radius + 1;
+
 /** The ground is painted again in squares this wide. */
 const PART_TILES = 4;
 const FILL_REACH_TILES = 14;
@@ -55,7 +58,7 @@ export function clearing(world: WorldMap, at: Vec2, radius: number): Cleared {
   for (const r of taken) take(r);
 
   const map: WorldMap = {
-    ...world, tiles: laid(world, gone), campfires: world.campfires.filter((c) => Math.hypot(c.x - at.x, c.z - at.z) > radius + 1),
+    ...world, tiles: laid(world, gone), campfires: world.campfires.filter((c) => fireStays(at, c, radius)),
   };
   const cells = [...gone].map((k) => { const [x, z] = k.split(",").map(Number); return { x: x!, z: z! }; });
   const stays = (l: Ledge) => l.topY === 0 && l.look === undefined || !touches(l.rect);

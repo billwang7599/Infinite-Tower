@@ -27,20 +27,19 @@ import type { MapLight } from "../../sky/sky.js";
 import { placeArenaTrees, type ArenaTree } from "../../trees/arenaTrees.js";
 import { clearSpace } from "../../trees/treePlugin.js";
 import { mirrorSky } from "../../water/skyShare.js";
-import { clearing } from "./clearing.js";
+import { clearing, fireStays } from "./clearing.js";
 import { farShape, treeIn } from "./far.js";
 import { ringTurf, SHORT_COVER_M } from "./turf.js";
 
 /** Solid things stand at least this far past the ring (m), so none hangs over the fight or into the camera. */
 const PAST_RING_M = 1.5;
+const clearTiles = (radiusM: number): number => (radiusM + PAST_RING_M) / TILE_M;
 /** The land is whole this far from the middle, and only its shape (far.ts) past there, tiles. */
 const WHOLE_TILES = 20;
 /** Grass is thickest this near the middle, and trees throw shadows: further than either is seen from in the ring. */
 const CLOSE_GRASS_TILES = 12, SHADE_TILES = 16;
 /** What stands further past the ring than this (m) throws no shadow that's seen in it. */
 const SHADES_IN_M = 14;
-/** And a fire this far past it. */
-const FIRE_SHADES_M = 6;
 /** Asked for as the game starts, long before a fight. */
 const MODELS_WAIT_MS = 60_000;
 const CARD_TURN_RAD = 0.03;
@@ -62,22 +61,25 @@ export function landArt(scene: Scene): LandArt {
   return { art: terrainArt(scene), models: () => models };
 }
 
-/** The fires near a fight: only one right by the ring throws shadows. */
+/**
+ * The fires near a fight, but not one in the ring, which isn't drawn. None throws shadows: from out there they're too
+ * faint to see, and would draw each fighter six times over.
+ */
 export function lightsNear(map: WorldMap, place: FightPlace, reachTiles: number, radiusM: number): MapLight[] {
   const off = (l: MapLight) => Math.hypot(l.at.x - place.x, l.at.z - place.z);
-  return campfireLights(map).filter((l) => off(l) < reachTiles).map((l) => ({
-    ...l, at: { ...inArena(place, l.at), y: l.at.y * TILE_M }, rangeM: l.rangeM * TILE_M, unshadowed: off(l) * TILE_M > radiusM + FIRE_SHADES_M,
+  return campfireLights(map).filter((l) => off(l) < reachTiles && fireStays(place, l.at, clearTiles(radiusM))).map((l) => ({
+    ...l, at: { ...inArena(place, l.at), y: l.at.y * TILE_M }, rangeM: l.rangeM * TILE_M, unshadowed: true,
   }));
 }
 
 export function* landArena(
   ctx: ArenaScene, own: LandArt, land: Land, place: FightPlace, radiusM: number, root: TransformNode, lights: readonly MapLight[],
 ): Generator<void, void> {
-  const { scene, sky, camera } = ctx, clearTiles = (radiusM + PAST_RING_M) / TILE_M;
+  const { scene, sky, camera } = ctx, clear = clearTiles(radiusM);
   mirrorSky(scene, sky.colorUniforms);
   // Without its models the land would be drawn with its old sprites.
   while (own.models() === undefined) yield;
-  const cleared = clearing(land.map, place, clearTiles), { map } = cleared;
+  const cleared = clearing(land.map, place, clear), { map } = cleared;
   yield;
   const flow = nearFlow(land.flow, place), water = waterMap(map, flow);
   const put = (node: TransformNode) => {
@@ -88,7 +90,7 @@ export function* landArena(
     node.position.set(at.x, 0, at.z);
     node.computeWorldMatrix(true);
   };
-  const inRing = (p: Vec2) => Math.hypot(p.x - place.x, p.z - place.z) < clearTiles;
+  const inRing = (p: Vec2) => Math.hypot(p.x - place.x, p.z - place.z) < clear;
   const flora: ChunkPlants["flora"] = new Map();
   const cut: ChunkCut = {
     put,
@@ -115,8 +117,7 @@ export function* landArena(
     whole.add(chunkKey(rect.x, rect.z));
     for (const m of d.meshes) scene.addMesh(m);
     for (const m of d.meshes) if (m.material) ownOutline(m.material);
-    // By a fire only the fighters throw shadows: it draws each caster six times over.
-    for (const [m, only = "direct"] of d.casters) if (only === "direct" && nearRing(m, radiusM + SHADES_IN_M)) sky.castShadows(m, only);
+    for (const [m, only] of d.casters) if (nearRing(m, radiusM + SHADES_IN_M)) sky.castShadows(m, only);
     for (const m of d.coarse) m.setEnabled(false);
     for (const t of d.trees) trees.push(treeIn(place, t.name, t.spot, Math.hypot(t.spot.x - place.x, t.spot.z - place.z) < SHADE_TILES));
     yield;
@@ -128,7 +129,7 @@ export function* landArena(
     planted.at(-1)!.mesh.receiveShadows = true;
     yield;
   }
-  const turf = yield* ringTurf(scene, map, place, clearTiles, low);
+  const turf = yield* ringTurf(scene, map, place, clear, low);
   if (turf) planted.push(turf);
   yield* farShape(scene, map, place, whole, root, put, trees);
   placeArenaTrees(ctx, root, trees);

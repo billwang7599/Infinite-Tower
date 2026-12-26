@@ -21,7 +21,7 @@ function stage() {
   // As if the overworld had painted its ground already, so only what the ring changes is painted here.
   const { pxPerTile } = smoothGround()!, picture = smoothCanvas(scene, "ground", 16 * pxPerTile, 16 * pxPerTile, () => {});
   return {
-    scene,
+    scene, sky,
     build(place: FightPlace) {
       const root = new TransformNode("arena", scene), lights = lightsNear(layout, place, 20, RADIUS_M);
       sky.look(arenaSky("grass-field"), lights);
@@ -83,26 +83,20 @@ describe("a fight's piece of the land", () => {
     assert.ok(Math.abs(light.at.x + 20) < 1 && Math.abs(light.at.z) < 1);
   });
 
-  test("by a fire the land throws no shadows from it, only from the sun (six drawings of everything)", () => {
-    const { build, scene } = stage(), fire = layout.campfires[0]!, casts = (type: typeof PointLight | typeof DirectionalLight) =>
-      scene.lights.filter((l) => l instanceof type && l.getShadowGenerator()).flatMap((l) => l.getShadowGenerator()!.getShadowMap()!.renderList!)
-        .filter((m) => m.name !== SHADOW_ANCHOR).length;
-    build({ x: fire.x + 8, z: fire.z, turnRad: 0 });
-    assert.equal(casts(PointLight), 0);
-    assert.ok(casts(DirectionalLight) > 0);
-    scene.dispose();
+  test("a fire in the ring, which isn't drawn, doesn't light it", () => {
+    const fire = layout.campfires[0]!;
+    assert.deepEqual(lightsNear({ ...layout, campfires: [fire] }, { x: fire.x + 3, z: fire.z, turnRad: 0 }, 20, RADIUS_M), []);
   });
 
-  test("only a fire right by the ring throws shadows", () => {
-    const fire = layout.campfires[0]!, off = (tiles: number) =>
-      lightsNear(layout, { x: fire.x + tiles, z: fire.z, turnRad: 0 }, 20, RADIUS_M)[0]?.unshadowed;
-    assert.deepEqual([off(8), off(18)], [false, true]);
-    const scene = new Scene(new NullEngine()), sky = createSky(scene), box = MeshBuilder.CreateBox("wolf", {}, scene);
-    sky.look(arenaSky("grass-field"), lightsNear(layout, { x: fire.x + 18, z: fire.z, turnRad: 0 }, 20, RADIUS_M));
-    sky.castShadows(box);
-    const casts = scene.lights.filter((l) => l instanceof PointLight)
-      .some((l) => l.getShadowGenerator()!.getShadowMap()!.renderList!.includes(box));
-    assert.equal(casts, false);
+  test("by a fire neither the land nor a fighter throws shadows from it, only from the sun (six drawings of everything)", () => {
+    const { build, scene, sky } = stage(), fire = layout.campfires[0]!, casts = (type: typeof PointLight | typeof DirectionalLight) =>
+      scene.lights.filter((l) => l instanceof type && l.getShadowGenerator()).flatMap((l) => l.getShadowGenerator()!.getShadowMap()!.renderList!)
+        .filter((m) => m.name !== SHADOW_ANCHOR).length;
+    build({ x: fire.x + 10, z: fire.z, turnRad: 0 });
+    sky.castShadows(MeshBuilder.CreateBox("wolf", {}, scene));
+    assert.ok(scene.lights.some((l) => l instanceof PointLight && l.isEnabled()));
+    assert.equal(casts(PointLight), 0);
+    assert.ok(casts(DirectionalLight) > 1);
     scene.dispose();
   });
 });
