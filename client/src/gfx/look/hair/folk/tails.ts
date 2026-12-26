@@ -38,7 +38,7 @@ const SWEPT = {
   ],
 } as const;
 
-/** Swept back to a short tail, tied high with a thong. */
+/** Swept back to a short tail, tied high with a band. */
 export const HIGH_TAIL = {
   front: {
     ears: true,

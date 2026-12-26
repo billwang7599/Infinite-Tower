@@ -49,7 +49,7 @@ export const FOLK_HAIR = {
   chestnut: ["#21120d", "#402419", "#5e3726", "#7d4d36", "#9d6e52", "#c7a083"],
   raven: ["#120e19", "#1b1626", "#261f35", "#342a49", "#4d3f69", "#86759f"],
   frost: ["#3a364c", "#6d6784", "#9d97b4", "#c9c4dc", "#e6e2f1", "#fbfaff"],
-  umber: ["#12100f", "#201a19", "#2e2625", "#3f3433", "#594a47", "#8b7a74"],
+  snow: ["#4a4342", "#80766f", "#aca098", "#dad2ca", "#ece7e0", "#faf8f4"],
 } as const satisfies Record<string, Ramp>;
 export type FolkHair = keyof typeof FOLK_HAIR;
 export type Dye = keyof typeof COSTUME_COLORS;

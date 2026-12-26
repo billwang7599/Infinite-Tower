@@ -16,7 +16,7 @@ const cord = (px: Px, x: number) => px(x, 17, 8, 1, hem);
 
 function gown(px: Px, x: number): void {
   px(x, 13, 8, 8, robe);
-  px(x + 1, 14, 3, 6, robeHi);
+  px(x + 1, 14, 3, 6, robeHi); px(x + 7, 14, 1, 6, shade);
   px(x - 1, 20, 10, 1, hem);
   px(x + 1, 21, 2, 2, skin); px(x + 5, 21, 2, 2, skin); // feet
 }

@@ -2,7 +2,7 @@
  * How the chibi's hair is drawn: each cut (short.ts, bob.ts, long.ts, ponytail.ts) is a hand-drawn grid for each way it
  * faces, from the same crown (crowns.ts), close to the skull (head.ts). Light from the top left. The outline pass
  * (pixels.ts) draws the edges, so a grid holds only the tones inside them.
- * Letters: tones of hair, h shine, l light, b base, s shadow, d deep; of the tie, T base, t shadow; k a leather thong; "." is left alone.
+ * Letters: tones of hair, h shine, l light, b base, s shadow, d deep; of the tie, T base, t shadow; k a rust-red band; "." is left alone.
  */
 import { ink, type Art, type ChibiFacing, type Piece } from "../art.js";
 import { CHIBI_EARS } from "../head.js";
@@ -11,7 +11,7 @@ import { BASE, DEEP, LIGHT, SHADOW, SHINE, gridMask, rect, shift, type Ink, type
 const LEGEND: Record<string, Ink> = {
   h: ink("hair", SHINE), l: ink("hair", LIGHT), b: ink("hair", BASE), s: ink("hair", SHADOW), d: ink("hair", DEEP),
   T: ink("accent", BASE), t: ink("accent", SHADOW),
-  k: ink("leather", BASE),
+  k: ink("rust", SHADOW),
 };
 /** Every grid's top left. */
 const X = 6, Y = 3;

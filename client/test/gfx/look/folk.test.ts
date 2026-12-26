@@ -56,7 +56,7 @@ describe("townspeople's own haircuts", () => {
   test("the cropped, balding and swept-back cuts leave the brow bare; those with a fringe or a parting don't", () => {
     for (const cut of CUTS) {
       const brow = columns(drawChibi({ ...GREEN, cut }, "front"), 10, chibiSkin("porcelain")).length;
-      if (["braid", "fringedBraid", "sideParted", "partedTail", "ringlets", "lowTail", "raked", "sweptLong"].includes(cut)) assert.ok(brow < 10, `${cut}: ${brow}`);
+      if (["braid", "fringedBraid", "sideParted", "partedTail", "ringlets", "lowTail", "raked", "sweptLong", "sweptBob"].includes(cut)) assert.ok(brow < 10, `${cut}: ${brow}`);
       else assert.ok(brow >= 10, `${cut}: ${brow}`);
     }
   });
@@ -79,7 +79,7 @@ describe("townspeople's own haircuts", () => {
   });
 
   test("off the brow, the hair meets it without a dark line, which would make a cap of it", () => {
-    for (const cut of ["cropped", "raked", "highTail", "sweptLong"] as const) for (const facing of ["front", "frontQuarter", "side"] as const) {
+    for (const cut of ["cropped", "raked", "highTail", "sweptLong", "sweptBob"] as const) for (const facing of ["front", "frontQuarter", "side"] as const) {
       const pic = drawChibi({ ...GREEN, cut }, facing);
       for (const y of range(9, 11)) {
         const dark = columns(pic, y, [HAIR.green[0]]).filter((x) => x >= 10 && x <= 20);
