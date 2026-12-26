@@ -11,7 +11,7 @@ import { ITEM_RAMPS } from "../../../gfx/items/items.js";
 import type { Picture } from "../../../gfx/look/art.js";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
 import { colorsOf, type DrawnLook } from "../../../gfx/look/look.js";
-import { PLAYER_WEAR, type Ramp } from "../../../gfx/look/palette.js";
+import type { Ramp } from "../../../gfx/look/palette.js";
 import { BASE, DEEP, SHADOW } from "../../../gfx/look/pixels.js";
 import { colorMaterial } from "../../materials.js";
 import { TOON_ON } from "../../toon/flag.js";
@@ -132,7 +132,7 @@ export function buildPerson(
   const { look } = b, build = BATTLE_BUILDS[look.body];
   const ramps: Readonly<Record<string, Ramp>> = {
     ...ITEM_RAMPS, ...colorsOf(look), tie: colorsOf(look).accent!,
-    ...(isPlayerLook(look) && { accent: PLAYER_WEAR.strap }), // a player's hem and cuffs, as brown as their strap
+    ...(isPlayerLook(look) && { accent: colorsOf(look).leather! }), // a player's hem and cuffs, as brown as their strap
   };
   const materials = new Map<MaterialKey, StandardMaterial>(), meshes: Mesh[] = [];
   const trims = (key: MaterialKey) => key === "accent" || key === "tie";
