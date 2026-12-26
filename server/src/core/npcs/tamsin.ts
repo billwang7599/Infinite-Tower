@@ -55,7 +55,7 @@ export const TAMSIN: Npc = {
           when: { done: "tamsin-ashes" },
           lines: [
             "One pair of boots. I'd know them anywhere, the left heel turns in. I had them mended twice.",
-            "People tell me what that stair is. The priest says one thing and the baker says another, and neither "
+            "People tell me what that stair is. The priest says one thing and Bette says another, and neither "
               + "of them has seen it.",
             "I don't need to know what it is. I need him to come back down it. The hat suits you, by the way.",
           ],
