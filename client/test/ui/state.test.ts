@@ -130,7 +130,7 @@ describe("UiState dialogue", () => {
     const ui = new UiState();
     ui.openDialogue("Hollis", "hollis", LINES);
     assert.deepEqual(ui.dialogue.get(), {
-      open: true, name: "Hollis", npc: "hollis", lines: LINES, line: 0, offer: null,
+      open: true, name: "Hollis", npc: "hollis", face: null, lines: LINES, line: 0, offer: null,
     });
     ui.nextLine();
     ui.nextLine();
