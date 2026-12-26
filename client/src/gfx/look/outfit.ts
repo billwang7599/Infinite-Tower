@@ -46,7 +46,7 @@ const battleSleeves: Draw<BattleFrame> = (pen, { arms, hands, middle, armpitY })
 
 /** Where the chibi's sleeves stop: the hands under them are bare, a light row over a shaded one. */
 export const chibiSleeves = ({ arms, waistY }: Frame): Mask => both(arms, above(waistY - 1));
-const bareHands: Draw = (pen, { arms, waistY }) => {
+export const bareHands: Draw = (pen, { arms, waistY }) => {
   const hands = both(arms, below(waistY));
   pen.fill(hands, ink("skin", BASE));
   pen.shade(underside(hands, 1), SHADOW, "skin");

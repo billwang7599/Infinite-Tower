@@ -52,6 +52,8 @@ export const EYES = {
   red: ["#2b0b11", "#591521", "#8b2331", "#bd3b44", "#e06f6b", "#f7c6ba"],
   gold: ["#372407", "#6b450f", "#a06d1b", "#cf9d33", "#eac76a", "#fbedc2"],
   violet: ["#1d1133", "#3b2460", "#5c3c8c", "#8360b6", "#ad90d6", "#e2d6f3"],
+  /** The players' dark red, as in their conversation bust. */
+  garnet: ["#2c0814", "#4e0f1c", "#6c1722", "#8e1c2b", "#b32c3a", "#f6b0a8"],
 } as const satisfies Record<string, Ramp>;
 
 /** Outfit colors: mostly black, grey and white, like Arknights' uniforms. */
@@ -62,6 +64,8 @@ export const DYES = {
   slate: ["#0e121a", "#1b2230", "#283244", "#3a465b", "#556279", "#808ca1"],
   oxblood: ["#180a0d", "#31151a", "#482025", "#612c31", "#7b4442", "#9f675e"],
   moss: ["#111410", "#1f251b", "#2d3627", "#3f4a36", "#58664a", "#7e8b6b"],
+  /** Undyed, warm in the light: the players' tunic, as in their conversation bust. */
+  linen: ["#4e3a42", "#a48880", "#d6bea4", "#f6e8ce", "#fffaec", "#ffffff"],
 } as const satisfies Record<string, Ramp>;
 
 /** The one bright color on the clothes: trim, cords, piping. */
@@ -72,6 +76,13 @@ export const ACCENTS = {
   gold: ["#33230a", "#5f4313", "#8d661e", "#bb912f", "#dbb95b", "#f6e5ad"],
   violet: ["#1e1033", "#3b2063", "#5a3394", "#7d4fc2", "#a684de", "#e1d3f6"],
   white: ["#3a3c44", "#7b7e88", "#aeb1ba", "#d9dbe0", "#eeeff2", "#ffffff"],
+} as const satisfies Record<string, Ramp>;
+
+/** What else is the players' own: plain brown trousers, the strap across the chest, and a hair tie that shows on red hair. */
+export const PLAYER_WEAR = {
+  trousers: ["#241812", "#3c2a20", "#574034", "#75594a", "#93745f", "#b8997f"],
+  strap: ["#3a2020", "#56302c", "#8a583e", "#b07a54", "#c89468", "#e0b48a"],
+  paleTie: ["#4e3a42", "#887068", "#c4ac94", "#f6e8ce", "#fffaec", "#ffffff"],
 } as const satisfies Record<string, Ramp>;
 
 /** Materials every character shares, whatever they picked. Gear brings its own (leather, iron...) here too. */

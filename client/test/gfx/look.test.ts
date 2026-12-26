@@ -247,9 +247,9 @@ describe("the chibi's legs, facing front and back", () => {
     }
   });
 
-  test("the right one is in shadow, with a dark line where they meet", () => {
+  test("the right one is in shadow, with a dark line where they meet, under the tunic's hem", () => {
     for (const { name, pic, middle, top, bottom } of chibiLegs()) {
-      for (const [part, y] of [["trousers", top], ["boots", bottom]] as const) {
+      for (const [part, y] of [["trousers", top + 1], ["boots", bottom]] as const) {
         const [left, line, right] = [-1, 0, 1].map((dx) => brightness(pic, middle + dx, y));
         assert.ok(left! > right! && right! > line!, `${name}, ${part}: ${left} > ${right} > ${line}`);
       }

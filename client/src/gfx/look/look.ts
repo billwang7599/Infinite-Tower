@@ -3,7 +3,7 @@
  * portrait, the chibi facing each way, and the battle sprite in each pose from behind and the front. Each option id
  * indexes its art or colors here, so an option shared/ lists without art doesn't compile.
  */
-import type { Hand, Look } from "@infinite-tower/shared";
+import { isPlayerLook, type Hand, type Look } from "@infinite-tower/shared";
 import {
   render, type Art, type BattleFacing, type BattleFrame, type ChibiFacing, type Picture, type Sketch,
 } from "./art.js";
@@ -17,7 +17,8 @@ import { FOLK_CUTS, type FolkCut } from "./hair/folk.js";
 import { FACE_SHAPES } from "./head.js";
 import { CROWN_CUTS, HAIR_STYLES } from "./hair/index.js";
 import { STARTER_CLOTHES, type Wear } from "./outfit.js";
-import { ACCENTS, DYES, EYES, FIXED, HAIR, SKIN, type Ramp } from "./palette.js";
+import { ACCENTS, DYES, EYES, FIXED, HAIR, PLAYER_HAIRS, PLAYER_WEAR, SKIN, type Ramp } from "./palette.js";
+import { LINEN_TUNIC, LINEN_TUNIC_FLIPPED } from "./tunic.js";
 import { SWORD } from "./sword.js";
 
 export type { Look };
@@ -49,19 +50,22 @@ export const portraitSketch = (look: Look, wear: Wear = STARTER_CLOTHES): Sketch
   parts: lookArts(look, wear).map(([part, art]) => [part, art.portrait]),
 });
 
-export const chibiSketch = (look: DrawnLook, facing: ChibiFacing, wear: Wear = STARTER_CLOTHES): Sketch => ({
+/** `flipped`: the picture will be turned to the right, so what's on one shoulder is drawn on the other. */
+export const chibiSketch = (look: DrawnLook, facing: ChibiFacing, wear: Wear = STARTER_CLOTHES, flipped = false): Sketch => ({
   view: "chibi", frame: BODY_TYPES[look.body].chibi[facing],
   colors: {
     ...colorsOf(look), ...COSTUME_COLORS, skin: chibiSkin(look.skin),
     ...(look.hairShade && { hair: FOLK_HAIR[look.hairShade] }), ...(look.dye && { cloth: COSTUME_COLORS[look.dye] }),
   },
-  parts: lookArts(look, dressed(look, wear)).map(([part, art]) =>
+  parts: lookArts(look, dressed(look, wear, flipped)).map(([part, art]) =>
     [part, (part === "hair" && look.cut ? FOLK_CUTS[look.cut] : art).chibi?.[facing]]),
 });
 
-/** Their costume over the starter clothes and under any gear, whichever the wear lists first. */
-const dressed = ({ costume }: DrawnLook, wear: Wear): Wear =>
-  (costume ? { ...STARTER_CLOTHES, costume: costumeArt(costume), ...wear } : wear);
+/** A player's linen tunic in place of the plain one; a townsperson's costume over the starter clothes and under any gear. */
+function dressed(look: DrawnLook, wear: Wear, flipped: boolean): Wear {
+  if (isPlayerLook(look)) return wear.tunic ? { ...wear, tunic: flipped ? LINEN_TUNIC_FLIPPED : LINEN_TUNIC } : wear;
+  return look.costume ? { ...STARTER_CLOTHES, costume: costumeArt(look.costume), ...wear } : wear;
+}
 
 export function battleSketch(
   look: Look, pose: Pose | SwordPose, frame = 0, facing: BattleFacing = "back", wear: Wear = STARTER_CLOTHES,
@@ -77,8 +81,8 @@ export function battleSketch(
 export const drawPortrait = (look: Look, wear?: Wear): Picture => render(portraitSketch(look, wear));
 
 /** The chibi facing `facing`; the overworld picks one by where the player last walked. */
-export const drawChibi = (look: DrawnLook, facing: ChibiFacing, wear?: Wear): Picture =>
-  render(chibiSketch(look, facing, wear));
+export const drawChibi = (look: DrawnLook, facing: ChibiFacing, wear?: Wear, flipped?: boolean): Picture =>
+  render(chibiSketch(look, facing, wear, flipped));
 
 const TRACED_PARTS: Readonly<Record<string, Readonly<Record<string, Art>>>> = {
   hair: HAIR_STYLES, eyes: EYE_TYPES, mouth: MOUTH_TYPES,
@@ -112,5 +116,10 @@ export const drawBattle = (...args: Parameters<typeof battleSketch>): Picture =>
 
 export const colorsOf = (look: Look): Readonly<Record<string, Ramp>> => ({
   ...FIXED, skin: SKIN[look.skin], hair: HAIR[look.hairColor], iris: EYES[look.eyeColor], cloth: DYES[look.outfit],
-  accent: ACCENTS[look.accent],
+  accent: ACCENTS[look.accent], ...(isPlayerLook(look) && playersOwn(look)),
+});
+
+const playersOwn = ({ hairColor, accent }: Look): Readonly<Record<string, Ramp>> => ({
+  hair: PLAYER_HAIRS[hairColor], wool: PLAYER_WEAR.trousers, strap: PLAYER_WEAR.strap,
+  accent: hairColor === "red" ? PLAYER_WEAR.paleTie : ACCENTS[accent],
 });

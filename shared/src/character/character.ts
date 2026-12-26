@@ -21,9 +21,9 @@ export const LOOK_OPTIONS = {
   hair: ["short", "bob", "long", "ponytail"],
   hairColor: ["black", "brown", "blonde", "red", "pink", "silver", "blue", "green"],
   eyes: ["round", "sharp", "sleepy", "cat"],
-  eyeColor: ["amber", "blue", "teal", "red", "gold", "violet"],
+  eyeColor: ["amber", "blue", "teal", "red", "gold", "violet", "garnet"],
   mouth: ["smile", "flat", "grin", "cat", "pout"],
-  outfit: ["soot", "ash", "chalk", "slate", "oxblood", "moss"],
+  outfit: ["soot", "ash", "chalk", "slate", "oxblood", "moss", "linen"],
   accent: ["orange", "cyan", "crimson", "gold", "violet", "white"],
 } as const;
 
@@ -53,11 +53,14 @@ export function savedCharacter({ name, gender, hair }: Character & { look?: unkn
   return { name, gender, ...(isHair(hair) && { hair: { style: hair.style, color: hair.color } }) };
 }
 
-/** The one look every player wears, under their own hair and gear. */
+/** The one look every player wears, under their own hair and gear: an undyed linen tunic and dark red eyes. */
 export const PLAYER_LOOK: Look = {
-  body: "medium", face: "soft", skin: "light", hair: "short", hairColor: "black", eyes: "round", eyeColor: "blue",
-  mouth: "smile", outfit: "slate", accent: "crimson",
+  body: "medium", face: "soft", skin: "light", hair: "short", hairColor: "black", eyes: "round", eyeColor: "garnet",
+  mouth: "smile", outfit: "linen", accent: "crimson",
 };
+
+/** Undyed linen is the players' alone, and tells them from anyone else drawn. */
+export const isPlayerLook = (look: Look): boolean => look.outfit === PLAYER_LOOK.outfit;
 
 export const DEFAULT_HAIR: Hair = { style: PLAYER_LOOK.hair, color: PLAYER_LOOK.hairColor };
 

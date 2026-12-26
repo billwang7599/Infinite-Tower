@@ -15,7 +15,7 @@ import { NPC_LOOKS } from "../../../src/visuals/npcs/index.js";
 const SIZE = VIEWS.chibi.width;
 const CUTS = Object.keys(FOLK_CUTS) as FolkCut[];
 const range = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
-const GREEN = { ...PLAYER_LOOK, hairColor: "green", skin: "porcelain", accent: "crimson" } as const;
+const GREEN = { ...PLAYER_LOOK, outfit: "slate", hairColor: "green", skin: "porcelain", accent: "crimson" } as const;
 const each = (run: (cut: FolkCut, facing: ChibiFacing, name: string) => void) => {
   for (const cut of CUTS) for (const facing of CHIBI_FACINGS) run(cut, facing, `${cut} ${facing}`);
 };

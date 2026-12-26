@@ -103,13 +103,13 @@ export class PlayerLook<Sprite> {
 export const chibiDraw = (look: DrawnLook, facing: ChibiFacing, gear: WornGear = {}, foot?: Foot): SpriteDraw => (px) => {
   const mirrored = facing !== "front" && facing !== "back", quarter = mirrored && facing !== "side";
   const wear = wornWear(gear, quarter), ahead = foot && (mirrored ? OTHER_FOOT[foot] : foot);
-  const pic = ahead ? drawStep(look, facing, ahead, wear) : drawChibi(look, facing, wear);
+  const pic = ahead ? drawStep(look, facing, ahead, wear, mirrored) : drawChibi(look, facing, wear, mirrored);
   paint(px, pic, SPRITE_PX / VIEWS.chibi.width, mirrored);
 };
 
-/** A quarter view turned to the left, for gear that a mirrored picture would put on the wrong hip. */
+/** Turned to the left, for gear or a strap that a mirrored picture would put on the wrong side. */
 export const chibiDrawLeft = (
-  look: DrawnLook, facing: "frontQuarter" | "backQuarter", gear: WornGear, foot?: Foot,
+  look: DrawnLook, facing: "frontQuarter" | "side" | "backQuarter", gear: WornGear, foot?: Foot,
 ): SpriteDraw => (px) => {
   const wear = wornWear(gear);
   paint(px, foot ? drawStep(look, facing, foot, wear) : drawChibi(look, facing, wear), SPRITE_PX / VIEWS.chibi.width);

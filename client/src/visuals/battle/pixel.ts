@@ -8,7 +8,7 @@ import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";
 import { GeometryBufferRenderer } from "@babylonjs/core/Rendering/geometryBufferRenderer.js";
 import type { StencilState } from "@babylonjs/core/States/stencilState.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { ACCENTS, DYES, EYES, FIXED, HAIR, PLAYER_HAIRS, SKIN, type Ramp } from "../../gfx/look/palette.js";
+import { ACCENTS, DYES, EYES, FIXED, HAIR, PLAYER_HAIRS, PLAYER_WEAR, SKIN, type Ramp } from "../../gfx/look/palette.js";
 import { sunRays } from "../sky/rays.js";
 import type { Sky } from "../sky/sky.js";
 import { seeThroughWhile } from "../toon/ditherPass.js";
@@ -65,7 +65,7 @@ export function pixelBands(base: number, fovRad: number): number[] {
 }
 
 export function rampTones(): [number, number, number][] {
-  const ramps: Ramp[] = [SKIN, HAIR, PLAYER_HAIRS, EYES, DYES, ACCENTS, FIXED].flatMap((group) => Object.values(group));
+  const ramps: Ramp[] = [SKIN, HAIR, PLAYER_HAIRS, EYES, DYES, ACCENTS, PLAYER_WEAR, FIXED].flatMap((group) => Object.values(group));
   const hexes = [...new Set(ramps.flat())];
   return hexes.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]);
 }
