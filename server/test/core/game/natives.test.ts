@@ -13,7 +13,7 @@ import { doStep, linesFor, offeredQuest, startSession, talkTo } from "./helpers.
 before(() => initPhysics());
 
 const NATIVES: [NpcId, readonly string[]][] = [
-  ["corwin", ["corwin-blind", "corwin-count"]],
+  ["corwin", ["corwin-blind", "corwin-count", "corwin-water"]],
   ["ilse", ["ilse-weights", "ilse-snapped"]],
 ];
 
