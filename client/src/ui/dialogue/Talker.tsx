@@ -1,4 +1,4 @@
-/** One of the two talking, standing free behind their end of the box: at full brightness while they speak. */
+/** One of the two talking, standing free behind their end of the box: a shade dimmer while they listen. */
 import { AnonymousPicture } from "../components/AnonymousPicture.js";
 import { Bust, type Face } from "./Bust.js";
 import { BUST_INSET_PX, type BustFit } from "./fit.js";
@@ -27,7 +27,7 @@ export function Talker({ who, face, speaking, fit, framePx }: TalkerProps) {
       style={{ [SIDE_OF[who]]: BUST_INSET_PX, marginBottom: -SUNK_PX, clipPath: CUT_AT_FOOT }}
     >
       {face
-        ? <Bust face={face} mirrored={isMirrored(who)} fit={fit} framePx={framePx} className={`${SHADOW} ${speaking ? "" : "brightness-90"}`} />
+        ? <Bust face={face} mirrored={isMirrored(who)} fit={fit} framePx={framePx} className={`${SHADOW} ${speaking ? "" : "brightness-95"}`} />
         : <AnonymousToken sizePx={framePx} />}
     </div>
   );

@@ -38,7 +38,7 @@ export function Bust({ face, mirrored = false, fit, framePx, className = "" }: B
 
   // Before it's shown, so it's never seen empty.
   useLayoutEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
+    const ctx = canvas.current?.getContext("2d", { willReadFrequently: true });
     if (!ctx) return;
     ctx.clearRect(0, 0, width, height);
     draw(ctx, face, width);
