@@ -50,6 +50,9 @@ marked a draft is the agents' (Bill gave them full creative control over lore) a
   doesn't make you one of their order. Each god's order holds masters and hopefuls alike. Blessings come now and then
   to the talented, not the most devout. Players can be blessed too, through high faith with a god; blessings have no
   cap and aren't inscriptions.
+- **Crafting is shaping soul** (approved by Bill): everything that lives or grows holds a little soul, trees, ore and
+  beasts alike. Higher floors hold more, so their materials are stronger. To craft is to shape that soul into something
+  useful. Each god's order guards one craft, and its masters teach it. An avatar can become a master too.
 
 Drafts: four philosophies (the Harvest: feed the starving world; the Ascent: let the strong rise; the Oath:
 bind avatars and send them home; the Turning: death must take its due), twelve gods with a domain, a philosophy and an
@@ -82,8 +85,7 @@ the game's code and lines.
 ## Ring 4: the Tower
 
 Bill's: the world is a tower of floors ("i do think i want the idea of levels back"). Each floor is semi-open and a
-sandbox; each player opens the next by beating its guardian, alone or in a group; gathering and crafting wait for the
-lore ("lore first"). Built today is still one seamless map. Everything below is a draft (from PR #364; Bill answered
+sandbox; each player opens the next by beating its guardian, alone or in a group. Built today is still one seamless map. Everything below is a draft (from PR #364; Bill answered
 its pitch with "Tweak it" and left the rest to the agents).
 
 - **Floors.** Each floor is a land of its own, walked freely, its regions joined with no loading. Between floors
