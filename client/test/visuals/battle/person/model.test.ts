@@ -6,7 +6,7 @@ import {
 import {
   PLAYER_LOOK, emptyEquipment, itemDef, LOOK_OPTIONS, type Equipment, type ItemId, type Look,
 } from "@infinite-tower/shared";
-import { ACCENTS, DYES, EYES, HAIR, SKIN } from "../../../../src/gfx/look/palette.js";
+import { ACCENTS, DYES, EYES, HAIR, PLAYER_HAIRS, SKIN } from "../../../../src/gfx/look/palette.js";
 import { BASE } from "../../../../src/gfx/look/pixels.js";
 import { SPRITE_SIZE } from "../../../../src/visuals/battle/pose.js";
 import { STARTER_WEAR, type PersonWear } from "../../../../src/visuals/battle/person/body.js";
@@ -44,6 +44,19 @@ describe("the 3D person's build, from the look", () => {
     assert.equal(colors.iris, EYES.gold[BASE]);
     assert.equal(colors.cloth, DYES.moss[BASE]);
     assert.equal(colors.accent, ACCENTS.cyan[BASE]);
+  });
+
+  test("a player fights in linen with brown trim and their own hair's colours, the tie still bright", () => {
+    const { colors } = personBuild({ ...PLAYER_LOOK, hairColor: "pink" });
+    assert.deepEqual([colors.hair, colors.cloth, colors.iris], [PLAYER_HAIRS.pink[BASE], DYES.linen[BASE], EYES.garnet[BASE]]);
+    const redness = (look: Look, name: string) => {
+      const { scene, model } = built({ ...look, hair: "ponytail" });
+      const { r, g } = toonMarkOf(model.materials.find((m) => m.name === name)!).base as Color3;
+      scene.dispose();
+      return r / g;
+    };
+    assert.ok(redness(PLAYER_LOOK, "person-accent") < 2 && redness(PLAYER_LOOK, "person-tie") > 3);
+    assert.ok(redness({ ...PLAYER_LOOK, outfit: "slate" }, "person-accent") > 3, "anyone else keeps their accent");
   });
 
   test("a wider body type is wider at the shoulders, waist and hips, and as tall", () => {
@@ -176,17 +189,17 @@ describe("the 3D person's model", () => {
     scene.dispose();
   });
 
-  test("pale hair (silver, blonde, pink) is lit no brighter than it can show in the sun; darker hair is as it was", () => {
+  test("bright hair is lit no brighter than it can show in the sun; darker hair is as it was", () => {
     const lit = (hairColor: Look["hairColor"]) => {
       const { scene, model } = built({ ...PLAYER_LOOK, hairColor });
       const lightOn = (name: string) => model.materials.find((m) => m.name === name)!.diffuseColor.r;
       const of = lightOn("person-hair") / lightOn("person-face");
       scene.dispose();
-      const channels = [1, 3, 5].map((i) => parseInt(HAIR[hairColor][BASE].slice(i, i + 2), 16) / 255);
+      const channels = [1, 3, 5].map((i) => parseInt(PLAYER_HAIRS[hairColor][BASE].slice(i, i + 2), 16) / 255);
       return { of, bright: of * Math.max(...channels) };
     };
     for (const color of LOOK_OPTIONS.hairColor) assert.ok(lit(color).bright <= 0.6 + 1e-6, `${color} ${lit(color).bright.toFixed(2)}`);
-    for (const color of ["black", "brown", "red", "blue", "green"] as const) assert.equal(lit(color).of, 1, color);
+    for (const color of ["black", "brown", "green"] as const) assert.equal(lit(color).of, 1, color);
   });
 
   test("a sword, a hat or something slung on the back has a joint to hang from", () => {

@@ -225,7 +225,7 @@ export function buildHead(kit: Kit, head: TransformNode, hair: TransformNode, lo
     part(loft(scene, "person-tail", sections, undefined, TAIL_STRANDS), hair, mat("hair"));
   }
   if (style.tie) {
-    const tie = part(MeshBuilder.CreateSphere("person-tie", { diameter: 2, segments: 12 }, scene), hair, mat("accent"));
+    const tie = part(MeshBuilder.CreateSphere("person-tie", { diameter: 2, segments: 12 }, scene), hair, mat("tie"));
     const at = offPivot(inHead(style.tie));
     tie.position.set(at.x, at.y, at.z);
     tie.scaling.set(R.x * 0.2, R.y * 0.2, R.z * 0.16);
