@@ -90,3 +90,18 @@ export const hut: Shape = (rand) => {
   }
   return g;
 };
+
+/** Peat cut and stood up to dry, three little stacks of it, and nobody back to carry it home. */
+export const peat: Shape = (rand) => {
+  const g = new Geo();
+  for (const [x, z, courses] of [[-0.58, 0.05, 4], [0.1, -0.12, 5], [0.68, 0.12, 3]] as const) {
+    for (let k = 0; k < courses; k++) {
+      const long = 0.3 - k * 0.035, y = k * 0.15, shift = (rand() - 0.5) * 0.05;
+      for (const side of [-1, 1]) {
+        const along = k % 2 === 0, o = side * long * 0.52, w = long * 0.42;
+        g.box([x + shift + (along ? -long : o - w), y, z + (along ? o - w : -long)], [x + shift + (along ? long : o + w), y + 0.14, z + (along ? o + w : long)], C.woodDark, k === courses - 1 ? DARK : C.woodDark);
+      }
+    }
+  }
+  return g;
+};

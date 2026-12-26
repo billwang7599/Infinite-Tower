@@ -1,6 +1,6 @@
 import type { Landmark } from "../../overworld/solids/landmarks.js";
 import { Geo } from "../../overworld/solids/geo.js";
-import { cairn, cupStone, hut, remembered, sledge, waymark } from "./finds.js";
+import { cairn, cupStone, hut, peat, remembered, sledge, waymark } from "./finds.js";
 import { dyke, standing } from "./stones.js";
 
 /** The ring's stones: where each stands, how high and how wide, turned to face the cairn. No two are a pair. */
@@ -31,6 +31,9 @@ export const CAIRN_MOOR_LANDMARKS: readonly Landmark[] = [
   ...WAYMARKS.map(([x, z]): Landmark => ({ rect: { x, z, w: 1, h: 1 }, heightTiles: 2, shape: waymark })),
   { rect: { x: 2, z: -4, w: 3, h: 1 }, heightTiles: 1, shape: cupStone },
   { rect: { x: -15, z: -7, w: 2, h: 1 }, heightTiles: 1, shape: sledge },
+  { rect: { x: 24, z: -5, w: 2, h: 1 }, heightTiles: 1, shape: peat },
+  // One that stands apart from the ring, across the tarn, as if it was looking back at it.
+  { rect: { x: 23, z: 11, w: 1, h: 1 }, heightTiles: 4, shape: (rand) => { const g = new Geo(); standing(g, rand, 0, 0, 2.9, 0.58, 0.4); return g; } },
   { rect: { x: 24, z: 4, w: 3, h: 2 }, heightTiles: 2, shape: hut },
   { rect: { x: -13, z: 13, w: 11, h: 1 }, heightTiles: 1, shape: remembered(11) },
   // The march dyke along the north and east, and past it nothing but moor.
