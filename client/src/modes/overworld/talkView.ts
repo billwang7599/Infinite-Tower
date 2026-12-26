@@ -14,6 +14,10 @@ export const TALK = {
   easeTime: 0.35,
   /** As far down as it looks, one of you right behind the other. */
   inLineRad: 38 * DEG,
+  /** Never lower than this, however far up you were looking: you'd see neither. */
+  leastRad: 8 * DEG,
+  /** The height it looks at: your chests, so that you both stand clear of the box. */
+  pivotTiles: 0.8,
   /** Out at least this far, however near you had zoomed. */
   nearTiles: 6,
   /** A person's width, and how much of the view's height the two may take across (less than fit.ts's BETWEEN_SHARE). */
@@ -36,7 +40,8 @@ export function pairOf(me: Vec2, them: Vec2, yawRad: number): Pair {
 }
 
 /** The angle asked of the camera: yours, or further down the more you two stand in line. */
-export function talkPitch(pitchRad: number, { acrossTiles, deepTiles }: Pair): number {
+export function talkPitch(yoursRad: number, { acrossTiles, deepTiles }: Pair): number {
+  const pitchRad = Math.max(yoursRad, TALK.leastRad);
   const inLine = clamp((deepTiles - acrossTiles) / Math.max(0.01, deepTiles), 0, 1);
   return Math.max(pitchRad, pitchRad + (TALK.inLineRad - pitchRad) * inLine);
 }

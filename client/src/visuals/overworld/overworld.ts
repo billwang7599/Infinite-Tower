@@ -75,6 +75,7 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     const walker = { x: player.x + aside.x, z: player.z + aside.z };
     const wishRad = pair ? mix(pitchRad, talkPitch(pitchRad, pair)) : pitchRad;
     const out = orbitBack(view.yawRad, 0), orbit = orbitFor(wishRad, mix(distanceTiles, Math.max(distanceTiles, TALK.nearTiles)));
+    orbit.pivotTiles = mix(orbit.pivotTiles, Math.min(orbit.pivotTiles, TALK.pivotTiles));
     const solids = world.solids(), rooms = [roomAhead(solids, focus, walker, out, orbit)];
     // Nothing may stand before either of the two talking, nor before what's between them.
     if (talk && state.talkingTo) for (const at of [player, talk.them]) rooms.push(cameraRoom(solids, at, out, orbit));
