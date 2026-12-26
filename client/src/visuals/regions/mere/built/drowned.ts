@@ -55,9 +55,9 @@ export function drownedLane(rand: () => number): Geo {
   return g;
 }
 
-/** The churchyard's stones: where each stands, how much of it shows, and whether it's a cross or a slab snapped off short. */
+/** The churchyard's stones: where each stands, how much of it shows, and whether it's Aurel's dawn disc on a post, or a slab, whole or snapped. */
 const STONES = [
-  { x: -2, z: 0.45, h: 0.62, kind: "slab" }, { x: -1, z: -0.4, h: 0.4, kind: "snapped" }, { x: 0.05, z: 0.5, h: 0.95, kind: "cross" },
+  { x: -2, z: 0.45, h: 0.62, kind: "slab" }, { x: -1, z: -0.4, h: 0.4, kind: "snapped" }, { x: 0.05, z: 0.5, h: 0.95, kind: "disc" },
   { x: 1.05, z: -0.3, h: 0.36, kind: "slab" }, { x: 2, z: 0.4, h: 0.55, kind: "snapped" },
 ] as const;
 
@@ -66,9 +66,11 @@ export function drownedStones(rand: () => number): Geo {
   const g = new Geo();
   for (const { x, z, h, kind } of STONES) {
     const w = 0.2 + rand() * 0.04, stone = new Geo();
-    if (kind === "cross") {
+    if (kind === "disc") {
       stone.box([-0.08, 0, -0.07], [0.08, h, 0.07], C.ruin, C.ruinTop);
-      stone.box([-0.27, h * 0.6, -0.06], [0.27, h * 0.6 + 0.15, 0.06], C.ruin, C.ruinTop);
+      const r = 0.27, round = Array.from({ length: 10 }, (_, i): [number, number] => [r * Math.cos((i * Math.PI) / 5), h - r + r * Math.sin((i * Math.PI) / 5)]);
+      slab(stone, round, -0.09, 0.09, C.ruin, C.ruinTop);
+      stone.box([-0.09, h - r - 0.09, -0.12], [0.09, h - r + 0.09, 0.12], C.bronzeLight);
       stone.box([-0.1, 0, -0.09], [0.1, h * 0.34, 0.09], C.bronzeDark);
     } else {
       const top: [number, number][] = kind === "slab" ? [[w * 0.6, h * 0.95], [0, h], [-w * 0.6, h * 0.95]] : [[w * 0.2, h * 0.78]];
