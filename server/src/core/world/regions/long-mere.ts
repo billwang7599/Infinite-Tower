@@ -59,7 +59,7 @@ export const LONG_MERE: RegionDef = {
     { enemy: "bog-lurker", at: { x: -9.5, z: -0.5 }, respawnTime: 15, arenaId: WARLOCK_MIRE_ARENA.id },
     { enemy: "bog-lurker", at: { x: 15.5, z: -0.5 }, respawnTime: 15, arenaId: WARLOCK_MIRE_ARENA.id },
     { enemy: "bog-lurker", at: { x: -15.5, z: -10.5 }, respawnTime: 15, arenaId: WARLOCK_MIRE_ARENA.id },
-    { enemy: "goblin-warlock", at: { x: 4.5, z: -1.5 }, respawnTime: 15, arenaId: WARLOCK_MIRE_ARENA.id },
+    { enemy: "goblin-warlock", at: { x: 3.5, z: -1.5 }, respawnTime: 15, arenaId: WARLOCK_MIRE_ARENA.id },
     { enemy: "grey-wolf", at: { x: -22.5, z: 6.5 }, respawnTime: 12 },
     { enemy: "wild-boar", at: { x: -16.5, z: 9.5 }, respawnTime: 10 },
   ],

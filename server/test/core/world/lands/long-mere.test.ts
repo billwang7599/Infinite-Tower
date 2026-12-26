@@ -104,7 +104,7 @@ describe("the Long Mere's quests", () => {
     assert.ok(here("goblin-warlock").some((s) => inRect(nave, s.at.x, s.at.z)), "a warlock in the belfry");
     const kills = QUESTS["corwin-water"]!.steps.find((s) => s.task.kind === "kill")!.task;
     assert.ok(kills.kind === "kill" && kills.enemy === "bog-lurker" && here("bog-lurker").length >= kills.count);
-    for (const s of MERE.spawns) assert.ok(!isSolid(layout, s.at.x, s.at.z), `${s.enemy} stands on open ground`);
+    for (const s of MERE.spawns) for (const at of [s.at, s.away]) assert.ok(!isSolid(layout, at.x, at.z), `${s.enemy} at ${at.x}, ${at.z}`);
   });
 
   test("a bog lurker gives Hesper's scales, most times enough at once", () => {
