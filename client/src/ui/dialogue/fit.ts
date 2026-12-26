@@ -23,6 +23,8 @@ const MOST_SCALE_PX = 3 * PORTRAIT_SIZE;
 const BOX_MIN_PX = 260;
 /** The row each kind has the eyes on, from the top. */
 const EYES = { them: 52, you: 29.5 };
+/** Yours fills the frame, or falls short of it by at most this part of a scale: a little big looks better than small. */
+const SHORT_BY = 0.2;
 
 interface Where {
   view: Size;
@@ -54,7 +56,7 @@ export interface DialogueFit {
 
 /** The frame holds the townsperson's picture at `scale` of the screen's own pixels to each of its. */
 function fitBusts(scale: number, pixelRatio: number): BustsFit {
-  const frame = scale * PORTRAIT_SIZE, each = Math.round(frame / BUST_SIZE), size = each * BUST_SIZE;
+  const frame = scale * PORTRAIT_SIZE, each = Math.ceil(frame / BUST_SIZE - SHORT_BY), size = each * BUST_SIZE;
   // Eyes level with theirs, but never lifted off the frame's foot.
   const top = Math.max(frame - size, Math.round(EYES.them * scale - EYES.you * each));
   const px = (n: number) => n / pixelRatio;
