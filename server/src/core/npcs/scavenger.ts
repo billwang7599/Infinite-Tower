@@ -1,3 +1,4 @@
+import { regionRect } from "../world/index.js";
 import type { Npc } from "./index.js";
 
 export const SCAVENGER: Npc = {
@@ -42,6 +43,33 @@ export const SCAVENGER: Npc = {
         },
       ],
     },
+    "scavenger-roof": {
+      title: "Somebody Else's Roof",
+      half: "side",
+      when: { done: "scavenger-chanters" },
+      steps: [
+        {
+          id: "house",
+          task: { kind: "reach", region: "cairn-moor", area: regionRect("cairn-moor", { x: 21, z: 1, w: 7, h: 6 }) },
+          text: "Find the house with most of a roof on Cairn Moor.",
+          hint: "Nim said it stands in the Kobold ruin on the moor's far east side. Go out by the Old Quarry's east cut "
+            + "and keep on past the ring of stones.",
+        },
+        {
+          id: "shieldbearer",
+          task: { kind: "kill", enemy: "kobold-shieldbearer", count: 1 },
+          text: "Slay a Kobold Shieldbearer.",
+          hint: "Nim said one with a shield keeps the door of the house in Cairn Moor's ruin.",
+        },
+        {
+          id: "back",
+          task: { kind: "talk", to: "scavenger" },
+          text: "Go back to Nim.",
+          hint: "She lives in the ruined overseer's hut, in the Old Quarry's south-west.",
+          reward: { items: { "copper-ring": 1, "copper-coin": 50 }, lore: ["kept-roof"] },
+        },
+      ],
+    },
   },
   stops: [
     {
@@ -49,6 +77,48 @@ export const SCAVENGER: Npc = {
       at: { x: -12.5, z: -9.5 },
       heading: "east",
       talk: [
+        {
+          when: { done: "scavenger-roof" },
+          lines: [
+            "I still think about that roof. But it's theirs. They mended it. You don't take a roof off somebody who "
+              + "mends it.",
+            "Mine leaks in one place now. I've put a bucket there. The bucket's the nicest thing I own.",
+          ],
+        },
+        {
+          when: { quest: "scavenger-roof", step: "back" },
+          lines: [
+            "You saw it! Is it as good as it looks from the rise? Boards and all?",
+            "...Stones on top. So the wind won't lift it. And the boards were cut to fit?",
+            "Then they didn't just find it. They're keeping it up. I've never seen a Kobold keep anything but watch.",
+            "Well, I'm not turning somebody out of a house they patch. I'd know how that feels. Here, I found this in "
+              + "the overseer's drain. It's only copper, but it's round.",
+          ],
+        },
+        {
+          when: { quest: "scavenger-roof", step: "shieldbearer" },
+          lines: [
+            "The one with the shield stands right at the door, like it's paying rent. Get round the shield and it's "
+              + "only a Kobold.",
+          ],
+        },
+        {
+          when: { quest: "scavenger-roof", step: "house" },
+          lines: [
+            "East cut, over the moor, past the big ring, and keep going till there's broken wall. It's the one with a "
+              + "roof on. Most of one.",
+          ],
+        },
+        {
+          when: { canStart: "scavenger-roof" },
+          lines: [
+            "I went up on the moor for rope and saw something better. There's a house up there with most of a roof. "
+              + "Most of a roof!",
+            "It has Kobolds in it, but that's a smaller problem than rain. Go and look at it for me, and move the one "
+              + "at the door.",
+          ],
+          offer: { start: "scavenger-roof" },
+        },
         {
           when: { done: "scavenger-chanters" },
           lines: [

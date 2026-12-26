@@ -28,6 +28,32 @@ export const FOREMAN: Npc = {
         },
       ],
     },
+    "foreman-stones": {
+      title: "Stones Nobody Cut",
+      half: "side",
+      when: { done: "foreman-pit" },
+      steps: [
+        {
+          id: "ring",
+          task: { kind: "reach", region: "cairn-moor", area: regionRect("cairn-moor", { x: -5, z: 0, w: 9, h: 8 }) },
+          text: "Stand inside the ring of stones on Cairn Moor.",
+          hint: "Harl said to leave the Old Quarry by its east cut and follow the standing waymarks, past the pad and up.",
+        },
+        {
+          id: "wolves",
+          task: { kind: "kill", enemy: "cairn-wolf", count: 2 },
+          text: "Slay 2 Cairn Wolves.",
+          hint: "Harl said they're black with pale faces, and they keep to the ring on Cairn Moor and the heather round it.",
+        },
+        {
+          id: "back",
+          task: { kind: "talk", to: "foreman" },
+          text: "Go back to Harl.",
+          hint: "He sits by the Old Quarry's campfire, near the way in from the Grass Field.",
+          reward: { items: { "silver-coin": 2 }, lore: ["uncut-ring"], faith: { brannoc: 30 } },
+        },
+      ],
+    },
   },
   stops: [
     {
@@ -35,6 +61,51 @@ export const FOREMAN: Npc = {
       at: { x: -6.5, z: -12.5 },
       heading: "east",
       talk: [
+        {
+          when: { done: "foreman-stones" },
+          lines: [
+            "No marks. I've turned that over every night since you told me.",
+            "Somebody stood those up without a chisel, a wedge or a rope burn. I'd have given them a job.",
+          ],
+        },
+        {
+          when: { quest: "foreman-stones", step: "back" },
+          lines: [
+            "Well? Whose marks? ...None. Not on one of them. No, I believe you. I looked for a week when I was "
+              + "young, and I've better eyes for it than you.",
+            "Stone always tells you who had it. A wedge leaves a row of teeth, a chisel leaves a signature. Those came "
+              + "out of the ground that shape, or somebody asked them to.",
+            "The cairn in the middle's another matter. That's only hands. People have been carrying stones up to it "
+              + "since before my trade had a name.",
+            "I've seen one other piece of work with no marks on it, and you woke up on it. Here. Brannoc likes an "
+              + "honest answer, even when it's none.",
+          ],
+        },
+        {
+          when: { quest: "foreman-stones", step: "wolves" },
+          lines: [
+            "Black wolves, pale in the face. They were there when I was a boy, or their mothers were. Put two down, and "
+              + "then come and tell me about the stones.",
+            "They leap from further off than you'd think. Watch for the crouch, and step aside when it comes.",
+          ],
+        },
+        {
+          when: { quest: "foreman-stones", step: "ring" },
+          lines: [
+            "Out by the east cut, and follow the waymarks: tall thin stones, one after the next. Past the pad, then up "
+              + "to the ring. Stand in it and look at the faces.",
+          ],
+        },
+        {
+          when: { canStart: "foreman-stones" },
+          lines: [
+            "You've an eye, and you come back when you say you will. I've something that's bothered me forty years.",
+            "There's a ring of stones up on the moor. I know every chisel that ever worked this stone. Go up through "
+              + "the east cut, look at that ring, and tell me whose marks are on it. I never found any.",
+            "Mind the wolves. They think it's theirs. Two fewer would let a man look in peace.",
+          ],
+          offer: { start: "foreman-stones" },
+        },
         {
           when: { done: "foreman-pit" },
           lines: [

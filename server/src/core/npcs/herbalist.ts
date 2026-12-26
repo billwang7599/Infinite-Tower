@@ -49,6 +49,33 @@ export const HERBALIST: Npc = {
         },
       ],
     },
+    "herbalist-tarn": {
+      title: "What the Tarns Keep",
+      half: "side",
+      when: { done: "herbalist-mist" },
+      steps: [
+        {
+          id: "north",
+          task: { kind: "reach", region: "cairn-moor", area: regionRect("cairn-moor", { x: 9, z: 6, w: 13, h: 7 }) },
+          text: "Look at Cairn Moor's north tarn.",
+          hint: "Sorrel said to take the path north out of the Mistwood, up onto the moor. The larger tarn lies to the "
+            + "north, east of the ring of stones.",
+        },
+        {
+          id: "south",
+          task: { kind: "reach", region: "cairn-moor", area: regionRect("cairn-moor", { x: -20, z: -15, w: 9, h: 5 }) },
+          text: "Look at Cairn Moor's south tarn.",
+          hint: "Sorrel said it's the small one in the moor's south-west, just down from the summoning pad.",
+        },
+        {
+          id: "back",
+          task: { kind: "talk", to: "herbalist" },
+          text: "Go back to Sorrel.",
+          hint: "She gathers by the reeds at the Mistwood lake's south-west shore.",
+          reward: { items: { "health-potion": 2, "copper-coin": 50 }, lore: ["moor-tarns"], faith: { calyx: 30 } },
+        },
+      ],
+    },
   },
   stops: [
     {
@@ -56,6 +83,46 @@ export const HERBALIST: Npc = {
       at: { x: -11.5, z: -8.5 },
       heading: "west",
       talk: [
+        {
+          when: { done: "herbalist-tarn" },
+          lines: [
+            "I've started a page for the moor. Two tarns, two rings of dry stone. I'll want to know next year's.",
+            "It's a poor sort of comfort, finding out it isn't only your wood. But it is one.",
+          ],
+        },
+        {
+          when: { quest: "herbalist-tarn", step: "back" },
+          lines: [
+            "Tell me the edges first. Dry stone all the way round? With the pale line where the water used to stand?",
+            "Both of them. And no stream out of either. So it isn't running off anywhere. It's just going.",
+            "Then it isn't the mire, and it isn't me counting wrong. I did hope it was me.",
+            "Take these. I brewed them when the roots still came up fat, and they're better than what I make now.",
+          ],
+        },
+        {
+          when: { quest: "herbalist-tarn", step: "south" },
+          lines: [
+            "That's the north one. Now the small one, south and west, just below the moor's pad. Look at its edge "
+              + "before you look at the water.",
+          ],
+        },
+        {
+          when: { quest: "herbalist-tarn", step: "north" },
+          lines: [
+            "Take the path north out of the wood and you're on the moor. The big tarn first: it's to the north, east of "
+              + "the old ring.",
+          ],
+        },
+        {
+          when: { canStart: "herbalist-tarn" },
+          lines: [
+            "I've been thinking about edges. My tally drops every year. If the moor's water is thinning too, it isn't "
+              + "my wood that's sick. It's everything.",
+            "There are two tarns up there, one north, one south. I can't manage the climb. Go and look at both, and "
+              + "tell me how far down the water stands.",
+          ],
+          offer: { start: "herbalist-tarn" },
+        },
         {
           when: { done: "herbalist-mist" },
           lines: [
