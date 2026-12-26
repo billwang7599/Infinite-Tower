@@ -1,6 +1,6 @@
 import { SOLID_CELL as C } from "../../overworld/solids/atlas.js";
 import { beam, Geo } from "../../overworld/solids/geo.js";
-import { GRIT, heap, standing, stone, WORN } from "./stones.js";
+import { DARK, WORN, heap, standing, stone } from "./stones.js";
 
 type Shape = (rand: () => number) => Geo;
 
@@ -8,7 +8,7 @@ type Shape = (rand: () => number) => Geo;
 export const cairn: Shape = (rand) => {
   const g = new Geo();
   heap(g, rand, 0, 0, 1.6, 2.15, 0.52);
-  standing(g, rand, 0.05, 0, 3.7, 0.3, 0.5);
+  standing(g, rand, 0.05, 0, 3.1, 0.34, 0.5);
   return g;
 };
 
@@ -18,7 +18,7 @@ export const remembered = (many: number): Shape => (rand) => {
   for (let i = 0; i < many; i++) {
     const x = i - (many - 1) / 2 + (rand() - 0.5) * 0.12, high = 0.45 + rand() * 0.6;
     heap(g, rand, x, (rand() - 0.5) * 0.15, 0.4 + rand() * 0.08, high, 0.3);
-    if (rand() < 0.4) stone(g, rand, { at: [x, high + 0.16, 0], half: [0.07, 0.2, 0.05], yaw: rand() * 3, side: WORN });
+    if (rand() < 0.4) stone(g, rand, { at: [x, high + 0.16, 0], half: [0.07, 0.2, 0.05], yaw: rand() * 3 });
   }
   return g;
 };
@@ -29,7 +29,7 @@ export const waymark: Shape = (rand) => {
   standing(g, rand, 0, 0, 1.45 + rand() * 0.35, 0.25, rand() * 3);
   for (let i = 0; i < 5; i++) {
     const a = i * 1.3 + rand();
-    stone(g, rand, { at: [Math.cos(a) * 0.36, 0.08, Math.sin(a) * 0.36], half: [0.17, 0.1, 0.13], yaw: rand() * 3, side: WORN });
+    stone(g, rand, { at: [Math.cos(a) * 0.36, 0.08, Math.sin(a) * 0.36], half: [0.17, 0.1, 0.13], yaw: rand() * 3 });
   }
   return g;
 };
@@ -67,11 +67,11 @@ export const sledge: Shape = (rand) => {
 /** The house with most of a roof: low rough walls, a sagging plank roof weighted with stones, one end fallen in. */
 export const hut: Shape = (rand) => {
   const g = new Geo(), L = 1.5, W = 1;
-  g.box([-L, 0, -W], [L, 1.05, W], GRIT);
+  g.box([-L, 0, -W], [L, 1.05, W], DARK);
   for (let i = 0; i < 26; i++) {
     const south = i < 16, l = south ? ((i % 8) / 7) * 2 - 1 : ((i % 5) / 4) * 2 - 1, y = south ? (i < 8 ? 0.2 : 0.72) : (i < 21 ? 0.2 : 0.72);
     const at = south ? [l * (L - 0.15), y, -W] as const : [(i % 2 ? 1 : -1) * L, y, l * (W - 0.15)] as const;
-    stone(g, rand, { at, half: south ? [0.24, 0.25, 0.14] : [0.14, 0.25, 0.24], yaw: (rand() - 0.5) * 0.1, side: rand() < 0.4 ? WORN : GRIT });
+    stone(g, rand, { at, half: south ? [0.24, 0.25, 0.14] : [0.14, 0.25, 0.24], yaw: (rand() - 0.5) * 0.1 });
   }
   g.quad([-0.65, 0, -W - 0.17], [0.62, 0, 0], [0, 0.92, 0], C.ironDark, [0, 0, -1], true);
   beam(g, [-0.75, 0.96, -W - 0.12], [0.08, 0.98, -W - 0.12], 0.14, C.woodDark);

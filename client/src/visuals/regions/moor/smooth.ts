@@ -6,11 +6,11 @@ import { earthAt, pebbles, SMOOTH_GROUNDS, wildTone, type SmoothGround } from ".
 
 /** Low heather over peat: grey-green, and dusty rose in broad drifts where it's in bloom; pale trodden grit on the paths.
  * Its rose is never bluer than it's green, or the cool shade light draws it violet. */
-const HEATH: Rgb = [0.37, 0.41, 0.31], BLOOM: Rgb = [0.56, 0.37, 0.34], PEAT: Rgb = [0.29, 0.27, 0.22];
+const HEATH: Rgb = [0.365, 0.39, 0.325], BLOOM: Rgb = [0.6, 0.42, 0.415], PEAT: Rgb = [0.29, 0.27, 0.22];
 
 /** How far in bloom a spot is: big drifts, frayed at their edges. */
 const bloomAt = (u: number, v: number) =>
-  smoothstep(-0.05, 0.3, patchAt(u * 0.11 + 6.3, v * 0.11 + 1.9) + (noiseAt(u * 1.7 + 2, v * 1.7 + 5) - 0.5) * 0.3);
+  smoothstep(-0.2, 0.2, patchAt(u * 0.11 + 6.3, v * 0.11 + 1.9) + (noiseAt(u * 1.7 + 2, v * 1.7 + 5) - 0.5) * 0.3);
 
 const floorAt = (u: number, v: number, lift = 0): Rgb => {
   const mottled = mixRgb(HEATH, PEAT, 0.5 * smoothstep(0.52, 0.8, noiseAt(u * 0.9 + 8, v * 0.9 + 3)));
@@ -22,7 +22,7 @@ const flowers: SmoothGround = (u, v) => floorAt(u, v, 0.06);
 
 const tallGrass: SmoothGround = (u, v) => mixRgb(floorAt(u, v), PEAT, 0.6);
 
-const path: SmoothGround = (u, v) => pebbles(u, v, mixRgb(earthAt(u, v, 0.5), wildTone(RAMPS.wildStone, 0.3), 0.5), 0.07, RAMPS.wildStone, 121);
+const path: SmoothGround = (u, v) => pebbles(u, v, mixRgb(earthAt(u, v, 0.5), wildTone(RAMPS.wildStone, 0.35), 0.68), 0.07, RAMPS.wildStone, 121);
 
 export const MOOR_GROUNDS: Record<TileKind, SmoothGround> = {
   ...SMOOTH_GROUNDS, grass, flowers, tallGrass, path, tree: grass, rock: grass, ruinWall: grass,
