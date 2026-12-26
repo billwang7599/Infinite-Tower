@@ -157,8 +157,8 @@ describe("the chibi's face", () => {
   });
 
   test("a short beard keeps the face's outline", () => {
-    for (const beard of ["short", "shortFair"] as const) for (const face of LOOK_OPTIONS.face) for (const facing of CHIBI_FACINGS) {
-      const bare = drawChibi({ ...LOOK, face }, facing), pic = drawChibi({ ...LOOK, face, beard }, facing);
+    for (const face of LOOK_OPTIONS.face) for (const facing of CHIBI_FACINGS) {
+      const bare = drawChibi({ ...LOOK, face }, facing), pic = drawChibi({ ...LOOK, face, beard: "short" }, facing);
       for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) assert.equal(!hexAt(pic, x, y), !hexAt(bare, x, y), `${face} ${facing} ${x},${y}`);
     }
   });

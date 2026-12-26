@@ -45,10 +45,8 @@ const cropped = (jaw: Tone, chin: Tone): Art => ({
 });
 
 export const BEARD_TYPES = {
-  /** Along the jaw and round the mouth. */
-  short: cropped(BASE, SHADOW),
-  /** The same, a tone darker: fair hair is too close to skin to show on it. */
-  shortFair: cropped(SHADOW, DEEP),
+  /** Along the jaw and round the mouth, a tone darker than the hair: fair hair is too close to skin to show on it. */
+  short: cropped(SHADOW, DEEP),
   /** Wide and rounded, from cheek to cheek. */
   full: beard({
     front: [9, [

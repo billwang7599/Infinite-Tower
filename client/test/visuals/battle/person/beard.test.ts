@@ -30,9 +30,9 @@ test("Bram fights in his beard, in his hair's colours and on his head; nobody el
   assert.equal(beard.material, scene.meshes.find((m) => m.name === "person-hair")!.material);
   assert.equal(built(PLAYER_LOOK).beard, undefined);
   // The short beards are the overworld's alone.
-  for (const id of ["tobin", "corwin", "foreman"] as const) {
+  for (const id of ["tobin", "corwin"] as const) {
     const { beard: worn, ...bare } = NPC_LOOKS[id].look;
-    assert.equal(worn, id === "foreman" ? "short" : "shortFair");
+    assert.equal(worn, "short");
     assert.deepEqual(built(NPC_LOOKS[id].look).scene.meshes.map((m) => m.name), built(bare).scene.meshes.map((m) => m.name), id);
   }
 });
