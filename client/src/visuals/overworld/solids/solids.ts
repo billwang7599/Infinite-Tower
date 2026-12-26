@@ -14,6 +14,7 @@ import { smoothAtlas } from "../paint/atlas.js";
 import { solidCells } from "../paint/solidCells.js";
 import { SMOOTH_ON } from "../smooth.js";
 import { townNightIn } from "../townNightPlugin.js";
+import type { PlacedLandmark } from "./landmarks.js";
 import { solidSpots, type SolidSpot } from "./place.js";
 import {
   cartShape, craneShape, fenceShape, rubbleShape, ruinShape, shackShape,
@@ -48,6 +49,8 @@ export interface ChunkSolids {
   mesh: Mesh | null;
   /** Each statue's figure on its own, so it fades with its plinth; `block` is the box its figure fills. */
   statues: { prop: Prop; mesh: Mesh; block: Ledge }[];
+  /** Each landmark on its own too: tall, so it opens round whoever is behind it. */
+  landmarks: { mesh: Mesh; block: Ledge }[];
   /** The props still drawn as sprites. */
   rest: Prop[];
 }
@@ -65,7 +68,9 @@ function shapeOf(spot: SolidSpot): Geo {
   }
 }
 
-export function chunkSolids(scene: Scene, art: SolidArt, map: WorldMap, props: readonly Prop[], name: string): ChunkSolids {
+export function chunkSolids(
+  scene: Scene, art: SolidArt, map: WorldMap, props: readonly Prop[], name: string, placed: readonly PlacedLandmark[] = [],
+): ChunkSolids {
   const { solids, rest } = solidSpots(map, props);
   const merged = new Geo(), statues: ChunkSolids["statues"] = [];
   for (const spot of solids) {
@@ -77,5 +82,10 @@ export function chunkSolids(scene: Scene, art: SolidArt, map: WorldMap, props: r
     } else bake(merged, shapeOf(spot), spot.at);
   }
   const mesh = merged.idx.length > 0 ? merged.mesh(`solids-${name}`, scene, art.material) : null;
-  return { mesh, statues, rest };
+  const landmarks = placed.map(({ landmark, block, rand }, i) => {
+    const g = new Geo(), { x, z, w, h } = block.rect;
+    bake(g, landmark.shape(rand), { x: x + w / 2, y: 0, z: z + h / 2, yaw: 0, scale: 1 });
+    return { mesh: g.mesh(`landmark-${name}-${i}`, scene, art.material), block };
+  });
+  return { mesh, statues, landmarks, rest };
 }
