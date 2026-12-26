@@ -87,8 +87,8 @@ export const RINGLETS = {
     over: [
       ...straight,
       "..bbbbbbbbbbbbbsss..",
-      ".bbbbb.bbbbbb.bbsss.",
-      ".bbb....bbbb...bbss.",
+      ".bbbbbbbbbbbbbbbsss.",
+      ".bbb...........bbss.",
       ".bbb............bbs.",
       ".lbbs..........lbbs.",
       ".bbss..........bbss.",
@@ -104,8 +104,8 @@ export const RINGLETS = {
     over: [
       ...turned,
       "..bbbbbbbbbbbbbbsss.",
-      "..bb.bbbbb.bbbbbsss.",
-      "..b...bbb...bbbbsss.",
+      "..bbbbbbbbbbbbbbsss.",
+      "..b.........bbbbsss.",
       "..b.........bbbbsss.",
       "..b........lbbssbss.",
       "..b........bbssbbss.",
@@ -121,8 +121,8 @@ export const RINGLETS = {
     over: [
       ...turned,
       "..bbbbbbbbbbbbbbsss.",
-      "..bb.bbb.bbbbbbbsss.",
-      "......b..bbbbbbbsss.",
+      "..bbbbbbbbbbbbbbsss.",
+      ".........bbbbbbbsss.",
       ".........bbbbbbbsss.",
       "........lbbsbbbbsss.",
       "........bbssbbbbsss.",

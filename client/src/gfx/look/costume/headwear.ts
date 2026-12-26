@@ -104,11 +104,11 @@ export const cooksCap: Garment = (view, { color }) => worn((pen) => {
 /** Round the hair at the brow, a stone in front. */
 export const circlet: Garment = (view, { color, trim }) => worn((pen) => {
   const { cx, halfWidth } = SKULLS[view];
-  overHair(pen, view, ringAt(view, 6, 2, 1), ink(color, BASE));
+  overHair(pen, view, ringAt(view, 7, 2, 1), ink(color, BASE));
   pen.rim(OUTLINE);
   if (trim && !fromBehind(view)) {
     const x = Math.round(view === "front" ? cx - 1 : view === "side" ? cx - halfWidth + 2 : cx - 4);
-    pen.fill(rect(x, 5, x + 1, 6), ink(trim, LIGHT));
+    pen.fill(rect(x, 6, x + 1, 7), ink(trim, LIGHT));
   }
   pen.bare(() => true);
 });
