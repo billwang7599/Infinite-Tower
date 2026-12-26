@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Color3 } from "@babylonjs/core";
-import { THEMES, type ArenaLook } from "@infinite-tower/shared";
-import { ARENA_LOOKS, arenaSky } from "../../../src/visuals/arenas/index.js";
+import { THEMES } from "@infinite-tower/shared";
+import { arenaSky } from "../../../src/visuals/arenas/land/sky.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
 import { lightsAt } from "../../../src/visuals/sky/lights.js";
 import { CAP } from "../../../src/visuals/toon/cap.js";
@@ -29,7 +29,7 @@ const HUE_DRIFT = 22, SATURATION_DRIFT = 0.15;
 const GREY = 0.25;
 
 const looks = [...MOOD_NAMES.map((m) => [m, MOODS[m]] as const),
-  ...(Object.keys(ARENA_LOOKS) as ArenaLook[]).flatMap((a) => THEMES.map((t) => [`${a} in ${t}`, arenaSky(a, t)] as const))];
+  ...THEMES.map((t) => [`a fight in ${t}`, arenaSky(t)] as const)];
 const hueGap = (a: number, b: number) => { const d = Math.abs(a - b) % 1; return Math.min(d, 1 - d) * 360; };
 const rgb = (c: Color3): Rgb => ({ r: c.r, g: c.g, b: c.b });
 

@@ -9,7 +9,7 @@ import {
 } from "@infinite-tower/shared";
 import { Fight, type EnemySetup, type PlayerSetup } from "@infinite-tower/shared/fight";
 
-export const ARENA: ArenaDef = { id: "test", radius: 8, look: "forest-clearing" };
+export const ARENA: ArenaDef = { radius: 8, theme: "grass-field", place: { x: 0, z: 0, turnRad: 0 } };
 /** No HP regen, so HP changes only by what a test does (core-stats.test.ts has the regen). */
 export const STATS: Stats = { ...BASE_STATS, healthRegen: 0 };
 export const FULL_HP = maxHpOf(STATS);

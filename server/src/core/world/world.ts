@@ -77,8 +77,8 @@ export function composeWorld(defs: readonly RegionDef[], patches: readonly Patch
   const regions: Region[] = defs.map((d, i) => {
     const spawn = toWorld(d.origin, d.spawn);
     return {
-      ...labels[i]!, spawn, view: d.view ?? 0, campfires: d.campfires.map((c) => toWorld(d.origin, c)), arenaId: d.arenaId,
-      duelArenaId: d.duelArenaId, grass: d.grass, priceFactor: d.priceFactor ?? 1, enemySteps: d.enemySteps ?? 0,
+      ...labels[i]!, spawn, view: d.view ?? 0, campfires: d.campfires.map((c) => toWorld(d.origin, c)),
+      grass: d.grass, priceFactor: d.priceFactor ?? 1, enemySteps: d.enemySteps ?? 0,
       spawns: d.spawns.map((s) => ({
         ...s, at: toWorld(d.origin, s.at), away: toWorld(d.origin, s.away ?? { x: -s.at.x, z: s.at.z }),
       })),

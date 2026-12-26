@@ -33,6 +33,7 @@ export { CLASS_TABLES } from "./weapons/tables.js";
 export * from "./world/layout.js";
 export * from "./world/tiles.js";
 export * from "./world/arena.js";
+export * from "./world/place.js";
 export * from "./world/interact.js";
 export * from "./world/day.js";
 export * from "./world/water.js";

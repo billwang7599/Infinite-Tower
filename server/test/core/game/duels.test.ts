@@ -10,7 +10,8 @@ import { OnlinePlayers } from "../../../src/core/game/online.js";
 import { LAG_SLACK_TILES } from "../../../src/core/overworld/interact.js";
 import type { GameSession } from "../../../src/core/game/session.js";
 import type { Account } from "../../../src/core/ports.js";
-import { getArena, getRegion, START_REGION } from "../../../src/core/world/index.js";
+import { fightArena } from "../../../src/core/world/fightPlace.js";
+import { getRegion, START_REGION } from "../../../src/core/world/index.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT } from "./helpers.js";
@@ -146,8 +147,8 @@ describe("a duel", () => {
     assert.equal(ea.setup.duel, true);
     assert.deepEqual(ea.setup.enemies, []);
     assert.equal(ea.setup.players.length, 2);
-    assert.equal(ea.setup.arena.look, getArena(REGION.duelArenaId).look);
-    assert.equal(ea.setup.arena.look, "stone-ruins");
+    const { overworld, me } = a.session;
+    assert.deepEqual(ea.setup.arena, fightArena(overworld.map.layout, overworld.playerPos(me), 0), "where they stood");
     assert.deepEqual(ea.setup.players.map((p) => p.who), [
       { name: TEST_CHARACTER.name, character: TEST_CHARACTER }, { name: B_CHARACTER.name, character: B_CHARACTER },
     ]);

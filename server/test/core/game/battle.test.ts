@@ -12,7 +12,8 @@ import { fullVitals, PLAYER_STATS } from "../../../src/core/content/player.js";
 import type { GameSession } from "../../../src/core/game/session.js";
 import { OverworldActor } from "../../../src/core/overworld/components.js";
 import type { PlayerSave } from "../../../src/core/ports.js";
-import { getArena, getRegion, WORLD } from "../../../src/core/world/index.js";
+import { fightArena } from "../../../src/core/world/fightPlace.js";
+import { getRegion, WORLD } from "../../../src/core/world/index.js";
 import { findBoar, HOLLOW, startSession, tick } from "./helpers.js";
 import { armed } from "../../fixtures/fight.js";
 
@@ -90,26 +91,28 @@ function lose(session: GameSession): void {
 
 describe("starting a battle", () => {
   const FIELD = getRegion("grass-field");
-  const ARENA_SPAWN = FIELD.spawns.find((s) => s.arenaId !== undefined)!;
+  const FOE = FIELD.spawns.find((s) => s.enemy === "kobold-swordsman")!;
+  const landAt = (session: GameSession, turns = 0) => fightArena(session.overworld.map.layout, session.overworld.playerPos(session.me), turns);
 
-  test("an actor whose spawn names an arena is fought there", () => {
+  test("a fight is held on the land where it began", () => {
     const { session, link } = startSession({ saved: { pad: FIELD.id } });
-    const found = [...session.overworld.world.query(OverworldActor)].find(([, a]) => a.kind === ARENA_SPAWN.enemy);
+    const found = [...session.overworld.world.query(OverworldActor)].find(([, a]) => a.kind === FOE.enemy);
     assert.ok(found);
-    session.overworld.startEncounter(session.me, found[0], ARENA_SPAWN.enemy);
-    assert.deepEqual(link.last("encounter").setup.arena, getArena(ARENA_SPAWN.arenaId!));
+    session.overworld.startEncounter(session.me, found[0], FOE.enemy);
+    assert.deepEqual(link.last("encounter").setup.arena, landAt(session));
   });
 
-  test("tall grass, with no actor, is fought in the region's arena", () => {
+  test("tall grass, with no actor, is fought where it grows", () => {
     const { session, link } = startSession();
     session.overworld.startEncounter(session.me, null, "wild-boar");
-    assert.deepEqual(link.last("encounter").setup.arena, getArena(REGION.arenaId));
+    assert.deepEqual(link.last("encounter").setup.arena, landAt(session));
   });
 
-  test("a dev fight against an enemy is held in the arena of its spawn", () => {
+  test("a dev fight is held there too, facing the way the player looked", () => {
     const { session, link } = startSession({ cheats: true, saved: { pad: FIELD.id } });
-    session.cheat({ kind: "encounter", enemy: ARENA_SPAWN.enemy });
-    assert.deepEqual(link.last("encounter").setup.arena, getArena(ARENA_SPAWN.arenaId!));
+    session.setSettings({ ...session.settings, camera: { overworldTurns: 1.5 } });
+    session.cheat({ kind: "encounter", enemy: FOE.enemy });
+    assert.deepEqual(link.last("encounter").setup.arena, landAt(session, 1.5));
   });
 
   test("sends encounter with the fight to build: the arena, the enemy, the player's vitals, stats and burden", () => {
@@ -118,7 +121,7 @@ describe("starting a battle", () => {
     const msg = link.last("encounter");
     assert.equal(msg.source, null);
     assert.equal(msg.seat, 0);
-    assert.deepEqual(msg.setup.arena, getArena(REGION.arenaId));
+    assert.deepEqual(msg.setup.arena, landAt(session));
     const seed = msg.setup.enemies[0]?.seed;
     assert.deepEqual(msg.setup.enemies, [{ def: ENEMIES["wild-boar"].def, at: ENEMY_START, yaw: ENEMY_START_YAW, seed }]);
     assert.ok(Number.isInteger(seed) && seed! >= 0 && seed! < 2 ** 32, "a seed for its random numbers");

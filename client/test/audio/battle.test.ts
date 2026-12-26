@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
   BASE_STATS, Body, emptyBag, Health, packFor, Enemy, IDLE_INPUT, ITEMS, newCore, Player, SkillObject, Wielder,
-  type EnemyDef, type SwingDir, type Entity, type PlayerInputData, type Skill, type Vec3, type World,
+  type EnemyDef, type SwingDir, type Entity, type Theme, type PlayerInputData, type Skill, type Vec3, type World,
 } from "@infinite-tower/shared";
 import { ENEMY_START_YAW, Fight, initPhysics, type FightEvent, type FightSetup } from "@infinite-tower/shared/fight";
 import { fightEars, STRIDE_M, swingVoice, type FightToHear } from "../../src/audio/battle.js";
@@ -28,8 +28,8 @@ const SWORDED: EnemyDef = {
   },
 };
 const FIRE_BOLT: Skill = { segments: [{ form: "bolt", elements: ["fire"], modifiers: [] }] };
-const setup = (look: FightSetup["arena"]["look"] = "stone-ruins", def = STANDER): FightSetup => ({
-  arena: { id: "test", radius: 16, look },
+const setup = (theme: Theme = "kingdom", def = STANDER): FightSetup => ({
+  arena: { radius: 16, theme, place: { x: 0, z: 0, turnRad: 0 } },
   players: [{
     at: { x: 0, y: 0.05, z: -4 }, vitals: { hp: 100, stamina: 100 }, stats: STATS, core: newCore(), burden: "light",
     gear: { bag: emptyBag(), pack: packFor(null), quiver: packFor(null), equipment: armed() }, book: [FIRE_BOLT],
@@ -37,8 +37,8 @@ const setup = (look: FightSetup["arena"]["look"] = "stone-ruins", def = STANDER)
   enemies: [{ def, at: { x: 0, y: 0.05, z: 8 }, yaw: ENEMY_START_YAW }],
 });
 
-function arena(look?: FightSetup["arena"]["look"], def?: EnemyDef) {
-  const fight = new Fight(setup(look, def));
+function arena(theme?: Theme, def?: EnemyDef) {
+  const fight = new Fight(setup(theme, def));
   const ctx: FightToHear = {
     fight, events: [], outcome: { state: "fighting", stateTime: 0 },
     sync: { stats: { checks: 0, mismatches: 0, restores: 0, corrections: 0, hiddenHits: 0, hiddenDodgeHits: 0 } },
@@ -252,7 +252,7 @@ describe("the arena's ears", () => {
 
   test("a heavier blade is drawn back lower", () => {
     const wielder = { hands: { rightHand: "kobold-greatsword" as const }, armReachM: 0.7 };
-    const { run, world, enemy } = arena("stone-ruins", { ...STANDER, id: "kobold-greatsword", wielder });
+    const { run, world, enemy } = arena("kingdom", { ...STANDER, id: "kobold-greatsword", wielder });
     run(1);
     Object.assign(world.require(enemy, Enemy), { state: "weaponWindup", stateTime: 0 });
     const [windup] = run(0).cues;
@@ -273,7 +273,7 @@ describe("the arena's ears", () => {
   });
 
   test("walking makes a step every stride, on the arena's ground; nothing standing still", () => {
-    const { run, world, player } = arena("mire");
+    const { run, world, player } = arena("mistwood");
     run(1);
     const body = world.require(player, Body);
     world.require(player, Player).grounded = true;
@@ -282,7 +282,7 @@ describe("the arena's ears", () => {
       body.pos.x += STRIDE_M / 10;
       steps.push(...sounds(run(0)));
     }
-    assert.equal(steps.filter((s) => s === STEP_SOUNDS.mire).length, 5);
+    assert.equal(steps.filter((s) => s === STEP_SOUNDS.mistwood).length, 5);
     assert.deepEqual(sounds(run(0)), []);
   });
 
@@ -353,9 +353,9 @@ describe("the arena's ears", () => {
     assert.deepEqual(sounds(run(0)), []);
   });
 
-  test("the mire bubbles all round; the ruins are quiet", () => {
-    assert.deepEqual([...arena("mire").run(1).loops.values()].map((l) => [l.sound, l.at]), [["mire", null]]);
-    assert.equal(arena("stone-ruins").run(1).loops.size, 0);
+  test("the Mistwood's mire bubbles all round; the city is quiet", () => {
+    assert.deepEqual([...arena("mistwood").run(1).loops.values()].map((l) => [l.sound, l.at]), [["mire", null]]);
+    assert.equal(arena("kingdom").run(1).loops.size, 0);
   });
 
   test("a new fight forgets the last: its Bolts don't burst", () => {

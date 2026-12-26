@@ -40,7 +40,7 @@ function everyPlugin(): MaterialPluginBase[] {
   const swaying = lit("tuft");
   swayIn(swaying, "tuft", 1);
   const ground = lit("ground");
-  groundIn(ground, GROUND_LOOKS.arena, 1 / 64);
+  groundIn(ground, GROUND_LOOKS["grass-field"], 1 / 64);
   const toon = lit("toon");
   new ToonPlugin(toon);
   new OutlinePlugin(toon, () => ({ widthPx: 1, leastPx: 1 }));
@@ -111,7 +111,7 @@ test("a material with one of our plugins never shares its shader with one withou
   };
   const without = definesOf(new StandardMaterial("without", scene));
   const adds: [string, (m: StandardMaterial) => void][] = [
-    ["Ground", (m) => groundIn(m, GROUND_LOOKS.arena, 1 / 64)],
+    ["Ground", (m) => groundIn(m, GROUND_LOOKS["grass-field"], 1 / 64)],
     ["PixelSkin", (m) => pixelSkinIn(m)],
     ["Crown", (m) => crownInPaint(m)],
     ...(["bark", "leaves", "far"] as const).map((part): [string, (m: StandardMaterial) => void] => [`Tree ${part}`, (m) => treeIn(m, part, () => EVERYWHERE)]),

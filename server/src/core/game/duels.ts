@@ -1,7 +1,6 @@
 import { toSteps, type ChallengeNews } from "@infinite-tower/shared";
 import { DUEL_STARTS, type FightSetup } from "@infinite-tower/shared/fight";
-import { getArena } from "../world/index.js";
-import { fighterOf, regionHere, sparSeat, startFight } from "./battle.js";
+import { fighterOf, arenaHere, sparSeat, startFight } from "./battle.js";
 import { LAG_SLACK_TILES } from "../overworld/interact.js";
 import { nearestOtherSession, type GameSession } from "./session.js";
 
@@ -75,7 +74,7 @@ export class Duels {
 function startDuel(a: GameSession, b: GameSession): void {
   const duelists = [a, b];
   const setup: FightSetup = {
-    arena: getArena(regionHere(a).duelArenaId),
+    arena: arenaHere(a),
     duel: true,
     enemies: [],
     players: duelists.map((s, i) => ({ ...fighterOf(s), at: DUEL_STARTS[i]! })),

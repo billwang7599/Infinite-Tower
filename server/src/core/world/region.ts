@@ -5,8 +5,6 @@ export interface SpawnDef {
   at: Vec2;
   /** Seconds before a defeated one comes back. */
   respawnTime: number;
-  /** Fought here rather than in the region's arena. */
-  arenaId?: string;
   /** Grown by these core steps rather than the region's `enemySteps`. */
   steps?: number;
   /** Where it comes back instead while a player stands near `at`; left out, the same spot across its region. */
@@ -41,8 +39,6 @@ export interface RegionDef {
   /** The way you look out as you wake there, in quarter turns right from north (any part of one): something worth
    * seeing, with room behind for the camera. North if left out. */
   view?: number;
-  arenaId: string;
-  duelArenaId: string;
   /** Overworld actors, spawned when the world loads and respawned after they are defeated. */
   spawns: SpawnDef[];
   /** None: its tall grass, if any, starts no fights. */
@@ -57,8 +53,6 @@ export interface Region extends RegionArea {
   spawn: Vec2;
   view: number;
   campfires: Vec2[];
-  arenaId: string;
-  duelArenaId: string;
   spawns: Spawn[];
   grass?: EncounterTable;
   priceFactor: number;

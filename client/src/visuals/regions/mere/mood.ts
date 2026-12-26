@@ -14,7 +14,7 @@ export const MERE_MOOD: SkyLook = {
   skyLight: { color: rgb(0.6, 0.77, 0.98), ground: rgb(0.3, 0.36, 0.32), intensity: 0.62 },
   sun: { color: rgb(1, 0.95, 0.86), intensity: 2 },
   moon: { color: rgb(0.7, 0.77, 0.92), intensity: 0.85, nightFill: 1.05, skyTint: rgb(1.28, 1.04, 0.68),
-    airTint: rgb(1.2, 1.05, 0.7), fight: { intensity: 1.2, nightFill: 1.7 } },
+    airTint: rgb(1.2, 1.05, 0.7), fight: { intensity: 1.05, nightFill: 1.15 } },
   grade: {
     exposure: 1.1, contrast: 1.1,
     global: { hue: 190, density: 4, saturation: 4 },

@@ -1,8 +1,7 @@
 import type { EnemyId, Vec3 } from "@infinite-tower/shared";
 import { PLAYER_START, type FightSetup } from "@infinite-tower/shared/fight";
 import { ENEMIES } from "../enemies/index.js";
-import { getArena } from "../world/index.js";
-import { fighterOf, foeOf, regionHere, sparSeat, startFight } from "./battle.js";
+import { fighterOf, foeOf, arenaHere, sparSeat, startFight } from "./battle.js";
 import type { GameSession } from "./session.js";
 
 export const TRAINING_YIELD_SHARE = 0.1;
@@ -14,7 +13,7 @@ export function startTraining(session: GameSession, foe: EnemyId): void {
   const { overworld } = session;
   if (!session.inOverworld || !overworld.enterFight(session.me)) return;
   const setup: FightSetup = {
-    arena: getArena(regionHere(session).arenaId),
+    arena: arenaHere(session),
     yieldAt: TRAINING_YIELD_SHARE,
     players: [{ ...fighterOf(session), at: PLAYER_START }],
     enemies: ENEMIES[foe].def.dummy

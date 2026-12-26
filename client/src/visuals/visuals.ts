@@ -2,9 +2,9 @@ import "./babylonSideEffects.js";
 import { Engine } from "@babylonjs/core/Engines/engine.js";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import {
-  Body, Enemy, Player, playerLook, Projectile, regionAt, SkillObject, weaponHandIn, Wielder, type DayChange,
+  Body, Enemy, Player, playerLook, Projectile, SkillObject, weaponHandIn, Wielder, type DayChange,
   type EnemyId, type Entity,
-  type Hand, type Look, type NpcId, type SkillObjectKind, type Theme, type World, type WornGear,
+  type Hand, type Look, type NpcId, type SkillObjectKind, type World, type WornGear,
 } from "@infinite-tower/shared";
 import type { Fight, FightEvent } from "@infinite-tower/shared/fight";
 import { LocalPlayer } from "../modes/components.js";
@@ -12,7 +12,7 @@ import type { Mode } from "../game/transition.js";
 import type { BattleContext } from "../modes/battle/context.js";
 import { FiredEffects } from "../modes/battle/fired.js";
 import {
-  OverworldActor, OverworldPos, type OverworldActorData, type OverworldState,
+  OverworldActor, type OverworldActorData, type OverworldState,
 } from "../modes/overworld/components.js";
 import { arenaStage } from "./battle/battle.js";
 import { arrowVisual } from "./battle/bow.js";
@@ -50,6 +50,8 @@ export { quality } from "./quality.js";
 const COVERED_DRAW_EVERY = 2;
 /** Held black into a fight: time a frame spends readying the arena's shaders before drawing it. */
 const WARM_BUDGET_MS = 30;
+/** And building the land it's fought on. */
+const BUILD_BUDGET_MS = 30;
 
 /** `S` is the drawing's own state (meshes, smoothing), never game state. */
 export interface Visual<S, Scene = ArenaScene> {
@@ -252,11 +254,6 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
     }
   };
 
-  const fightTheme = (): Theme => {
-    const { map, world, player } = from.overworld, at = world.get(player, OverworldPos);
-    return map && at ? regionAt(map, at.x, at.z).theme : "grass-field";
-  };
-
   const drawArena = (dt: number, covered: boolean) => {
     const fight = from.battle.fight;
     if (fight !== drawnFight) {
@@ -265,7 +262,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
       arena.skills.clear();
       arena.numbers.length = 0;
       fired = new FiredEffects();
-      if (fight) stage.newFight(fight, fightTheme());
+      if (fight) stage.newFight(fight, { map: from.overworld.map!, flow: from.overworld.held.flow, ground: land.groundOf });
       drawnFight = fight;
       warmDue = fight !== null;
     }
@@ -286,6 +283,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
       arena.skills.tick(dt);
     }
     land.warm();
+    if (!stage.build(covered ? BUILD_BUDGET_MS : Infinity)) return;
     if (warmDue) warmer.reset(warmParts(arena.scene));
     warmDue = false;
     if (covered && !warmer.step(WARM_BUDGET_MS)) return;
@@ -312,7 +310,7 @@ export function createDrawing(canvas: HTMLCanvasElement, overlayCanvas: HTMLCanv
       shown = mode;
     },
     groundBuilt: land.groundBuilt,
-    arenaReady: () => shown !== "battle" || warmer.done,
+    arenaReady: () => shown !== "battle" || (stage.build(0) && warmer.done),
     frame(dt, covered = false) {
       const scalingLevel = shown === "battle" ? renderScale(arena.pixel, canvas.clientHeight) : 1;
       if (engine.getHardwareScalingLevel() !== scalingLevel) {

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { ARENA_LOOK_IDS } from "@infinite-tower/shared";
 import { FLOOR_STYLES } from "../../../../src/visuals/battle/fx/floors.js";
 import { charging, momentsOf, type Seen } from "../../../../src/visuals/battle/fx/watch.js";
 
@@ -31,9 +30,9 @@ describe("what a fighter's changes kick up", () => {
     assert.deepEqual(momentsOf(null, enemy("charge")), []);
   });
 
-  test("every arena's floor kicks up something of its own", () => {
-    const looks = ARENA_LOOK_IDS.map((id) => JSON.stringify(FLOOR_STYLES[id]));
-    assert.equal(new Set(looks).size, ARENA_LOOK_IDS.length);
-    assert.ok(FLOOR_STYLES.mire.ripple, "the mire splashes");
+  test("turf, a bog, the city's flags and the quarry's grit each kick up something of their own", () => {
+    const looks = (["grass-field", "mistwood", "kingdom", "quarry"] as const).map((land) => JSON.stringify(FLOOR_STYLES[land]));
+    assert.equal(new Set(looks).size, 4);
+    assert.ok(FLOOR_STYLES.mistwood.ripple, "a bog splashes");
   });
 });

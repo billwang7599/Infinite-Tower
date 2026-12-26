@@ -1,5 +1,4 @@
 import type { RegionDef } from "../region.js";
-import { GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA, WARLOCK_MIRE_ARENA } from "../arenas.js";
 
 /**
  * Past the trees, where Nyra's loom stops showing anything. Everything is set out too evenly: ways ruled straight, pale
@@ -57,16 +56,14 @@ export const LOOMSEND: RegionDef = {
   campfires: [{ x: 14.5, z: 15.5 }, { x: -16.5, z: -5.5 }],
   spawn: { x: 17.5, z: 18.5 },
   view: 2,
-  arenaId: KOBOLD_RUINS_ARENA.id,
-  duelArenaId: KOBOLD_RUINS_ARENA.id,
   enemySteps: 4,
   spawns: [
-    { enemy: "pale-lurker", at: { x: -12.5, z: 5.5 }, respawnTime: 18, arenaId: WARLOCK_MIRE_ARENA.id },
-    { enemy: "pale-lurker", at: { x: 10.5, z: -11.5 }, respawnTime: 18, arenaId: WARLOCK_MIRE_ARENA.id },
+    { enemy: "pale-lurker", at: { x: -12.5, z: 5.5 }, respawnTime: 18 },
+    { enemy: "pale-lurker", at: { x: 10.5, z: -11.5 }, respawnTime: 18 },
     { enemy: "kobold-swordsman", at: { x: -3.5, z: -2.5 }, respawnTime: 18 },
     { enemy: "kobold-shieldbearer", at: { x: 2.5, z: -1.5 }, respawnTime: 18 },
     { enemy: "goblin-warlock", at: { x: 4.5, z: -8.5 }, respawnTime: 18 },
-    { enemy: "cairn-wolf", at: { x: 11.5, z: 5.5 }, respawnTime: 16, arenaId: GRASS_FIELD_ARENA.id },
+    { enemy: "cairn-wolf", at: { x: 11.5, z: 5.5 }, respawnTime: 16 },
     { enemy: "kobold-greatsword", at: { x: -8.5, z: -8.5 }, respawnTime: 18 },
   ],
   grass: { stepDist: 1, chance: 0.12, enemies: [{ enemy: "cairn-wolf", weight: 2 }, { enemy: "pale-lurker", weight: 1 }] },

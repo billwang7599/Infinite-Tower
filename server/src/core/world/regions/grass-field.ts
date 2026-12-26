@@ -1,5 +1,4 @@
 import type { RegionDef } from "../region.js";
-import { GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA, WARLOCK_MIRE_ARENA } from "../arenas.js";
 
 export const GRASS_FIELD: RegionDef = {
   id: "grass-field",
@@ -57,15 +56,13 @@ export const GRASS_FIELD: RegionDef = {
   spawn: { x: -12, z: -5 },
   // Over the campfire and Hollis to the lake.
   view: 1.5,
-  arenaId: GRASS_FIELD_ARENA.id,
-  duelArenaId: KOBOLD_RUINS_ARENA.id,
   spawns: [
     { enemy: "wild-boar", at: { x: 8, z: -6 }, respawnTime: 8 },
     // The Kobold Swordsman's own corner, away from the boar and the start.
-    { enemy: "kobold-swordsman", at: { x: 16, z: -9 }, respawnTime: 12, arenaId: KOBOLD_RUINS_ARENA.id },
-    { enemy: "kobold-greatsword", at: { x: 16, z: 0 }, respawnTime: 12, arenaId: KOBOLD_RUINS_ARENA.id },
-    { enemy: "kobold-shieldbearer", at: { x: 20, z: -4.5 }, respawnTime: 12, arenaId: KOBOLD_RUINS_ARENA.id },
-    { enemy: "goblin-warlock", at: { x: -16, z: 9 }, respawnTime: 12, arenaId: WARLOCK_MIRE_ARENA.id },
+    { enemy: "kobold-swordsman", at: { x: 16, z: -9 }, respawnTime: 12 },
+    { enemy: "kobold-greatsword", at: { x: 16, z: 0 }, respawnTime: 12 },
+    { enemy: "kobold-shieldbearer", at: { x: 20, z: -4.5 }, respawnTime: 12 },
+    { enemy: "goblin-warlock", at: { x: -16, z: 9 }, respawnTime: 12 },
     { enemy: "grey-wolf", at: { x: 25, z: 18 }, respawnTime: 10 },
   ],
   grass: { stepDist: 1, chance: 0.12, enemies: [{ enemy: "wild-boar", weight: 1 }] },
