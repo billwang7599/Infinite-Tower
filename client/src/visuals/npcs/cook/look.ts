@@ -10,7 +10,7 @@ export const cookLook: NpcLook = {
       { wear: "sleeves", color: "white" },
       { wear: "apron", color: "madder" },
       { wear: "neckcloth", color: "fleece" },
-      { wear: "headscarf", color: "madder" },
+      { wear: "headscarf", color: "accent" },
     ],
   },
 };

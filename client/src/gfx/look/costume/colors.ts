@@ -30,7 +30,7 @@ export const COSTUME_COLORS = {
   plum: ["#1a1026", "#2f1f45", "#463064", "#5f4484", "#8067a4", "#b3a1cc"],
   // Coats and robes dyed a colour of their own, clear of black hair and of the players' outfits.
   leaf: ["#17220f", "#2a3c1c", "#3e562a", "#56753a", "#779457", "#a5bb84"],
-  denim: ["#10182e", "#1e2f54", "#2e477a", "#43649c", "#6a89bb", "#a3badb"],
+  denim: ["#10172a", "#1f2c4a", "#2f426c", "#425a8a", "#6a82ae", "#a3b5d2"],
   indigo: ["#11122a", "#1f2146", "#2f3263", "#44487f", "#666a9f", "#9a9dc4"],
   lilac: ["#2e2236", "#523f5f", "#755f85", "#967ea6", "#b5a0c2", "#d8cbe0"],
   tawny: ["#2b1609", "#553016", "#7d4a24", "#a2673a", "#c08b5d", "#dcb692"],
@@ -49,7 +49,7 @@ export const FOLK_HAIR = {
   chestnut: ["#21120d", "#402419", "#5e3726", "#7d4d36", "#9d6e52", "#c7a083"],
   raven: ["#120e19", "#1b1626", "#261f35", "#342a49", "#4d3f69", "#86759f"],
   frost: ["#3a364c", "#6d6784", "#9d97b4", "#c9c4dc", "#e6e2f1", "#fbfaff"],
-  umber: ["#14100f", "#251d1c", "#362b2a", "#4a3c3a", "#65544f", "#948079"],
+  umber: ["#12100f", "#201a19", "#2e2625", "#3f3433", "#594a47", "#8b7a74"],
 } as const satisfies Record<string, Ramp>;
 export type FolkHair = keyof typeof FOLK_HAIR;
 export type Dye = keyof typeof COSTUME_COLORS;
