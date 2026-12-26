@@ -5,7 +5,7 @@
  * Letters: tones of hair, o outline, d deep, s shadow, b base, l light; "." is left alone.
  */
 import { ink, type Art, type ChibiFacing } from "./art.js";
-import { BASE, DEEP, LIGHT, OUTLINE, SHADOW, rect, union, type Ink, type Mask, type Tone } from "./pixels.js";
+import { BASE, DEEP, LIGHT, OUTLINE, SHADOW, SHINE, rect, union, type Ink, type Mask, type Tone } from "./pixels.js";
 
 const LEGEND: Record<string, Ink> = {
   o: ink("hair", OUTLINE), d: ink("hair", DEEP), s: ink("hair", SHADOW), b: ink("hair", BASE), l: ink("hair", LIGHT),
@@ -16,9 +16,14 @@ const TOP_Y = 15;
 /** Each view's grid and its left column. */
 type Grids = Partial<Record<ChibiFacing, readonly [x: number, rows: readonly string[]]>>;
 
-const beard = (grids: Grids): Art => ({
+/** A tone lighter: a white beard, off long grey hair. */
+const PALE: Record<string, Ink> = {
+  o: ink("hair", DEEP), d: ink("hair", SHADOW), s: ink("hair", BASE), b: ink("hair", LIGHT), l: ink("hair", SHINE),
+};
+
+const beard = (grids: Grids, legend = LEGEND): Art => ({
   chibi: Object.fromEntries(Object.entries(grids).map(([view, [x, rows]]) =>
-    [view, { face: (pen) => pen.grid(x, TOP_Y, rows, LEGEND) }])) as Art["chibi"],
+    [view, { face: (pen) => pen.grid(x, TOP_Y, rows, legend) }])) as Art["chibi"],
 });
 
 /** Cropped close: the jaw itself in the hair's color, so it keeps every face shape's outline and never sticks out. */
@@ -58,7 +63,7 @@ export const BEARD_TYPES = {
       "..bllbb.bb", "...bbbbbbs", ".olbblbbbs", ".osblbblbs", "..osbbbbso", "..osbbbso.", "...ossoo..", "....oo....",
     ]],
     backQuarter: [8, ["obb", "obbb", "osbb", ".osb", "..os", "...o"]],
-  }),
+  }, PALE),
   /** Narrow, longer, to a point. */
   pointed: beard({
     front: [12, [".bllllb.", "olb..blo", "osbddbso", ".obllbo.", ".osblso.", ".osbbso.", "..osso..", "..osso..", "...oo..."]],

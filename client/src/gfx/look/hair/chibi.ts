@@ -6,7 +6,7 @@
  */
 import { ink, type Art, type ChibiFacing, type Piece } from "../art.js";
 import { CHIBI_EARS } from "../head.js";
-import { BASE, DEEP, LIGHT, SHADOW, SHINE, gridMask, shift, type Ink } from "../pixels.js";
+import { BASE, DEEP, LIGHT, SHADOW, SHINE, gridMask, rect, shift, type Ink, type Mask } from "../pixels.js";
 
 const LEGEND: Record<string, Ink> = {
   h: ink("hair", SHINE), l: ink("hair", LIGHT), b: ink("hair", BASE), s: ink("hair", SHADOW), d: ink("hair", DEEP),
@@ -28,8 +28,17 @@ export interface HairView {
 }
 export type ChibiCut = Readonly<Record<ChibiFacing, HairView>>;
 
-const hairPiece = ({ over, behind, ears, tail }: HairView): Piece => {
-  const shadow = shift(gridMask(X, Y, over), 0, 1);
+/** Inside the skull's own edges: where a hairline is, not the silhouette. */
+const BROW = rect(9, 8, 22, 14);
+/** Hair with skin beside it or under it on the brow. */
+const hairline = (hair: Mask): Mask =>
+  (x, y) => BROW(x, y) && hair(x, y) && !(hair(x, y + 1) && hair(x - 1, y) && hair(x + 1, y));
+
+/** `soft`: hair off the brow meets it without the outline's dark line, which would make a cap of it. */
+export type Hairline = "lined" | "soft";
+
+const hairPiece = ({ over, behind, ears, tail }: HairView, line: Hairline): Piece => {
+  const cut = gridMask(X, Y, over), shadow = shift(cut, 0, 1);
   return {
     hairBack: (pen) => {
       if (ears) pen.fill(CHIBI_EARS, ink("skin", BASE));
@@ -38,18 +47,22 @@ const hairPiece = ({ over, behind, ears, tail }: HairView): Piece => {
     hair: (pen) => {
       pen.castShadow(shadow, "skin");
       pen.grid(X, Y, over, LEGEND);
+      if (line === "soft") {
+        pen.shade(hairline(cut), DEEP);
+        pen.bare(hairline(cut));
+      }
       if (tail) pen.grid(X, Y, tail, LEGEND);
     },
   };
 };
 
 /** The cut on the chibi, every way it faces. */
-export const hairArt = (cut: ChibiCut) => ({
+export const hairArt = (cut: ChibiCut, line: Hairline = "lined") => ({
   chibi: {
-    front: hairPiece(cut.front),
-    frontQuarter: hairPiece(cut.frontQuarter),
-    side: hairPiece(cut.side),
-    backQuarter: hairPiece(cut.backQuarter),
-    back: hairPiece(cut.back),
+    front: hairPiece(cut.front, line),
+    frontQuarter: hairPiece(cut.frontQuarter, line),
+    side: hairPiece(cut.side, line),
+    backQuarter: hairPiece(cut.backQuarter, line),
+    back: hairPiece(cut.back, line),
   },
 }) satisfies Art;

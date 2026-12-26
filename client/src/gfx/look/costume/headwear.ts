@@ -68,35 +68,35 @@ export const headband: Garment = (view, { color }) => worn((pen) => {
   pen.bare(() => true);
 });
 
-/** Linen gathered round the crown, over the hair and down to the nape; its top left, then rows of tones. */
+/** A baker's cap: linen puffed out in pleats over a band at the brow; its top left, then rows of tones. */
 const LINEN = {
   straight: [
-    "......lllbb.......",
-    "....llllbbbbs.....",
-    "...lllllbbbbbss...",
-    "..lllllbbbbbbbss..",
-    "..llllbbbbbbbbss..",
-    ".lllbbbbbbbbbbsss.",
-    ".lbssssssssssssbs.",
-    ".lbbbbbbbbbbbbbss.",
+    "......lllbbb......",
+    "...llllllbbbbbb...",
+    ".lllllslbbbsbbbss.",
+    "lllllbslbbbsbbbbss",
+    "llllbbsbbbbsbbbsss",
+    "lllbbbsbbbbsbbbsss",
+    ".bbbbbsbbbbsbbsss.",
+    "..dsssssssssssdd..",
+    "..llllllllbbbbbs..",
   ],
   turned: [
-    ".......lllbb.....",
-    ".....llllbbbbs...",
-    "....lllllbbbbbss.",
-    "...lllllbbbbbbbss",
-    "..lllllbbbbbbbbss",
-    "..llllbbbbbbbbbss",
-    "..lssssssbbbbbbss",
-    "..bbbbbbbsssssbss",
-    ".......bbbbbbbsbs",
-    "............bbbss",
+    ".......lllbbb.....",
+    "....llllllbbbbbb..",
+    "..lllllslbbbsbbbs.",
+    ".lllllbslbbbsbbbss",
+    ".llllbbsbbbbsbbbss",
+    ".lllbbbsbbbbsbbsss",
+    "..bbbbbsbbbbsbsss.",
+    "..dsssssssssssssd.",
+    "..lllllllbbbbbbss.",
   ],
 } as const;
-/** A soft linen cap pulled down over the hair. */
+/** Down over the crown, wider than it. */
 export const cooksCap: Garment = (view, { color }) => worn((pen) => {
   const straight = view === "front" || view === "back";
-  pen.grid(straight ? 7 : 8, 2, LINEN[straight ? "straight" : "turned"], {
+  pen.grid(7, 1, LINEN[straight ? "straight" : "turned"], {
     l: ink(color, LIGHT), b: ink(color, BASE), s: ink(color, SHADOW), d: ink(color, DEEP),
   });
 });

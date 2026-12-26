@@ -83,10 +83,10 @@ describe("costumes", () => {
     }
   });
 
-  test("Bette's cap is pulled down over the crown, no taller than the wool cap and no wider than her hair", () => {
+  test("Bette's cap puffs out over the crown, no taller than the wool cap and no wider than her hair", () => {
     for (const facing of CHIBI_FACINGS) {
       const xs = count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece);
-      assert.equal(count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece, 0, 1).length, 0, facing);
+      assert.equal(count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece, 0, 0).length, 0, facing);
       assert.ok(count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece, 8, 9).length >= 14, facing);
       assert.ok(Math.min(...xs) >= 7 && Math.max(...xs) <= 24, `${facing}: ${Math.min(...xs)} to ${Math.max(...xs)}`);
     }

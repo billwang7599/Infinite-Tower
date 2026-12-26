@@ -6,7 +6,7 @@ import { NullEngine, Scene, TransformNode, type AbstractMesh } from "@babylonjs/
 import { VIEWS, type ChibiFacing, type Picture } from "../../../src/gfx/look/art.js";
 import { FOLK_CUTS, type FolkCut } from "../../../src/gfx/look/hair/folk.js";
 import { CHIBI_FACINGS, drawBattle, drawChibi, type DrawnLook } from "../../../src/gfx/look/look.js";
-import { chibiSkin } from "../../../src/gfx/look/costume/index.js";
+import { FOLK_HAIR, chibiSkin } from "../../../src/gfx/look/costume/index.js";
 import { ACCENTS, HAIR } from "../../../src/gfx/look/palette.js";
 import { Pen, Pixels } from "../../../src/gfx/look/pixels.js";
 import { buildPerson, personBuild } from "../../../src/visuals/battle/person/model.js";
@@ -38,10 +38,10 @@ describe("townspeople's own haircuts", () => {
       const px = new Pixels(SIZE, SIZE);
       FOLK_CUTS[cut].chibi[facing].hair!(new Pen(px, 0), undefined as never);
       for (const y of range(0, 2)) assert.ok(!range(0, SIZE - 1).some((x) => px.materialAt(x, y)), `${name}, row ${y}`);
-      const tailed = /Tail|braid/.test(cut);
+      const tailed = /Tail|braid/i.test(cut), from = cut === "ringlets" ? 7 : 8; // as wide as a player's bob
       for (const y of range(3, 20)) {
         const xs = range(0, tailed ? 24 : SIZE - 1).filter((x) => px.materialAt(x, y));
-        if (xs.length) assert.ok(xs[0]! >= 8 && xs.at(-1)! <= 24, `${name}, row ${y}: ${xs}`);
+        if (xs.length) assert.ok(xs[0]! >= from && xs.at(-1)! <= 24, `${name}, row ${y}: ${xs}`);
       }
     });
   });
@@ -53,16 +53,16 @@ describe("townspeople's own haircuts", () => {
     }
   });
 
-  test("the cropped, balding and swept cuts leave the brow bare; the others don't", () => {
+  test("the cropped, balding and swept-back cuts leave the brow bare; those with a fringe or a parting don't", () => {
     for (const cut of CUTS) {
       const brow = columns(drawChibi({ ...GREEN, cut }, "front"), 10, chibiSkin("porcelain")).length;
-      if (["braid", "sideParted"].includes(cut)) assert.ok(brow < 10, `${cut}: ${brow}`);
+      if (["braid", "fringedBraid", "sideParted", "partedTail", "ringlets", "lowTail", "raked", "sweptLong"].includes(cut)) assert.ok(brow < 10, `${cut}: ${brow}`);
       else assert.ok(brow >= 10, `${cut}: ${brow}`);
     }
   });
 
   test("a tail or a braid is joined to the head: nothing see-through between them down to the jaw", () => {
-    for (const cut of ["sweptTail", "highTail", "lowTail", "braid"] as const) for (const facing of CHIBI_FACINGS) {
+    for (const cut of ["partedTail", "highTail", "lowTail", "braid", "fringedBraid"] as const) for (const facing of CHIBI_FACINGS) {
       const pic = drawChibi({ ...GREEN, cut }, facing);
       for (const y of range(5, 14)) {
         const xs = range(0, SIZE - 1).filter((x) => pic.rgba[(y * SIZE + x) * 4 + 3]);
@@ -72,10 +72,27 @@ describe("townspeople's own haircuts", () => {
   });
 
   test("a low tail and a braid reach past the shoulders, from every side", () => {
-    for (const cut of ["lowTail", "braid"] as const) for (const facing of CHIBI_FACINGS) {
+    for (const cut of ["lowTail", "braid", "fringedBraid"] as const) for (const facing of CHIBI_FACINGS) {
       const colors = [...HAIR.green, ...ACCENTS.crimson];
       assert.ok(columns(drawChibi({ ...GREEN, cut }, facing), 21, colors).length >= 2, `${cut} ${facing}`);
     }
+  });
+
+  test("off the brow, the hair meets it without a dark line, which would make a cap of it", () => {
+    for (const cut of ["cropped", "raked", "highTail", "sweptLong"] as const) for (const facing of ["front", "frontQuarter", "side"] as const) {
+      const pic = drawChibi({ ...GREEN, cut }, facing);
+      for (const y of range(9, 11)) {
+        const dark = columns(pic, y, [HAIR.green[0]]).filter((x) => x >= 10 && x <= 20);
+        assert.deepEqual(dark, [], `${cut} ${facing}, row ${y}`);
+      }
+    }
+  });
+
+  test("their own shades: no two of the red-haired share one, and each is worn by someone", () => {
+    const shades = townsfolk.flatMap(([, { look }]) => look.hairShade ?? []);
+    const reds = townsfolk.filter(([, { look }]) => look.hairColor === "red").map(([, { look }]) => look.hairShade);
+    assert.equal(new Set(reds).size, reds.length);
+    assert.deepEqual([...new Set(shades)].sort(), Object.keys(FOLK_HAIR).sort());
   });
 
   test("change the chibi alone: they fight in the hair their look names", () => {
@@ -86,7 +103,7 @@ describe("townspeople's own haircuts", () => {
       return scene.meshes.map((m) => [m.name, [...m.getVerticesData("position") ?? []]]);
     };
     for (const [id, { look }] of own) {
-      const { cut: _cut, ...plain } = look;
+      const { cut: _cut, hairShade: _hair, dye: _dye, ...plain } = look;
       assert.notDeepEqual(drawChibi(look, "front").rgba, drawChibi(plain, "front").rgba, id);
       assert.deepEqual(drawBattle(look, "stand", 0, "front").rgba, drawBattle(plain, "stand", 0, "front").rgba, id);
       assert.deepEqual(meshes(look), meshes(plain), id);
