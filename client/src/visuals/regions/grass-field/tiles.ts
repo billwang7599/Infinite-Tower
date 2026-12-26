@@ -33,4 +33,6 @@ export const GRASS_FIELD_TILES: TileLooks = {
   pad: { ground: PAINT.pad },
   ...TOWN_TILES,
   ...QUARRY_WORKINGS,
+  // No cranes out here: a crane's tile is a tree a fire killed, on bare earth.
+  crane: { ground: PAINT.dirt, props: { kinds: ["deadTree"], count: 1, scale: 0.6 } },
 };
