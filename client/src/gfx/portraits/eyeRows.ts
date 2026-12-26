@@ -20,7 +20,7 @@ export const EYE_ROWS: Readonly<Record<string, number>> = {
   odo: 55,
   osric: 70,
   ottilie: 62,
-  perrin: 51,
+  perrin: 45,
   sorrel: 49,
   tamsin: 47,
   tobin: 64,
