@@ -1,6 +1,6 @@
 import { SOLID_CELL as C } from "../../../overworld/solids/atlas.js";
 import { bake, beam, cone, drum, Geo, type V } from "../../../overworld/solids/geo.js";
-import { grounded, lean } from "./kit.js";
+import { grounded, lean, slab } from "./kit.js";
 
 /** A rowing boat's ribs from stern to bow, along x: half its width at the foot and the rail, and the rail's height. */
 const RIBS = [
@@ -115,4 +115,42 @@ export function koboldTally(rand: () => number): Geo {
     bake(g, lean(stake, (rand() - 0.5) * 0.12, (rand() - 0.5) * 0.12), { x: -3 + i, y: 0, z: (rand() - 0.5) * 0.3, yaw: (rand() - 0.5) * 0.4, scale: 1 });
   }
   return g;
+}
+
+/** The old crossroads' post: two arms for the shore road, and a third nobody took down, pointing out at the lake. */
+export function wayPost(): Geo {
+  const g = new Geo();
+  g.box([-0.1, 0, -0.1], [0.1, 2.3, 0.1], C.wood, C.woodDark);
+  cone(g, 0, 0, 4, 0.17, 2.3, 0, 2.5, C.woodDark);
+  const arm = (y: number, length: number, yaw: number) => {
+    const board = new Geo();
+    slab(board, [[0.05, y], [length - 0.18, y], [length, y + 0.15], [length - 0.18, y + 0.3], [0.05, y + 0.3]], -0.13, -0.08, C.planks, C.wood);
+    bake(g, board, { x: 0, y: 0, z: 0, yaw, scale: 1 });
+  };
+  arm(1.85, 0.85, -0.8);
+  arm(1.5, 0.85, 0.8);
+  // West, over the water, hanging by one nail.
+  const lost = new Geo();
+  slab(lost, [[-0.05, 1.05], [-0.72, 0.85], [-0.86, 0.95], [-0.8, 1.14], [-0.05, 1.35]], -0.13, -0.08, C.planks, C.wood);
+  bake(g, lost, { x: 0, y: 0, z: 0, yaw: 0, scale: 1 });
+  return lean(g, 0.05, 0.02);
+}
+
+/** Cut reeds bound and stood up to dry, one bundle fallen. */
+export function reedStooks(rand: () => number): Geo {
+  const g = new Geo();
+  for (const [x, z] of [[-1.05, 0.05], [-0.3, -0.15], [0.45, 0.1]] as const) {
+    const h = 1.25 + rand() * 0.2, stook = new Geo();
+    cone(stook, 0, 0, 9, 0.36, 0, 0.14, h * 0.62, C.rope);
+    cone(stook, 0, 0, 9, 0.17, h * 0.58, 0.17, h * 0.66, C.sacking);
+    cone(stook, 0, 0, 9, 0.14, h * 0.66, 0.3, h, C.rope);
+    cone(stook, 0, 0, 9, 0.3, h, 0, h + 0.12, C.rope);
+    for (let k = 0; k < 7; k++) {
+      const a = (k / 7) * Math.PI * 2 + rand(), r = 0.18 + rand() * 0.14;
+      beam(stook, [Math.cos(a) * 0.1, h * 0.7, Math.sin(a) * 0.1], [Math.cos(a) * r, h + 0.12 + rand() * 0.15, Math.sin(a) * r], 0.035, C.rope, false);
+    }
+    bake(g, lean(stook, (rand() - 0.5) * 0.16, (rand() - 0.5) * 0.16), { x, y: 0, z, yaw: 0, scale: 1 });
+  }
+  drum(g, [1.15, 0.2, -0.1], [0.35, 0, 1], 0.2, 0.42, 9, C.rope, C.sacking);
+  return grounded(g);
 }
