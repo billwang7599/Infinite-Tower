@@ -1,23 +1,30 @@
 /**
- * Who you are, before the tower gives you a body: a soft light (the soul from our world, plan/lore.md) and, standing
- * in it once there's one to show, the body as others will see it, turning; under it the name as it's typed.
+ * Who you are, before the tower gives you a body: a soft light (the soul from our world, plan/lore.md) and, standing in
+ * it, you as a conversation will show you, with the body others see beside it, turning; under them the name as it's typed.
  */
-import type { Look } from "@infinite-tower/shared";
+import { playerLook, type Character } from "@infinite-tower/shared";
 import { TurningChibi } from "../../components/TurningChibi.js";
+import { YourPortrait } from "../../components/YourPortrait.js";
 
-export function SoulFigure({ name, look, still }: { name: string; look: Look; still: boolean }) {
+interface SoulFigureProps {
+  character: Character;
+  still: boolean;
+  /** The screen's (creationScale). */
+  zoom: number;
+}
+
+export function SoulFigure({ character, still, zoom }: SoulFigureProps) {
   return (
-    <figure id="creation-soul" className="relative flex flex-col items-center gap-3">
-      <div className="relative size-48">
-        <span className={`absolute inset-0 rounded-full bg-radial from-gilt/35 via-gilt/10 to-transparent to-70% ${
+    <figure id="creation-soul" className="relative flex flex-col items-center gap-2">
+      <div className="relative flex h-64 items-end gap-2">
+        <span className={`absolute -inset-x-16 -inset-y-2 rounded-full bg-radial from-gilt/40 via-gilt/15 to-transparent to-70% ${
           still ? "" : "animate-breathe [animation-duration:5s]"
         }`} />
-        <span className="absolute inset-[12%] rounded-full bg-radial from-white from-20% via-[#f6ead0] to-gilt/0 to-75%" />
-        <span className="absolute inset-[6%] rounded-full border border-gilt/60" />
-        <TurningChibi id="creation-preview" look={look} still={still} />
+        <div className="relative"><YourPortrait id="creation-portrait" of={character} sizePx={256} zoom={zoom} /></div>
+        <div className="relative h-44 w-36"><TurningChibi id="creation-preview" look={playerLook(character)} still={still} /></div>
       </div>
       <figcaption className="flex min-h-10 flex-col items-center">
-        <span className="text-[28px]/10 tracking-[0.18em] text-ink uppercase">{name.trim() || "\u00a0"}</span>
+        <span className="text-[28px]/10 tracking-[0.18em] text-ink uppercase">{character.name.trim() || "\u00a0"}</span>
         <span className="mt-1 h-px w-56 bg-linear-to-r from-transparent via-gilt/60 to-transparent" />
       </figcaption>
     </figure>

@@ -14,14 +14,15 @@ function files(dir: string): string[] {
   });
 }
 
-// The user's call: a profile picture is a default anonymous image, never a render of the avatar; only a conversation
-// shows who's in it.
-test("only a conversation draws people's busts; every other screen shows the anonymous picture", () => {
-  const busts = files(UI).filter((path) => readFileSync(path, "utf8").includes("gfx/portraits/"));
-  assert.ok(busts.length > 0);
-  assert.deepEqual(busts.filter((path) => !path.startsWith(join(UI, "dialogue/"))), []);
-  const drawing = files(UI).filter((path) => /drawPortrait|view="portrait"/.test(readFileSync(path, "utf8")));
-  assert.deepEqual(drawing, []);
+// Bill's call: a profile picture is a default anonymous image, never a render of the avatar. A conversation shows who's
+// in it, and the two screens where you choose how you look show you.
+test("only a conversation, creation and the barber draw people's busts; the rest shows the anonymous picture", () => {
+  const using = (what: RegExp) => files(UI).filter((path) => what.test(readFileSync(path, "utf8"))).map((path) => path.slice(UI.length));
+  const drawing = ["components/Drawing.tsx", "components/YourPortrait.tsx"];
+  assert.deepEqual(using(/gfx\/portraits\//).filter((path) => !path.startsWith("dialogue/")), drawing);
+  assert.deepEqual(using(/import .*YourPortrait/), ["screens/barber/BarberScreen.tsx", "screens/creation/SoulFigure.tsx"]);
+  assert.deepEqual(using(/import .*\/Drawing\.js/).filter((path) => !path.startsWith("dialogue/")), drawing.slice(1));
+  assert.deepEqual(using(/drawPortrait|view="portrait"/), []);
 });
 
 test("the anonymous bust stays inside its square, with the head apart from the shoulders", () => {

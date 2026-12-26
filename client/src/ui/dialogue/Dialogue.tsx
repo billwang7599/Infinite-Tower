@@ -1,4 +1,4 @@
-import { playerBust } from "../../gfx/portraits/busts.js";
+import { playerPortrait } from "../../gfx/portraits/player/portrait.js";
 import { NO_FOCUS } from "../components/noFocus.js";
 import { BUTTON } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
@@ -46,7 +46,7 @@ export function Dialogue() {
         {npc && fit.busts && (
           <>
             {/* Only the townsperson speaks, so far. */}
-            <Talker who="you" face={playerBust(you)} speaking={false} fit={fit.busts.you} framePx={fit.busts.framePx} />
+            <Talker who="you" face={playerPortrait(you)} speaking={false} fit={fit.busts.you} framePx={fit.busts.framePx} />
             <Talker who="them" face={face} speaking fit={fit.busts.them} framePx={fit.busts.framePx} />
           </>
         )}
