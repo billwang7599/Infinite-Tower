@@ -2,10 +2,16 @@ import { say } from "../ui/notifications/say.js";
 import type { UiState } from "../ui/state.js";
 import { NPC_LOOKS } from "../visuals/visuals.js";
 import type { Joined } from "../net/net.js";
+import type { Faces } from "./faces.js";
 
-export function hear({ net, welcome }: Joined, ui: UiState): void {
+export function hear({ net, welcome }: Joined, ui: UiState, faces: Faces): void {
   ui.askWhoYouAre(welcome.character);
-  net.on("encounter", ui.fightCameFirst);
+  /** Counts conversations, and what calls off one that's about to open. */
+  let talks = 0;
+  net.on("encounter", () => {
+    talks++;
+    ui.fightCameFirst();
+  });
   ui.skills.set({ known: welcome.knownWords, book: welcome.skillbook });
   ui.chat.set({ open: false, focused: false, lines: welcome.chat });
   ui.questbook.set({ open: false, quests: welcome.questbook });
@@ -23,8 +29,14 @@ export function hear({ net, welcome }: Joined, ui: UiState): void {
   net.on("joinRefused", ({ reason }) => say(ui.notifications, { kind: "joinRefused", reason }));
   net.on("dialogue", ({ npc, trace, lines, offer }) => {
     const { name } = NPC_LOOKS[npc];
-    if (trace) ui.openDialogue(`${name}'s bedroll`, null, lines);
-    else ui.openDialogue(name, npc, lines, offer);
+    if (trace) return ui.openDialogue(`${name}'s bedroll`, null, lines);
+    const open = (face: HTMLImageElement | null) => ui.openDialogue(name, npc, lines, offer, face);
+    const face = faces.get(npc), asked = ++talks;
+    if (face) return open(face);
+    // Its picture is still on the way. Something else may have begun by the time it's here.
+    void faces.wait(npc).then((late) => {
+      if (asked === talks && ui.screen.get().mode === "overworld") open(late);
+    });
   });
   net.on("shop", ({ shop }) => ui.showShop(shop));
   net.on("trade", (msg) => {

@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ACCENTS, EYES, FIXED, HAIR, type Ramp } from "../src/gfx/look/palette.js";
 import { readPng, type Image } from "./png.js";

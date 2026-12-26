@@ -15,6 +15,7 @@ import { quality, type Drawing } from "../visuals/visuals.js";
 import { addJoiner } from "./addJoiner.js";
 import { exposeDebugHandles } from "./debug.js";
 import { battleSettled, startBattleWait, type BattleWait } from "./battleWait.js";
+import { Faces, loadPicture } from "./faces.js";
 import { groundSettled } from "./groundWait.js";
 import { hear } from "./hear.js";
 import { createRequests, type Session } from "./requests.js";
@@ -44,6 +45,7 @@ interface GameParts {
 }
 
 export function createGame({ drawing, audio, actions, ui, settings, battle, overworld }: GameParts): Game {
+  const faces = new Faces(loadPicture);
   let mode: Mode | null = null;
   let net: Net | null = null;
   let stopSync = () => {};
@@ -141,8 +143,10 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
       }
       if (fade.done) transition = null;
     }
-    if (mode === "overworld") overworld.update(dt, transition !== null);
-    else if (mode === "battle") {
+    if (mode === "overworld") {
+      overworld.update(dt, transition !== null);
+      faces.near(overworld.state.map?.npcs ?? [], overworld.state.playerFrom);
+    } else if (mode === "battle") {
       battle.update(dt);
       if (ui.battle.get().showResult) tellDecided();
       for (const { step, event } of battle.ctx.events) {
@@ -190,7 +194,7 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
         if (encounter) addJoiner(encounter.setup, player);
         if (player.who) say(ui.notifications, { kind: "joinedYou", who: player.who.name });
       });
-      hear(joined, ui);
+      hear(joined, ui, faces);
       net.on("battleResult", (msg) => {
         result = msg;
         battle.onResult(msg);

@@ -1,35 +1,51 @@
-/** A bust as big as it's told, in crisp pixels. Every one is drawn facing the screen's left; `mirrored` turns it right. */
+/** A bust in its frame, in crisp pixels. Every one is drawn facing the screen's left; `mirrored` turns it right. */
 import { useLayoutEffect, useRef } from "react";
 import type { Canvas } from "../../gfx/portraits/canvas.js";
+import type { BustFit } from "./fit.js";
+
+export type Face = Canvas | HTMLImageElement;
 
 interface BustProps {
-  bust: Canvas;
+  face: Face;
   mirrored?: boolean;
   /** From fitDialogue, so each of its pixels is a whole number of the screen's. */
-  sizePx: number;
+  fit: BustFit;
+  framePx: number;
   className?: string;
 }
 
-export function Bust({ bust, mirrored = false, sizePx, className = "" }: BustProps) {
-  const canvas = useRef<HTMLCanvasElement>(null);
-  const { width, height } = bust;
+const isPicture = (face: Face): face is HTMLImageElement => "decode" in face;
 
+function draw(ctx: CanvasRenderingContext2D, face: Face, width: number): void {
+  if (isPicture(face)) return void ctx.drawImage(face, 0, 0);
+  face.pixels.forEach((colour, i) => {
+    if (!colour) return;
+    ctx.fillStyle = colour;
+    ctx.fillRect(i % width, Math.floor(i / width), 1, 1);
+  });
+}
+
+export function Bust({ face, mirrored = false, fit, framePx, className = "" }: BustProps) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const { width, height } = face;
+
+  // Before it's shown, so it's never seen empty.
   useLayoutEffect(() => {
     const ctx = canvas.current?.getContext("2d");
     if (!ctx) return;
+    ctx.setTransform(mirrored ? -1 : 1, 0, 0, 1, mirrored ? width : 0, 0);
     ctx.clearRect(0, 0, width, height);
-    bust.pixels.forEach((colour, i) => {
-      if (!colour) return;
-      const x = i % width;
-      ctx.fillStyle = colour;
-      ctx.fillRect(mirrored ? width - 1 - x : x, Math.floor(i / width), 1, 1);
-    });
-  }, [bust, mirrored, width, height]);
+    draw(ctx, face, width);
+  }, [face, mirrored, width, height]);
 
+  const left = mirrored ? framePx - fit.leftPx - fit.sizePx : fit.leftPx;
   return (
-    <canvas
-      ref={canvas} width={width} height={height} aria-hidden style={{ width: sizePx, height: sizePx }}
-      className={`block [image-rendering:pixelated] ${className}`}
-    />
+    <div className="relative overflow-hidden" style={{ width: framePx, height: framePx }}>
+      <canvas
+        ref={canvas} width={width} height={height} aria-hidden
+        style={{ width: fit.sizePx, height: fit.sizePx, left, top: fit.topPx }}
+        className={`absolute [image-rendering:pixelated] ${className}`}
+      />
+    </div>
   );
 }

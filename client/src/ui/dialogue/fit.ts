@@ -1,21 +1,28 @@
 /**
  * How big a conversation is and where it stands: the box at the bottom, a bust standing on each end of it, and what's
- * left on either side for the chat and the notices.
+ * left on either side for the chat and the notices. Both busts are framed alike, though the townspeople's pictures are
+ * finer than your own drawing: each has as many of the screen's pixels to one of its own as makes their heads match.
  */
 import { BUST_SIZE } from "../../gfx/portraits/busts.js";
-import { CORE_CARD_LEFT_PX, CORE_CARD_WIDTH_PX, MARGIN_PX, type Size } from "../hud/layout.js";
+import { PORTRAIT_SIZE } from "../../gfx/portraits/pictures.js";
+import { CORE_CARD_LEFT_PX, MARGIN_PX, type Size } from "../hud/layout.js";
+import { coreCardWidthPx } from "../hud/vitals.js";
 
 /** Off the stage's bottom edge. */
 export const DIALOGUE_BOTTOM_PX = 20;
 /** From an end of the box to its bust, past the box's cut corner. */
 export const BUST_INSET_PX = 24;
-/** Of the height (people are drawn by it), kept clear between the two busts where there's room: you both stand there. */
-const BETWEEN_SHARE = 0.44;
+/** Of the height, kept clear between the two busts, where the camera puts the two of you (modes/overworld/talkView.ts). */
+export const BETWEEN_SHARE = 0.5;
+/** Beside an open panel the busts may stand closer. */
 const BETWEEN_MIN_PX = 92;
 
-const BUST_SHARE = 0.3;
-const BUST_MOST_PX = 4 * BUST_SIZE;
-const BOX_SHARE = 0.62;
+const BUST_SHARE = 0.36;
+const MOST_SCALE_PX = 3 * PORTRAIT_SIZE;
+/** The narrowest box that's still easy to read. */
+const BOX_MIN_PX = 260;
+/** The row each kind has the eyes on, from the top. */
+const EYES = { them: 52, you: 29.5 };
 
 interface Where {
   view: Size;
@@ -24,26 +31,59 @@ interface Where {
   panelWidthPx: number | null;
 }
 
+/** A picture's side as shown, and its corner's place in the frame, which cuts off what's outside it. */
+export interface BustFit {
+  sizePx: number;
+  leftPx: number;
+  topPx: number;
+}
+
+export interface BustsFit {
+  /** The frame's side, the same for both. */
+  framePx: number;
+  them: BustFit;
+  you: BustFit;
+}
+
 export interface DialogueFit {
   left: number;
   widthPx: number;
-  /** A side of a bust: a whole number of the screen's own pixels to each of its. */
-  bustPx: number;
+  /** null: no room for them beside an open panel. */
+  busts: BustsFit | null;
 }
 
+/** The frame holds the townsperson's picture at `scale` of the screen's own pixels to each of its. */
+function fitBusts(scale: number, pixelRatio: number): BustsFit {
+  const frame = scale * PORTRAIT_SIZE, each = Math.round(frame / BUST_SIZE), size = each * BUST_SIZE;
+  // Eyes level with theirs, but never lifted off the frame's foot.
+  const top = Math.max(frame - size, Math.round(EYES.them * scale - EYES.you * each));
+  const px = (n: number) => n / pixelRatio;
+  return {
+    framePx: px(frame),
+    them: { sizePx: px(frame), leftPx: 0, topPx: 0 },
+    you: { sizePx: px(size), leftPx: px(Math.floor((frame - size) / 2)), topPx: px(top) },
+  };
+}
+
+const taken = (busts: BustsFit) => 2 * (busts.framePx + BUST_INSET_PX);
+
 export function fitDialogue({ view, pixelRatio, panelWidthPx }: Where): DialogueFit {
-  const pastCard = CORE_CARD_LEFT_PX + CORE_CARD_WIDTH_PX + MARGIN_PX;
-  const share = Math.min(view.width * BOX_SHARE, view.width - 2 * pastCard);
-  const room = Math.min(view.height * BUST_SHARE, BUST_MOST_PX, (share - 2 * BUST_INSET_PX - BETWEEN_MIN_PX) / 2);
-  const bustPx = (Math.max(1, Math.floor((room * pixelRatio) / BUST_SIZE)) * BUST_SIZE) / pixelRatio;
-  const busts = 2 * (bustPx + BUST_INSET_PX);
-  // An open panel takes from the space between the busts first.
-  const besidePanel = panelWidthPx === null ? Infinity
-    : Math.max(busts + BETWEEN_MIN_PX, view.width - panelWidthPx - 2 * MARGIN_PX - pastCard);
-  const widthPx = Math.round(Math.min(share, busts + view.height * BETWEEN_SHARE, besidePanel));
+  const pastCard = CORE_CARD_LEFT_PX + coreCardWidthPx(view.height) + MARGIN_PX;
+  const room = panelWidthPx === null ? view.width - 2 * pastCard : view.width - panelWidthPx - 2 * MARGIN_PX - pastCard;
+  const between = panelWidthPx === null ? view.height * BETWEEN_SHARE : BETWEEN_MIN_PX;
+  const tallest = Math.min(view.height * BUST_SHARE, MOST_SCALE_PX);
+  const widest = (room - 2 * BUST_INSET_PX - between) / 2;
+  let scale = Math.floor((Math.min(tallest, widest) * pixelRatio) / PORTRAIT_SIZE);
+  // With no panel to blame they're always there: a very small window's stand closer.
+  if (panelWidthPx === null) scale = Math.max(1, scale);
+  if (scale < 1) {
+    // Only the words, over the core card if even they would be squeezed.
+    const left = room >= BOX_MIN_PX ? pastCard : CORE_CARD_LEFT_PX;
+    return { left, widthPx: Math.round(Math.max(BOX_MIN_PX, room + pastCard - left)), busts: null };
+  }
+  const busts = fitBusts(scale, pixelRatio);
+  const widthPx = Math.round(Math.min(room, taken(busts) + view.height * BETWEEN_SHARE));
   const middle = Math.round((view.width - widthPx) / 2);
-  if (panelWidthPx === null) return { left: middle, widthPx, bustPx };
-  // Beside the panel, but never over the core card.
-  const beside = view.width - panelWidthPx - 2 * MARGIN_PX - widthPx;
-  return { left: Math.min(middle, Math.max(pastCard, Math.floor(beside))), widthPx, bustPx };
+  if (panelWidthPx === null) return { left: middle, widthPx, busts };
+  return { left: Math.min(middle, Math.floor(pastCard + room - widthPx)), widthPx, busts };
 }
