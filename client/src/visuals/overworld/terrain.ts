@@ -90,6 +90,8 @@ export interface ChunkCut {
   /** The small things lying about it. */
   props(props: Prop[]): Prop[];
   plants(plants: ChunkPlants): ChunkPlants;
+  /** Takes the flora to draw it with other chunks': they're few of a kind in each. */
+  flora(flora: ChunkPlants["flora"]): void;
   /** Its ground's picture as the map has it, if that's painted, and the parts of it that look otherwise here. */
   ground(chunk: Rect): { picture: DynamicTexture; otherwise: readonly Rect[] } | null;
 }
@@ -198,7 +200,8 @@ export function* buildChunk(
   for (const { mesh, block } of solids.landmarks) standing.push({ ledge: block, parts: [mesh], open: 0, wide: 0 });
   for (const s of standing) for (const m of s.parts) holeIn(m.material);
   // Short grass never casts: dense blades in the shadow map cost too much for what they'd show.
-  const planted = plants ? yield* plantChunk(scene, root, chunk, plants, plantCost) : [];
+  if (plants) cut?.flora(plants.flora);
+  const planted = plants ? yield* plantChunk(scene, root, chunk, cut ? { ...plants, flora: new Map() } : plants, plantCost) : [];
   const grass = plants ? [] : yield* buildGrass(scene, map, chunk, looksAt, landCost(), root);
   receivers.push(...grass, ...planted.map((p) => p.mesh));
   yield;

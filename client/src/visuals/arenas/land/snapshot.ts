@@ -4,6 +4,7 @@
  * be spread over the black before a fight.
  */
 import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import {
@@ -16,6 +17,7 @@ import type { ArenaScene } from "../../battle/scene.js";
 import { setBladeFrame } from "../../overworld/bladeMaterial.js";
 import { PLANT_COST, floraOf } from "../../overworld/plants/kinds.js";
 import type { ChunkPlants } from "../../overworld/plants/plantChunk.js";
+import { plantAll, type Planted } from "../../overworld/plants/planted.js";
 import { loadSceneryModels, type SceneryModels } from "../../overworld/sceneryDrawn.js";
 import { buildChunk, type ChunkCut, type ChunkDrawing } from "../../overworld/terrain.js";
 import { terrainArt, type TerrainArt } from "../../overworld/terrainArt.js";
@@ -35,6 +37,8 @@ const PAST_RING_M = 1.5;
 const WHOLE_TILES = 20;
 /** Grass is thickest this near the middle, and trees throw shadows: further than either is seen from in the ring. */
 const CLOSE_GRASS_TILES = 12, SHADE_TILES = 16;
+/** What stands further past the ring than this (m) throws no shadow that's seen in it. */
+const SHADES_IN_M = 14;
 /** Asked for as the game starts, long before a fight. */
 const MODELS_WAIT_MS = 60_000;
 const CARD_TURN_RAD = 0.03;
@@ -80,12 +84,16 @@ export function* landArena(
     node.computeWorldMatrix(true);
   };
   const inRing = (p: Vec2) => Math.hypot(p.x - place.x, p.z - place.z) < clearTiles;
+  const flora: ChunkPlants["flora"] = new Map();
   const cut: ChunkCut = {
     put,
     scenery: cleared.scenery,
     landmarks: cleared.landmarks,
     props: (props) => props.filter((p) => p.kind === "chips" || !inRing(p)),
     plants: (plants) => trimmed(plants, inRing, (r) => distToRect(r, place.x, place.z) < CLOSE_GRASS_TILES),
+    flora(of) {
+      for (const [kind, spots] of of) flora.set(kind, [...flora.get(kind) ?? [], ...spots]);
+    },
     ground(chunk) {
       const picture = land.ground(chunk);
       return picture && { picture, otherwise: cleared.otherwise(chunk) };
@@ -102,12 +110,20 @@ export function* landArena(
     whole.add(chunkKey(rect.x, rect.z));
     for (const m of d.meshes) scene.addMesh(m);
     for (const m of d.meshes) if (m.material) ownOutline(m.material);
-    for (const [m, only] of d.casters) sky.castShadows(m, only);
+    for (const [m, only] of d.casters) if (nearRing(m, radiusM + SHADES_IN_M)) sky.castShadows(m, only);
     for (const m of d.coarse) m.setEnabled(false);
     for (const t of d.trees) trees.push(treeIn(place, t.name, t.spot, Math.hypot(t.spot.x - place.x, t.spot.z - place.z) < SHADE_TILES));
     yield;
   }
-  const turf = yield* ringTurf(scene, map, place, clearTiles, put, new TransformNode("arena-turf", scene));
+  const low = new TransformNode("arena-plants", scene), planted: Planted[] = [];
+  put(low);
+  for (const [kind, spots] of flora) {
+    planted.push(plantAll(scene, low, `grass-${kind}-arena`, floraOf(kind), spots, around(place)));
+    planted.at(-1)!.mesh.receiveShadows = true;
+    yield;
+  }
+  const turf = yield* ringTurf(scene, map, place, clearTiles, low);
+  if (turf) planted.push(turf);
   yield* farShape(scene, map, place, whole, root, put, trees);
   placeArenaTrees(ctx, root, trees);
 
@@ -120,13 +136,20 @@ export function* landArena(
     clearSpace.tiles = 0;
     setBladeFrame(scene, eye, quality.pick(PLANT_COST).lawn.reach.to, [], frame);
     const ax = eye.x * cos + eye.z * sin + place.x, az = eye.z * cos - eye.x * sin + place.z, local = { x: ax, y: eye.y / TILE_M, z: az };
-    turf?.frame(local);
+    for (const p of planted) p.frame(local);
     for (const d of drawings) d.still(dt, local, sky);
     const yaw = camera.rotation.y + place.turnRad;
     if (!(Math.abs(yaw - faced) < CARD_TURN_RAD)) { faced = yaw; for (const d of drawings) d.face(yaw); }
   });
   root.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(keep));
 }
+
+function nearRing(mesh: AbstractMesh, withinM: number): boolean {
+  const { centerWorld: c, radiusWorld } = mesh.getBoundingInfo().boundingSphere;
+  return Math.hypot(c.x, c.z) - radiusWorld < withinM;
+}
+
+const around = ({ x, z }: Vec2): Rect => ({ x: x - WHOLE_TILES, z: z - WHOLE_TILES, w: 2 * WHOLE_TILES, h: 2 * WHOLE_TILES });
 
 /** Where fighters stand only what's shorter than an ankle grows; its grass is turf.ts's. */
 function trimmed({ grass, flora }: ChunkPlants, inRing: (p: Vec2) => boolean, near: (r: Rect) => boolean): ChunkPlants {

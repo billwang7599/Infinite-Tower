@@ -24,7 +24,7 @@ const REACH = { from: 9, to: 17, curve: 1 };
 const cropped = (s: LawnShape): LawnShape => ({ blades: s.blades * 2, segments: 2, width: s.width * 0.75, lean: 0.25, contrast: 0.6 });
 
 export function* ringTurf(
-  scene: Scene, map: WorldMap, at: Vec2, radius: number, put: (n: TransformNode) => void, root: TransformNode,
+  scene: Scene, map: WorldMap, at: Vec2, radius: number, root: TransformNode,
 ): Generator<void, Planted | null> {
   const x = Math.floor(at.x - radius), z = Math.floor(at.z - radius), side = Math.ceil(2 * radius) + 1;
   const area: Rect = { x, z, w: side, h: side }, own = quality.pick(PLANT_COST), shape = cropped(own.lawn.shape);
@@ -36,7 +36,6 @@ export function* ringTurf(
     s.high = Math.min(s.high, SHORT_COVER_M / TILE_M);
     s.wide *= PATCH_M / TILE_M;
   }
-  put(root);
   const planted = plantAll(scene, root, "grass-ring", lawnOf(shape), spots, area);
   planted.mesh.receiveShadows = true;
   return planted;
