@@ -27,7 +27,7 @@ import { GROUND_LOOKS, groundIn } from "./groundMaterial.js";
 import { wetCorners } from "./groundWet.js";
 import { landCost } from "./landTier.js";
 import { smoothGround, smoothTheme } from "./smooth.js";
-import { cutoutMaterial, standingQuad } from "./scene.js";
+import { cutoutMaterial, standingQuad } from "./cards.js";
 import { archOf, cameraSolids, makesRoom } from "./cameraSolids.js";
 import { easeOpen, eyeInside, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";

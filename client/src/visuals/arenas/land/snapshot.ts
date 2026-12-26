@@ -29,6 +29,7 @@ import { quality } from "../../quality.js";
 import { campfireLights } from "../../regions/index.js";
 import type { MapLight } from "../../sky/sky.js";
 import { placeArenaTrees, type ArenaTree } from "../../trees/arenaTrees.js";
+import { clearSpace } from "../../trees/treePlugin.js";
 import { mirrorSky } from "../../water/skyShare.js";
 import { clearing } from "./clearing.js";
 import { ringTurf, SHORT_COVER_M } from "./turf.js";
@@ -119,6 +120,7 @@ export function* landArena(
   const keep = scene.onBeforeRenderObservable.add(() => {
     const eye = camera.globalPosition, now = performance.now(), dt = (now - last) / 1000;
     last = now;
+    clearSpace.tiles = 0;
     setBladeFrame(scene, eye, quality.pick(PLANT_COST).lawn.reach.to, [], frame);
     const ax = eye.x * cos + eye.z * sin + place.x, az = eye.z * cos - eye.x * sin + place.z, local = { x: ax, y: eye.y / TILE_M, z: az };
     turf?.frame(local);

@@ -13,7 +13,7 @@ import { PX_PER_TILE } from "../../gfx/grid.js";
 import { pixelCanvas } from "../sprites.js";
 import { PROP_ART, type Pen } from "./props.js";
 import { SHADOW_ONLY_LAYER } from "./layers.js";
-import { cutoutMaterial, standingQuad } from "./scene.js";
+import { cutoutMaterial, standingQuad } from "./cards.js";
 import { holeIn } from "./holePlugin.js";
 import { swayIn } from "./sway.js";
 import { townArt, type TownArt } from "./buildings.js";

@@ -54,6 +54,13 @@ describe("a fight's piece of the land", () => {
     scene.dispose();
   });
 
+  test("what grows is culled by where it's drawn, not by where it grows on the map", () => {
+    const { build, scene } = stage(), turf = build(ORCHARD).getChildMeshes().find((m) => m.name === "grass-ring")!;
+    const { minimumWorld: low, maximumWorld: high } = turf.getBoundingInfo().boundingBox;
+    assert.ok(low.x < 0 && high.x > 0 && low.z < 0 && high.z > 0 && high.x - low.x < 45, `${low} to ${high}`);
+    scene.dispose();
+  });
+
   test("the lake is on its true side, turned with the fight", () => {
     const { build, scene } = stage();
     const water = [...Array(41)].flatMap((_, i) => [...Array(41)].map((_, k) => ({ x: SHORE.x + i - 20, z: SHORE.z + k - 20 })))

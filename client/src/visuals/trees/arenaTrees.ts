@@ -8,8 +8,6 @@ import type { Scene } from "@babylonjs/core/scene.js";
 import { ownOutline } from "../battle/pixel.js";
 import type { ArenaScene } from "../battle/scene.js";
 import type { PropSpot } from "../models/place.js";
-import { setBladeFrame } from "../overworld/bladeMaterial.js";
-import { landCost } from "../overworld/landTier.js";
 import { SHADOW_ONLY_LAYER } from "../overworld/layers.js";
 import { quality, type ByTier } from "../quality.js";
 import { crowd } from "./crowd.js";
@@ -18,7 +16,7 @@ import { farTreesMesh, hasFar } from "./farTrees.js";
 import { standing } from "./standing.js";
 import type { TreeName } from "./treeCatalog.js";
 import { treeMaterial } from "./treeMaterials.js";
-import { clearSpace, type TreePart } from "./treePlugin.js";
+import type { TreePart } from "./treePlugin.js";
 import { loadTree, treesReady, type TreeModel } from "./treeModels.js";
 
 export interface ArenaTree { name: TreeName; spot: PropSpot; shadow: boolean }
@@ -59,7 +57,7 @@ export function placeArenaTrees(ctx: ArenaScene, root: TransformNode, trees: rea
 }
 
 function draw(ctx: ArenaScene, root: TransformNode, trees: readonly ArenaTree[], models: ReadonlyMap<TreeName, TreeModel>): void {
-  const { scene, camera, sky } = ctx, far = trees.filter((t) => arenaDetail(t) === "far");
+  const { scene, sky } = ctx, far = trees.filter((t) => arenaDetail(t) === "far");
   const pictures = farTreesMesh(scene, "far-trees-arena", arenaLook(scene, "far"), far);
   if (pictures) pictures.parent = root;
   for (const name of new Set(trees.map((t) => t.name))) {
@@ -80,10 +78,4 @@ function draw(ctx: ArenaScene, root: TransformNode, trees: readonly ArenaTree[],
       sky.castShadows(caster);
     }
   }
-  // The wind, the sun and the eye: a bare arena has no grass to keep them up.
-  const keep = scene.onBeforeRenderObservable.add(() => {
-    clearSpace.tiles = 0;
-    setBladeFrame(scene, camera.globalPosition, landCost().bladeFadeTiles * 1.5, []);
-  });
-  root.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(keep));
 }

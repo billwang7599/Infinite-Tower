@@ -4,7 +4,8 @@ import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js"
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { standingQuad, type OverworldScene } from "./scene.js";
+import { standingQuad } from "./cards.js";
+import type { OverworldScene } from "./scene.js";
 
 export const NAME_HEIGHT_TILES = 0.4;
 export const MARKER_TILES = 0.8;
