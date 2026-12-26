@@ -15,6 +15,9 @@ export const BODY_BITS: Record<EnemyId, Rgb> = {
   bram: [0.5, 0.4, 0.3],
   "bog-lurker": [0.32, 0.52, 0.24],
   "quarry-warden": [0.58, 0.5, 0.4],
+  "old-tusker": [0.5, 0.45, 0.38],
+  "cairn-wolf": [0.32, 0.31, 0.31],
+  "pale-lurker": [0.66, 0.65, 0.64],
 };
 
 export const bitsOf = (world: World, e: Entity): Rgb | null => {

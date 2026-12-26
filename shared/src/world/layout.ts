@@ -7,7 +7,8 @@ import { isSolid } from "./tiles.js";
 
 export const CHUNK_TILES = 16;
 
-export type Theme = "grass-field" | "mistwood" | "kingdom" | "quarry";
+export const THEMES = ["grass-field", "mistwood", "kingdom", "quarry", "orchard", "mere", "moor", "loomsend"] as const;
+export type Theme = (typeof THEMES)[number];
 
 export interface RegionArea {
   id: string;

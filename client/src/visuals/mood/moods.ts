@@ -4,9 +4,13 @@
  * picks the mood it needs, or adds one here. Light is always a warm key (the sun) over a cool fill (the sky).
  */
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { LOOMSEND_MOOD } from "../regions/loomsend/mood.js";
+import { MERE_MOOD } from "../regions/mere/mood.js";
+import { MOOR_MOOD } from "../regions/moor/mood.js";
+import { ORCHARD_MOOD } from "../regions/orchard/mood.js";
 import type { SkyLook } from "../sky/sky.js";
 
-export const MOOD_NAMES = ["meadow", "hearth", "gloam", "dust"] as const;
+export const MOOD_NAMES = ["meadow", "hearth", "gloam", "dust", "amber", "glass", "heath", "pale"] as const;
 export type MoodName = (typeof MOOD_NAMES)[number];
 
 const rgb = (r: number, g: number, b: number) => new Color3(r, g, b);
@@ -104,4 +108,8 @@ export const MOODS: Record<MoodName, SkyLook> = {
     noon: 1.7,
     midnight: 1.3,
   },
+  amber: ORCHARD_MOOD,
+  glass: MERE_MOOD,
+  heath: MOOR_MOOD,
+  pale: LOOMSEND_MOOD,
 };

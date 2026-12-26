@@ -42,7 +42,7 @@ export function* chunkWater(
     return kinds.get(key);
   };
   const isWet = (i: number, j: number) => kindOf(i, j) === "water";
-  // A bridge's deck is painted on the ground: it stays flat, and walled where water meets it.
+  // A bridge's deck is painted on the ground: it stays flat, and walled where water or sunk land meets it.
   const soft = (i: number, j: number) => {
     if (isWet(i, j)) return true;
     if (kindOf(i, j) === "bridge") return false;
@@ -128,7 +128,7 @@ export function* chunkWater(
     yield;
   }
 
-  // Walls only where water meets a bridge's flat deck.
+  // Walls where water meets a bridge's flat deck.
   const foot = -WATER_DEPTH_TILES.bank - 0.02;
   const banks = map.banks.filter(({ from, to, toLand }) => {
     const mx = (from.x + to.x) / 2 - toLand.x / 2, mz = (from.z + to.z) / 2 - toLand.z / 2;
@@ -143,6 +143,25 @@ export function* chunkWater(
       ground.vertex({ x: to.x, y: foot, z: to.z }, uvAt(to), WALL_SHADE.foot),
       ground.vertex({ x: from.x, y: foot, z: from.z }, uvAt(from), WALL_SHADE.foot),
     ], { x: -toLand.x, y: 0, z: -toLand.z });
+  }
+  // Land beside a deck sinks to the water while the deck stays flat: the step between is walled down to that land.
+  for (let tz = chunk.z; tz < chunk.z + chunk.h; tz++) {
+    for (let tx = chunk.x; tx < east; tx++) {
+      if (kindOf(tx, tz) !== "bridge") continue;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        if (kindOf(tx + dx, tz + dz) === "bridge" || isWet(tx + dx, tz + dz)) continue;
+        const at = (k: number) => ({ x: dx ? tx + (dx + 1) / 2 : tx + k * step, z: dz ? tz + (dz + 1) / 2 : tz + k * step });
+        const point = (k: number, y: number) => {
+          const p = at(k), down = Math.min(1, -y / WATER_DEPTH_TILES.bank);
+          return ground.vertex({ ...p, y }, fieldUV(p.x - dx * WALL_INSET_TILES, p.z - dz * WALL_INSET_TILES),
+            WALL_SHADE.top + (WALL_SHADE.foot - WALL_SHADE.top) * down);
+        };
+        for (let k = 0; k < STEPS_PER_TILE; k++) {
+          const a = depthAt(at(k).x, at(k).z), b = depthAt(at(k + 1).x, at(k + 1).z);
+          if (a > 0 || b > 0) ground.quad([point(k, 0), point(k + 1, 0), point(k + 1, -b), point(k, -a)], { x: dx, y: 0, z: dz });
+        }
+      }
+    }
   }
   yield;
 

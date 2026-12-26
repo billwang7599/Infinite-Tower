@@ -41,6 +41,7 @@ import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from ".
 import { isLow, propVariant } from "./propVariant.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import type { PlacedTree } from "../trees/farTrees.js";
+import { clearOfLandmarks, landmarksOf } from "./solids/landmarks.js";
 import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
 
@@ -85,7 +86,8 @@ export function* buildChunk(
   const looksAt = tileLooksOf(map), casters: Caster[] = [], receivers: Mesh[] = [];
   const theme = mainTheme(map, chunk), smooth = smoothTheme(theme);
   const drawn = drawSceneryModels(
-    models, map, chunk, chunkScenery(map, chunk), tileProps(map, chunk, looksAt), root, smooth);
+    models, map, chunk, chunkScenery(map, chunk), clearOfLandmarks(map, tileProps(map, chunk, looksAt)), root,
+    smooth);
   const scenery = drawn.scenery;
   for (const m of drawn.lit) {
     casters.push([m]);
@@ -98,7 +100,8 @@ export function* buildChunk(
   }
   yield;
   // Without the models the scenery's own props (statues, stall goods) are still to draw too.
-  const all = [...drawn.scenery.props, ...drawn.sprites], plantCost = quality.pick(PLANT_COST);
+  const all = clearOfLandmarks(map, [...drawn.scenery.props, ...drawn.sprites]);
+  const plantCost = quality.pick(PLANT_COST);
   // In the smooth look every plant is grown in 3D (plants/), none a picture.
   const plants = smooth ? {
     grass: yield* growGrass(map, chunk, looksAt, plantCost),
@@ -154,8 +157,8 @@ export function* buildChunk(
   const pictured = smooth ? scattered(all.filter((p) => !isPlantPicture(p.kind)))
     : landCost().tuftsPerTile > 0 ? all.filter((p) => p.kind !== "tuft") : all;
   // Anything built or solid is a 3D shape: one mesh for the chunk, and each statue's figure on its own.
-  const solids = chunkSolids(scene, art.solids, map, pictured, name);
-  for (const m of [...solids.mesh ? [solids.mesh] : [], ...solids.statues.map((t) => t.mesh)]) {
+  const solids = chunkSolids(scene, art.solids, map, pictured, name, landmarksOf(map, chunk));
+  for (const m of [...solids.mesh ? [solids.mesh] : [], ...solids.statues.map((t) => t.mesh), ...solids.landmarks.map((l) => l.mesh)]) {
     settle(m);
     casters.push([m]);
   }
@@ -168,6 +171,7 @@ export function* buildChunk(
     s.parts.push(statue.mesh);
     s.also = statue.block;
   }
+  for (const { mesh, block } of solids.landmarks) standing.push({ ledge: block, parts: [mesh], open: 0, wide: 0 });
   for (const s of standing) for (const m of s.parts) holeIn(m.material);
   // Short grass never casts: dense blades in the shadow map cost too much for what they'd show.
   const planted = plants ? yield* plantChunk(scene, root, chunk, plants, plantCost) : [];

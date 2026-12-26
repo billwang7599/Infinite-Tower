@@ -143,6 +143,8 @@ export interface DialogueState {
   name: string;
   /** null when nobody's there: a trace they left. */
   npc: NpcId | null;
+  /** Their portrait, or null if it couldn't be had. */
+  face: HTMLImageElement | null;
   lines: readonly string[];
   line: number;
   offer: DialogueOffer | null;
@@ -240,7 +242,7 @@ export class UiState {
   readonly challenge = new Store<{ from: string | null }>({ from: null });
   readonly chat = new Store<ChatState>({ open: false, focused: false, lines: [] });
   readonly dialogue = new Store<DialogueState>({
-    open: false, name: "", npc: null, lines: [], line: 0, offer: null,
+    open: false, name: "", npc: null, face: null, lines: [], line: 0, offer: null,
   });
   readonly questbook = new Store<QuestbookState>({ open: false, quests: [] });
   readonly shop = new Store<{ view: ShopView | null }>({ view: null });
@@ -294,7 +296,8 @@ export class UiState {
     this.chat.set({ lines: [...this.chat.get().lines, ...lines].slice(-CHAT_LOG_LINES) });
   readonly openDialogue = (
     name: string, npc: NpcId | null, lines: readonly string[], offer: DialogueOffer | null = null,
-  ): void => this.dialogue.set({ open: true, name, npc, lines, line: 0, offer });
+    face: HTMLImageElement | null = null,
+  ): void => this.dialogue.set({ open: true, name, npc, face, lines, line: 0, offer });
   // Going on past the last line opens a shop (the barber's too), but anything that binds you (a quest, a hand-over, a spar) waits for its
   // button: tapping through the lines shouldn't take it before you've seen Accept / Not now.
   readonly nextLine = (): DialogueOffer | null => {

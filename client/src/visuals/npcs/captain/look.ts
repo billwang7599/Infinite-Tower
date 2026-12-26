@@ -3,8 +3,8 @@ import type { NpcLook } from "../index.js";
 export const captainLook: NpcLook = {
   name: "Edda",
   look: {
-    body: "wide", face: "square", skin: "brown", hair: "ponytail", cut: "sweptTail", hairColor: "black", eyes: "sharp",
+    body: "wide", face: "square", skin: "brown", hair: "ponytail", cut: "partedTail", hairColor: "black", eyes: "sharp",
     eyeColor: "amber", mouth: "flat", outfit: "slate", accent: "crimson",
-    costume: [{ wear: "cape", color: "madder" }, { wear: "vest", color: "steel" }, { wear: "pads", color: "steel" }],
+    costume: [{ wear: "cape", color: "madder" }, { wear: "vest", color: "steel" }, { wear: "pads", color: "steel" }, { wear: "neckcloth", color: "accent" }],
   },
 };

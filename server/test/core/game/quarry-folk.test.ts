@@ -13,8 +13,8 @@ before(() => initPhysics());
 
 const QUARRY = getRegion("old-quarry");
 const QUARRY_FOLK: [NpcId, readonly string[]][] = [
-  ["foreman", ["foreman-pit"]],
-  ["scavenger", ["scavenger-pelts", "scavenger-chanters"]],
+  ["foreman", ["foreman-pit", "foreman-stones"]],
+  ["scavenger", ["scavenger-pelts", "scavenger-chanters", "scavenger-roof"]],
 ];
 const QUEST_IDS = QUARRY_FOLK.flatMap(([, chain]) => chain);
 const MIN_GAP_TILES = 1.5;

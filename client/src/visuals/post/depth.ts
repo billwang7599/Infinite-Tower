@@ -29,8 +29,9 @@ export function sceneDepth(scene: Scene, camera: Camera): (on: boolean) => Depth
     const renderer = scene.enableDepthRenderer(camera, false, true, Constants.TEXTURE_NEAREST_SAMPLINGMODE, true);
     // The water's surface counts (the shade and the shafts lie on it, not on its bed), the grass doesn't (its blades
     // crowded round each other shaded the whole field), nor the
-    // far land, the far trees and coarse rocks (models/coarse.ts: too far for either to show), flowers and other small pictures, nor
-    // anything else see-through.
+    // far trees and coarse rocks (models/coarse.ts: too far for either to show), flowers and other small pictures, nor
+    // anything else see-through. The far land does: without it a low sun's haze stopped in a hard line where the near
+    // land ended.
     renderer.forceDepthWriteTransparentMeshes = true;
     // Picked from what the camera draws each frame, not by a predicate: Babylon fills the list anew for one, and a
     // filled list marks every material's lights changed, so all their shaders were checked again every frame.
@@ -59,9 +60,10 @@ export function depthDrawnBy(mesh: AbstractMesh, material: Material): void {
 
 const isWater = (name: string) => name.startsWith("water-") || name.endsWith("-water");
 
-const LEFT_OUT = ["grass-", "far-", "props-"];
+const LEFT_OUT = ["grass-", "far-trees", "far-range", "props-"];
 
-function inDepth(mesh: AbstractMesh): boolean {
+/** Whether the depth holds it. */
+export function inDepth(mesh: AbstractMesh): boolean {
   if (LEFT_OUT.some((start) => mesh.name.startsWith(start)) || mesh.name.endsWith("-coarse")) return false;
   const material = mesh.material;
   if (material && isWater(material.name)) return true;

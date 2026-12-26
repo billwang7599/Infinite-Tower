@@ -5,28 +5,20 @@
  */
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Theme } from "@infinite-tower/shared";
+import { LOOMSEND_WATER } from "../regions/loomsend/nature.js";
+import { MERE_WATER } from "../regions/mere/nature.js";
+import { MOOR_WATER } from "../regions/moor/nature.js";
+import { ORCHARD_WATER } from "../regions/orchard/nature.js";
+import { CLEAR } from "./clear.js";
 import type { WaterLook } from "./water.js";
-
-
-const CLEAR: WaterLook = {
-  // Little colour of its own: river water, green and grey; the blue it shows is the sky's.
-  body: new Color3(0.09, 0.24, 0.27),
-  murkPerTile: 1.3,
-  reflectivity: 0.24,
-  glint: new Color3(1.15, 1.1, 1),
-  // Gentle: steeper ripples mirrored the sky as a bright web of lines over all the water.
-  rippleSlope: 0.13,
-  waveHeightTiles: 0.012,
-  foam: new Color3(0.8, 0.9, 0.88),
-  foamTiles: 0.24,
-  // Red goes first, then blue: a pale silty green over the shelf, deepening to the body's own colour.
-  absorb: new Color3(2.6, 1.7, 1.9),
-  bed: new Color3(0.46, 0.62, 0.48),
-};
 
 export const WATER_LOOKS: Record<Theme, WaterLook> = {
   "grass-field": CLEAR,
   kingdom: CLEAR,
+  orchard: ORCHARD_WATER,
+  mere: MERE_WATER,
+  moor: MOOR_WATER,
+  loomsend: LOOMSEND_WATER,
   quarry: { ...CLEAR, murkPerTile: 1.1, rippleSlope: 0.2, waveHeightTiles: 0.006 },
   mistwood: {
     ...CLEAR, body: new Color3(0.08, 0.19, 0.19), bed: new Color3(0.24, 0.3, 0.2), absorb: new Color3(2.6, 2.3, 2.9),

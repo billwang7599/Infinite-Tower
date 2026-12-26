@@ -62,7 +62,7 @@ export const fallen = (world: World, me: Entity): boolean => {
 };
 
 /** Beasts drawn with their head down on the ground. */
-const LOW_HEADED: ReadonlySet<EnemyId> = new Set<EnemyId>(["bog-lurker"]);
+const LOW_HEADED: ReadonlySet<EnemyId> = new Set<EnemyId>(["bog-lurker", "pale-lurker"]);
 
 /** How someone stands, as they're drawn. */
 function standingOf(world: World, blend: Blend, e: Entity): Standing {

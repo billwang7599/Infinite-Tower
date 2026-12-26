@@ -80,7 +80,7 @@ export function composeWorld(defs: readonly RegionDef[], patches: readonly Patch
       ...labels[i]!, spawn, view: d.view ?? 0, campfires: d.campfires.map((c) => toWorld(d.origin, c)), arenaId: d.arenaId,
       duelArenaId: d.duelArenaId, grass: d.grass, priceFactor: d.priceFactor ?? 1, enemySteps: d.enemySteps ?? 0,
       spawns: d.spawns.map((s) => ({
-        ...s, at: toWorld(d.origin, s.at), away: toWorld(d.origin, { x: -s.at.x, z: s.at.z }),
+        ...s, at: toWorld(d.origin, s.at), away: toWorld(d.origin, s.away ?? { x: -s.at.x, z: s.at.z }),
       })),
       hasPad: layout.tiles[north - Math.floor(spawn.z) - 1]?.[Math.floor(spawn.x) - west] === "@",
     };

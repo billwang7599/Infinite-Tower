@@ -1,4 +1,8 @@
 import type { LoreEntry } from "@infinite-tower/shared";
+import { CAIRN_MOOR_LORE } from "./lands/cairn-moor.js";
+import { FALLOW_ORCHARD_LORE } from "./lands/fallow-orchard.js";
+import { LONG_MERE_LORE } from "./lands/long-mere.js";
+import { LOOMSEND_LORE } from "./lands/loomsend.js";
 
 export const LORE = {
   "soft-as-dough": {
@@ -167,6 +171,10 @@ export const LORE = {
       + "broken walls, where no road runs. Ilse says his thread runs on somewhere the loom won't show; now his "
       + "mother knows which way that is. Nobody has come back from past the trees to say what's there.",
   },
+  ...FALLOW_ORCHARD_LORE,
+  ...LONG_MERE_LORE,
+  ...CAIRN_MOOR_LORE,
+  ...LOOMSEND_LORE,
 } satisfies Record<string, LoreEntry>;
 
 export type LoreId = keyof typeof LORE;

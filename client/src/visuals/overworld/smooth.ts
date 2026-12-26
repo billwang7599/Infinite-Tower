@@ -11,7 +11,9 @@ export const smoothIn = (search: string): boolean => new URLSearchParams(search)
 export const SMOOTH_ON = typeof location === "undefined" || smoothIn(location.search);
 
 /** The places painted in the smooth look: all of them, so walking between regions never changes style. */
-export const SMOOTH_THEMES: ReadonlySet<Theme> = new Set<Theme>(["kingdom", "grass-field", "mistwood", "quarry"]);
+export const SMOOTH_THEMES: ReadonlySet<Theme> = new Set<Theme>([
+  "kingdom", "grass-field", "mistwood", "quarry", "orchard", "mere", "moor", "loomsend",
+]);
 
 export const smoothTheme = (theme: Theme): boolean => SMOOTH_ON && SMOOTH_THEMES.has(theme);
 

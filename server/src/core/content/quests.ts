@@ -1,6 +1,10 @@
 import type { EnemyId, Faith, ItemCounts, ItemId, NpcId, QuestHalf, Rect } from "@infinite-tower/shared";
 import type { When } from "../game/story.js";
 import { NPCS } from "../npcs/index.js";
+import { CAIRN_MOOR_QUESTS } from "./lands/cairn-moor.js";
+import { FALLOW_ORCHARD_QUESTS } from "./lands/fallow-orchard.js";
+import { LONG_MERE_QUESTS } from "./lands/long-mere.js";
+import { LOOMSEND_QUESTS } from "./lands/loomsend.js";
 import type { LoreId } from "./lore.js";
 
 export type Task =
@@ -35,6 +39,7 @@ export const QUEST_ORDER = [
   "hollis-loom", "tobin-kobold", "maren-tongue", "corwin-blind", "corwin-count", "ilse-weights", "ilse-snapped",
   "captain-boars", "cook-meat", "tamsin-son", "chronicler-roads", "foreman-pit", "scavenger-pelts",
   "scavenger-chanters", "herbalist-fangs", "herbalist-mist", "burner-rook",
+  ...FALLOW_ORCHARD_QUESTS, ...LONG_MERE_QUESTS, ...CAIRN_MOOR_QUESTS, ...LOOMSEND_QUESTS,
 ] as const;
 
 const WRITTEN: Quests = Object.assign({}, ...Object.values(NPCS).map((npc) => npc.quests ?? {}));

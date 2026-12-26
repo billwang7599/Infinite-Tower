@@ -2,7 +2,7 @@ import {
   coreStats, distXZ, emptyTiles, FIXED_DT, headingToward, HEADING_WAY, JOIN_RANGE_TILES, inView, INTERACT_RANGE_M,
   maxHpOf, nearCampfire, OVERWORLD_CAMERA_ANGLES, overworldPace, regionAt, REST_RANGE_TILES, staminaMaxOf,
   START_HEADING, type CoreState,
-  type Gear, type Heading, type Stats, type Vec2, type Vitals, type World, type WorldLayout,
+  type Gear, type Heading, type NpcId, type Stats, type Vec2, type Vitals, type World, type WorldLayout,
 } from "@infinite-tower/shared";
 import { LocalPlayer } from "../components.js";
 import type { Actions } from "../../core/actions.js";
@@ -25,6 +25,8 @@ export interface Overworld {
   /** `woke`: they lost, and wake on their pad. */
   backFromBattle(me: Vec2, woke: boolean): void;
   setGear(gear: Gear): void;
+  /** null: the talk is over. */
+  talkTo(npc: NpcId | null): void;
   interact(): Interaction | null;
 }
 
@@ -75,7 +77,7 @@ export function createOverworld({ world, actions, hud, you, camera }: OverworldO
   const state: OverworldState = {
     world, player, map: null, held: nothingHeld(), cameraTurns: camera.get().overworldTurns,
     cameraPitchRad: CAMERA_PITCH.startRad, cameraDistanceTiles: CAMERA_DISTANCE.startTiles,
-    playerFrom: { x: 0, z: 0 }, stepFraction: 1,
+    playerFrom: { x: 0, z: 0 }, stepFraction: 1, talkingTo: null,
   };
   const actors = new ActorMirror(world);
 
@@ -139,6 +141,11 @@ export function createOverworld({ world, actions, hud, you, camera }: OverworldO
   let accumulator = 0;
   return {
     state,
+    talkTo(npc) {
+      const me = playerPos(), spots = state.map?.npcs.filter((n) => n.npc === npc).map((n) => n.at) ?? [];
+      // One person can stand in several places, each in another part of the story.
+      state.talkingTo = spots.sort((a, b) => distXZ(a, me) - distXZ(b, me))[0] ?? null;
+    },
     join({ net: joinedNet, welcome }) {
       net = joinedNet;
       prediction = new Prediction(world, state, player, joinedNet);

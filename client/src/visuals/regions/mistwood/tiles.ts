@@ -33,4 +33,6 @@ export const MISTWOOD_TILES: TileLooks = {
   pad: { ground: PAINT.pad },
   ...TOWN_TILES,
   ...QUARRY_WORKINGS,
+  // No cranes in a wood: a crane's tile is a piece of a woodcutters' fallen hut.
+  crane: { ground: PAINT.dirt, props: { kinds: ["shack"], count: 1, scale: 1 } },
 };

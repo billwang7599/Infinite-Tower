@@ -1,7 +1,7 @@
 import { Body, damp, dampFactor, Enemy, Health, SlamAttack, wrapAngle } from "@infinite-tower/shared";
 import { fighter } from "../../battle/battle.js";
 import type { ArenaScene } from "../../battle/scene.js";
-import { buildLurker, disposeLurker, LURKER_MUZZLE, type LurkerModel } from "./model.js";
+import { buildLurker, disposeLurker, LURKER_MUZZLE, type LurkerModel, type LurkerCoat } from "./model.js";
 import { lurkerPose } from "./pose.js";
 import { breathOf, easePace, flashMaterials, flashOver } from "../shape.js";
 import { roomShift, standBack } from "../snoutRoom.js";
@@ -11,10 +11,10 @@ const IDLE = { breathTime: 3.2, breathScale: 0.035 };
 
 type LurkerDrawing = LurkerModel & { arena: ArenaScene };
 
-export const lurkerVisual = fighter<LurkerDrawing>("enemy", {
+export const lurkerVisualIn = (coat?: LurkerCoat) => fighter<LurkerDrawing>("enemy", {
   spawn(ctx, world, e, node) {
     const enemy = world.require(e, Enemy);
-    return { ...buildLurker(ctx, e, node, enemy.def, enemy.yaw), arena: ctx };
+    return { ...buildLurker(ctx, e, node, enemy.def, enemy.yaw, coat), arena: ctx };
   },
   dispose: disposeLurker,
   drawnShift: (nodes) => roomShift(nodes.visualYaw, nodes.room),
@@ -71,3 +71,5 @@ export const lurkerVisual = fighter<LurkerDrawing>("enemy", {
     }
   },
 });
+
+export const lurkerVisual = lurkerVisualIn();

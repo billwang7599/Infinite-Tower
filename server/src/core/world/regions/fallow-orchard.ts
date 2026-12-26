@@ -1,0 +1,73 @@
+import type { RegionDef } from "../region.js";
+import { GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA } from "../arenas.js";
+
+/**
+ * Highmere's own orchards, gone wild since the boars came: rows of fruit trees nobody picks round a roofless press house.
+ * The main way runs from the gate past the house and out east, short and safe; a longer loop goes over the brook, by
+ * the wallow and back up past the millpond. Each `K` is a thing left lying (client visuals/regions/orchard/landmarks.ts).
+ */
+export const FALLOW_ORCHARD: RegionDef = {
+  id: "fallow-orchard",
+  name: "Fallow Orchard",
+  theme: "orchard",
+  origin: { x: -56, z: -40 },
+  fill: "T",
+  tiles: [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT:::TTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT:::TTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTK:::KTTTTTTTTTTTTTT",
+    "TTTTTT....TTTT.........TTTTTT.:::...TTTTTTT..TTT",
+    "TTTT...............T....TTTT..:::............TTT",
+    "TTTT............*.............:::............TTT",
+    "TTTT.T..T..T..T..T*.T..T..::.....T..T..T..T..TTT",
+    'TTTT.."""""..*.....*.T.*:T::.:...............TTT',
+    'TTTT.*"""""..................:.||||||||||||||TTT',
+    'TTTT.T..T..T....::::::::::::::.|T"""""""""T"|TTT',
+    'TTTT....K.*....::::::::::::.:..|"".KKKKK."""|TTT',
+    'TTTT*.........:::...*..........|""*......"""|TTT',
+    'TTTT.T..T..T..::o......*.......|T".KKKKK."T"|TTT',
+    'TTT.""""""".*.::..#########__#.|""......*"""|TTT',
+    'TTT."""""""...::..#__________#.|"".KKKKK."""|TTT',
+    'TTT..T..T..T..::..#__________#.|T"......."T"|TTT',
+    'TTT*..*.K.*...::::___######__#.|"".*....."""|TTT',
+    "TTT.*.........::::___######__#.||||||..||||||TTT",
+    "TTTT.T..T..T..::::___________#..T*.T.....T..TTTT",
+    "TTTT..........::..#KK________#...*.....KK...TTTT",
+    "TTTT........*.::..#####__#####::::::::::::::::::",
+    "TTTT.T..T..T..::::::::::::::::::::::::::::::::::",
+    "TTTT...*......::::::::::::::::::::.::T..T..TTTTT",
+    "TTTT....KKK~~~==~~.KKKK..*...*.*...::.......TTTT",
+    "~~~~~~~~~~~~~~==~~~~~~~~~~~~~~~..T.::.T..T..TTTT",
+    "~~~~~~~~~~~~~.::.~~~~~~~~~~~~~~~~..::.....*..TTT",
+    "TT~~~~~.....::::.~~~~~~~~~~~~~~~~K.::..*.....TTT",
+    "TT.T....*.....::.o.~~~~~~~~~~~~~...::.T..T...TTT",
+    'TTT.T""T""T""T::.....~~~~~~~~~.*.T.::."""""".TTT',
+    'TTT.""""""""".::..T..T.~~~~~.......::."""""".TTT',
+    'TTT.""""""""".::...*....*...T..T...::.T""T"".TTT',
+    'TTT.T""T""T""T::.................T.::...K""".TTT',
+    'TTT.""""""""".:::::.:::::::........::...."""TTTT',
+    'TTTT.*.....*..:::::::::::::::::::::::.T""T""TTTT',
+    "TTTT..T.KK..T......::::::::::::::::::...*...TTTT",
+    "TTTTTT..............::::::...T..T...........TTTT",
+    "TTTTTTTTTTTTTT........TTTTTTTT..............TTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+  ],
+  campfires: [{ x: 3.5, z: 9.5 }],
+  spawn: { x: 6.5, z: 15.5 },
+  view: 2,
+  arenaId: GRASS_FIELD_ARENA.id,
+  duelArenaId: KOBOLD_RUINS_ARENA.id,
+  enemySteps: 1,
+  spawns: [
+    // One has the press house, behind its walls and well off the main way; the other wallows in the far south.
+    { enemy: "old-tusker", at: { x: 0.5, z: 4.9 }, respawnTime: 20 },
+    { enemy: "old-tusker", at: { x: -1.5, z: -13.5 }, respawnTime: 30 },
+    { enemy: "wild-boar", at: { x: -17.5, z: -2.5 }, respawnTime: 10 },
+    { enemy: "wild-boar", at: { x: 10.5, z: -14.5 }, respawnTime: 10 },
+    { enemy: "grey-wolf", at: { x: -13.5, z: -13.5 }, respawnTime: 12 },
+    { enemy: "wild-boar", at: { x: 17.5, z: 14.5 }, respawnTime: 10 },
+  ],
+  grass: { stepDist: 1, chance: 0.1, enemies: [{ enemy: "wild-boar", weight: 4 }, { enemy: "old-tusker", weight: 1 }] },
+};

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import type { ArenaLook, Theme } from "@infinite-tower/shared";
+import { THEMES, type ArenaLook } from "@infinite-tower/shared";
 import { ARENA_LOOKS, arenaSky } from "../../../src/visuals/arenas/index.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
 import { lightsAt, SKY_VIOLET_SHARE } from "../../../src/visuals/sky/lights.js";
@@ -9,7 +9,6 @@ import { lightsAt, SKY_VIOLET_SHARE } from "../../../src/visuals/sky/lights.js";
 // low sun's mauve twilight left it short of green, so the ruins' grey flagstones read as red-pink bands in every long
 // shadow at dusk (time 0.77) and, fainter, at dawn (0.27); a violet-blue one, its green no more than its red, still drew
 // faint pink there. The shade is the cool side of a warm key over a cool fill (moods.ts): sky blue or grey.
-const THEMES: Theme[] = ["grass-field", "mistwood", "kingdom", "quarry"];
 const looks = [...MOOD_NAMES.map((m) => [m, MOODS[m]] as const),
   ...(Object.keys(ARENA_LOOKS) as ArenaLook[]).flatMap((a) => THEMES.map((t) => [`${a}/${t}`, arenaSky(a, t)] as const))];
 const lum = (c: { r: number; g: number; b: number }) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;

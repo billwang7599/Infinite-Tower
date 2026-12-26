@@ -59,8 +59,14 @@ export function disposeWolf(v: WolfModel): void {
   for (const m of v.materials) m.dispose();
 }
 
+/** The colours a wolf's body is drawn in: another kind on the same body brings its own. */
+export interface WolfCoat { fur: FighterRampName; dark: FighterRampName; pale: FighterRampName; saddle: FighterRampName; eyes: FighterRampName }
+const GREY: WolfCoat = { fur: "wolfCoat", dark: "wolfDark", pale: "wolfPale", saddle: "wolfSaddle", eyes: "wolfAccent" };
+
 // Faces +z locally. Lean and deep-chested: a thick ruff over the shoulders, a long muzzle, a brush of a tail.
-export function buildWolf(ctx: ArenaScene, e: Entity, parent: TransformNode, def: EnemyDef, yaw: number): WolfModel {
+export function buildWolf(
+  ctx: ArenaScene, e: Entity, parent: TransformNode, def: EnemyDef, yaw: number, coat: WolfCoat = GREY,
+): WolfModel {
   const { scene, sky } = ctx;
   const materials: StandardMaterial[] = [];
   const mat = (name: string, ramp: FighterRampName): StandardMaterial => {
@@ -68,14 +74,14 @@ export function buildWolf(ctx: ArenaScene, e: Entity, parent: TransformNode, def
     materials.push(m);
     return m;
   };
-  const fur = mat("wolf-fur", "wolfCoat");
-  const dark = mat("wolf-dark", "wolfDark");
-  const pale = mat("wolf-pale", "wolfPale");
-  const saddle = mat("wolf-saddle", "wolfSaddle");
+  const fur = mat("wolf-fur", coat.fur);
+  const dark = mat("wolf-dark", coat.dark);
+  const pale = mat("wolf-pale", coat.pale);
+  const saddle = mat("wolf-saddle", coat.saddle);
   const nose = mat("wolf-nose", "pupil");
   const teeth = mat("wolf-teeth", "bone");
   const mouth = mat("wolf-mouth", "mouth");
-  const eyes = mat("wolf-eyes", "wolfAccent");
+  const eyes = mat("wolf-eyes", coat.eyes);
   const slit = mat("wolf-slit", "pupil");
   eyes.emissiveColor = new Color3(0.4, 0.28, 0.06);
 

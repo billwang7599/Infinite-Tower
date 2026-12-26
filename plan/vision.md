@@ -72,7 +72,8 @@ character levels.
   built yet.
 - **Built today: one seamless map**, its regions labels on it, walked between with no loading and sent in chunks;
   monsters may chase across borders. Highmere and the test areas (Waking Hollow, Grass Field, Mistwood, Old Quarry)
-  are on it. Bill: "the starter stuff is just to test things": test regions, items and numbers can change freely.
+  are on it. Four wilder lands lie past them, harder the further out: Fallow Orchard, Long Mere, Cairn
+  Moor and Loomsend. Bill: "the starter stuff is just to test things": test regions, items and numbers can change freely.
 - **Highmere**, the Empire's sacred Door City, grows ward by ward behind gates. It has three shops, a barber, one summoning
   pad (the Castle Ward's platform), no campfires and no enemies but the butcher's chickens.
 - **The start is linear.** New players wake on Highmere's platform with nothing but a starter backpack (no words,

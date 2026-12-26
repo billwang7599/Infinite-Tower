@@ -25,6 +25,9 @@ const SAMPLES = [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const;
  */
 export const ROUND_TILES = 0.55;
 const RING = 2;
+/** Laid with an edge of their own (a carved kerb, sawn boards): no other ground wanders or blurs over it, nor they out. */
+const CRISP: ReadonlySet<TileKind | null> = new Set<TileKind | null>(["pad", "bridge"]);
+const crispOf = (kind: TileKind | null) => (CRISP.has(kind) ? kind : null);
 
 /** How far the border between two soft grounds has wandered at (x, z): the ground there is the one at (x + dx, z + dz). */
 export const borderWander = (x: number, z: number): [number, number] => [
@@ -57,7 +60,7 @@ export function* paintSmoothChunk(
     for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) if (grounds[k + dj * gw + di] !== g) return false;
     return true;
   });
-  const hasPad = groundKinds.includes("pad");
+  const hasCrisp = groundKinds.some((k) => CRISP.has(k));
   const kinds = new Map<number, TileKind | null>();
   const kindAt = (x: number, z: number) => {
     const key = x * 65536 + z;
@@ -110,20 +113,20 @@ export function* paintSmoothChunk(
   };
 
   // Which ground a sample at (wx, wz) takes, and the tile it stands for. `homeX`, `homeZ`: the pixel's own tile. A
-  // sample never crosses the pad's edge either way, so the pad's carved lines and its edge stay crisp (four offset
+  // sample never crosses a crisp ground's edge either way, so the pad's carved lines and its edge stay so (four offset
   // samples drew each line four times, and smeared stone and grass).
   interface Pick { g: SmoothGround; tx: number; tz: number }
   const pick = (
     into: Pick, wx: number, wz: number, warpX: number, warpZ: number, home: SmoothGround, homeX: number, homeZ: number,
   ): void => {
     let tx = Math.floor(wx), tz = Math.floor(wz);
-    if (hasPad && (groundKindOf(tx, tz) === "pad") !== (groundKindOf(homeX, homeZ) === "pad")) { tx = homeX; tz = homeZ; }
+    if (hasCrisp && crispOf(groundKindOf(tx, tz)) !== crispOf(groundKindOf(homeX, homeZ))) { tx = homeX; tz = homeZ; }
     let g = groundOf(tx, tz) ?? home;
     if (warpX || warpZ) {
       roundTile(wx + warpX, wz + warpZ);
       const { x: mx, z: mz } = rounded, moved = groundOf(mx, mz);
       if (moved && moved !== g && (SOFT_EVERYWHERE.has(moved) || SOFT_EVERYWHERE.has(g))
-        && !(hasPad && (groundKindOf(mx, mz) === "pad" || groundKindOf(tx, tz) === "pad"))) {
+        && !(hasCrisp && (CRISP.has(groundKindOf(mx, mz)) || CRISP.has(groundKindOf(tx, tz))))) {
         g = moved; tx = mx; tz = mz;
       }
     }
@@ -173,7 +176,7 @@ export function* paintSmoothChunk(
         if (cell.soft) {
           const [warpX, warpZ] = borderWander(wx, wz);
           // One ground at all four samples: nothing to soften, so one does, as inside a tile.
-          let one: SmoothGround | null = groundKindOf(tx, tz) === "pad" ? home : groundRound(wx + warpX, wz + warpZ);
+          let one: SmoothGround | null = CRISP.has(groundKindOf(tx, tz)) ? home : groundRound(wx + warpX, wz + warpZ);
           if (!one || groundOf(Math.floor(wx), Math.floor(wz)) !== one) {
             for (let k = 0; k < 4; k++) {
               pick(picks[k]!, wx + SAMPLES[k]![0] * SOFT_TILES, wz + SAMPLES[k]![1] * SOFT_TILES, warpX, warpZ, home, tx, tz);

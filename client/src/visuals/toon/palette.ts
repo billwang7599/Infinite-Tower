@@ -1,3 +1,7 @@
+import { CAIRN_WOLF_RAMPS } from "../enemies/cairn-wolf/coat.js";
+import { OLD_TUSKER_RAMPS } from "../enemies/old-tusker/coat.js";
+import { PALE_LURKER_RAMPS } from "../enemies/pale-lurker/coat.js";
+
 /**
  * Every fighter's colours, as ramps (light / mid / shade) before lighting, after the style sheet's: muted and rich,
  * one family. A fighter's material takes the mid as its colour and the shade as its shade side's tint; its outline is
@@ -59,6 +63,11 @@ export const FIGHTER_RAMPS = {
   wardenPale: ramp("#b4b5b7", "#959698", "#6a6c72"),
   wardenDark: ramp("#605d61", "#474549", "#313136"),
   wardenAccent: ramp("#ffdc94", "#f0c070", "#b08848"),
+
+  // Kinds on another's body keep their colours beside them.
+  ...OLD_TUSKER_RAMPS,
+  ...CAIRN_WOLF_RAMPS,
+  ...PALE_LURKER_RAMPS,
 } as const satisfies Record<string, FighterRamp>;
 
 export type FighterRampName = keyof typeof FIGHTER_RAMPS;

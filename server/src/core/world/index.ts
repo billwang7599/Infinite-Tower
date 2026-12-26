@@ -1,8 +1,12 @@
 import type { ArenaDef, Rect, Vec2 } from "@infinite-tower/shared";
 import { GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA, QUARRY_ARENA, WARLOCK_MIRE_ARENA } from "./arenas.js";
 import type { Region } from "./region.js";
+import { CAIRN_MOOR } from "./regions/cairn-moor.js";
 import { CASTLE_WARD } from "./regions/castle-ward.js";
+import { FALLOW_ORCHARD } from "./regions/fallow-orchard.js";
 import { GRASS_FIELD } from "./regions/grass-field.js";
+import { LONG_MERE } from "./regions/long-mere.js";
+import { LOOMSEND } from "./regions/loomsend.js";
 import { MARKET_WARD } from "./regions/market-ward.js";
 import { MISTWOOD } from "./regions/mistwood.js";
 import { OLD_QUARRY } from "./regions/old-quarry.js";
@@ -10,7 +14,10 @@ import { WAKING_HOLLOW } from "./regions/waking-hollow.js";
 import { ROADS } from "./roads.js";
 import { composeWorld, toWorld } from "./world.js";
 
-const DEFS = [CASTLE_WARD, MARKET_WARD, WAKING_HOLLOW, GRASS_FIELD, MISTWOOD, OLD_QUARRY];
+const DEFS = [
+  CASTLE_WARD, MARKET_WARD, WAKING_HOLLOW, GRASS_FIELD, MISTWOOD, OLD_QUARRY, FALLOW_ORCHARD, LONG_MERE, CAIRN_MOOR,
+  LOOMSEND,
+];
 
 export const WORLD = composeWorld(DEFS, ROADS);
 

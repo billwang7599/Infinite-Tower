@@ -17,7 +17,8 @@ interface Where { title: TrackName; overworld: Record<Theme, TrackName>; battle:
 
 export const MUSIC: Where = {
   title: "title",
-  overworld: { "grass-field": "grass-field", mistwood: "mistwood", kingdom: "title", quarry: "quarry" },
+  overworld: { "grass-field": "grass-field", mistwood: "mistwood", kingdom: "title", quarry: "quarry",
+    orchard: "grass-field", mere: "grass-field", moor: "mistwood", loomsend: "mistwood" },
   battle: { "forest-clearing": "battle", "stone-ruins": "battle", mire: "battle-mire", quarry: "battle" },
 };
 

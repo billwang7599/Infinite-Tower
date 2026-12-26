@@ -1,0 +1,171 @@
+/** Townspeople's hair to the jaw. */
+import type { ChibiCut } from "../chibi.js";
+import { CROWNS } from "../crowns.js";
+
+const { straight, turned } = CROWNS;
+
+/** Short and parted at the side: a long lock over the far temple, cut in close to the nape. */
+export const SIDE_PARTED = {
+  front: {
+    over: [
+      ...straight,
+      "..bbbbbbbbbbbbbsss..",
+      "..bbbbbbbbbbs.bbss..",
+      "..bbbbbbbb.....bss..",
+      "..bbbbb.........ss..",
+      "..bbb...........ss..",
+      "..bbb...........ss..",
+      "..bbb............s..",
+      "..bb................",
+      "...b................",
+    ],
+  },
+  frontQuarter: {
+    over: [
+      ...turned,
+      "..bbbbbbbbbbbbbbsss.",
+      "..bbbbbbbb.bbbbbsss.",
+      "..bbbbb.....bbbbsss.",
+      "..bbb.......bbbbsss.",
+      "..b.........bbbbsss.",
+      "..b.........bbbbsss.",
+      "..b.........bbbsss..",
+      ".............bbsss..",
+      "..............sss...",
+    ],
+  },
+  side: {
+    over: [
+      ...turned,
+      "..bbbbbbbbbbbbbbsss.",
+      "..bbbbbb.bbbbbbbsss.",
+      "...bb....bbbbbbbsss.",
+      ".........bbbbbbbsss.",
+      ".........bbbbbbbsss.",
+      ".........bbbbbbbsss.",
+      "..........bbbbbsss..",
+      "...........bbbbsss..",
+      ".............bsss...",
+      "..............ss....",
+    ],
+  },
+  backQuarter: {
+    over: [
+      ...turned,
+      "..bbbbbbbbbbbbbbsss.",
+      "..bbbbbbbbbbbbbbsss.",
+      "..bbbbbbbbbbbbbbsss.",
+      "..bbbbbbbbbbbbbbsss.",
+      "...bbbbbbbbbbbbbsss.",
+      "...bbbbsbbbbbsbbsss.",
+      "...bbbbsbbbbbsbsss..",
+      "....bbbsbbbbbsbsss..",
+      "......bsbbbbbsss....",
+      ".......ssssssss.....",
+    ],
+  },
+  back: {
+    over: [
+      ...straight,
+      "..bbbbbbbbbbbbbsss..",
+      "..bbbbbbbbbbbbbsss..",
+      "..bbbbbbbbbbbbbsss..",
+      "..bbbbbbbbbbbbbsss..",
+      "..bbbbbbbbbbbbbsss..",
+      "..bbbbsbbbbbsbbsss..",
+      "..bbbbsbbbbbsbbsss..",
+      "...bbbsbbbbbsbsss...",
+      "....bbsbbbbbsss.....",
+      "......ssssssss......",
+    ],
+  },
+} as const satisfies ChibiCut;
+
+/** Under a fringe, a fat ringlet down each cheek and the rest in soft lobes to the jaw. */
+export const RINGLETS = {
+  front: {
+    over: [
+      ...straight,
+      "..bbbbbbbbbbbbbsss..",
+      ".bbbbbbbbbbbbbbbsss.",
+      ".bbb...........bbss.",
+      ".bbb............bbs.",
+      ".lbbs..........lbbs.",
+      ".bbss..........bbss.",
+      ".bsss..........bsss.",
+      ".lbbs..........lbbs.",
+      ".bbss..........bbss.",
+      ".bsss..........bsss.",
+      ".lbbs..........lbbs.",
+      "..bs............ss..",
+    ],
+  },
+  frontQuarter: {
+    over: [
+      ...turned,
+      "..bbbbbbbbbbbbbbsss.",
+      "..bbbbbbbbbbbbbbsss.",
+      "..b.........bbbbsss.",
+      "..b.........bbbbsss.",
+      "..b........lbbssbss.",
+      "..b........bbssbbss.",
+      "..b........bsssbbss.",
+      "..b........lbbssbss.",
+      "..b........bbssbbss.",
+      "..b........bsssbbss.",
+      "...........lbbssss..",
+      "............bs..s...",
+    ],
+  },
+  side: {
+    over: [
+      ...turned,
+      "..bbbbbbbbbbbbbbsss.",
+      "..bbbbbbbbbbbbbbsss.",
+      ".........bbbbbbbsss.",
+      ".........bbbbbbbsss.",
+      "........lbbsbbbbsss.",
+      "........bbssbbbbsss.",
+      "........bsssbbbbsss.",
+      "........lbbssbbbsss.",
+      "........bbsssbbbsss.",
+      "........bsssbbbssss.",
+      "........lbbssbbssss.",
+      ".........bs..bs.ss..",
+    ],
+  },
+  backQuarter: {
+    over: [
+      ...turned,
+      "..bbbbbbbbbbbbbbsss.",
+      "..bbbbbbbbbbbbbbsss.",
+      "..bbbbbbbbbbbbbbsss.",
+      "..bbbbbbbbbbbbbbsss.",
+      "..lbbbbbbbbbbbbbsss.",
+      "..bbbsbbbbbbsbbbsss.",
+      "..bbssbbbbbbsbbbsss.",
+      "..lbbsbbbbbsbbbssss.",
+      "..bbbsbbbbbsbbbssss.",
+      "..bbssbbbbssbbsssss.",
+      "...bbsbbbbssbbssss..",
+      "....s..bss..bs.s....",
+    ],
+  },
+  back: {
+    over: [
+      ...straight,
+      "..bbbbbbbbbbbbbsss..",
+      "..bbbbbbbbbbbbbsss..",
+      ".bbbbbbbbbbbbbbbsss.",
+      ".bbbbbbbbbbbbbbbsss.",
+      ".lbbbbbbbbbbbbbbsss.",
+      ".bbbsbbbbbbbsbbbsss.",
+      ".bbssbbbbbbbsbbbsss.",
+      ".lbbsbbbbbbsbbbssss.",
+      ".bbbsbbbbbbsbbbssss.",
+      ".bbssbbbbbssbbsssss.",
+      "..bbssbbbbssbbssss..",
+      "...s..bbss..bs..s...",
+    ],
+  },
+} as const satisfies ChibiCut;

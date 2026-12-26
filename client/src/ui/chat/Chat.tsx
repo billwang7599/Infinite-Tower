@@ -104,7 +104,7 @@ export function Chat({ commands }: { commands: boolean }) {
   const first = open ? 0 : Math.max(0, lines.length - CLOSED_LINES);
   return (
     <div
-      id="chat" style={talk ? { maxWidth: talk.left - 2 * MARGIN_PX } : undefined}
+      id="chat" style={talk?.busts ? { maxWidth: talk.left - 2 * MARGIN_PX } : undefined}
       className={
         "pointer-events-none absolute bottom-45 left-4 flex w-[min(26rem,40%)] flex-col gap-1 text-sm font-normal "
         + "text-bone text-shadow-hud"

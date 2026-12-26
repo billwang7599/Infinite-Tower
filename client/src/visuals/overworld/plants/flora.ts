@@ -1,4 +1,8 @@
 import { isSolid, regionAt, seededRandom, tileAt, type Rect, type Theme, type TileKind, type WorldMap } from "@infinite-tower/shared";
+import { LOOMSEND_FLORA } from "../../regions/loomsend/nature.js";
+import { MERE_FLORA } from "../../regions/mere/nature.js";
+import { MOOR_FLORA } from "../../regions/moor/nature.js";
+import { ORCHARD_FLORA } from "../../regions/orchard/nature.js";
 import { landNoise } from "../landNoise.js";
 import { propVariant } from "../propVariant.js";
 import type { Prop, PropKind } from "../scenery.js";
@@ -17,7 +21,7 @@ interface Grows {
   drift?: number;
   size: readonly [number, number];
 }
-type Tiles = Partial<Record<TileKind, readonly Grows[]>>;
+export type Tiles = Partial<Record<TileKind, readonly Grows[]>>;
 
 const MEADOW_GRASS: readonly Grows[] = [
   { kind: "clover", chance: 0.5, drift: 5, size: [0.8, 1.3] }, { kind: "seedGrass", chance: 0.4, drift: 7, size: [0.75, 1] },
@@ -52,6 +56,10 @@ const GROWS: Record<Theme, Tiles> = {
     grass: [{ kind: "dryTuft", chance: 0.9, drift: 3, size: [0.6, 1.5] }], flowers: [{ kind: "dryTuft", chance: 0.4, size: [0.8, 1.3] }],
     rock: [{ kind: "dryTuft", chance: 0.6, size: [0.8, 1.3] }], ruinFloor: [{ kind: "dryTuft", chance: 0.2, size: [0.7, 1.1] }],
   },
+  orchard: ORCHARD_FLORA,
+  mere: MERE_FLORA,
+  moor: MOOR_FLORA,
+  loomsend: LOOMSEND_FLORA,
 };
 /** A weed in Highmere mostly grows at the foot of a wall or a house. */
 const WALL_FOOT = 7;

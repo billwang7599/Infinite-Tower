@@ -50,7 +50,13 @@ export function disposeBoar(v: BoarModel): void {
 
 const v = (x: number, y: number, z: number): Vec3 => ({ x, y, z });
 
-export function buildBoar(ctx: ArenaScene, e: Entity, parent: TransformNode, def: EnemyDef, yaw: number): BoarModel {
+/** The colours a boar's body is drawn in: another kind on the same body brings its own. */
+export interface BoarCoat { hide: FighterRampName; bristle: FighterRampName; belly: FighterRampName; snout: FighterRampName; tusk: FighterRampName }
+const WILD: BoarCoat = { hide: "boarHide", bristle: "boarBristle", belly: "boarBelly", snout: "boarSnout", tusk: "boarTusk" };
+
+export function buildBoar(
+  ctx: ArenaScene, e: Entity, parent: TransformNode, def: EnemyDef, yaw: number, coat: BoarCoat = WILD,
+): BoarModel {
   const { scene, sky } = ctx;
   const materials: StandardMaterial[] = [];
   const mat = (name: string, ramp: FighterRampName): StandardMaterial => {
@@ -58,11 +64,11 @@ export function buildBoar(ctx: ArenaScene, e: Entity, parent: TransformNode, def
     materials.push(m);
     return m;
   };
-  const hide = mat("boar-hide", "boarHide");
-  const dark = mat("boar-dark", "boarBristle");
-  const snoutM = mat("boar-snout", "boarSnout");
-  const bellyM = mat("boar-belly", "boarBelly");
-  const ivory = mat("boar-tusk", "boarTusk");
+  const hide = mat("boar-hide", coat.hide);
+  const dark = mat("boar-dark", coat.bristle);
+  const snoutM = mat("boar-snout", coat.snout);
+  const bellyM = mat("boar-belly", coat.belly);
+  const ivory = mat("boar-tusk", coat.tusk);
   const hoofM = mat("boar-hoof", "horn");
   const eyes = mat("boar-eyes", "pupil");
   const shine = mat("boar-glow", "bone");

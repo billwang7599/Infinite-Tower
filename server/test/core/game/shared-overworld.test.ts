@@ -41,7 +41,9 @@ async function twoPlayers() {
 const ticks = (online: OnlinePlayers, n: number) => { for (let i = 0; i < n; i++) online.tick(FIXED_DT); };
 const place = (session: GameSession, at: { x: number; z: number }) => session.overworld.place(session.me, at);
 const peersIn = (link: FakeLink) => link.last("state").players;
-const actorKinds = (link: FakeLink) => link.last("state").actors.map((a) => a.kind);
+/** Whether the Field's boar is about its own spot: other lands' boars are in sight from there too. */
+const boarIsHome = (link: FakeLink) => link.last("state").actors
+  .some((a) => a.kind === "wild-boar" && Math.hypot(a.x - BOAR_SPAWN.at.x, a.z - BOAR_SPAWN.at.z) < 12);
 
 describe("one overworld per level, shared by its players", () => {
   test("two players on the same level are in the same overworld", async () => {
@@ -204,7 +206,7 @@ describe("shared enemies", () => {
     online.tick(FIXED_DT);
     assert.equal(a.session.battle?.source, boar);
     ticks(online, Math.ceil(BOAR_SPAWN.respawnTime / FIXED_DT) + 5);
-    assert.ok(!actorKinds(b.link).includes("wild-boar"), "not back while the fight is on");
+    assert.ok(!boarIsHome(b.link), "not back while the fight is on");
     const fight = a.session.battle!.room.fight;
     fight.world.require(fight.players[0]!, Health).hp = 0;
     while (!a.session.battle!.over) {
@@ -213,9 +215,9 @@ describe("shared enemies", () => {
       online.tick(FIXED_DT);
     }
     ticks(online, Math.ceil(BOAR_SPAWN.respawnTime / FIXED_DT) - 5);
-    assert.ok(!actorKinds(b.link).includes("wild-boar"), "not back before respawnTime");
+    assert.ok(!boarIsHome(b.link), "not back before respawnTime");
     ticks(online, 10);
-    assert.ok(actorKinds(b.link).includes("wild-boar"));
+    assert.ok(boarIsHome(b.link));
     assert.ok(a.session.battle, "still on the result screen");
   });
 

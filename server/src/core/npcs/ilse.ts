@@ -48,6 +48,34 @@ export const ILSE: Npc = {
         },
       ],
     },
+    "ilse-end": {
+      title: "The End of the Cloth",
+      half: "side",
+      when: { done: "ilse-snapped" },
+      steps: [
+        {
+          id: "stand",
+          task: { kind: "reach", region: "loomsend", area: regionRect("loomsend", { x: -5, z: -4, w: 11, h: 7 }) },
+          text: "Stand on the unfinished floor in Loomsend.",
+          hint: "Ilse said to go through the gap in the Mistwood's south-east trees. From there the way runs "
+            + "straight south, and the second turning west leads to a stone floor with pillars round it.",
+        },
+        {
+          id: "lurker",
+          task: { kind: "kill", enemy: "pale-lurker", count: 1 },
+          text: "Slay a Pale Lurker.",
+          hint: "Ilse said something pale lies up in the long grass out there, by the still water. It swings round "
+            + "at whoever steps to its side.",
+        },
+        {
+          id: "back",
+          task: { kind: "talk", to: "ilse" },
+          text: "Go back to Ilse.",
+          hint: "She sits by the Mistwood's path on the lake's east shore, where the bridge comes in.",
+          reward: { items: { "silver-coin": 3 }, lore: ["bare-thread"], faith: { nyra: 30 } },
+        },
+      ],
+    },
   },
   stops: [
     {
@@ -71,6 +99,54 @@ export const ILSE: Npc = {
             "There. His thread runs on. Thin, and a long way off, past anywhere the loom will show me, but it runs.",
             "Tell his mother he's alive. Where he is, and why he hasn't come home, the thread won't say.",
           ],
+        },
+        {
+          when: { done: "ilse-end" },
+          lines: [
+            "I've left that corner of the cloth as it is. It isn't torn. It isn't worn. It's only not been done.",
+            "My sisters would say Nyra is saving it for something. I think she's as puzzled as I am, and I'd never "
+              + "say so in a temple.",
+          ],
+        },
+        {
+          when: { quest: "ilse-end", step: "back" },
+          lines: [
+            "Don't tell me yet. I'll tell you, and you say if I'm right.",
+            "I watched the bare part the whole time you were gone. Nothing, nothing, and then one thread, very "
+              + "pale, that jerked and stopped. That was your lurker.",
+            "And all round it the warp was trembling, as if somebody were walking on it. That was you. It's the "
+              + "closest I've ever come to seeing one of your kind.",
+            "A floor with pillars, and hardly two of them finished alike. No. I don't know either. Take this, and "
+              + "Nyra's thanks. I'll answer for her.",
+          ],
+        },
+        {
+          when: { quest: "ilse-end", step: "lurker" },
+          lines: [
+            "You stood there? I thought so. The threads shook.",
+            "Now give me something I can see properly. There's a pale thing in the grass out there, and it has a "
+              + "thread. End it, and I'll know where to look.",
+          ],
+        },
+        {
+          when: { quest: "ilse-end", step: "stand" },
+          lines: [
+            "Through the gap in the south-east trees, then south, then the second way west. You'll know the place. "
+              + "It looks as if someone was called away.",
+          ],
+        },
+        {
+          when: { canStart: "ilse-end" },
+          lines: [
+            "Come and look at this. No, here, at the bottom edge.",
+            "The loom shows everything that is. Boars, kings, that toad. But south of those trees it shows bare "
+              + "thread. Warp, and nothing woven on it.",
+            "Rook walked off the edge of my cloth, and his thread still runs. So there's ground there. I'd like to "
+              + "know what kind.",
+            "Stand there for me. There's a stone floor in the middle of it, hunters say. Stand on that, and I'll "
+              + "watch the loom while you do.",
+          ],
+          offer: { start: "ilse-end" },
         },
         {
           when: { done: "ilse-snapped" },

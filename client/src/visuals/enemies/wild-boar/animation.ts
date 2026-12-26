@@ -1,6 +1,6 @@
 import { Body, ChargeAttack, damp, dampFactor, Enemy, Health, LungeAttack, wrapAngle } from "@infinite-tower/shared";
 import { fighter } from "../../battle/battle.js";
-import { BOAR_MUZZLE, buildBoar, disposeBoar, type BoarModel } from "./model.js";
+import { BOAR_MUZZLE, buildBoar, disposeBoar, type BoarModel, type BoarCoat } from "./model.js";
 import { roomShift, standBack } from "../snoutRoom.js";
 import { boarPose } from "./pose.js";
 import { breathOf, easePace, flashMaterials, flashOver, flickOf, holdLeg } from "../shape.js";
@@ -8,10 +8,10 @@ import { breathOf, easePace, flashMaterials, flashOver, flickOf, holdLeg } from 
 const LEG_PHASE = [0, Math.PI, Math.PI, 0] as const; // diagonal pairs move together
 const IDLE = { breathTime: 1.9, breathScale: 0.03, earEveryTime: 3.1, earRad: 0.5, tailTime: 0.9, tailRad: 0.35 };
 
-export const boarVisual = fighter<BoarModel>("enemy", {
+export const boarVisualIn = (coat?: BoarCoat) => fighter<BoarModel>("enemy", {
   spawn(ctx, world, e, node) {
     const enemy = world.require(e, Enemy);
-    return buildBoar(ctx, e, node, enemy.def, enemy.yaw);
+    return buildBoar(ctx, e, node, enemy.def, enemy.yaw, coat);
   },
   dispose: disposeBoar,
   drawnShift: (nodes) => roomShift(nodes.visualYaw, nodes.room),
@@ -67,3 +67,5 @@ export const boarVisual = fighter<BoarModel>("enemy", {
     }
   },
 });
+
+export const boarVisual = boarVisualIn();

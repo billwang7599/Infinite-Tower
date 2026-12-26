@@ -9,10 +9,11 @@ export interface SpawnDef {
   arenaId?: string;
   /** Grown by these core steps rather than the region's `enemySteps`. */
   steps?: number;
+  /** Where it comes back instead while a player stands near `at`; left out, the same spot across its region. */
+  away?: Vec2;
 }
 
 export interface Spawn extends SpawnDef {
-  /** Where it comes back instead while a player stands near `at`: across its region. */
   away: Vec2;
 }
 

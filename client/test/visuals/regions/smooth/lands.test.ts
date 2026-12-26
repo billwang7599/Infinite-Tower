@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { TILES, type Theme, type TileKind } from "@infinite-tower/shared";
+import { THEMES, TILES, type Theme, type TileKind } from "@infinite-tower/shared";
 import { SMOOTH_THEMES } from "../../../../src/visuals/overworld/smooth.js";
 import { MISTWOOD_PALETTE } from "../../../../src/visuals/regions/mistwood/tiles.js";
 import { hexOf, rgbOf, type Rgb } from "../../../../src/visuals/regions/palette.js";
@@ -9,7 +9,6 @@ import { SMOOTH_GROUND_SETS } from "../../../../src/visuals/regions/smooth/theme
 import { landColour } from "../../../../src/visuals/overworld/plants/lawn.js";
 import { REED_STAND } from "../../../../src/visuals/overworld/plants/grassForm.js";
 
-const THEMES: Theme[] = ["kingdom", "grass-field", "mistwood", "quarry"];
 const spot = (theme: Theme, kind: TileKind): GroundSpot => ({ tx: 0, tz: 0, kindAt: () => kind, theme });
 
 /** The ground's average over a wide stretch, as 0-1 channels. */

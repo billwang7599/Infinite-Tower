@@ -22,6 +22,12 @@ import { trainingDummyVisual } from "./training-dummy/animation.js";
 import { trainingDummySprite } from "./training-dummy/sprite.js";
 import { boarVisual } from "./wild-boar/animation.js";
 import { boarSprite } from "./wild-boar/sprite.js";
+import { cairnWolfVisual } from "./cairn-wolf/animation.js";
+import { cairnWolfSprite } from "./cairn-wolf/sprite.js";
+import { oldTuskerVisual } from "./old-tusker/animation.js";
+import { oldTuskerSprite } from "./old-tusker/sprite.js";
+import { paleLurkerVisual } from "./pale-lurker/animation.js";
+import { paleLurkerSprite } from "./pale-lurker/sprite.js";
 import { wardenVisual } from "./quarry-warden/animation.js";
 import { wardenSprite } from "./quarry-warden/sprite.js";
 
@@ -54,6 +60,9 @@ export const ENEMY_LOOKS: Record<EnemyId, EnemyLook> = {
   bram: { battle: personEnemyVisual, sprite: bramSprite, npc: "bram" },
   chicken: { battle: chickenVisual, sprite: chickenSprite },
   "quarry-warden": { battle: wardenVisual, sprite: wardenSprite },
+  "old-tusker": { battle: oldTuskerVisual, sprite: oldTuskerSprite },
+  "cairn-wolf": { battle: cairnWolfVisual, sprite: cairnWolfSprite },
+  "pale-lurker": { battle: paleLurkerVisual, sprite: paleLurkerSprite },
 };
 
 export function byEnemy<T>(f: (look: EnemyLook, id: EnemyId) => T): Record<EnemyId, T> {
