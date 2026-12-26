@@ -55,12 +55,26 @@ export function drownedLane(rand: () => number): Geo {
   return g;
 }
 
-/** The belfry's churchyard, under water but for the tops of its stones. */
+/** The churchyard's stones: where each stands, how much of it shows, and whether it's a cross or a slab snapped off short. */
+const STONES = [
+  { x: -2, z: 0.45, h: 0.62, kind: "slab" }, { x: -1, z: -0.4, h: 0.4, kind: "snapped" }, { x: 0.05, z: 0.5, h: 0.95, kind: "cross" },
+  { x: 1.05, z: -0.3, h: 0.36, kind: "slab" }, { x: 2, z: 0.4, h: 0.55, kind: "snapped" },
+] as const;
+
+/** The belfry's churchyard, under water but for the tops of its stones, dark with weed where the lake used to reach. */
 export function drownedStones(rand: () => number): Geo {
   const g = new Geo();
-  for (const [x, z, h] of [[-2, 0.45, 0.72], [-1, -0.4, 0.5], [0.05, 0.5, 0.85], [1.05, -0.3, 0.42], [2, 0.4, 0.62]] as const) {
-    const w = 0.24 + rand() * 0.05, stone = new Geo();
-    slab(stone, [[-w, 0], [w, 0], [w, h * 0.7], [w * 0.6, h * 0.95], [0, h], [-w * 0.6, h * 0.95], [-w, h * 0.7]], -0.07, 0.07, C.ruinTop);
+  for (const { x, z, h, kind } of STONES) {
+    const w = 0.2 + rand() * 0.04, stone = new Geo();
+    if (kind === "cross") {
+      stone.box([-0.08, 0, -0.07], [0.08, h, 0.07], C.ruin, C.ruinTop);
+      stone.box([-0.27, h * 0.6, -0.06], [0.27, h * 0.6 + 0.15, 0.06], C.ruin, C.ruinTop);
+      stone.box([-0.1, 0, -0.09], [0.1, h * 0.34, 0.09], C.bronzeDark);
+    } else {
+      const top: [number, number][] = kind === "slab" ? [[w * 0.6, h * 0.95], [0, h], [-w * 0.6, h * 0.95]] : [[w * 0.2, h * 0.78]];
+      slab(stone, [[-w, 0], [w, 0], [w, h * 0.7], ...top, [-w, kind === "slab" ? h * 0.7 : h]], -0.07, 0.07, C.ruin, C.ruinTop);
+      stone.box([-w - 0.02, 0, -0.09], [w + 0.02, h * 0.4, 0.09], C.bronzeDark);
+    }
     bake(g, lean(stone, (rand() - 0.5) * 0.35, (rand() - 0.5) * 0.4), { x, y: 0, z, yaw: (rand() - 0.5) * 0.5, scale: 1 });
   }
   return g;
