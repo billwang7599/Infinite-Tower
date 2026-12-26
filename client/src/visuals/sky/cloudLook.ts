@@ -3,6 +3,10 @@
  * so its clouds are the same blend of the moods' clouds: the blend's weights are found back from the look itself.
  */
 import type { SkyLook } from "./sky.js";
+import { LOOMSEND_CLOUDS } from "../regions/loomsend/mood.js";
+import { MERE_CLOUDS } from "../regions/mere/mood.js";
+import { MOOR_CLOUDS } from "../regions/moor/mood.js";
+import { ORCHARD_CLOUDS } from "../regions/orchard/mood.js";
 import { MOOD_NAMES, MOODS, type MoodName } from "../mood/moods.js";
 
 type Rgb = readonly [number, number, number];
@@ -36,6 +40,10 @@ export const CLOUD_LOOKS: Record<MoodName, CloudLook> = {
   // clouds), grey beneath.
   dust: { cover: 0.55, baseM: 380, thicknessM: 260, density: 0.045, lit: [1.0, 1.02, 1.04], shade: [0.86, 0.9, 1.04],
     shadow: 0.28 },
+  amber: ORCHARD_CLOUDS,
+  glass: MERE_CLOUDS,
+  heath: MOOR_CLOUDS,
+  pale: LOOMSEND_CLOUDS,
 };
 
 const features = (l: SkyLook): number[] => [

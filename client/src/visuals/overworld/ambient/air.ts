@@ -2,11 +2,20 @@
  * Which air life each place has, and how much of it by the hour: sparse, following the place's mood.
  */
 import { clamp, smoothstep, type Theme } from "@infinite-tower/shared";
+import { loomsendAir } from "../../regions/loomsend/nature.js";
+import { mereAir } from "../../regions/mere/nature.js";
+import { moorAir } from "../../regions/moor/nature.js";
+import { orchardAir } from "../../regions/orchard/nature.js";
 
 export const AIR_KINDS = ["fireflies", "pollen", "leaves", "dust", "mist"] as const;
 export type AirKind = (typeof AIR_KINDS)[number];
 
 export type AirMix = Record<AirKind, number>;
+
+/** Fills in a place's own share of each kind: `day` and `dark` are 0-1. */
+export type AirByHour = (mix: AirMix, hour: { day: number; dark: number }) => void;
+
+const LANDS_AIR = { orchard: orchardAir, mere: mereAir, moor: moorAir, loomsend: loomsendAir };
 
 const none = (): AirMix => ({ fireflies: 0, pollen: 0, leaves: 0, dust: 0, mist: 0 });
 
@@ -33,6 +42,8 @@ export function airAt(theme: Theme, night: number): AirMix {
       // A city: a few leaves off the planters by day, nothing glowing.
       mix.leaves = 0.15 * day;
       break;
+    default:
+      LANDS_AIR[theme](mix, { day, dark });
   }
   return mix;
 }

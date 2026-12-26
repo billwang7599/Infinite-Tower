@@ -1,8 +1,10 @@
 import type { EnemySprite } from "../index.js";
 
-const fur = "#7c7a76", furHi = "#9c9a95", dark = "#484643", pale = "#bdb7ab", nose = "#17171b", eye = "#d9a83a";
+/** The colours of its picture: another kind on the same body brings its own. */
+export const WOLF_COLOURS = { fur: "#7c7a76", furHi: "#9c9a95", dark: "#484643", pale: "#bdb7ab", nose: "#17171b", eye: "#d9a83a" };
 
-export const wolfSprite: EnemySprite = {
+
+export const wolfSpriteIn = ({ fur, furHi, dark, pale, nose, eye }: typeof WOLF_COLOURS): EnemySprite => ({
   sizeTiles: 1.7,
   headTopPx: 6,
   draw(px) {
@@ -71,4 +73,6 @@ export const wolfSprite: EnemySprite = {
       px(12, 9, 2, 2, dark); px(11, 10, 2, 5, dark); // tail
     },
   },
-};
+});
+
+export const wolfSprite = wolfSpriteIn(WOLF_COLOURS);

@@ -92,6 +92,9 @@ export const ITEMS = {
   "goblin-warlock-essence": essence("Goblin warlock essence", "uncommon", "A flickering wisp of a goblin's soul.", 30),
   "grey-wolf-essence": essence("Grey wolf essence", "uncommon", "A cold, restless flicker of a wolf's soul.", 25),
   "bog-lurker-essence": essence("Bog lurker essence", "uncommon", "A slow, heavy murk of a lurker's soul.", 45),
+  "old-tusker-essence": essence("Old tusker essence", "uncommon", "A broad, banked coal of an old boar's soul.", 45),
+  "cairn-wolf-essence": essence("Cairn wolf essence", "uncommon", "A dark, quick glint of a moor wolf's soul.", 40),
+  "pale-lurker-essence": essence("Pale lurker essence", "uncommon", "A cold, colourless weight of a lurker's soul.", 55),
   "boar-hide": {
     name: "Boar hide", rarity: "common", description: "A stiff, bristly pelt. Bulky, but light.", cols: 2, rows: 2,
     stackSize: 1, weight: 2,

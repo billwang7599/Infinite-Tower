@@ -252,7 +252,7 @@ export interface EnemyAttacks {
 
 export const ENEMY_IDS = [
   "wild-boar", "kobold-swordsman", "kobold-greatsword", "kobold-shieldbearer", "goblin-warlock", "training-dummy",
-  "bram", "grey-wolf", "bog-lurker", "chicken", "quarry-warden",
+  "bram", "grey-wolf", "bog-lurker", "chicken", "quarry-warden", "old-tusker", "cairn-wolf", "pale-lurker",
 ] as const;
 export type EnemyId = (typeof ENEMY_IDS)[number];
 

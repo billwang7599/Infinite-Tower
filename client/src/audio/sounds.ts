@@ -121,6 +121,9 @@ export const ENEMY_SOUNDS: Record<EnemyId, EnemySounds> = {
   bram: { hurt: "hit-body", death: "fall", windup: "draw-blade" },
   chicken: { hurt: "chicken-hurt", death: "chicken-death", windup: null },
   "quarry-warden": { hurt: "hit-body", death: "slam", windup: "lurker-rise" },
+  "old-tusker": { hurt: "boar-hurt", death: "boar-death", windup: "boar-windup" },
+  "cairn-wolf": { hurt: "wolf-hurt", death: "wolf-death", windup: "wolf-growl" },
+  "pale-lurker": { hurt: "lurker-hurt", death: "lurker-death", windup: "lurker-rise" },
 };
 
 interface ElementSounds { cast: SoundName; loop: SoundName; impact: SoundName; rate: number }

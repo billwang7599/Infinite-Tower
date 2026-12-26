@@ -21,6 +21,9 @@ export const BODY_MATERIAL: Record<EnemyId, Material> = {
   bram: "flesh",
   "bog-lurker": "slime",
   "quarry-warden": "stone",
+  "old-tusker": "fur",
+  "cairn-wolf": "fur",
+  "pale-lurker": "slime",
 };
 
 export const materialOf = (world: World, e: Entity): Material => {

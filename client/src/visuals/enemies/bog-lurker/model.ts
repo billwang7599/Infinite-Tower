@@ -40,9 +40,13 @@ export function disposeLurker(v: LurkerModel): void {
   for (const m of v.materials) m.dispose();
 }
 
+/** The colours a lurker's body is drawn in: another kind on the same body brings its own. */
+export interface LurkerCoat { hide: FighterRampName; belly: FighterRampName; moss: FighterRampName; dark: FighterRampName; eyes: FighterRampName }
+const BOG: LurkerCoat = { hide: "lurkerHide", belly: "lurkerBelly", moss: "lurkerMoss", dark: "lurkerDark", eyes: "lurkerAccent" };
+
 // Faces +z locally.
 export function buildLurker(
-  ctx: ArenaScene, e: Entity, parent: TransformNode, def: EnemyDef, yaw: number,
+  ctx: ArenaScene, e: Entity, parent: TransformNode, def: EnemyDef, yaw: number, coat: LurkerCoat = BOG,
 ): LurkerModel {
   const { scene, sky } = ctx;
   const materials: StandardMaterial[] = [];
@@ -52,12 +56,12 @@ export function buildLurker(
     materials.push(m);
     return m;
   };
-  const hide = mat("lurker-hide", "lurkerHide");
-  const belly = mat("lurker-belly", "lurkerBelly");
-  const moss = mat("lurker-moss", "lurkerMoss");
-  const dark = mat("lurker-dark", "lurkerDark");
+  const hide = mat("lurker-hide", coat.hide);
+  const belly = mat("lurker-belly", coat.belly);
+  const moss = mat("lurker-moss", coat.moss);
+  const dark = mat("lurker-dark", coat.dark);
   const teeth = mat("lurker-teeth", "bone");
-  const eyes = mat("lurker-eyes", "lurkerAccent");
+  const eyes = mat("lurker-eyes", coat.eyes);
   eyes.emissiveColor = new Color3(0.2, 0.28, 0.05);
 
   const parts: Mesh[] = [];

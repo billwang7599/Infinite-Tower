@@ -2,8 +2,19 @@
 import { seededRandom, type Theme } from "@infinite-tower/shared";
 import type { PropSpot } from "../models/place.js";
 import type { TreeName } from "./treeCatalog.js";
+import { LOOMSEND_TREES } from "../regions/loomsend/nature.js";
+import { MERE_TREES } from "../regions/mere/nature.js";
+import { MOOR_TREES } from "../regions/moor/nature.js";
+import { ORCHARD_TREES } from "../regions/orchard/nature.js";
 
 export type TreeKind = "tree" | "pine" | "deadTree";
+
+/** The trees a place grows instead of the usual ones, by kind. */
+export type TreesHere = Partial<Record<TreeKind, readonly TreeName[]>>;
+
+const LANDS: Partial<Record<Theme, TreesHere>> = {
+  orchard: ORCHARD_TREES, mere: MERE_TREES, moor: MOOR_TREES, loomsend: LOOMSEND_TREES,
+};
 
 /** `vary`: × a tree's size, from least to most, so a wood isn't all one height. `tilesPerM`: at the size a region's
  * tiles usually give (`nominal`). */
@@ -40,7 +51,7 @@ export function treeAt(
   kind: TreeKind, at: { x: number; y: number; z: number; scale: number }, theme: Theme, has: (name: TreeName) => boolean = () => true,
 ): { name: TreeName; spot: PropSpot } | null {
   const { names, byTheme, tilesPerM, nominal, vary: [least, most] } = SPECIES[kind];
-  const choices = (byTheme?.[theme] ?? names).filter(has);
+  const choices = (LANDS[theme]?.[kind] ?? byTheme?.[theme] ?? names).filter(has);
   if (choices.length === 0) return null;
   const rand = seededRandom(5 + Math.floor(at.x) * 7919 + Math.floor(at.z) * 104729);
   const name = choices[Math.floor(rand() * choices.length)]!, yaw = rand() * Math.PI * 2;

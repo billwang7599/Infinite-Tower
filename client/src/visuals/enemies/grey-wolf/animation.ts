@@ -1,7 +1,7 @@
 import { Body, clamp, damp, dampFactor, Enemy, Health, PounceAttack, wrapAngle } from "@infinite-tower/shared";
 import { fighter } from "../../battle/battle.js";
 import type { ArenaScene } from "../../battle/scene.js";
-import { buildWolf, disposeWolf, WOLF_HIPS, WOLF_LEG, WOLF_MUZZLE, type WolfModel } from "./model.js";
+import { buildWolf, disposeWolf, WOLF_HIPS, WOLF_LEG, WOLF_MUZZLE, type WolfModel, type WolfCoat } from "./model.js";
 import { roomShift, standBack } from "../snoutRoom.js";
 import { wolfPose } from "./pose.js";
 import { breathOf, easePace, flashMaterials, flashOver, flickOf, holdLeg } from "../shape.js";
@@ -16,10 +16,10 @@ const STEP_LIFT_M = 0.07;
 
 type WolfDrawing = WolfModel & { arena: ArenaScene };
 
-export const wolfVisual = fighter<WolfDrawing>("enemy", {
+export const wolfVisualIn = (coat?: WolfCoat) => fighter<WolfDrawing>("enemy", {
   spawn(ctx, world, e, node) {
     const enemy = world.require(e, Enemy);
-    return { ...buildWolf(ctx, e, node, enemy.def, enemy.yaw), arena: ctx };
+    return { ...buildWolf(ctx, e, node, enemy.def, enemy.yaw, coat), arena: ctx };
   },
   dispose: disposeWolf,
   drawnShift: (nodes) => roomShift(nodes.visualYaw, nodes.room),
@@ -105,3 +105,5 @@ export const wolfVisual = fighter<WolfDrawing>("enemy", {
     }
   },
 });
+
+export const wolfVisual = wolfVisualIn();

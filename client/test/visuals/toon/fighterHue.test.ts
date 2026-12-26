@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Color3 } from "@babylonjs/core";
-import type { ArenaLook, Theme } from "@infinite-tower/shared";
+import { THEMES, type ArenaLook } from "@infinite-tower/shared";
 import { ARENA_LOOKS, arenaSky } from "../../../src/visuals/arenas/index.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
 import { lightsAt } from "../../../src/visuals/sky/lights.js";
@@ -28,7 +28,6 @@ const HUE_DRIFT = 22, SATURATION_DRIFT = 0.15;
 /** Under this saturation a colour is near grey: its hue is barely seen, only how far it leans. */
 const GREY = 0.25;
 
-const THEMES: Theme[] = ["grass-field", "mistwood", "kingdom", "quarry"];
 const looks = [...MOOD_NAMES.map((m) => [m, MOODS[m]] as const),
   ...(Object.keys(ARENA_LOOKS) as ArenaLook[]).flatMap((a) => THEMES.map((t) => [`${a} in ${t}`, arenaSky(a, t)] as const))];
 const hueGap = (a: number, b: number) => { const d = Math.abs(a - b) % 1; return Math.min(d, 1 - d) * 360; };

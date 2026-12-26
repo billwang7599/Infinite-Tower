@@ -6,12 +6,15 @@ import type { Part } from "../overworld/parts.js";
 import { QUARRY_WARDEN } from "./quarry-warden.js";
 import { BOG_LURKER } from "./bog-lurker.js";
 import { BRAM } from "./bram.js";
+import { CAIRN_WOLF } from "./cairn-wolf.js";
 import { CHICKEN } from "./chicken.js";
 import { GOBLIN_WARLOCK } from "./goblin-warlock.js";
 import { GREY_WOLF } from "./grey-wolf.js";
 import { KOBOLD_GREATSWORD } from "./kobold-greatsword.js";
 import { KOBOLD_SHIELDBEARER } from "./kobold-shieldbearer.js";
 import { KOBOLD_SWORDSMAN } from "./kobold-swordsman.js";
+import { OLD_TUSKER } from "./old-tusker.js";
+import { PALE_LURKER } from "./pale-lurker.js";
 import { TRAINING_DUMMY } from "./training-dummy.js";
 import { WILD_BOAR } from "./wild-boar.js";
 
@@ -50,6 +53,9 @@ export const ENEMIES: Record<EnemyId, Enemy> = {
   bram: BRAM,
   chicken: CHICKEN,
   "quarry-warden": QUARRY_WARDEN,
+  "old-tusker": OLD_TUSKER,
+  "cairn-wolf": CAIRN_WOLF,
+  "pale-lurker": PALE_LURKER,
 };
 
 export function enemyAt(id: EnemyId, steps: number): EnemyDef {

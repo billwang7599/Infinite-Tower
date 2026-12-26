@@ -3,7 +3,7 @@ import { describe, test } from "node:test";
 import { Color3 } from "@babylonjs/core";
 import { copyLook } from "../../../src/visuals/mood/look.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
-import type { ArenaLook, Theme } from "@infinite-tower/shared";
+import { THEMES, type ArenaLook, type Theme } from "@infinite-tower/shared";
 import { ARENA_LOOKS, arenaSky } from "../../../src/visuals/arenas/index.js";
 import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
 import { CASTS_SHADOW, lightsAt, skyColorAt } from "../../../src/visuals/sky/lights.js";
@@ -11,7 +11,6 @@ import { CASTS_SHADOW, lightsAt, skyColorAt } from "../../../src/visuals/sky/lig
 const lum = (c: Color3) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 // A standard material clamps its summed light at 1 per channel before its texture: what's drawn of that light.
 const drawn = (c: Color3) => lum(c.clampToRef(0, 1, new Color3()));
-const THEMES: Theme[] = ["grass-field", "mistwood", "kingdom", "quarry"];
 // The shade is drawn no more than this share of the moonlit floor, so a moon shadow reads.
 const SHADE_SHOWS = 0.8;
 // The fill light (from the side away from the moon, never shadowed) on flat ground.

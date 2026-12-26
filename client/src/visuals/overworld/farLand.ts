@@ -9,6 +9,10 @@ import {
   distToRect, inRect, isSolid, regionAt, seededRandom, tileAt, type Rect, type Theme, type TileKind, type WorldMap,
 } from "@infinite-tower/shared";
 import { RAMPS, rgbOf, tone, type Ramp, type Rgb } from "../regions/palette.js";
+import { LOOMSEND_TURF } from "../regions/loomsend/nature.js";
+import { MERE_TURF } from "../regions/mere/nature.js";
+import { MOOR_TURF } from "../regions/moor/nature.js";
+import { ORCHARD_TURF } from "../regions/orchard/nature.js";
 import { tileLooksOf } from "../regions/index.js";
 import { tileProps } from "../regions/tiles.js";
 import { archUnderY } from "./cameraSolids.js";
@@ -48,7 +52,13 @@ interface Ground { ramp: Ramp; tone: number }
 const of = (ramp: Ramp, at = 0): Ground => ({ ramp, tone: at });
 const TURF: Record<Theme, Ground> = {
   "grass-field": of(RAMPS.grass, -0.45), kingdom: of(RAMPS.grass, -0.45), mistwood: of(RAMPS.pine, -0.6), quarry: of(RAMPS.earth, -0.2),
+  orchard: ORCHARD_TURF,
+  mere: MERE_TURF,
+  moor: MOOR_TURF,
+  loomsend: LOOMSEND_TURF,
 };
+/** The places whose turf goes on past the world's edge: a quarry's or a town's gives way to grass. */
+const SPREADS: ReadonlySet<Theme> = new Set<Theme>(["mistwood", "orchard", "mere", "moor", "loomsend"]);
 const LAID: Partial<Record<TileKind, Ground>> = {
   path: of(RAMPS.earth, -0.3), bridge: of(RAMPS.wood), ruinFloor: of(RAMPS.wildStone), pad: of(RAMPS.wildStone), marble: of(RAMPS.paleStone),
   carpet: of(RAMPS.clothRed), cobbles: of(RAMPS.castleStone, -0.3), paving: of(RAMPS.paleStone, -0.5), water: of(RAMPS.water),
@@ -58,8 +68,7 @@ const LAID: Partial<Record<TileKind, Ground>> = {
 
 export function groundColor(map: WorldMap, x: number, z: number): Rgb {
   const kind = tileAt(map, x, z), theme = kind || awayFrom(map, x, z) < 8 ? regionAt(map, x, z).theme : "grass-field";
-  // Past the world a quarry's or a town's ground gives way to turf.
-  const { ramp, tone: at } = (kind && LAID[kind]) || TURF[kind ? theme : theme === "mistwood" ? theme : "grass-field"];
+  const { ramp, tone: at } = (kind && LAID[kind]) || TURF[kind ? theme : SPREADS.has(theme) ? theme : "grass-field"];
   return tone(ramp, at + 0.35 * (landNoise(x * 0.085, z * 0.085) - 0.5));
 }
 

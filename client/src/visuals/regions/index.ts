@@ -9,6 +9,10 @@ import { GRASS_FIELD_TILES } from "./grass-field/tiles.js";
 import { KINGDOM_TILES } from "./kingdom/tiles.js";
 import { MISTWOOD_TILES } from "./mistwood/tiles.js";
 import { QUARRY_TILES } from "./quarry/tiles.js";
+import { LOOMSEND_TILES } from "./loomsend/tiles.js";
+import { MERE_TILES } from "./mere/tiles.js";
+import { MOOR_TILES } from "./moor/tiles.js";
+import { ORCHARD_TILES } from "./orchard/tiles.js";
 import type { LooksAt, TileLooks } from "./tiles.js";
 
 interface RegionLook {
@@ -38,6 +42,10 @@ export const REGION_LOOKS: Record<Theme, RegionLook> = {
     tiles: QUARRY_TILES,
     water: WATER_LOOKS.quarry,
   },
+  orchard: { env: MOODS.amber, tiles: ORCHARD_TILES, water: WATER_LOOKS.orchard },
+  mere: { env: MOODS.glass, tiles: MERE_TILES, water: WATER_LOOKS.mere },
+  moor: { env: MOODS.heath, tiles: MOOR_TILES, water: WATER_LOOKS.moor },
+  loomsend: { env: MOODS.pale, tiles: LOOMSEND_TILES, water: WATER_LOOKS.loomsend },
 };
 
 /** `dayShare`: by day the sun drowns it to a small warm heart (sky/fireLight.ts). */

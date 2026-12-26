@@ -1,3 +1,7 @@
+import { LOOMSEND_GROUND } from "../regions/loomsend/nature.js";
+import { MERE_GROUND } from "../regions/mere/nature.js";
+import { MOOR_GROUND } from "../regions/moor/nature.js";
+import { ORCHARD_GROUND } from "../regions/orchard/nature.js";
 import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
 import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage.js";
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
@@ -29,6 +33,10 @@ export const GROUND_LOOKS: Record<Theme | "arena", GroundLook> = {
   kingdom: { pictureBump: 1.4, rollBump: 0.12, patch: 0.06, wet: 0 },
   mistwood: { pictureBump: 1.6, rollBump: 0.3, patch: 0.1, wet: 0.75 },
   quarry: { pictureBump: 2, rollBump: 0.2, patch: 0.07, wet: 0 },
+  orchard: ORCHARD_GROUND,
+  mere: MERE_GROUND,
+  moor: MOOR_GROUND,
+  loomsend: LOOMSEND_GROUND,
   arena: { pictureBump: 1.4, rollBump: 0.2, patch: 0.07, wet: 0 },
 };
 

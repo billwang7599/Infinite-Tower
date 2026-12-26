@@ -1,14 +1,15 @@
 import type { Px } from "../../sprites.js";
 import type { EnemySprite } from "../index.js";
 
-const hide = "#5e5146", hideHi = "#776758", dark = "#352c29", snout = "#b77a6a", tusk = "#efe6cf";
-const eye = "#140c08", nostril = "#5a2e26";
+/** The colours of its picture: another kind on the same body brings its own. */
+export const BOAR_COLOURS = { hide: "#5e5146", hideHi: "#776758", dark: "#352c29", snout: "#b77a6a", tusk: "#efe6cf", eye: "#140c08", nostril: "#5a2e26" };
+
 
 function pairs(px: Px, xs: number[], y: number, w: number, h: number, color: string): void {
   for (const x of xs) px(x, y, w, h, color);
 }
 
-export const boarSprite: EnemySprite = {
+export const boarSpriteIn = ({ hide, hideHi, dark, snout, tusk, eye, nostril }: typeof BOAR_COLOURS): EnemySprite => ({
   sizeTiles: 2,
   headTopPx: 7,
   draw(px) {
@@ -73,4 +74,6 @@ export const boarSprite: EnemySprite = {
       pairs(px, [8, 14], 18, 2, 3, dark);
     },
   },
-};
+});
+
+export const boarSprite = boarSpriteIn(BOAR_COLOURS);
