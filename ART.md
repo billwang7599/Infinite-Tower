@@ -44,9 +44,10 @@ Every character is one look drawn several ways. Players all wear the same one (`
 
 - **Profile picture**: one anonymous cameo (a bust in a stone medallion) for every player, wherever a screen shows
   one, but for conversations.
-- **Conversation bust**: a large three-quarter pixel bust of each of the two talking, mirrored to face each other, in
-  stone niches on the dialogue box (`client/src/gfx/portraits/`). Yours is drawn in code; the townspeople's are picture
-  files (`client/public/portraits/`), made on Bill's own server and put in with `npm run portraits`.
+- **Conversation bust**: a large three-quarter pixel bust of each of the two talking, you on the left and them on the
+  right, face to face, standing free behind the dialogue box (`client/src/gfx/portraits/`). Yours is drawn in code; the
+  townspeople's are picture files (`client/public/portraits/`), made on Bill's own server and put in with
+  `npm run portraits`; one that runs off its side is rounded off when drawn, never in the file.
 - **Chibi**: the overworld sprite, about 1.7 heads tall, drawn from
   five views (front, a quarter turned, side, a quarter from behind, back), mirrored for the other side: eight ways round.
   A townsperson may have a haircut of their own there, to match their bust (`gfx/look/hair/folk.ts`).
