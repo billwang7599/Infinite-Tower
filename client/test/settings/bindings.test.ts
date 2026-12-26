@@ -105,9 +105,9 @@ describe("ACTIONS and helpers", () => {
     assert.deepEqual(ACTIONS.battle.dragCamera.keys, []);
   });
 
-  test("the overworld's own: interact (E), the bag's turn (R) and use (Enter), camera turns and tilts, duels", () => {
+  test("the overworld's own: interact (E), the bag's turn (R) and use (Enter), camera turns and tilts, freeing the pointer, duels", () => {
     assert.deepEqual(Object.keys(ACTIONS.overworld), [
-      "interact", "turnItem", "useItem", "turnCameraLeft", "turnCameraRight", "lookUp", "lookDown", "dragCamera",
+      "interact", "turnItem", "useItem", "turnCameraLeft", "turnCameraRight", "lookUp", "lookDown", "dragCamera", "freePointer",
       "challenge", "acceptChallenge", "declineChallenge",
     ]);
     assert.deepEqual(ACTIONS.overworld.challenge.keys, ["KeyT"]);

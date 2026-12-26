@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { inCodeMotion } from "../../../fixtures/motion.js";
 import { Matrix, Vector3 } from "@babylonjs/core";
 import {
-  DEFAULT_LOOK, FIXED_DT, PLAYER, SCREEN_DIR, SWING_DIRS, type SwingData, type SwingDir, type Vec3,
+  PLAYER_LOOK, FIXED_DT, PLAYER, SCREEN_DIR, SWING_DIRS, type SwingData, type SwingDir, type Vec3, WAYS,
 } from "@infinite-tower/shared";
 import { BLADE_FROM_M } from "../../../../src/visuals/battle/blade.js";
 import { personBuild } from "../../../../src/visuals/battle/person/model.js";
@@ -18,7 +19,7 @@ import { GUARD_LEAN, MOTIONS, WEAPON_LOOKS } from "../../../../src/visuals/battl
 import { playerDoing } from "../../../fixtures/players.js";
 import { swingSteps } from "../../../fixtures/swings.js";
 
-const BUILD = personBuild(DEFAULT_LOOK);
+const BUILD = personBuild(PLAYER_LOOK);
 const AHEAD = { x: 0, z: 1 };
 /** A running leg's knee folds past square as it swings through. */
 const KNEE_MOST_RAD = 2;
@@ -28,7 +29,7 @@ const EASE_STEPS = Math.ceil(KEY_EASE_TIME / FIXED_DT);
 type Extra = Parameters<typeof personPose>[3];
 const pose = (
   player = playerDoing("none", 0), swing: SwingData | null = null, extra: Partial<Extra> = {},
-): PersonPose => personPose(player, { swing }, MOTIONS.sword, {
+): PersonPose => personPose(player, { swing }, MOTIONS.melee, {
   build: BUILD, side: 1, alive: true, dodge: { x: 0, z: 1 }, stagger: { left: 0, of: 0 }, deadTime: 0, time: 0,
   walk: { phase: 0, speed: 0, way: AHEAD }, ...extra,
 });
@@ -39,6 +40,33 @@ const crouch = (p: PersonPose) => -p.joints["thigh.R"].x;
 const twist = (p: PersonPose) => p.joints.hips.y + p.joints.spine.y + p.joints.chest.y;
 /** About two of the arena's low-res pixels at the shoulder camera's distance. */
 const BOW_CLEAR_M = 0.04;
+function inCodeMotion2<T>(make: () => T): T {
+  let out: T | undefined;
+  inCodeMotion(() => {
+    out = make();
+  });
+  return out!;
+}
+
+const jointAt = (p: PersonPose, chain: readonly PosedJoint[]) => {
+  let m = Matrix.Identity();
+  for (const j of chain) {
+    const r = p.joints[j], at = j === "root" ? { x: p.shift.x, y: p.rootY, z: p.shift.z } : restAt(j, BUILD.look.body);
+    m = m.multiply(Matrix.RotationYawPitchRoll(r.y, r.x, r.z).multiply(Matrix.Translation(at.x, at.y, at.z)));
+  }
+  return Vector3.TransformCoordinates(Vector3.Zero(), m);
+};
+const footAt = (p: PersonPose, leg: "R" | "L") =>
+  jointAt(p, [`foot.${leg}`, `shin.${leg}`, `thigh.${leg}`, "hips", "root"]);
+const headY = (p: PersonPose) => jointAt(p, ["neck", "chest", "spine", "hips", "root"]).y;
+/** Its hips as high and its feet on the same spots, whatever the back is turned to. */
+function standsWhere(p: PersonPose, stood: PersonPose, what: string): void {
+  // Idling, the knees give a little more.
+  assert.ok(Math.abs(p.rootY - stood.rootY) < 0.035, `${what}: as high: ${p.rootY} vs ${stood.rootY}`);
+  for (const s of ["R", "L"] as const) {
+    assert.ok(Vector3.Distance(footAt(p, s), footAt(stood, s)) < 1e-3, `${what}: foot ${s} where it stood`);
+  }
+}
 
 describe("keyed poses", () => {
   test("each key is eased into over the whole gap to the next: most of the way at once, then creeping, never held", () => {
@@ -79,7 +107,8 @@ const angleRad = (a: Vec3, b: Vec3) => Math.acos(Math.min(1, a.x * b.x + a.y * b
 
 describe("the 3D player's swing", () => {
   for (const attack of ["light", "heavy"] as const) {
-    test(`a ${attack} never stops: the wind-up creeps back, the cut sweeps through and follows on past`, () => {
+    test(`a ${attack} never stops: the wind-up creeps back, the cut sweeps through and follows on past (code motion)`,
+      () => inCodeMotion(() => {
       const steps = swingSteps(attack, "lr"), { driveAt, liveAt, endAt } = steps[0]!;
       const at = (step: number) => pose(ATTACKING, steps[step]!, { alpha: 1 });
       const along: number[] = [];
@@ -101,8 +130,38 @@ describe("the 3D player's swing", () => {
       assert.ok(at(endAt - 1).blade.x > 0.5 && at(endAt - 1).blade.z < 0, "followed through past the right");
       assert.equal(at(driveAt).swing?.set, 1, "taken over");
       assert.ok(lean(at(1)) < 0 && lean(at(1)) > lean(at(EASE_STEPS)), "eased into");
-    });
+    }));
   }
+
+  // A clip turns round at its drive as a real arm does, slowing into the turn (over a tenth of its wind-up either
+  // side); everywhere else it keeps moving.
+  const TURN_SHARE = 0.1, LEAST_RAD = 0.004;
+  test("a clip's swing never stops: it turns round only at the drive, and keeps moving to the live window's end", () => {
+    for (const attack of ["light", "heavy"] as const) {
+      for (const way of SWING_DIRS) {
+        const steps = swingSteps(attack, way), { driveAt, liveUntil } = steps[0]!;
+        const blade = (step: number) => pose(ATTACKING, steps[step]!, { alpha: 1 }).blade;
+        for (let step = EASE_STEPS; step < liveUntil; step++) {
+          if (Math.abs(step - driveAt) <= Math.max(3, Math.ceil(TURN_SHARE * driveAt))) continue;
+          const turned = angleRad(blade(step), blade(step + 1));
+          assert.ok(turned > LEAST_RAD, `${attack} ${way}: ${turned} rad at step ${step}`);
+        }
+      }
+    }
+  });
+
+  test("a clip's heavy coils further than its light: by the drive the body is turned and leant further", () => {
+    for (const way of SWING_DIRS) {
+      const coiled = (attack: "light" | "heavy") => {
+        const steps = swingSteps(attack, way);
+        return pose(ATTACKING, steps[steps[0]!.driveAt]!, { alpha: 1 });
+      };
+      const light = coiled("light"), heavy = coiled("heavy");
+      assert.ok(Math.abs(twist(heavy)) > Math.abs(twist(light)), `${way}: turned ${twist(heavy)} vs ${twist(light)}`);
+      assert.ok(Math.abs(lean(heavy)) > Math.abs(lean(light)), `${way}: leant ${lean(heavy)} vs ${lean(light)}`);
+      assert.ok(Math.sign(heavy.joints.neck.y) === -Math.sign(twist(heavy)), `${way}: the head turned back toward the foe`);
+    }
+  });
 
   test("drawn between the fight's steps: a share of the way to the next", () => {
     const steps = swingSteps("light", "lr"), { driveAt, liveAt } = steps[0]!;
@@ -115,7 +174,8 @@ describe("the 3D player's swing", () => {
     }
   });
 
-  test("winding up it sits back on its back leg; striking, the front foot steps in and the body leans through", () => {
+  test("winding up it sits back on its back leg; striking, the front foot steps in and the body leans through (code motion)",
+    () => inCodeMotion(() => {
     const steps = swingSteps("light", "lr"), { driveAt, liveAt, liveUntil, endAt } = steps[0]!;
     const windup = pose(ATTACKING, steps[driveAt - 1]!), strike = pose(ATTACKING, steps[liveAt + EASE_STEPS]!);
     const follow = pose(ATTACKING, steps[Math.min(endAt - 1, liveUntil + EASE_STEPS)]!);
@@ -129,15 +189,15 @@ describe("the 3D player's swing", () => {
     }
     const lefty = pose(ATTACKING, steps[liveAt + EASE_STEPS]!, { side: -1 });
     close(lefty.joints["thigh.R"].x, strike.joints["thigh.L"].x, "left-handed, the right foot steps in");
-  });
+  }));
 
-  test("a heavy draws back further than a light, and the body coils with the blade", () => {
+  test("a heavy draws back further than a light, and the body coils with the blade (code motion)", () => inCodeMotion(() => {
     const light = swingSteps("light", "lr")[EASE_STEPS]!, heavy = swingSteps("heavy", "lr")[EASE_STEPS]!;
     assert.ok(lean(pose(ATTACKING, heavy)) < lean(pose(ATTACKING, light)));
     const coiled = pose(ATTACKING, light);
     assert.ok(coiled.blade.x < 0 && twist(coiled) < 0, "turned toward the blade, on the left");
     assert.ok(coiled.joints.neck.y > 0, "the head turned back toward the foe");
-  });
+  }));
 });
 
 const FORWARD: Vec3 = { x: 0, y: 0, z: 1 };
@@ -170,7 +230,8 @@ describe("the 3D player's guard and block", () => {
     }
   });
 
-  test("swinging, the blade's flat lies in the cut's plane, its edge leading from the drive into the hit and past", () => {
+  test("swinging, the blade's flat lies in the cut's plane, its edge leading from the drive into the hit and past (code motion)",
+    () => inCodeMotion(() => {
     for (const attack of ["light", "heavy"] as const) {
       for (const way of SWING_DIRS) {
         const steps = swingSteps(attack, way), { liveAt, endAt } = steps[0]!;
@@ -185,7 +246,7 @@ describe("the 3D player's guard and block", () => {
         }
       }
     }
-  });
+  }));
 
   const blocking = (guard: "one" | "dual" | "shield", side: 1 | -1 = 1, twoHanded = false) =>
     pose(playerDoing("block", 1, "rl"), null, { side, guard, twoHanded });
@@ -195,7 +256,9 @@ describe("the 3D player's guard and block", () => {
     for (const side of [1, -1] as const) {
       for (const twoHanded of [false, true]) {
         const p = blocking("one", side, twoHanded), what = `${side}${twoHanded ? " two-handed" : ""}`;
-        assert.ok(Math.abs(p.blade.x) > 0.85 && p.blade.x * side < 0, `${what}: across, toward the other side`);
+        // Held in both hands it lies toward the sword side, so the hand on the pommel sits on the other side.
+        assert.ok(Math.abs(p.blade.x) > (twoHanded ? 0.7 : 0.85) && p.blade.x * side * (twoHanded ? -1 : 1) < 0,
+          `${what}: across, toward the ${twoHanded ? "sword" : "other"} side`);
         assert.ok(p.edge && dot(p.edge, FORWARD) > 0.8, `${what}: the edge toward the foe`);
         assert.deepEqual(p.held, { way: "rl", block: "one" });
         assert.equal(p.gripped, twoHanded, `${what}: on the grip`);
@@ -263,7 +326,7 @@ describe("the 3D player's guard and block", () => {
 });
 
 describe("the 3D player's other actions", () => {
-  test("a dodge plays its clip: crouched and leaning the way it goes at once, still going, then recovering", () => {
+  test("a dodge made in code: crouched and leaning the way it goes at once, still going, then recovering", () => inCodeMotion(() => {
     const at = (t: number, dodge = { x: 0, z: 1 }) => pose(playerDoing("dodge", t), null, { dodge });
     const keyAt = CLIPS.dodge.at[1], launched = at(keyAt), keys = CLIPS.dodge.joints;
     close(lean(launched), keys.root.x[1], "leaning ahead");
@@ -276,26 +339,85 @@ describe("the 3D player's other actions", () => {
     close(roll(right), -keys.root.x[1], "to the right, leaning right as far as ahead");
     close(lean(right), 0, "and not ahead");
     assert.ok(right.rootY < 0, "dropped so the feet stay down");
-  });
+  }));
 
-  test("staggered, knocked back, then stumbling", () => {
+  test("staggered in code, knocked back, then stumbling", () => inCodeMotion(() => {
     const at = (left: number) => pose(playerDoing("stagger", 0.1), null, { stagger: { left, of: 0.8 } });
     const back = at(0.8 - KEY_EASE_TIME), stumble = at(0.4 - KEY_EASE_TIME);
     assert.ok(lean(back) < 0 && lean(back) < lean(stumble));
+  }));
+
+  test("a dodge's clip: over the dodge's own time, low and leaning the way it goes midway, still at its ends", () => {
+    const D = PLAYER.dodge.duration, at = (t: number, dodge = AHEAD, side: 1 | -1 = 1) =>
+      pose(playerDoing("dodge", t), null, { dodge, side });
+    const start = at(0), mid = at(0.6 * D), end = at(D);
+    assert.ok(Math.abs(lean(start)) < 1e-3, "starts from standing: no jump");
+    standsWhere(start, pose(), "starts from standing");
+    const stood = pose(), feetApart = (p: PersonPose) => Vector3.Distance(footAt(p, "R"), footAt(p, "L"));
+    assert.ok(lean(mid) > 0.5 && headY(mid) < headY(stood) - 0.15, `ahead: low and leaning ahead (${lean(mid)}, ${headY(mid)})`);
+    assert.ok(feetApart(mid) > feetApart(stood) + 0.15, `a long step: ${feetApart(mid)}`);
+    assert.ok(lean(end) < lean(mid) / 2 && headY(end) > (headY(mid) + headY(stood)) / 2, "coming up by its end");
+    assert.ok(lean(at(0.6 * D, { x: 0, z: -1 })) < -0.2, "back: leaning back");
+    for (const side of [1, -1] as const) {
+      assert.ok(roll(at(0.6 * D, { x: 1, z: 0 }, side)) < -0.2, `${side}: right, leaning right whichever hand`);
+      assert.ok(roll(at(0.6 * D, { x: -1, z: 0 }, side)) > 0.2, `${side}: left, leaning left`);
+    }
+    const diagonal = at(0.6 * D, { x: Math.SQRT1_2, z: Math.SQRT1_2 });
+    assert.ok(lean(diagonal) > 0.1 && roll(diagonal) < -0.1, "a diagonal leans both ways");
+    assert.ok(mid.rootY < 0, "dropped so the feet stay down");
   });
 
-  test("defeated, to the knees, then over on its side", () => {
+  test("a stagger's clip: snapped back over its own duration, then righting itself", () => {
+    const of = 0.8, at = (left: number, side: 1 | -1 = 1) =>
+      pose(playerDoing("stagger", 0.1), null, { side, stagger: { left, of } });
+    const snapped = at(of * 0.85), late = at(of * 0.05);
+    assert.ok(lean(snapped) < -0.2, `snapped back: ${lean(snapped)}`);
+    assert.ok(lean(late) > lean(snapped), "righting itself by its end");
+    assert.ok(Math.abs(lean(at(of))) < 1e-3, "starts with no jump");
+    close(roll(at(of * 0.85, -1)), -roll(snapped), "rolling the other way for the other hand");
+    const quick = pose(playerDoing("stagger", 0.1), null, { stagger: { left: 0.2 * 0.85, of: 0.2 } });
+    close(lean(quick), lean(snapped), "a shorter stagger plays the same clip faster");
+  });
+
+  test("a held block's clip settles in the guard's own shift time, then breathes, never leaving its guard far", () => {
+    const at = (t: number, guardShiftTime = 0.2) =>
+      pose(playerDoing("block", t), null, { guard: "one", guardShiftTime });
+    standsWhere(at(0), pose(), "no jump into it");
+    close(crouch(at(0.2)), crouch(at(0.4, 0.4)), "a slower guard settles slower, to the same pose");
+    const loop = [0.3, 0.8, 1.4, 2.0, 2.6].map((t) => at(t));
+    assert.ok(loop.some((p) => Math.abs(crouch(p) - crouch(loop[0]!)) > 1e-3), "it moves while held");
+    for (const p of loop) {
+      assert.ok(Math.abs(crouch(p) - crouch(at(0.2))) < 0.05, "subtly");
+      assert.ok(Math.hypot(p.hand.x - at(0.2).hand.x, p.hand.y - at(0.2).hand.y, p.hand.z - at(0.2).hand.z) < 0.02,
+        "the guard barely moves");
+    }
+  });
+
+  test("a held block's carry keeps the other hand under the blade, and a raised shield alone moves", () => {
+    for (const guard of ["one", "dual", "shield"] as const) {
+      for (const t of [0.05, 0.12, 0.9]) {
+        const clip = pose(playerDoing("block", t), null, { guard, guardShiftTime: 0.12 });
+        const code = inCodeMotion2(() => pose(playerDoing("block", t), null, { guard }));
+        const gap = (p: PersonPose) => Math.hypot(p.hand.x - p.offHand.x, p.hand.y - p.offHand.y, p.hand.z - p.offHand.z);
+        if (guard !== "shield") close(Math.round(gap(clip) * 1e6), Math.round(gap(code) * 1e6), `${guard} ${t}: hands apart as before`);
+        else assert.deepEqual(clip.blade, code.blade, `${t}: the sword keeps its guard behind a shield`);
+      }
+    }
+  });
+
+  test("defeated, to the knees, then forward onto its face", () => {
     const at = (deadTime: number) => pose(playerDoing("none", 0), null, { alive: false, deadTime });
-    assert.ok(crouch(at(KEY_EASE_TIME)) > 0.5);
-    close(roll(at(2)), Math.PI / 2, "fallen");
+    const knees = at(0.2).joints;
+    assert.ok(knees["shin.R"].x > 1 && knees.root.x < 0.3, "on its knees first");
+    close(at(2).joints.root.x, Math.PI / 2, "fallen");
   });
 
-  test("the feet stay flat whatever the legs do", () => {
+  test("made in code, the feet stay flat whatever the legs do", () => inCodeMotion(() => {
     const p = pose(playerDoing("dodge", KEY_EASE_TIME));
     for (const s of ["R", "L"] as const) {
       close(p.joints[`foot.${s}`].x + p.joints[`thigh.${s}`].x + p.joints[`shin.${s}`].x, 0, s);
     }
-  });
+  }));
 
   test("chanting holds the free hand out in front; aimed, the guard is held on that side", () => {
     assert.ok(pose(playerDoing("chant", 1)).offHand.z > pose(playerDoing("none", 1)).offHand.z + 0.1);
@@ -314,16 +436,6 @@ describe("the 3D player's other actions", () => {
     pose(undefined, null, { walk: { phase: share * 2 * Math.PI, speed, way } });
   const held = (key: number) => WALK.at[key]! + 0.9 / WALK.at.length;
 
-  const jointAt = (p: PersonPose, chain: readonly PosedJoint[]) => {
-    let m = Matrix.Identity();
-    for (const j of chain) {
-      const r = p.joints[j], at = j === "root" ? { x: 0, y: p.rootY, z: 0 } : restAt(j, BUILD.look.body);
-      m = m.multiply(Matrix.RotationYawPitchRoll(r.y, r.x, r.z).multiply(Matrix.Translation(at.x, at.y, at.z)));
-    }
-    return Vector3.TransformCoordinates(Vector3.Zero(), m);
-  };
-  const footAt = (p: PersonPose, leg: "R" | "L") =>
-    jointAt(p, [`foot.${leg}`, `shin.${leg}`, `thigh.${leg}`, "hips", "root"]);
 
   test("a stride: the legs take turns, the body bobs, the hips and shoulders turn against each other", () => {
     const { duty } = strideOf(PLAYER.moveSpeed, 0);
@@ -379,8 +491,11 @@ describe("the 3D player's other actions", () => {
   test("standing, the feet are apart and the weight on one leg; a left-handed stance is its mirror", () => {
     const right = pose(), left = pose(undefined, null, { side: -1 });
     assert.ok(right.joints["thigh.R"].z > 0 && right.joints["thigh.L"].z < 0, "apart");
-    close(left.joints["thigh.L"].x, right.joints["thigh.R"].x, "mirrored");
-    close(left.joints["thigh.L"].z, -right.joints["thigh.R"].z, "mirrored out");
+    for (const [one, other] of [["R", "L"], ["L", "R"]] as const) {
+      const at = footAt(right, one), mirrored = footAt(left, other);
+      assert.ok(Math.hypot(at.x + mirrored.x, at.y - mirrored.y, at.z - mirrored.z) < 1e-6, `${one}: mirrored`);
+    }
+    close(left.shift.x, -right.shift.x, "the weight on the other leg");
   });
 
   test("every pose keeps its joints within a half turn, and a foot on the ground", () => {
@@ -394,10 +509,68 @@ describe("the 3D player's other actions", () => {
         const most = j.startsWith("shin") ? KNEE_MOST_RAD : Math.PI / 2;
         for (const v of Object.values(p.joints[j])) assert.ok(Math.abs(v) < most, `${j}: ${v}`);
       }
-      const drop = (s: "R" | "L") => legDrop(p.joints[`thigh.${s}`], p.joints[`shin.${s}`]);
-      const low = Math.min(drop("R"), drop("L")), ground = restInModel("foot.L", BUILD.look.body).y;
-      if (p.legsExact) assert.ok(Math.min(footAt(p, "R").y, footAt(p, "L").y) > ground - 0.003, "no foot underground");
-      else close(p.rootY, -low, "the lower foot down");
+      const ground = restInModel("foot.L", BUILD.look.body).y, low = Math.min(footAt(p, "R").y, footAt(p, "L").y);
+      assert.ok(low > ground - 0.003, "no foot underground");
+      // A dodge skims it; in a step the back foot is on its toes.
+      if (!p.legsExact) assert.ok(low < ground + 0.05, `a foot down: ${low - ground} m up`);
+    }
+  });
+
+  const footTurn = (p: PersonPose, s: "R" | "L") => (["root", "hips", `thigh.${s}`, `shin.${s}`, `foot.${s}`] as const)
+    .reduceRight((v, j) => Vector3.TransformNormal(v, Matrix.RotationYawPitchRoll(p.joints[j].y, p.joints[j].x, p.joints[j].z)), Vector3.Up());
+  const standsOn = (p: PersonPose, s: "R" | "L", what: string) => {
+    const ground = restInModel("foot.L", BUILD.look.body).y, up = footTurn(p, s), at = footAt(p, s);
+    assert.ok(Math.abs(at.y - ground) < 1e-3 && up.y > 0.9999, `${what}: foot ${s} at ${at.y - ground} m, up ${up.y}`);
+  };
+
+  test("the weight is on feet flat on the ground: ready, blocking, coiled for a blow, and its front foot after", () => {
+    for (const side of [1, -1] as const) {
+      const front = side === 1 ? "L" : "R", back = side === 1 ? "R" : "L";
+      for (const guard of ["one", "shield", "dual"] as const) {
+        for (const action of ["none", "block"] as const) {
+          const p = pose(playerDoing(action, 1), null, { side, guard });
+          standsOn(p, front, `${guard} ${action}`);
+          if (guard !== "shield" || action === "none") standsOn(p, back, `${guard} ${action}`);
+        }
+      }
+      for (const attack of ["light", "heavy"] as const) {
+        for (const way of WAYS) {
+          for (const s of swingSteps(attack, way)) {
+            const p = pose(ATTACKING, s, { side }), what = `${side} ${attack} ${way} step ${s.step}`;
+            if (s.step <= s.driveAt || s.step >= s.liveAt) standsOn(p, front, what);
+            const heelUp = footAt(p, back).y - restInModel("foot.L", BUILD.look.body).y;
+            assert.ok(heelUp > -1e-3 && heelUp < 0.09, `${what}: up on its toes at most, ${heelUp}`);
+          }
+        }
+      }
+    }
+  });
+
+  test("only a charged blow's free hand reaches out at the foe: an ordinary one's is held low, well away from there as it's drawn back", () => {
+    const reach = { x: -BUILD.shoulderM * 0.4, y: BUILD.shoulderY, z: BUILD.reachM * 0.85 };
+    for (const attack of ["light", "heavy"] as const) {
+      for (const way of WAYS) {
+        for (const s of swingSteps(attack, way).filter((x) => x.step >= x.driveAt - 4 && x.step <= x.driveAt)) {
+          const { offHand: at } = pose(ATTACKING, s), awayM = Math.hypot(at.x - reach.x, at.y - reach.y, at.z - reach.z);
+          assert.ok(awayM > 0.35, `${attack} ${way} step ${s.step}: ${awayM} m from it`);
+        }
+      }
+    }
+  });
+
+  test("a blow is struck with the whole body: coiled, a step in, the chest driven through it, the body ahead of the arm", () => {
+    for (const attack of ["light", "heavy"] as const) {
+      for (const way of WAYS) {
+        const steps = swingSteps(attack, way), at = (step: number) => pose(ATTACKING, steps.find((s) => s.step === Math.round(step))!);
+        const { driveAt, liveAt, liveUntil } = steps[0]!, coil = at(driveAt), hit = at(liveAt), through = at(liveUntil);
+        const chest = (p: PersonPose) => jointAt(p, ["neck", "chest", "spine", "hips", "root"]);
+        // A rising cut comes up out of a crouch; the rest go ahead.
+        const driven = way === "bt" ? chest(hit).y - chest(coil).y : chest(through).z - chest(coil).z;
+        assert.ok(driven > 0.05, `${attack} ${way}: driven ${driven} m`);
+        assert.ok(footAt(hit, "L").z > footAt(coil, "L").z + 0.05, `${attack} ${way}: stepped into`);
+        const turned = (p: PersonPose) => twist(p) - twist(coil), mid = turned(at((driveAt + liveAt) / 2)) / turned(hit);
+        if (Math.abs(turned(hit)) > 0.3) assert.ok(mid > 0.45, `${attack} ${way}: the body leads, ${mid}`);
+      }
     }
   });
 });
@@ -405,7 +578,7 @@ describe("the 3D player's other actions", () => {
 describe("the 3D player's bow", () => {
   const BOW = WEAPON_LOOKS["training-bow"].bow!;
   const bowPose = (player: ReturnType<typeof playerDoing>, drawn = 0, side: 1 | -1 = 1): PersonPose =>
-    personPose(player, { swing: null }, MOTIONS.bow, {
+    personPose(player, { swing: null }, MOTIONS.ranged, {
       build: BUILD, side, alive: true, dodge: { x: 0, z: 1 }, stagger: { left: 0, of: 0 }, deadTime: 0, time: 0,
       walk: { phase: 0, speed: 0, way: AHEAD }, bow: { ...BOW, drawn },
     });
@@ -462,7 +635,7 @@ describe("the 3D player's bow", () => {
     const carried = bowPose(playerDoing("none", 1)), left = bowPose(playerDoing("none", 1), 0, -1);
     assert.ok(carried.blade.x > 0 && carried.blade.z > 0 && carried.blade.y > 0.7, "upright, leaning out and ahead");
     assert.ok(left.blade.x < 0 && left.hand.x < 0, "in the left hand, leaning out to the left");
-    assert.notDeepEqual(MOTIONS.bow.rest.blade, MOTIONS.sword.rest.blade);
+    assert.notDeepEqual(MOTIONS.ranged.rest.blade, MOTIONS.melee.rest.blade);
     assert.ok(carried.hand.y < BUILD.waistY, "down by the hip");
     assert.ok(carried.hand.x > BUILD.shoulderM, "out at the side");
     assert.ok(bowPose(playerDoing("block", 1)).blade.x < -0.5);

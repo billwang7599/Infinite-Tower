@@ -1,6 +1,12 @@
-import {
-  Color3, Material, Matrix, Mesh, MeshBuilder, Quaternion, StandardMaterial, Texture, TransformNode, Vector3, type Scene,
-} from "@babylonjs/core";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { Material } from "@babylonjs/core/Materials/material.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { ArenaScene } from "../battle/scene.js";
 import type { Pen } from "../overworld/props.js";
 import { pixelCanvas } from "../sprites.js";
@@ -25,6 +31,13 @@ export function speckled(scene: Scene, name: string, opts: SpeckleOptions, tiles
   m.diffuseTexture = tex;
   m.specularColor = Color3.Black();
   return m;
+}
+
+/** The average of some colours, as `#rrggbb`. */
+export function meanColor(hexes: readonly string[]): Color3 {
+  const sum = new Color3();
+  for (const hex of hexes) sum.addInPlace(Color3.FromHexString(hex));
+  return sum.scale(1 / hexes.length);
 }
 
 export function floor(ctx: ArenaScene, root: TransformNode, ground: Material, disc: Material, radius: number): void {
@@ -121,7 +134,8 @@ export function hazedRings(
     const { diffuse, emissive } = hazed(look.color, look.sky, share);
     m.diffuseColor = diffuse;
     m.emissiveColor = emissive;
-    m.diffuseTexture = m.emissiveTexture = art;
+    // Its haze glows flat: an emissive texture would add the art's own white on top of the colour, not tint it.
+    m.diffuseTexture = art;
     m.specularColor = Color3.Black();
     m.useAlphaFromDiffuseTexture = true;
     m.transparencyMode = Material.MATERIAL_ALPHATEST;

@@ -20,15 +20,18 @@ export function ServerList({ servers, picked, disabled, pick }: ServerListProps)
               type="button" aria-pressed={chosen} disabled={disabled} onMouseDown={keepFocus}
               onClick={() => pick(server.socket)}
               className={
-                "flex w-full cursor-pointer items-center justify-between border px-3 py-1.5 text-sm transition-colors "
-                + "disabled:cursor-default "
+                "flex w-full cursor-pointer items-center justify-between gap-3 bg-pit/55 px-3 py-2 text-sm "
+                + "transition-[color,box-shadow] duration-150 disabled:cursor-default "
                 + (chosen
-                  ? "border-cinnabar/70 bg-stone/60 text-bone"
-                  : "border-bone/15 text-bone/60 hover:text-bone")
+                  ? "text-bone inset-ring inset-ring-bone/30 shadow-[inset_3px_0_0_var(--color-cinnabar)]"
+                  : "text-bone/60 inset-ring inset-ring-bone/12 hover:text-bone hover:inset-ring-bone/30")
               }
             >
-              <span>{server.name}</span>
-              <span className={full ? "text-error" : "text-bone/50"}>
+              <span className="flex items-center gap-2.5">
+                <span aria-hidden className={`size-1.5 rounded-full ${full ? "bg-error" : "bg-ping-good"}`} />
+                {server.name}
+              </span>
+              <span className={`tabular-nums ${full ? "text-error" : "text-bone/50"}`}>
                 {full ? "Full" : `${server.players} / ${server.maxPlayers}`}
               </span>
             </button>

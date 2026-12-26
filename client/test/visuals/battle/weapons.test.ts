@@ -8,7 +8,7 @@ import {
 } from "../../../src/visuals/battle/weapons.js";
 import { swingSteps, waySwingAt } from "../../fixtures/swings.js";
 
-const { trail, windup, stroke: strokeBlade, held } = MOTIONS.sword;
+const { trail, windup, stroke: strokeBlade, held } = MOTIONS.melee;
 const near = (a: Vec3, b: Vec3, msg: string) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 1e-9, msg);
 
 const KINDS: readonly AttackKind[] = ["light", "heavy"];
@@ -22,9 +22,10 @@ describe("a swing's cut", () => {
     }
   });
 
-  test("a stab leaves no trail", () => {
+  test("a stab leaves a trail too, a thin lance (slash.ts), and none while it's drawn back", () => {
     const { liveAt } = waySwingAt("stab", 0);
-    assert.equal(trail(waySwingAt("stab", liveAt)), null);
+    assert.equal(trail(waySwingAt("stab", 1)), null);
+    assert.notEqual(trail(waySwingAt("stab", liveAt)), null);
     assert.notEqual(trail(waySwingAt("lr", liveAt)), null);
   });
 });
@@ -125,12 +126,7 @@ describe("the blade's edge", () => {
     const close = (a: number, b: number, what: string) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a} vs ${b}`);
     close(lean("tb"), GUARD_LEAN.highRad, "tb");
     for (const way of ["lr", "rl"] as const) close(lean(way), GUARD_LEAN.sideRad, way);
-    for (const way of ["brtl", "bltr"] as const) {
-      close(lean(way), GUARD_LEAN.sideRad + (GUARD_LEAN.lowRad - GUARD_LEAN.sideRad) * Math.SQRT1_2, way);
-    }
-    for (const way of ["trbl", "tlbr"] as const) {
-      close(lean(way), GUARD_LEAN.sideRad + (GUARD_LEAN.highRad - GUARD_LEAN.sideRad) * Math.SQRT1_2, way);
-    }
+    close(lean("bt"), GUARD_LEAN.lowRad, "bt");
   });
 
   test("through a swing the edge leads the blade round its cut's plane, drawn back, at the hit and past it", () => {
@@ -192,5 +188,32 @@ describe("weapon looks", () => {
         if (ITEMS[a].weight > ITEMS[b].weight) assert.ok(la.widthM >= lb.widthM, `${a} vs ${b}: width`);
       }
     }
+  });
+});
+
+describe("the wooden sword's look", () => {
+  // Hue in degrees, saturation and lightness 0..1 (HSL).
+  const hsl = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min;
+    const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+    const h = d === 0 ? 0 : max === r ? 60 * (((g - b) / d) % 6) : max === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    return { h, s, l };
+  };
+
+  test("is a muted mid-dark wood brown, not a light tan the toon light lifts to yellow", () => {
+    const { blade, metal } = WEAPON_LOOKS["wooden-sword"];
+    const { h, s, l } = hsl(blade.color);
+    assert.ok(h >= 20 && h <= 38, `hue ${h.toFixed(0)}° is a wood brown`);
+    assert.ok(s <= 0.25, `saturation ${s.toFixed(2)} stays muted`);
+    assert.ok(l <= 0.28, `lightness ${l.toFixed(2)} stays mid-dark`);
+    assert.equal(metal, undefined, "wood has no steel glint");
+  });
+
+  test("has a wooden guard of its own, not the steel swords' brass that the toon light lifts to neon yellow", () => {
+    const { guard } = WEAPON_LOOKS["wooden-sword"];
+    assert.ok(guard, "a guard colour of its own");
+    const { h, s, l } = hsl(guard);
+    assert.ok(h >= 20 && h <= 38 && s <= 0.25 && l <= 0.28, `guard ${guard} is a muted dark wood`);
   });
 });

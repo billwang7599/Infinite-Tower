@@ -19,16 +19,16 @@ function GodsTab({ faith }: { faith: Faith }) {
   const blessed = blessingsOf(faith);
   return (
     <section id="character-faith" className="min-h-0 flex-1 overflow-y-auto pr-1 text-xs">
-      <p className="mb-3 text-bone/55">At {BLESSING_FAITH} faith, a god may bless you.</p>
+      <p className="mb-3 text-bone/65">At {BLESSING_FAITH} faith, a god may bless you.</p>
       <ul className="grid grid-cols-2 gap-x-6 gap-y-3">
         {GODS.map((god) => {
           const amount = faith[god] ?? 0, blessing = blessed.find((b) => b === god);
-          const nameColour = blessing ? "text-cinnabar" : amount > 0 ? "text-bone/85" : "text-bone/45";
+          const nameColour = blessing ? "text-cinnabar" : amount > 0 ? "text-bone/85" : "text-bone/65";
           return (
             <li key={god} data-god={god} data-blessed={blessing ? "" : undefined}>
               <span className="flex items-baseline justify-between">
                 <span className={`text-sm ${nameColour}`}>{GOD_NAMES[god]}</span>
-                <span className="text-bone/55 tabular-nums">{amount} / {BLESSING_FAITH}</span>
+                <span className="text-bone/65 tabular-nums">{amount} / {BLESSING_FAITH}</span>
               </span>
               <Bar
                 fraction={Math.min(1, amount / BLESSING_FAITH)} fill="from-verdigris to-verdigris/70"

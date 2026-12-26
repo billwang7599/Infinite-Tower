@@ -5,6 +5,7 @@
 import { z } from "zod";
 import { MAX_INPUTS_PER_MESSAGE, type StepInput } from "../battle/input.js";
 import { STRIKES, SWING_DIRS } from "../weapons/hybrid.js";
+import { PACE_NAMES } from "../weapons/pace.js";
 import { SLOTS, type Spot, type UseSpot } from "../items/gear.js";
 import { COINS } from "../items/coins.js";
 import { ITEM_IDS, ITEMS, type ItemId } from "../items/items.js";
@@ -13,9 +14,11 @@ import { SHOWN_STATS } from "../battle/stats.js";
 import { INSCRIPTION_IDS, type InscriptionId } from "../soul/inscriptions.js";
 import { GODS } from "../soul/blessings.js";
 import { MODIFIERS, ELEMENTS, FORMS, SKILLBOOK_PAGES, type Skill } from "../skills/skill.js";
-import { CHARACTER_NAME_RULES, GENDERS, LOOK_OPTIONS, type Character } from "../character/character.js";
-import { CAMERA_SENSITIVITY, FLICK_SENSITIVITY, MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES } from "./settings.js";
-import { MAX_GIVE_COUNT } from "./server-messages.js";
+import { CHARACTER_NAME_RULES, GENDERS, LOOK_OPTIONS, type Character, type Hair } from "../character/character.js";
+import {
+  CAMERA_SENSITIVITY, FLICK_SENSITIVITY, MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES, QUALITY_CHOICES,
+} from "./settings.js";
+import { MAX_ENCOUNTER_FOES, MAX_GIVE_COUNT } from "./server-messages.js";
 import { ruledText } from "./text-schema.js";
 
 /** Two walk keys at once make a move √2 long; a little over, for the wire's rounding. */
@@ -36,6 +39,8 @@ const InputMsg = z.object({
 }).refine((i) => Math.hypot(i.moveX, i.moveZ) <= MAX_MOVE_LENGTH, "moves faster than walking");
 
 const FightStep = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+/** How far the client has run: 0 before its first step (shown the arena, it's there: the server may start). */
+const FightUpTo = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER);
 
 // Far past any fight's enemies; one out of range just locks nothing.
 const MAX_ENEMY_INDEX = 255;
@@ -70,8 +75,10 @@ const StepInputSchema = z.object({
   jump: z.boolean(),
   attack: z.enum(STRIKES).nullable(),
   attackHeld: z.boolean(),
+  heavyHeld: z.boolean(),
   dodge: z.boolean(),
-  way: z.enum(SWING_DIRS).nullable(),
+  // A way the game doesn't have (an old client's diagonal) reads as none, unaimed: never a refused input.
+  way: z.enum(SWING_DIRS).nullable().or(z.string().transform(() => null)),
   block: z.boolean(),
   switchHand: z.boolean(),
   cast: SkillSchema.nullable(),
@@ -94,7 +101,7 @@ const StepInputSchema = z.object({
  */
 const BattleInputMsg = z.object({
   t: z.literal("battleInput"),
-  upTo: FightStep,
+  upTo: FightUpTo,
   inputs: z.array(StepInputSchema).max(MAX_INPUTS_PER_MESSAGE),
 })
   .refine((m) => m.inputs.every((input, i) => input.step > (m.inputs[i - 1]?.step ?? 0)), "steps out of order")
@@ -116,6 +123,8 @@ const SavedSettingsSchema = z.object({
   camera: z.object({
     sensitivity: z.number().min(CAMERA_SENSITIVITY.min).max(CAMERA_SENSITIVITY.max).optional(),
     overworldTurns: z.number().min(0).lt(OVERWORLD_CAMERA_ANGLES).optional(),
+    /** Fewer flashes and less shake in fights; left out means off. */
+    calmFx: z.boolean().optional(),
   }).optional(),
   /** Left out means on: saves from before it existed have no such field. */
   mouse: z.object({
@@ -125,25 +134,28 @@ const SavedSettingsSchema = z.object({
   /** Left out means on, as with `mouse.autoLock`. */
   hud: z.object({ showPing: z.boolean().optional() }).optional(),
   audio: z.object({ master: VOLUME, effects: VOLUME, ambient: VOLUME, music: VOLUME }).optional(),
+  /** Left out means auto. */
+  graphics: z.object({ quality: z.enum(QUALITY_CHOICES).optional() }).optional(),
 });
 export type SavedSettings = z.infer<typeof SavedSettingsSchema>;
 
 const SettingsMsg = z.object({ t: z.literal("settings"), settings: SavedSettingsSchema });
 
-/** Ignored if you have a character already. */
+const HairSchema = z.object({
+  style: z.enum(LOOK_OPTIONS.hair), color: z.enum(LOOK_OPTIONS.hairColor),
+}) satisfies z.ZodType<Hair>;
+
+/** Ignored if you have a character already. The hair is all there is to choose of a look: an old client's is dropped. */
 const CharacterMsg = z.object({
   t: z.literal("character"),
   character: z.object({
     name: ruledText(CHARACTER_NAME_RULES, "Names"),
     gender: z.enum(GENDERS),
-    look: z.object({
-      body: z.enum(LOOK_OPTIONS.body), face: z.enum(LOOK_OPTIONS.face), skin: z.enum(LOOK_OPTIONS.skin),
-      hair: z.enum(LOOK_OPTIONS.hair), hairColor: z.enum(LOOK_OPTIONS.hairColor), eyes: z.enum(LOOK_OPTIONS.eyes),
-      eyeColor: z.enum(LOOK_OPTIONS.eyeColor), mouth: z.enum(LOOK_OPTIONS.mouth), outfit: z.enum(LOOK_OPTIONS.outfit),
-      accent: z.enum(LOOK_OPTIONS.accent),
-    }),
+    hair: HairSchema.optional(),
   }),
 }) satisfies z.ZodType<{ t: "character"; character: Character }>;
+/** For a character from before hair was a choice; ignored if it has any. */
+const HairMsg = z.object({ t: z.literal("hair"), hair: HairSchema });
 
 const RestMsg = z.object({ t: z.literal("rest") });
 const BindPadMsg = z.object({ t: z.literal("bindPad") });
@@ -174,6 +186,9 @@ const UncarveMsg = z.object({
   t: z.literal("uncarve"), inscription: z.enum(INSCRIPTION_IDS as [InscriptionId, ...InscriptionId[]]),
 });
 
+/** From the barber, for coins. */
+const HaircutMsg = z.object({ t: z.literal("haircut"), hair: HairSchema });
+
 const SaveSkillMsg = z.object({
   t: z.literal("saveSkill"), page: PageSchema, skill: SkillSchema,
 });
@@ -191,12 +206,17 @@ const StatPointMsg = z.object({ t: z.literal("statPoint"), stat: z.enum(SHOWN_ST
 const PingMsg = z.object({ t: z.literal("ping"), id: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER) });
 
 const CheatSchema = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("encounter"), enemy: z.enum(ENEMY_IDS) }),
+  z.object({
+    kind: z.literal("encounter"), enemy: z.enum(ENEMY_IDS),
+    count: z.number().int().min(1).max(MAX_ENCOUNTER_FOES).optional(),
+  }),
   z.object({ kind: z.literal("invulnerable"), on: z.boolean() }),
   z.object({ kind: z.literal("keepInventory"), on: z.boolean() }),
   z.object({
     kind: z.literal("give"), item: z.enum(ITEM_IDS as [ItemId, ...ItemId[]]),
     count: z.number().int().min(1).max(MAX_GIVE_COUNT),
+    /** An online player's username (any case); none gives to the sender. */
+    to: z.string().trim().min(1).max(64).optional(),
   }),
   z.object({ kind: z.literal("heal") }),
   z.object({ kind: z.literal("coreStep"), add: z.boolean() }),
@@ -204,6 +224,8 @@ const CheatSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("resetSave") }),
   z.object({ kind: z.literal("faith"), god: z.enum(GODS) }),
   z.object({ kind: z.literal("kill") }),
+  /** The sword pace of the fights its sender starts from now on (weapons/pace.ts). */
+  z.object({ kind: z.literal("pace"), pace: z.enum(PACE_NAMES) }),
 ]);
 export type Cheat = z.infer<typeof CheatSchema>;
 
@@ -211,10 +233,10 @@ export type Cheat = z.infer<typeof CheatSchema>;
 const CheatMsg = z.object({ t: z.literal("cheat"), cheat: CheatSchema });
 
 export const ClientMsg = z.discriminatedUnion("t", [
-  InputMsg, BattleInputMsg, BattleResyncMsg, LeaveBattleMsg, SettingsMsg, CharacterMsg, RestMsg, BindPadMsg, UseItemMsg,
+  InputMsg, BattleInputMsg, BattleResyncMsg, LeaveBattleMsg, SettingsMsg, CharacterMsg, HairMsg, RestMsg, BindPadMsg, UseItemMsg,
   MoveItemMsg, CloseBagMsg, OpenPileMsg, TalkMsg, TrainMsg, AcceptQuestMsg, DeliverMsg, SaveSkillMsg, PingMsg, CheatMsg,
   ChallengeMsg, AnswerChallengeMsg, JoinBattleMsg, ChatMsg, StatPointMsg, OpenShopMsg, BuyMsg, SellMsg, ExchangeMsg,
-  CarveMsg, UncarveMsg,
+  CarveMsg, UncarveMsg, HaircutMsg,
 ]);
 export type ClientMsg = z.infer<typeof ClientMsg>;
 

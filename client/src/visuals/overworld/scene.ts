@@ -1,14 +1,30 @@
-import {
-  Color3, Color4, ColorCurves, Constants, DefaultRenderingPipeline, Effect, ImageProcessingConfiguration, Material,
-  MeshBuilder, Matrix, PostProcess, Scene, StandardMaterial, UniversalCamera, Vector3, type AbstractEngine,
-  type DynamicTexture, type Mesh,
-} from "@babylonjs/core";
-import type { EnemyId } from "@infinite-tower/shared";
-import type { ChibiFacing } from "../../gfx/look/look.js";
+import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera.js";
+import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
+import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import { Material } from "@babylonjs/core/Materials/material.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
+import { Scene } from "@babylonjs/core/scene.js";
+import { PLAYER_LOOK, type EnemyId, type Entity, type Look, type WornGear } from "@infinite-tower/shared";
+import type { SpriteView } from "../../gfx/views.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
+import { LENS } from "../../modes/overworld/lens.js";
 import { drawAlert, drawCrossedSwords } from "../characters.js";
 import { byEnemy } from "../enemies/index.js";
+import { bloomFollowsExposure } from "../post/bloomExposure.js";
+import { antialias } from "../post/antialias.js";
+import { atmosphere } from "../post/atmosphere.js";
+import { OVERWORLD_AIR } from "../post/places.js";
+import { sceneDepth } from "../post/depth.js";
+import { tiltShift } from "../post/tiltShift.js";
 import { createSky, type Sky } from "../sky/sky.js";
+import { holdMarks } from "./marks.js";
+import { LookCache } from "./lookCache.js";
+import { Pictures, type Paints } from "./pictures.js";
 import { spriteMaterial, type SpriteDraw } from "../sprites.js";
 import { blobTexture } from "../textures.js";
 
@@ -17,55 +33,98 @@ export interface OverworldScene {
   camera: UniversalCamera;
   sky: Sky;
   materials: {
-    player: Record<ChibiFacing, StandardMaterial>;
-    enemies: Record<EnemyId, StandardMaterial>;
+    enemies: Record<EnemyId, Pictures<StandardMaterial>>;
     alert: StandardMaterial;
     fighting: StandardMaterial;
     pile: StandardMaterial;
     bedroll: StandardMaterial;
     blob: StandardMaterial;
-    looks: Map<string, Record<ChibiFacing, StandardMaterial>>;
+    looks: LookCache<StandardMaterial>;
+    /** People mid-step (steps.ts), only while someone who looks like that walks. */
+    steps: LookCache<StandardMaterial>;
     names: Map<string, StandardMaterial>;
   };
   state: OverworldState;
+  /** The local player's look and what they wear, as others see them: each the same object until it changes. */
+  look: () => Look;
+  worn: () => WornGear;
   yawRad: number;
+  /** How far people lean back (leanFor). */
+  leanRad: number;
+  /** Players drawn aside, so ones on one spot don't draw as one (spread.ts). */
+  spread: Map<Entity, number>;
 }
 
-/** `fovRad` top to bottom; it turns round the point `pivotTiles` over the walker's feet. */
-export const CAMERA = { fovRad: 0.55, pivotTiles: 0.3 } as const;
-
-/** Radians every upright picture leans back from vertical, toward facing the camera. */
+/** Radians every upright picture leans back from vertical, toward facing the camera, seen from a little above. */
 export const SPRITE_TILT_RAD = 0.3;
+/** A monster's or a thing's feet are this share of its picture's height above the bottom edge; a person's: figure.ts. */
+export const FOOT_SHARE = 0.1;
 
-export function createOverworldScene(engine: AbstractEngine, state: OverworldState): OverworldScene {
+/**
+ * How far people, their names and what they say lean back: not at all seen from the level or below (they'd lie back
+ * from the camera), as every picture does from a little above, and further once the camera is so high that they'd be
+ * seen as little more than the tops of their heads. `viewRad`: how far down it looks.
+ */
+export const leanFor = (viewRad: number): number =>
+  Math.max(SPRITE_TILT_RAD * Math.min(1, Math.max(0, viewRad / LEANS_FROM_RAD)), viewRad - MOST_FORESHORTENED_RAD);
+const LEANS_FROM_RAD = (25 * Math.PI) / 180;
+const MOST_FORESHORTENED_RAD = (40 * Math.PI) / 180;
+
+/**
+ * Where what's `tiles` up someone's picture goes: straight over their feet as they usually lean, and along their lean,
+ * so it clears their head, once they lean much further.
+ */
+export function overHead(tiles: number, leanRad: number): { back: number; up: number } {
+  const usual = Math.min(leanRad, SPRITE_TILT_RAD), further = Math.min(1, (leanRad - usual) / SPRITE_TILT_RAD);
+  return {
+    back: tiles * (Math.sin(leanRad) - Math.sin(usual) * (1 - further)),
+    up: tiles * (Math.cos(leanRad) / Math.cos(usual)),
+  };
+}
+
+/** The share of a tile's-size a name or a bubble is drawn at, so it reads much the same however far off it is. */
+export const labelScale = (distTiles: number): number => Math.min(2.2, Math.max(0.4, distTiles / LABEL_SIZED_AT_TILES));
+const LABEL_SIZED_AT_TILES = 11;
+
+export function createOverworldScene(
+  engine: AbstractEngine, state: OverworldState, worn: () => WornGear = () => ({}),
+  look: () => Look = () => PLAYER_LOOK,
+): OverworldScene {
   const scene = new Scene(engine);
   scene.skipPointerMovePicking = true;
   const camera = new UniversalCamera("overworld-camera", new Vector3(0, 15, -13), scene);
-  camera.fov = CAMERA.fovRad;
-  camera.minZ = 0.5;
-  camera.maxZ = 120;
+  camera.fov = LENS.fovRad;
+  // Near enough that a wall or a person it stands close by isn't cut open; as far as the land goes (farLand.ts).
+  camera.minZ = 0.15;
+  camera.maxZ = 700;
   camera.inputs.clear();
   const sky = createSky(scene);
   postProcess(camera);
   const sprite = (name: string, draw: SpriteDraw) => spriteMaterial(scene, name, draw);
-  return {
-    scene, camera, sky, state, yawRad: 0,
-    materials: {
-      player: {
-        front: sprite("overworld-player-front", () => {}),
-        back: sprite("overworld-player-back", () => {}),
-        side: sprite("overworld-player-side", () => {}),
-      },
-      enemies: byEnemy(({ sprite: s }, id) => sprite(`overworld-${id}`, s.draw)),
-      alert: sprite("overworld-alert", drawAlert),
-      fighting: sprite("overworld-fighting", drawCrossedSwords),
-      pile: sprite("overworld-pile", drawPile),
-      bedroll: sprite("overworld-bedroll", drawBedroll),
-      blob: blobMaterial(scene),
-      looks: new Map(),
-      names: new Map(),
-    },
+  const materials: OverworldScene["materials"] = {
+    enemies: byEnemy(({ sprite: s }, id) => spritePictures(scene, `overworld-${id}`, { ...s.views, side: s.draw })),
+    alert: sprite("overworld-alert", drawAlert),
+    fighting: sprite("overworld-fighting", drawCrossedSwords),
+    pile: sprite("overworld-pile", drawPile),
+    bedroll: sprite("overworld-bedroll", drawBedroll),
+    blob: blobMaterial(scene),
+    looks: new LookCache((material) => material.dispose(true, true)),
+    steps: new LookCache((material) => material.dispose(true, true), 0),
+    names: new Map(),
   };
+  holdMarks(scene, materials);
+  return { scene, camera, sky, state, look, worn, yawRad: 0, leanRad: SPRITE_TILT_RAD, spread: new Map(), materials };
+}
+
+type Draws = Partial<Record<SpriteView, SpriteDraw>>;
+
+/** A sprite's pictures, one for each view drawn; `left`: any that turned left isn't the other's mirror image. */
+export function spritePictures(
+  scene: Scene, name: string, draws: { side: SpriteDraw } & Draws, left: Draws = {},
+): Pictures<StandardMaterial> {
+  const paints = (of: Draws, way = ""): Paints<StandardMaterial> => Object.fromEntries(Object.entries(of).map(
+    ([view, draw]) => [view, () => spriteMaterial(scene, `${name}-${view}${way}`, draw)]));
+  return new Pictures({ ...paints(draws), side: paints({ side: draws.side }).side! }, paints(left, "-left"));
 }
 
 export function cutoutMaterial(scene: Scene, name: string, tex: DynamicTexture): StandardMaterial {
@@ -144,60 +203,16 @@ function blobMaterial(scene: Scene): StandardMaterial {
 function postProcess(camera: UniversalCamera): void {
   const scene = camera.getScene();
   const post = new DefaultRenderingPipeline("overworld-post", true, scene, [camera]);
-  post.fxaaEnabled = false;
+  antialias(post);
+  // Only what's brighter than lit white blooms: the sun, fire and glints, never a lit wall.
   post.bloomEnabled = true;
-  post.bloomThreshold = 0.7;
-  post.bloomWeight = 0.6;
+  post.bloomThreshold = 2;
+  post.bloomWeight = 0.5;
   post.bloomKernel = 64;
-  post.bloomScale = 0.5;
+  post.bloomScale = 0.25;
+  bloomFollowsExposure(scene, post);
+  // Tone mapping and the grade are the place's mood (mood/), set on the scene's image processing by the sky.
   post.imageProcessingEnabled = true;
-  post.imageProcessing.toneMappingEnabled = true;
-  post.imageProcessing.toneMappingType = ImageProcessingConfiguration.TONEMAPPING_ACES;
-  post.imageProcessing.exposure = 1.2;
-  post.imageProcessing.contrast = 1.2;
-  post.imageProcessing.colorCurvesEnabled = true;
-  const grade = new ColorCurves();
-  grade.globalHue = 35;
-  grade.globalDensity = 18;
-  grade.globalSaturation = -12;
-  grade.shadowsHue = 230;
-  grade.shadowsDensity = 35;
-  grade.highlightsHue = 40;
-  grade.highlightsDensity = 25;
-  post.imageProcessing.colorCurves = grade;
-  post.imageProcessing.vignetteEnabled = true;
-  post.imageProcessing.vignetteWeight = 1.8;
-  post.imageProcessing.vignetteColor = new Color4(0.05, 0.02, 0, 0);
   tiltShift(camera);
-}
-
-Effect.ShadersStore["tiltShiftFragmentShader"] = `
-precision highp float;
-varying vec2 vUV;
-uniform sampler2D textureSampler;
-uniform vec2 texelSize;
-uniform float maxRadiusPx;
-void main(void) {
-  float d = clamp((abs(vUV.y - 0.5) - 0.17) / 0.33, 0.0, 1.0);
-  float r = d * d * maxRadiusPx;
-  vec4 sum = texture2D(textureSampler, vUV);
-  if (r >= 0.5) {
-    for (int i = 0; i < 16; i++) {
-      float f = float(i), a = f * 2.39996;
-      sum += texture2D(textureSampler, vUV + vec2(cos(a), sin(a)) * r * sqrt((f + 0.5) / 16.0) * texelSize);
-    }
-    sum /= 17.0;
-  }
-  gl_FragColor = sum;
-}`;
-
-function tiltShift(camera: UniversalCamera): void {
-  const pass = new PostProcess(
-    "overworld-tilt-shift", "tiltShift", ["texelSize", "maxRadiusPx"], null, 1, camera,
-    Constants.TEXTURE_BILINEAR_SAMPLINGMODE, undefined, false, undefined, Constants.TEXTURETYPE_HALF_FLOAT,
-  );
-  pass.onApply = (effect) => {
-    effect.setFloat2("texelSize", 1 / pass.width, 1 / pass.height);
-    effect.setFloat("maxRadiusPx", 5 * (pass.height / 720));
-  };
+  atmosphere(scene, camera, OVERWORLD_AIR, sceneDepth(scene, camera));
 }

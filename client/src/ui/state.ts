@@ -4,9 +4,9 @@
  * other direction.
  */
 import {
-  blankSkillbook, emptyEquipment, NO_PILE, packFor, type Carried, type Character, type ChatLine, type ClientMsg,
+  blankSkillbook, DEFAULT_PACE, emptyEquipment, NO_PILE, packFor, type Carried, type Character, type ChatLine, type ClientMsg,
   type CoreState, type Credentials, type DayChange, type DialogueOffer, type Faith, type GameServer, type Gear,
-  type Look, type QuestView, type ShopView, type Skill, type Skillbook, type Spot, type Status, type UseSpot, type Word,
+  type NpcId, type PaceName, type QuestView, type ShopView, type Skill, type Skillbook, type Spot, type Status, type TradeNews, type UseSpot, type Word,
 } from "@infinite-tower/shared";
 import type { FightState } from "@infinite-tower/shared/fight";
 import type { Layer } from "../core/actions.js";
@@ -75,6 +75,9 @@ export interface StatusIcon {
 export interface BattleHudState {
   hpFraction: number;
   staminaFraction: number;
+  /** The share of the stamina bar a rally's wear holds, and the foe's share worn (its poise, or a rival's stamina). */
+  staminaWorn: number;
+  enemyWorn: number;
   hp: number;
   hpMax: number;
   statuses: readonly StatusIcon[];
@@ -113,6 +116,8 @@ export interface AdminState {
   invulnerable: boolean;
   keepInventory: boolean;
   daySpeed: DaySpeed;
+  /** The dev sword pace the server last confirmed. */
+  pace: PaceName;
 }
 
 export interface PingState {
@@ -136,7 +141,8 @@ export interface ChatState {
 export interface DialogueState {
   open: boolean;
   name: string;
-  look: Look | null;
+  /** null when nobody's there: a trace they left. */
+  npc: NpcId | null;
   lines: readonly string[];
   line: number;
   offer: DialogueOffer | null;
@@ -155,15 +161,19 @@ export interface PanelState {
   widthPx: number;
 }
 
-/** The game opens it when `welcome` has no character; it closes itself once one is made. There's no leaving it. */
+/** A whole new character, or only the hair of one from before hair was a choice. */
+export type Asked = "character" | "hair";
+
+/** The game opens it when `welcome` lacks either; it closes itself once it's answered. There's no leaving it. */
 export interface CreationState {
   open: boolean;
+  ask: Asked;
 }
 
 export type SignInKind = "login" | "register";
 
 export type UiRequest = Extract<ClientMsg, {
-  t: "buy" | "sell" | "exchange" | "carve" | "uncarve" | "challenge" | "statPoint" | "chat" | "character" | "cheat";
+  t: "buy" | "sell" | "exchange" | "carve" | "uncarve" | "haircut" | "challenge" | "statPoint" | "chat" | "character" | "hair" | "cheat";
 }>;
 
 export interface GameRequests {
@@ -171,6 +181,7 @@ export interface GameRequests {
   interact(): void;
   leaveBattle(sure?: boolean): void;
   answerChallenge(accept: boolean): void;
+  closeShop(): void;
   useItem(at: UseSpot): void;
   moveItem(from: Spot, to: Spot, turned: boolean): void;
   castSkill(skill: Skill): void;
@@ -196,9 +207,11 @@ export class UiState {
   /** The notices in the corner; game code reaches them through `say`. */
   readonly notifications = new Notifications();
   readonly settingsScreen = new Store<SettingsScreenState>({ open: false });
-  readonly admin = new Store<AdminState>({ open: false, invulnerable: false, keepInventory: false, daySpeed: 1 });
+  readonly admin = new Store<AdminState>({
+    open: false, invulnerable: false, keepInventory: false, daySpeed: 1, pace: DEFAULT_PACE,
+  });
   readonly ping = new Store<PingState>({ ms: null });
-  readonly creation = new Store<CreationState>({ open: false });
+  readonly creation = new Store<CreationState>({ open: false, ask: "character" });
   readonly panel = new Store<PanelState>({ open: null, widthPx: 0 });
   readonly you = new Store<YouState>({
     character: null, core: null, faith: {}, using: null,
@@ -211,7 +224,8 @@ export class UiState {
     regionName: "…", hpFraction: 1, staminaFraction: 1, byFire: false, interaction: null, cameraTurns: 0,
   });
   readonly battle = new Store<BattleHudState>({
-    hpFraction: 1, staminaFraction: 1, hp: 0, hpMax: 0, statuses: [], enemyName: "", enemyHpFraction: 1,
+    hpFraction: 1, staminaFraction: 1, staminaWorn: 0, enemyWorn: 0, hp: 0, hpMax: 0, statuses: [], enemyName: "",
+    enemyHpFraction: 1,
     enemyStatuses: [], enemyAlive: false, result: "fighting", duel: false, spar: false, showResult: false,
     afterFight: false, arenaSecondsLeft: 0, interaction: null,
     stunned: false, skillbookInHand: false, brokenOff: false, writingPage: null, using: null, core: null,
@@ -226,15 +240,16 @@ export class UiState {
   readonly challenge = new Store<{ from: string | null }>({ from: null });
   readonly chat = new Store<ChatState>({ open: false, focused: false, lines: [] });
   readonly dialogue = new Store<DialogueState>({
-    open: false, name: "", look: null, lines: [], line: 0, offer: null,
+    open: false, name: "", npc: null, lines: [], line: 0, offer: null,
   });
   readonly questbook = new Store<QuestbookState>({ open: false, quests: [] });
   readonly shop = new Store<{ view: ShopView | null }>({ view: null });
 
-  /** What `whoHasTheKeys` reads: one left out here leaves the keys stuck when it changes. */
+  /** What `whoHasTheKeys` and `needsPointer` read: one left out here leaves the keys stuck when it changes. */
   readonly keyStores: readonly Store<object>[] = [
     this.title, this.settingsScreen, this.admin, this.creation, this.panel, this.chant, this.skillbookScreen,
-    this.leaveArena, this.chat, this.dialogue, this.questbook,
+    this.leaveArena, this.chat, this.dialogue, this.questbook, this.challenge,
+    this.shop,
   ];
 
   readonly resetSession = (): void => {
@@ -247,22 +262,48 @@ export class UiState {
 
   readonly openSettings = (): void => this.settingsScreen.set({ open: true });
   readonly closeSettings = (): void => this.settingsScreen.set({ open: false });
+  readonly askWhoYouAre = (character: Character | null): void => {
+    if (!character?.hair) this.creation.set({ open: true, ask: character ? "hair" : "character" });
+  };
+  /** Back in a fight that's still on: it can't wait for a question about hair, so that's left for the next login. */
+  readonly fightCameFirst = (): void => {
+    if (this.creation.get().ask === "hair") this.closeCreation();
+  };
   readonly closeCreation = (): void => this.creation.set({ open: false });
   readonly togglePanel = (panel: Panel): void => {
     this.panel.set({ open: this.panel.get().open === panel ? null : panel });
     this.skillbookScreen.set({ open: false });
   };
+  /** A shop opens beside the bag, the barber on a screen of its own. */
+  readonly showShop = (view: ShopView | null): void => {
+    const { character } = this.you.get();
+    // Their first pick is free, and still to be made.
+    if (view?.haircut && character && !character.hair) return this.askWhoYouAre(character);
+    this.shop.set({ view });
+    if (view && !view.haircut) this.openBag();
+  };
+  readonly traded = (news: TradeNews, view: ShopView): void => {
+    this.shop.set({ view });
+    // The barber's screen has no cloth to pick the change up from.
+    if (news.kind === "haircut" && news.onCloth) this.openBag();
+  };
+  private openBag(): void {
+    if (this.panel.get().open !== "inventory") this.togglePanel("inventory");
+  }
   readonly hearChat = (lines: readonly (ChatLine | ChatNote)[]): void =>
     this.chat.set({ lines: [...this.chat.get().lines, ...lines].slice(-CHAT_LOG_LINES) });
   readonly openDialogue = (
-    name: string, look: Look | null, lines: readonly string[], offer: DialogueOffer | null = null,
-  ): void => this.dialogue.set({ open: true, name, look, lines, line: 0, offer });
+    name: string, npc: NpcId | null, lines: readonly string[], offer: DialogueOffer | null = null,
+  ): void => this.dialogue.set({ open: true, name, npc, lines, line: 0, offer });
+  // Going on past the last line opens a shop (the barber's too), but anything that binds you (a quest, a hand-over, a spar) waits for its
+  // button: tapping through the lines shouldn't take it before you've seen Accept / Not now.
   readonly nextLine = (): DialogueOffer | null => {
     const { line, lines, offer } = this.dialogue.get();
     if (line + 1 < lines.length) {
       this.dialogue.set({ line: line + 1 });
       return null;
     }
+    if (offer && offer.kind !== "shop" && offer.kind !== "haircut") return null;
     this.closeDialogue();
     return offer;
   };
@@ -274,6 +315,13 @@ export class UiState {
     this.skillbookScreen.set({ open: false });
   };
 }
+
+/** The corner's notices wait, hidden, while a screen over the middle covers that corner; they show once it closes. */
+export const noticesHeld = (ui: UiState): boolean => ui.questbook.get().open || ui.settingsScreen.get().open;
+
+/** Something to click is up while the world keeps the keys: the character panel, or a duel challenge. */
+export const needsPointer = (ui: UiState): boolean =>
+  ui.panel.get().open === "character" || ui.challenge.get().from !== null;
 
 /**
  * You stand still while the bag is open (in a fight the fight holds you still, and a dodge still goes); the character
@@ -289,6 +337,7 @@ export function whoHasTheKeys(ui: UiState, mode: Mode | null): Layer[] {
   }
   if (mode === "battle" && ui.leaveArena.get().asking) layers.push("leaveArena");
   if (ui.dialogue.get().open) layers.push("dialogue");
+  if (ui.shop.get().view?.haircut) layers.push("barber");
   if (ui.questbook.get().open) layers.push("questbook");
   if (ui.chat.get().focused) layers.push("chat");
   if (ui.admin.get().open) layers.push("admin");

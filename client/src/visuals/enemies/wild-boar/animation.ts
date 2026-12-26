@@ -1,12 +1,11 @@
-import { Color3 } from "@babylonjs/core";
 import { Body, ChargeAttack, damp, dampFactor, Enemy, Health, LungeAttack, wrapAngle } from "@infinite-tower/shared";
 import { fighter } from "../../battle/battle.js";
-import { buildBoar, disposeBoar, type BoarModel } from "./model.js";
+import { BOAR_MUZZLE, buildBoar, disposeBoar, type BoarModel } from "./model.js";
+import { roomShift, standBack } from "../snoutRoom.js";
 import { boarPose } from "./pose.js";
-import { breathOf, flickOf } from "../shape.js";
+import { breathOf, easePace, flashMaterials, flashOver, flickOf, holdLeg } from "../shape.js";
 
 const LEG_PHASE = [0, Math.PI, Math.PI, 0] as const; // diagonal pairs move together
-const HIT_FLASH_COLOR = new Color3(0.9, 0.9, 0.9);
 const IDLE = { breathTime: 1.9, breathScale: 0.03, earEveryTime: 3.1, earRad: 0.5, tailTime: 0.9, tailRad: 0.35 };
 
 export const boarVisual = fighter<BoarModel>("enemy", {
@@ -15,19 +14,31 @@ export const boarVisual = fighter<BoarModel>("enemy", {
     return buildBoar(ctx, e, node, enemy.def, enemy.yaw);
   },
   dispose: disposeBoar,
+  drawnShift: (nodes) => roomShift(nodes.visualYaw, nodes.room),
   frame(nodes, world, e, dt) {
     const enemy = world.require(e, Enemy), health = world.require(e, Health), body = world.require(e, Body);
     nodes.clock += dt;
-    const speed = Math.hypot(body.vel.x, body.vel.z);
 
     nodes.visualYaw += wrapAngle(enemy.yaw - nodes.visualYaw) * dampFactor(15, dt);
     nodes.root.rotation.y = nodes.visualYaw;
 
-    const lunge = world.get(e, LungeAttack)?.def, charge = world.get(e, ChargeAttack)?.def;
-    const pose = boarPose(health.hp > 0 ? enemy.state : "dead", enemy.stateTime, lunge, charge);
+    const lunging = world.get(e, LungeAttack), lunge = lunging?.def, rush = world.get(e, ChargeAttack);
+    const bristled = lunge?.bristle !== undefined && lunging!.wary >= lunge.bristle.reactTime;
+    const pose = boarPose(
+      health.hp > 0 ? enemy.state : "dead", enemy.stateTime, lunge, rush?.def, rush?.danger, health.guardBroken > 0,
+      bristled,
+    );
+    // Someone right in front: the model stands back so its snout stops at their body (snoutRoom.ts), and its legs
+    // don't walk on the spot while it does.
+    const zEase = damp(nodes.model.position.z + nodes.room, pose.zOff, 14, dt);
+    const back = standBack(world, e, BOAR_MUZZLE, nodes.visualYaw, nodes.head.rotation.x, nodes.model.rotation.x, zEase, nodes.room, dt);
+    nodes.room = back.room;
+    const speed = nodes.pace = easePace(nodes.pace, Math.max(0, Math.hypot(body.vel.x, body.vel.z) - back.backSpeed), dt);
     nodes.gait += dt * speed * 2.2;
     const amp = Math.min(0.75, speed * 0.13);
-    for (let i = 0; i < 4; i++) nodes.legs[i]!.rotation.x = pose.legs[i] ?? Math.sin(nodes.gait + LEG_PHASE[i]!) * amp;
+    for (let i = 0; i < 4; i++) {
+      nodes.legs[i]!.rotation.x = holdLeg(nodes.legHolds[i]!, pose.legs[i], Math.sin(nodes.gait + LEG_PHASE[i]!) * amp, dt);
+    }
     const bob = Math.abs(Math.sin(nodes.gait)) * 0.05 * Math.min(1, speed / 3);
 
     const breath = breathOf(nodes.clock, IDLE.breathTime) * IDLE.breathScale;
@@ -42,19 +53,17 @@ export const boarVisual = fighter<BoarModel>("enemy", {
     nodes.model.position.set(
       Math.sin(nodes.clock * 70) * pose.tremble,
       damp(nodes.model.position.y - bob, pose.yOff, 8, dt) + bob,
-      damp(nodes.model.position.z, pose.zOff, 14, dt),
+      zEase - nodes.room,
     );
 
     nodes.stars.setEnabled(pose.stars);
     if (pose.stars) nodes.stars.rotation.y += dt * 5;
-    nodes.telegraph.setEnabled(pose.telegraph !== null);
-    if (pose.telegraph !== null) nodes.telegraph.visibility = pose.telegraph;
 
-    // Hit flash on every material, then the eye glow on top.
-    for (let i = 0; i < nodes.materials.length; i++) {
-      nodes.materials[i]!.emissiveColor.copyFrom(health.flash > 0 ? HIT_FLASH_COLOR : nodes.baseEmissive[i]!);
+    flashMaterials(nodes.materials, nodes.baseEmissive, health.flash);
+    const { glow } = pose, { eyes } = nodes;
+    if (glow > 0) {
+      eyes.emissiveColor.set(2.2 * glow, 0.3 * glow, 0.1 * glow);
+      flashOver(eyes.emissiveColor, health.flash);
     }
-    const { glow } = pose;
-    if (glow > 0 && health.flash <= 0) nodes.eyes.emissiveColor.set(2.2 * glow, 0.3 * glow, 0.1 * glow);
   },
 });

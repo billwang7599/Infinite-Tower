@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { Color3 } from "@babylonjs/core";
-import { moonAt, sunAt, type Vec3 } from "@infinite-tower/shared";
+import type { Vec3 } from "@infinite-tower/shared";
+import { moonLightAt as moonAt, sunLightAt as sunAt } from "../../../src/visuals/sky/bodies.js";
 import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
 import { daylightAt, directLightAt } from "../../../src/visuals/sky/daylight.js";
 

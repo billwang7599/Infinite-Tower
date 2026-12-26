@@ -8,6 +8,8 @@ export const WORLD_MARGIN_TILES = 16;
 export const VOID_TILE = " ";
 const PLAYER_SPEED = 5;
 const SAFE_TIME = 2;
+/** The most a waking grace lasts: it ends sooner, at the player's first step or deed. */
+const WAKE_TIME = 60;
 
 export interface Patch { rect: Rect; char: string }
 
@@ -18,6 +20,8 @@ export interface WorldDef {
   spawns: Spawn[];
   /** No encounters for this long after a fight. */
   safeTime: number;
+  /** No encounters after logging in or waking on a pad, until the first step or deed, for at most this long. */
+  wakeTime: number;
 }
 
 export const toWorld = (origin: Vec2, at: Vec2): Vec2 => ({ x: at.x + origin.x, z: at.z + origin.z });
@@ -73,7 +77,7 @@ export function composeWorld(defs: readonly RegionDef[], patches: readonly Patch
   const regions: Region[] = defs.map((d, i) => {
     const spawn = toWorld(d.origin, d.spawn);
     return {
-      ...labels[i]!, spawn, campfires: d.campfires.map((c) => toWorld(d.origin, c)), arenaId: d.arenaId,
+      ...labels[i]!, spawn, view: d.view ?? 0, campfires: d.campfires.map((c) => toWorld(d.origin, c)), arenaId: d.arenaId,
       duelArenaId: d.duelArenaId, grass: d.grass, priceFactor: d.priceFactor ?? 1, enemySteps: d.enemySteps ?? 0,
       spawns: d.spawns.map((s) => ({
         ...s, at: toWorld(d.origin, s.at), away: toWorld(d.origin, { x: -s.at.x, z: s.at.z }),
@@ -81,7 +85,7 @@ export function composeWorld(defs: readonly RegionDef[], patches: readonly Patch
       hasPad: layout.tiles[north - Math.floor(spawn.z) - 1]?.[Math.floor(spawn.x) - west] === "@",
     };
   });
-  return { layout, regions, spawns: regions.flatMap((r) => r.spawns), safeTime: SAFE_TIME };
+  return { layout, regions, spawns: regions.flatMap((r) => r.spawns), safeTime: SAFE_TIME, wakeTime: WAKE_TIME };
 }
 
 export function regionOf(world: WorldDef, at: Vec2): Region {

@@ -63,6 +63,8 @@ export const CASTLE_WARD: RegionDef = {
   ],
   campfires: [],
   spawn: { x: 0, z: 20 },
+  // Down the red carpet and out through the gate, to the statue.
+  view: 2,
   arenaId: GRASS_FIELD_ARENA.id,
   duelArenaId: KOBOLD_RUINS_ARENA.id,
   // Highmere, full of new avatars, charges more.

@@ -24,7 +24,7 @@ export function Tabs<Id extends string>({ id, tabs, shown, show, small = false }
             className={
               `pointer-events-auto -mb-px cursor-pointer border-b-2 tracking-[0.24em] uppercase transition-colors ${
                 small ? "px-2 py-1 text-[11px]" : "px-3 py-1.5 text-xs"
-              } ${on ? "border-cinnabar text-bone" : "border-transparent text-bone/55 hover:text-bone/85"}`
+              } ${on ? "border-cinnabar text-bone" : "border-transparent text-bone/65 hover:text-bone/85"}`
             }
           >
             {tab.name}

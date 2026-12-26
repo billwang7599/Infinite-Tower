@@ -16,6 +16,7 @@ import { MemoryPlayerStore } from "../fixtures/fakes.js";
 import { TEST_CHARACTER } from "../fixtures/world.js";
 import { FakeSocket } from "./fake-socket.js";
 import { armed } from "../fixtures/fight.js";
+import { testRandom } from "../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -35,7 +36,7 @@ const settle = () => new Promise(setImmediate);
 
 function setup(ping: PingOptions = { dev: false, pingMs: 0 }, cheats = false) {
   const store = new MemoryPlayerStore();
-  const sockets = gameSockets(new OnlinePlayers(store, cheats, 50), ping);
+  const sockets = gameSockets(new OnlinePlayers(store, cheats, 50, testRandom()), ping);
   const connect = async (account: Account | null = ACCOUNT, requestedPing?: string) => {
     const socket = new FakeSocket();
     sockets.accept(socket.ws, account, requestedPing);
@@ -139,6 +140,28 @@ describe("game sockets", () => {
     assert.ok(first.kinds().includes("encounter"));
     await connect();
     assert.doesNotThrow(() => first.receive({ t: "leaveBattle" }));
+  });
+
+  test("a socket lost mid-fight keeps the fight: a new socket comes back to it, sent the fight", async () => {
+    const { store, connect } = setup(undefined, true);
+    store.saved.set(ACCOUNT.id, structuredClone(SAVED));
+    const first = await connect();
+    first.receive({ t: "cheat", cheat: { kind: "encounter", enemy: "wild-boar" } });
+    first.close(1006, "lost");
+    assert.equal(store.saved.get(ACCOUNT.id)?.bag.items.length, 1, "nothing lost yet");
+    const second = await connect();
+    assert.ok(second.messages.some((m) => m.t === "encounter" && m.joined !== undefined));
+    assert.equal(second.closed, null);
+  });
+
+  test("a socket the server closes itself mid-fight (flooding) loses the fight at once", async () => {
+    const { store, connect } = setup(undefined, true);
+    store.saved.set(ACCOUNT.id, structuredClone(SAVED));
+    const socket = await connect();
+    socket.receive({ t: "cheat", cheat: { kind: "encounter", enemy: "wild-boar" } });
+    for (let i = 0; i < 700; i++) socket.receive({ t: "ping", id: i });
+    assert.equal(socket.closed?.code, 1008);
+    assert.equal(store.saved.get(ACCOUNT.id)?.bag.items.length, 0);
   });
 
   test("a taken-over tab's late messages save nothing over the new tab's", async (t) => {

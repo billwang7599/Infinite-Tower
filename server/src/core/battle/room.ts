@@ -39,6 +39,8 @@ interface SeatState {
   inputs: InputTimeline;
   /** Out of the arena: disconnected, left it, or out of the fight with a result that doesn't keep them there. */
   gone: boolean;
+  /** Their connection dropped: still in the fight, standing idle, and not waited for until they're back. */
+  away: boolean;
   /** The step of the last `battleSync` sent them. */
   syncedAt: number | null;
   ran: PlayerInputData;
@@ -46,7 +48,7 @@ interface SeatState {
 }
 
 const seated = (seat: Seat, from = 0): SeatState => ({
-  seat, inputs: new InputTimeline(from), gone: false, syncedAt: null, ran: IDLE_INPUT, unrelayed: [],
+  seat, inputs: new InputTimeline(from), gone: false, away: false, syncedAt: null, ran: IDLE_INPUT, unrelayed: [],
 });
 
 export class BattleRoom {
@@ -67,9 +69,9 @@ export class BattleRoom {
     this.seats = seats.map((seat) => seated(seat));
   }
 
-  /** Everyone who has been in it, gone or not, in seat order. */
+  /** Everyone who has been in it, gone or not, in seat order; those who joined it under way are its `joiners`. */
   get setup(): FightSetup {
-    return { ...this.start, players: [...this.players] };
+    return { ...this.start, players: [...this.players], joiners: this.players.length - this.start.players.length };
   }
 
   get refusal(): "duel" | "spar" | "full" | null {
@@ -127,6 +129,23 @@ export class BattleRoom {
     if (this.started) for (const s of this.seats) if (!s.gone) this.sendSync(s);
   }
 
+  /** Their connection dropped: their fighter stands idle, still in the fight, until `resume` or `leave`. */
+  away(seat: number): void {
+    const s = this.seats[seat];
+    if (s && !s.gone && !this.ended) s.away = true;
+  }
+
+  /** Back on a new link: the whole fight as it is now, and their inputs from the next step on. */
+  resume(seat: number, link: PlayerLink): void {
+    const s = this.seats[seat];
+    if (!s || s.gone || this.ended) return;
+    s.away = false;
+    s.seat = { ...s.seat, link };
+    s.inputs = new InputTimeline(this.fight.steps);
+    s.unrelayed = [];
+    s.syncedAt = this.fight.steps;
+  }
+
   /** Mid-fight it's over for them now (outcome.ts: LEAVING_LOSES); after a win they just go. */
   leave(seat: number): void {
     const s = this.seats[seat];
@@ -148,7 +167,7 @@ export class BattleRoom {
     while (!this.ended && this.fight.steps < this.now) {
       const next = this.fight.steps + 1;
       const overdue = this.now - next >= MAX_INPUT_DELAY_STEPS;
-      if (!overdue && !this.seats.every((s) => s.gone || s.inputs.known(next))) break;
+      if (!overdue && !this.seats.every((s) => s.gone || s.away || s.inputs.known(next))) break;
       this.runStep(next);
     }
     this.relay();
@@ -156,7 +175,7 @@ export class BattleRoom {
 
   private runStep(step: number): void {
     this.fight.step(this.seats.map((s) => {
-      const input = s.gone ? IDLE_INPUT : s.inputs.take(step);
+      const input = s.gone || s.away ? IDLE_INPUT : s.inputs.take(step);
       if (!sameInput(input, s.ran)) s.unrelayed.push({ step, ...input });
       s.ran = input;
       return input;
@@ -171,9 +190,14 @@ export class BattleRoom {
 
   /** Each player gets the others' inputs as they ran (before any hash of the steps they ran on). */
   private relay(): void {
-    if (this.ended || this.seats.length < 2) return;
+    if (this.ended) return;
+    if (this.seats.length < 2) {
+      // Nobody to tell: a joiner gets the fight as it is, not the inputs played alone before it.
+      for (const s of this.seats) s.unrelayed = [];
+      return;
+    }
     this.seats.forEach((to, i) => {
-      if (to.gone) return;
+      if (to.gone || to.away) return;
       const inputs = this.seats.flatMap((from, seat) =>
         seat !== i && from.unrelayed.length > 0 ? [{ seat, changes: from.unrelayed }] : []);
       if (inputs.length > 0) to.seat.link.send({ t: "battleInputs", inputs });
@@ -184,14 +208,18 @@ export class BattleRoom {
   private ready(): boolean {
     if (this.started) return true;
     this.waitedTime += FIXED_DT;
-    this.started = this.seats.every((s) => s.gone || s.inputs.started) || this.waitedTime >= MAX_START_WAIT_TIME;
+    const here = this.seats.every((s) => s.gone || s.away || s.inputs.started);
+    this.started = here || this.waitedTime >= MAX_START_WAIT_TIME;
+    // With several players, each waits to be told it has begun, so their copies begin together.
+    if (this.started && this.seats.length > 1) for (const s of this.seats) if (!s.gone && !s.away) this.sendSync(s);
     return this.started;
   }
 
   private sendHash(): void {
     const hash = this.fight.hash();
     for (const s of this.seats) {
-      if (!s.gone) s.seat.link.send({ t: "battleHash", step: this.fight.steps, hash, ...s.inputs.lateness(this.now) });
+      if (s.gone || s.away) continue;
+      s.seat.link.send({ t: "battleHash", step: this.fight.steps, hash, ...s.inputs.lateness(this.now) });
     }
   }
 

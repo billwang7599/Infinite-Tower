@@ -9,7 +9,8 @@ export const GOBLIN_WARLOCK: Enemy = {
     id: "goblin-warlock",
     name: "Goblin Warlock",
     maxHp: 40,
-    stats: { ...BASE_STATS, healthRegen: 0 },
+    // Half skillpower: its Bolt hits as hard as before skills were priced against a heavy.
+    stats: { ...BASE_STATS, skillpower: BASE_STATS.skillpower / 2, healthRegen: 0 },
     radius: 0.45,
     heightM: 1.2,
     walkSpeed: 2.4,

@@ -38,7 +38,8 @@ export const ACTIONS = {
     turnCameraRight: { label: "Turn camera right (hold)", keys: ["ArrowRight"] },
     lookUp: { label: "Tilt camera up (hold)", keys: ["ArrowUp"] },
     lookDown: { label: "Tilt camera down (hold)", keys: ["ArrowDown"] },
-    dragCamera: { label: "Turn camera (hold and drag)", keys: [], mouse: [1, 2] },
+    dragCamera: { label: "Turn camera (hold and drag, with the pointer free)", keys: [], mouse: [1, 2] },
+    freePointer: { label: "Free the mouse pointer (hold)", keys: ["AltLeft"] },
     challenge: { label: "Challenge the nearest player to a duel", keys: ["KeyT"] },
     acceptChallenge: { label: "Accept a duel challenge", keys: ["KeyY"] },
     declineChallenge: { label: "Decline a duel challenge", keys: ["KeyN"] },
@@ -82,8 +83,9 @@ export const MENUS = {
     confirm: ["Enter"],
     goOn: ["Space", "KeyJ"],
     goBack: ["Escape"],
-    menuUp: ["ArrowUp", "KeyW"],
-    menuDown: ["ArrowDown", "KeyS"],
+    menuUp: ["ArrowUp", "KeyW", "Shift+Tab"],
+    // Tab too (Shift+Tab back up): left to the browser it wandered off to controls hidden behind the screen.
+    menuDown: ["ArrowDown", "KeyS", "Tab"],
     menuLeft: ["ArrowLeft", "KeyA"],
     menuRight: ["ArrowRight", "KeyD"],
   },
@@ -99,6 +101,15 @@ export const MENUS = {
   },
   dialogue: { nextLine: ["Enter"], closeDialogue: ["Escape"] },
   questbook: { closeQuestbook: ["Escape"] },
+  /** As at creation, but Tab goes round its buttons, as in every modal. */
+  barber: {
+    confirm: ["Enter"],
+    closeBarber: ["Escape"],
+    menuUp: ["ArrowUp", "KeyW"],
+    menuDown: ["ArrowDown", "KeyS"],
+    menuLeft: ["ArrowLeft", "KeyA"],
+    menuRight: ["ArrowRight", "KeyD"],
+  },
 } as const satisfies Record<string, Record<string, readonly string[]>>;
 
 export type MenuAction<M extends keyof typeof MENUS> = keyof (typeof MENUS)[M] & string;

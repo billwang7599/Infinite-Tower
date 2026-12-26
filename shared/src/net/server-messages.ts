@@ -7,12 +7,14 @@ import type { FightSetup, PlayerSetup } from "../battle/fight/setup.js";
 import type { FightSnapshot } from "../battle/fight/state.js";
 import type { Character } from "../character/character.js";
 import type { Gear, UseSpot } from "../items/gear.js";
+import type { WornGear } from "../items/worn.js";
 import type { CoinId } from "../items/coins.js";
 import type { ItemCounts, ItemId, Rarity } from "../items/items.js";
 import type { InscriptionId } from "../soul/inscriptions.js";
 import type { BlessingGod, Faith } from "../soul/blessings.js";
 import type { ChunkData } from "../world/chunks.js";
 import type { NpcId, PlacedNpc, WorldLayout } from "../world/layout.js";
+import type { PaceName } from "../weapons/pace.js";
 import type { Skillbook, Word } from "../skills/skill.js";
 import type { CoreState } from "../soul/core.js";
 import type { SavedSettings } from "./client-messages.js";
@@ -31,15 +33,22 @@ export interface ActorSnap {
   alert: boolean;
 }
 
-/** Another player on the overworld. `character` comes only the first time they're sent to you. */
+/**
+ * Another player on the overworld. `character` and `gear` (what they wear) come only the first time they're sent to
+ * you, and whenever they change.
+ */
 export interface PlayerSnap {
   id: number;
   x: number;
   z: number;
   vx: number;
   vz: number;
+  /** In a battle, or in its arena after winning it: frozen on the overworld. */
   fighting: boolean;
+  /** In an undecided battle that would take another player: what the JOIN THE FIGHT prompt shows for. */
+  joinable: boolean;
   character?: Character;
+  gear?: WornGear;
 }
 
 export interface PileSnap {
@@ -58,6 +67,7 @@ export interface ChatLine {
 export const MAX_CHAT_CHARS = 500;
 
 export const MAX_GIVE_COUNT = 100;
+export const MAX_ENCOUNTER_FOES = 8;
 
 /** `busy`: `who` (null: you) is in another challenge already. */
 export type ChallengeNews =
@@ -99,6 +109,8 @@ export type DialogueOffer =
   | { kind: "quest"; quest: string; title: string; step: string }
   | { kind: "deliver"; quest: string; item: ItemId; count: number }
   | { kind: "shop"; name: string }
+  /** Opens like a shop. */
+  | { kind: "haircut"; name: string }
   | { kind: "train"; foe: string };
 
 /** Prices in copper. `price` is what the next one costs you (the first purchase there is cheaper than `fullPrice`). */
@@ -108,6 +120,8 @@ export interface ShopView {
   /** What it pays for one of each thing it buys. */
   buys: Partial<Record<ItemId, number>>;
   carving?: { carve: Record<Rarity, CarvePrice>; remove: Record<Rarity, CarvePrice> };
+  /** The barber's: any style and colour together. */
+  haircut?: { price: number };
 }
 
 /** `essence`: monster essences of any kind, counted one each. */
@@ -120,10 +134,12 @@ export type TradeNews =
   | { kind: "exchanged"; from: CoinId; to: CoinId; onCloth: boolean }
   | { kind: "carved"; inscription: InscriptionId; price: CarvePrice }
   | { kind: "uncarved"; inscription: InscriptionId; price: CarvePrice }
+  | { kind: "haircut"; price: number; onCloth: boolean }
   | {
     kind: "refused";
     reason:
-      | "tooPoor" | "noRoom" | "notSold" | "notBought" | "noCoins" | "noEssence" | "noSlot" | "carved" | "notCarved";
+      | "tooPoor" | "noRoom" | "notSold" | "notBought" | "noCoins" | "noEssence" | "noSlot" | "carved" | "notCarved"
+      | "sameHair";
   };
 
 export type ServerMsg =
@@ -172,14 +188,21 @@ export type ServerMsg =
   | { t: "faith"; faith: Faith; gained: Faith; blessed: BlessingGod[] }
   | { t: "dialogue"; npc: NpcId; trace: boolean; lines: readonly string[]; offer: DialogueOffer | null }
   | { t: "questbook"; quests: QuestView[]; news: QuestNews[] }
-  /** A shop opened beside the bag (`openShop`), or null: it closed. */
+  /** A shop opened (`openShop`): beside the bag, or the barber's own screen, or null: it closed. */
   | { t: "shop"; shop: ShopView | null }
   | { t: "trade"; news: TradeNews; gear: Gear; shop: ShopView }
-  /** Dev cheats' answers. `given`: `count` of `item` packed into the bag, `left` that didn't fit. */
+  /**
+   * Dev cheats' answers. `given`: `count` of `item` packed into the bag, `left` that didn't fit; `from`, the giver's
+   * name when another player gave it. `gave`: the giver's answer for a give to another player (`to`, their username).
+   * `giveRefused`: nobody by that username is online and in the world.
+   */
   | { t: "healed"; vitals: Vitals }
-  | { t: "given"; item: ItemId; count: number; left: number; gear: Gear }
+  | { t: "given"; item: ItemId; count: number; left: number; gear: Gear; from?: string }
+  | { t: "gave"; to: string; item: ItemId; count: number; left: number }
+  | { t: "giveRefused"; to: string }
   | { t: "invulnerable"; on: boolean }
   | { t: "keepInventory"; on: boolean }
+  | { t: "pace"; pace: PaceName }
   | { t: "noQuest" }
   | { t: "skillbook"; skillbook: Skillbook }
   /** Sent while you're still in the arena. `lost`: what a death dropped. `afterFightMs`: how long the arena

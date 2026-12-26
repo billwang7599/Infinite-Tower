@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { DEFAULT_LOOK, LOOK_OPTIONS } from "@infinite-tower/shared";
+import { PLAYER_LOOK, LOOK_OPTIONS } from "@infinite-tower/shared";
 import { BATTLE_FACINGS, VIEWS, type Picture } from "../../src/gfx/look/art.js";
 import { POSES, SWORD_POSES, type SwordPose } from "../../src/gfx/look/battle.js";
+import { BEARD_TYPES, type Beard } from "../../src/gfx/look/beard.js";
 import { BODY_TYPES } from "../../src/gfx/look/body.js";
+import { chibiSkin } from "../../src/gfx/look/costume/index.js";
 import { LEATHER_JERKIN } from "../../src/gfx/look/jerkin.js";
 import { CHIBI_FACINGS, drawBattle, drawChibi, drawPortrait } from "../../src/gfx/look/look.js";
 import { STARTER_CLOTHES, type Wear } from "../../src/gfx/look/outfit.js";
-import { EYES, FIXED } from "../../src/gfx/look/palette.js";
+import { EYES, FIXED, SKIN } from "../../src/gfx/look/palette.js";
 import { BASE, LIGHT } from "../../src/gfx/look/pixels.js";
 
 const WEARS: Record<string, Wear> = {
@@ -17,12 +19,12 @@ const WEARS: Record<string, Wear> = {
 
 /** Every picture of the default look in `wear`, with the view it's drawn in. */
 const pictures = (wear: Wear) => [
-  { name: "portrait", view: VIEWS.portrait, pic: drawPortrait(DEFAULT_LOOK, wear) },
+  { name: "portrait", view: VIEWS.portrait, pic: drawPortrait(PLAYER_LOOK, wear) },
   ...CHIBI_FACINGS.map((facing) => ({
-    name: `chibi ${facing}`, view: VIEWS.chibi, pic: drawChibi(DEFAULT_LOOK, facing, wear),
+    name: `chibi ${facing}`, view: VIEWS.chibi, pic: drawChibi(PLAYER_LOOK, facing, wear),
   })),
   ...BATTLE_FACINGS.flatMap((facing) => POSES.map((pose) => ({
-    name: `battle ${pose} ${facing}`, view: VIEWS.battle, pic: drawBattle(DEFAULT_LOOK, pose, 0, facing, wear),
+    name: `battle ${pose} ${facing}`, view: VIEWS.battle, pic: drawBattle(PLAYER_LOOK, pose, 0, facing, wear),
   }))),
 ];
 
@@ -56,7 +58,7 @@ describe("look pictures", () => {
 describe("the sword fight's poses", () => {
   test("a swing has a wind-up, a strike and a follow-through; a guard one frame, a stagger two", () => {
     assert.deepEqual(SWORD_POSES, {
-      "swing-lr": 3, "swing-rl": 3, "swing-tb": 3, "swing-tlbr": 3, "swing-trbl": 3,
+      "swing-lr": 3, "swing-rl": 3, "swing-tb": 3, "swing-bt": 3,
       "guard-left": 1, "guard-top": 1, "guard-right": 1, stagger: 2,
     });
   });
@@ -69,7 +71,7 @@ describe("the sword fight's poses", () => {
             assert.equal(BODY_TYPES[body].battle[facing][pose].length, count, `${body} ${pose} ${facing}`);
             for (let frame = 0; frame < count; frame++) {
               const name = `${body} ${hair} ${pose} ${frame} ${facing}`;
-              const pic = drawBattle({ ...DEFAULT_LOOK, body, hair }, pose, frame, facing);
+              const pic = drawBattle({ ...PLAYER_LOOK, body, hair }, pose, frame, facing);
               assert.equal(pic.width, VIEWS.battle.width, name);
               assert.equal(pic.height, VIEWS.battle.height, name);
               assert.ok(opaquePixels(pic) > 0, `${name}: nothing drawn`);
@@ -93,13 +95,13 @@ describe("the sword fight's poses", () => {
     for (const facing of BATTLE_FACINGS) {
       for (const pose of POSES) {
         const name = `${pose} ${facing}`;
-        const right = steelSides(drawBattle(DEFAULT_LOOK, pose, 0, facing, STARTER_CLOTHES, "rightHand"));
-        const left = steelSides(drawBattle(DEFAULT_LOOK, pose, 0, facing, STARTER_CLOTHES, "leftHand"));
+        const right = steelSides(drawBattle(PLAYER_LOOK, pose, 0, facing, STARTER_CLOTHES, "rightHand"));
+        const left = steelSides(drawBattle(PLAYER_LOOK, pose, 0, facing, STARTER_CLOTHES, "leftHand"));
         assert.ok(right[near[facing]] > right[far[facing]], `${name} right hand: ${JSON.stringify(right)}`);
         assert.ok(left[far[facing]] > left[near[facing]], `${name} left hand: ${JSON.stringify(left)}`);
-        const none = steelSides(drawBattle(DEFAULT_LOOK, pose, 0, facing, STARTER_CLOTHES, null));
+        const none = steelSides(drawBattle(PLAYER_LOOK, pose, 0, facing, STARTER_CLOTHES, null));
         assert.deepEqual(none, { left: 0, right: 0 }, name);
-        const bare = steelSides(drawBattle(DEFAULT_LOOK, pose, 0, facing, STARTER_CLOTHES, "rightHand", null));
+        const bare = steelSides(drawBattle(PLAYER_LOOK, pose, 0, facing, STARTER_CLOTHES, "rightHand", null));
         assert.deepEqual(bare, { left: 0, right: 0 }, `${name}, its blade drawn in 3D`);
       }
     }
@@ -109,7 +111,7 @@ describe("the sword fight's poses", () => {
     for (const eyeColor of LOOK_OPTIONS.eyeColor) {
       const iris = new Set<string>(EYES[eyeColor]);
       const irisPixels = (facing: (typeof BATTLE_FACINGS)[number]) => {
-        const pic = drawBattle({ ...DEFAULT_LOOK, eyeColor }, "stand", 0, facing);
+        const pic = drawBattle({ ...PLAYER_LOOK, eyeColor }, "stand", 0, facing);
         return range(0, pic.width * pic.height - 1).filter((i) => iris.has(hexAt(pic, i))).length;
       };
       assert.equal(irisPixels("back"), 0, eyeColor);
@@ -118,8 +120,8 @@ describe("the sword fight's poses", () => {
   });
 
   test("there's no frame past a pose's last", () => {
-    assert.throws(() => drawBattle(DEFAULT_LOOK, "stagger", SWORD_POSES.stagger), RangeError);
-    assert.throws(() => drawBattle(DEFAULT_LOOK, "stand", 1), RangeError);
+    assert.throws(() => drawBattle(PLAYER_LOOK, "stagger", SWORD_POSES.stagger), RangeError);
+    assert.throws(() => drawBattle(PLAYER_LOOK, "stand", 1), RangeError);
   });
 
   test("every sword stays in the picture", () => {
@@ -137,8 +139,8 @@ describe("the sword fight's poses", () => {
     }
   });
 
-  // The swings are named for the way the sword moves on screen (y grows down it): swing-tlbr goes from the top
-  // left to the bottom right.
+  // The swings are named for the way the sword moves on screen (y grows down it): swing-bt goes from the bottom
+  // to the top.
   test("each swing's sword tip moves frame by frame the way the swing is named", () => {
     const ways: Record<string, readonly [x: number, y: number]> = { l: [-1, 0], r: [1, 0], t: [0, -1], b: [0, 1] };
     const toward = (side: string, axis: 0 | 1) => [...side].reduce((sum, c) => sum + ways[c]![axis], 0);
@@ -173,10 +175,66 @@ const chibiLegs = () => LOOK_OPTIONS.body.flatMap((body) => (["front", "back"] a
     .filter(([x, y]) => legs(x, y));
   const [xs, ys] = [cells.map(([x]) => x), cells.map(([, y]) => y)];
   return {
-    name: `${body} ${facing}`, pic: drawChibi({ ...DEFAULT_LOOK, body }, facing), middle,
+    name: `${body} ${facing}`, pic: drawChibi({ ...PLAYER_LOOK, body }, facing), middle,
     left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys),
   };
 }));
+
+describe("the chibi turned a quarter", () => {
+  const LOOK = { ...PLAYER_LOOK, eyeColor: "violet", skin: "porcelain", hair: "bob", hairColor: "green", mouth: "grin" } as const;
+  const columnsOf = (pic: Picture, colors: readonly string[]) => {
+    const wanted = new Set<string>(colors);
+    return [...new Set(range(0, pic.width * pic.height - 1).filter((i) => wanted.has(hexAt(pic, i))).map((i) => i % pic.width))]
+      .sort((a, b) => a - b);
+  };
+
+  test("from the front both eyes show, the far one narrower and nearer the face's edge, the mouth between them", () => {
+    for (const eyes of LOOK_OPTIONS.eyes) for (const hair of LOOK_OPTIONS.hair) for (const face of LOOK_OPTIONS.face) {
+      const name = `${eyes} ${hair} ${face}`, pic = drawChibi({ ...LOOK, eyes, hair, face }, "frontQuarter");
+      const iris = columnsOf(pic, EYES.violet), middle = 12;
+      const far = iris.filter((x) => x < middle), near = iris.filter((x) => x >= middle);
+      assert.ok(far.length > 0 && near.length > far.length, `${name}: ${iris}`);
+      const mouth = columnsOf(pic, [FIXED.mouth[BASE]]);
+      assert.ok(mouth[0]! > far.at(-1)! && mouth.at(-1)! < near.at(-1)!, `${name}: mouth ${mouth}, eyes ${iris}`);
+    }
+  });
+
+  test("from behind no eye or mouth shows, only a sliver of cheek", () => {
+    for (const hair of LOOK_OPTIONS.hair) {
+      const pic = drawChibi({ ...LOOK, hair }, "backQuarter");
+      assert.deepEqual(columnsOf(pic, [...EYES.violet, ...FIXED.mouth]), [], hair);
+    }
+  });
+});
+
+describe("hair over the sides of the head", () => {
+  const LOOK = { ...PLAYER_LOOK, skin: "porcelain", hairColor: "green" } as const;
+  const skinColumns = (pic: Picture, y: number) => {
+    const skin = new Set<string>([...SKIN.porcelain, ...chibiSkin("porcelain")]);
+    return range(0, pic.width - 1).filter((x) => skin.has(hexAt(pic, y * pic.width + x)));
+  };
+
+  test("short hair covers the near ear a quarter from behind: only a sliver of cheek is past it", () => {
+    const pic = drawChibi({ ...LOOK, hair: "short" }, "backQuarter");
+    for (const y of range(8, 16)) assert.ok(skinColumns(pic, y).length <= 3, `row ${y}: ${skinColumns(pic, y)}`);
+  });
+
+  test("a ponytail leaves only a small ear and a sliver of cheek bare a quarter from behind", () => {
+    const pic = drawChibi({ ...LOOK, hair: "ponytail" }, "backQuarter");
+    const bare = range(8, 17).map((y) => skinColumns(pic, y).length);
+    assert.ok(Math.max(...bare) <= 4, `skin in rows 8 to 17: ${bare}`);
+    for (const y of [15, 16, 17]) assert.ok(skinColumns(pic, y).length <= 3, `under the ear, row ${y}: ${skinColumns(pic, y)}`);
+    const ear = range(12, 14).flatMap((y) => skinColumns(pic, y).filter((x) => x >= 11));
+    assert.ok(ear.length >= 4, "the ear itself still shows");
+  });
+
+  test("long hair shows no forehead between its locks at the temples, on any face", () => {
+    for (const face of LOOK_OPTIONS.face) for (const y of [7, 8, 9]) {
+      const seen = skinColumns(drawChibi({ ...LOOK, hair: "long", face }, "front"), y);
+      assert.deepEqual(seen.filter((x) => x < 12 || x > 19), [], `${face}, row ${y}`);
+    }
+  });
+});
 
 // The legs used to stand apart under one boot as wide as both, and read as a bench.
 describe("the chibi's legs, facing front and back", () => {
@@ -195,6 +253,24 @@ describe("the chibi's legs, facing front and back", () => {
         const [left, line, right] = [-1, 0, 1].map((dx) => brightness(pic, middle + dx, y));
         assert.ok(left! > right! && right! > line!, `${name}, ${part}: ${left} > ${right} > ${line}`);
       }
+    }
+  });
+});
+
+describe("an old man's beard", () => {
+  const drawn = (facing: (typeof CHIBI_FACINGS)[number], beard?: Beard) => drawChibi({ ...PLAYER_LOOK, mouth: "grin", ...(beard && { beard }) }, facing);
+
+  test("shows from every way but behind, where nothing changes", () => {
+    for (const beard of Object.keys(BEARD_TYPES) as Beard[]) for (const facing of CHIBI_FACINGS) {
+      const same = Buffer.from(drawn(facing, beard).rgba).equals(Buffer.from(drawn(facing).rgba));
+      assert.equal(same, facing === "back", `${beard} ${facing}`);
+    }
+  });
+
+  test("leaves a gap for the mouth", () => {
+    const mouthPixels = (pic: Picture) => range(0, pic.width * pic.height - 1).filter((i) => hexAt(pic, i) === FIXED.mouth[BASE]).length;
+    for (const beard of Object.keys(BEARD_TYPES) as Beard[]) for (const facing of ["front", "frontQuarter", "side"] as const) {
+      assert.equal(mouthPixels(drawn(facing, beard)), mouthPixels(drawn(facing)), `${beard} ${facing}`);
     }
   });
 });

@@ -1,3 +1,4 @@
+import { hearGiant, PART_BREAK_CUE } from "./giant.js";
 import {
   Body, Enemy, FIXED_DT, Health, isSwing, ITEMS, Player, SCREEN_DIR, Skilled, SkillObject, weaponItemIn, Wielder,
   type AttackKind, type EnemyState, type Entity, type SkillObjectData, type SkillObjectKind, type SwingData,
@@ -8,9 +9,12 @@ import type { BattleContext } from "../modes/battle/context.js";
 import { FiredEffects } from "../modes/battle/fired.js";
 import type { FightSync } from "../modes/battle/sync.js";
 import type { Ears, Hearing } from "./mix.js";
+import { contactOf, type Rally } from "./contact.js";
+import { hearDanger, swingBegan } from "./danger.js";
 import { ARENA_AMBIENCE, ELEMENT_SOUNDS, ENEMY_SOUNDS, STEP_SOUNDS, type SoundName } from "./sounds.js";
 
-export interface Cue { sound: SoundName; at: Vec2 | null; rate?: number; gain?: number }
+/** `lowpassHz`: muffled above it; `duckS`: everything else pushed down under it this long (contact.ts). */
+export interface Cue { sound: SoundName; at: Vec2 | null; rate?: number; gain?: number; lowpassHz?: number; duckS?: number }
 export interface Heard { ears: Ears; hearing: Hearing; cues: Cue[]; loops: Map<string, Cue> }
 
 export type FightToHear = Pick<BattleContext, "fight" | "events" | "view" | "outcome"> & {
@@ -28,7 +32,7 @@ const FORGET_STEPS = 180;
 const JUMPED_M = 1.5;
 const CLOUD_GAIN = 0.5;
 const WINDUPS: readonly EnemyState[] = [
-  "weaponWindup", "lungeWindup", "chargeWindup", "pounceWindup", "slamWindup", "sweepWindup",
+  "weaponWindup", "lungeWindup", "chargeWindup", "pounceWindup", "slamWindup", "sweepWindup", "giantWindup",
 ];
 
 const HEAVY_VOICE = { rate: 0.85, gain: 1.25 } as const;
@@ -64,15 +68,15 @@ function grunt(world: World, e: Entity): Cue[] {
 
 type EventCues = { [T in FightEvent["type"]]?: (ev: Extract<FightEvent, { type: T }>, world: World) => Cue[] };
 const EVENT_CUES: EventCues = {
-  hit: (ev, world) => [
-    { sound: ev.weapon ? "hit-blade" : "hit-body", at: posOf(world, ev.target) }, ...grunt(world, ev.target),
-  ],
+  // A grunt under a hit that didn't kill; the contact itself is contact.ts's.
+  hit: (ev, world) => grunt(world, ev.target),
   slam: (ev, world) => [{ sound: "slam", at: posOf(world, ev.enemy) }],
-  block: (ev, world) => [
-    { sound: ev.perfect ? "parry" : "block", at: posOf(world, ev.target) },
-    ...ev.broken ? [{ sound: "guard-break" as const, at: posOf(world, ev.target) }] : [],
+  partBreak: (ev, world) => [{ ...PART_BREAK_CUE, at: posOf(world, ev.enemy) }],
+  // A cut knocking a beast's attack aside: a deep thud on hide and its yelp, no ring of steel.
+  meet: (ev, world) => [
+    { sound: "hit-body", at: posOf(world, ev.target), rate: 0.7, gain: 1.3 },
+    { sound: "block", at: posOf(world, ev.target), rate: 0.55 }, ...grunt(world, ev.target),
   ],
-  parry: (ev, world) => [{ sound: "parry", at: posOf(world, ev.by) }],
   feint: (ev, world) => [{ sound: "draw-blade", at: posOf(world, ev.by), ...FEINT_VOICE }],
   skill(ev) {
     const el = ELEMENT_SOUNDS[ev.elements[0] ?? "plain"];
@@ -108,8 +112,10 @@ function hearFighters(fight: Fight, fighters: Map<Entity, Fighter>, begun: Map<s
       });
     }
     if (player && swing?.attack === "heavy" && swing.step < swing.liveAt) {
-      once("heavy", steps - swing.step, "draw-blade", swingVoice(massKg, "heavy"));
+      once("heavy", swingBegan(steps, swing), "draw-blade", swingVoice(massKg, "heavy"));
     }
+    hearDanger(world, e, swing, steps, once);
+    hearGiant(world, e, steps, once);
     if (enemy) {
       const { windup, death } = ENEMY_SOUNDS[enemy.def.id];
       if (windup && WINDUPS.includes(enemy.state)) {
@@ -169,16 +175,20 @@ function hearSkills(
 export function fightEars(): (ctx: FightToHear) => Heard | null {
   let heard: Fight | null = null, fired = new FiredEffects(), outcome = "fighting";
   let fighters = new Map<Entity, Fighter>(), begun = new Map<string, number>(), flying = new Map<Entity, Flying>();
-  let restores = 0;
+  let restores = 0, rally: { now: Rally | null } = { now: null };
   return (ctx) => {
     const fight = ctx.fight;
     if (!fight) return null;
     if (fight !== heard) {
       [heard, fired, outcome, restores] = [fight, new FiredEffects(), ctx.outcome.state, ctx.sync?.stats.restores ?? 0];
-      [fighters, begun, flying] = [new Map(), new Map(), new Map()];
+      [fighters, begun, flying, rally] = [new Map(), new Map(), new Map(), { now: null }];
     }
     const { world, arena } = fight, cues: Cue[] = [], loops = new Map<string, Cue>();
-    for (const { event } of fired.take(ctx.events)) {
+    for (const { event, step } of fired.take(ctx.events)) {
+      const contact = contactOf(event, world, (e) => posOf(world, e), rally, step);
+      if (contact) {
+        for (const l of contact.layers) cues.push({ ...l, at: contact.at, ...contact.duckS && { duckS: contact.duckS } });
+      }
       cues.push(...(EVENT_CUES[event.type] as ((ev: FightEvent, w: World) => Cue[]) | undefined)?.(event, world) ?? []);
     }
     hearFighters(fight, fighters, begun, cues);

@@ -2,64 +2,53 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Matrix, NullEngine, Scene, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { CHUNK_SEND_TILES, CHUNK_DROP_TILES, CHUNK_TILES, VIEW } from "@infinite-tower/shared";
-import { CAMERA_DISTANCE, CAMERA_PITCH } from "../../../src/modes/overworld/facing.js";
+import { placeCamera } from "../../../src/modes/overworld/cameraPlace.js";
+import { CLEAR } from "../../../src/modes/overworld/cameraRoom.js";
+import { orbitFor } from "../../../src/modes/overworld/lens.js";
 import {
-  AHEAD_TILES, buildRank, FOG, HIDE_MARGIN_TILES, levelAt, NEAR_TILES, seenGround, SHOWN_TILES, SKY_BLEND_TILES,
+  AHEAD_TILES, BUILD_BUDGET_MS, buildPlan, buildRank, COVERED_BUDGET_MS, MUST_BUILD_TILES, HIDE_MARGIN_TILES, levelAt, NEAR_TILES, seenGround, SHOWN_MOST_TILES, type Outlook, SKY_BLEND_TILES,
   skyBlendAt,
 } from "../../../src/visuals/overworld/chunks.js";
-import { CAMERA } from "../../../src/visuals/overworld/scene.js";
 
-const WIDTH_PX = 1600, HEIGHT_PX = Math.round(WIDTH_PX / VIEW.maxAspect);
-const EDGE_SAMPLES = 16;
-const STEEP_RAD = (65 * Math.PI) / 180;
+const WIDTH_PX = 1600, HEIGHT_PX = Math.round(WIDTH_PX / VIEW.maxAspect), DEG = Math.PI / 180;
 
-/** Where the screen's edges meet the ground, the camera tilted to `pitchRad` and looking at its pivot over (0, 0). */
-function screenEdgeOnGround(pitchRad: number): { fromFocus: number; fromCamera: number }[] {
+/** The camera as it stands with nothing in the way, over a walker at (0, 0). */
+function outlook(viewRad: number, zoom: number) {
+  const orbit = orbitFor(viewRad, zoom);
+  const { eye, fovRad } = placeCamera({ x: 0, y: 0, z: 0 }, 0, viewRad, orbit, { ...CLEAR, pitchRad: orbit.pitchRad });
+  return { eyeY: eye.y, outTiles: -eye.z, viewRad, fovRad };
+}
+
+/** How far from the walker the screen's edges meet the ground; Infinity over the horizon. */
+function farthestSeen({ eyeY, outTiles, viewRad, fovRad }: Outlook): number {
   const engine = new NullEngine({
     renderWidth: WIDTH_PX, renderHeight: HEIGHT_PX, textureSize: 512, deterministicLockstep: false, lockstepMaxSteps: 1,
   });
-  const scene = new Scene(engine), back = Math.cos(pitchRad) * CAMERA_DISTANCE.maxTiles;
-  const up = CAMERA.pivotTiles + Math.sin(pitchRad) * CAMERA_DISTANCE.maxTiles;
-  const camera = new UniversalCamera("camera", new Vector3(0, up, -back), scene);
-  camera.fov = CAMERA.fovRad;
-  camera.setTarget(new Vector3(0, CAMERA.pivotTiles, 0));
-  const hits = [];
-  for (let i = 0; i <= EDGE_SAMPLES; i++) {
-    const x = (i / EDGE_SAMPLES) * WIDTH_PX, y = (i / EDGE_SAMPLES) * HEIGHT_PX;
-    for (const [px, py] of [[x, 0], [x, HEIGHT_PX], [0, y], [WIDTH_PX, y]] as const) {
-      const ray = scene.createPickingRay(px, py, Matrix.Identity(), camera);
-      if (ray.direction.y >= 0) {
-        hits.push({ fromFocus: Infinity, fromCamera: Infinity });
-        continue;
-      }
-      const at = ray.origin.add(ray.direction.scale(-ray.origin.y / ray.direction.y));
-      hits.push({ fromFocus: Math.hypot(at.x, at.z), fromCamera: Vector3.Distance(camera.position, at) });
-    }
-  }
+  const camera = new UniversalCamera("camera", new Vector3(0, eyeY, -outTiles), new Scene(engine));
+  camera.fov = fovRad;
+  camera.rotation.x = viewRad;
+  const seen = [0, WIDTH_PX].map((px) => {
+    const { origin, direction } = camera.getScene().createPickingRay(px, 0, Matrix.Identity(), camera);
+    const along = -origin.y / direction.y;
+    return direction.y >= 0 ? Infinity : Math.hypot(origin.x + direction.x * along, origin.z + direction.z * along);
+  });
   engine.dispose();
-  return hits;
+  return Math.max(...seen);
 }
 
 describe("how far the world is drawn", () => {
-  test("seenGround is how far the camera sees at any tilt it's drawn for, at the widest screen; SHOWN_TILES the most", () => {
-    for (let k = 0; k <= 8; k++) {
-      const pitchRad = CAMERA_PITCH.drawnForRad + ((STEEP_RAD - CAMERA_PITCH.drawnForRad) * k) / 8;
-      const hits = screenEdgeOnGround(pitchRad), seen = seenGround(pitchRad);
-      const farthest = Math.max(...hits.map((h) => h.fromFocus));
-      assert.ok(Math.abs(farthest - seen.fromFocusTiles) < 0.01, `${farthest} tiles seen at ${pitchRad} rad`);
-      assert.ok(Math.abs(Math.max(...hits.map((h) => h.fromCamera)) - seen.fromCameraM) < 0.01);
-      assert.ok(farthest < SHOWN_TILES);
+  test("seenGround is how far the camera sees at the widest screen, without end once the horizon is in the frame", () => {
+    for (const zoom of [3, 10, 21]) {
+      for (const deg of [85, 70, 55, 45, 40]) {
+        const o = outlook(deg * DEG, zoom);
+        assert.ok(Math.abs(farthestSeen(o) - seenGround(o)) < 0.05, `${deg}° at ${zoom}: ${farthestSeen(o)}, ${seenGround(o)}`);
+      }
+      for (const deg of [16, 0, -40]) assert.equal(seenGround(outlook(deg * DEG, zoom)), Infinity);
     }
   });
 
-  test("the farthest ground seen is lost in the fog, and you stand clear of it", () => {
-    const farthest = Math.max(...screenEdgeOnGround(CAMERA_PITCH.drawnForRad).map((h) => h.fromCamera));
-    assert.ok(farthest >= FOG.endM - 0.01, `${farthest} m against ${FOG.endM}`);
-    assert.ok(FOG.startM > CAMERA_DISTANCE.maxTiles);
-  });
-
   test("the server sends every chunk a chunk built ahead looks at, with room to walk before it's needed", () => {
-    const furthestNeighbour = SHOWN_TILES + AHEAD_TILES + CHUNK_TILES * Math.SQRT2;
+    const furthestNeighbour = SHOWN_MOST_TILES + AHEAD_TILES + CHUNK_TILES * Math.SQRT2;
     assert.ok(CHUNK_SEND_TILES - furthestNeighbour >= CHUNK_TILES / 2);
     assert.ok(CHUNK_DROP_TILES > CHUNK_SEND_TILES);
   });
@@ -67,10 +56,10 @@ describe("how far the world is drawn", () => {
 
 describe("levelAt", () => {
   test("near chunks get the full drawing, the rest out to what's seen the cheap one, past it none", () => {
-    assert.equal(levelAt(NEAR_TILES, "none", SHOWN_TILES), "near");
-    assert.equal(levelAt(NEAR_TILES + 0.1, "none", SHOWN_TILES), "far");
-    assert.equal(levelAt(SHOWN_TILES, "none", SHOWN_TILES), "far");
-    assert.equal(levelAt(SHOWN_TILES + 0.1, "none", SHOWN_TILES), "none");
+    assert.equal(levelAt(NEAR_TILES, "none", SHOWN_MOST_TILES), "near");
+    assert.equal(levelAt(NEAR_TILES + 0.1, "none", SHOWN_MOST_TILES), "far");
+    assert.equal(levelAt(SHOWN_MOST_TILES, "none", SHOWN_MOST_TILES), "far");
+    assert.equal(levelAt(SHOWN_MOST_TILES + 0.1, "none", SHOWN_MOST_TILES), "none");
   });
 
   test("near chunks are drawn however little is seen, so their shadows still fall", () => {
@@ -80,10 +69,10 @@ describe("levelAt", () => {
 
   test("what's drawn stays drawn a little past each edge, so stepping about one doesn't flip it", () => {
     const by = HIDE_MARGIN_TILES / 2;
-    assert.equal(levelAt(NEAR_TILES + by, "near", SHOWN_TILES), "near");
-    assert.equal(levelAt(NEAR_TILES + HIDE_MARGIN_TILES + by, "near", SHOWN_TILES), "far");
-    assert.equal(levelAt(SHOWN_TILES + by, "far", SHOWN_TILES), "far");
-    assert.equal(levelAt(SHOWN_TILES + HIDE_MARGIN_TILES + by, "far", SHOWN_TILES), "none");
+    assert.equal(levelAt(NEAR_TILES + by, "near", SHOWN_MOST_TILES), "near");
+    assert.equal(levelAt(NEAR_TILES + HIDE_MARGIN_TILES + by, "near", SHOWN_MOST_TILES), "far");
+    assert.equal(levelAt(SHOWN_MOST_TILES + by, "far", SHOWN_MOST_TILES), "far");
+    assert.equal(levelAt(SHOWN_MOST_TILES + HIDE_MARGIN_TILES + by, "far", SHOWN_MOST_TILES), "none");
   });
 });
 
@@ -102,8 +91,20 @@ describe("buildRank", () => {
   });
 
   test("a chunk right by you still beats a far one ahead", () => {
-    const by = chunkAt(-8, -CHUNK_TILES - 1), farAhead = chunkAt(-8, SHOWN_TILES);
+    const by = chunkAt(-8, -CHUNK_TILES - 1), farAhead = chunkAt(-8, SHOWN_MOST_TILES);
     assert.ok(buildRank(by, { x: 0, z: 0 }, north) < buildRank(farAhead, { x: 0, z: 0 }, north));
+  });
+});
+
+describe("buildPlan", () => {
+  test("in play, a missing chunk right by you is built at once, so no ground is ever seen missing", () => {
+    assert.deepEqual(buildPlan(false), { atOnceTiles: MUST_BUILD_TILES, budgetMs: BUILD_BUDGET_MS });
+  });
+
+  test("under the title, nothing is built at once: a bigger slice a frame, with time left for the title's scene", () => {
+    const covered = buildPlan(true);
+    assert.equal(covered.atOnceTiles, -Infinity);
+    assert.ok(covered.budgetMs > BUILD_BUDGET_MS && covered.budgetMs === COVERED_BUDGET_MS && covered.budgetMs < 16);
   });
 });
 

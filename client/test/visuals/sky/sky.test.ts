@@ -4,14 +4,17 @@ import {
   Color3, DirectionalLight, MeshBuilder, NullEngine, PointLight, Scene, ShaderStore, ShadowGenerator, StandardMaterial,
 } from "@babylonjs/core";
 import { fogFragmentDeclaration } from "@babylonjs/core/Shaders/ShadersInclude/fogFragmentDeclaration.js";
-import { sunAt, type Vec3 } from "@infinite-tower/shared";
+import type { Vec3 } from "@infinite-tower/shared";
+import { sunLightAt as sunAt } from "../../../src/visuals/sky/bodies.js";
 import { daylightAt, directLightAt, setDayClock } from "../../../src/visuals/sky/daylight.js";
 import {
-  cardYawRad, createSky, FILL, MAX_MAP_LIGHTS, nearestLights, SHADOW_MAP_LIGHTS, SHADOW_SWAP_MARGIN_M,
+  cardYawRad, createSky, FILL, MAX_MAP_LIGHTS, nearestLights, SHADOW_ANCHOR, SHADOW_MAP_LIGHTS, SHADOW_SWAP_MARGIN_M,
   type MapLight, type SkyLook,
 } from "../../../src/visuals/sky/sky.js";
 import { arenaSky } from "../../../src/visuals/arenas/index.js";
 import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
+import { spriteLightMost } from "../../../src/visuals/sky/spriteLight.js";
+import { lightsAt } from "../../../src/visuals/sky/lights.js";
 
 const MIRE = arenaSky("mire", "mistwood");
 
@@ -42,10 +45,21 @@ describe("the moon", () => {
 
   test("an open region's night is lit brighter than the Mistwood's, by its moon and the night sky", () => {
     const wood = litAt(REGION_LOOKS.mistwood.env, 0);
-    for (const theme of ["grass-field", "kingdom", "quarry"] as const) {
+    for (const theme of ["kingdom", "quarry"] as const) {
       const open = litAt(REGION_LOOKS[theme].env, 0);
       assert.ok(open.body > wood.body && open.skyLight > wood.skyLight && open.ambient > wood.ambient, theme);
     }
+  });
+
+  // The Grass Field's moon and night sky, each under the Mistwood's, light its open ground a little brighter all told
+  // (its light is grey, the wood's blue): light by light, its midnight drew as bright as its dusk.
+  test("the Grass Field's open ground at midnight is lit brighter than the Mistwood's, all told", () => {
+    const onGround = (look: SkyLook) => {
+      const l = lightsAt(look, 0), h = Math.max(0, l.body.toLight.y);
+      const c = l.skyLight.diffuse.scale(l.skyLight.intensity).add(l.body.diffuse.scale(l.body.intensity * h));
+      return 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+    };
+    assert.ok(onGround(REGION_LOOKS["grass-field"].env) > onGround(REGION_LOOKS.mistwood.env));
   });
 
   test("by day the moon's settings change nothing", () => {
@@ -55,9 +69,12 @@ describe("the moon", () => {
     assert.ok(Math.abs(lit.body - env.sun.intensity * daylightAt(0.5).sunScale) < 1e-9);
   });
 
-  test("a fight is lit by the moon of the region it's in", () => {
-    assert.equal(arenaSky("forest-clearing", "grass-field").moon, REGION_LOOKS["grass-field"].env.moon);
-    assert.equal(arenaSky("forest-clearing", "mistwood").moon, REGION_LOOKS.mistwood.env.moon);
+  test("a fight's night is never brighter than the region it's in, or its fights' (the Mistwood's stays dark)", () => {
+    for (const theme of ["grass-field", "mistwood"] as const) {
+      const { moon } = arenaSky("forest-clearing", theme), own = REGION_LOOKS[theme].env.moon, region = own.fight ?? own;
+      assert.ok(moon.intensity <= region.intensity, theme);
+      assert.ok(moon.nightFill <= region.nightFill, theme);
+    }
   });
 });
 
@@ -91,6 +108,64 @@ describe("map lights", () => {
     scene.dispose();
   });
 
+  test("walking past the lights never turns a light's shadows on or off (every material's shader would change); the nearest fires move into the shadowed lights, their casters with them", () => {
+    const scene = new Scene(new NullEngine());
+    const sky = createSky(scene);
+    const lights: MapLight[] = spots.map((at) => ({ at, color: new Color3(0.3, 1, 0.8), intensity: 1, rangeM: 6,
+      flicker: 0.1 }));
+    sky.look(MIRE, lights);
+    const card = MeshBuilder.CreateBox("card-for-30", {}, scene);
+    sky.castShadows(card, lights[3]!);
+    const points = scene.lights.filter((l): l is PointLight => l instanceof PointLight);
+    const flags = () => points.map((l) => l.shadowEnabled);
+    sky.frame(0, { x: 1, y: 2, z: 0 });
+    const first = flags();
+    for (const x of [1, 24, 29, 12, -5]) {
+      sky.frame(0, { x, y: 2, z: 0 });
+      assert.deepEqual(flags(), first, `at ${x}`);
+      const shadowed = points.filter((l) => l.shadowEnabled).map((l) => l.position.x).sort((a, b) => a - b);
+      const nearest = [...spots].sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))
+        .slice(0, SHADOW_MAP_LIGHTS).map((s) => s.x).sort((a, b) => a - b);
+      assert.deepEqual(shadowed, nearest, `at ${x}`);
+      const holder = points.find((l) => l.position.x === 30)!;
+      const list = (holder.getShadowGenerator() as ShadowGenerator).getShadowMap()!.renderList!;
+      assert.deepEqual(list.map((m) => m.name).filter((n) => n !== SHADOW_ANCHOR), ["card-for-30"], `at ${x}`);
+    }
+    scene.dispose();
+  });
+
+  test("a shadowed lamp always casts something, with or without casters near it, so a material's shader never changes as its first caster comes or its last goes", () => {
+    const scene = new Scene(new NullEngine());
+    const sky = createSky(scene);
+    const fires: MapLight[] = [0, 40, 80].map((x) => ({ at: { x, y: 1, z: 0 }, color: new Color3(1, 0.5, 0.2),
+      intensity: 3, rangeM: 6, flicker: 0 }));
+    const shadowedLists = () => scene.lights.filter((l): l is PointLight => l instanceof PointLight && l.shadowEnabled)
+      .map((l) => (l.getShadowGenerator() as ShadowGenerator).getShadowMap()!.renderList!);
+    const castsAlways = (when: string) => {
+      assert.equal(shadowedLists().length, SHADOW_MAP_LIGHTS, when);
+      for (const list of shadowedLists()) assert.ok(list.length > 0, when);
+    };
+    sky.look(MIRE, fires);
+    castsAlways("with nothing near");
+    const rock = MeshBuilder.CreateBox("rock", {}, scene);
+    rock.freezeWorldMatrix();
+    sky.castShadows(rock);
+    sky.dropShadows([rock]);
+    castsAlways("after its last caster is dropped");
+    for (const x of [0, 40, 80, 0]) {
+      sky.frame(0, { x, y: 2, z: 0 });
+      castsAlways(`walking by ${x}`);
+    }
+    sky.clearShadows();
+    castsAlways("after clearing");
+    for (const list of shadowedLists()) {
+      for (const m of list.filter((m) => m.name === SHADOW_ANCHOR)) {
+        assert.ok(!m.isEnabled() && m.getTotalVertices() === 0, "the stand-in draws nothing");
+      }
+    }
+    scene.dispose();
+  });
+
   test("a caster can be cast by one light only: its card turned to that light", () => {
     const scene = new Scene(new NullEngine());
     const sky = createSky(scene);
@@ -102,7 +177,7 @@ describe("map lights", () => {
     sky.castShadows(fireCard!, fires[1]!);
     sky.castShadows(rock!);
     const casting = (light: string) => (scene.getLightByName(light)!.getShadowGenerator() as ShadowGenerator)
-      .getShadowMap()!.renderList!.map((m) => m.name);
+      .getShadowMap()!.renderList!.map((m) => m.name).filter((n) => n !== SHADOW_ANCHOR);
     assert.deepEqual(casting("sky-body").sort(), ["rock", "sun-card"]);
     assert.deepEqual(casting("map-light-0"), ["rock"]);
     assert.deepEqual(casting("map-light-1").sort(), ["fire-card", "rock"]);
@@ -126,7 +201,7 @@ describe("map lights", () => {
     sky.castShadows(box("wall-by-the-far-fire", 37, true));
     sky.castShadows(box("walker", 20, false));
     const casting = (light: string) => (scene.getLightByName(light)!.getShadowGenerator() as ShadowGenerator)
-      .getShadowMap()!.renderList!.map((m) => m.name).sort();
+      .getShadowMap()!.renderList!.map((m) => m.name).filter((n) => n !== SHADOW_ANCHOR).sort();
     assert.deepEqual(casting("map-light-0"), ["walker", "wall-near"]);
     assert.deepEqual(casting("map-light-1"), ["walker", "wall-by-the-far-fire"]);
     assert.deepEqual(casting("sky-body"), ["walker", "wall-between", "wall-by-the-far-fire", "wall-near"]);
@@ -161,7 +236,7 @@ describe("map lights", () => {
     sky.clearShadows();
     sky.castShadows(tree!);
     const casting = (light: string) => (scene.getLightByName(light)!.getShadowGenerator() as ShadowGenerator)
-      .getShadowMap()!.renderList!.map((m) => m.name);
+      .getShadowMap()!.renderList!.map((m) => m.name).filter((n) => n !== SHADOW_ANCHOR);
     assert.deepEqual(casting("sky-body"), ["tree"]);
     assert.deepEqual(casting("map-light-0"), ["tree"]);
     sky.look(MIRE, [fire]);
@@ -196,7 +271,9 @@ describe("map lights", () => {
       flicker: 0 }]);
     sky.frame(0, { x: 0, y: 2, z: 0 });
     const tint = sky.tintAt({ x: 0, y: 1, z: 0 }, new Color3());
-    for (const c of [tint.r, tint.g, tint.b]) assert.ok(c > 0.99 && c <= 1);
+    // White, held just under where the scene's exposure would blow it out (spriteLight.ts).
+    const most = spriteLightMost(scene.imageProcessingConfiguration.exposure);
+    for (const c of [tint.r, tint.g, tint.b]) assert.ok(c > most - 0.01 && c <= most + 1e-6);
     scene.dispose();
   });
 
@@ -252,5 +329,23 @@ describe("the fog", () => {
     const fog = ShaderStore.IncludesShadersStore.fogFragmentDeclaration!;
     assert.notEqual(fog, fogFragmentDeclaration.shader);
     assert.match(fog, /fogStart>0\.0\)\s*fogCoeff=min\(fogCoeff,\(fogEnd-fogDistance\)\/\(fogEnd-fogStart\)\)/);
+  });
+});
+
+describe("a see-through caster's shadow fades with it", () => {
+  test("the sun's and every lamp's shadow maps draw see-through casters, as faint as they're drawn", () => {
+    const scene = new Scene(new NullEngine());
+    const sky = createSky(scene);
+    sky.look(MIRE, [{ at: { x: 0, y: 3, z: 0 }, color: new Color3(1, 0.8, 0.5), intensity: 1, rangeM: 8, flicker: 0 }]);
+    const maps = scene.lights.flatMap((l) => {
+      const g = l.getShadowGenerator();
+      return g instanceof ShadowGenerator ? [g] : [];
+    });
+    assert.ok(maps.length >= 2, "the sun's and a lamp's");
+    for (const g of maps) {
+      assert.equal(g.transparencyShadow, true, g.getLight().name);
+      assert.equal(g.enableSoftTransparentShadow, true, g.getLight().name);
+    }
+    scene.dispose();
   });
 });

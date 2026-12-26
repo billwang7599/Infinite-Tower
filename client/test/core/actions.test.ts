@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, mock, test } from "node:test";
-import { copyInput, IDLE_INPUT, type SwingDir } from "@infinite-tower/shared";
+import { copyInput, FIXED_DT, IDLE_INPUT, type SwingDir } from "@infinite-tower/shared";
 import { Actions, DRAG, ESC_ECHO_MS, FLICK, type ActionName, type Layer } from "../../src/core/actions.js";
 import { pickedWay, readPlayerInput } from "../../src/modes/battle/input.js";
 import { Keyboard } from "../../src/core/keyboard.js";
@@ -18,7 +18,7 @@ function setupWith(
   { autoLock, locked, answer }: { autoLock: boolean; locked: boolean; answer?: LockAnswer },
   ...layers: Layer[]
 ) {
-  const { win, doc, canvas, grant, escape, blur } = fakePointerLock(answer);
+  const { win, doc, canvas, grant, escape, blur, focus } = fakePointerLock(answer);
   const bindings = new KeyBindings();
   const mouseSettings = new MouseSettings();
   mouseSettings.setAutoLock(autoLock);
@@ -58,10 +58,10 @@ function setupWith(
     return send(buttons === 0 ? win : doc, buttons === 0 ? "pointerup" : "pointermove", { button: b, buttons });
   };
   return {
-    bindings, actions, mouseSettings, listen, read, attack, aim, aims, canvas, doc, mouse, grant, escape, blur,
+    bindings, actions, mouseSettings, listen, read, attack, aim, aims, canvas, doc, mouse, grant, escape, blur, focus,
     move: (movementX: number, movementY: number, afterMs = 10) =>
       send(doc, "pointermove", { button: -1, buttons, movementX, movementY }, clockMs += afterMs),
-    press: (code: string, repeat = false) => send(win, "keydown", { code, repeat }),
+    press: (code: string, repeat = false, shiftKey = false) => send(win, "keydown", { code, repeat, shiftKey }),
     /** A key typed in the chat's text field, whose Enter sends. */
     type: (code: string) => {
       const event = new Event("keydown", { cancelable: true });
@@ -304,6 +304,31 @@ describe("Actions: the layers", () => {
     }
   });
 
+  test("worldHears: an action reaches the world only with no screen over it that takes its keys", () => {
+    const cases: [Layer[], boolean][] = [
+      [["overworld"], true], [["battle"], true],
+      [["overworld", "bag"], false], [["battle", "battleBag"], false], [["battle", "chant"], false],
+      [["overworld", "dialogue"], false], [["overworld", "settings"], false], [["overworld", "questbook"], false],
+      [["overworld", "chat"], false], [["overworld", "admin"], false], [["title"], false],
+    ];
+    for (const [layers, heard] of cases) {
+      const { actions } = setup(...layers);
+      assert.equal(actions.worldHears("interact"), heard, `interact in ${layers.join()}`);
+      assert.equal(actions.layer.get().top, layers.at(-1));
+    }
+  });
+
+  test("worldHears follows the layers as they change", () => {
+    const { actions } = setup("overworld");
+    const tops: Layer[] = [];
+    actions.layer.subscribe(() => tops.push(actions.layer.get().top));
+    actions.setLayers(["overworld", "bag"]);
+    assert.equal(actions.worldHears("interact"), false);
+    actions.setLayers(["overworld"]);
+    assert.equal(actions.worldHears("interact"), true);
+    assert.deepEqual(tops, ["bag", "overworld"]);
+  });
+
   test("a listener hears only its own action", () => {
     const { press, listen } = setup("overworld");
     const inventory = listen("inventory");
@@ -368,6 +393,29 @@ describe("Actions: the layers", () => {
       press(code);
     }
     assert.deepEqual(heard.map((got) => got.length), [2, 2, 2, 2]);
+  });
+
+  test("Tab goes down the creation screen's rows, never off to what's behind it", () => {
+    const { press, listen } = setup("creation");
+    const down = listen("menuDown");
+    assert.equal(press("Tab").defaultPrevented, true);
+    assert.equal(down.got.length, 1);
+  });
+
+  test("Shift+Tab goes back up them, and Shift changes no other key", () => {
+    const { press, listen } = setup("creation");
+    const up = listen("menuUp"), down = listen("menuDown");
+    assert.equal(press("Tab", false, true).defaultPrevented, true);
+    assert.deepEqual([up.got.length, down.got.length], [1, 0]);
+    press("KeyS", false, true);
+    assert.deepEqual([up.got.length, down.got.length], [1, 1]);
+  });
+
+  test("Shift+Tab is Tab where only Tab means something", () => {
+    const { press, listen } = setup("overworld", "skillbook");
+    const find = listen("findWord");
+    press("Tab", false, true);
+    assert.equal(find.got.length, 1);
   });
 
   test("rebinding never moves a menu key; a rebound key counts at once where it's bound", () => {
@@ -615,9 +663,21 @@ describe("Actions: the questbook", () => {
   });
 });
 
+describe("Actions: the barber", () => {
+  test("arrows and WASD pick, Enter pays, Esc leaves; nothing reaches the world", () => {
+    const { actions, press, listen } = setup("overworld", "barber");
+    const picks = (["menuUp", "menuDown", "menuLeft", "menuRight", "confirm", "closeBarber"] as const).map((a) => listen(a));
+    const others = (["menu", "inventory", "interact"] as const).map((a) => listen(a));
+    for (const key of ["ArrowUp", "ArrowDown", "KeyS", "ArrowLeft", "KeyD", "Enter", "Escape", "KeyB", "KeyE"]) press(key);
+    assert.deepEqual(picks.map((p) => p.got.length), [1, 2, 1, 1, 1, 1]);
+    assert.deepEqual(others.map((o) => o.got.length), [0, 0, 0]);
+    assert.deepEqual([...actions.poll().held], []);
+  });
+});
+
 describe("Actions: chat", () => {
-  test("/ opens the chat in the overworld and the arena, kept from the page so it isn't typed", () => {
-    for (const layer of ["overworld", "battle"] as const) {
+  test("/ opens the chat in the overworld and the arena, the bag (or a shop) open too, kept from the page", () => {
+    for (const layer of ["overworld", "battle", "bag", "battleBag"] as const) {
       const { press, listen } = setup(layer);
       const chat = listen("openChat");
       assert.equal(press("Slash").defaultPrevented, true, layer);
@@ -625,9 +685,9 @@ describe("Actions: chat", () => {
     }
   });
 
-  test("/ opens nothing from a screen, the bag or the chant", () => {
+  test("/ opens nothing from a screen or the chant", () => {
     const cases: Layer[][] = [
-      ["title"], ["overworld", "bag"], ["overworld", "settings"], ["battle", "chant"], ["battle", "battleBag"],
+      ["title"], ["overworld", "settings"], ["battle", "chant"], ["overworld", "bag", "skillbook"],
       ["overworld", "creation"], ["overworld", "chat"],
     ];
     for (const layers of cases) {
@@ -730,9 +790,9 @@ describe("Actions: the mouse", () => {
     assert.equal(actions.poll().dragging, false);
   });
 
-  test("in the overworld the pointer is free: never captured, and a move with no button held turns and aims nothing", () => {
+  test("with Auto mouse lock off the overworld's pointer is free: a move with no button held turns and aims nothing", () => {
     const { actions, move, click, unclick, wheel, canvas, mouse } = setupWith(
-      { autoLock: true, locked: false }, "overworld",
+      { autoLock: false, locked: false }, "overworld",
     );
     click(0);
     unclick(0);
@@ -749,7 +809,7 @@ describe("Actions: the mouse", () => {
   });
 
   test("in the overworld, a right click short of DRAG.startPx turns an item as it's let go; a drag only the camera", () => {
-    const { actions, move, click, unclick } = setup("overworld");
+    const { actions, move, click, unclick } = setupWith({ autoLock: false, locked: false }, "overworld");
     click(2);
     move(DRAG.startPx - 1, 0);
     unclick(2);
@@ -760,6 +820,44 @@ describe("Actions: the mouse", () => {
     unclick(2);
     assert.deepEqual(actions.lookDelta(), { dx: DRAG.startPx, dy: 0 });
     assert.deepEqual(actions.poll().pressed, []);
+  });
+
+  test("a heavy held still starts within a tenth of a second (polls run at the fight's step rate)", () => {
+    assert.ok(DRAG.holdPolls * FIXED_DT <= 0.1 + 1e-9, `${DRAG.holdPolls} polls`);
+  });
+
+  test("a right click held still starts the heavy while still down, held on; let go, it's not pressed again", () => {
+    const { read, click, unclick } = setup("battle");
+    click(2);
+    for (let i = 1; i < DRAG.holdPolls; i++) assert.equal(read().attack, null, `poll ${i}`);
+    const started = read();
+    assert.deepEqual([started.attack, started.heavyHeld], ["heavy", true], "held long enough");
+    const on = read();
+    assert.deepEqual([on.attack, on.heavyHeld], [null, true], "held on");
+    unclick(2);
+    const after = read();
+    assert.deepEqual([after.attack, after.heavyHeld], [null, false], "let go: no second heavy");
+  });
+
+  test("a heavy held from a right click isn't dropped by the mouse moving: that press never becomes a drag", () => {
+    const { actions, read, move, click } = setup("battle");
+    click(2);
+    for (let i = 0; i < DRAG.holdPolls; i++) read();
+    move(DRAG.startPx * 5, 0);
+    assert.deepEqual(actions.lookDelta(), { dx: 0, dy: 0 }, "no turning");
+    assert.equal(read().heavyHeld, true);
+  });
+
+  test("a right drag started before the hold is a drag, never a held heavy", () => {
+    const { read, move, click, unclick } = setup("battle");
+    click(2);
+    move(DRAG.startPx, 0);
+    for (let i = 0; i < DRAG.holdPolls * 2; i++) {
+      const input = read();
+      assert.deepEqual([input.attack, input.heavyHeld], [null, false], `poll ${i}`);
+    }
+    unclick(2);
+    assert.equal(read().attack, null);
   });
 
   test("a right click is a heavy attack as it's let go; a right drag is none, and turns", () => {
@@ -819,16 +917,26 @@ describe("Actions: the game holds the mouse while you play", () => {
     assert.equal(mouse.locked, true);
   });
 
-  test("the overworld never captures it: going back to it from a fight lets go, and a press there asks nothing", () => {
-    const { actions, canvas, doc, mouse, click } = setupWith({ autoLock: true, locked: false }, "title");
-    actions.setLayers(["overworld"]);
+  test("with Auto mouse lock off the overworld never captures it: back from a fight it's let go, a press asks nothing", () => {
+    const { actions, canvas, doc, mouse, click, unclick } = setupWith({ autoLock: false, locked: false }, "overworld");
+    for (const b of [0, 1, 2]) { click(b); unclick(b); }
     assert.equal(canvas.requests.length, 0);
     actions.setLayers(["battle"]);
+    click(0);
+    assert.equal(mouse.locked, true);
     actions.setLayers(["overworld"]);
     assert.equal(doc.exits, 1);
     assert.equal(mouse.locked, false);
-    for (const b of [0, 1, 2]) click(b);
-    assert.equal(canvas.requests.length, 1, "only the fight's");
+  });
+
+  test("into a fight and back it stays captured, asked only for the other kind of movement: raw walking, the OS's fighting", () => {
+    const { actions, canvas, doc, mouse } = setupWith({ autoLock: true, locked: false }, "title");
+    for (const mode of ["overworld", "battle", "overworld"] as const) {
+      actions.setLayers([mode]);
+      assert.equal(mouse.locked, true, mode);
+    }
+    assert.deepEqual(canvas.requests.map((r) => r?.unadjustedMovement), [true, false, true]);
+    assert.equal(doc.exits, 0);
   });
 
   test("a screen, the bag, the chant or a dialog over a fight lets go of it, and closing it captures it again", () => {
@@ -939,8 +1047,120 @@ describe("Actions: the game holds the mouse while you play", () => {
   });
 });
 
-describe("Actions: in the overworld, a camera drag captures the pointer while it's held", () => {
-  const overworld = (answer?: LockAnswer) => setupWith({ autoLock: true, locked: false, answer }, "overworld");
+describe("Actions: walking, the mouse turns the camera", () => {
+  const walking = (answer?: LockAnswer) => setupWith({ autoLock: true, locked: false, answer }, "title");
+
+  test("captured as you're let into the world; every move turns the camera, no button held, but the first", () => {
+    const { actions, move, canvas } = walking();
+    actions.setLayers(["overworld"]);
+    assert.deepEqual(canvas.requests, [{ unadjustedMovement: true }]);
+    move(400, 300);
+    assert.deepEqual(actions.lookDelta(), { dx: 0, dy: 0 }, "the jump into the capture");
+    move(3, -2);
+    move(4, 1);
+    assert.deepEqual(actions.lookDelta(), { dx: 7, dy: -1 });
+    assert.deepEqual(actions.poll().flicks, []);
+  });
+
+  test("every screen over it frees the pointer, and closing it captures it again with no click", () => {
+    for (const over of ["bag", "dialogue", "questbook", "chat", "admin", "settings", "creation"] as const) {
+      const { actions, move, mouse } = walking();
+      actions.setLayers(["overworld"]);
+      actions.setLayers(["overworld", over]);
+      assert.equal(mouse.locked, false, over);
+      move(9, 9);
+      actions.setLayers(["overworld"]);
+      assert.equal(mouse.locked, true, over);
+      assert.deepEqual(actions.lookDelta(), { dx: 0, dy: 0 }, over);
+    }
+  });
+
+  test("what's to click while you walk on (the character panel, a challenge) frees it, the keys still the world's", () => {
+    const { actions, mouse, press } = walking();
+    actions.setLayers(["overworld"]);
+    actions.setLayers(["overworld"], true);
+    assert.equal(mouse.locked, false);
+    press("KeyW");
+    assert.equal(actions.poll().move.z, 1);
+    actions.setLayers(["overworld"], false);
+    assert.equal(mouse.locked, true);
+  });
+
+  test("the free-pointer key frees it while held, kept from the page, and a drag still turns the camera", () => {
+    const { actions, mouse, press, release, move, click, unclick } = walking();
+    actions.setLayers(["overworld"]);
+    assert.equal(press("AltLeft").defaultPrevented, true);
+    assert.equal(mouse.locked, false);
+    press("AltLeft", true);
+    move(9, 9);
+    assert.deepEqual(actions.lookDelta(), { dx: 0, dy: 0 });
+    assert.equal(press("KeyD").defaultPrevented, true, "Alt+D is the browser's address bar");
+    click(2);
+    move(DRAG.startPx, 0);
+    assert.deepEqual(actions.lookDelta(), { dx: DRAG.startPx, dy: 0 });
+    unclick(2);
+    assert.equal(release("AltLeft").defaultPrevented, true);
+    assert.equal(mouse.locked, true);
+  });
+
+  test("another key put on it does the same, and Alt then nothing", () => {
+    const { actions, mouse, press, bindings } = walking();
+    bindings.bind({ group: "overworld", action: "freePointer" }, "KeyG", "AltLeft");
+    actions.setLayers(["overworld"]);
+    press("AltLeft");
+    assert.equal(mouse.locked, true);
+    press("KeyG");
+    assert.equal(mouse.locked, false);
+  });
+
+  test("Alt+Tab away with it held: it isn't stuck, and the pointer is captured as the window comes back", () => {
+    const { actions, mouse, press, blur, focus, canvas } = walking();
+    actions.setLayers(["overworld"]);
+    press("AltLeft");
+    blur();
+    assert.equal(canvas.requests.length, 1, "nothing asked while away");
+    focus();
+    assert.equal(mouse.locked, true);
+  });
+
+  test("Esc opens the settings, as in a fight; closed with Esc, it's captured as Esc comes up", () => {
+    const { actions, mouse, escape, press, release, listen } = walking();
+    actions.setLayers(["overworld"]);
+    const menu = listen("menu", () => { actions.setLayers(["overworld", "settings"]); return true; });
+    escape();
+    assert.equal(menu.got.length, 1);
+    menu.stop();
+    listen("menu", () => { actions.setLayers(["overworld"]); return true; });
+    mock.timers.enable({ apis: ["Date"], now: Date.now() + ESC_ECHO_MS });
+    try {
+      press("Escape");
+      assert.equal(mouse.locked, false);
+      release("Escape");
+      assert.equal(mouse.locked, true);
+    } finally { mock.timers.reset(); }
+  });
+
+  test("refused, a drag and the wheel still work; a walk key asks again, and one click does", async () => {
+    const { actions, press, click, unclick, move, wheel, canvas } = walking("refuse");
+    actions.setLayers(["overworld"]);
+    await settle();
+    assert.equal(canvas.requests.length, 1);
+    press("KeyW");
+    await settle();
+    assert.equal(canvas.requests.length, 2);
+    click(2);
+    await settle();
+    assert.equal(canvas.requests.length, 3);
+    move(DRAG.startPx, 0);
+    unclick(2);
+    assert.deepEqual(actions.lookDelta(), { dx: DRAG.startPx, dy: 0 });
+    wheel(WHEEL.notchPx);
+    assert.equal(actions.poll().zoom, 1);
+  });
+});
+
+describe("Actions: with Auto mouse lock off, a camera drag in the overworld captures the pointer while it's held", () => {
+  const overworld = (answer?: LockAnswer) => setupWith({ autoLock: false, locked: false, answer }, "overworld");
 
   test("past DRAG.startPx the pointer locks, asking for raw movement; a click or a shorter drag doesn't", () => {
     for (const b of [1, 2]) {
@@ -1109,9 +1329,10 @@ describe("Actions: a drawn bow aims with the mouse", () => {
 const FAR = FLICK.distancePx;
 
 describe("Actions: the mouse aims and attacks", () => {
-  test("a flick aims seven ways: the side it moves toward, the nearest of them; straight down aims nothing", () => {
+  test("a flick aims four ways: the side it moves toward, snapped to the nearest; down aims the rising cut", () => {
     const flicks = [
-      [-1, 0, "lr"], [1, 0, "rl"], [0, -1, "tb"], [-1, -1, "tlbr"], [1, -1, "trbl"], [-1, 1, "bltr"], [1, 1, "brtl"],
+      [-1, 0, "lr"], [1, 0, "rl"], [0, -1, "tb"], [0, 1, "bt"],
+      [-1, -0.6, "lr"], [-0.6, -1, "tb"], [1, 0.6, "rl"], [0.6, 1, "bt"], [-0.6, 1, "bt"], [1, -0.6, "rl"],
     ] as const;
     for (const [x, y, way] of flicks) {
       const { aim, move } = setup();
@@ -1119,9 +1340,6 @@ describe("Actions: the mouse aims and attacks", () => {
       move(x * FAR / 2, y * FAR / 2);
       assert.equal(aim(way === "tb" ? "lr" : "tb"), way, `${x},${y}`);
     }
-    const { aim, move } = setup();
-    move(0, FAR);
-    assert.equal(aim("lr"), "lr");
   });
 
   test("no key aims: the old grid keys are free", () => {
@@ -1222,14 +1440,14 @@ describe("Actions: the mouse aims and attacks", () => {
     }
   });
 
-  test("two flicks in one tick: the later; a downward one after another keeps the first", () => {
+  test("two flicks in one tick: the later, a downward one too", () => {
     const { aim, move } = setup();
     move(FAR, 0);
     move(-FAR, 0);
     assert.equal(aim(), "lr");
     move(FAR, 0, FLICK.restMs + 1);
     move(0, FAR);
-    assert.equal(aim(), "rl");
+    assert.equal(aim(), "bt");
   });
 
   test("a flick is in one poll only", () => {

@@ -129,41 +129,54 @@ const blades = (pen: Pen, rand: () => number, w: number, h: number, count: numbe
   }
 };
 
-const tuft: Draw = (pen, rand) => blades(pen, rand, 16, 10, 7);
+/**
+ * The small plants are drawn at the ground's own pixel size (one of theirs to one of its, never scaled), so they're
+ * as big as they were drawn smaller before, in fewer pixels.
+ */
+const SMALL = {
+  tuft: [10, 6], flowers: [11, 7], tallGrass: [13, 11], reeds: [14, 15], mushrooms: [11, 7], chips: [11, 6],
+  scrub: [14, 10],
+} as const;
+
+const tuft: Draw = (pen, rand) => blades(pen, rand, SMALL.tuft[0], SMALL.tuft[1], 5);
 
 const tallGrass: Draw = (pen, rand) => {
-  pen.rect(1, 12, 14, 2, TALL_BLADE.dark);
-  blades(pen, rand, 16, 13, 12, TALL_BLADE);
+  const [w, h] = SMALL.tallGrass;
+  pen.rect(1, h - 2, w - 2, 2, TALL_BLADE.dark);
+  blades(pen, rand, w, h - 1, 9, TALL_BLADE);
 };
 
 const REED = { dark: "#2c3b26", mid: "#3e5233", light: "#58704a", shine: "#7f9160" };
 
 const reeds: Draw = (pen, rand) => {
-  blades(pen, rand, 16, 18, 10, REED);
+  const [w, h] = SMALL.reeds;
+  blades(pen, rand, w, h, 8, REED);
   for (let i = 0; i < 3; i++) {
-    const x = 2 + Math.floor(rand() * 12), y = 1 + Math.floor(rand() * 5);
-    pen.rect(x, y + 3, 1, 15 - y, REED.mid);
+    const x = 2 + Math.floor(rand() * (w - 4)), y = 1 + Math.floor(rand() * 4);
+    pen.rect(x, y + 3, 1, h - 3 - y, REED.mid);
     pen.rect(x, y, 2, 4, "#5a3d26");
     pen.rect(x, y, 1, 3, "#7a5536");
   }
 };
 
 const mushrooms: Draw = (pen, rand) => {
-  blades(pen, rand, 16, 10, 3, REED);
+  const [w, H] = SMALL.mushrooms;
+  blades(pen, rand, w, H, 2, REED);
   const caps = ["#9fd8c8", "#c8b6e2", "#d8e6b0"];
-  for (let i = 0; i < 3; i++) {
-    const x = 1 + Math.floor(rand() * 11), h = 2 + Math.floor(rand() * 3), cap = caps[Math.floor(rand() * caps.length)]!;
-    pen.rect(x + 1, 10 - h, 1, h, "#d9d2bd");
-    pen.rect(x, 8 - h, 4, 2, cap);
-    pen.rect(x + 1, 7 - h, 2, 1, cap);
+  for (let i = 0; i < 2; i++) {
+    const x = 1 + Math.floor(rand() * (w - 5)), h = 1 + Math.floor(rand() * 2), cap = caps[Math.floor(rand() * caps.length)]!;
+    pen.rect(x + 1, H - h, 1, h, "#d9d2bd");
+    pen.rect(x, H - 2 - h, 3, 2, cap);
+    pen.rect(x + 1, H - 3 - h, 1, 1, cap);
   }
 };
 
 const flowers: Draw = (pen, rand) => {
-  blades(pen, rand, 16, 10, 5);
+  const [w, h] = SMALL.flowers;
+  blades(pen, rand, w, h, 4);
   const petals = ["#f4efe0", "#f2c94c", "#e58aa8", "#9ab8f2"];
-  for (let i = 0; i < 4; i++) {
-    const x = 2 + Math.floor(rand() * 11), y = 1 + Math.floor(rand() * 4), c = petals[Math.floor(rand() * petals.length)]!;
+  for (let i = 0; i < 3; i++) {
+    const x = 1 + Math.floor(rand() * (w - 3)), y = Math.floor(rand() * (h - 4)), c = petals[Math.floor(rand() * petals.length)]!;
     pen.rect(x, y + 1, 3, 1, c);
     pen.rect(x + 1, y, 1, 3, c);
     pen.rect(x + 1, y + 1, 1, 1, "#d9822b");
@@ -281,16 +294,17 @@ const rubble: Draw = (pen, rand) => {
 };
 
 const chips: Draw = (pen, rand) => {
-  for (let i = 0; i < 5; i++) {
-    const x = 1 + Math.floor(rand() * 12), y = 3 + Math.floor(rand() * 4), w = 2 + Math.floor(rand() * 2);
-    pen.rect(x, y, w, 2, rand() < 0.5 ? CUT.mid : CUT.light);
-    pen.rect(x, y + 1, w, 1, CUT.dark);
+  // Each flake in its own third with a gap between, so they never run together into one block.
+  for (let i = 0; i < 3; i++) {
+    const y = 1 + Math.floor(rand() * (SMALL.chips[1] - 2)), w = 2 + Math.floor(rand() * 2);
+    pen.rect(i * 4, y, w, 2, rand() < 0.5 ? CUT.mid : CUT.light);
+    pen.rect(i * 4, y + 1, w, 1, CUT.dark);
   }
 };
 
 const SCRUB = { dark: "#6c634d", mid: "#8f835f", light: "#b1a27a", shine: "#d4c596" };
 
-const scrub: Draw = (pen, rand) => blades(pen, rand, 16, 12, 9, SCRUB);
+const scrub: Draw = (pen, rand) => blades(pen, rand, SMALL.scrub[0], SMALL.scrub[1], 7, SCRUB);
 
 const cart: Draw = (pen, rand) => {
   for (let i = 0; i < 6; i++) pen.disc(6 + rand() * 12, 6 + rand() * 2, 2.5, rand() < 0.5 ? CUT.mid : CUT.light);
@@ -373,11 +387,11 @@ export const PROP_ART: Record<PropKind, PropArt> = {
   deadTree: { widthPx: 32, heightPx: 56, draw: deadTree },
   bush: { widthPx: 32, heightPx: 20, draw: bush },
   rock: { widthPx: 24, heightPx: 18, draw: rock },
-  tuft: { widthPx: 16, heightPx: 10, draw: tuft },
-  tallGrass: { widthPx: 16, heightPx: 14, draw: tallGrass },
-  flowers: { widthPx: 16, heightPx: 10, draw: flowers },
-  reeds: { widthPx: 16, heightPx: 18, draw: reeds },
-  mushrooms: { widthPx: 16, heightPx: 10, draw: mushrooms },
+  tuft: { widthPx: SMALL.tuft[0], heightPx: SMALL.tuft[1], draw: tuft },
+  tallGrass: { widthPx: SMALL.tallGrass[0], heightPx: SMALL.tallGrass[1], draw: tallGrass },
+  flowers: { widthPx: SMALL.flowers[0], heightPx: SMALL.flowers[1], draw: flowers },
+  reeds: { widthPx: SMALL.reeds[0], heightPx: SMALL.reeds[1], draw: reeds },
+  mushrooms: { widthPx: SMALL.mushrooms[0], heightPx: SMALL.mushrooms[1], draw: mushrooms },
   ruin: { widthPx: 16, heightPx: 24, draw: ruin },
   produce: { widthPx: 16, heightPx: 10, draw: produce },
   potions: { widthPx: 16, heightPx: 10, draw: potions },
@@ -387,8 +401,8 @@ export const PROP_ART: Record<PropKind, PropArt> = {
   fence: { widthPx: 16, heightPx: 12, draw: fence },
   dummy: { widthPx: 16, heightPx: 24, draw: dummy },
   rubble: { widthPx: 24, heightPx: 18, draw: rubble },
-  chips: { widthPx: 16, heightPx: 8, draw: chips },
-  scrub: { widthPx: 16, heightPx: 12, draw: scrub },
+  chips: { widthPx: SMALL.chips[0], heightPx: SMALL.chips[1], draw: chips },
+  scrub: { widthPx: SMALL.scrub[0], heightPx: SMALL.scrub[1], draw: scrub },
   cart: { widthPx: 24, heightPx: 20, draw: cart },
   crane: { widthPx: 56, heightPx: 80, draw: crane },
   shack: { widthPx: 16, heightPx: 24, draw: shack },

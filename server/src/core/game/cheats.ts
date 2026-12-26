@@ -1,7 +1,9 @@
-import { coreAtStep, distXZ, Health, Player, Stamina, stow, type Cheat, type CoreState } from "@infinite-tower/shared";
+import { coreAtStep, distXZ, Health, Player, Stamina, type Cheat, type CoreState } from "@infinite-tower/shared";
 import { takeCore } from "@infinite-tower/shared/fight";
 import { fullVitals } from "../content/player.js";
 import { QUESTS } from "../content/quests.js";
+import { startBattle } from "./battle.js";
+import { give } from "./give.js";
 import type { GameSession } from "./session.js";
 import { holds, progressStory, stepOn } from "./story.js";
 
@@ -15,7 +17,7 @@ export function runCheat(session: GameSession, cheat: Cheat): void {
         const at = session.overworld.playerPos(session.me);
         const spawn = session.overworld.map.spawns.filter((s) => s.enemy === cheat.enemy)
           .sort((a, b) => distXZ(a.at, at) - distXZ(b.at, at))[0];
-        session.overworld.startEncounter(session.me, null, cheat.enemy, spawn);
+        if (session.overworld.enterFight(session.me)) startBattle(session, null, cheat.enemy, spawn, cheat.count);
       }
       return;
     case "kill":
@@ -31,28 +33,17 @@ export function runCheat(session: GameSession, cheat: Cheat): void {
       battle?.room.edit(battle.seat, (world, me) => { world.require(me, Player).invulnerable = cheat.on; });
       session.link.send({ t: "invulnerable", on: cheat.on });
       return;
+    case "pace":
+      session.pace = cheat.pace;
+      session.link.send({ t: "pace", pace: cheat.pace });
+      return;
     case "keepInventory":
       session.keepInventory = cheat.on;
       session.link.send({ t: "keepInventory", on: cheat.on });
       return;
-    case "give": {
-      if (!session.inWorld) return;
-      let left = 0;
-      if (battle) {
-        battle.room.edit(battle.seat, (world, me) => {
-          const player = world.require(me, Player), stowed = stow(player.gear, cheat.item, cheat.count);
-          player.gear = stowed.gear;
-          left = stowed.left;
-        });
-      } else {
-        const stowed = stow(session.gear, cheat.item, cheat.count);
-        session.gear = stowed.gear;
-        left = stowed.left;
-        session.save();
-      }
-      session.link.send({ t: "given", item: cheat.item, count: cheat.count - left, left, gear: session.gear });
+    case "give":
+      give(session, cheat);
       return;
-    }
     case "coreStep": {
       const stepped = (core: CoreState) => coreAtStep(core, core.steps + (cheat.add ? 1 : -1));
       if (battle) {

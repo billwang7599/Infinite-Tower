@@ -47,6 +47,8 @@ export const OLD_QUARRY: RegionDef = {
   ],
   campfires: [{ x: -3.5, z: -12.5 }],
   spawn: { x: 3, z: -13 },
+  // Across the pit to the workings, from the wall at your back.
+  view: 3.4,
   arenaId: QUARRY_ARENA.id,
   duelArenaId: QUARRY_ARENA.id,
   enemySteps: 2,

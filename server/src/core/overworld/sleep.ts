@@ -1,7 +1,7 @@
 import { defineComponent, distXZ, type System, type Vec2 } from "@infinite-tower/shared";
 import { OverworldActor, OverworldPlayer, OverworldPos } from "./components.js";
 
-/** Twice the view's radius: whatever a player sees, or will in a few seconds, is about its business. */
+/** As far as a player is sent what's about (game/snapshot.ts VIEW_RADIUS_TILES): whatever they see is about its business. */
 export const AWAKE_TILES = 40;
 /** Worked out this often, not every tick. */
 const CHECK_TIME = 0.25;

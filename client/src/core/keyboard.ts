@@ -1,7 +1,7 @@
 import { Buttons } from "./buttons.js";
 
 // Returning true keeps the key from the page.
-type KeyListener = (key: string, repeat: boolean) => boolean;
+type KeyListener = (key: string, repeat: boolean, shift: boolean) => boolean;
 
 // A text field keeps its keys but the arrows, Esc, the digits and Backspace (a skill's word search picks and undoes
 // with them), and Enter and Tab where it sends (the chat's: Tab takes a command's suggestion).
@@ -15,7 +15,7 @@ function fieldKeeps(target: EventTarget | null, code: string): boolean {
 
 export class Keyboard extends Buttons {
   private listener: KeyListener = () => false;
-  private released: (key: string) => void = () => {};
+  private released: (key: string | null) => boolean | void = () => {};
   private capture: ((key: string) => boolean) | null = null;
 
   constructor(target: Window = window) {
@@ -23,17 +23,21 @@ export class Keyboard extends Buttons {
     target.addEventListener("keydown", (e) => this.keydown(e));
     target.addEventListener("keyup", (e) => {
       this.release(e.code);
-      this.released(e.code);
+      if (this.released(e.code)) e.preventDefault();
     });
     // Avoid stuck keys when the tab loses focus.
-    target.addEventListener("blur", () => this.releaseAll());
+    target.addEventListener("blur", () => {
+      this.releaseAll();
+      this.released(null);
+    });
   }
 
   listen(listener: KeyListener): void {
     this.listener = listener;
   }
 
-  onRelease(listener: (key: string) => void): void {
+  /** Every key let go, or null for all of them at once (the window lost its focus); true keeps it from the page. */
+  onRelease(listener: (key: string | null) => boolean | void): void {
     this.released = listener;
   }
 
@@ -53,6 +57,6 @@ export class Keyboard extends Buttons {
     }
     if (fieldKeeps(e.target, e.code)) return;
     this.press(e.code, e.repeat);
-    if (this.listener(e.code, e.repeat)) e.preventDefault();
+    if (this.listener(e.code, e.repeat, e.shiftKey)) e.preventDefault();
   }
 }

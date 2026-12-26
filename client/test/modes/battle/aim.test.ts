@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
-  addItem, BASE_STATS, Body, BOW, copyInput, drawTime, emptyBag, emptyEquipment, IDLE_INPUT, maxHpOf, newCore,
+  addItem, BASE_STATS, Body, BOW, Fighter, copyInput, drawTime, emptyBag, emptyEquipment, IDLE_INPUT, maxHpOf, newCore,
   packFor, Player, Projectile, quantizeInput, staminaMaxOf, toSteps, WEAPONS, World, type EnemyDef, type PlayerAction,
   type PlayerData, type Vec2, type Vec3,
 } from "@infinite-tower/shared";
@@ -58,6 +58,18 @@ describe("aiming where the crosshair is (the screen's centre)", () => {
     nearSpot(crosshairAim(eye, up, me, [], 10)!.at, { x: -1, y: 3 + (wallZ + 4) / 8, z: wallZ });
   });
 
+  test("a foe pressed close counts where the crosshair meets it, nearer than the floor's minimum", () => {
+    // Over the right shoulder at the foe's middle, 0.8 m ahead: the line meets its body about 0.4 m ahead of you.
+    const foe = foeAt(0.1, 0.8), shoulder = { x: 0.6, y: 1.9, z: -2 }, middle = { x: 0.1, y: 0.9, z: 0.8 };
+    const got = crosshairAim(shoulder, middle, me, [foe], 20);
+    assert.ok(got, "an aim");
+    const fromFoe = Math.hypot(got.at.x - 0.1, got.at.z - 0.8);
+    assert.ok(Math.abs(fromFoe - 0.4) < 1e-6, `on the foe's body: ${JSON.stringify(got.at)}`);
+    assert.ok(got.at.z < CROSSHAIR_MIN_M, `nearer than the minimum: ${got.at.z}`);
+    const toFoe = way(0.1, 0.8);
+    assert.ok(got.x * toFoe.x + got.z * toFoe.z > Math.cos(Math.PI / 6), `toward the foe: ${JSON.stringify(got)}`);
+  });
+
   test("none when what it shows is beside or behind the player", () => {
     const down = { x: 0, y: 6, z: -CROSSHAIR_MIN_M }, feet = { x: 0, y: 0, z: CROSSHAIR_MIN_M / 2 };
     assert.equal(crosshairAim(down, feet, me, [], 20), null);
@@ -66,7 +78,7 @@ describe("aiming where the crosshair is (the screen's centre)", () => {
 
 describe("an arrow loosed at the crosshair", () => {
   before(() => initPhysics());
-  const FULL_STEPS = toSteps(drawTime(BOW, WEAPONS["training-bow"], "fullTime"));
+  const FULL_STEPS = toSteps(drawTime(WEAPONS["training-bow"], "fullTime", BASE_STATS.strength));
   const STATUE: EnemyDef = {
     id: "wild-boar", name: "Statue", maxHp: 100, stats: BASE_STATS, radius: 0.85, walkSpeed: 0, turnRate: 0,
     poise: 1000, poiseRegen: 0, staggerTime: 1, attacks: {},
@@ -135,6 +147,36 @@ describe("an arrow loosed at the crosshair", () => {
       assert.equal(freeCamera(polled({}), fight.world, me), "aim", `${action}, ${afterLoose} steps after the loose`);
     }
     throw new Error("the arrow never landed");
+  });
+
+  test("at a foe pressed close on your right, with the crosshair on its middle, it hits and the fight says so", () => {
+    const SMALL: EnemyDef = { ...STATUE, radius: 0.3 }, wallM = 8;
+    const fight = new Fight({
+      arena: { id: "test", radius: wallM, look: "forest-clearing" },
+      players: [{
+        at: { x: 0, y: 0.05, z: 0 }, vitals: { hp: maxHpOf(BASE_STATS), stamina: staminaMaxOf(BASE_STATS) },
+        stats: BASE_STATS, core: newCore(), burden: "light", book: [],
+        gear: {
+          bag: emptyBag(), pack: packFor(null), quiver: addItem(packFor("training-quiver"), BOW.ammo, 5).bag,
+          equipment: { ...emptyEquipment(), rightHand: "training-bow", hip: "training-quiver" },
+        },
+      }],
+      enemies: [{ def: SMALL, at: { x: 0.5, y: 0.05, z: 0.5 }, yaw: 0 }],
+    });
+    for (let s = 0; s < 10; s++) fight.step([copyInput(IDLE_INPUT)]);
+    const me = fight.players[0]!, foe = fight.enemies[0]!, w = fight.world;
+    const mine = { ...w.require(me, Body).pos }, body = w.require(foe, Body), fighter = w.require(foe, Fighter);
+    const middle = { x: body.pos.x, y: body.pos.y - body.centerHeight + fighter.heightM / 2, z: body.pos.z };
+    const view = { yaw: 0, pitch: 0, fovRad: 1, eye: { x: mine.x + 0.6, y: mine.y + 1.9, z: mine.z - 2 }, at: middle };
+    const aimed = [{ e: foe, body, fighter }];
+    const aiming = copyInput(IDLE_INPUT);
+    readPlayerInput(polled({}), 0, "tb", aiming, playerAim({ lock: null, freeCamera: "aim", view }, aimed, mine, wallM).aim);
+    const input = quantizeInput(aiming), hits: unknown[] = [];
+    for (let s = 1; s < FULL_STEPS + 120; s++) {
+      fight.step([{ ...input, attack: s === 1 ? "light" : null, attackHeld: s <= FULL_STEPS }]);
+      hits.push(...fight.events.filter((ev) => ev.type === "hit" && ev.by === me && ev.target === foe));
+    }
+    assert.equal(hits.length, 1, `foe ${JSON.stringify(body.pos)}, me ${JSON.stringify(mine)}`);
   });
 
   test("on the floor, it sticks in the floor short of the spot", () => {

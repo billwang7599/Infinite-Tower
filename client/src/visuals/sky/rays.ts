@@ -1,4 +1,10 @@
-import { Color3, Constants, Effect, Matrix, PostProcess, Vector3, type Camera, type Texture } from "@babylonjs/core";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import type { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { Effect } from "@babylonjs/core/Materials/effect.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";
 import { smoothstep, type Vec3 } from "@infinite-tower/shared";
 import type { Sky } from "./sky.js";
 
@@ -35,7 +41,10 @@ void main(void) {
     weight *= DECAY;
   }
   vec2 off = (vUV - sunUV) * vec2(aspect, 1.0);
-  gl_FragColor = vec4(color.rgb + rayColor * (lit / total) / (1.0 + 3.0 * dot(off, off)), color.a);
+  // Laid on like light through a screen: it brightens what's dark most and can never push a channel past 1, so a
+  // dusk sky toward the sun keeps its colour instead of burning to flat white.
+  vec3 ray = min(rayColor * (lit / total) / (1.0 + 3.0 * dot(off, off)), vec3(1.0));
+  gl_FragColor = vec4(color.rgb + ray * (1.0 - min(color.rgb, vec3(1.0))), color.a);
 }`;
 
 export function sunRays(camera: Camera, depth: Texture, sky: Sky): void {

@@ -1,3 +1,4 @@
+import { RAMPS } from "../regions/palette.js";
 import {
   inRect, isSolid, regionAt, seededRandom, tileAt, type Rect, type TileKind, type Vec2, type Vec3, type WorldMap,
 } from "@infinite-tower/shared";
@@ -44,16 +45,33 @@ export function groundY(ledges: readonly Ledge[], x: number, z: number): number 
 /** The chibi's own extent inside its larger sprite quad. */
 const WALKER_VIEW = { halfWidthTiles: 0.4, heightTiles: 1.3 };
 
+/** How high it hides someone: a stall by its awning, a fountain by the column its water falls from. */
+const hidingY = (ledge: Ledge): number => ledge.awning?.topY ?? (ledge.look === "fountain" ? FOUNTAIN_TOP_Y : ledge.topY);
+
 export function hidesWalker(ledge: Ledge, eye: Vec3, feet: Vec3): boolean {
-  if ((ledge.awning?.topY ?? ledge.topY) < WALKER_VIEW.heightTiles / 2) return false;
+  const topY = hidingY(ledge);
+  if (topY < WALKER_VIEW.heightTiles / 2) return false;
   const away = Math.hypot(feet.x - eye.x, feet.z - eye.z) || 1;
   const rightX = (feet.z - eye.z) / away, rightZ = (eye.x - feet.x) / away;
-  const topY = ledge.awning?.topY ?? ledge.topY;
-  return [0, WALKER_VIEW.heightTiles].some((up) => [-1, 0, 1].some((side) => blocksView(ledge.rect, topY, eye, {
-    x: feet.x + rightX * side * WALKER_VIEW.halfWidthTiles,
-    y: feet.y + up,
-    z: feet.z + rightZ * side * WALKER_VIEW.halfWidthTiles,
-  })));
+  return [0, WALKER_VIEW.heightTiles].some((up) => [-1, 0, 1].some((side) => {
+    const at = {
+      x: feet.x + rightX * side * WALKER_VIEW.halfWidthTiles,
+      y: feet.y + up,
+      z: feet.z + rightZ * side * WALKER_VIEW.halfWidthTiles,
+    };
+    // A point of them inside the ledge (a wall at their elbow, the ledge under their feet) isn't them, hidden.
+    if (inRect(ledge.rect, at.x, at.z) && at.y <= topY) return false;
+    return blocksView(ledge.rect, topY, eye, at);
+  }));
+}
+
+/** The box a statue's figure fills, from the ground to its head, to test as a ledge with hidesWalker. */
+export function statueBlock(statue: Prop, widthTiles: number, heightTiles: number): Ledge {
+  const half = (widthTiles * statue.scale) / 2;
+  return {
+    rect: { x: statue.x - half, z: statue.z - half, w: half * 2, h: half * 2 },
+    topY: statue.y + heightTiles * statue.scale,
+  };
 }
 
 function blocksView(rect: Rect, topY: number, from: Vec3, to: Vec3): boolean {
@@ -84,12 +102,13 @@ const COUNTER_Y = 0.55;
 const AWNING_Y = 1.95;
 const HEARTH_Y = 0.8;
 const FOUNTAIN_RIM_Y = 0.6;
+const FOUNTAIN_TOP_Y = 2.6;
 const PLINTH_Y = 1.3;
 const STALLS: { kind: TileKind; goods: PropKind; awning?: readonly [string, string] }[] = [
-  { kind: "foodStall", goods: "produce", awning: ["#e8dcc0", "#4f7a3a"] },
-  { kind: "potionStall", goods: "potions", awning: ["#e8dcc0", "#5b3f8a"] },
-  { kind: "changerStall", goods: "scales", awning: ["#e8dcc0", "#a8862e"] },
-  { kind: "butcherStall", goods: "meat", awning: ["#e8dcc0", "#8a2a2a"] },
+  { kind: "foodStall", goods: "produce", awning: [RAMPS.plaster.light, RAMPS.leaves.shade] },
+  { kind: "potionStall", goods: "potions", awning: [RAMPS.plaster.light, RAMPS.clothBlue.mid] },
+  { kind: "changerStall", goods: "scales", awning: [RAMPS.plaster.light, RAMPS.gold.mid] },
+  { kind: "butcherStall", goods: "meat", awning: [RAMPS.plaster.light, RAMPS.clothRed.mid] },
   { kind: "forge", goods: "embers" },
 ];
 const TERRACE = { stepY: 1.2, tiles: 2, inQuarry: 4, ringTiles: 4, propChance: 0.18 };

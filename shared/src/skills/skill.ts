@@ -1,8 +1,20 @@
+import { FIXED_DT } from "../core/time.js";
+
 export const SKILL = {
-  cost: { form: 3, element: 2, modifier: 1 },
+  cost: { form: 8, element: 6, modifier: 3 },
+  /**
+   * A segment's words, past the first of a kind, weigh it down: each extra element, and each copy of a modifier,
+   * adds its share of the segment's cost and wind-up, and each repeat adds `repeatGrowth` × the last one's (the
+   * second Amplify +100%, the third +200%, ...). A modifier's first copy is about what it adds.
+   */
+  surcharge: {
+    element: 0.8, amplify: 0.5, widen: 0.5, pierce: 0.5, split: 0.8, extend: 1, swift: 0.5, delay: 0, follow: 0.3,
+  },
+  repeatGrowth: 2,
   // Placeholder: each segment after the first multiplies the whole skill's cost by this.
   chainGrowth: 2,
-  releaseTime: { base: 0.3, perWord: 0.1 },
+  // A plain one-element cast winds up about as long as a heavy.
+  releaseTime: { base: 0.7, perWord: 0.15 },
 };
 
 export const FORMS = ["bolt", "beam", "nova", "imbue", "self"] as const;
@@ -126,16 +138,37 @@ export function validateSkill(skill: Skill, known: ReadonlySet<Word>): SkillProb
   return problems;
 }
 
-export function skillCost(skill: Skill, scale = 1): number {
-  const { cost, chainGrowth } = SKILL;
-  const words = skill.segments.reduce(
-    (sum, { elements, modifiers }) => sum + cost.form + elements.length * cost.element + modifiers.length * cost.modifier,
-    0,
-  );
-  return words * chainGrowth ** (skill.segments.length - 1) * scale;
+/** 1 + the surcharges of a segment's extra words: what its cost and wind-up are multiplied by. */
+export function segmentWeight({ elements, modifiers }: Segment): number {
+  const { surcharge, repeatGrowth } = SKILL;
+  const copies = new Map<keyof typeof surcharge, number>([["element", Math.max(0, elements.length - 1)]]);
+  for (const modifier of modifiers) copies.set(modifier, (copies.get(modifier) ?? 0) + 1);
+  let weight = 1;
+  for (const [kind, n] of copies) {
+    if (n > 0 && surcharge[kind] > 0) weight += surcharge[kind] * (repeatGrowth ** n - 1) / (repeatGrowth - 1);
+  }
+  return weight;
 }
 
+/** One segment's own cost, before the chain's growth: what a held Beam pays a second, too. */
+export function segmentCost(segment: Segment): number {
+  const { cost } = SKILL;
+  const words = cost.form + segment.elements.length * cost.element + segment.modifiers.length * cost.modifier;
+  return words * segmentWeight(segment);
+}
+
+export function skillCost(skill: Skill, scale = 1): number {
+  const words = skill.segments.reduce((sum, segment) => sum + segmentCost(segment), 0);
+  return words * SKILL.chainGrowth ** (skill.segments.length - 1) * scale;
+}
+
+/** Weighed as the cost is: by word, each segment's words by its weight, and the chain's growth on the whole. */
 export function releaseTime(skill: Skill): number {
-  const words = skill.segments.reduce((sum, { elements, modifiers }) => sum + 1 + elements.length + modifiers.length, 0);
-  return SKILL.releaseTime.base + SKILL.releaseTime.perWord * words;
+  const { base, perWord } = SKILL.releaseTime;
+  const words = skill.segments.reduce(
+    (sum, segment) => sum + (1 + segment.elements.length + segment.modifiers.length) * segmentWeight(segment), 0,
+  );
+  const time = (base * segmentWeight(skill.segments[0]) + perWord * words) * SKILL.chainGrowth ** (skill.segments.length - 1);
+  // Up to a whole fight step, so it's released on the step it says.
+  return Math.ceil(time / FIXED_DT - 1e-6) * FIXED_DT;
 }

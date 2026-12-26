@@ -1,18 +1,27 @@
-import { Color3, MeshBuilder, TransformNode, type Mesh, type StandardMaterial } from "@babylonjs/core";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import { damp, Enemy, Health, STRIKES, type Strike } from "@infinite-tower/shared";
 import { fighter } from "../../battle/battle.js";
 import { loft } from "../../battle/person/loft.js";
 import { colorMaterial } from "../../materials.js";
-import { enemyMaterial } from "../shape.js";
+import { enemyMaterial, flashMaterials } from "../shape.js";
+import { dummyRig, fallFrom, tipRig, type DummyRig } from "./fall.js";
 
-const HIT_FLASH_COLOR = new Color3(0.9, 0.9, 0.9);
 const STRUCK_COLOR = new Color3(0.9, 0.7, 0.2);
 const UNLIT = Color3.Black();
 const WOBBLE_RAD = 0.25;
 const FALL_RAD = 1.45;
 
 interface DummyModel {
-  root: TransformNode;
+  rig: DummyRig;
+  node: TransformNode;
+  /** The fight's view: knocked down, it falls away from its eye. */
+  view: { eye: { x: number; z: number } };
+  down: boolean;
+  tiltRad: number;
   model: TransformNode;
   materials: StandardMaterial[];
   fills: Color3[];
@@ -29,16 +38,13 @@ export const trainingDummyVisual = fighter<DummyModel>("enemy", {
       materials.push(m);
       return m;
     };
-    const wood = mat("dummy-wood", "#6a4b30"), straw = mat("dummy-straw", "#b89a52");
+    const wood = mat("dummy-wood", "#6a4b30"), straw = mat("dummy-straw", "#6f5a3c");
     const rope = mat("dummy-rope", "#4a3a26");
     const mark = (name: string) => colorMaterial(scene, name, Color3.FromHexString("#3a3026"));
     const marks = { light: mark("dummy-light"), heavy: mark("dummy-heavy"), stab: mark("dummy-stab") };
-    const root = new TransformNode(`dummy-root-${e}`, scene);
-    root.parent = node;
-    root.position.y = -enemy.def.radius;
-    root.rotation.y = enemy.yaw;
+    const rig = dummyRig(scene, node, -enemy.def.radius, enemy.yaw);
     const model = new TransformNode(`dummy-model-${e}`, scene);
-    model.parent = root;
+    model.parent = rig.root;
     const part = (m: Mesh, material: StandardMaterial, x: number, y: number, z: number): Mesh => {
       m.parent = model;
       m.material = material;
@@ -72,21 +78,28 @@ export const trainingDummyVisual = fighter<DummyModel>("enemy", {
       0.5, 1.22, 0);
     part(MeshBuilder.CreateBox("dummy-stab", { width: 0.16, height: 0.16, depth: 0.04 }, scene), marks.stab,
       0, 1.05, 0.25);
-    return { root, model, materials, fills: materials.map((m) => m.emissiveColor.clone()), marks, clock: 0 };
+    return {
+      rig, node, view: ctx.battle.view, down: false, tiltRad: 0, model, materials,
+      fills: materials.map((m) => m.emissiveColor.clone()), marks, clock: 0,
+    };
   },
   dispose(model) {
-    model.root.dispose();
+    model.rig.pivot.dispose();
     for (const m of [...model.materials, ...Object.values(model.marks)]) m.dispose();
   },
   frame(model, world, e, dt) {
     const enemy = world.require(e, Enemy), health = world.require(e, Health);
     model.clock += dt;
     const down = health.hp <= health.floor;
-    const wobble = health.flash > 0 ? Math.sin(model.clock * 30) * WOBBLE_RAD * health.flash * 6 : 0;
-    model.model.rotation.x = damp(model.model.rotation.x, down ? -FALL_RAD : wobble, down ? 6 : 20, dt);
+    if (down && !model.down) fallFrom(model.rig, model.view.eye, model.node.position);
+    model.down = down;
+    const wobble = health.flash > 0 && !down ? Math.sin(model.clock * 30) * WOBBLE_RAD * health.flash * 6 : 0;
+    model.model.rotation.x = damp(model.model.rotation.x, wobble, 20, dt);
+    model.tiltRad = damp(model.tiltRad, down ? FALL_RAD : 0, 6, dt);
+    tipRig(model.rig, model.tiltRad);
     for (const strike of STRIKES) {
       model.marks[strike].emissiveColor.copyFrom(enemy.struck.includes(strike) ? STRUCK_COLOR : UNLIT);
     }
-    model.materials.forEach((m, i) => m.emissiveColor.copyFrom(health.flash > 0 ? HIT_FLASH_COLOR : model.fills[i]!));
+    flashMaterials(model.materials, model.fills, health.flash);
   },
 });

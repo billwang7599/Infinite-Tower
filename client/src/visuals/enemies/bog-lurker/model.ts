@@ -1,7 +1,18 @@
-import { Color3, Mesh, MeshBuilder, TransformNode, type StandardMaterial } from "@babylonjs/core";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { EnemyDef, Entity, Vec3 } from "@infinite-tower/shared";
 import type { ArenaScene } from "../../battle/scene.js";
-import { enemyMaterial, lengthwise, limb } from "../shape.js";
+import { FIGHTER_RAMPS, type FighterRampName } from "../../toon/palette.js";
+import { enemyMaterial, rampMaterial, lengthwise, limb } from "../shape.js";
+import { fadesWhole } from "../../battle/lens.js";
+import type { Muzzle } from "../snoutRoom.js";
+import { newFlinch, type Flinch } from "../flinch.js";
+
+/** The head's pivot and the jaws' front, in the model (see snoutRoom.ts); the skull is the widest part ahead. */
+export const LURKER_MUZZLE: Muzzle = { pivotY: 0.95, pivotZ: 1.05, tipY: 0.95, tipZ: 1.73, halfWidthM: 0.42 };
 
 export interface LurkerModel {
   root: TransformNode;
@@ -15,9 +26,13 @@ export interface LurkerModel {
   baseEmissive: Color3[];
   eyes: StandardMaterial;
   gait: number;
+  pace: number;
   visualYaw: number;
   spin: number;
   clock: number;
+  /** How far the model stands back from someone right in front (snoutRoom.ts), m. */
+  room: number;
+  flinch: Flinch;
 }
 
 export function disposeLurker(v: LurkerModel): void {
@@ -32,16 +47,17 @@ export function buildLurker(
   const { scene, sky } = ctx;
   const materials: StandardMaterial[] = [];
   const mat = (name: string, hex: string): StandardMaterial => {
-    const m = enemyMaterial(scene, name, hex, 0.08);
+    const m = hex.startsWith("#") ? enemyMaterial(scene, name, hex, 0.08)
+      : rampMaterial(scene, name, FIGHTER_RAMPS[hex as FighterRampName], 0.08);
     materials.push(m);
     return m;
   };
-  const hide = mat("lurker-hide", "#4d5c38");
-  const belly = mat("lurker-belly", "#8a8459");
-  const moss = mat("lurker-moss", "#668a32");
-  const dark = mat("lurker-dark", "#2e3624");
-  const teeth = mat("lurker-teeth", "#d6cfa8");
-  const eyes = mat("lurker-eyes", "#c8e05a");
+  const hide = mat("lurker-hide", "lurkerHide");
+  const belly = mat("lurker-belly", "lurkerBelly");
+  const moss = mat("lurker-moss", "lurkerMoss");
+  const dark = mat("lurker-dark", "lurkerDark");
+  const teeth = mat("lurker-teeth", "bone");
+  const eyes = mat("lurker-eyes", "lurkerAccent");
   eyes.emissiveColor = new Color3(0.2, 0.28, 0.05);
 
   const parts: Mesh[] = [];
@@ -87,7 +103,7 @@ export function buildLurker(
     return limb(scene, "l-ridge", v(0, y, z), v(0, y + 0.16, z - 0.1), 0.16, 0, 4);
   }), true)!, trunk, dark);
 
-  const head = node("l-head", model, 0, 0.95, 1.05);
+  const head = fadesWhole(node("l-head", model, 0, 0.95, 1.05));
   part(lengthwise(scene, "l-skull", [
     { z: -0.15, w: 0.45, h: 0.22, dy: 0.08 }, { z: 0.15, w: 0.53, h: 0.22, dy: 0.08 },
     { z: 0.5, w: 0.46, h: 0.15, dy: 0.04 }, { z: 0.66, w: 0.32, h: 0.1, dy: 0.02 },
@@ -139,6 +155,6 @@ export function buildLurker(
   const baseEmissive = materials.map((m) => m.emissiveColor.clone());
   return {
     root, model, trunk, head, jaw, tail, arms: [shoulder(-1), shoulder(1)], materials, baseEmissive, eyes, gait: 0,
-    visualYaw: yaw, spin: 0, clock: 0,
+    visualYaw: yaw, spin: 0, clock: 0, pace: 0, room: 0, flinch: newFlinch(),
   };
 }

@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  DEFAULT_LOOK, World, type Character, type PileSnap, type PlacedNpc, type PlayerSnap,
+  World, type Character, type PileSnap, type PlacedNpc, type PlayerSnap,
 } from "@infinite-tower/shared";
 import { Npc, OverworldActor, OverworldPos, Peer } from "../../../src/modes/overworld/components.js";
 import { ActorMirror } from "../../../src/modes/overworld/mirror.js";
 
-const ALICE: Character = { name: "Alice", gender: "girl", look: DEFAULT_LOOK };
-const snap = (o: Partial<PlayerSnap> = {}): PlayerSnap => ({ id: 7, x: 1, z: 2, vx: 0, vz: 0, fighting: false, ...o });
+const ALICE: Character = { name: "Alice", gender: "girl" };
+const snap = (o: Partial<PlayerSnap> = {}): PlayerSnap => ({ id: 7, x: 1, z: 2, vx: 0, vz: 0, fighting: false, joinable: false, ...o });
 
 function peers(world: World) {
   return [...world.query(Peer, OverworldActor, OverworldPos)].map(([, peer, actor, pos]) => ({ peer, actor, pos }));
@@ -17,11 +17,11 @@ describe("ActorMirror: other players", () => {
   test("a player is mirrored as a peer with their character, which is kept once it's been sent", () => {
     const world = new World(), mirror = new ActorMirror(world);
     mirror.apply([], [snap({ character: ALICE })], []);
-    mirror.apply([], [snap({ x: 3, fighting: true })], []);
+    mirror.apply([], [snap({ x: 3, fighting: true, joinable: true })], []);
     const [only, ...rest] = peers(world);
     assert.equal(rest.length, 0);
     assert.equal(only!.actor.kind, "peer");
-    assert.deepEqual(only!.peer, { character: ALICE, fighting: true });
+    assert.deepEqual(only!.peer, { character: ALICE, gear: {}, fighting: true, joinable: true });
     assert.equal(only!.pos.x, 3);
   });
 
@@ -54,6 +54,22 @@ describe("ActorMirror: other players", () => {
     mirror.apply([], [], []);
     mirror.apply([], [snap()], []);
     assert.equal(peers(world).length, 0);
+  });
+  test("what they wear is kept from the last time it was sent, and replaced when it's sent again", () => {
+    const world = new World(), mirror = new ActorMirror(world);
+    mirror.apply([], [snap({ character: ALICE, gear: { back: "canvas-backpack" } })], []);
+    mirror.apply([], [snap()], []);
+    assert.deepEqual(peers(world)[0]!.peer.gear, { back: "canvas-backpack" });
+    mirror.apply([], [snap({ gear: { cap: "wool-cap" } })], []);
+    assert.deepEqual(peers(world)[0]!.peer.gear, { cap: "wool-cap" });
+  });
+
+  test("one forgotten and sent again wears what they're sent with", () => {
+    const world = new World(), mirror = new ActorMirror(world);
+    mirror.apply([], [snap({ character: ALICE, gear: { back: "canvas-backpack" } })], []);
+    mirror.apply([], [], []);
+    mirror.apply([], [snap({ character: ALICE, gear: {} })], []);
+    assert.deepEqual(peers(world)[0]!.peer.gear, {});
   });
 });
 

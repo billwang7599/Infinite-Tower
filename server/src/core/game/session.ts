@@ -4,12 +4,12 @@
  */
 import {
   addFaith, blessingsOf, chunkData, chunkKey, chunksNear, CHUNK_SEND_TILES, CLOSE_CODES, coreStats, distXZ, emptyCloth,
-  farChunks, finishUse, FIXED_DT, gearBurden, grownVitals, Health, heldIn, hpRegenPerSec, JOIN_RANGE_TILES, maxHpOf,
-  moveGear, nearCampfire, NO_PILE, overworldPace, placePoint, roundTo, shedUnwieldable, skillOf, Stamina, staminaMaxOf,
-  startUse, stepUse, takeBackPoint, validateSkill, type Bag, type Burden, type Character, type ChunkData, type Cheat,
-  type CoinId, type CoreState, type Entity, type Faith, type Gear, type God, type InscriptionId, type ItemId,
+  farChunks, finishUse, FIXED_DT, gearBurden, grownVitals, headingToward, Health, heldIn, hpRegenPerSec, JOIN_RANGE_TILES, maxHpOf,
+  moveGear, nearCampfire, NO_PILE, overworldPace, placePoint, roundTo, sameWorn, shedUnwieldable, skillOf, Stamina,
+  staminaMaxOf, startUse, stepUse, takeBackPoint, validateSkill, wornGear, type Bag, type Burden, type Character, type ChunkData, type Cheat,
+  type CoinId, type CoreState, type Entity, type Faith, type Gear, type God, type Hair, type Heading, type InscriptionId, type ItemId,
   type SavedSettings, type ShownStat, type Skill, type Skillbook, type Spot, type StepInput, type Stats, type UseSpot,
-  type Using, type Vec2, type Vitals, type Word,
+  type Using, type Vec2, type Vitals, type Word, DEFAULT_PACE, type PaceName,
 } from "@infinite-tower/shared";
 import { takeCore } from "@infinite-tower/shared/fight";
 import { fullVitals, newPlayer } from "../content/player.js";
@@ -19,13 +19,14 @@ import type { Overworld } from "../overworld/overworld.js";
 import { getRegion, wakeRegion } from "../world/index.js";
 import { flowOf, regionOf } from "../world/world.js";
 import type { Account, PlayerLink, PlayerSave } from "../ports.js";
-import { arenaPileInView, arenaPiles, joinBattle, startBattle, type Battle } from "./battle.js";
+import { arenaPileInView, arenaPiles, joinBattle, resumeBattle, startBattle, type Battle } from "./battle.js";
 import type { Chat } from "./chat.js";
 import { runCheat } from "./cheats.js";
 import type { Duels } from "./duels.js";
 import { carveSigil, removeInscription } from "./carving.js";
+import { cutHair } from "./haircut.js";
 import { buy, exchange, openShop, sell } from "./shop.js";
-import { stateMsg } from "./snapshot.js";
+import { stateMsg, type Introduced } from "./snapshot.js";
 import { progressStory, questbookOf, type Story } from "./story.js";
 import { handOver, placeFor, takeQuest, talkTo, trainingInView, type Placed } from "./talk.js";
 import { startTraining } from "./training.js";
@@ -58,6 +59,12 @@ export function nearestOtherSession(
   return best?.session ?? null;
 }
 
+/** In an undecided battle that would take another player (the rules are the room's own). */
+const openToJoin = (s: GameSession): boolean => {
+  const battle = s.liveBattle;
+  return battle !== null && battle.room.refusal === null;
+};
+
 export class GameSession {
   battle: Battle | null = null;
   vitals: Vitals;
@@ -73,23 +80,29 @@ export class GameSession {
   faith: Faith;
   invulnerable = false;
   keepInventory = false;
+  /** The sword pace of fights this player starts: brisk, the game's, unless they chose another with cheats on. */
+  pace: PaceName = DEFAULT_PACE;
   private held: Gear;
   private soul: CoreState;
   private readonly knownWords: Word[];
   private ticks = 0;
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
   private walking: Walking | null = null;
-  private readonly introduced = new Set<Entity>();
+  /** Woke on the pad after a loss, so leaving the battle gives the longer grace. */
+  private wokeOnPad = false;
+  private readonly introduced: Introduced = new Map();
   private pileOpen: Entity | null = null;
   private using: Using | null = null;
   private readonly sentChunks = new Set<string>();
   /** The region they were last in: walking into another places the NPCs again. */
   private regionId: string | null = null;
   private wasReset = false;
+  /** Their connection dropped mid-fight: when their seat stops being held for them, as Date.now(); else null. */
+  private heldUntilMs: number | null = null;
 
   constructor(
     readonly account: Account,
-    readonly link: PlayerLink,
+    private current: PlayerLink,
     private readonly cheats: boolean,
     saved: PlayerSave,
     private readonly persist: (data: PlayerSave) => void,
@@ -108,15 +121,23 @@ export class GameSession {
     this.faith = saved.faith;
     this.pad = wakeRegion(saved.pad);
     this.soul = saved.core;
-    // Saves from when the bar was bigger.
-    this.vitals = { ...saved.vitals, stamina: Math.min(saved.vitals.stamina, staminaMaxOf(this.stats)) };
+    // A save's vitals are kept within the bars (one from when the bar was bigger, or edited by hand).
+    const within = (value: number, max: number) => Math.max(0, Math.min(value, max));
+    this.vitals = {
+      hp: within(saved.vitals.hp, maxHpOf(this.stats)),
+      stamina: within(saved.vitals.stamina, staminaMaxOf(this.stats)),
+    };
   }
+
+  /** Their connection: a new one replaces it when they come back to a fight. */
+  get link(): PlayerLink { return this.current; }
 
   /** Its weight sets how fast they walk the overworld. */
   get gear(): Gear { return this.held; }
   set gear(gear: Gear) {
     this.held = gear;
     this.updatePace();
+    this.updateWorn();
   }
 
   get core(): CoreState { return this.soul; }
@@ -136,12 +157,49 @@ export class GameSession {
 
   /** Sends `welcome`, then puts the player in the world, unless they have no character yet. */
   start(): void {
+    this.welcome();
+    if (this.character) this.enterWorld();
+  }
+
+  private welcome(): void {
     this.link.send({
       t: "welcome", vitals: this.vitals, core: this.core, settings: this.settings,
       character: this.character, gear: this.gear, knownWords: this.knownWords, skillbook: this.skillbook,
       chat: this.others.chat.recent(), questbook: questbookOf(this.story), cheats: this.cheats, faith: this.faith,
     });
-    if (this.character) this.enterWorld();
+  }
+
+  /** Their connection dropped mid-fight: the fighter stands there, still in it, until `untilMs` (Date.now()). */
+  holdSeat(untilMs: number): void {
+    const battle = this.liveBattle;
+    if (!battle) return;
+    this.heldUntilMs = untilMs;
+    battle.room.away(battle.seat);
+    this.save();
+  }
+
+  get away(): boolean { return this.heldUntilMs !== null; }
+
+  /** Away, and no longer held: the time ran out, or the fight ended without them. */
+  get holdOver(): boolean {
+    return this.heldUntilMs !== null && (Date.now() >= this.heldUntilMs || this.liveBattle === null);
+  }
+
+  /** Can wait for them: in a fight still on, and not closed by a save reset. */
+  get holdable(): boolean { return this.liveBattle !== null && !this.wasReset; }
+
+  /**
+   * Back on a new link (after a drop, or from another tab) while their fight is still on: the game as it is, then the
+   * fight where it stands, and they play their seat again.
+   */
+  resume(link: PlayerLink): void {
+    const battle = this.liveBattle;
+    if (!battle || !this.walking) return;
+    this.current = link;
+    this.heldUntilMs = null;
+    this.welcome();
+    this.sendWorld();
+    resumeBattle(this, battle);
   }
 
   input(seq: number, moveX: number, moveZ: number): void {
@@ -181,21 +239,33 @@ export class GameSession {
     this.closeBag();
     this.battle = null;
     this.overworld.endFight(this.me, this.overworld.map.safeTime);
+    if (this.wokeOnPad) this.overworld.wake(this.me, this.wakingWay);
+    this.wokeOnPad = false;
+  }
+
+  /** The way they face as they wake: out over their pad's view, as their camera does. */
+  private get wakingWay(): Heading {
+    return headingToward(getRegion(this.pad).view);
   }
 
   get region(): string {
     return regionOf(this.overworld.map, this.overworld.playerPos(this.me)).id;
   }
 
+  /** Lost a fight: the overworld gives the wake time's grace when they leave it. */
   wakeOnPad(): Vec2 {
+    this.wokeOnPad = true;
     const { spawn } = getRegion(this.pad);
     this.overworld.place(this.me, spawn);
     this.sendChunks(spawn);
     return spawn;
   }
 
-  /** Closed, lost, or taken over by another tab. Mid-fight, outcome.ts's LEAVING_LOSES says what that costs. */
+  /**
+   * Gone for good: closed, kicked, or not back in time. Mid-fight, outcome.ts's LEAVING_LOSES says what that costs.
+   */
   disconnect(): void {
+    this.heldUntilMs = null;
     const battle = this.battle;
     if (battle) battle.room.leave(battle.seat);
     this.walking?.overworld.leave(this.walking.me);
@@ -204,10 +274,12 @@ export class GameSession {
   }
 
   challenge(): void {
+    this.acted();
     this.others.duels.challenge(this);
   }
 
   answerChallenge(accept: boolean): void {
+    if (accept) this.acted();
     this.others.duels.answer(this, accept);
   }
 
@@ -216,11 +288,21 @@ export class GameSession {
   }
 
   joinBattle(): void {
+    this.acted();
     if (!this.inOverworld) return;
     const reach = JOIN_RANGE_TILES + LAG_SLACK_TILES;
-    const host = nearestOtherSession(this, this.others.online(), reach, (s) => s.liveBattle !== null);
+    // An open fight first, so a duel or a full fight beside it doesn't hide it; else the nearest refuses with why.
+    const host = nearestOtherSession(this, this.others.online(), reach, openToJoin)
+      ?? nearestOtherSession(this, this.others.online(), reach, (s) => s.liveBattle !== null);
     if (host) joinBattle(this, host);
     else this.link.send({ t: "joinRefused", reason: "nobodyNear" });
+  }
+
+  /** The online player with this username (any case), or null. */
+  onlineByUsername(username: string): GameSession | null {
+    const wanted = username.toLowerCase();
+    for (const s of this.others.online()) if (s.account.username.toLowerCase() === wanted) return s;
+    return null;
   }
 
   cheat(cheat: Cheat): void {
@@ -236,8 +318,23 @@ export class GameSession {
     if (!this.walking) this.enterWorld();
   }
 
+  /** Only for a character from before hair was a choice, and only once. */
+  setHair(hair: Hair): void {
+    if (this.character && !this.character.hair) this.wearHair(hair);
+  }
+
+  /** Saved at once and shown to everyone near. */
+  wearHair(hair: Hair): void {
+    if (!this.character) return;
+    const character = this.character = { ...this.character, hair };
+    this.save();
+    if (this.walking) this.overworld.playerData(this.me).character = character;
+    this.link.send({ t: "character", character });
+  }
+
   /** Refills HP and stamina, if the server's copy of you is standing by a campfire. */
   rest(): void {
+    this.acted();
     if (!this.inOverworld) return;
     if (!nearCampfire(this.overworld.map.layout, this.overworld.playerPos(this.me), LAG_SLACK_TILES)) return;
     const full = fullVitals(this.stats);
@@ -249,6 +346,7 @@ export class GameSession {
   }
 
   bindPad(): void {
+    this.acted();
     if (!this.inOverworld) return;
     const pad = this.overworld.padInView(this.me);
     if (pad === null) return;
@@ -259,6 +357,7 @@ export class GameSession {
   }
 
   useItem(at: UseSpot): void {
+    this.acted();
     if ((!this.inOverworld && !this.afterFight) || this.using) return;
     this.using = startUse(this.gear[at.in], at, this.useTarget());
     if (this.using) this.link.send({ t: "using", at });
@@ -267,6 +366,7 @@ export class GameSession {
   get busyUsing(): boolean { return this.using !== null; }
 
   openShop(): void {
+    this.acted();
     openShop(this);
   }
 
@@ -290,6 +390,10 @@ export class GameSession {
     removeInscription(this, inscription);
   }
 
+  haircut(hair: Hair): void {
+    cutHair(this, hair);
+  }
+
   /**
    * Taking from the pile they have open is first come first served: the overworld's copy is the one taken from. In
    * the arena after a win there's no cloth.
@@ -311,6 +415,7 @@ export class GameSession {
   }
 
   openPile(): void {
+    this.acted();
     const arena = this.afterFight;
     if (arena) this.pileOpen = arenaPileInView(arena, this.overworld);
     else if (this.inOverworld) this.pileOpen = this.overworld.pileInView(this.me);
@@ -320,10 +425,12 @@ export class GameSession {
   }
 
   talk(): void {
+    this.acted();
     talkTo(this);
   }
 
   train(): void {
+    this.acted();
     const foe = trainingInView(this);
     if (foe) startTraining(this, foe);
   }
@@ -341,14 +448,17 @@ export class GameSession {
       this.using = null;
       this.link.send({ t: "using", at: null });
     }
-    if (this.shop) {
-      this.shop = null;
-      this.link.send({ t: "shop", shop: null });
-    }
+    this.closeShop();
     if (this.gear.cloth.items.length === 0 && this.pileOpen === null) return;
     this.pileOpen = null;
     this.gear = { ...this.gear, cloth: emptyCloth(), pile: NO_PILE };
     this.link.send({ t: "gear", gear: this.gear });
+  }
+
+  closeShop(): void {
+    if (!this.shop) return;
+    this.shop = null;
+    this.link.send({ t: "shop", shop: null });
   }
 
   statPoint(stat: ShownStat, add: boolean): void {
@@ -437,6 +547,11 @@ export class GameSession {
     this.saveSoon();
   }
 
+  /** Talking, binding, using, opening or starting a fight ends the grace of logging in or waking on a pad. */
+  private acted(): void {
+    if (this.walking) this.overworld.acted(this.me);
+  }
+
   get inOverworld(): boolean { return this.battle === null && this.walking !== null; }
 
   get liveBattle(): Battle | null { return this.battle && !this.battle.over ? this.battle : null; }
@@ -471,8 +586,18 @@ export class GameSession {
     this.tickStanding();
     if (++this.ticks % STATE_EVERY_TICKS === 0) {
       this.sendChunks(this.overworld.playerPos(this.me));
-      this.link.send({ ...stateMsg(this.overworld, this.me, this.introduced), hp: roundTo(this.vitals.hp, 2) });
+      const state = stateMsg(this.overworld, this.me, this.introduced, this.joinableNear());
+      this.link.send({ ...state, hp: roundTo(this.vitals.hp, 2) });
     }
+  }
+
+  /** Who on this overworld a join would take in now, for the JOIN THE FIGHT prompt. */
+  private joinableNear(): Set<Entity> {
+    const joinable = new Set<Entity>();
+    for (const s of this.others.online()) {
+      if (s !== this && s.inWorld && s.overworld === this.overworld && openToJoin(s)) joinable.add(s.me);
+    }
+    return joinable;
   }
 
   private tickStanding(): void {
@@ -489,6 +614,13 @@ export class GameSession {
 
   private updatePace(): void {
     if (this.walking) this.overworld.playerData(this.me).pace = overworldPace(this.held, this.stats);
+  }
+
+  /** Replaced only when what shows changes, so the others are sent it only then. */
+  private updateWorn(): void {
+    if (!this.walking) return;
+    const walk = this.overworld.playerData(this.me), worn = wornGear(this.held.equipment);
+    if (!sameWorn(walk.worn, worn)) walk.worn = worn;
   }
 
   private tickAfterFight(): void {
@@ -550,11 +682,18 @@ export class GameSession {
     const { pad } = this, overworld = this.overworldOf();
     const me = overworld.join(
       this.character, (source, enemy, spawn) => startBattle(this, source, enemy, spawn), getRegion(pad).spawn,
+      this.wakingWay,
     );
     this.walking = { overworld, me };
     this.regionId = this.region;
-    this.introduced.clear();
     this.gear = this.held;
+    this.sendWorld();
+  }
+
+  /** The world's map and the chunks round them, as to a client that knows nothing yet. */
+  private sendWorld(): void {
+    const { overworld, me } = this;
+    this.introduced.clear();
     const { tiles: _, ...map } = overworld.map.layout, at = overworld.playerPos(me);
     this.link.send({ t: "world", world: { ...map, ...placeFor(this), pads: overworld.pads }, me: at });
     this.sentChunks.clear();

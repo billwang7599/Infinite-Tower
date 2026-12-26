@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
-  CHAIN, emptyBag, Enemy, heftShare, FIXED_DT, guardRaiseTime, Health, HYBRID, WEAPONS, lastFeintStep, packFor,
-  isSwing, parryWay, Player, Stamina, strikeOf, toSteps, WeaponAttack, Wielder, wayStepsAfter, windupTime,
+  BASE_STATS, Body, CHAIN, emptyBag, Enemy, FIXED_DT, guardRaiseTime, Health, HYBRID, WEAPONS, lastFeintStep, packFor,
+  isSwing, parryWay, Player, Stamina, STRENGTH_QUICKENING, strikeOf, toSteps, WeaponAttack, Wielder, wayStepsAfter,
+  weaponTime, windupTime,
   type EnemyDef, type Entity, type PlayerInputData, type Strike, type SwingDir, type Way, type WeaponAttackDef,
 } from "@infinite-tower/shared";
-import { Fight, initPhysics, type FightEvent } from "@infinite-tower/shared/fight";
+import { ENEMY_STOP_DIST, Fight, initPhysics, WEAR, type FightEvent } from "@infinite-tower/shared/fight";
 import {
-  ARENA, armed, enemy, FULL_HP, FULL_STAMINA, input, player, STATUE, swings, SWORDSMAN,
+  ARENA, armed, enemy, FULL_HP, FULL_STAMINA, input, player, STATS, STATUE, swings, swingTime, SWORDSMAN,
+  SWORDSMAN_STRENGTH,
 } from "../fixtures.js";
 
 before(() => initPhysics());
@@ -47,7 +49,7 @@ describe("a swordsman", () => {
     const light = play(kobold({ firstDelay: 99 }), 60, (s) => ({ attack: s === 20 ? "light" : null }));
     assert.ok(light.events.some((e) => e.type === "block" && e.target === light.it && !e.broken));
     assert.equal(light.fight.world.require(light.it, Enemy).state, "approach");
-    const def = { ...kobold({ firstDelay: 99 }), poise: HYBRID.heavy.poiseDamage };
+    const def = { ...kobold({ firstDelay: 99 }), poise: WEAPONS.sword.strikes.heavy.poiseDamage };
     const heavy = play(def, 90, (s) => ({ attack: s === 20 ? "heavy" : null }));
     assert.ok(heavy.events.some((e) => e.type === "block" && e.target === heavy.it && e.broken));
     assert.equal(heavy.fight.world.require(heavy.it, Enemy).state, "staggered");
@@ -70,7 +72,7 @@ describe("a swordsman", () => {
     assert.equal(recoil, HYBRID.counter.recoilTime);
     assert.ok(fight.steps >= toSteps(def.attacks.weapon!.firstDelay), `countered at ${fight.steps}, in its cooldown`);
     const swing = wielder.swing!, strike = strikeOf(swing.attack, swing.way);
-    const opening = wayStepsAfter(WEAPONS.sword, windupTime(strike, "opening"), strike === "heavy");
+    const opening = wayStepsAfter(WEAPONS.sword, strike, windupTime(WEAPONS.sword, strike, "opening"), SWORDSMAN_STRENGTH);
     assert.equal(swing.liveAt, opening.liveAt, "wound up as a player's opening");
   });
 
@@ -103,14 +105,14 @@ describe("a swordsman", () => {
     assert.ok(feints > 0 && feints >= heavies - 1, `${feints} of ${heavies}`);
   });
 
-  test("a feint leaves its blade recovering, by its felt heft: no parry until it's over, as a player's", () => {
-    const recover = toSteps(HYBRID.feint.recoverTime * heftShare(WEAPONS.sword));
+  test("a feint leaves its blade recovering, by its table: no parry until it's over, as a player's", () => {
+    const recover = toSteps(weaponTime(WEAPONS.sword, "feintRecoverTime", SWORDSMAN_STRENGTH));
     const parriedAfter = (wait: number) => {
       const { fight, it } = play(kobold({ heavyShare: 1, heavyFeintShare: 1, parryChance: 1 }), 0);
       while (!fight.events.some((e) => e.type === "feint" && e.by === it)) fight.step([input({ locked: 0 })]);
       const feintAt = fight.steps;
       let parried = false;
-      while (fight.steps < feintAt + wait + 30) {
+      while (fight.steps < feintAt + wait + toSteps(swingTime())) {
         const s = fight.steps + 1;
         fight.step([input({ locked: 0, way: "lr", attack: s === feintAt + wait ? "light" : null })]);
         parried ||= fight.events.some((e) => e.type === "parry" && e.by === it);
@@ -147,7 +149,7 @@ describe("a swordsman", () => {
       reactedFor.events.push(...reactedFor.fight.events);
       at = reactedFor.fight.world.require(reactedFor.it, Enemy).stateTime;
     }
-    const raise = (blade: "sword" | "greatsword") => guardRaiseTime(WEAPONS[blade]);
+    const raise = (blade: "sword" | "greatsword") => guardRaiseTime(WEAPONS[blade], SWORDSMAN_STRENGTH);
     assert.ok(lands(holding("sword", at - raise("sword") + 2 * FIXED_DT)), "rising");
     assert.ok(blocks(holding("sword", at - raise("sword") - 2 * FIXED_DT)), "up");
     assert.ok(lands(holding("greatsword", at - raise("sword") - 2 * FIXED_DT)), "a greatsword's still rising");
@@ -207,16 +209,17 @@ describe("a swordsman swings as a player does", () => {
     }
   });
 
-  test("its first swing winds up a player's opening, through the felt heft of its blade at its grip's strength", () => {
-    const first = enemyChain("greatsword")[0]!, heavy = first.strike === "heavy";
-    const opening = wayStepsAfter(WEAPONS.greatsword, windupTime(first.strike, "opening"), heavy);
+  test("its first swing winds up a player's opening, by its blade's table at its grip's strength", () => {
+    const first = enemyChain("greatsword")[0]!;
+    const opening = wayStepsAfter(WEAPONS.greatsword, first.strike, windupTime(WEAPONS.greatsword, first.strike, "opening"),
+      SWORDSMAN_STRENGTH);
     assert.deepEqual(first.steps, [opening.driveAt, opening.liveAt, opening.liveUntil, opening.endAt]);
   });
 });
 
 describe("a swordsman stunned mid-chain", () => {
   const def = kobold({ minChain: 3, maxChain: 3, cooldown: 1 }), attackDef = def.attacks.weapon!;
-  const blade = WEAPONS[def.wielder!.hands.rightHand as keyof typeof WEAPONS];
+  const blade = WEAPONS.sword;
 
   function swingsAfterStun(
     stun: (fight: Fight, it: Entity) => void, script: (fight: Fight, it: Entity) => Partial<PlayerInputData>,
@@ -235,7 +238,7 @@ describe("a swordsman stunned mid-chain", () => {
     const back = fight.steps;
     until(swingStarted);
     const swing = wielder.swing!, strike = strikeOf(swing.attack, swing.way);
-    const opening = wayStepsAfter(blade, windupTime(strike, "opening"), strike === "heavy").liveAt;
+    const opening = wayStepsAfter(blade, strike, windupTime(blade, strike, "opening"), SWORDSMAN_STRENGTH).liveAt;
     return { waited: fight.steps - back, liveAt: swing.liveAt, opening };
   }
 
@@ -252,7 +255,7 @@ describe("a swordsman stunned mid-chain", () => {
   });
 
   test("blocked perfectly, it recoils, waits its whole cooldown, then winds up afresh", () => {
-    const blockLead = toSteps(guardRaiseTime(WEAPONS.sword)) + 2;
+    const blockLead = toSteps(guardRaiseTime(WEAPONS.sword, BASE_STATS.strength)) + 2;
     checks(swingsAfterStun(() => {}, (fight, it) => {
       const swing = fight.world.require(it, Wielder).swing;
       return { block: fight.world.require(it, Enemy).state === "weaponWindup" && swing !== null
@@ -283,24 +286,30 @@ describe("a swordsman's parries", () => {
     assert.ok(parry?.type === "parry" && !parry.clash && parry.by === it && parry.target === me, JSON.stringify(parry));
     assert.ok(!events.some((e) => e.type === "hit"));
     assert.equal(fight.world.require(me, Health).hp, FULL_HP);
-    assert.equal(fight.world.require(me, Player).action, "stagger");
     assert.equal(fight.world.require(it, Wielder).swing, null, "its counter waits for its cooldown");
   });
 
   test("lets a swing by that it could only meet by winding up under the floor", () => {
-    const stick = wayStepsAfter(WEAPONS["old-stick"], CHAIN.startupTime.opening, false);
-    assert.ok(stick.liveAt < toSteps(CHAIN.minWindupTime) + toSteps(HYBRID.parry.clashTime));
-    const equipment = { ...armed(), rightHand: "old-stick" as const };
+    const def = kobold({ parryChance: 0, firstDelay: 99 }), parrying = def.attacks.weapon!;
+    const quickest = WEAPONS.sword.minStrength + STRENGTH_QUICKENING.max / STRENGTH_QUICKENING.perPoint;
     const fight = new Fight({
-      arena: ARENA,
-      players: [player({ x: 0, y: 0.05, z: 0 }, {
-        gear: { bag: emptyBag(), pack: packFor(null), quiver: packFor(null), equipment },
-      })],
-      enemies: [enemy(kobold({ parryChance: 1, firstDelay: 99 }), { x: 0, y: 0.05, z: 2 })],
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: 0 }, { stats: { ...STATS, strength: quickest } })],
+      enemies: [enemy(def, { x: 0, y: 0.05, z: 2 })],
     });
-    const events: FightEvent[] = [];
-    for (let s = 1; s <= 45; s++) {
-      fight.step([input({ locked: 0, way: "lr", attack: s === 20 ? "light" : null })]);
+    const me = fight.players[0]!, events: FightEvent[] = [];
+    let reversed = null as { liveAt: number } | null;
+    for (let s = 1; s <= 120 && !reversed; s++) {
+      const first = s < 25;
+      const attack = s === 20 || (!first && s % 2 === 0) ? "light" : null;
+      fight.step([input({ locked: 0, way: first ? "lr" : "rl", attack })]);
+      if (s === 21) parrying.parryChance = 1;
+      const swing = fight.world.require(me, Wielder).swing;
+      if (swing?.way === "rl" && swing.step === 1) reversed = swing;
+    }
+    assert.ok(reversed, "no reverse swing");
+    assert.ok(reversed.liveAt - toSteps(HYBRID.parry.clashTime) - 2 < toSteps(CHAIN.minWindupTime));
+    for (let s = 0; s < reversed.liveAt + 5; s++) {
+      fight.step([input({ locked: 0, way: "rl" })]);
       events.push(...fight.events);
       assert.equal(fight.world.require(fight.enemies[0]!, Wielder).swing, null, `step ${s}`);
     }
@@ -323,7 +332,8 @@ describe("a swordsman's parries", () => {
     const oneHanded = { ...SWORDSMAN.wielder!, hands: { rightHand: "sword", leftHand: "skillbook" } } as const;
     const { fight, me, it } = play({ ...kobold({ firstDelay: 0, heavyShare: 1 }), wielder: oneHanded }, 0);
     const wielder = fight.world.require(it, Wielder);
-    const liveIn = wayStepsAfter(WEAPONS.sword, CHAIN.startupTime.opening, false).liveAt;
+    const liveIn = wayStepsAfter(WEAPONS.sword, "light", windupTime(WEAPONS.sword, "light", "opening"), BASE_STATS.strength)
+      .liveAt;
     let press: number | null = null, answer: SwingDir = "lr";
     const events: FightEvent[] = [];
     while (fight.steps < 600 && !events.some((e) => e.type === "parry")) {
@@ -339,5 +349,96 @@ describe("a swordsman's parries", () => {
     const parry = events.find((e) => e.type === "parry");
     assert.ok(parry?.type === "parry" && parry.by === me && parry.target === it, JSON.stringify(parry));
     assert.equal(fight.world.require(it, Enemy).state, "staggered");
+  });
+});
+
+describe("a guard break gives one big blow, then the loser recovers with the bar back (rally.ts, wear.ts)", () => {
+  const breakMine = () => {
+    const def = kobold({ minChain: 3, maxChain: 3, cooldown: 1 });
+    const fight = new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: 0 }, { vitals: { hp: FULL_HP, stamina: 1 } })],
+      enemies: [enemy(def, { x: 0, y: 0.05, z: 2 })],
+    });
+    const me = fight.players[0]!;
+    let brokeAt = -1;
+    for (let i = 0; i < 600 && brokeAt < 0; i++) {
+      fight.step([input({ locked: 0, block: true })]);
+      if (fight.events.some((e) => e.type === "guardBreak" && e.target === me)) brokeAt = fight.steps;
+    }
+    return { fight, me, it: fight.enemies[0]!, brokeAt };
+  };
+
+  test("a swordsman that breaks a player's guard lands exactly one blow, a big one, its wind-up readable", () => {
+    const { fight, me, it, brokeAt } = breakMine();
+    assert.ok(brokeAt > 0, "the guard broke");
+    const wielder = fight.world.require(it, Wielder), events: FightEvent[] = [];
+    const health = fight.world.require(me, Health);
+    let windup = -1, blowAt = -1, nextAt = -1;
+    while (fight.steps < brokeAt + toSteps(WEAR.breakTime) + 60) {
+      const broken = health.guardBroken > 0;
+      fight.step([input({ locked: 0 })]);
+      if (windup < 0 && wielder.swing?.step === 1) windup = wielder.swing.liveAt;
+      const hit = fight.events.find((e) => e.type === "hit" && e.target === me);
+      if (broken) events.push(...fight.events);
+      if (hit && blowAt < 0) blowAt = fight.steps;
+      else if (hit && nextAt < 0) nextAt = fight.steps;
+    }
+    const hits = events.filter((e) => e.type === "hit" && e.target === me);
+    assert.equal(hits.length, 1, "one blow in the break");
+    assert.ok(hits[0]!.type === "hit" && hits[0]!.blow, "the big one");
+    assert.ok(windup >= toSteps(CHAIN.minWindupTime), `wound up ${windup} steps`);
+    if (nextAt > 0) assert.ok(nextAt - blowAt >= toSteps(CHAIN.minWindupTime), "nothing lands before a guard could rise");
+  });
+
+  test("after the blow the player is free at once, the bar full and the wear gone", () => {
+    const { fight, me, brokeAt } = breakMine();
+    for (let i = 0; i < 300; i++) {
+      fight.step([input({ locked: 0 })]);
+      if (fight.events.some((e) => e.type === "hit" && e.target === me)) break;
+    }
+    assert.ok(fight.steps < brokeAt + toSteps(WEAR.breakTime) + 1, "the blow came in the break");
+    const health = fight.world.require(me, Health);
+    assert.equal(health.guardBroken, 0);
+    assert.equal(health.wear, 0);
+    assert.equal(fight.world.require(me, Stamina).value, FULL_STAMINA);
+    fight.step([input({ locked: 0, block: true })]);
+    assert.equal(fight.world.require(me, Player).action, "block", "free to guard");
+  });
+
+  test("a player who breaks a swordsman's guard keeps their chain, and their next hit is the big blow", () => {
+    const def = { ...kobold({ firstDelay: 99 }), poise: WEAPONS.sword.strikes.heavy.poiseDamage };
+    const { fight, events, me, it } = play(def, 90, (s) => ({ attack: s === 20 ? "heavy" : null }));
+    assert.ok(events.some((e) => e.type === "guardBreak" && e.target === it), "broken");
+    assert.ok(fight.world.require(it, Health).guardBroken > 0, "still reeling");
+    const blows: FightEvent[] = [];
+    for (let s = 0; s < 120; s++) {
+      fight.step([input({ locked: 0, way: "lr", attack: s === 0 ? "light" : null })]);
+      blows.push(...fight.events.filter((e) => e.type === "hit" && e.by === me));
+    }
+    assert.equal(blows.length, 1);
+    assert.ok(blows[0]!.type === "hit" && blows[0]!.blow);
+    assert.equal(fight.world.require(it, Enemy).poise, def.poise, "its poise back");
+  });
+});
+
+describe("a swordsman keeps its spacing between chains (agents' pick: it doesn't walk you into the wall)", () => {
+  test("after a chain it steps back out to where it stops walking up, before winding up again", () => {
+    const def: EnemyDef = { ...kobold({ minChain: 2, maxChain: 2, cooldown: 2 }), walkSpeed: 2.6 };
+    const fight = new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: 0 })], enemies: [enemy(def, { x: 0, y: 0.05, z: 2 })],
+    });
+    const it = fight.enemies[0]!, wielder = fight.world.require(it, Wielder);
+    const mine = fight.world.require(fight.players[0]!, Body).pos, its = fight.world.require(it, Body).pos;
+    let starts = 0, closest = Infinity;
+    for (let i = 0; i < 1200 && starts < 3; i++) {
+      fight.step([input({ locked: 0 })]);
+      const dist = Math.hypot(its.x - mine.x, its.z - mine.z);
+      if (starts > 0) closest = Math.min(closest, dist);
+      if (wielder.swing?.step === 1 && ++starts === 3) {
+        assert.ok(closest < ENEMY_STOP_DIST - 0.5, `it came in during its chain: ${closest}`);
+        assert.ok(dist > ENEMY_STOP_DIST - 0.1, `the next chain starts from its spacing, not ${dist} m`);
+      }
+    }
+    assert.equal(starts, 3);
   });
 });

@@ -4,8 +4,8 @@ import {
   type QuestNews, type ServerMsgOf, type TradeNews, type WeaponId,
 } from "@infinite-tower/shared";
 import { BLESSING_TEXT, GOD_NAMES } from "../hud/blessings.js";
-import { battleResultLines, describeItems, type BattleOutcome } from "./battleResult.js";
-import type { Notifications } from "./state.js";
+import { battleResultLines, describeItems, fightDecidedLines, type BattleOutcome } from "./battleResult.js";
+import type { NoticeGroup, Notifications } from "./state.js";
 
 export type GameEvent =
   | { kind: "fightStarted" }
@@ -18,21 +18,32 @@ export type GameEvent =
   | { kind: "tooWeak"; item: WeaponId }
   | { kind: "noHands"; item: ItemId; displaced: ItemId }
   | { kind: "leftOnCloth"; items: ItemCounts }
-  | { kind: "given"; item: ItemId; count: number; left: number }
+  | { kind: "given"; item: ItemId; count: number; left: number; from?: string }
+  | { kind: "gave"; to: string; item: ItemId; count: number; left: number }
+  | { kind: "giveRefused"; to: string }
   | { kind: "healed" }
   | { kind: "noQuest" }
   | { kind: "chatRefused"; reason: ServerMsgOf<"chatRefused">["reason"] }
+  | { kind: "fightDecided"; outcome: Pick<BattleOutcome, "won" | "duel" | "spar"> }
   | { kind: "battleResult"; outcome: BattleOutcome }
   | { kind: "quest"; news: QuestNews }
   | { kind: "breakthrough"; core: CoreState }
   | { kind: "faith"; gained: Faith; blessed: BlessingGod[] }
-  | { kind: "trade"; news: TradeNews };
+  | { kind: "trade"; news: TradeNews }
+  | { kind: "reconnecting" }
+  | { kind: "reconnected" };
 
 type EventKind = GameEvent["kind"];
 type EventOf<K extends EventKind> = Extract<GameEvent, { kind: K }>;
 
+/** A line that combines with others of its kind while one shows (state.ts). */
+interface GroupedLine {
+  text: string;
+  group: NoticeGroup;
+}
+
 // A corner notice per line; an event can say nothing (and is still heard, for its sound).
-type EventMessage<E extends GameEvent> = (event: E) => string[];
+type EventMessage<E extends GameEvent> = (event: E) => (string | GroupedLine)[];
 
 /** One entry per event: a new kind of event without one doesn't compile. */
 export const EVENT_MESSAGES: { readonly [K in EventKind]: EventMessage<EventOf<K>> } = {
@@ -47,21 +58,29 @@ export const EVENT_MESSAGES: { readonly [K in EventKind]: EventMessage<EventOf<K
   noHands:      noHandsLines,
   leftOnCloth:  ({ items }) => [`You leave ${describeItems(items)} behind on the cloth.`],
   given:        givenLines,
+  gave:         gaveLines,
+  giveRefused:  ({ to }) => [`Nobody named ${to} is online.`],
   healed:       () => ["HP and stamina are restored."],
   noQuest:      () => ["There's no quest left to complete."],
   chatRefused:  ({ reason }) => [CHAT_REFUSED[reason]],
+  fightDecided: ({ outcome }) => fightDecidedLines(outcome),
   battleResult: ({ outcome }) => battleResultLines(outcome),
   quest:        ({ news }) => questLines(news),
   breakthrough: ({ core }) => [`Your core breaks through: ${coreName(core)}.`],
   faith:        faithLines,
   trade:        ({ news }) => tradeLines(news),
+  reconnecting: () => ["Lost the connection. Getting you back into the fight…"],
+  reconnected:  () => ["Connected again."],
 };
 
 export function say(to: Notifications, event: GameEvent): void {
   // TypeScript can't tie `event` to its own kind's entry, so the entry is read as taking any event.
   const lines = EVENT_MESSAGES[event.kind] as EventMessage<GameEvent>;
   to.said.set({ event });
-  for (const line of lines(event)) to.notify(line);
+  for (const line of lines(event)) {
+    if (typeof line === "string") to.notify(line);
+    else to.notify(line.text, line.group);
+  }
 }
 
 const PAD_BOUND = "You're bound to this summoning pad: you'll wake here when you die or come back.";
@@ -110,10 +129,25 @@ function noHandsLines({ item, displaced }: EventOf<"noHands">): string[] {
   return [`The ${bow} takes both hands, and there's no room in the bag ${away}.`];
 }
 
-function givenLines({ item, count, left }: EventOf<"given">): string[] {
-  const lines = count > 0 ? [`You get ${describeItems({ [item]: count })}.`] : [];
-  if (left > 0) lines.push(`The bag is full: ${describeItems({ [item]: left })} didn't fit.`);
+function givenLines({ item, count, left, from }: EventOf<"given">): (string | GroupedLine)[] {
+  const got = describeItems({ [item]: count });
+  const lines: (string | GroupedLine)[] = count > 0 ? [from ? `${from} gives you ${got}.` : `You get ${got}.`] : [];
+  if (left > 0) lines.push(didntFit("The bag", "bagFull", item, left));
   return lines;
+}
+
+function gaveLines({ to, item, count, left }: EventOf<"gave">): (string | GroupedLine)[] {
+  const lines: (string | GroupedLine)[] = count > 0 ? [`You give ${to} ${describeItems({ [item]: count })}.`] : [];
+  if (left > 0) lines.push(didntFit(`${to}'s bag`, `bagFull:${to}`, item, left));
+  return lines;
+}
+
+/** "The bag is full: 2 boar hides didn't fit.", and as more come while it shows, "...: 5 things didn't fit." */
+function didntFit(bag: string, key: string, item: ItemId, left: number): GroupedLine {
+  return {
+    text: `${bag} is full: ${describeItems({ [item]: left })} didn't fit.`,
+    group: { key, count: left, text: (total) => `${bag} is full: ${total} things didn't fit.` },
+  };
 }
 
 const TRADE_REFUSED: Record<Extract<TradeNews, { kind: "refused" }>["reason"], string> = {
@@ -126,6 +160,7 @@ const TRADE_REFUSED: Record<Extract<TradeNews, { kind: "refused" }>["reason"], s
   noSlot: "Your core has no room for another ring: it holds more as it grows.",
   carved: "That ring is carved into your core already.",
   notCarved: "That isn't carved into your core.",
+  sameHair: "That's how you wear it already.",
 };
 
 function tradeLines(news: TradeNews): string[] {
@@ -138,6 +173,7 @@ function tradeLines(news: TradeNews): string[] {
       : `${name} is unmade from your core, for ${paid}. It's gone.`];
   }
   const onCloth = news.onCloth ? ["Not all of it fits in the bag: the rest is on the cloth."] : [];
+  if (news.kind === "haircut") return [`Your hair is done, for ${formatPrice(news.price)}.`, ...onCloth];
   if (news.kind === "bought") {
     return [`You buy ${describeItems({ [news.item]: 1 })} for ${formatPrice(news.price)}.`, ...onCloth];
   }

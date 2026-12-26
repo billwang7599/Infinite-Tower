@@ -30,7 +30,12 @@ export interface WorldMap {
 export interface WorldLayout extends WorldMap {
   npcs: PlacedNpc[];
   traces: Vec2[];
-  pads: Vec2[];
+  pads: Pad[];
+}
+
+/** A summoning pad. `view`: the way whoever wakes on it looks out, in quarter turns right from north (any part of one). */
+export interface Pad extends Vec2 {
+  view: number;
 }
 
 /** Else the nearest: the land between regions is the nearest one's. */
@@ -47,7 +52,7 @@ export function regionAt(map: Pick<WorldMap, "regions">, x: number, z: number): 
 export const NPC_IDS = [
   "hollis", "maren", "tobin", "corwin", "ilse", "herald", "grocer", "apothecary", "smith", "changer", "bram", "captain",
   "cook", "tamsin", "chronicler", "priest", "foreman", "scavenger", "herbalist", "burner", "king", "innkeeper",
-  "carver", "butcher",
+  "carver", "butcher", "barber",
 ] as const;
 export type NpcId = (typeof NPC_IDS)[number];
 
@@ -130,6 +135,11 @@ export const START_HEADING: Heading = "south";
 export const HEADING_WAY: Readonly<Record<Heading, Vec2>> = {
   north: { x: 0, z: 1 }, east: { x: 1, z: 0 }, south: { x: 0, z: -1 }, west: { x: -1, z: 0 },
 };
+
+const TURNS: readonly Heading[] = ["north", "east", "south", "west"];
+
+/** The heading nearest a way of looking, in quarter turns right from north. */
+export const headingToward = (turns: number): Heading => TURNS[((Math.round(turns) % 4) + 4) % 4]!;
 
 /** Less than this on an axis (of a 0-1 input) isn't walking that way. */
 const DEAD_ZONE = 0.1;

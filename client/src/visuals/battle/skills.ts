@@ -1,11 +1,18 @@
-import {
-  Color3, Vector3, type Mesh, type ParticleSystem, type Scene, type StandardMaterial, type TransformNode,
-} from "@babylonjs/core";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import {
   releaseTime, SKILL_EFFECTS, SkillObject, type BodyData, type Reaction, type SkillElement, type SkilledData,
   type SkillObjectData, type Vec3,
 } from "@infinite-tower/shared";
 import type { Visual } from "../visuals.js";
+import type { HeldCard } from "./fx/cards.js";
+import { createFx, type FxKit } from "./fx/kit.js";
+import { GATHER, WAKE } from "./fx/skillFx.js";
 import type { ArenaScene } from "./scene.js";
 import {
   createArcs, createSkillParticles, createSkillShaders, lookOf, particleKeysOf, SHADER_LOOKS, type Arcs,
@@ -13,12 +20,19 @@ import {
 } from "./skillLooks.js";
 
 const CHANT_RADIUS_M = 1.3;
+const CHANT_WISPS_PER_S = 20;
 const CLOUD_ALPHA = 0.3;
 const PULSE_TIME_S = 0.35;
 // Where the sword sits on the battle sprite, from its body's centre, along the camera's right.
 const SWORD_SIDE_M = 0.45;
 const SWORD_UP_M = 0.25;
 const SHARD_COUNT = 7;
+/** A skill's light pool on the floor, as a share of its reach, and how bright. */
+const POOL_SHARE = 2.2;
+const POOL_MIN_M = 0.6;
+const POOL_ALPHA = 0.55;
+// A cloud's pool stays inside where it hurts, so its light never shows harm that isn't there.
+const CLOUD_POOL_SHARE = 0.9;
 const SPARK_COUNT = 24;
 
 export interface SkillKit {
@@ -26,6 +40,7 @@ export interface SkillKit {
   particles: SkillParticles;
   arcs: Arcs;
   bursts: Bursts;
+  fx: FxKit;
   floorY(at: Vec3): number;
   slashFor(look: LookKey | null): StandardMaterial;
   tick(dtS: number): void;
@@ -38,10 +53,11 @@ export function createSkillKit(
   const shaders = createSkillShaders(scene);
   const particles = createSkillParticles(scene);
   const arcs = createArcs(scene);
-  const bursts = createBursts(shaders, particles, arcs, floorY);
+  const fx = createFx(scene, floorY);
+  const bursts = createBursts(shaders, particles, arcs, floorY, fx);
   const slashes = new Map<LookKey, StandardMaterial>();
   return {
-    shaders, particles, arcs, bursts, floorY,
+    shaders, particles, arcs, bursts, fx, floorY,
     slashFor(look) {
       if (look === null) return plainSlash;
       let m = slashes.get(look);
@@ -57,8 +73,10 @@ export function createSkillKit(
       particles.tick(dtS);
       arcs.tick(dtS);
       bursts.tick(dtS);
+      fx.tick(dtS);
     },
     clear() {
+      fx.clear();
       bursts.clear();
       arcs.clear();
       particles.clear();
@@ -66,7 +84,11 @@ export function createSkillKit(
   };
 }
 
-export interface ChantCircle { look: LookKey; disc: Mesh; motes: ParticleSystem }
+/** `gatherS`: until the next mote of light is drawn in (fx/skillFx.ts). */
+export interface ChantCircle { look: LookKey; disc: Mesh; motes: ParticleSystem; gatherS: number }
+
+/** Where the chant's light gathers, up from the body's centre (m): the chest. */
+const GATHER_UP_M = 0.25;
 
 export function drawChantCircle(
   kit: SkillKit, c: ChantCircle | null, skilled: SkilledData, body: BodyData, node: TransformNode,
@@ -77,8 +99,8 @@ export function drawChantCircle(
   if (c && c.look !== look) c = dropChantCircle(kit, c);
   if (!c) {
     const key = skill ? particleKeysOf(skill.segments[0]!.elements)[0]! : "none";
-    const motes = kit.particles.stream(key, 20, CHANT_RADIUS_M * 0.8);
-    c = { look, disc: kit.shaders.take("disc", "circle", look), motes };
+    const motes = kit.particles.stream(key, CHANT_WISPS_PER_S, CHANT_RADIUS_M * 0.8);
+    c = { look, disc: kit.shaders.take("disc", "circle", look), motes, gatherS: 0 };
   }
   const feetY = node.position.y - body.centerHeight + 0.04;
   const progress = skill ? Math.min(1, skilled.castTime / releaseTime(skill)) : 1;
@@ -86,6 +108,12 @@ export function drawChantCircle(
   c.disc.scaling.setAll(skill ? 0.7 + 0.3 * progress : CHANT_RADIUS_M);
   c.disc.visibility = skill ? 0.3 + 0.7 * progress : 0.85;
   (c.motes.emitter as Vector3).set(node.position.x, feetY + 0.2, node.position.z);
+  c.motes.emitRate = CHANT_WISPS_PER_S;
+  c.gatherS -= kit.fx.dtS;
+  if (c.gatherS <= 0) {
+    c.gatherS = GATHER.everyS;
+    kit.fx.skills.gather(look, { x: node.position.x, y: node.position.y + GATHER_UP_M, z: node.position.z });
+  }
   return c;
 }
 
@@ -106,6 +134,8 @@ interface Drawn {
   lastTickLeft: number;
   pulseS: number;
   floorY: number;
+  pool: HeldCard | null;
+  wakeS: number;
 }
 
 function skillObject(
@@ -119,16 +149,26 @@ function skillObject(
       const { meshes, perSec, radiusM } = build(ctx.skills, lookOf(elements), o);
       const streams = particleKeysOf(elements).map((key) => ctx.skills.particles.stream(key, perSec, radiusM));
       const floorY = ctx.skills.floorY(o.pos);
-      return { ctx, o, elements, meshes, streams, lastTickLeft: o.tickLeft, pulseS: 0, floorY };
+      const pool = ctx.skills.fx.skills.pool(lookOf(elements));
+      return { ctx, o, elements, meshes, streams, lastTickLeft: o.tickLeft, pulseS: 0, floorY, pool, wakeS: 0 };
     },
     frame(d, world, e, dtS) {
       d.o = world.require(e, SkillObject);
       const at = place(d, dtS);
       d.lastTickLeft = d.o.tickLeft;
       for (const s of d.streams) (s.emitter as Vector3).set(at.x, at.y, at.z);
+      const floorY = d.o.kind === "cloud" ? d.floorY : d.ctx.skills.floorY(at);
+      const sizeM = Math.max(POOL_MIN_M, d.o.kind === "cloud" ? d.o.reachM * CLOUD_POOL_SHARE : d.o.reachM * POOL_SHARE);
+      const near = Math.max(0, 1 - (at.y - floorY) / 3);
+      d.pool?.place({ x: at.x, y: floorY + 0.03, z: at.z }, d.o.kind === "beam" ? POOL_MIN_M * 1.5 : sizeM, POOL_ALPHA * near);
+      if (d.o.kind === "bolt" && (d.wakeS -= dtS) <= 0) {
+        d.wakeS = WAKE.everyS;
+        d.ctx.skills.fx.skills.wake(lookOf(d.elements), at, Math.max(0.06, d.o.reachM * 0.35));
+      }
     },
     dispose(d) {
       gone?.(d);
+      d.pool?.drop();
       for (const mesh of d.meshes) d.ctx.skills.shaders.give(mesh);
       for (const s of d.streams) d.ctx.skills.particles.release(s);
     },
@@ -157,8 +197,17 @@ export const boltVisual = skillObject(
     if (has(d, "lightning") && Math.random() < 0.4) d.ctx.skills.arcs.flash(o.pos, jitter(o.pos, 0.7), 0.06);
     return o.pos;
   },
-  (d) => d.ctx.skills.bursts.impact(d.elements, d.o.pos),
+  (d) => {
+    d.ctx.skills.bursts.impact(d.elements, d.o.pos);
+    d.ctx.skills.fx.skills.hit(lookOf(d.elements), d.o.pos, d.ctx.skills.floorY(d.o.pos));
+  },
 );
+
+/**
+ * A tight beam: a thin core in a narrow sheath, far inside the reach it hits with, so neither fighter is hidden; a
+ * small light at the hand and a crisp contact at the far end that bursts each time it bites.
+ */
+const BEAM_LOOK = { sheath: 0.38, core: 0.16, start: 0.45, end: 0.8, startAheadM: 0.3 } as const;
 
 export const beamVisual = skillObject(
   ({ shaders }, look) => ({
@@ -166,23 +215,25 @@ export const beamVisual = skillObject(
       shaders.take("tube", "flow", look), shaders.take("tube", "flow", look),
       shaders.take("sphere", "flow", look), shaders.take("sphere", "flow", look),
     ],
-    perSec: 60,
-    radiusM: 0.2,
+    perSec: 30,
+    radiusM: 0.1,
   }),
   (d) => {
-    const { o } = d, [a, b, start, end] = d.meshes;
+    const { o } = d, [a, b, start, end] = d.meshes, B = BEAM_LOOK;
     const yaw = Math.atan2(o.dir.x, o.dir.z), rM = SKILL_EFFECTS.beam.radiusM;
-    for (const [mesh, k] of [[a!, 1], [b!, 0.35]] as const) {
+    for (const [mesh, k] of [[a!, B.sheath], [b!, B.core]] as const) {
       mesh.position.set(o.pos.x, o.pos.y, o.pos.z);
       mesh.rotation.y = yaw;
       mesh.scaling.set(rM * k, rM * k, Math.max(0.01, o.reachM));
     }
     const at = { x: o.pos.x + o.dir.x * o.reachM, y: o.pos.y, z: o.pos.z + o.dir.z * o.reachM };
     const flicker = 0.85 + 0.3 * Math.random();
-    start!.position.set(o.pos.x, o.pos.y, o.pos.z);
-    start!.scaling.setAll(rM * 1.2 * flicker);
+    start!.position.set(o.pos.x + o.dir.x * B.startAheadM, o.pos.y, o.pos.z + o.dir.z * B.startAheadM);
+    start!.scaling.setAll(rM * B.start * flicker);
     end!.position.set(at.x, at.y, at.z);
-    end!.scaling.setAll(rM * 1.6 * flicker);
+    end!.scaling.setAll(rM * B.end * flicker);
+    // Each bite: the element's own small burst where it lands.
+    if (o.tickLeft > d.lastTickLeft + 1e-6) d.ctx.skills.fx.skills.hit(lookOf(d.elements), at, d.ctx.skills.floorY(at));
     if (has(d, "lightning") && Math.random() < 0.5) d.ctx.skills.arcs.flash(o.pos, at, 0.05);
     return at;
   },
@@ -253,6 +304,8 @@ interface Fading {
   alpha: number;
   riseM?: number;
   floorY?: number;
+  /** Its height as a share of its width: a low dome hugging the floor, not a ball the camera sits inside. */
+  flatten?: number;
 }
 
 interface Bursts {
@@ -269,17 +322,20 @@ interface Bursts {
 }
 
 function createBursts(
-  shaders: SkillShaders, particles: SkillParticles, arcs: Arcs, floorY: (at: Vec3) => number,
+  shaders: SkillShaders, particles: SkillParticles, arcs: Arcs, floorY: (at: Vec3) => number, fx: FxKit,
 ): Bursts {
   const fading: Fading[] = [];
   const fade = (
     shape: "sphere" | "disc", mode: ShaderMode, look: LookKey, at: Vec3,
-    o: { lifeS: number; fromScale: number; toScale: number; alpha?: number; onFloor?: boolean },
+    o: { lifeS: number; fromScale: number; toScale: number; alpha?: number; onFloor?: boolean; flatten?: number },
   ) => {
     const mesh = shaders.take(shape, mode, look);
     mesh.position.set(at.x, o.onFloor ? floorY(at) + 0.05 : at.y, at.z);
     mesh.scaling.setAll(o.fromScale);
-    fading.push({ mesh, ageS: 0, lifeS: o.lifeS, fromScale: o.fromScale, toScale: o.toScale, alpha: o.alpha ?? 1 });
+    fading.push({
+      mesh, ageS: 0, lifeS: o.lifeS, fromScale: o.fromScale, toScale: o.toScale, alpha: o.alpha ?? 1,
+      ...o.flatten !== undefined && { flatten: o.flatten },
+    });
   };
   const radialArcs = (at: Vec3, count: number, reachM: number, lifeS: number) => {
     for (let i = 0; i < count; i++) {
@@ -307,10 +363,13 @@ function createBursts(
   return {
     nova(elements, at, radiusM) {
       const look = lookOf(elements);
-      fade("sphere", "shell", look, at, { lifeS: 0.45, fromScale: radiusM * 0.2, toScale: radiusM, alpha: 0.9 });
+      // A low shock dome sitting on the floor and a ring racing out: never a wall of colour over the caster.
+      const floorAt = { ...at, y: floorY(at) };
+      fade("sphere", "shell", look, floorAt, { lifeS: 0.4, fromScale: radiusM * 0.2, toScale: radiusM, alpha: 0.6, flatten: 0.35 });
       fade("disc", "ring", look, at, { lifeS: 0.55, fromScale: radiusM * 0.3, toScale: radiusM * 1.1, onFloor: true });
       for (const key of particleKeysOf(elements)) particles.burst(key, at, 50, 0.3, radiusM * 1.2);
       extras(elements, at, radiusM);
+      fx.skills.hit(look, at, floorY(at));
     },
     self(elements, at) {
       const look = lookOf(elements);
@@ -324,8 +383,10 @@ function createBursts(
       for (const key of particleKeysOf(elements)) particles.burst(key, at, 30, 1, 0.6);
     },
     impact(elements, at) {
-      fade("sphere", "shell", lookOf(elements), at, { lifeS: 0.25, fromScale: 0.2, toScale: 0.7 });
-      for (const key of particleKeysOf(elements)) particles.burst(key, at, 18, 0.15, 1.6);
+      // Fire bursts into tongues (fx/skillFx.ts) and more sparks: a clear ball of it round a body reads as a shield.
+      const look = lookOf(elements), flames = look === "fire";
+      if (!flames) fade("sphere", "shell", look, at, { lifeS: 0.25, fromScale: 0.2, toScale: 0.7 });
+      for (const key of particleKeysOf(elements)) particles.burst(key, at, flames ? 34 : 18, 0.15, 1.6);
       extras(elements, at, 1);
     },
     reaction(reaction, at) {
@@ -377,6 +438,7 @@ function createBursts(
           f.mesh.position.y = f.floorY! - f.mesh.scaling.y * 0.5 + up * f.riseM * f.mesh.scaling.y;
         } else {
           f.mesh.scaling.setAll(f.fromScale + (f.toScale - f.fromScale) * (1 - (1 - t) ** 3));
+          if (f.flatten !== undefined) f.mesh.scaling.y *= f.flatten;
           f.mesh.visibility = f.alpha * (1 - t) ** 1.5;
         }
         if (t < 1) continue;

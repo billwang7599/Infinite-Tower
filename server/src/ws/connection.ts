@@ -24,6 +24,8 @@ export class Connection implements PlayerLink {
   private refilledAtMs: number;
   private readonly incoming: DelayLine;
   private readonly outgoing: DelayLine;
+  /** The server closed it (flooding, bad messages, a kick), rather than the connection being lost. */
+  closedOnPurpose = false;
 
   /** `pingMs`: the round trip to simulate (0 is none). */
   constructor(
@@ -45,12 +47,17 @@ export class Connection implements PlayerLink {
   }
 
   close(code: number, reason: string): void {
+    this.closedOnPurpose = true;
     this.outgoing.push(() => this.ws.close(code, reason));
   }
 
   onMessage(handler: (msg: SessionMsg) => void): void {
     this.ws.on("message", (data) => {
-      if (!this.takeToken()) { this.ws.close(1008, "too many messages"); return; }
+      if (!this.takeToken()) {
+        this.closedOnPurpose = true;
+        this.ws.close(1008, "too many messages");
+        return;
+      }
       this.incoming.push(() => {
         const msg = parseClientMsg(String(data));
         if (msg?.t === "ping") this.send({ t: "pong", id: msg.id });

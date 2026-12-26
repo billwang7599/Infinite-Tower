@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { isSolid, tileAt, type Rect, type TileKind } from "@infinite-tower/shared";
-import { chunkScenery, groundY, hidesWalker, type Ledge } from "../../../src/visuals/overworld/scenery.js";
+import { chunkScenery, groundY, hidesWalker, statueBlock, type Ledge } from "../../../src/visuals/overworld/scenery.js";
 import { CASTLE_HALLS, crenelsOf, LOT_TILES, type Side } from "../../../src/visuals/overworld/town.js";
 import { testMap } from "../../fixtures/map.js";
 
@@ -315,14 +315,53 @@ describe("hidesWalker", () => {
     assert.equal(hidesWalker({ ...wall, topY: 1 }, eye, feet), false);
   });
 
-  test("a ledge under half their height, like the fountain's rim, never hides them, however low the camera", () => {
-    const rim = { rect: { x: -2, z: 1.6, w: 4, h: 3 }, topY: 0.6, look: "fountain" as const };
-    assert.equal(hidesWalker(rim, { x: 0, y: 2, z: 12 }, feet), false);
-    assert.equal(hidesWalker(rim, eye, feet), false);
+  test("a wall they walk right beside, off the line of sight, doesn't: their body can't be inside it", () => {
+    // The camera straight behind; the wall's face 0.2 tiles to their right, running past them toward the camera.
+    const alongside = { rect: { x: 0.2, z: -3, w: 2, h: 10 }, topY: 3 };
+    assert.equal(hidesWalker(alongside, { x: 0, y: 16, z: 14 }, feet), false);
+    assert.equal(hidesWalker(alongside, { x: -0.6, y: 16, z: 14 }, feet), false);
+  });
+
+  test("a ledge they stand on doesn't hide them", () => {
+    assert.equal(hidesWalker({ rect: { x: -2, z: -1, w: 4, h: 4 }, topY: 1.2 }, eye, { ...feet, y: 1.2 }), false);
+  });
+
+  test("a ledge under half their height never hides them, however low the camera", () => {
+    const low = { rect: { x: -2, z: 1.6, w: 4, h: 3 }, topY: 0.6, look: "quarry" as const };
+    assert.equal(hidesWalker(low, { x: 0, y: 2, z: 12 }, feet), false);
+    assert.equal(hidesWalker(low, eye, feet), false);
+  });
+
+  test("a fountain's column hides them from low, over a rim low enough to see over", () => {
+    const fountain = { rect: { x: -2, z: 1.6, w: 4, h: 3 }, topY: 0.6, look: "fountain" as const };
+    assert.equal(hidesWalker(fountain, { x: 0, y: 2, z: 12 }, feet), true);
   });
 
   test("a stall's awning hides them, even over a counter low enough to see over", () => {
     const counter = { ...wall, topY: 1 };
     assert.equal(hidesWalker({ ...counter, awning: { colors: ["#fff", "#000"], topY: 5 } }, eye, feet), true);
+  });
+});
+
+describe("statueBlock", () => {
+  const plinth = { rect: { x: -1, z: 3, w: 2, h: 2 }, topY: 1.3, look: "plinth" as const };
+  const statue = { kind: "statue" as const, x: 0, y: 1.3, z: 4, scale: 1 };
+  const block = statueBlock(statue, 2, 3.9);
+  const eye = { x: 0, y: 6, z: 14 };
+
+  test("stands on the plinth, as wide as the figure and as tall as plinth and figure together", () => {
+    assert.deepEqual(block.rect, { x: -1, z: 3, w: 2, h: 2 });
+    assert.ok(Math.abs(block.topY - 5.2) < 1e-9);
+  });
+
+  test("the figure hides a walker behind it that the low plinth alone wouldn't", () => {
+    const feet = { x: 0, y: 0, z: 1 };
+    assert.equal(hidesWalker(plinth, { x: 0, y: 30, z: 14 }, feet), false);
+    assert.equal(hidesWalker(block, { x: 0, y: 30, z: 14 }, feet), true);
+  });
+
+  test("a walker beside or in front of the statue isn't hidden", () => {
+    assert.equal(hidesWalker(block, eye, { x: 4, y: 0, z: 1 }), false);
+    assert.equal(hidesWalker(block, eye, { x: 0, y: 0, z: 7 }), false);
   });
 });

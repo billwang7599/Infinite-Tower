@@ -18,6 +18,8 @@ const shieldFacing = (face: Vec3): Held => ({ blade: UP, edge: unit(cross(UP, fa
 // m for the right hand from the fit; edges out, crossed blades are a width apart.
 export const BLOCK = {
   one: { hand: { x: 0.19, y: 0.075, z: 0.24 }, blade: { x: -1, y: 0.12, z: 0.2 }, supportM: 0.45, underM: 0.04 },
+  // Both hands on the hilt: the blade lies toward the sword side, so the pommel hand sits on the off side.
+  two: { blade: { x: 1, y: 0.1, z: 0.5 } },
   dual: { hand: { x: 0.14, y: -0.06, z: 0.26 }, blade: { x: -0.5, y: 0.8, z: 0.33 }, crossM: 0.11 },
   shield: { hand: { x: -0.08, y: 0.04, z: 0.3 } },
 } as const;
@@ -37,11 +39,14 @@ export function carryPose(kind: "dual" | "shield", side: 1 | -1, fit: GuardFit):
   return { offHand: at(OFF_CARRY.hand), off };
 }
 
-export function guardPose(kind: GuardKind, side: 1 | -1, fit: GuardFit): GuardPose {
+/** `twoHanded` (0 to 1) is how far the other hand is on the hilt: the one-blade block turns toward the sword side. */
+export function guardPose(kind: GuardKind, side: 1 | -1, fit: GuardFit, twoHanded = 0): GuardPose {
   const { at, turned } = placer(side, fit);
   if (kind === "shield") return { offHand: at(BLOCK.shield.hand), off: shieldFacing(AHEAD) };
   if (kind === "one") {
-    const { hand, blade, supportM, underM } = BLOCK.one, way = turned(blade);
+    const { hand, blade, supportM, underM } = BLOCK.one, two = BLOCK.two.blade, k = twoHanded;
+    const way = turned({ x: blade.x + (two.x - blade.x) * k, y: blade.y + (two.y - blade.y) * k,
+      z: blade.z + (two.z - blade.z) * k });
     const down = unit({ x: way.x * way.y, y: way.y * way.y - 1, z: way.z * way.y }), held = at(hand);
     return { hand: held, blade: way, edge: edgeToward(way), offHand: along(along(held, way, supportM), down, underM) };
   }

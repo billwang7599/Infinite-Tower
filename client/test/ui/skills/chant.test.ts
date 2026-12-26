@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MODIFIER_FITS, FORMS, WORDS, type Word, type WordKind } from "@infinite-tower/shared";
+import { MODIFIER_FITS, FORMS, skillCost, WORDS, type Skill, type Word, type WordKind } from "@infinite-tower/shared";
 import {
-  addWord, back, choices, KINDS, kindOpen, NO_CHANT, pickNumber, type ChantState,
+  addWord, back, choices, costText, KINDS, kindOpen, NO_CHANT, pickNumber, type ChantState,
 } from "../../../src/ui/skills/chant.js";
 
 const ALL: ReadonlySet<Word> = new Set(WORDS);
@@ -137,5 +137,15 @@ describe("the chant's words", () => {
       const form = MODIFIER_FITS[modifier as keyof typeof MODIFIER_FITS][0];
       assert.ok(allowed([form, "fire"]).includes(modifier), modifier);
     }
+  });
+});
+
+describe("a skill's cost, as shown", () => {
+  const split: Skill = { segments: [{ form: "bolt", elements: ["fire", "earth"], modifiers: ["split"] }] };
+
+  test("has at most one decimal, and never shows less than it costs", () => {
+    assert.ok(`${skillCost(split)}`.length > 6, "a cost that adds up to an unround float");
+    assert.equal(costText(split), "59.8 stamina");
+    assert.equal(costText({ segments: [{ form: "bolt", elements: ["fire"], modifiers: [] }] }), "14 stamina");
   });
 });

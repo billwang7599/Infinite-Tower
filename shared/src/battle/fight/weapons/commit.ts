@@ -1,18 +1,22 @@
 import type { Entity, System, World } from "../../../core/ecs.js";
 import { turnToward, type Vec2 } from "../../../core/math.js";
 import { FIXED_DT, toSteps } from "../../../core/time.js";
-import { HYBRID } from "../../../weapons/hybrid.js";
+import { HYBRID, weaponTime } from "../../../weapons/hybrid.js";
 import type { Hand } from "../../../items/gear.js";
-import { heftShare, isWeapon, weaponHandIn, WEAPONS } from "../../../weapons/weapons.js";
+import { isMelee, isWeapon, weaponHandIn, WEAPONS } from "../../../weapons/weapons.js";
 import { ActiveHit, Wielder, type SwingData, type WielderData } from "../../components.js";
 import type { FightEvent } from "../context.js";
-import { bladeLive, endChain, endSwing } from "./swing.js";
+import type { ArenaPhysics } from "../physics/arena-physics.js";
+import { roomAhead } from "../physics/room.js";
+import { missOpenSteps } from "./danger.js";
+import { bladeLive, endChain, endSwing, strengthIn } from "./swing.js";
 
 const { swinging } = HYBRID;
 
-function heftOf(world: World, e: Entity, hand: Hand): number {
-  const item = world.require(e, Wielder).hands[hand];
-  return isWeapon(item) ? heftShare(WEAPONS[item]) : 1;
+/** The weapon in `hand`'s whiff or feint recovery, at its wielder's grip strength. */
+function recoverTimeOf(world: World, e: Entity, hand: Hand, time: "whiffRecoverTime" | "feintRecoverTime"): number {
+  const wielder = world.require(e, Wielder), item = wielder.hands[hand], weapon = isWeapon(item) ? WEAPONS[item] : null;
+  return isMelee(weapon) ? weaponTime(weapon, time, strengthIn(world, e), wielder.pace) : 0;
 }
 
 export const committed = (swing: SwingData): boolean => swing.step < (swing.whiffed ? swing.endAt : swing.liveUntil);
@@ -23,9 +27,14 @@ export function canSwing(wielder: WielderData): boolean {
   return wielder.chains[hand].recoverSteps === 0 && !(swing?.hand === hand && swing.step < swing.endAt);
 }
 
-export function carrySpeed(swing: SwingData): number | null {
-  if (bladeLive(swing)) return swinging.lungeSpeed;
-  return swing.whiffed && swing.step < swing.endAt ? swinging.whiffCarrySpeed : null;
+/**
+ * How fast a swing carries its wielder along its way, or null when it doesn't. It carries no further than the body
+ * of a foe ahead (an agents' pick): a blade lands on a foe, it doesn't walk them back.
+ */
+export function carrySpeed(physics: ArenaPhysics, world: World, e: Entity, swing: SwingData): number | null {
+  const speed = bladeLive(swing) ? swinging.lungeSpeed
+    : swing.whiffed && swing.step < swing.endAt ? swinging.whiffCarrySpeed : null;
+  return speed === null ? null : Math.min(speed, roomAhead(physics, world, e, swing.dir, speed * FIXED_DT) / FIXED_DT);
 }
 
 export function steer(world: World, e: Entity, swing: SwingData, want: Vec2, dt: number): void {
@@ -40,7 +49,7 @@ export function steer(world: World, e: Entity, swing: SwingData, want: Vec2, dt:
 export function feint(world: World, e: Entity, events: FightEvent[]): void {
   const wielder = world.require(e, Wielder), swing = wielder.swing;
   if (swing) {
-    wielder.chains[swing.hand].recoverSteps = toSteps(HYBRID.feint.recoverTime * heftOf(world, e, swing.hand));
+    wielder.chains[swing.hand].recoverSteps = toSteps(recoverTimeOf(world, e, swing.hand, "feintRecoverTime"));
   }
   endSwing(world, e);
   endChain(wielder);
@@ -54,7 +63,7 @@ export function commitSystem(): System {
       for (const chain of Object.values(wielder.chains)) chain.recoverSteps = Math.max(0, chain.recoverSteps - 1);
       const swing = wielder.swing, hit = world.get(e, ActiveHit);
       if (!swing || swing.whiffed || swing.step !== swing.liveUntil || !hit || hit.alreadyHit.size > 0) continue;
-      const steps = toSteps(swinging.whiffRecoverTime * heftOf(world, e, swing.hand));
+      const steps = toSteps(recoverTimeOf(world, e, swing.hand, "whiffRecoverTime")) + missOpenSteps(swing);
       swing.whiffed = true;
       swing.endAt += steps;
       if (wielder.comboTime > 0) wielder.comboTime += steps * FIXED_DT;

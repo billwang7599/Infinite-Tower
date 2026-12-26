@@ -5,7 +5,12 @@ import type { Rect, WorldLayout } from "@infinite-tower/shared";
 import { townArt } from "../../../src/visuals/overworld/buildings.js";
 import { chunkScenery, type Ledge } from "../../../src/visuals/overworld/scenery.js";
 import type { House } from "../../../src/visuals/overworld/town.js";
+import { SMOOTH_UV_PER_TILE } from "../../../src/visuals/overworld/paint/atlas.js";
+import { SMOOTH_ON } from "../../../src/visuals/overworld/smooth.js";
 import { stubCanvas } from "../../fixtures/canvas.js";
+
+/** The share of the town atlas one tile of a face takes, in whichever look is drawn. */
+const PER_TILE = SMOOTH_ON ? SMOOTH_UV_PER_TILE : 1 / 16;
 import { testMap } from "../../fixtures/map.js";
 
 stubCanvas();
@@ -176,6 +181,27 @@ describe("the town's buildings", () => {
   });
 });
 
+describe("rounded stonework", () => {
+  // A lone pillar on a plaza.
+  const PLAZA = testMap([";;;;;;", ";;W;;;", ";;;;;;", ";;;;;;"], "kingdom");
+  const tris = buildAll(PLAZA, 12);
+
+  test("takes the atlas at the ground's own pixel size, never a whole picture squeezed onto each narrow side", () => {
+    const round = tris.filter((t) => t.owner.startsWith("column"));
+    assert.ok(round.length > 0);
+    // One atlas cell covers two tiles: the same share of the atlas a tile on every edge.
+    for (const t of round) {
+      for (let k = 0; k < 3; k++) {
+        const a = t.p[k]!, b = t.p[(k + 1) % 3]!, world = Math.hypot(...sub(b, a));
+        // Kept off a cell's edge by a hair, a short edge cut there reads a little short: judge the longer ones.
+        if (world < 0.25) continue;
+        const ua = t.uv[k]!, ub = t.uv[(k + 1) % 3]!, uv = Math.hypot(ub[0] - ua[0], ub[1] - ua[1]);
+        assert.ok(Math.abs(uv / world - PER_TILE) < 0.1 * PER_TILE, `${t.owner}: ${uv / world} an atlas a tile`);
+      }
+    }
+  });
+});
+
 describe("a house", () => {
   const map = testMap(Array.from({ length: 12 }, () => ";".repeat(16)), "kingdom");
   const tall = house({ x: -3, z: -3, w: 5, h: 6 }, { ridge: "z", wallY: 2.7 }, 2.7 + 2.1);
@@ -185,13 +211,13 @@ describe("a house", () => {
   test("its gable carries on the wall's picture under it, without a seam where they meet", () => {
     for (const x of [-2.6, -1.3, -0.4, 0.9]) {
       const [u0, v0] = pictureAt(tris, [x, 2.69, gableZ], north), [u1, v1] = pictureAt(tris, [x, 2.71, gableZ], north);
-      assert.ok(Math.abs(u1 - u0) < 1e-4 && Math.abs(v1 - v0 - 0.02 / 16) < 1e-4, `at ${x}: ${[u0, v0]} then ${[u1, v1]}`);
+      assert.ok(Math.abs(u1 - u0) < 1e-4 && Math.abs(v1 - v0 - 0.02 * PER_TILE) < 1e-4, `at ${x}: ${[u0, v0]} then ${[u1, v1]}`);
     }
   });
 
   test("its gable's picture isn't squashed toward the top, however tall the roof", () => {
     const [, v0] = pictureAt(tris, [-0.5, 4.72, gableZ], north), [, v1] = pictureAt(tris, [-0.5, 4.78, gableZ], north);
-    assert.ok(Math.abs(v1 - v0 - 0.06 / 16) < 1e-4, `${v0} to ${v1}`);
+    assert.ok(Math.abs(v1 - v0 - 0.06 * PER_TILE) < 1e-4, `${v0} to ${v1}`);
   });
 
   test("the roof's overhang is closed underneath", () => {

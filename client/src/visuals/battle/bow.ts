@@ -1,8 +1,14 @@
-import {
-  Color3, Mesh, MeshBuilder, Quaternion, TransformNode, Vector3, type Camera, type Scene, type StandardMaterial,
-} from "@babylonjs/core";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { flightAfter, Projectile, rangedOf, smoothstep, WEAPONS, type ProjectileData } from "@infinite-tower/shared";
 import { colorMaterial } from "../materials.js";
+import { refitHull } from "../toon/hull.js";
 import type { Visual } from "../visuals.js";
 import { buildRibbon, updateRibbon, type Ribbon } from "./slash.js";
 import type { BowLook, WeaponLook } from "./weapons.js";
@@ -114,6 +120,7 @@ export function pullString(bow: HeldBow, pull: number, nocked: boolean): void {
     bow.flex = flex;
     bend(bow.path, bow.halfM, bow.look.braceM, FLEX_M * flex);
     MeshBuilder.CreateTube("bow-stave", { path: bow.path, instance: bow.limbs });
+    refitHull(bow.limbs);
   }
   mid.set(ARROW_REST.x, ARROW_REST.y, -bow.look.braceM - bow.look.drawM * pull);
   span(bow.strings[0], bow.tips[0], mid);

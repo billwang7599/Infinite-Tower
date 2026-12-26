@@ -1,4 +1,4 @@
-import { DEFAULT_LOOK, ITEMS, LOOK_OPTIONS, seededRandom, type ItemId, type Look } from "@infinite-tower/shared";
+import { PLAYER_LOOK, ITEMS, LOOK_OPTIONS, seededRandom, type ItemId, type Look } from "@infinite-tower/shared";
 import { PX_PER_TILE, SPRITE_PX } from "@infinite-tower/client/src/gfx/grid.js";
 import { drawItem } from "@infinite-tower/client/src/gfx/items/items.js";
 import { STARTER_CLOTHES } from "@infinite-tower/client/src/gfx/look/outfit.js";
@@ -60,10 +60,10 @@ const inParts = (group: string, name: string, shotSet: string, look: Look): Temp
 
 export const TEMPLATES: readonly Template[] = [
   ...LOOK_OPTIONS.body.flatMap((body) => LOOK_OPTIONS.face.map((face) =>
-    inParts("Portraits, in parts", `portrait ${body} ${face}`, "portrait", { ...DEFAULT_LOOK, body, face }))),
-  ...LOOK_OPTIONS.body.map((body) => inParts("Chibi, in parts", `chibi ${body}`, "chibi", { ...DEFAULT_LOOK, body })),
+    inParts("Portraits, in parts", `portrait ${body} ${face}`, "portrait", { ...PLAYER_LOOK, body, face }))),
+  ...LOOK_OPTIONS.body.map((body) => inParts("Chibi, in parts", `chibi ${body}`, "chibi", { ...PLAYER_LOOK, body })),
   ...SHOT_SETS.filter((s) => s.name.startsWith("battle ")).map((s) =>
-    inParts("Battle sprite, in parts", s.name, s.name, DEFAULT_LOOK)),
+    inParts("Battle sprite, in parts", s.name, s.name, PLAYER_LOOK)),
   ...Object.entries(NPC_LOOKS).map(([id, npc]) => inParts("NPCs, in parts", `${id} portrait`, "portrait", npc.look)),
   ...Object.entries({
     "wild boar": boarSprite, "kobold swordsman": koboldSprite, "kobold greatsword": koboldGreatswordSprite,

@@ -1,5 +1,6 @@
 import type { EnemyId, NpcId } from "@infinite-tower/shared";
 import { personEnemyVisual } from "../battle/player.js";
+import type { SpriteView } from "../../gfx/views.js";
 import type { SpriteDraw } from "../sprites.js";
 import type { Visual } from "../visuals.js";
 import { lurkerVisual } from "./bog-lurker/animation.js";
@@ -21,11 +22,18 @@ import { trainingDummyVisual } from "./training-dummy/animation.js";
 import { trainingDummySprite } from "./training-dummy/sprite.js";
 import { boarVisual } from "./wild-boar/animation.js";
 import { boarSprite } from "./wild-boar/sprite.js";
+import { wardenVisual } from "./quarry-warden/animation.js";
+import { wardenSprite } from "./quarry-warden/sprite.js";
 
-/** The overworld's picture: a side view facing right. */
+/** The overworld's pictures. */
 export interface EnemySprite {
   sizeTiles: number;
+  /** The row its head's top (horns, comb or shell) is on in every view: the "!" goes just over it. */
+  headTopPx: number;
+  /** The side view, facing right. */
   draw: SpriteDraw;
+  /** The other views, the quarter ones turned to the right too. A view without one shows the side. */
+  views?: Partial<Record<Exclude<SpriteView, "side">, SpriteDraw>>;
 }
 
 export interface EnemyLook {
@@ -45,6 +53,7 @@ export const ENEMY_LOOKS: Record<EnemyId, EnemyLook> = {
   "training-dummy": { battle: trainingDummyVisual, sprite: trainingDummySprite },
   bram: { battle: personEnemyVisual, sprite: bramSprite, npc: "bram" },
   chicken: { battle: chickenVisual, sprite: chickenSprite },
+  "quarry-warden": { battle: wardenVisual, sprite: wardenSprite },
 };
 
 export function byEnemy<T>(f: (look: EnemyLook, id: EnemyId) => T): Record<EnemyId, T> {

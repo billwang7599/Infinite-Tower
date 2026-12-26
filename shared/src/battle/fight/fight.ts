@@ -7,6 +7,7 @@
 import { World, type Entity, type System } from "../../core/ecs.js";
 import { approach } from "../../core/math.js";
 import { FIXED_DT } from "../../core/time.js";
+import { DEFAULT_PACE, type PaceName } from "../../weapons/pace.js";
 import type { ArenaDef } from "../../world/arena.js";
 import { Body, Enemy, Health, Player, Projectile, SkillObject } from "../components.js";
 import { copyInput, PlayerInput, type PlayerInputData } from "../input.js";
@@ -14,10 +15,12 @@ import { PLAYER } from "../player.js";
 import { combatSystem } from "./combat.js";
 import type { FightContext, FightEvent, FightOutcome } from "./context.js";
 import { enemyBrainSystem } from "./behaviors/brain.js";
+import { groupSystem } from "./behaviors/group.js";
 import { sidestepSystem } from "./behaviors/sidestep.js";
 import { outcomeSystem } from "./outcome.js";
 import { ArenaPhysics } from "./physics/arena-physics.js";
 import { moveSystem } from "./physics/move.js";
+import { roomAhead } from "./physics/room.js";
 import { playerControllerSystem } from "./player/controller.js";
 import { useSystem } from "./player/use.js";
 import { skillSystem } from "./skills/cast.js";
@@ -29,7 +32,9 @@ import { ATTACKS, spawnEnemy, spawnPlayer, type FightSetup, type PlayerSetup } f
 import { hashFight, loadFight, saveFight, type FightSnapshot } from "./state.js";
 import { commitSystem } from "./weapons/commit.js";
 import { projectileSystem } from "./weapons/projectile.js";
+import { grindSystem } from "./weapons/rally.js";
 import { weaponSystem } from "./weapons/swing.js";
+import { wearSystem } from "./weapons/wear.js";
 
 /** How far below the feet a ray still finds the floor. */
 const GROUND_PROBE = 0.08;
@@ -51,14 +56,25 @@ function playerGroundSystem(physics: ArenaPhysics): System {
   };
 }
 
-/** Turns each enemy's wanted movement (Enemy.move) into velocity, after its behaviors and before the physics. */
-function enemyMotorSystem(): System {
+/**
+ * Turns each enemy's wanted movement (Enemy.move) into velocity, after its behaviors and before the physics; one told
+ * to stop short goes no further this step than a foe's body ahead. Any other goes no further than a reeling player's
+ * body (an agents' pick): the physics lets anything pass into one, and a walk would end inside them at the wall.
+ */
+function enemyMotorSystem(physics: ArenaPhysics): System {
   return (world, dt) => {
     for (const [e, enemy, body] of world.query(Enemy, Body)) {
       const v = body.vel, m = enemy.move, speed = m.speed * modsOf(world, e).moveFactor;
       if (m.halt) v.x = v.z = 0;
       v.x = approach(v.x, m.dirX * speed, m.accel * dt);
       v.z = approach(v.z, m.dirZ * speed, m.accel * dt);
+      const going = Math.hypot(v.x, v.z);
+      if (going === 0) continue;
+      const room = roomAhead(physics, world, e, { x: v.x / going, z: v.z / going }, going * dt, !m.stopShort);
+      if (room < going * dt) {
+        v.x *= room / (going * dt);
+        v.z *= room / (going * dt);
+      }
     }
   };
 }
@@ -72,6 +88,8 @@ export class Fight {
   readonly enemies: readonly Entity[];
   readonly duel: boolean;
   readonly yieldAt: number;
+  /** Its sword pace, a dev switch: the server's pick, sent to each client with the setup. */
+  readonly pace: PaceName;
   /** What an input's `locked` indexes: the enemies, or in a duel the players. */
   readonly targets: readonly Entity[];
   readonly outcome: FightOutcome = { state: "fighting", stateTime: 0 };
@@ -87,21 +105,28 @@ export class Fight {
     this.arena = { ...setup.arena };
     this.physics = new ArenaPhysics(this.arena.radius);
     this.duel = setup.duel ?? false;
-    this.seated = setup.players.map((p, i) => spawnPlayer(this.world, this.physics, p, this.duel ? i : 0));
-    this.enemies = setup.enemies.map((e) => spawnEnemy(this.world, this.physics, e));
+    this.pace = setup.pace ?? DEFAULT_PACE;
+    const started = setup.players.length - (setup.joiners ?? 0);
+    this.seated = setup.players.slice(0, started)
+      .map((p, i) => spawnPlayer(this.world, this.physics, p, this.duel ? i : 0, this.pace));
+    this.enemies = setup.enemies.map((e) => spawnEnemy(this.world, this.physics, e, this.pace));
     this.targets = this.duel ? this.players : this.enemies;
     this.yieldAt = setup.yieldAt ?? 0;
     for (const e of [...this.seated, ...this.enemies]) this.setFloor(e);
+    // Built in the order the fight was: the entities' order is the order systems run them in.
+    for (const p of setup.players.slice(started)) this.join(p);
     const ctx: FightContext = {
-      world: this.world, physics: this.physics, arena: this.arena, enemies: this.enemies, events: this.events,
-      outcome: this.outcome,
+      world: this.world, physics: this.physics, arena: this.arena, players: this.seated, enemies: this.enemies,
+      events: this.events, outcome: this.outcome,
     };
     this.systems = [
-      playerControllerSystem(this.targets, this.events, this.arena.radius),
+      wearSystem(), grindSystem(),
+      playerControllerSystem(this.targets, this.events, this.arena.radius, this.physics),
       enemyBrainSystem(),
       ...Object.values(ATTACKS).map((attack) => attack.system(ctx)),
+      groupSystem(),
       weaponSystem(),
-      windUpSystem(), sidestepSystem(ctx), enemyMotorSystem(),
+      windUpSystem(), sidestepSystem(ctx), enemyMotorSystem(this.physics),
       moveSystem(this.physics),
       playerGroundSystem(this.physics), combatSystem(ctx), commitSystem(), projectileSystem(ctx),
       statusSystem(),
@@ -117,7 +142,7 @@ export class Fight {
   }
 
   join(setup: PlayerSetup): Entity {
-    const e = spawnPlayer(this.world, this.physics, setup);
+    const e = spawnPlayer(this.world, this.physics, setup, 0, this.pace);
     this.setFloor(e);
     this.seated.push(e);
     return e;

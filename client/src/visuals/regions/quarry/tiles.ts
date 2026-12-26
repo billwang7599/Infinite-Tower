@@ -1,4 +1,6 @@
+import { SMOOTH_ON } from "../../overworld/smooth.js";
 import { groundPainters } from "../ground.js";
+import { stand } from "../smooth/growth.js";
 import { TOWN_TILES } from "../kingdom/tiles.js";
 import type { GroundPaint, TileLooks } from "../tiles.js";
 
@@ -68,12 +70,13 @@ export const QUARRY_WORKINGS = {
 } satisfies Partial<TileLooks>;
 
 export const QUARRY_TILES: TileLooks = {
-  grass: { ground: dust, props: { kinds: ["chips"], count: 0.12, scale: 0.7 } },
+  // In the smooth look scatter.ts thins them to a few clusters.
+  grass: { ground: dust, props: { kinds: ["chips"], count: SMOOTH_ON ? 3 : 0.12, scale: 1 } },
   flowers: { ground: dust, props: { kinds: ["chips", "rubble"], count: 1, scale: 0.7 } },
   path: { ground: rails },
   bridge: { ground: PAINT.planks },
   ruinFloor: { ground: PAINT.flagstones },
-  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["scrub"], count: 3, scale: 0.85 } },
+  tallGrass: { ground: PAINT.tallGrass, props: { kinds: ["scrub"], count: 3, scale: 1 }, growth: stand("straw") },
   tree: { ground: dust, props: { kinds: ["deadTree"], count: 1, scale: 0.6 } },
   rock: { ground: dust, props: { kinds: ["rubble"], count: 1, scale: 0.85 } },
   water: { ground: PAINT.riverbed },

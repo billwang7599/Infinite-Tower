@@ -1,16 +1,18 @@
 import { Chat } from "./chat/Chat.js";
 import { Dialogue } from "./dialogue/Dialogue.js";
+import { useDialogueFit } from "./dialogue/useDialogueFit.js";
 import { BattleHud } from "./hud/BattleHud.js";
 import { CoreCard } from "./hud/CoreCard.js";
 import { OverworldHud } from "./hud/OverworldHud.js";
 import { Notices } from "./notifications/Notices.js";
 import { AdminPanel } from "./screens/admin/AdminPanel.js";
+import { BarberScreen } from "./screens/barber/BarberScreen.js";
 import { CreationScreen } from "./screens/creation/CreationScreen.js";
 import { QuestbookScreen } from "./screens/questbook/QuestbookScreen.js";
 import { SettingsScreen } from "./screens/settings/SettingsScreen.js";
 import { TitleScreen } from "./screens/title/TitleScreen.js";
 import { useGame } from "./context.js";
-import { inWorld, type ScreenState } from "./state.js";
+import { inWorld, noticesHeld, type ScreenState } from "./state.js";
 import type { Store } from "./store.js";
 import { useStore } from "./useStore.js";
 
@@ -20,15 +22,22 @@ import { useStore } from "./useStore.js";
  * clears onto its white.
  */
 export function App() {
-  const { ui } = useGame();
+  const { ui, input } = useGame();
   const mode = useStore(ui.screen, (s) => s.mode);
   const phase = useStore(ui.title, (s) => s.phase);
   const creating = useStore(ui.creation, (s) => s.open);
   const panel = useStore(ui.panel, (s) => s.open);
   const panelWidthPx = useStore(ui.panel, (s) => s.widthPx);
-  const interaction = useStore(ui.overworld, (s) => s.interaction);
+  const overworldInteraction = useStore(ui.overworld, (s) => s.interaction);
+  const battleInteraction = useStore(ui.battle, (s) => s.interaction);
+  const talk = useDialogueFit();
+  // Re-rendered as either screen opens or closes, for noticesHeld.
+  useStore(ui.questbook, (s) => s.open);
+  useStore(ui.settingsScreen, (s) => s.open);
+  // As the HUD's prompt: hidden while a screen takes E.
+  const interactHeard = useStore(input.layer, () => input.worldHears("interact"));
   const playing = inWorld(mode, phase) && !creating;
-  const overworldHud = playing && mode === "overworld";
+  const interaction = mode === "battle" ? battleInteraction : overworldInteraction;
   const cheatsAllowed = import.meta.env.DEV;
   return (
     <>
@@ -43,10 +52,13 @@ export function App() {
       )}
       <Notices
         notices={ui.notifications.notices} dismiss={ui.notifications.dismissNotice}
-        besidePanelPx={overworldHud && panel ? panelWidthPx : null}
-        aboveRestButton={overworldHud && interaction !== null}
+        panelWidthPx={playing && panel ? panelWidthPx : null}
+        talkRightPx={playing && talk ? talk.left + talk.widthPx : null}
+        promptUp={playing && interactHeard && interaction !== null}
+        held={playing && noticesHeld(ui)}
       />
       <Fade screen={ui.screen} />
+      {playing && <BarberScreen />}
       {playing && <QuestbookScreen />}
       {playing && cheatsAllowed && <AdminPanel />}
       {playing && <SettingsScreen />}

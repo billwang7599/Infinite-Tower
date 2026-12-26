@@ -3,7 +3,13 @@ import type { NpcLook } from "../index.js";
 export const apothecaryLook: NpcLook = {
   name: "Mirela",
   look: {
-    body: "skinny", face: "soft", skin: "light", hair: "long", hairColor: "black", eyes: "sleepy",
+    body: "skinny", face: "soft", skin: "light", hair: "long", cut: "braid", hairColor: "black", eyes: "sleepy",
     eyeColor: "violet", mouth: "cat", outfit: "slate", accent: "violet",
+    costume: [
+      { wear: "coat", color: "cloth", trim: "accent" },
+      { wear: "neckcloth", color: "accent" },
+      { wear: "strap", color: "hide", trim: "madder" },
+      { wear: "hairpin", color: "accent" },
+    ],
   },
 };

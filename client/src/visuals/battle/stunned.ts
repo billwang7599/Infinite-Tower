@@ -1,13 +1,15 @@
-import { Body, type World } from "@infinite-tower/shared";
-import { insideSelf } from "../../modes/battle/camera.js";
+import type { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import { Body, type Vec3, type World } from "@infinite-tower/shared";
 import { STUN_CUE, type Stun } from "../../modes/battle/stun.js";
 import { LocalPlayer } from "../../modes/components.js";
+import { onScreen, type ScreenPoint } from "./overlay.js";
 import type { ArenaScene } from "./scene.js";
 
-// In the HUD's CSS pixels, as AIM_HUD.
+// The orbit and stars are in metres round your head; the vignette in shares of the view.
 export const STUN_HUD = {
-  orbitDownShare: 0.19, orbitXPx: 150, orbitYPx: 30, starPx: 20, farScale: 0.55, innerShare: 0.45, fewestStars: 3,
-  mostStars: 5, orbitRadPerSec: 3.2, spinRadPerSec: 2.5, popTime: 0.12, vignetteAlpha: 0.5, vignetteInnerShare: 0.45,
+  farScale: 0.55, innerShare: 0.45, fewestStars: 3, mostStars: 5, orbitRadPerSec: 3.2, spinRadPerSec: 2.5, popTime: 0.12,
+  vignetteAlpha: 0.5, vignetteInnerShare: 0.45, headOrbitXM: 0.18, headOrbitYM: 0.05, headStarM: 0.06, aboveHeadM: 0.2,
+  overCrownM: 0.08,
 };
 const NEAR_RGB = [255, 216, 74] as const;
 const FAR_RGB = [196, 150, 52] as const;
@@ -17,24 +19,38 @@ const VIGNETTE_RGB = "24, 16, 40";
 
 export interface StunStar { x: number; y: number; radiusPx: number; alpha: number; spinRad: number; near: number }
 
-export function stunStars(
-  stun: Stun, firstPerson: boolean, widthPx: number, heightPx: number, scale: number,
-): StunStar[] {
-  if (!firstPerson || stun.shown <= 0) return [];
-  const H = STUN_HUD, longShare = (stun.strength - STUN_CUE.minStrength) / (1 - STUN_CUE.minStrength);
+/** `head`: your head on screen circles them over it, sized by its pixels per metre; null (not on screen) shows none. */
+export function stunStars(stun: Stun, head: ScreenPoint | null): StunStar[] {
+  if (head === null || stun.shown <= 0) return [];
+  const H = STUN_HUD, starPx = H.headStarM * head.pxPerM;
+  const longShare = (stun.strength - STUN_CUE.minStrength) / (1 - STUN_CUE.minStrength);
   const count = Math.round(H.fewestStars + (H.mostStars - H.fewestStars) * longShare);
   const popped = 1 - (1 - Math.min(1, stun.age / H.popTime)) ** 2;
-  const sizePx = H.starPx * scale * (0.8 + 0.2 * stun.strength) * (0.5 + 0.5 * popped) * (0.6 + 0.4 * stun.shown);
+  const sizePx = starPx * (0.8 + 0.2 * stun.strength) * (0.5 + 0.5 * popped) * (0.6 + 0.4 * stun.shown);
   const stars = Array.from({ length: count }, (_, k): StunStar => {
-    const a = stun.age * H.orbitRadPerSec + (k * 2 * Math.PI) / count, near = (Math.sin(a) + 1) / 2;
+    const a = stun.age * H.orbitRadPerSec + (k * 2 * Math.PI) / count, spinRad = stun.age * H.spinRadPerSec + k;
+    const near = (Math.sin(a) + 1) / 2;
     return {
-      x: widthPx / 2 + Math.cos(a) * H.orbitXPx * scale,
-      y: heightPx * H.orbitDownShare + Math.sin(a) * H.orbitYPx * scale,
-      radiusPx: sizePx * (H.farScale + (1 - H.farScale) * near), alpha: stun.shown,
-      spinRad: stun.age * H.spinRadPerSec + k, near,
+      x: head.x + Math.cos(a) * H.headOrbitXM * head.pxPerM,
+      y: head.y + Math.sin(a) * H.headOrbitYM * head.pxPerM,
+      radiusPx: sizePx * (H.farScale + (1 - H.farScale) * near), alpha: stun.shown, spinRad, near,
     };
   });
-  return stars.sort((s1, s2) => s1.y - s2.y);
+  return stars.filter((s) => s.y + s.radiusPx > 0).sort((s1, s2) => s1.y - s2.y);
+}
+
+/** The 3D person's crown joint (the top of the hair), in the world; null for a sprite. */
+export function crownOf(node: TransformNode | undefined): Vec3 | null {
+  const crown = node?.getChildTransformNodes(false, (n) => n.name === "person-crown")[0];
+  if (!crown) return null;
+  const at = crown.computeWorldMatrix(true).getTranslation();
+  return { x: at.x, y: at.y, z: at.z };
+}
+
+/** Where the stars circle: just over the head as drawn, or, with no 3D person, over where the body's top would be. */
+export function starsOver(crown: Vec3 | null, body: Vec3, centerHeight: number): Vec3 {
+  return crown ? { ...crown, y: crown.y + STUN_HUD.overCrownM }
+    : { ...body, y: body.y + centerHeight + STUN_HUD.aboveHeadM };
 }
 
 export const vignetteAlpha = (stun: Stun): number => STUN_HUD.vignetteAlpha * stun.strength * stun.shown;
@@ -52,14 +68,15 @@ export function drawStun(
   vignette.addColorStop(1, `rgba(${VIGNETTE_RGB}, ${shade})`);
   g.fillStyle = vignette;
   g.fillRect(0, 0, widthPx, heightPx);
-  const firstPerson = insideSelf(ctx.battle.view.eye, me[2].pos), s = devicePixelRatio;
+  const s = devicePixelRatio, at = ctx.battle.blend.pos(world, me[0]);
+  const over = onScreen(starsOver(crownOf(ctx.nodes.get(me[0])), at, me[2].centerHeight), ctx.camera, widthPx, heightPx);
   g.save();
   g.strokeStyle = STAR_EDGE;
   g.lineWidth = 1.5 * s;
   g.lineJoin = "round";
   g.shadowColor = STAR_GLOW;
   g.shadowBlur = 6 * s;
-  for (const star of stunStars(stun, firstPerson, widthPx, heightPx, s)) {
+  for (const star of stunStars(stun, over)) {
     const rgb = NEAR_RGB.map((c, i) => Math.round(FAR_RGB[i]! + (c - FAR_RGB[i]!) * star.near));
     g.globalAlpha = star.alpha;
     g.fillStyle = `rgb(${rgb.join(", ")})`;

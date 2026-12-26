@@ -44,13 +44,13 @@ function deepest(
   const lofts: Loft[] = [torsoSections(build.bulk), bellySections(build.bulk)].map((sections) => ({
     node: m.chest, sections, roundness: ROUNDNESS,
   }));
-  const motion = MOTIONS.sword, held = motion.held(wayCut("tb", true));
+  const motion = MOTIONS.melee, held = motion.held(wayCut("tb", true));
   let worst = { depthM: 0, where: "" };
   const check = (
     what: string, state: EnemyState, t: number, k: number, swing: SwingData | null, gaitM = 0, guarded = 0,
   ) => {
     const p = koboldPose(state, t, k, wayCut(swing?.way ?? "tb", true), motion, swing && strokeOf(swing), held,
-      swing?.attack === "heavy", { kind: "one", raised: guarded });
+      swing?.attack === "heavy", { kind: "one", raised: guarded }, onGrip * (1 - guarded));
     m.hips.rotation.y = p.hipTwist;
     m.chest.rotation.set(p.bend, p.twist, 0);
     m.model.rotation.set(p.lean, 0, p.roll);
@@ -112,7 +112,7 @@ describe("the kobolds' arms go round their bodies", () => {
       const look = WEAPON_LOOKS[weapon], cut = wayCut("tb", true);
       const m = buildKobold(ctx, 1, new TransformNode("kobold", scene), { radius: 0.5 } as never, 0, look,
         ARM_REACH_M, build);
-      const p = koboldPose("approach", 0.5, 0.5, cut, MOTIONS.sword, null, MOTIONS.sword.held(cut), false,
+      const p = koboldPose("approach", 0.5, 0.5, cut, MOTIONS.melee, null, MOTIONS.melee.held(cut), false,
         { kind: "one", raised: 1 });
       const hand = m.swordArm.hand;
       hand.rotationQuaternion = holdingOf(p.blade, p.edge, new Quaternion());
@@ -134,12 +134,13 @@ describe("the kobolds' arms go round their bodies", () => {
 });
 
 describe("a hit-stop on a kobold: its blade holds, then goes on with no jump", () => {
-  const PER_SEC = 240;
+  const PER_SEC = 240, CATCH_UP = 1.25;
 
   function run(contact: "hit" | "blocked" | null) {
     const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
     world.add(e, FighterStats, BASE_STATS);
     const enemy = world.add(e, Enemy, { def: { radius: 0.5 }, state: "weapon", stateTime: 0, duration: 0.5, yaw: 0 } as
@@ -147,7 +148,7 @@ describe("a hit-stop on a kobold: its blade holds, then goes on with no jump", (
     const wielder = world.add(e, Wielder,
       newWielder({ rightHand: "kobold-blade", leftHand: null, active: "rightHand" }, ARM_REACH_M));
     const hitStops = new Map<Entity, HitStop>(), ctx = {
-      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops, skills: {},
+      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops, skills: { fx: { watch() {}, contact() {} } },
       materials: { slashFx: new StandardMaterial("slash", scene) }, battle: { blend: new Blend(), corrections: [] },
     } as unknown as ArenaScene;
     const drawn = koboldSwordsmanVisual.spawn(ctx, world, e), hand = drawn.drawing.swordArm.hand;
@@ -188,7 +189,8 @@ describe("a hit-stop on a kobold: its blade holds, then goes on with no jump", (
       for (const i of held.slice(1)) assert.ok(moved(stopped[i]!, stopped[i - 1]!) < 1e-6, `still on frame ${i}`);
       for (let i = held[0]!; i < stopped.length; i++) {
         const m = moved(stopped[i]!, stopped[i - 1]!);
-        assert.ok(m <= fastest, `${m.toFixed(3)} m on frame ${i}: a jump`);
+        // Catching up with the fight after the stop, it runs a little quicker than the swing ever does.
+        assert.ok(m <= CATCH_UP * fastest, `${m.toFixed(3)} m on frame ${i}: a jump`);
       }
     });
   }
@@ -206,7 +208,8 @@ describe("a kobold raises its guard while its block is up", () => {
   ) {
     const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
     world.add(e, FighterStats, { ...BASE_STATS, strength });
     const enemy = world.add(e, Enemy, { def: { radius: 0.5 }, state: "approach", stateTime: 0, duration: 0, yaw: 0 } as
@@ -215,7 +218,7 @@ describe("a kobold raises its guard while its block is up", () => {
     const attack = { def: { blockReactTime: BLOCK_REACT_TIME } } as unknown as WeaponAttackData;
     if (blocks) world.add(e, WeaponAttack, attack);
     const ctx = {
-      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: {},
+      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: { fx: { watch() {}, contact() {} } },
       materials: { slashFx: new StandardMaterial("slash", scene) }, battle: { blend: new Blend(), corrections: [] },
     } as unknown as ArenaScene;
     const drawn = visual.spawn(ctx, world, e), hand = drawn.drawing.swordArm.hand;
@@ -245,7 +248,7 @@ describe("a kobold raises its guard while its block is up", () => {
     .flatMap((f, i) => i > 0 && f.time > from && f.time < to ? [Vector3.Distance(f.hand, frames[i - 1]!.hand)] : []));
 
   for (const kobold of kobolds) {
-    test(`${kobold.weapon}: up only once its block is, eased over its guard's shift by heft, never jumping`, () => {
+    test(`${kobold.weapon}: up only once its block is, eased over its guard's shift by its raise time, never jumping`, () => {
       const { frames, upAt } = run(kobold, STUN_AT), unguarded = run(kobold, STUN_AT, false).frames;
       const shiftTime = guardShiftTime(WEAPONS[kobold.weapon]);
       const at = (time: number) => handAtTime(frames, time), share = shareFrom(handAtTime(unguarded, upAt));
@@ -287,7 +290,7 @@ describe("the Kobold Shieldbearer's shield", () => {
       (sections) => ({ node: m.chest, sections, roundness: ROUNDNESS }));
     const cut = wayCut("tb", true);
     for (const raised of [0, 0.5, 1]) {
-      const p = koboldPose("approach", 0.5, 0.5, cut, MOTIONS.sword, null, MOTIONS.sword.held(cut), false,
+      const p = koboldPose("approach", 0.5, 0.5, cut, MOTIONS.melee, null, MOTIONS.melee.held(cut), false,
         { kind: "shield", raised });
       m.chest.rotation.set(p.bend, p.twist, 0);
       m.swordArm.hand.rotationQuaternion = holdingOf(p.blade, p.edge, new Quaternion());
@@ -318,7 +321,8 @@ describe("the Kobold Shieldbearer's shield", () => {
   test("its fight visual holds it, turned out at its side, and raises it to face its foe while its block is up", () => {
     const world = new World(), e = world.spawn(), s = scene();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
     world.add(e, FighterStats, BASE_STATS);
     world.add(e, Enemy, { def: { radius: 0.5 }, state: "approach", stateTime: 0, duration: 0, yaw: 0 } as
@@ -327,7 +331,7 @@ describe("the Kobold Shieldbearer's shield", () => {
       ARM_REACH_M));
     world.add(e, WeaponAttack, { def: { blockReactTime: 0.3 } } as unknown as WeaponAttackData);
     const ctx = {
-      scene: s, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: {},
+      scene: s, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: { fx: { watch() {}, contact() {} } },
       materials: { slashFx: new StandardMaterial("slash", s) }, battle: { blend: new Blend(), corrections: [] },
     } as unknown as ArenaScene;
     const drawn = koboldShieldbearerVisual.spawn(ctx, world, e), hand = drawn.drawing.offArm.hand;
@@ -359,7 +363,8 @@ describe("the kobold rig grips as gripOf says: both hands on a lone blade unless
   ) {
     const scene = new Scene(new NullEngine()), world = new World(), e = world.spawn();
     world.add(e, Body, { pos: { x: 0, y: 0.9, z: 0 }, vel: { x: 0, y: 0, z: 0 }, centerHeight: 0.9, collider: 0 });
-    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0 });
+    world.add(e, Health, { hp: 30, max: 30, invuln: 0, hitstun: 0, flash: 0, regenDelay: 0, floor: 0,
+      wear: 0, wearDelay: 0, guardBroken: 0, replyHold: 0, grind: 0 });
     world.add(e, Skilled, { chanting: false, casting: null } as unknown as SkilledData);
     world.add(e, FighterStats, BASE_STATS);
     const enemy = world.add(e, Enemy, { def: { radius: 0.5 }, state: "approach", stateTime: 0, duration: 0, yaw: 0 } as
@@ -367,7 +372,7 @@ describe("the kobold rig grips as gripOf says: both hands on a lone blade unless
     const wielder = world.add(e, Wielder,
       newWielder({ rightHand: weapon, leftHand, active: "rightHand", ...(oneHanded && { oneHanded }) }, ARM_REACH_M));
     const ctx = {
-      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: {},
+      scene, sky: { castShadows: () => {} }, nodes: new Map(), impacts: new Map(), hitStops: new Map(), skills: { fx: { watch() {}, contact() {} } },
       materials: { slashFx: new StandardMaterial("slash", scene) }, battle: { blend: new Blend(), corrections: [] },
     } as unknown as ArenaScene;
     const visual = koboldVisual(build), drawn = visual.spawn(ctx, world, e), m = drawn.drawing;

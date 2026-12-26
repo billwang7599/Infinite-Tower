@@ -1,6 +1,16 @@
-import type { Npc } from "./index.js";
+import type { Npc, Talk } from "./index.js";
 
 const QUEST = "bram-yard";
+
+/** Said, with a new one, to someone who has no weapon left at all, in the yard or after it, so nobody is stuck. */
+const SPARE: Talk = {
+  hands: "weaponless",
+  lines: [
+    "Lost it already? It happens. Here: another off the rack. Open your bag, {general.inventory}, drag the sword into "
+      + "one of your hands, and talk to me again.",
+  ],
+  gives: { "wooden-sword": 1 },
+};
 
 export const BRAM: Npc = {
   quests: {
@@ -13,7 +23,7 @@ export const BRAM: Npc = {
           task: { kind: "talk", to: "bram" },
           text: "Find Bram in the training yard.",
           hint: "Aldric said old Bram keeps a yard off the castle courtyard, through the gap in its north-west wall.",
-          reward: { items: { "old-stick": 1 } },
+          reward: { items: { "wooden-sword": 1 } },
         },
         {
           id: "dummy",
@@ -41,26 +51,44 @@ export const BRAM: Npc = {
           when: { quest: QUEST, step: "bram" },
           lines: [
             "Aldric sent you? He sends them all. Come in, come in, mind the post.",
-            "Empty-handed, like every one of you off that stone. Here: an old stick. It's no blade, but it swings "
-              + "like one, and it's yours to keep.",
-            "It's in your bag now. Open it, {general.inventory}, and drag the stick into one of your hands. No "
-              + "stick in hand, no swing.",
+            "Empty-handed, like every one of you off that stone. Here: a wooden sword. It won't cut, but it swings "
+              + "like the real thing, and it's yours to keep.",
+            "It's in your bag now. Open it, {general.inventory}, and drag the sword into one of your hands. No "
+              + "sword in hand, no swing.",
             "Then show me on the dummies, all three. A light swing, a heavy one and a stab, and each goes down. "
-              + "Tell me when you're ready.",
+              + "Talk to me again once the sword's in your hand.",
           ],
-          offer: { train: "training-dummy" },
+        },
+        { ...SPARE, when: { quest: QUEST, step: "dummy" } },
+        {
+          when: { quest: QUEST, step: "dummy" },
+          hands: "empty",
+          lines: [
+            "Sword in hand first. No sword in hand, no swing. Open your bag, {general.inventory}, drag it into one of "
+              + "your hands, and talk to me again.",
+          ],
         },
         {
           when: { quest: QUEST, step: "dummy" },
+          hands: "armed",
           lines: [
-            "The dummies are waiting. Stick in hand first: open your bag, {general.inventory}, and drag it into a "
-              + "hand. They won't hit back, and none falls until it's had a light swing, a heavy one and a stab. "
-              + "Ready?",
+            "The dummies are waiting, all three. They won't hit back, and none falls until it's had a light swing, a "
+              + "heavy one and a stab. Ready?",
           ],
           offer: { train: "training-dummy" },
         },
+        { ...SPARE, when: { quest: QUEST, step: "spar" } },
         {
           when: { quest: QUEST, step: "spar" },
+          hands: "empty",
+          lines: [
+            "Not bad. Now me, but not with empty hands. Open your bag, {general.inventory}, drag your sword into one "
+              + "of your hands, and talk to me again.",
+          ],
+        },
+        {
+          when: { quest: QUEST, step: "spar" },
+          hands: "armed",
           lines: [
             "Not bad. Now me. Raise your guard, {battle.block}, when I come at you, and step clear, {battle.dodge}, "
               + "when you can't.",
@@ -68,6 +96,7 @@ export const BRAM: Npc = {
           ],
           offer: { train: "bram" },
         },
+        { ...SPARE, when: { done: QUEST } },
         {
           when: { canStart: "butcher-chickens" },
           lines: [
@@ -78,11 +107,19 @@ export const BRAM: Npc = {
         },
         {
           when: { done: QUEST },
+          hands: "armed",
           lines: [
             "You'll do. Hob the butcher's in the market, down through the castle gate, and the wild's past the South "
               + "Gate. Come back for a spar whenever you like.",
           ],
           offer: { train: "bram" },
+        },
+        {
+          when: { done: QUEST },
+          lines: [
+            "You'll do. Hob the butcher's in the market, down through the castle gate, and the wild's past the South "
+              + "Gate. Want a spar? Put a weapon in your hand and talk to me again.",
+          ],
         },
         {
           lines: [

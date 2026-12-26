@@ -14,7 +14,7 @@ import type { FightSync, StepEvent } from "./sync.js";
 const RESULT_DELAY = 1;
 export const resultShown = (outcome: FightOutcome): boolean =>
   outcome.state !== "fighting" && outcome.stateTime > RESULT_DELAY;
-/** After a win the banner goes this long after the result, so the drops can be seen. */
+/** After a win the result (the leave hint) goes this long after it shows, so the drops can be seen. */
 export const AFTER_FIGHT_BANNER_TIME = 4;
 
 export interface Correction { e: Entity; moved: Vec3 }

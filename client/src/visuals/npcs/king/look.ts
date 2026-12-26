@@ -5,5 +5,11 @@ export const kingLook: NpcLook = {
   look: {
     body: "wide", face: "square", skin: "light", hair: "long", hairColor: "silver", eyes: "sleepy",
     eyeColor: "gold", mouth: "flat", outfit: "oxblood", accent: "gold",
+    costume: [
+      { wear: "robe", color: "cloth", trim: "accent" },
+      { wear: "cape", color: "cloth", trim: "fleece" },
+      { wear: "pelt", color: "fleece" },
+      { wear: "crown", color: "gilt", trim: "madder" },
+    ],
   },
 };

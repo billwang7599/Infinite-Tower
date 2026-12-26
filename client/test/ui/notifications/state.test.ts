@@ -88,3 +88,44 @@ describe("Notifications clear", () => {
     assert.deepEqual(listed(to), []);
   });
 });
+
+describe("Notifications notices of one kind (combined)", () => {
+  const full = (count: number) => ({ key: "bagFull", count, text: (total: number) => `full ${total}` });
+  const showingAll = (to: Notifications) => to.notices.get().items.filter((n) => !n.leaving);
+
+  test("a second notice of the same kind while the first shows becomes one notice with the total", () => {
+    const to = new Notifications();
+    to.notify("full: a sword", full(1));
+    to.notify("full: 3 arrows", full(3));
+    assert.deepEqual(showing(to), ["full 4"]);
+  });
+
+  test("the combined notice keeps its place and id, and starts its time over", () => {
+    const to = new Notifications();
+    to.notify("full: a sword", full(1));
+    to.notify("other");
+    const [first] = to.notices.get().items;
+    to.notify("full: a bow", full(1));
+    const items = showingAll(to);
+    assert.deepEqual(items.map((n) => n.text), ["full 2", "other"]);
+    assert.equal(items[0]!.id, first!.id);
+    assert.ok(items[0]!.revision > first!.revision);
+  });
+
+  test("other kinds and plain notices never combine", () => {
+    const to = new Notifications();
+    to.notify("a");
+    to.notify("a");
+    to.notify("x", { key: "one", count: 1, text: () => "one" });
+    to.notify("y", { key: "two", count: 1, text: () => "two" });
+    assert.deepEqual(showing(to), ["a", "a", "x", "y"]);
+  });
+
+  test("one that's already leaving isn't added to: a fresh notice starts", () => {
+    const to = new Notifications();
+    to.notify("full: a sword", full(1));
+    for (let i = 0; i < MAX_NOTICES; i++) to.notify(`n${i}`);
+    to.notify("full: a bow", full(1));
+    assert.equal(showing(to).at(-1), "full: a bow");
+  });
+});

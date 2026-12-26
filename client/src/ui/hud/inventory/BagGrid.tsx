@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react";
 import { drawItem } from "../../../gfx/items/items.js";
 import { hoveredStack, landing, selectedStack, type BagMouse } from "./bagMouse.js";
 import { CELL, GRID_FRAME_PX, SCALE } from "./grid.js";
-import { itemInfo, RARITY_EDGE, RARITY_NAME, RARITY_TEXT } from "./itemInfo.js";
+import { RARITY_EDGE } from "./itemInfo.js";
 
 interface GridProps {
   name: GridName;
@@ -124,11 +124,14 @@ function Box({ id, stack, className }: { id: string; stack: BagItem; className: 
   );
 }
 
+/** Whole screen pixels per art pixel where it fits at all; a picture longer than its room shrinks to fit. */
+export const fitScale = (fit: number): number => Math.min(SCALE, fit >= 1 ? Math.floor(fit) : fit);
+
 /** At SCALE, or smaller to fit in `maxPx`. A turned item is the same picture turned 90° clockwise. */
 export function ItemPicture({ item, turned, maxPx }: { item: ItemId; turned: boolean; maxPx?: number }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const pic = drawItem(item);
-  const scale = maxPx ? Math.min(SCALE, Math.floor(maxPx / Math.max(pic.width, pic.height))) : SCALE;
+  const scale = maxPx ? fitScale(maxPx / Math.max(pic.width, pic.height)) : SCALE;
   useEffect(() => {
     canvas.current?.getContext("2d")?.putImageData(new ImageData(new Uint8ClampedArray(pic.rgba), pic.width), 0, 0);
   }, [pic]);
@@ -142,32 +145,5 @@ export function ItemPicture({ item, turned, maxPx }: { item: ItemId; turned: boo
         transform: `translate(-50%, -50%)${turned && cols !== rows ? " rotate(90deg)" : ""}`,
       }}
     />
-  );
-}
-
-export function ItemTooltip({ stack, at, panelWidth }: { stack: BagItem; at: Cell; panelWidth: number }) {
-  const info = itemInfo(stack);
-  const side = at.x > panelWidth / 2 ? { right: panelWidth - at.x } : { left: at.x };
-  return (
-    <div
-      id="bag-tooltip" role="tooltip" data-item={stack.item}
-      className={
-        "pointer-events-none absolute z-30 w-max max-w-60 cut-8 engraved px-3.5 py-2.5 text-xs font-normal"
-      }
-      style={{ top: at.y + 20, ...side }}
-    >
-      <div className="mb-1 border-b border-bone/13 pb-1">
-        <div className={`text-sm font-semibold tracking-[0.16em] uppercase ${RARITY_TEXT[info.rarity]}`}>
-          {info.name}
-        </div>
-        <div id="bag-tooltip-rarity" className={`text-[11px] opacity-80 ${RARITY_TEXT[info.rarity]}`}>
-          {RARITY_NAME[info.rarity]}
-        </div>
-      </div>
-      <div className="text-bone/65 tabular-nums">Size {info.size}</div>
-      <div className="text-bone/65 tabular-nums">Weight {info.weight}</div>
-      {info.damage && <div id="bag-tooltip-damage" className="text-bone tabular-nums">{info.damage}</div>}
-      {info.effect && <div className="text-verdigris">{info.effect}</div>}
-    </div>
   );
 }

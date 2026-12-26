@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
-  ActiveHit, Body, CHAIN, Enemy, heftShare, FIXED_DT, HYBRID, Player, PLAYER, strikeOf, toSteps, wayStepsAfter, WEAPONS,
-  Wielder, windupTime, type EnemyDef, type PlayerInputData, type Vec2, type WeaponAttackDef,
+  ActiveHit, AVERAGE_STAT, Body, Enemy, FIXED_DT, HYBRID, Player, PLAYER, strikeOf, toSteps, wayStepsAfter, weaponTime,
+  WEAPONS, Wielder, windupTime, type EnemyDef, type PlayerInputData, type Vec2, type WeaponAttackDef,
 } from "@infinite-tower/shared";
 import { Fight, initPhysics } from "@infinite-tower/shared/fight";
-import { ARENA, enemy, input, player, STATUE, swings, SWORDSMAN } from "../fixtures.js";
+import { ARENA, enemy, input, player, STATUE, swings, SWORDSMAN, SWORDSMAN_STRENGTH } from "../fixtures.js";
 
 before(() => initPhysics());
 
-const { lungeSpeed, moveFactor, liveTurnRadPerSec, whiffRecoverTime, whiffCarrySpeed } = HYBRID.swinging;
-const LIGHT = wayStepsAfter(WEAPONS.sword, CHAIN.startupTime.opening, false);
-const WHIFF_STEPS = toSteps(whiffRecoverTime * heftShare(WEAPONS.sword));
+const { lungeSpeed, moveFactor, liveTurnRadPerSec, whiffCarrySpeed } = HYBRID.swinging;
+const LIGHT = wayStepsAfter(WEAPONS.sword, "light", windupTime(WEAPONS.sword, "light", "opening"), AVERAGE_STAT);
+const WHIFF_STEPS = toSteps(weaponTime(WEAPONS.sword, "whiffRecoverTime", AVERAGE_STAT));
 const IN_REACH_M = 2, OUT_OF_REACH_M = 6;
 
 const near = (a: number, b: number, what: string, within = 1e-3) =>
@@ -64,7 +64,7 @@ describe("a swing's hold on the body: a player", () => {
     assert.equal(swing.endAt, LIGHT.endAt);
   });
 
-  test("a whiff overextends: a longer recovery by the blade's felt heft, carried forward all through it", () => {
+  test("a whiff overextends: a longer recovery by the blade's table, carried forward all through it", () => {
     const { swing, at } = swingAt(OUT_OF_REACH_M);
     assert.equal(swing.whiffed, true);
     assert.equal(swing.endAt, LIGHT.endAt + WHIFF_STEPS);
@@ -106,8 +106,8 @@ describe("a swing's hold on the body: a swordsman, by the same rules", () => {
       }
       assert.equal(swing.whiffed, true);
       const strike = strikeOf(swing.attack, swing.way);
-      const steps = wayStepsAfter(WEAPONS.sword, windupTime(strike, "opening"), strike === "heavy");
-      const whiff = toSteps(whiffRecoverTime * heftShare(WEAPONS.sword));
+      const steps = wayStepsAfter(WEAPONS.sword, strike, windupTime(WEAPONS.sword, strike, "opening"), SWORDSMAN_STRENGTH);
+      const whiff = toSteps(weaponTime(WEAPONS.sword, "whiffRecoverTime", SWORDSMAN_STRENGTH));
       assert.equal(swing.endAt, steps.endAt + whiff);
       for (let step = swing.liveUntil; step < swing.endAt; step++) {
         near(along(at(step).vel, swing.dir), whiffCarrySpeed, `overextended at ${step}`);
@@ -135,5 +135,44 @@ describe("a swing's hold on the body: a swordsman, by the same rules", () => {
       Math.cos(yawOf(last.dir) - toTarget)));
     near(offBy, off - live.length * liveTurnRadPerSec * FIXED_DT, "still off its target", 1e-6);
     assert.ok(live.every((s) => s.hitFollows));
+  });
+});
+
+describe("a live blade's carry stops at the body it meets (agents' pick: no walking a foe into the wall)", () => {
+  const touchM = (a: number, b: number) => a + b;
+
+  test("a swordsman's chain doesn't shove a player who stands still: its carry stops once their bodies touch", () => {
+    const def: EnemyDef = { ...SWORDSMAN, maxHp: 10_000, attacks: { weapon: swings({ minChain: 3, maxChain: 3 }) } };
+    const fight = facing(IN_REACH_M, def), me = fight.players[0]!, it = fight.enemies[0]!;
+    const mine = fight.world.require(me, Body).pos, its = fight.world.require(it, Body).pos;
+    const start = { ...mine };
+    let started = 0, closest = Infinity;
+    const wielder = fight.world.require(it, Wielder);
+    for (let i = 0; i < 600 && started < 3; i++) {
+      fight.step([input({})]);
+      if (wielder.swing?.step === 1) started++;
+      closest = Math.min(closest, Math.hypot(its.x - mine.x, its.z - mine.z));
+    }
+    while (wielder.swing !== null) fight.step([input({})]);
+    assert.equal(started, 3);
+    const moved = Math.hypot(mine.x - start.x, mine.z - start.z);
+    assert.ok(moved < 0.05, `pushed ${moved} m`);
+    assert.ok(closest < touchM(SWORDSMAN.radius, PLAYER.radius) + 0.1, `it came up to the body: ${closest}`);
+  });
+
+  test("a player's live blade carries them no further into a foe they touch: a duelist isn't shoved", () => {
+    const gap = touchM(PLAYER.radius, PLAYER.radius) + 0.01;
+    const fight = new Fight({
+      arena: { ...ARENA, radius: 40 }, duel: true, enemies: [],
+      players: [player({ x: 0, y: 0.05, z: 0 }), player({ x: 0, y: 0.05, z: gap })],
+    });
+    const other = fight.world.require(fight.players[1]!, Body).pos, start = { ...other };
+    const wielder = fight.world.require(fight.players[0]!, Wielder);
+    fight.step([input({ locked: 1, attack: "light" }), input({ aimX: 0, aimZ: -1, locked: 0 })]);
+    while (wielder.swing !== null) {
+      fight.step([input({ locked: 1 }), input({ aimX: 0, aimZ: -1, locked: 0 })]);
+    }
+    const moved = Math.hypot(other.x - start.x, other.z - start.z);
+    assert.ok(moved < 0.02, `shoved ${moved} m`);
   });
 });

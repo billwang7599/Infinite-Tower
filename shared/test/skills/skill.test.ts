@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  MODIFIER_FITS, MODIFIERS, releaseTime, ELEMENTS, FORMS, OPPOSITE, validateWord, SKILL, skillCost, skillOf,
+  FIXED_DT, MODIFIER_FITS, MODIFIERS, releaseTime, segmentCost, segmentWeight, ELEMENTS, FORMS, OPPOSITE, validateWord, SKILL, skillCost, skillOf,
   validateSkill, wordsOf, type Segment, type Skill, type Word, WORDS,
 } from "@infinite-tower/shared";
 
@@ -118,17 +118,39 @@ describe("validateWord (what the builder greys out)", () => {
 describe("skillCost", () => {
   const { cost } = SKILL;
 
-  test("one segment: the sum of its words", () => {
+  test("one segment: the sum of its words, while no kind of word is doubled", () => {
     assert.equal(skillCost(skill(segment("bolt"))), cost.form);
+    assert.equal(skillCost(skill(segment("bolt", ["fire"]))), cost.form + cost.element);
     assert.equal(
-      skillCost(skill(segment("bolt", ["fire", "air"], ["amplify"]))),
-      cost.form + 2 * cost.element + cost.modifier,
+      skillCost(skill(segment("bolt", ["fire"], ["amplify"]))),
+      (cost.form + cost.element + cost.modifier) * (1 + SKILL.surcharge.amplify),
     );
+  });
+
+  test("a second element, and each copy of a modifier, adds its share; each repeat twice the last", () => {
+    const { surcharge, repeatGrowth } = SKILL;
+    assert.equal(segmentWeight(segment("bolt", ["fire", "earth"])), 1 + surcharge.element);
+    assert.equal(segmentWeight(segment("bolt", ["fire", "earth", "lightning"])), 1 + surcharge.element * (1 + repeatGrowth));
+    const amps = (n: number) => segment("bolt", ["earth"], Array<"amplify">(n).fill("amplify"));
+    for (let n = 1; n <= 6; n++) {
+      const added = segmentWeight(amps(n)) - segmentWeight(amps(n - 1));
+      assert.ok(Math.abs(added - surcharge.amplify * repeatGrowth ** (n - 1)) < 1e-9, `the ${n}th`);
+    }
+    assert.equal(segmentWeight(segment("bolt", ["earth"], ["amplify", "split"])), 1 + surcharge.amplify + surcharge.split);
+    assert.equal(skillCost(skill(amps(3))), (cost.form + cost.element + 3 * cost.modifier) * segmentWeight(amps(3)));
+  });
+
+  test("no number of repeats makes it NaN", () => {
+    const many = Array<"delay">(3000).fill("delay");
+    assert.ok(!Number.isNaN(skillCost(skill(segment("nova", [], many)))));
+    assert.equal(skillCost(skill(segment("bolt", [], Array<"amplify">(3000).fill("amplify")))), Infinity);
+    assert.equal(releaseTime(skill(segment("bolt", [], Array<"amplify">(3000).fill("amplify")))), Infinity);
   });
 
   test("grows exponentially with the number of segments", () => {
     const one = segment("bolt", ["fire"]);
     const words = cost.form + cost.element;
+    assert.equal(segmentCost(one), words);
     assert.equal(skillCost(skill(one, one)), 2 * words * SKILL.chainGrowth);
     assert.equal(skillCost(skill(one, one, one)), 3 * words * SKILL.chainGrowth ** 2);
   });
@@ -146,10 +168,23 @@ describe("skillCost", () => {
 });
 
 describe("releaseTime", () => {
-  test("a base plus a little per word", () => {
-    assert.equal(releaseTime(skill(segment("bolt"))), SKILL.releaseTime.base + SKILL.releaseTime.perWord);
-    const chain = skill(segment("bolt", ["water"], ["swift"]), segment("nova", ["lightning"]));
-    assert.ok(Math.abs(releaseTime(chain) - (SKILL.releaseTime.base + 5 * SKILL.releaseTime.perWord)) < 1e-9);
+  const { base, perWord } = SKILL.releaseTime;
+  const near = (a: number, b: number) => Math.abs(a - b) <= FIXED_DT;
+
+  test("a base plus a little per word, on a whole step", () => {
+    assert.ok(near(releaseTime(skill(segment("bolt"))), base + perWord));
+    assert.ok(near(releaseTime(skill(segment("bolt", ["earth"]))), base + 2 * perWord));
+    for (const s of [skill(segment("bolt", ["water"], ["swift"])), skill(segment("bolt", ["earth"], ["amplify", "amplify"]))]) {
+      const steps = releaseTime(s) / FIXED_DT;
+      assert.ok(Math.abs(steps - Math.round(steps)) < 1e-6, `${steps}`);
+    }
+  });
+
+  test("weighed as the cost is: by the segment's weight, and the chain's growth", () => {
+    const amp = segment("bolt", ["earth"], ["amplify"]);
+    assert.ok(near(releaseTime(skill(amp)), (base + 3 * perWord) * segmentWeight(amp)));
+    const chain = skill(segment("bolt", ["water"]), segment("nova", ["lightning"]));
+    assert.ok(near(releaseTime(chain), (base + 4 * perWord) * SKILL.chainGrowth));
   });
 });
 

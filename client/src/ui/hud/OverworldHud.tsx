@@ -9,7 +9,6 @@ import { Compass } from "./Compass.js";
 import { Hud, type HudMode } from "./Hud.js";
 import { BagIcon, BookIcon, GearIcon, PersonIcon } from "./icons.js";
 import { fitCompass, MARGIN_PX, useStageSize } from "./layout.js";
-import { RealmSeal } from "./RealmSeal.js";
 
 const OVERWORLD: HudMode = {
   hud: (ui) => ui.overworld,
@@ -32,7 +31,7 @@ export function OverworldHud() {
   });
   return (
     <Hud
-      id="overworld-hud" mode={OVERWORLD} aboveBars={<Name />} beforePing={<RegionName />}
+      id="overworld-hud" mode={OVERWORLD} beforePing={<RegionName />}
       afterPing={
         <>
           <HudButton id="inventory-button" label="Inventory" onClick={() => ui.togglePanel("inventory")}>
@@ -53,19 +52,6 @@ export function OverworldHud() {
       <Compass top={compassTop} />
       <ChallengeNotice top={Math.max(CHALLENGE_TOP_PX, compassTop + COMPASS.heightPx + MARGIN_PX)} />
     </Hud>
-  );
-}
-
-function Name() {
-  const { you } = useGame().ui;
-  const name = useStore(you, (s) => s.character?.name);
-  const core = useStore(you, (s) => s.core);
-  if (!name) return null;
-  return (
-    <div className="mb-1.5 flex items-center gap-2 text-[13px] tracking-[0.24em] uppercase">
-      <RealmSeal core={core} />
-      <span id="overworld-name">{name}</span>
-    </div>
   );
 }
 

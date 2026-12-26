@@ -1,24 +1,17 @@
 # Plans
 
-Where the game and the code are headed, one file per plan. Each says its goal, what's decided (by the user unless
-marked otherwise) and what's open. What's built is in the other docs; the user's standing decisions are in
-[AGENTS.md](../AGENTS.md), one line each; a plan keeps the detail of what was decided. Settle a plan's open questions
-with the user before building it (game mechanics always need their say), and when it's built, shrink its file to what
-was decided and what's still open, or delete it.
+Start with [vision.md](vision.md), the whole game's picture. Each other file is one area: what Bill decided (in
+detail, with his words where there are any), the agents' drafts, and what's open. What's built is in the code and the
+other docs. When a plan is built, shrink its file to its decisions and open questions.
 
 | Plan | Status |
 |---|---|
-| [vision.md](vision.md): the game this is growing into | direction |
-| [lore.md](lore.md): the story, from the player's soul outward; the game breaks the fourth wall | direction |
-| [combat-v2.md](combat-v2.md): the sword combat spec, its pillars and every combat decision | partly built |
+| [vision.md](vision.md): the whole game: what it is, how it feels, what's decided, next and open | read first |
+| [lore.md](lore.md): the story, from the player's soul out to the Tower; the game breaks the fourth wall | direction |
+| [combat-v2.md](combat-v2.md): the sword system, its pillars and every combat decision | partly built |
 | [skills.md](skills.md): skills built from words, cast in fights | mostly built |
 | [core.md](core.md): the core, inscriptions and blessings | mostly built |
 | [items.md](items.md): the bag, gear, drops, rarity and money | mostly built |
-| [npcs.md](npcs.md): routines, friendships and a cast that moves with the story | next big step |
-| [server-fights.md](server-fights.md): multiplayer and server-run fights: what's left (lag, cheats, channels) | later |
-| [art.md](art.md): hand-drawn art by an artist, animation, and what's next for the art lab | later |
-| [deploy.md](deploy.md): hosting beyond the one machine | idea |
-| [tests.md](tests.md): what the unit tests don't cover | later |
-| [overworld-2d.md](overworld-2d.md): the flat 2D overworld, archived at a git tag | archived |
-| [ideas.md](ideas.md): smaller things mentioned but not decided | ideas |
-| [agent-picks.md](agent-picks.md): what the agents decided when told to, for the user to review | to review |
+| [npcs.md](npcs.md): routines, friendships and a cast that moves with the story | next |
+| [server-fights.md](server-fights.md): what's left for multiplayer fights (lag, cheats, channels) | later |
+| [art.md](art.md): hand-drawn art by an artist, and what's next for the art lab | later |

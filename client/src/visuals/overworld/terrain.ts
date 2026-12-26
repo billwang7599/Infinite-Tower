@@ -1,27 +1,59 @@
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import {
-  Color3, Matrix, MeshBuilder, Quaternion, TransformNode, Vector3, Vector4, VertexBuffer, type AbstractMesh, type Mesh,
-  type Scene, type StandardMaterial,
-} from "@babylonjs/core";
-import {
-  dampFactor, regionAt, wrapAngle, type Rect, type Theme, type Vec3, type WorldMap,
+  inRect, regionAt, wrapAngle, type Rect, type Theme, type Vec3, type WorldMap,
 } from "@infinite-tower/shared";
-import type { WaterMap } from "../../modes/overworld/water.js";
-import { FLICKER_TIME, tileLooksOf } from "../regions/index.js";
-import { paintGround, tileProps } from "../regions/tiles.js";
+import { WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js";
+import { FLICKER_ORDER, FLICKER_TIME, tileLooksOf } from "../regions/index.js";
+import type { Solid } from "../../modes/overworld/cameraRoom.js";
+import { tileProps } from "../regions/tiles.js";
+import { pixelChunkCanvas, smoothChunkCanvas } from "./groundCanvas.js";
 import { cardYawRad, type MapLight, type Sky } from "../sky/sky.js";
+import { castFromFarSide } from "../sky/backFaceCasters.js";
+import { castSunk } from "../sky/sunkCasters.js";
+import { tilePaint } from "../water/bedTint.js";
 import { chunkWater } from "../water/chunk.js";
 import { PX_PER_TILE } from "../../gfx/grid.js";
-import { pixelCanvas } from "../sprites.js";
-import { Pen } from "./props.js";
-import { standingQuad } from "./scene.js";
-import { chunkScenery, hidesWalker, type Ledge, type Prop } from "./scenery.js";
+import { buildGrass } from "./grassChunk.js";
+import { GROUND_LOOKS, groundIn } from "./groundMaterial.js";
+import { wetCorners } from "./groundWet.js";
+import { landCost } from "./landTier.js";
+import { smoothGround, smoothTheme } from "./smooth.js";
+import { cutoutMaterial, standingQuad } from "./scene.js";
+import { archOf, cameraSolids, makesRoom } from "./cameraSolids.js";
+import { easeOpen, eyeInside, type Box } from "./hole.js";
+import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
+import { quality } from "../quality.js";
+import { growFlora, isPlantPicture } from "./plants/flora.js";
+import { PLANT_COST } from "./plants/kinds.js";
+import { growGrass } from "./plants/lawn.js";
+import { feetOf, plantChunk } from "./plants/plantChunk.js";
+import { scattered } from "./scatter.js";
+import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
+import { isLow, propVariant } from "./propVariant.js";
+import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
+import type { PlacedTree } from "../trees/farTrees.js";
+import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
 
 /** Every ledge is a block this deep below its top: deeper than any drop, so no gap shows under a cliff. */
 const BLOCK_DEPTH = 8;
+
+const boxOf = (m: Mesh): Box => {
+  m.computeWorldMatrix(true);
+  const { minimumWorld: min, maximumWorld: max } = m.getBoundingInfo().boundingBox;
+  return { min: { x: min.x, y: min.y, z: min.z }, max: { x: max.x, y: max.y, z: max.z } };
+};
 const CAMPFIRE_TILES = 1.4;
 const CARD_TURN_STEP_RAD = 0.02;
-const SEE_THROUGH = { visibility: 0.15, rate: 12 };
 
 /** `only`: cast by the sun or moon alone, or by that map light alone. */
 export type Caster = [AbstractMesh, ("direct" | MapLight)?];
@@ -30,6 +62,14 @@ export interface ChunkDrawing {
   meshes: AbstractMesh[];
   casters: Caster[];
   receivers: Mesh[];
+  /** What the camera makes room for. */
+  solids: Solid[];
+  /** Drawn only while the chunk is near (grass, trees at their finest). */
+  detail: Mesh[];
+  /** Drawn only while it's far; near, they only cast shadows, for the finer ones that stand there. */
+  coarse: Mesh[];
+  /** For the forest to draw (trees/forest.ts). */
+  trees: readonly PlacedTree[];
   frame(dt: number, eye: Vec3, feet: Vec3, sky: Sky): void;
   face(yawRad: number): void;
   dispose(): void;
@@ -38,18 +78,47 @@ export interface ChunkDrawing {
 // Every mesh goes under the hidden root before a yield, or it would show half built.
 export function* buildChunk(
   scene: Scene, map: WorldMap, water: WaterMap, chunk: Rect, art: TerrainArt, lights: readonly MapLight[],
+  models: SceneryModels | null = null,
 ): Generator<void, ChunkDrawing> {
   const name = `${chunk.x},${chunk.z}`, root = new TransformNode(`chunk-${name}`, scene);
   root.setEnabled(false);
-  const looksAt = tileLooksOf(map), scenery = chunkScenery(map, chunk), casters: Caster[] = [], receivers: Mesh[] = [];
+  const looksAt = tileLooksOf(map), casters: Caster[] = [], receivers: Mesh[] = [];
+  const theme = mainTheme(map, chunk), smooth = smoothTheme(theme);
+  const drawn = drawSceneryModels(
+    models, map, chunk, chunkScenery(map, chunk), tileProps(map, chunk, looksAt), root, smooth);
+  const scenery = drawn.scenery;
+  for (const m of drawn.lit) {
+    casters.push([m]);
+    receivers.push(m);
+  }
+  receivers.push(...drawn.fine);
+  for (const m of drawn.coarse) {
+    m.receiveShadows = false;
+    casters.push([m]);
+  }
   yield;
-  const canvas = pixelCanvas(scene, `chunk-${name}`, chunk.w * PX_PER_TILE, chunk.h * PX_PER_TILE, () => {}, false);
-  yield* paintGround(new Pen(canvas.getContext() as CanvasRenderingContext2D), map, chunk, looksAt);
-  canvas.update();
+  // Without the models the scenery's own props (statues, stall goods) are still to draw too.
+  const all = [...drawn.scenery.props, ...drawn.sprites], plantCost = quality.pick(PLANT_COST);
+  // In the smooth look every plant is grown in 3D (plants/), none a picture.
+  const plants = smooth ? {
+    grass: yield* growGrass(map, chunk, looksAt, plantCost),
+    flora: growFlora(map, chunk, scattered(all.filter((p) => isPlantPicture(p.kind))), plantCost.flora),
+  } : null;
+  yield;
+  const ground = smooth ? smoothGround() : null, perTile = ground?.pxPerTile ?? PX_PER_TILE;
+  const canvas = ground
+    ? yield* smoothChunkCanvas(scene, `chunk-${name}`, map, chunk, theme, ground, plants ? feetOf(plants, plantCost) : [])
+    : yield* pixelChunkCanvas(scene, `chunk-${name}`, map, chunk, looksAt);
   const field = lit(scene, `chunk-field-${name}`, canvas);
-  const carved = yield* chunkWater(scene, map, water, chunk, art.water(mainTheme(map, chunk)), root);
+  if (landCost().groundShader) {
+    groundIn(field, GROUND_LOOKS[theme], 1 / (chunk.w * perTile), true, { rect: chunk, corners: wetCorners(map, chunk) });
+  }
+  const carved = yield* chunkWater(scene, map, water, chunk, art.water(theme), root,
+    tilePaint(() => canvas.getContext().getImageData(0, 0, canvas.getSize().width, canvas.getSize().height).data,
+      chunk.w * perTile, perTile, chunk));
 
-  const standing: { ledge: Ledge; parts: Mesh[] }[] = [];
+  // What can hide the walker: each opens a hole round them while it does (hole.ts), and is otherwise whole.
+  const standing: { ledge: Ledge; parts: Mesh[]; also?: Ledge; open: number; wide: number; boxes?: Box[] }[] = [];
   const settle = (m: Mesh) => {
     m.parent = root;
     m.receiveShadows = true;
@@ -68,7 +137,12 @@ export function* buildChunk(
     for (const m of [...parts, ...ground && carved.surface ? [carved.surface] : []]) settle(m);
     casters.push([parts[0]!]);
     if (ground) casters.push([ground]);
-    if (ledge.topY > 0) standing.push({ ledge, parts });
+    // The ground and a ledge's block cast by their faces turned from the light (a bank, a step's far wall), never by
+    // the lit top, which a low moon grazes and would streak with its own shadow.
+    if (built) castSunk(parts[0]!);
+    else castFromFarSide(parts[0]!);
+    if (ground) castFromFarSide(ground);
+    if (ledge.topY > 0) standing.push({ ledge, parts, open: 0, wide: 0 });
     yield;
   }
   const lamps = art.town.lamps(scenery.ledges.filter((l) => l.look === "lamp"), name);
@@ -76,7 +150,30 @@ export function* buildChunk(
     settle(lamps);
     casters.push([lamps]);
   }
-  const props = yield* placeProps(art, [...scenery.props, ...tileProps(map, chunk, looksAt)], lights, root, casters);
+  // In the pixel look, where blades grow the pictured tufts would stand among them: they go.
+  const pictured = smooth ? scattered(all.filter((p) => !isPlantPicture(p.kind)))
+    : landCost().tuftsPerTile > 0 ? all.filter((p) => p.kind !== "tuft") : all;
+  // Anything built or solid is a 3D shape: one mesh for the chunk, and each statue's figure on its own.
+  const solids = chunkSolids(scene, art.solids, map, pictured, name);
+  for (const m of [...solids.mesh ? [solids.mesh] : [], ...solids.statues.map((t) => t.mesh)]) {
+    settle(m);
+    casters.push([m]);
+  }
+  const props = yield* placeProps(art, solids.rest, lights, root, casters);
+  // A statue fades with its plinth, and the figure standing above the plinth can hide the walker too.
+  for (const s of standing) {
+    if (s.ledge.look !== "plinth") continue;
+    const statue = [...solids.statues, ...props.statues].find((t) => inRect(s.ledge.rect, t.prop.x, t.prop.z));
+    if (!statue) continue;
+    s.parts.push(statue.mesh);
+    s.also = statue.block;
+  }
+  for (const s of standing) for (const m of s.parts) holeIn(m.material);
+  // Short grass never casts: dense blades in the shadow map cost too much for what they'd show.
+  const planted = plants ? yield* plantChunk(scene, root, chunk, plants, plantCost) : [];
+  const grass = plants ? [] : yield* buildGrass(scene, map, chunk, looksAt, landCost(), root);
+  receivers.push(...grass, ...planted.map((p) => p.mesh));
+  yield;
   const campfires = buildCampfires(scene, art.fire, map, chunk, root);
   const upright = campfires.meshes;
   const meshes = root.getChildMeshes();
@@ -86,11 +183,25 @@ export function* buildChunk(
     meshes,
     casters,
     receivers,
+    solids: cameraSolids(scenery.ledges),
+    detail: [...grass, ...drawn.fine],
+    coarse: drawn.coarse,
+    trees: drawn.trees,
     frame(dt, eye, feet, sky) {
-      const k = dampFactor(SEE_THROUGH.rate, dt);
-      for (const { ledge, parts } of standing) {
-        const want = hidesWalker(ledge, eye, feet) ? SEE_THROUGH.visibility : 1;
-        for (const m of parts) m.visibility += (want - m.visibility) * k;
+      for (const p of planted) p.frame(eye);
+      aimHole(eye, feet);
+      for (const s of standing) {
+        s.boxes ??= s.parts.map(boxOf);
+        // Inside it, or with the walker under a gate's arch, all of it goes: nothing of it could look solid.
+        const under = s.ledge.look === "gate" && inRect(archOf(s.ledge), feet.x, feet.z);
+        const holds = under || s.boxes.some((b) => eyeInside(b, eye));
+        const hides = !makesRoom(s.ledge)
+          && (hidesWalker(s.ledge, eye, feet) || (s.also && hidesWalker(s.also, eye, feet)));
+        const want = holds || hides ? 1 : 0;
+        if (want === 0 && s.open === 0) continue;
+        s.open = easeOpen(s.open, want, dt);
+        s.wide = s.open === 0 ? 0 : easeOpen(s.wide, holds ? 1 : 0, dt);
+        for (const m of s.parts) setHoleOpen(m, s.open, s.wide);
       }
       campfires.flicker(dt);
       props.light(sky);
@@ -136,7 +247,8 @@ function buildLedge(
     width: rect.w, depth: rect.h, height: BLOCK_DEPTH, wrap: true,
     faceUV: [wide(rect.w), wide(rect.w), wide(rect.h), wide(rect.h), wide(0), wide(0)],
   }, scene);
-  block.position.set(cx, topY - BLOCK_DEPTH / 2 - 0.01, cz);
+  // Carved for water, its walls start under the deepest bed, so where a chunk's edge crosses water none shows.
+  block.position.set(cx, topY - (carved ? WATER_DEPTH_TILES.deep + 0.05 : 0) - BLOCK_DEPTH / 2 - 0.01, cz);
   block.material = side;
   if (carved) {
     // Open-topped, so the water's bed shows through the carved ground's holes.
@@ -158,7 +270,12 @@ function scaleUVs(mesh: Mesh, u: number, v: number): void {
   mesh.setVerticesData(VertexBuffer.UVKind, uvs);
 }
 
-interface PlacedProps { face(yawRad: number): void; light(sky: Sky): void }
+interface PlacedProps {
+  face(yawRad: number): void;
+  light(sky: Sky): void;
+  /** Each statue's own picture, apart from the batch, so it can fade with its plinth. */
+  statues: { prop: Prop; mesh: Mesh; block: Ledge }[];
+}
 
 interface Batch { mesh: Mesh; props: Prop[]; matrices: Float32Array; yawRad: (p: Prop) => number }
 
@@ -166,11 +283,13 @@ interface Batch { mesh: Mesh; props: Prop[]; matrices: Float32Array; yawRad: (p:
 function* placeProps(
   art: TerrainArt, props: Prop[], lights: readonly MapLight[], root: TransformNode, casters: Caster[],
 ): Generator<void, PlacedProps> {
-  const byTemplate = new Map<PropTemplate, Prop[]>();
+  const byTemplate = new Map<PropTemplate, Prop[]>(), alone: [PropTemplate, Prop[]][] = [];
   for (const [i, p] of props.entries()) {
-    const tpl = art.prop(p.kind, i % 2 === 1);
-    byTemplate.set(tpl, [...byTemplate.get(tpl) ?? [], p]);
+    const tpl = art.prop(p.kind, i % 2 === 1, propVariant(p));
+    if (p.kind === "statue") alone.push([tpl, [p]]);
+    else byTemplate.set(tpl, [...byTemplate.get(tpl) ?? [], p]);
   }
+  const statues: PlacedProps["statues"] = [];
   const batch = (source: Mesh, name: string, of: Prop[], yawRad: (p: Prop) => number): Batch => {
     const mesh = source.clone(name, root);
     // Thin instances' buffers live on the geometry, which a clone shares.
@@ -184,7 +303,7 @@ function* placeProps(
   };
   let cameraYaw = 0, sunYaw = NaN;
   const tiltOf = new Map<Mesh, number>(), upright: Batch[] = [], suns: Batch[] = [];
-  const tinted: { batch: Batch; colors: Float32Array; at: Vec3[] }[] = [];
+  const tinted: { batch: Batch; colors: Float32Array; at: Vec3[]; low: boolean }[] = [];
   const place = (b: Batch) => {
     const tilt = tiltOf.get(b.mesh) ?? 0;
     b.props.forEach((p, k) => {
@@ -194,15 +313,24 @@ function* placeProps(
     b.mesh.thinInstanceBufferUpdated("matrix");
     b.mesh.thinInstanceRefreshBoundingInfo();
   };
-  for (const [tpl, of] of byTemplate) {
-    const name = `props-${tpl.quad.name}`, quad = batch(tpl.quad, name, of, () => cameraYaw);
+  for (const [n, [tpl, of]] of [...byTemplate, ...alone].entries()) {
+    const name = `props-${tpl.quad.name}${of[0]!.kind === "statue" ? `-${n}` : ""}`, quad = batch(tpl.quad, name, of, () => cameraYaw);
     tiltOf.set(quad.mesh, tpl.quad.rotation.x);
     const colors = new Float32Array(4 * of.length).fill(1);
     quad.mesh.thinInstanceSetBuffer("color", colors, 4, false);
-    tinted.push({ batch: quad, colors, at: of.map((p) => ({ x: p.x, y: p.y + (tpl.height * p.scale) / 2, z: p.z })) });
+    tinted.push({ batch: quad, colors, at: of.map((p) => ({ x: p.x, y: p.y + (tpl.height * p.scale) / 2, z: p.z })), low: isLow(of[0]!.kind) });
     upright.push(quad);
     place(quad);
     quad.mesh.freezeWorldMatrix();
+    if (of[0]!.kind === "statue") {
+      // Its own cutout over the shared picture (a clone would copy the cloud shadow plugin, which can't be cloned).
+      const own = cutoutMaterial(
+        root.getScene(), `${name}-material`, (tpl.quad.material as StandardMaterial).diffuseTexture as DynamicTexture);
+      quad.mesh.material = own;
+      quad.mesh.onDisposeObservable.addOnce(() => own.dispose());
+      const widthTiles = tpl.quad.getBoundingInfo().boundingBox.extendSize.x * 2;
+      statues.push({ prop: of[0]!, mesh: quad.mesh, block: statueBlock(of[0]!, widthTiles, tpl.height) });
+    }
     if (tpl.card) {
       const sun = batch(tpl.card, `${name}-card`, of, () => sunYaw);
       sun.mesh.freezeWorldMatrix();
@@ -222,14 +350,15 @@ function* placeProps(
   }
   const tint = new Color3();
   return {
+    statues,
     face(yawRad) {
       cameraYaw = yawRad;
       for (const b of upright) place(b);
     },
     light(sky) {
-      for (const { batch: b, colors, at } of tinted) {
+      for (const { batch: b, colors, at, low } of tinted) {
         at.forEach((spot, k) => {
-          sky.tintAt(spot, tint);
+          sky.tintAt(spot, tint, low);
           colors.set([tint.r, tint.g, tint.b], 4 * k);
         });
         b.mesh.thinInstanceBufferUpdated("color");
@@ -245,23 +374,32 @@ function* placeProps(
 const SCALE = new Vector3(), AT = new Vector3(), TURN = new Quaternion(), PLACED = new Matrix();
 
 function buildCampfires(
-  scene: Scene, frames: StandardMaterial[], map: WorldMap, chunk: Rect, root: TransformNode,
+  scene: Scene, art: TerrainArt["fire"], map: WorldMap, chunk: Rect, root: TransformNode,
 ): { meshes: Mesh[]; flicker: (dt: number) => void } {
   const inChunk = map.campfires.filter((c) =>
     c.x >= chunk.x && c.x < chunk.x + chunk.w && c.z >= chunk.z && c.z < chunk.z + chunk.h);
   if (inChunk.length === 0) return { meshes: [], flicker: () => {} };
-  const fires = inChunk.map((c, i) => {
-    const m = standingQuad(scene, `campfire-${chunk.x},${chunk.z}-${i}`, CAMPFIRE_TILES, CAMPFIRE_TILES, 0.1);
-    m.position.set(c.x, 0, c.z);
-    m.material = frames[0]!;
+  const quad = (name: string, at: { x: number; z: number }) => {
+    const m = standingQuad(scene, name, CAMPFIRE_TILES, CAMPFIRE_TILES, 0.1);
+    m.position.set(at.x, 0, at.z);
     m.parent = root;
+    return m;
+  };
+  const bases = inChunk.map((c, i) => {
+    const m = quad(`campfire-${chunk.x},${chunk.z}-${i}`, c);
+    m.material = art.base;
+    return m;
+  });
+  const flames = inChunk.map((c, i) => {
+    const m = quad(`campfire-flame-${chunk.x},${chunk.z}-${i}`, c);
+    m.material = art.flame[0]!;
     return m;
   });
   let time = 0;
   const flicker = (dt: number) => {
     time += dt;
-    const frame = frames[Math.floor(time / FLICKER_TIME) % 2]!;
-    for (const m of fires) m.material = frame;
+    const tick = Math.floor(time / FLICKER_TIME);
+    flames.forEach((m, i) => { m.material = art.flame[FLICKER_ORDER[(tick + i * 5) % FLICKER_ORDER.length]!]!; });
   };
-  return { meshes: fires, flicker };
+  return { meshes: [...bases, ...flames], flicker };
 }

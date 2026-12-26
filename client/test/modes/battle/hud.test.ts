@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { applyStatus, type StatusOn } from "@infinite-tower/shared";
-import { statusIcons } from "../../../src/modes/battle/hud.js";
+import {
+  applyStatus, Enemy, Health, Stamina, World, type EnemyData, type HealthData, type StatusOn,
+} from "@infinite-tower/shared";
+import { foeBarShown, foeWorn, shownFoe, statusIcons } from "../../../src/modes/battle/hud.js";
 import { followStun, noStun } from "../../../src/modes/battle/stun.js";
 
 describe("statusIcons", () => {
@@ -53,5 +55,54 @@ describe("statusIcons", () => {
     assert.equal(statusIcons(on, first), first);
     on[0]!.left = 6;
     assert.notEqual(statusIcons(on, first), first);
+  });
+});
+
+describe("shownFoe", () => {
+  const world = new World();
+  const foe = () => {
+    const e = world.spawn();
+    world.add(e, Enemy, {} as EnemyData);
+    world.add(e, Health, {} as HealthData);
+    return e;
+  };
+  const [a, b, c] = [foe(), foe(), foe()];
+
+  test("the one you're locked onto, switching with the lock", () => {
+    assert.equal(shownFoe(world, b, a), b);
+    assert.equal(shownFoe(world, c, b), c);
+  });
+
+  test("with no lock, the one last shown stays, dead or not; with none shown yet, the first", () => {
+    assert.equal(shownFoe(world, null, c), c);
+    assert.equal(shownFoe(world, null, undefined), a);
+  });
+});
+
+describe("foeBarShown", () => {
+  const health = (hp: number) => ({ hp, max: 50, floor: 0 } as HealthData);
+
+  test("while the fight goes on, while the foe stands", () => {
+    assert.equal(foeBarShown("fighting", health(20)), true);
+    assert.equal(foeBarShown("fighting", health(0)), false);
+    assert.equal(foeBarShown("fighting", undefined), false);
+  });
+
+  test("gone once the fight is decided, lost (the foe still standing) or won", () => {
+    assert.equal(foeBarShown("lost", health(20)), false);
+    assert.equal(foeBarShown("won", health(20)), false);
+    assert.equal(foeBarShown("won", health(0)), false);
+  });
+});
+
+describe("foeWorn", () => {
+  test("a foe's poise lost, or a rival player's stamina held by wear, as a share of its bar", () => {
+    const world = new World(), foe = world.spawn(), rival = world.spawn();
+    world.add(foe, Enemy, { def: { poise: 80 }, poise: 60 } as EnemyData);
+    world.add(foe, Health, { hp: 10, max: 10 } as HealthData);
+    world.add(rival, Stamina, { value: 50, max: 100, regenDelay: 0 });
+    world.add(rival, Health, { hp: 10, max: 10, wear: 25 } as HealthData);
+    assert.equal(foeWorn(world, foe), 0.25);
+    assert.equal(foeWorn(world, rival), 0.25);
   });
 });

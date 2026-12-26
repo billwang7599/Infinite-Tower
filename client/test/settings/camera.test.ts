@@ -124,7 +124,9 @@ describe("CameraSettings", () => {
     c.setSensitivity(2);
     const copy = new CameraSettings();
     copy.restore(c.toSaved());
-    assert.deepEqual(copy.get(), { sensitivity: 2, overworldTurns: OVERWORLD_CAMERA_ANGLES - 1 });
+    assert.deepEqual(
+      copy.get(), { sensitivity: 2, overworldTurns: OVERWORLD_CAMERA_ANGLES - 1, calmFx: false },
+    );
   });
 
   test("part of a turn is restored as it was; unreadable turns face north", () => {
@@ -148,5 +150,28 @@ describe("CameraSettings", () => {
     assert.equal(c.sensitivityIsDefault(), true);
     assert.equal(c.get().overworldTurns, 1);
     assert.deepEqual(c.toSaved(), { overworldTurns: 1 });
+  });
+
+  test("fewer flashes and less shake starts off, saved only when on; anything else reads as off", () => {
+    const c = new CameraSettings();
+    assert.equal(c.get().calmFx, false);
+    c.setCalmFx(true);
+    assert.deepEqual(c.toSaved(), { calmFx: true });
+    const copy = new CameraSettings();
+    copy.restore(c.toSaved());
+    assert.equal(copy.get().calmFx, true);
+    copy.restore({ calmFx: "yes" } as unknown as Parameters<CameraSettings["restore"]>[0]);
+    assert.equal(copy.get().calmFx, false);
+    c.setCalmFx(false);
+    assert.deepEqual(c.toSaved(), {});
+  });
+
+  test("an old save holding a battle view (first person included) loads fine and drops it", () => {
+    for (const battleView of ["firstPerson", "shoulder", "fp", 1, null]) {
+      const c = new CameraSettings();
+      c.restore({ sensitivity: 2, calmFx: true, battleView } as unknown as Parameters<CameraSettings["restore"]>[0]);
+      assert.deepEqual(c.get(), { sensitivity: 2, overworldTurns: 0, calmFx: true }, `${battleView}`);
+      assert.deepEqual(c.toSaved(), { sensitivity: 2, calmFx: true }, `${battleView}`);
+    }
   });
 });

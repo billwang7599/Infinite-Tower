@@ -1,37 +1,14 @@
-import {
-  Matrix, MeshBuilder, Quaternion, TransformNode, Vector3, type Mesh, type Scene, type StandardMaterial,
-} from "@babylonjs/core";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import type { Vec3 } from "@infinite-tower/shared";
+import { blob, tubeY } from "../enemies/form.js";
 import { sectionAt, type Section } from "./person/loft.js";
 
-export interface ArmBones { upperM: number; foreM: number }
-
-const unit = (x: number, y: number, z: number): Vec3 => {
-  const l = Math.hypot(x, y, z);
-  return { x: x / l, y: y / l, z: z / l };
-};
-
-export function reachArm(shoulder: Vec3, target: Vec3, bones: ArmBones, pole: Vec3): { elbow: Vec3; hand: Vec3 } {
-  const { upperM: a, foreM: b } = bones;
-  const dx = target.x - shoulder.x, dy = target.y - shoulder.y, dz = target.z - shoulder.z;
-  const toTarget = Math.hypot(dx, dy, dz);
-  const axis = toTarget > 1e-9 ? { x: dx / toTarget, y: dy / toTarget, z: dz / toTarget } : { x: 0, y: 0, z: 1 };
-  const d = Math.min(a + b, Math.max(Math.abs(a - b), 1e-4, toTarget));
-  const along = (a * a - b * b + d * d) / (2 * d), out = Math.sqrt(Math.max(0, a * a - along * along));
-  const p = pole.x * axis.x + pole.y * axis.y + pole.z * axis.z;
-  let bend = { x: pole.x - axis.x * p, y: pole.y - axis.y * p, z: pole.z - axis.z * p };
-  if (Math.hypot(bend.x, bend.y, bend.z) < 1e-6) bend = { x: -axis.z, y: 0, z: axis.x };
-  if (Math.hypot(bend.x, bend.y, bend.z) < 1e-6) bend = { x: 1, y: 0, z: 0 };
-  bend = unit(bend.x, bend.y, bend.z);
-  return {
-    elbow: {
-      x: shoulder.x + axis.x * along + bend.x * out,
-      y: shoulder.y + axis.y * along + bend.y * out,
-      z: shoulder.z + axis.z * along + bend.z * out,
-    },
-    hand: { x: shoulder.x + axis.x * d, y: shoulder.y + axis.y * d, z: shoulder.z + axis.z * d },
-  };
-}
+export { JOINT_LIMITS, reachArm, wristPole, type ArmBones } from "./armBend.js";
+import { JOINT_LIMITS, reachArm, unit, wristPole, type ArmBones } from "./armBend.js";
 
 /** Sections in metres, in `node`'s frame. */
 export interface BodyPart { node: TransformNode; sections: readonly Section[]; roundness: number }
@@ -56,13 +33,22 @@ const BLADE_STEP_M = 0.05;
 /** Of the arm's length, ahead of the shoulder: where a hand goes that can't get round the body. */
 const SAFE_REACH = 0.7;
 const SAFE_SEARCH_STEPS = 10;
+const GOLDEN = (Math.sqrt(5) - 1) / 2;
+/** Golden-section steps narrowing a swivel that can't get clear: about 0.1° in the end. */
+const SETTLE_STEPS = 12;
 
 const toPart: Matrix[] = [];
 const local = new Vector3(), shoulderAt = new Vector3(), targetAt = new Vector3(), poleAt = new Vector3();
 const bentPole = new Vector3(), turnedPole = new Vector3(), elbowAt = new Vector3(), along = new Vector3();
 const axis = new Vector3(), swivel = new Quaternion(), bladeWay = new Vector3(), onBlade = new Vector3();
 const handIn = new Vector3(), wayIn = new Vector3(), moved = new Vector3(), goal = new Vector3();
-const safe = new Vector3();
+const safe = new Vector3(), handAt = new Vector3(), fore = new Vector3();
+/**
+ * How deep (m) in the body a wrist bent past its limit counts as, choosing where the elbow goes: a forearm brushing the
+ * chest by less is better than a wrist bent as no real one can (an arm reaching across the body to a hilt held before
+ * it touches the ribs whichever way the elbow goes).
+ */
+const WRIST_PAST_M = 0.01;
 let deepestPart = 0;
 
 function inBody(c: Clearance, at: Vector3, growM: number, out = false): number {
@@ -124,6 +110,7 @@ function clearBlade(c: Clearance, bones: ArmBones, blade: BladeReach): void {
 function armInBody(c: Clearance, bones: ArmBones, pole: Vector3, most: number): number {
   const { elbow, hand } = reachArm(shoulderAt, targetAt, bones, pole);
   elbowAt.set(elbow.x, elbow.y, elbow.z);
+  handAt.set(hand.x, hand.y, hand.z);
   let deepest = 0;
   for (let k = 0; k <= ARM_SAMPLES && deepest < most; k++) {
     const t = k / ARM_SAMPLES;
@@ -135,12 +122,20 @@ function armInBody(c: Clearance, bones: ArmBones, pole: Vector3, most: number): 
   return deepest;
 }
 
-function clearPole(c: Clearance, bones: ArmBones): number {
+/** The last arm `armInBody` tried bends its wrist past the limit, holding the blade `bladeWay`. */
+function wristPast(bones: ArmBones): boolean {
+  handAt.subtractToRef(elbowAt, fore);
+  return Vector3.Dot(fore, bladeWay) < bones.foreM * Math.cos(JOINT_LIMITS.wristRad) - 1e-6;
+}
+
+function clearPole(c: Clearance, bones: ArmBones, wrist: boolean, settle = false): number {
   targetAt.subtractToRef(shoulderAt, axis).normalize();
+  // A wrist bent past its limit counts as a centimetre in the body: a clear arm with a clear wrist is best.
   const turned = (rad: number, most = Infinity) => {
     Quaternion.RotationAxisToRef(axis, rad, swivel);
     poleAt.applyRotationQuaternionToRef(swivel, turnedPole);
-    return armInBody(c, bones, turnedPole, most);
+    const depth = armInBody(c, bones, turnedPole, most);
+    return depth + (wrist && wristPast(bones) ? WRIST_PAST_M : 0);
   };
   let best = 0, least = turned(0);
   for (let k = 1; least > 0 && k <= Math.PI / SWIVEL_STEP_RAD; k++) {
@@ -160,15 +155,41 @@ function clearPole(c: Clearance, bones: ArmBones): number {
       break;
     }
   }
+  // No way round is clear (a hand on a hilt held against the body): the least clipping near the best step, found
+  // finely, so the elbow doesn't jump a step at a time as the pose moves. Only a way that was tried is taken.
+  if (settle && least > 0) {
+    let lo = best - SWIVEL_STEP_RAD, hi = best + SWIVEL_STEP_RAD;
+    const tried = (rad: number) => {
+      const depth = turned(rad);
+      if (depth < least) [least, best] = [depth, rad];
+      return depth;
+    };
+    let a = hi - GOLDEN * (hi - lo), b = lo + GOLDEN * (hi - lo), fa = tried(a), fb = tried(b);
+    for (let i = 0; i < SETTLE_STEPS; i++) {
+      if (fa <= fb) {
+        hi = b;
+        b = a;
+        fb = fa;
+        a = hi - GOLDEN * (hi - lo);
+        fa = tried(a);
+      } else {
+        lo = a;
+        a = b;
+        fa = fb;
+        b = lo + GOLDEN * (hi - lo);
+        fb = tried(b);
+      }
+    }
+  }
   Quaternion.RotationAxisToRef(axis, best, swivel);
   poleAt.applyRotationQuaternionToRef(swivel, bentPole);
-  return least;
+  return armInBody(c, bones, bentPole, Infinity);
 }
 
 function clearTarget(c: Clearance, bones: ArmBones, blade: BladeReach | null): number {
   for (let i = 0; i < c.body.length; i++) inBody(c, targetAt, c.handM + CLEAR_M, true);
   if (blade) clearBlade(c, bones, blade);
-  return clearPole(c, bones);
+  return clearPole(c, bones, !!blade);
 }
 
 export function reachRound(
@@ -196,6 +217,38 @@ export function reachRound(
   return reachArm(shoulderAt, targetAt, bones, bentPole);
 }
 
+/**
+ * As `reachRound`, but the hand stays exactly on `target` (a hilt held in both hands can't let one hand slip): only
+ * the elbow swings round, the least way that keeps the arm out of the body, with the wrist within its limit where it
+ * can be (`blade`, the way it points: a unit vector; none, the wrist isn't asked after).
+ */
+export function reachSwivel(
+  shoulder: Vector3, target: Vector3, bones: ArmBones, pole: Vector3, c: Clearance, blade: Vector3 | null,
+): { elbow: Vec3; hand: Vec3 } {
+  c.body.forEach((p, i) => p.node.getWorldMatrix().invertToRef((toPart[i] ??= new Matrix())));
+  shoulderAt.copyFrom(shoulder);
+  targetAt.copyFrom(target);
+  poleAt.copyFrom(pole);
+  if (blade) bladeWay.copyFrom(blade);
+  clearPole(c, bones, !!blade, true);
+  return reachArm(shoulderAt, targetAt, bones, bentPole);
+}
+
+/**
+ * `target` (a hilt held in both hands, in the world) moved the least way that keeps the blade held there out of the
+ * body, as a hand alone is moved round it (`reachRound`); both hands then take the hilt there.
+ */
+export function clearHilt(
+  shoulder: Vector3, target: Vector3, bones: ArmBones, c: Clearance, blade: BladeReach & { way: Vector3 },
+): void {
+  c.body.forEach((p, i) => p.node.getWorldMatrix().invertToRef((toPart[i] ??= new Matrix())));
+  shoulderAt.copyFrom(shoulder);
+  targetAt.copyFrom(target);
+  bladeWay.copyFrom(blade.way);
+  clearBlade(c, bones, blade);
+  target.copyFrom(targetAt);
+}
+
 type Part = (mesh: Mesh, under: TransformNode, material: StandardMaterial) => Mesh;
 const FIST_SHARE = 1.15;
 
@@ -206,6 +259,8 @@ export interface ArmLook {
   shoulder: Vec3;
   reachM: number;
   thicknessM: number;
+  /** Drawn thicker than `thicknessM` (which keeps the arm clear of the body and so sets the motion); default the same. */
+  drawnThicknessM?: number;
   upper: StandardMaterial;
   fore: StandardMaterial;
   fist: StandardMaterial;
@@ -230,20 +285,21 @@ export interface Arm {
 export function buildArm(
   scene: Scene, part: Part, model: TransformNode, chest: TransformNode | null, look: ArmLook,
 ): Arm {
-  const bones = { upperM: look.reachM / 2, foreM: look.reachM / 2 }, t = look.thicknessM;
-  const upper = part(MeshBuilder.CreateCylinder("arm-upper", {
-    height: bones.upperM, diameterTop: t, diameterBottom: t * 0.85, tessellation: 8,
-  }, scene), model, look.upper);
-  const fore = part(MeshBuilder.CreateCylinder("arm-fore", {
-    height: bones.foreM, diameterTop: t * 0.85, diameterBottom: t * 0.7, tessellation: 8,
-  }, scene), model, look.fore);
-  const elbow = part(MeshBuilder.CreateSphere("arm-elbow", { diameter: t * 0.9, segments: 6 }, scene), model,
-    look.upper);
+  const bones = { upperM: look.reachM / 2, foreM: look.reachM / 2 }, t = look.drawnThicknessM ?? look.thicknessM;
+  // Tapered, with a muscle's swell, round at the ends: they flow into the elbow and the fist (enemies/form.ts).
+  const upper = part(tubeY(scene, "arm-upper", bones.upperM, t * 0.5, t * 0.4, { belly: 0.08, bellyAt: 0.45 }),
+    model, look.upper);
+  const fore = part(tubeY(scene, "arm-fore", bones.foreM, t * 0.4, t * 0.29, { belly: 0.06, bellyAt: 0.25 }),
+    model, look.fore);
+  const elbow = part(blob(scene, "arm-elbow", { x: 0, y: 0, z: 0 }, { x: t * 0.42, y: t * 0.42, z: t * 0.42 }, 14),
+    model, look.upper);
   const hand = new TransformNode("arm-hand", scene);
   hand.parent = model;
-  part(MeshBuilder.CreateSphere("arm-fist", { diameter: t * FIST_SHARE, segments: 6 }, scene), hand, look.fist);
+  const fist = (t * FIST_SHARE) / 2;
+  part(blob(scene, "arm-fist", { x: 0, y: 0, z: 0 }, { x: fist * 0.95, y: fist, z: fist * 0.9 }, 14), hand, look.fist);
   const clearance: Clearance | null = look.body ? {
-    body: look.body.parts, upperM: t / 2, foreM: (t * 0.85) / 2, handM: (t * FIST_SHARE) / 2,
+    body: look.body.parts, upperM: look.thicknessM / 2, foreM: (look.thicknessM * 0.85) / 2,
+    handM: (look.thicknessM * FIST_SHARE) / 2,
     upperFrom: look.body.jointShare,
   } : null;
   return {
@@ -261,7 +317,8 @@ export function placeBetween(bone: Mesh, from: Vec3, to: Vec3): void {
   bone.position.set((from.x + to.x) / 2, (from.y + to.y) / 2, (from.z + to.z) / 2);
   dir.set(to.x - from.x, to.y - from.y, to.z - from.z).normalize();
   bone.rotationQuaternion ??= new Quaternion();
-  Quaternion.FromUnitVectorsToRef(up, dir, bone.rotationQuaternion);
+  // Babylon's default tolerance snaps a bone within about 2.6° of straight down to exactly down.
+  Quaternion.FromUnitVectorsToRef(up, dir, bone.rotationQuaternion, 1e-12);
 }
 
 /** Forced from the top: a parent's cached matrix may predate this frame's turns. */
@@ -279,7 +336,9 @@ function reachRoundIn(arm: Arm, c: Clearance, target: Vec3, blade: BladeReach | 
   Vector3.TransformNormalToRef(Vector3.Forward(), (arm.chest ?? arm.model).getWorldMatrix(), ahead);
   if (blade) {
     up.applyRotationQuaternionToRef(arm.hand.rotationQuaternion ?? Quaternion.Identity(), worldBlade);
-    Vector3.TransformNormalToRef(worldBlade, toWorld, worldBlade);
+    Vector3.TransformNormalToRef(worldBlade, toWorld, worldBlade).normalize();
+    const { x, y, z } = wristPole(worldShoulder, worldTarget, arm.bones, worldPole, worldBlade, arm);
+    worldPole.set(x, y, z);
   }
   const { elbow, hand } = reachRound(worldShoulder, worldTarget, arm.bones, worldPole, c, ahead,
     blade && { ...blade, way: worldBlade });
@@ -298,7 +357,8 @@ export function poseArm(arm: Arm, target: Vec3, blade: BladeReach | null = null)
     shoulderIn.copyFrom(arm.shoulder);
   }
   const { elbow, hand } = arm.clearance ? reachRoundIn(arm, arm.clearance, target, blade)
-    : reachArm(shoulderIn, target, arm.bones, arm.pole);
+    : reachArm(shoulderIn, target, arm.bones, blade ? wristPole(shoulderIn, target, arm.bones, arm.pole,
+      up.applyRotationQuaternionToRef(arm.hand.rotationQuaternion ?? Quaternion.Identity(), dir), arm) : arm.pole);
   placeBetween(arm.upper, shoulderIn, elbow);
   placeBetween(arm.fore, elbow, hand);
   arm.elbow.position.set(elbow.x, elbow.y, elbow.z);

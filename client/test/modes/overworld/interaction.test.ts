@@ -12,7 +12,7 @@ const at = (x: number, z = 0) => ({ x, z });
 const npcAt = (spot: Vec2): PlacedNpc => ({ npc: "hollis", at: spot, heading: "west" });
 const withNpcs = (...spots: Vec2[]) => ({ ...level, npcs: spots.map(npcAt) });
 const withTraces = (...traces: Vec2[]) => ({ ...level, traces });
-const withPads = (...pads: Vec2[]) => ({ ...level, pads });
+const withPads = (...pads: Vec2[]) => ({ ...level, pads: pads.map((p) => ({ ...p, view: 0 })) });
 
 describe("what the Interact key does where you stand", () => {
   test("by a campfire, rests, whichever way you face", () => {
@@ -21,6 +21,14 @@ describe("what the Interact key does where you stand", () => {
 
   test("by a player in a battle, joins it, whichever way you face", () => {
     assert.equal(interactionAt(level, at(10), "west", [at(10 + JOIN_RANGE_TILES - 0.1)], []), "joinFight");
+  });
+
+  test("a fight in reach beats what you face: its loot pile, the pad it stands on or an NPC can wait", () => {
+    // The fighter's body is drawn a hair off the spot (it's smoothed), so the pile or pad can be the nearer.
+    const fighter = at(10 - 1.5), spot = at(10 - 1.49);
+    assert.equal(interactionAt(level, at(10), "west", [fighter], [spot]), "joinFight");
+    assert.equal(interactionAt(withPads(spot), at(10), "west", [fighter], []), "joinFight");
+    assert.equal(interactionAt(withNpcs(at(10 - 0.5)), at(10), "west", [fighter], []), "joinFight");
   });
 
   test("by a pile you face, opens it", () => {
@@ -65,7 +73,7 @@ describe("what the Interact key does where you stand", () => {
   test("by more than one, the nearest wins", () => {
     assert.equal(interactionAt(level, at(1), "east", [at(1.5)], []), "joinFight");
     assert.equal(interactionAt(level, at(1), "east", [at(2.2)], []), "rest");
-    assert.equal(interactionAt(level, at(1), "east", [at(2.2)], [at(1.2)]), "openPile");
+    assert.equal(interactionAt(level, at(1), "east", [at(2.7)], [at(1.2)]), "openPile");
     assert.equal(interactionAt(level, at(1), "east", [at(1.1)], [at(1.2)]), "joinFight");
     assert.equal(interactionAt(level, at(0.5), "east", [], [at(1.2)]), "rest");
     assert.equal(interactionAt(withNpcs(at(1.2)), at(0.5), "east", [], []), "rest");

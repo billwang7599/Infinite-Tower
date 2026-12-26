@@ -1,6 +1,6 @@
 /** Overworld entities on the server. The client sees them through `state` (ActorSnap). */
 import {
-  defineComponent, type ActorSnap, type Bag, type Character, type Heading, type Vec2,
+  defineComponent, type ActorSnap, type Bag, type Character, type Heading, type Vec2, type WornGear,
 } from "@infinite-tower/shared";
 
 export const OverworldPos = defineComponent<Vec2>("OverworldPos");
@@ -21,7 +21,10 @@ export const OverworldActor = defineComponent<OverworldActorData>("OverworldActo
 export interface QueuedInput { seq: number; moveX: number; moveZ: number }
 
 export interface OverworldPlayerData {
+  /** Replaced, never changed in place. */
   character: Character;
+  /** What others see them wear: replaced, never changed in place. */
+  worn: WornGear;
   queue: QueuedInput[];
   lastSeq: number;
   /** Inputs the player may still simulate: +1 per tick, capped, so a client can't move faster by sending more. */
@@ -32,6 +35,8 @@ export interface OverworldPlayerData {
   grassDist: number;
   /** Seconds left without encounters. */
   safeTime: number;
+  /** Just logged in or woke on a pad: the grace (`safeTime`) ends at their first step or deed, not only with time. */
+  waking: boolean;
   /** Share of normal walking speed, from the bag's weight. */
   pace: number;
   vx: number;
@@ -49,4 +54,4 @@ export interface PileData {
 }
 export const Pile = defineComponent<PileData>("Pile");
 
-export const SummoningPad = defineComponent<{ region: string }>("SummoningPad");
+export const SummoningPad = defineComponent<{ region: string; view: number }>("SummoningPad");

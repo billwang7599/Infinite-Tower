@@ -15,6 +15,8 @@ interface SoundDef {
   loop?: true;
   // Heard this share of the place's hearing distance.
   reach?: number;
+  // Made in code (synth.ts), not a file.
+  synth?: true;
 }
 
 export const SOUNDS = {
@@ -24,6 +26,12 @@ export const SOUNDS = {
   block: { variants: 5, volume: 0.8, spread: 0.06 },
   parry: { variants: 5, volume: 1, spread: 0.05 },
   "guard-break": { variants: 3, volume: 1, rate: 0.85, spread: 0.05 },
+  // Contact layers made in code (synth.ts, contact.ts).
+  thump: { variants: 1, volume: 0.9, spread: 0.06, synth: true },
+  bell: { variants: 1, volume: 0.6, spread: 0.03, synth: true },
+  crack: { variants: 1, volume: 0.85, spread: 0.05, synth: true },
+  grind: { variants: 1, volume: 0.6, spread: 0.04, synth: true },
+  toll: { variants: 1, volume: 0.85, spread: 0.02, synth: true },
   slam: { variants: 2, volume: 1, rate: 0.8, spread: 0.05 },
   "draw-blade": { variants: 3, volume: 0.9, spread: 0.05 },
   dodge: { variants: 4, volume: 0.6, spread: 0.1 },
@@ -38,6 +46,13 @@ export const SOUNDS = {
   "boar-hurt": { variants: 5, volume: 0.8, rate: 1.15, spread: 0.08 },
   "boar-death": { variants: 1, volume: 0.9, rate: 1.1 },
   "boar-windup": { variants: 2, volume: 0.8, rate: 1.2, spread: 0.06 },
+  // Danger moves (audio/danger.ts): a boar's shriek, a Kobold's roar, a swing's deep ring once charged.
+  "boar-gore": { variants: 1, stem: "boar-death", volume: 1, rate: 1.5 },
+  // A boar bristling at a masher (shared behaviors/wary.ts): a short, harsh snort.
+  "boar-snort": { variants: 2, stem: "boar-windup", volume: 0.9, rate: 1.7, spread: 0.06 },
+  "danger-roar": { variants: 1, stem: "kobold-death", volume: 1, rate: 0.7 },
+  "lurker-surge": { variants: 1, stem: "boar-death", volume: 1, rate: 0.45 },
+  charged: { variants: 2, stem: "parry", volume: 0.9, rate: 0.45 },
   "kobold-hurt": { variants: 5, volume: 0.8, rate: 1.1, spread: 0.08 },
   "kobold-death": { variants: 1, volume: 0.9 },
   "goblin-hurt": { variants: 3, volume: 0.8, rate: 1.6, spread: 0.08 },
@@ -105,6 +120,7 @@ export const ENEMY_SOUNDS: Record<EnemyId, EnemySounds> = {
   "training-dummy": { hurt: "hit-body", death: "fall", windup: null },
   bram: { hurt: "hit-body", death: "fall", windup: "draw-blade" },
   chicken: { hurt: "chicken-hurt", death: "chicken-death", windup: null },
+  "quarry-warden": { hurt: "hit-body", death: "slam", windup: "lurker-rise" },
 };
 
 interface ElementSounds { cast: SoundName; loop: SoundName; impact: SoundName; rate: number }

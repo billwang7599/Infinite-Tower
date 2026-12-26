@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { coreName, newCore } from "@infinite-tower/shared";
-import { battleResultLines, describeItems, type BattleOutcome } from "../../../src/ui/notifications/battleResult.js";
+import { battleResultLines, describeItems, fightDecidedLines, type BattleOutcome } from "../../../src/ui/notifications/battleResult.js";
 
 const WIN: BattleOutcome = { won: true, lost: {}, core: newCore(), coreLost: null };
 const LOSS: BattleOutcome = { won: false, lost: {}, core: newCore(), coreLost: null };
@@ -31,14 +31,28 @@ describe("battleResultLines", () => {
     ]);
   });
 
-  test("a duel says who won, and nothing about dying or items", () => {
-    assert.deepEqual(battleResultLines({ ...WIN, duel: "Bee" }), ["You won the duel against Bee."]);
-    assert.deepEqual(battleResultLines({ ...LOSS, duel: "Bee" }), ["You lost the duel against Bee."]);
+  test("a duel or a spar says nothing back home: the arena told who won", () => {
+    assert.deepEqual(battleResultLines({ ...WIN, duel: "Bee" }), []);
+    assert.deepEqual(battleResultLines({ ...LOSS, duel: "Bee" }), []);
+    assert.deepEqual(battleResultLines({ ...WIN, spar: "Bram" }), []);
+    assert.deepEqual(battleResultLines({ ...LOSS, spar: "Bram" }), []);
+  });
+});
+
+describe("fightDecidedLines (told in the arena, as the fight is decided)", () => {
+  test("a fight says it's won, or that your shell breaks", () => {
+    assert.deepEqual(fightDecidedLines(WIN), ["The fight is won."]);
+    assert.deepEqual(fightDecidedLines(LOSS), ["Your shell breaks."]);
   });
 
-  test("a spar's win says nothing (the questbook does), and its loss only that you yielded", () => {
-    assert.deepEqual(battleResultLines({ ...WIN, spar: "Bram" }), []);
-    assert.deepEqual(battleResultLines({ ...LOSS, spar: "Bram" }), ["You yield to Bram."]);
+  test("a duel says who won, against whom", () => {
+    assert.deepEqual(fightDecidedLines({ ...WIN, duel: "Bee" }), ["You won the duel against Bee."]);
+    assert.deepEqual(fightDecidedLines({ ...LOSS, duel: "Bee" }), ["You lost the duel against Bee."]);
+  });
+
+  test("a spar says you won it, or that you yielded", () => {
+    assert.deepEqual(fightDecidedLines({ ...WIN, spar: "Bram" }), ["You win the spar."]);
+    assert.deepEqual(fightDecidedLines({ ...LOSS, spar: "Bram" }), ["You yield to Bram."]);
   });
 });
 

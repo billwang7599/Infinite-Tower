@@ -13,12 +13,12 @@ describe("arena looks", () => {
     }
   });
 
-  test("dusky but not black: every sky is a muted, middle grey", () => {
+  test("each sky is its mood's, never black, blown white or a cartoon blue (ART.md: never one tone)", () => {
     for (const id of ARENA_LOOK_IDS) {
       const { r, g, b } = ARENA_LOOKS[id].env.sky;
       const light = (r + g + b) / 3;
-      assert.ok(light > 0.15 && light < 0.45, `${id} lightness ${light}`);
-      assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 0.15, `${id} is muted`);
+      assert.ok(light > 0.15 && light < 0.8, `${id} lightness ${light}`);
+      assert.ok(Math.max(r, g, b) - Math.min(r, g, b) < 0.4, `${id} is not a cartoon colour`);
     }
   });
 });

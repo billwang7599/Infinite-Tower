@@ -1,9 +1,15 @@
-import { Color3, MeshBuilder, TransformNode, type Mesh, type StandardMaterial } from "@babylonjs/core";
+import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { EnemyDef, Entity } from "@infinite-tower/shared";
 import { buildArm, type Arm } from "../../battle/arm.js";
 import { loft, type Section } from "../../battle/person/loft.js";
 import type { ArenaScene } from "../../battle/scene.js";
-import { enemyMaterial, lengthwise, limb } from "../shape.js";
+import { FIGHTER_RAMPS, type FighterRampName } from "../../toon/palette.js";
+import { enemyMaterial, rampMaterial, lengthwise, limb } from "../shape.js";
+import { fadesWhole } from "../../battle/lens.js";
 
 const ARM_REACH_M = 0.5;
 export const GOWN: Section[] = [
@@ -29,6 +35,7 @@ export interface GoblinModel {
   materials: StandardMaterial[];
   baseEmissive: Color3[];
   gait: number;
+  pace: number;
   visualYaw: number;
   clock: number;
 }
@@ -44,13 +51,14 @@ export function buildGoblin(
   const { scene, sky } = ctx;
   const materials: StandardMaterial[] = [];
   const mat = (name: string, hex: string): StandardMaterial => {
-    const m = enemyMaterial(scene, name, hex, 0.04);
+    const m = hex.startsWith("#") ? enemyMaterial(scene, name, hex, 0.04)
+      : rampMaterial(scene, name, FIGHTER_RAMPS[hex as FighterRampName], 0.04);
     materials.push(m);
     return m;
   };
-  const skin = mat("goblin-skin", "#6d9a42"), robe = mat("goblin-robe", "#4a3766");
-  const trim = mat("goblin-trim", "#8a6a2a");
-  const wood = mat("goblin-wood", "#5a3c22"), eyes = mat("goblin-eyes", "#ffb03a");
+  const skin = mat("goblin-skin", "goblinSkin"), robe = mat("goblin-robe", "goblinRobe");
+  const trim = mat("goblin-trim", "brass");
+  const wood = mat("goblin-wood", "wood"), eyes = mat("goblin-eyes", "goblinAccent");
   eyes.emissiveColor = new Color3(0.9, 0.5, 0.1);
   const orb = mat("goblin-orb", "#ff8a3a");
 
@@ -96,7 +104,7 @@ export function buildGoblin(
     model, trim);
   hem.position.y = 0.2;
 
-  const head = node("g-head", model, 0, 0.92, 0.03);
+  const head = fadesWhole(node("g-head", model, 0, 0.92, 0.03));
   const skull = part(MeshBuilder.CreateSphere("g-skull", { diameter: 0.36, segments: 10 }, scene), head, skin);
   skull.scaling.set(1.05, 0.95, 1);
   const nose = part(MeshBuilder.CreateCylinder("g-nose", { height: 0.16, diameterTop: 0, diameterBottom: 0.08,
@@ -153,6 +161,6 @@ export function buildGoblin(
   const baseEmissive = materials.map((m) => m.emissiveColor.clone());
   return {
     root, model, gown, head, ears, staffArm, offArm, legs, stars, orb, materials, baseEmissive, gait: 0, visualYaw: yaw,
-    clock: 0,
+    clock: 0, pace: 0,
   };
 }

@@ -5,6 +5,8 @@ import { PLAYER } from "@infinite-tower/shared";
 import {
   footOnStride, HAIR_SWAY, legAngles, plantLegs, STILL_HAIR, STRIDE, strideOf, swayHair, type Stride, type Sway,
 } from "../../../../src/visuals/battle/person/motion.js";
+import { restInModel } from "../../../../src/visuals/battle/person/skeleton.js";
+import { MODELLED } from "../../../fixtures/modelledBody.js";
 
 const DOWN = { x: 0, y: -1, z: 0 }, STILL = { x: 0, y: 0, z: 0 };
 const run = (down: typeof DOWN, accel: typeof STILL, time: number, from: Sway = STILL_HAIR): Sway => {
@@ -32,6 +34,25 @@ describe("the hair's swing", () => {
     assert.ok(least < 0, "overshoots forward");
     const settled = run(DOWN, STILL, 3, swung);
     assert.ok(Math.abs(settled.x) < 0.01);
+  });
+
+  test("never swings forward through the neck, however hard the head stops or bows", () => {
+    const bowed = { x: 0, y: -Math.cos(0.9), z: Math.sin(0.9) };
+    let s = STILL_HAIR;
+    for (let i = 0; i < 90; i++) {
+      s = swayHair(s, bowed, { x: 0, y: 0, z: -200 }, 1 / 60);
+      assert.ok(s.x >= -HAIR_SWAY.forwardRad - 1e-9, `${s.x}`);
+    }
+    // The long hair's own shape there: what hangs behind stays behind the front of the neck.
+    const { positions: at } = MODELLED.parts.find((p) => p.name === "long-sway")!;
+    const joint = restInModel("hair", "medium"), turn = Matrix.RotationX(-HAIR_SWAY.forwardRad);
+    const skin = MODELLED.parts.find((p) => p.region === "neck" && p.material === "skin")!.positions;
+    const front = Math.max(...Array.from({ length: skin.length / 3 }, (_, i) => skin[i * 3 + 2]!));
+    for (let i = 0; i < at.length; i += 3) {
+      if (Math.abs(at[i]!) > 0.06 || at[i + 2]! > 0) continue;
+      const z = joint.z + Vector3.TransformCoordinates(Vector3.FromArray(at, i), turn).z;
+      assert.ok(z < front, `${z.toFixed(3)} m, ahead of the neck's ${front.toFixed(3)}`);
+    }
   });
 
   test("keeps hanging down when the head tilts back", () => {

@@ -11,6 +11,7 @@ import type { Account } from "../../../src/core/ports.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT, startSession } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -22,7 +23,7 @@ async function players() {
   const store = new MemoryPlayerStore();
   store.saved.set(ACCOUNT.id, { ...newPlayer(), character: TEST_CHARACTER });
   store.saved.set(B.id, { ...newPlayer(), character: B_CHARACTER });
-  const online = new OnlinePlayers(store, true, 50);
+  const online = new OnlinePlayers(store, true, 50, testRandom());
   const join = async (account: Account) => {
     const link = new FakeLink();
     const session = await online.join(link, account);

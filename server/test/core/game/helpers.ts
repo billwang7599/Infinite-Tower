@@ -23,13 +23,15 @@ import type { Account, PlayerSave } from "../../../src/core/ports.js";
 import { getRegion, WORLD } from "../../../src/core/world/index.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { armed } from "../../fixtures/fight.js";
+import { testRandom } from "../../fixtures/random.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 
 export const ACCOUNT: Account = { id: "player-1", username: "tester" };
 
 export const HOLLOW = "waking-hollow";
 
-export function startSession(opts: { cheats?: boolean; saved?: Partial<PlayerSave> } = {}) {
+/** `grace` keeps the safe time a login gives; without it the test starts with monsters free to hunt. */
+export function startSession(opts: { cheats?: boolean; saved?: Partial<PlayerSave>; grace?: boolean } = {}) {
   const link = new FakeLink();
   const saves: PlayerSave[] = [];
   const saved: PlayerSave = {
@@ -37,7 +39,7 @@ export function startSession(opts: { cheats?: boolean; saved?: Partial<PlayerSav
     quiver: packFor(null), knownWords: [...WORDS], ...opts.saved,
   };
   let overworld: Overworld | null = null;
-  const overworldOf = () => overworld ??= new Overworld(WORLD);
+  const overworldOf = () => overworld ??= new Overworld(WORLD, testRandom());
   const persist = (data: PlayerSave) => saves.push(structuredClone(data));
   const online = () => [session];
   const session = new GameSession(
@@ -48,6 +50,7 @@ export function startSession(opts: { cheats?: boolean; saved?: Partial<PlayerSav
     },
   );
   session.start();
+  if (!opts.grace && session.character) session.overworld.playerData(session.me).safeTime = 0;
   return { session, link, saves, overworldOf };
 }
 
@@ -174,7 +177,10 @@ export function doStep(p: Played, id: string, step: QuestStep): void {
       goTo(p, regionOf(p.session.story, task.to));
       const lines = linesFor(p.session.story, task.to, { quest: id, step: step.id });
       assert.ok(lines, `${task.to} has lines for it`);
-      assert.deepEqual(talkTo(p.session, p.link, task.to).lines, lines);
+      const told = talkTo(p.session, p.link, task.to);
+      assert.deepEqual(told.lines.slice(0, lines.length), lines);
+      // Anything said after is what they offer next, in the same talk.
+      if (told.lines.length > lines.length) assert.ok(told.offer, `${task.to} goes on to an offer`);
       break;
     }
   }

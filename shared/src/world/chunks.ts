@@ -3,10 +3,14 @@ import { CHUNK_TILES, type WorldMap } from "./layout.js";
 import { TILES } from "./tiles.js";
 import { flowKey, type Flow } from "./water.js";
 
-/** The server sends every chunk this near you, so the client can build those it draws before you reach them. */
-export const CHUNK_SEND_TILES = 96;
+/**
+ * The server sends every chunk this near you: those the client builds before you reach them, and the far land whose
+ * shape stands on the horizon. Only the land itself, which anyone may walk to and see; who is on it goes by a much
+ * shorter reach (the server's VIEW_RADIUS_TILES).
+ */
+export const CHUNK_SEND_TILES = 192;
 /** Past this the client drops a chunk and the server forgets it sent it: further than SEND, so none flickers. */
-export const CHUNK_DROP_TILES = 112;
+export const CHUNK_DROP_TILES = 208;
 const VOID = " ";
 const FLOW_SCALE = 1000;
 

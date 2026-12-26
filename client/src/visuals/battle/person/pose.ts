@@ -1,5 +1,5 @@
 import {
-  clamp, FIXED_DT, PLAYER, smoothstep, type GuardKind, type PlayerData, type SwingData, type SwingDir, type Vec2,
+  clamp, FIXED_DT, mirrorWay, PLAYER, smoothstep, type GuardKind, type PlayerData, type SwingData, type SwingDir, type Vec2,
   type Vec3, type WielderData,
 } from "@infinite-tower/shared";
 import { along, carryPose, guardPose, unit } from "../guard.js";
@@ -7,9 +7,21 @@ import { playerBlade, STAGGERED } from "../pose.js";
 import {
   DRAWBACK, edgeToward, REST_BLADE, wayCut, type BladePose, type BowLook, type WeaponMotion,
 } from "../weapons.js";
+import { grippedClipPose } from "../clips/clip.js";
+import { poseFromClip } from "../clips/person.js";
+import { dodgeAt, heldAt, mirrorBody, type HeldSample } from "../clips/heldClip.js";
+import { heldOnPerson } from "../clips/heldPerson.js";
 import type { PersonBuild } from "./model.js";
 import { BREATH, breathOf, plantLegs, strideOf, WALK, walkKey } from "./motion.js";
 import { restAt, type JointName } from "./skeleton.js";
+import { frameReach, frameShoulder, keptInWorld, rootRise, unturned } from "./frame.js";
+import { defeatBody, fallenHands, type Fallen } from "./defeat.js";
+import { burstLook } from "../burstLook.js";
+import { motionClips } from "../clips/clip.js";
+import {
+  bendBack, blockWeight, dazedWeight, dodgeWeight, freeHand, mixWeight, staggerWeight, standOn, stayBack, swingWeight,
+} from "./weight.js";
+import { READY_WEIGHT, type Weight } from "./weightKeys.js";
 
 export const KEY_EASE_TIME = 0.07;
 const CREEP_SHARE = 0.25;
@@ -42,10 +54,15 @@ const crouch = (c: readonly number[]): Clip["joints"] => ({
 
 /** Times in seconds unless a clip says otherwise; written for the right hand, mirrored for the left. */
 export const CLIPS = {
+  /**
+   * A relaxed guard: the off hand's foot a little ahead, the sword hand's back and turned out, both knees soft and
+   * bent alike (each leg rises as much, so both feet stay on the ground), the feet flat.
+   */
   idle: {
     at: [], joints: {
-      "thigh.R": { x: [-0.05], z: [0.07] }, "thigh.L": { x: [-0.12], z: [-0.07] },
-      "shin.R": { x: [0.1] }, "shin.L": { x: [0.3] }, hips: { z: [0.025] }, spine: { z: [-0.02] },
+      "thigh.R": { x: [0.06], y: [0.35], z: [0.12] }, "thigh.L": { x: [-0.4], y: [-0.08], z: [-0.1] },
+      "shin.R": { x: [0.371] }, "shin.L": { x: [0.56] }, "foot.R": { x: [-0.431] }, "foot.L": { x: [-0.16] },
+      hips: { z: [0.025] }, spine: { z: [-0.02] },
     },
   },
   /** For a dodge straight ahead: the root's lean is turned toward the way it goes. */
@@ -61,7 +78,6 @@ export const CLIPS = {
     at: [0, 0.5], end: 1, joints: { root: { x: [0, -0.35, -0.15], z: [0, 0.08, -0.12] }, neck: { x: [0, -0.3, 0] } },
   },
   block: { at: [0], joints: { ...crouch([0, 0.25]), root: { x: [-0.05, -0.05] } } },
-  defeat: { at: [0, 0.3], joints: { ...crouch([0, 1.1, 1.1]), root: { x: [0, 0.35, 0.1], z: [0, 0, Math.PI / 2] } } },
   /** Keyed at the swing's own steps: its start, the drive, going live, the follow-through. */
   swing: {
     at: [0, 1, 2, 3],
@@ -126,10 +142,14 @@ function swingBlade(
     return { blade: ahead.blade, edge: ahead.edge ?? null, handBlade: ahead.blade, handZ, arcRad, set };
   }
   const along = motion.stroke(cut, arcRad / Math.PI);
-  const handBlade = motion.stroke(cut, clamp(arcRad, 0, Math.PI) / Math.PI).blade;
+  // Drawn back past the start or swung on past the end, the hand goes a share of the way round with the blade.
+  const handRad = clamp(arcRad, -HAND_FOLLOW * backRad, Math.PI + HAND_FOLLOW * overRad);
+  const handBlade = motion.stroke(cut, handRad / Math.PI).blade;
   return { blade: along.blade, edge: along.edge ?? null, handBlade, handZ: along.handZ, arcRad, set };
 }
 
+/** Of the blade's turn past either end of its arc, the share the hand follows, so the wrist needn't bend too far. */
+const HAND_FOLLOW = 0.65;
 /** The motions are sized for this arm (the kobold's). */
 const MOTION_ARM_M = PLAYER.armReachM;
 const PIVOT_OUT = 0.55;
@@ -139,6 +159,9 @@ const TWIST_RAD = 0.6;
 /** How the body's turn toward the blade is shared out, hips to chest; the neck turns back by its own share. */
 const TWIST_SHARES = { hips: 0.4, spine: 0.3, chest: 0.3, neck: -0.6 } as const;
 const BEND_RAD = 0.15;
+/** A run's forward lean (rad) at its full speed (m/s, the run's at agility 10). */
+const RUN_LEAN_RAD = 0.32;
+const BURST_RUN_SPEED = 9;
 const PULL_LEAN_RAD = 0.2;
 /** The sword hand's share of the walk's arm swing. */
 const SWORD_ARM_SWING = 0.35;
@@ -172,10 +195,27 @@ export interface PersonPose {
   joints: Record<PosedJoint, Vec3>;
   /** The root's height (m), down as the knees bend so the feet stay on the ground. */
   rootY: number;
+  /** Beaten: where the hands and what's in them fall to, on the ground, and how far (m) the root slides. */
+  fallen?: Fallen;
+  slideZ?: number;
+  /**
+   * The body as the fight's pose has it, before its weight is laid on (weight.ts): the hands are in this root's frame,
+   * and everything held is reached from here (animation.ts), so it never moves with the weight.
+   */
+  under: Under;
+  /** How far (m) the body's weight moves the root from there. */
+  shift: Vec3;
+  /** The other hand holds nothing and is put to use by the weight. */
+  offFree: boolean;
   /** Walking: the legs and root's height are exact, so a planted foot stays put. */
   legsExact: boolean;
+  /** How much higher (m) the body's legs hold the root than the swing frame's (frame.ts); the hands make up for it. */
+  frameRise?: number;
   swing: { at: SwingData; alpha: number; set: number } | null;
 }
+
+/** `weighs`: a weight is laid on it; without, this body is the one drawn. */
+export interface Under { weighs: boolean; rootY: number; hips: Vec3; spine: Vec3; chest: Vec3 }
 
 export interface PersonMoment {
   build: PersonBuild;
@@ -184,7 +224,7 @@ export interface PersonMoment {
   alive: boolean;
   /** In the model's frame. */
   dodge: Vec2;
-  stagger: { left: number; of: number };
+  stagger: { left: number; of: number; broken?: number };
   deadTime: number;
   /** Seconds, for breathing. */
   time: number;
@@ -197,6 +237,10 @@ export interface PersonMoment {
   guard?: GuardKind | null;
   twoHanded?: boolean;
   grip?: number;
+  /** How long the guard takes to raise (s): a held block's clip settles in this. */
+  guardShiftTime?: number;
+  /** A reaction's moment (clips/reactions.ts), drawn on top of whatever it's doing. */
+  reaction?: HeldSample | null;
 }
 
 type Doing = Pick<PlayerData, "action" | "actionTime" | "way" | "grounded">;
@@ -225,7 +269,10 @@ export function personPose(
   const { build: b, side, alive, alpha = 1, guard: kind = null } = o, t = player.actionTime;
   const swing = alive && wielder.swing && drawnStep(wielder.swing, alpha) < wielder.swing.endAt ? wielder.swing : null;
   const blocking = alive && player.action === "block" && kind !== null && !o.bow ? kind : null;
-  const guard = playerBlade(blocking ? { ...player, action: "none" } : player, { swing: null }, alive, motion);
+  const reelsTwo = alive && !!o.twoHanded && STAGGERED.includes(player.action);
+  const reeled = reelsTwo ? unit({ ...REELING_TWO, x: side * REELING_TWO.x }) : null;
+  const held = playerBlade(blocking ? { ...player, action: "none" } : player, { swing: null }, alive, motion);
+  const guard = reeled ? { ...held, blade: reeled, handBlade: reeled, edge: edgeToward(reeled) } : held;
   const swung = swing && swingBlade(motion, swing, alpha, { blade: guard.blade, handZ: guard.handZ });
   const { blade, handBlade, handZ } = swung ?? guard;
   const reach = b.reachM, scale = reach / MOTION_ARM_M;
@@ -254,7 +301,9 @@ export function personPose(
     off: carry ? carry.off : null,
     held: alive && !o.bow && !STAGGERED.includes(player.action) ? { way: player.way, block: blocking } : null,
     gripped, grip: o.bow ? 0 : smoothstep(0, 1, o.grip ?? +gripped),
-    joints, rootY: 0, legsExact: false, swing: swing && swung && { at: swing, alpha, set: swung.set },
+    joints, rootY: 0, shift: { x: 0, y: 0, z: 0 }, offFree: false,
+    under: { weighs: false, rootY: 0, hips: joints.hips, spine: joints.spine, chest: joints.chest },
+    legsExact: false, swing: swing && swung && { at: swing, alpha, set: swung.set },
   };
   const towardOff = (to: Vec3) => {
     const k = keyed(t, [0], [0, 1]);
@@ -262,32 +311,52 @@ export function personPose(
       z: restOff.z + (to.z - restOff.z) * k };
   };
 
-  const walking = alive && player.grounded && o.walk.speed > 0 && player.action === "none";
+  const walking = alive && player.grounded && o.walk.speed > 0 && (player.action === "none" || player.action === "run");
+  let clipped = false, ownGrip = false;
   if (!alive) {
-    play(joints, CLIPS.defeat, o.deadTime);
+    p.slideZ = defeatBody(joints, o.deadTime, side);
+    p.fallen = fallenHands(b, o.deadTime, side);
+    return p;
   } else if (swing && swung) {
-    joints.root.x -= PULL_LEAN_RAD * Math.max(0, -swung.arcRad) / SWING_ARC.backRad;
-    const keys = [0, swing.driveAt, swing.liveAt, swing.liveUntil].map((step) => step * FIXED_DT);
-    play(joints, { at: keys, end: swing.endAt * FIXED_DT, joints: CLIPS.swing.joints },
-      drawnStep(swing, alpha) * FIXED_DT, { side });
+    // With the other hand on the grip, the two-handed cut: its hilt already rides where both arms reach.
+    const clip = grippedClipPose(swing, alpha, side, p.grip);
+    clipped = !!clip;
+    ownGrip = !!clip?.ownGrip;
+    if (clip) {
+      poseFromClip(p, clip, b, side, swing.way,
+        ownGrip ? 1 : GRIPPED_TURN_SHARE + (1 - GRIPPED_TURN_SHARE) * (1 - p.grip), ownGrip ? p.grip : 0);
+    } else swingBody(joints, swing, swung.arcRad, alpha, side);
   } else {
     switch (player.action) {
       case "dodge": {
-        const clip = CLIPS.dodge;
+        const clip = CLIPS.dodge, made = dodgeAt(t / PLAYER.dodge.duration, o.dodge);
+        // A dodge goes its own way whichever hand holds the sword: only what's held is mirrored for the left.
+        if (made) {
+          heldOnPerson(p, side === 1 ? made : mirrorBody(made), side);
+          break;
+        }
         play(joints, clip, t, { scale: { root: { x: o.dodge.z, y: 1, z: 1 } } });
         joints.root.z -= keyed(t, clip.at, clip.joints.root.x) * o.dodge.x;
         break;
       }
       case "stagger": {
         const { at, end, joints: keys } = CLIPS.stagger, { left, of } = o.stagger;
-        play(joints, { at: at.map((share) => share * of), end: end * of, joints: keys }, of - left,
-          { scale: { root: { x: 1, y: 1, z: side } } });
+        const made = o.stagger.broken !== undefined ? heldAt("daze", { t: o.stagger.broken, inTime: 0.15 })
+          : heldAt("stagger", { share: of > 0 ? 1 - left / of : 1 });
+        if (made) heldOnPerson(p, made, side);
+        else {
+          play(joints, { at: at.map((share) => share * of), end: end * of, joints: keys }, of - left,
+            { scale: { root: { x: 1, y: 1, z: side } } });
+        }
         break;
       }
-      case "block":
-        play(joints, CLIPS.block, t);
-        if (blocking) Object.assign(p, guardPose(blocking, side, { y: b.shoulderY, z: 0 }));
+      case "block": {
+        if (blocking) Object.assign(p, guardPose(blocking, side, { y: b.shoulderY, z: 0 }, p.grip));
+        const made = heldAt("block", { t, ...(o.guardShiftTime !== undefined && { inTime: o.guardShiftTime }) });
+        if (made) heldOnPerson(p, made, side);
+        else play(joints, CLIPS.block, t);
         break;
+      }
       case "chant":
         towardOff({ x: -side * 0.08, y: b.shoulderY - 0.05, z: reach * 0.85 });
         break;
@@ -300,10 +369,15 @@ export function personPose(
         towardOff({ x: -side * 0.06, y: b.shoulderY - reach * 0.5, z: reach * 0.6 });
         break;
       case "use":
-        towardOff({ x: -side * 0.04, y: b.headY - b.headM * 0.4, z: b.headM * 0.9 });
+        towardOff({ x: -side * 0.04, y: b.headY - b.headM * 0.4, z: b.headM * 1.8 });
         break;
       case "bag":
         towardOff({ x: -side * 0.1, y: b.waistY, z: reach * 0.5 });
+        break;
+      case "run":
+        // Leaning into it, more the faster it goes.
+        joints.root.x += RUN_LEAN_RAD * Math.min(1, o.walk.speed / BURST_RUN_SPEED);
+        joints.chest.x += RUN_LEAN_RAD * 0.3;
         break;
       case "none":
         if (!walking) play(joints, CLIPS.idle, 0, { side });
@@ -325,7 +399,17 @@ export function personPose(
         break;
     }
   }
-  if (p.grip > 0) gripBoth(p, b, side, twist, (handZ - REST_BLADE.handZ) * scale);
+  const burst = alive && swing ? burstLook(swing, drawnStep(swing, alpha)) : null;
+  if (burst) {
+    joints.root.x += burst.lean;
+    play(joints, { at: [], joints: crouch([burst.crouch]) }, 0);
+  }
+  if (alive && o.reaction) heldOnPerson(p, o.reaction, side);
+  // A clip turns the body its own way: the hilt held in both hands stays before the chest as it's turned.
+  const turned = clipped ? joints.hips.y + joints.spine.y + joints.chest.y : twist;
+  // A two-handed clip places the hilt itself, once the body has eased into it.
+  const pinned = ownGrip ? p.grip * Math.sqrt(1 - (p.swing?.set ?? 1)) : p.grip;
+  if (pinned > 0) gripBoth(p, b, side, turned, (handZ - REST_BLADE.handZ) * scale, pinned);
   if (alive && !player.grounded) play(joints, CLIPS.airborne, 0);
   const landing = alive && player.grounded ? LANDING.crouchRad * Math.sin(Math.PI * (o.landing ?? 0)) : 0;
   if (landing && !walking) play(joints, { at: [], joints: crouch([landing]) }, 0);
@@ -341,19 +425,99 @@ export function personPose(
   p.legsExact = walking;
   p.rootY = walking ? walkY
     : -Math.min(legDrop(joints["thigh.R"], joints["shin.R"]), legDrop(joints["thigh.L"], joints["shin.L"]))
-      + (alive ? 0 : Math.abs(Math.sin(joints.root.z)) * b.shoulderM);
+      + (burst?.leapM ?? 0);
+  // The body's legs aren't the swing frame's: the hands stay where the frame's body would put them (frame.ts).
+  const rise = rootRise({ thighR: joints["thigh.R"], shinR: joints["shin.R"], thighL: joints["thigh.L"],
+    shinL: joints["shin.L"] }, walking ? { s: strideOf(o.walk.speed, Math.abs(o.walk.way.x)), lean: joints.root.x,
+    dip: 1 - Math.cos(landing) } : null);
+  const reached = (hand: Vec3, s: 1 | -1) =>
+    keptInWorld(frameReach(frameShoulder(joints, s, b.look.body), hand), rise, joints.root);
+  p.frameRise = rise;
+  p.hand = reached(p.hand, side);
+  // The frame's arm fell short of a drawn bow's string, reaching across the body; this one takes it.
+  p.offHand = o.bow ? keptInWorld(p.offHand, rise, joints.root) : reached(p.offHand, -side as 1 | -1);
+  const weighs = alive && !o.bow && motionClips();
+  p.under = { weighs, rootY: p.rootY, hips: joints.hips, spine: joints.spine, chest: joints.chest };
+  if (weighs) layWeight(p, player, o, swing, walking, !offHeld && (!gripped || p.grip < 1), burst?.leapM ?? 0);
   return p;
 }
 
+/** The free hand keeps to the ready stance's place in these; the others put it to use. */
+const FREE_ARM: readonly PlayerData["action"][] = ["none", "attack", "dodge", "stagger"];
+/** Of the walk's arm swing, the share a hand held ready still takes. */
+const READY_ARM_SWING = 0.5;
+
+/** The free hand is at least this far (m) from the sword's. */
+const FREE_ROOM_M = 0.26;
+/** Of how far the body stays back for its arms, the share its feet go with it. */
+const FEET_FOLLOW = 0.5;
+
+function weightNow(player: Doing, o: PersonMoment, swing: SwingData | null): Weight {
+  const t = player.actionTime;
+  if (swing) return swingWeight(swing, drawnStep(swing, o.alpha ?? 1), o.side === 1 ? swing.way : mirrorWay(swing.way));
+  if (player.action === "dodge") return dodgeWeight(t / PLAYER.dodge.duration, o.dodge, o.side);
+  if (player.action === "stagger") {
+    const { left, of, broken } = o.stagger;
+    return broken !== undefined ? dazedWeight(broken) : staggerWeight(of > 0 ? 1 - left / of : 1);
+  }
+  // A copy: layWeight moves it.
+  return player.action === "block" && o.guard ? blockWeight(o.guard === "shield", t, o.guardShiftTime ?? KEY_EASE_TIME)
+    : mixWeight(READY_WEIGHT, READY_WEIGHT, 0);
+}
+
+/** The body's weight laid under the finished pose (weight.ts): everything held stays where it is in the world. */
+function layWeight(
+  p: PersonPose, player: Doing, o: PersonMoment, swing: SwingData | null, walking: boolean, handFree: boolean, leapM: number,
+): void {
+  const w = weightNow(player, o, swing), { side, build: b } = o, stands = player.grounded && !walking;
+  bendBack(p.joints, w, side, stands, p.grip);
+  if (stands) {
+    const main = side === 1 ? "R" : "L", other = side === 1 ? "L" : "R", gripAt = along(p.hand, p.blade, -OFF_GRIP_M);
+    const back = (offHand: Vec3 | null) =>
+      stayBack(p.joints, w, side, b.look.body, { [main]: p.hand, [other]: offHand } as Record<"R" | "L", Vec3 | null>);
+    // Taking hold of the hilt, or letting go, the other arm comes to count as its hand does.
+    const free = p.grip < 1 ? back(handFree || p.gripped ? null : p.offHand) : 0;
+    const backM = p.grip > 0 ? free + (back(gripAt) - free) * p.grip : free;
+    w.pelvis.z -= backM;
+    for (const foot of [w.front, w.back]) foot.at.z -= backM * FEET_FOLLOW;
+    const root = standOn(p.joints, w, side, b.look.body, p.rootY, leapM);
+    p.shift = { x: root.x, y: root.y - p.rootY, z: root.z };
+    p.rootY = root.y;
+  }
+  p.offFree = handFree;
+  if (!handFree || !FREE_ARM.includes(player.action)) return;
+  const at = freeHand(w, side, { x: p.shift.x, y: p.rootY, z: p.shift.z });
+  if (walking) at.z += walkKey(o.walk.phase / (2 * Math.PI) + (side === 1 ? 0 : 0.5), WALK.arm) * READY_ARM_SWING;
+  const free = unturned({ x: at.x, y: at.y - p.under.rootY, z: at.z }, p.joints.root);
+  // The sword held on that side, the free hand makes room for it.
+  const room = FREE_ROOM_M ** 2 - (free.y - p.hand.y) ** 2 - (free.z - p.hand.z) ** 2;
+  if (room > 0) free.x = side * Math.min(side * free.x, side * p.hand.x - Math.sqrt(room));
+  p.offHand = free;
+}
+
+function swingBody(joints: PersonPose["joints"], swing: SwingData, arcRad: number, alpha: number, side: 1 | -1): void {
+  joints.root.x -= PULL_LEAN_RAD * Math.max(0, -arcRad) / SWING_ARC.backRad;
+  const keys = [0, swing.driveAt, swing.liveAt, swing.liveUntil].map((step) => step * FIXED_DT);
+  play(joints, { at: keys, end: swing.endAt * FIXED_DT, joints: CLIPS.swing.joints },
+    drawnStep(swing, alpha) * FIXED_DT, { side });
+}
+
 export const OFF_GRIP_M = 0.1;
+/** Reeling with both hands on the hilt, the blade is knocked up and back toward the sword side (the right hand's). */
+export const REELING_TWO = { x: 0.5, y: 0.6, z: 0.35 } as const;
+/**
+ * With both hands on the hilt and no two-handed clip for the swing, the one-handed clip's body turns this share as
+ * far: both arms stay before the chest.
+ */
+export const GRIPPED_TURN_SHARE = 0.8;
 // The arms can't follow a swing round together, so the hilt's middle (shares of reach) stays before the chest.
 export const TWO_HANDED = { mid: { x: 0.05, y: 0.15, z: 0.55 }, pullShare: 0.05, liftFromZ: 0.2, lift: 1.5 } as const;
 
 export const easeGrip = (grip: number, gripped: boolean, dt: number, shiftTime: number): number =>
   clamp(grip + (gripped ? dt : -dt) / shiftTime, 0, 1);
 
-function gripBoth(p: PersonPose, b: PersonBuild, side: 1 | -1, twist: number, pullM: number): void {
-  const { mid, pullShare, liftFromZ, lift } = TWO_HANDED, reach = b.reachM, k = p.grip;
+function gripBoth(p: PersonPose, b: PersonBuild, side: 1 | -1, twist: number, pullM: number, k: number): void {
+  const { mid, pullShare, liftFromZ, lift } = TWO_HANDED, reach = b.reachM;
   if (p.blade.z < liftFromZ) {
     p.blade = unit({ ...p.blade, y: p.blade.y + (liftFromZ - p.blade.z) * lift * k });
     p.edge &&= edgeToward(p.blade, p.edge);

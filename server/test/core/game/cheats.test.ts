@@ -2,11 +2,12 @@ import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import { isDeepStrictEqual } from "node:util";
 import {
-  addItem, bagCounts, CLOSE_CODES, coreAtStep, emptyBag, FIXED_DT, Health, IDLE_INPUT, newCore, packFor, Player,
-  Stamina, type ItemCounts, type ItemId,
+  addItem, bagCounts, CLOSE_CODES, coreAtStep, emptyBag, ENEMY_IDS, FIXED_DT, Health, IDLE_INPUT, MAX_ENCOUNTER_FOES,
+  newCore, packFor, Player, Stamina, type ItemCounts, type ItemId,
 } from "@infinite-tower/shared";
 import { initPhysics, type Fight } from "@infinite-tower/shared/fight";
 import { fullVitals, newPlayer, PLAYER_STATS } from "../../../src/core/content/player.js";
+import { ENEMIES } from "../../../src/core/enemies/index.js";
 import { QUESTS } from "../../../src/core/content/quests.js";
 import type { GameSession } from "../../../src/core/game/session.js";
 import { OnlinePlayers } from "../../../src/core/game/online.js";
@@ -17,6 +18,7 @@ import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
 import { armed } from "../../fixtures/fight.js";
 import { TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT, bagWith, startSession } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -76,6 +78,40 @@ describe("encounter", () => {
     session.cheat({ kind: "encounter", enemy: "kobold-swordsman" });
     assert.ok(session.battle);
     assert.equal(link.last("encounter").setup.enemies[0]?.def.id, "kobold-swordsman");
+  });
+
+  test("brings as many foes as asked for, each on its own spot, and is won only when all are down", () => {
+    const { session, link } = startSession({ cheats: true });
+    session.cheat({ kind: "encounter", enemy: "kobold-swordsman", count: 3 });
+    const { enemies } = link.last("encounter").setup;
+    assert.deepEqual(enemies.map((e) => e.def.id), ["kobold-swordsman", "kobold-swordsman", "kobold-swordsman"]);
+    assert.equal(new Set(enemies.map((e) => `${e.at.x},${e.at.z}`)).size, 3);
+    const fight = fightOf(session);
+    fight.world.require(fight.enemies[0]!, Health).hp = 0;
+    standStill(session, FIXED_DT);
+    assert.equal(session.afterFight, null);
+    for (const e of fight.enemies) fight.world.require(e, Health).hp = 0;
+    standStill(session, FIXED_DT);
+    assert.ok(session.afterFight);
+  });
+
+  test("the most foes of the biggest kind all start apart from each other, inside the arena", () => {
+    const kinds = ENEMY_IDS.filter((id) => !ENEMIES[id].def.attacks.giant);
+    const biggest = kinds.reduce((a, b) => (ENEMIES[b].def.radius > ENEMIES[a].def.radius ? b : a));
+    const { session, link } = startSession({ cheats: true });
+    session.cheat({ kind: "encounter", enemy: biggest, count: MAX_ENCOUNTER_FOES });
+    const { enemies, arena } = link.last("encounter").setup;
+    const radius = ENEMIES[biggest].def.radius;
+    for (const [i, a] of enemies.entries()) {
+      assert.ok(Math.hypot(a.at.x, a.at.z) < arena.radius - radius, `foe ${i} inside the wall`);
+      for (const b of enemies.slice(i + 1)) assert.ok(Math.hypot(a.at.x - b.at.x, a.at.z - b.at.z) > 2 * radius);
+    }
+  });
+
+  test("a giant fights alone, however many are asked for", () => {
+    const { session, link } = startSession({ cheats: true });
+    session.cheat({ kind: "encounter", enemy: "quarry-warden", count: MAX_ENCOUNTER_FOES });
+    assert.equal(link.last("encounter").setup.enemies.length, 1);
   });
 
   test("does nothing mid-battle, or before the player is in the world", () => {
@@ -348,7 +384,7 @@ describe("resetSave", () => {
   test("joining again starts as a new player does, at the start", async () => {
     const store = new MemoryPlayerStore();
     store.saved.set(ACCOUNT.id, played());
-    const online = new OnlinePlayers(store, true, 50);
+    const online = new OnlinePlayers(store, true, 50, testRandom());
     const session = await online.join(new FakeLink(), ACCOUNT);
     session!.cheat({ kind: "resetSave" });
     online.leave(session!);

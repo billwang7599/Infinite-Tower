@@ -5,13 +5,11 @@ import type { Aiming } from "./aim.js";
 type Pressed = Polled["pressed"][number];
 
 const ATTACKS: Partial<Record<Pressed, Strike>> = { lightAttack: "light", heavyAttack: "heavy", stab: "stab" };
-// Straight down aims nothing: there is no upward swing.
-const FLICK_WAYS: Record<Flick, SwingDir | null> = {
-  right: "rl", downRight: "brtl", down: null, downLeft: "bltr", left: "lr", upLeft: "tlbr", up: "tb", upRight: "trbl",
-};
+// A flick aims the swing from the side it moves toward: down, the rising cut.
+const FLICK_WAYS: Record<Flick, SwingDir> = { right: "rl", down: "bt", left: "lr", up: "tb" };
 
 export const pickedWay = (polled: Polled, was: SwingDir): SwingDir =>
-  polled.flicks.flatMap((flick) => FLICK_WAYS[flick] ?? []).at(-1) ?? was;
+  polled.flicks.map((flick) => FLICK_WAYS[flick]).at(-1) ?? was;
 
 /** The keys (and mouse) -> the player's input, in world space, so the fight never needs to know about the camera. */
 export function readPlayerInput(polled: Polled, yaw: number, way: SwingDir, input: PlayerInputData, aim: Aiming): void {
@@ -26,6 +24,8 @@ export function readPlayerInput(polled: Polled, yaw: number, way: SwingDir, inpu
   input.jump = polled.held.has("jump");
   input.attack = polled.pressed.flatMap((action) => ATTACKS[action] ?? []).at(-1) ?? null;
   input.attackHeld = polled.held.has("lightAttack");
+  // A drag button held to turn the camera isn't a heavy held.
+  input.heavyHeld = polled.held.has("heavyAttack") && !polled.dragging;
   // A tap shorter than a step still dodges.
   const tapped = (action: Pressed) => polled.pressed.includes(action) || polled.held.has(action);
   input.dodge = tapped("dodge");

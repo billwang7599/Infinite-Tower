@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
-  BASE_STATS, Body, emptyBag, packFor, Enemy, IDLE_INPUT, ITEMS, newCore, Player, SkillObject, Wielder,
+  BASE_STATS, Body, emptyBag, Health, packFor, Enemy, IDLE_INPUT, ITEMS, newCore, Player, SkillObject, Wielder,
   type EnemyDef, type SwingDir, type Entity, type PlayerInputData, type Skill, type Vec3, type World,
 } from "@infinite-tower/shared";
 import { ENEMY_START_YAW, Fight, initPhysics, type FightEvent, type FightSetup } from "@infinite-tower/shared/fight";
@@ -100,8 +100,8 @@ describe("the arena's ears", () => {
     };
     assert.ok(heardFrom("lr") < -0.5, "from its left (it faces +z: -x)");
     assert.ok(heardFrom("rl") > 0.5, "from its right");
-    assert.ok(heardFrom("trbl") > 0.5 && heardFrom("bltr") < -0.5, "the diagonals too");
     assert.ok(Math.abs(heardFrom("tb")) < 1e-9, "from overhead: neither");
+    assert.ok(Math.abs(heardFrom("bt")) < 1e-9, "from below: neither");
   });
 
   test("an enemy facing you swings from its left: heard on your right", () => {
@@ -121,20 +121,24 @@ describe("the arena's ears", () => {
     assert.ok(heavy.rate < sword.rate && heavy.gain > sword.gain);
   });
 
-  test("a hit sounds as its kind, and the enemy hit grunts; a killing blow is its death instead", () => {
+  test("a hit is its contact's layers, and the enemy hit grunts; a killing blow tolls, and is its death instead", () => {
     const { ctx, hear, world, player, enemy } = arena();
     const hit = (weapon: boolean): FightEvent =>
       ({ type: "hit", by: player, target: enemy, team: "enemy", damage: 5, weapon });
     ctx.events = [{ step: 1, event: hit(true) }];
     const at = world.require(enemy, Body).pos;
     const heard = hear(ctx)!;
-    assert.deepEqual(sounds(heard), ["hit-blade", ENEMY_SOUNDS[STANDER.id].hurt]);
-    assert.deepEqual(heard.cues[1]!.at, { x: at.x, z: at.z });
+    // A Kobold is scaled: the cut, then a thud and a clack.
+    assert.deepEqual(sounds(heard), ["hit-blade", "hit-body", "block", ENEMY_SOUNDS[STANDER.id].hurt]);
+    for (const cue of heard.cues) assert.deepEqual(cue.at, { x: at.x, z: at.z });
     ctx.events = [{ step: 2, event: hit(false) }];
     assert.deepEqual(sounds(hear(ctx)!), ["hit-body", ENEMY_SOUNDS[STANDER.id].hurt]);
     Object.assign(world.require(enemy, Enemy), { state: "dead" });
+    world.require(enemy, Health).hp = 0;
     ctx.events = [{ step: 3, event: hit(true) }];
-    assert.deepEqual(sounds(hear(ctx)!), ["hit-blade", ENEMY_SOUNDS[STANDER.id].death]);
+    const kill = hear(ctx)!;
+    assert.deepEqual(sounds(kill), ["hit-blade", "hit-body", "block", "toll", ENEMY_SOUNDS[STANDER.id].death]);
+    assert.ok(kill.cues[0]!.duckS! > 0, "a kill ducks the rest");
     ctx.events = [];
     assert.deepEqual(sounds(hear(ctx)!), [], "it dies once");
   });
@@ -147,17 +151,28 @@ describe("the arena's ears", () => {
     assert.deepEqual(sounds(hear(ctx)!), ["slam"]);
   });
 
-  test("a block clanks", () => {
-    const { ctx, hear, player, enemy } = arena();
-    ctx.events = [{ step: 1, event: { type: "block", by: enemy, target: player } }];
-    assert.deepEqual(sounds(hear(ctx)!), ["block"]);
+  test("a mashed cut beaten aside is one short dull clank at the cutter: no meet's thud, no bell, no parry's ring", () => {
+    const { ctx, hear, world, player, enemy } = arena();
+    ctx.events = [{ step: 1, event: { type: "beatenAside", by: player, target: enemy } }];
+    const heard = hear(ctx)!, at = world.require(player, Body).pos;
+    assert.deepEqual(sounds(heard), ["hit-blade"]);
+    assert.deepEqual(heard.cues[0]!.at, { x: at.x, z: at.z });
+    assert.ok((heard.cues[0]!.gain ?? 1) < 0.6 && (heard.cues[0]!.lowpassHz ?? Infinity) <= 2000, "quiet and dull");
+    ctx.events = [{ step: 1, event: { type: "beatenAside", by: player, target: enemy } }];
+    assert.deepEqual(sounds(hear(ctx)!), [], "replayed after a resync, not heard twice");
   });
 
-  test("a perfect block rings out where the blocker stands", () => {
+  test("a block thuds, a beast's on a guard muffled", () => {
+    const { ctx, hear, player, enemy } = arena();
+    ctx.events = [{ step: 1, event: { type: "block", by: enemy, target: player } }];
+    assert.deepEqual(sounds(hear(ctx)!), ["block", "hit-body"]);
+  });
+
+  test("a perfect block rings a bell where the blocker stands, not a parry's steel", () => {
     const { ctx, hear, world, player, enemy } = arena();
     ctx.events = [{ step: 1, event: { type: "block", by: enemy, target: player, perfect: true } }];
     const heard = hear(ctx)!, at = world.require(player, Body).pos;
-    assert.deepEqual(sounds(heard), ["parry"]);
+    assert.deepEqual(sounds(heard), ["block", "bell"]);
     assert.deepEqual(heard.cues[0]!.at, { x: at.x, z: at.z });
   });
 
@@ -166,9 +181,20 @@ describe("the arena's ears", () => {
       const { ctx, hear, world, player, enemy } = arena();
       ctx.events = [{ step: 1, event: { type: "parry", by: player, target: enemy, clash } }];
       const heard = hear(ctx)!, at = world.require(player, Body).pos;
-      assert.deepEqual(sounds(heard), ["parry"]);
+      assert.equal(heard.cues[0]!.sound, "parry");
       assert.deepEqual(heard.cues[0]!.at, { x: at.x, z: at.z });
     }
+  });
+
+  test("parries chained into a rally ring higher each time; a pause lets it cool", () => {
+    const { ctx, hear, player, enemy } = arena();
+    const rates: number[] = [];
+    for (const step of [10, 40, 70, 100, 400]) {
+      ctx.events = [{ step, event: { type: "parry", by: player, target: enemy, clash: false } }];
+      rates.push(hear(ctx)!.cues.find((c) => c.sound === "parry")!.rate!);
+    }
+    assert.ok(rates[0]! < rates[1]! && rates[1]! < rates[2]! && rates[2]! < rates[3]!, JSON.stringify(rates));
+    assert.equal(rates[4], rates[0]);
   });
 
   test("a feint is heard where the feinter stands, as its blade is snapped back", () => {
@@ -345,5 +371,36 @@ describe("the arena's ears", () => {
   test("no fight, nothing to hear", () => {
     const { ctx, hear } = arena();
     assert.equal(hear({ ...ctx, fight: null }), null);
+  });
+});
+
+describe("danger moves heard", () => {
+  test("a charged heavy: one draw, one deep ring once charged, one swing, however long it's held", () => {
+    const { run } = arena();
+    const heard: string[] = [];
+    heard.push(...sounds(run(1, { attack: "heavy", heavyHeld: true, way: "tb" })));
+    for (let i = 0; i < 120; i++) heard.push(...sounds(run(1, { heavyHeld: true, way: "tb" })));
+    for (let i = 0; i < 60; i++) heard.push(...sounds(run(1)));
+    const count = (s: string) => heard.filter((h) => h === s).length;
+    assert.deepEqual([count("draw-blade"), count("charged"), count("swing")], [1, 1, 1], heard.join(" "));
+  });
+
+  test("a heavy let go early: no ring", () => {
+    const { run } = arena();
+    const heard = sounds(run(1, { attack: "heavy", heavyHeld: true, way: "tb" }));
+    for (let i = 0; i < 120; i++) heard.push(...sounds(run(1)));
+    assert.ok(!heard.includes("charged"));
+    assert.equal(heard.filter((h) => h === "swing").length, 1);
+  });
+
+  test("a foe's danger swing starts with its roar", () => {
+    const def: EnemyDef = { ...SWORDED, attacks: { weapon: { ...SWORDED.attacks.weapon!, triggerDist: 99, firstDelay: 0.2,
+      danger: { way: "tb", chargeTime: 0.35, holdTime: 0, damageFactor: 1.8, poiseFactor: 1.5, missOpenTime: 0.75,
+        chance: 1, cooldown: 99, firstDelay: 0 } } } };
+    const { run } = arena(undefined, def);
+    const heard: string[] = [];
+    for (let i = 0; i < 150; i++) heard.push(...sounds(run(1)));
+    assert.equal(heard.filter((h) => h === "danger-roar").length, 1, heard.join(" "));
+    assert.equal(heard.filter((h) => h === "charged").length, 1);
   });
 });

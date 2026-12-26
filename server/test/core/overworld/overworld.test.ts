@@ -5,6 +5,7 @@ import { Overworld } from "../../../src/core/overworld/overworld.js";
 import type { WorldDef } from "../../../src/core/world/world.js";
 import { TEST_CHARACTER, TEST_REGION, TEST_WORLD, testWorld } from "../../fixtures/world.js";
 import { actors } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 /** No actors, so nothing can start a fight while the player walks. */
 const EMPTY_WORLD: WorldDef = testWorld({ spawns: [] });
@@ -94,6 +95,67 @@ describe("Overworld walking", () => {
     assert.deepEqual(overworld.playerPos(me), before);
   });
 
+  test("a player who joins is safe for at most the world's wake time, so nothing hunts them while they load in", () => {
+    const { overworld, me } = overworldIn();
+    assert.ok(EMPTY_WORLD.wakeTime > EMPTY_WORLD.safeTime);
+    assert.equal(overworld.playerData(me).safeTime, EMPTY_WORLD.wakeTime);
+  });
+
+  test("standing still after joining, the grace outlasts a slow start (well past 15 s)", () => {
+    const { overworld, me } = overworldIn();
+    stepTicks(overworld, Math.round(20 / FIXED_DT));
+    assert.ok(overworld.playerData(me).safeTime > 0);
+  });
+
+  test("the grace after joining ends at the first step", () => {
+    const { overworld, me } = overworldIn();
+    stepTicks(overworld, 30);
+    overworld.input(me, 1, 1, 0);
+    overworld.step(FIXED_DT);
+    assert.equal(overworld.playerData(me).safeTime, 0);
+  });
+
+  test("a still input (zero, or a resting stick's drift) doesn't end the grace after joining", () => {
+    const { overworld, me } = overworldIn();
+    overworld.input(me, 1, 0, 0);
+    overworld.input(me, 2, 0.05, -0.03);
+    stepTicks(overworld, 3);
+    assert.ok(overworld.playerData(me).safeTime > EMPTY_WORLD.wakeTime - 1);
+  });
+
+  test("the grace after joining ends at the first thing they do (talk, bind, use, open)", () => {
+    const { overworld, me } = overworldIn();
+    overworld.acted(me);
+    assert.equal(overworld.playerData(me).safeTime, 0);
+  });
+
+  test("standing still, the grace after joining still runs out at the wake time", () => {
+    const { overworld, me } = overworldIn();
+    stepTicks(overworld, Math.round(EMPTY_WORLD.wakeTime / FIXED_DT) + 1);
+    assert.equal(overworld.playerData(me).safeTime, 0);
+  });
+
+  test("the short grace after a won fight isn't cut short by walking", () => {
+    const { overworld, me } = overworldIn();
+    overworld.endFight(me, EMPTY_WORLD.safeTime);
+    overworld.input(me, 1, 1, 0);
+    overworld.acted(me);
+    overworld.step(FIXED_DT);
+    assert.ok(overworld.playerData(me).safeTime > EMPTY_WORLD.safeTime - 2 * FIXED_DT);
+  });
+
+  test("waking on the pad gives the wake grace again, ended the same way", () => {
+    const { overworld, me } = overworldIn();
+    overworld.acted(me);
+    overworld.endFight(me, EMPTY_WORLD.safeTime);
+    overworld.wake(me, "east");
+    assert.equal(overworld.playerData(me).heading, "east");
+    assert.equal(overworld.playerData(me).safeTime, EMPTY_WORLD.wakeTime);
+    overworld.input(me, 1, 0, 1);
+    overworld.step(FIXED_DT);
+    assert.equal(overworld.playerData(me).safeTime, 0);
+  });
+
   test("safeTime runs down with game time", () => {
     const { overworld, me } = overworldIn();
     overworld.endFight(me, 1);
@@ -154,5 +216,20 @@ describe("Overworld players", () => {
     overworld.place(me, { x: 3, z: -4 });
     assert.deepEqual(overworld.playerPos(me), { x: 3, z: -4 });
     assert.equal(overworld.playerData(me).ack, 0);
+  });
+});
+
+describe("Overworld chance", () => {
+  test("rolls with the random source it's given, Math.random by default", () => {
+    const given = () => 0.25;
+    assert.equal(new Overworld(EMPTY_WORLD, given).rng, given);
+    assert.equal(new Overworld(EMPTY_WORLD).rng, Math.random);
+  });
+
+  test("the tests' seeded source repeats itself, and gives way to a mocked Math.random", (t) => {
+    const a = testRandom(7), b = testRandom(7);
+    assert.deepEqual([a(), a(), a()], [b(), b(), b()]);
+    t.mock.method(Math, "random", () => 0.5);
+    assert.equal(a(), 0.5);
   });
 });

@@ -14,9 +14,10 @@ import type { GameSession } from "../../../src/core/game/session.js";
 import type { Account } from "../../../src/core/ports.js";
 import { getRegion, WORLD } from "../../../src/core/world/index.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
-import { TEST_CHARACTER } from "../../fixtures/world.js";
+import { awake, TEST_CHARACTER } from "../../fixtures/world.js";
 import { OverworldActor, OverworldPos } from "../../../src/core/overworld/components.js";
 import { ACCOUNT, findBoar, pileAt } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -32,12 +33,13 @@ async function players(count = 2) {
   ACCOUNTS.slice(0, count).forEach((account, i) => {
     store.saved.set(account.id, { ...newPlayer(), character: characterOf(i), bag: BAG, pad: REGION.id });
   });
-  const online = new OnlinePlayers(store, true, 50);
+  const online = new OnlinePlayers(store, true, 50, testRandom());
   const all: { link: FakeLink; session: GameSession }[] = [];
   for (const account of ACCOUNTS.slice(0, count)) {
     const link = new FakeLink();
     const session = await online.join(link, account);
     assert.ok(session);
+    awake(session.overworld, session.me);
     all.push({ link, session });
   }
   return { online, store, all };
@@ -236,7 +238,9 @@ describe("one of a battle's players leaving it", () => {
     return { ...all, host, guest, fight: host.battle.room.fight };
   }
 
-  test("the host disconnecting has lost; the guest fights on, the boar stays gone, and others may join", async () => {
+  test("the host disconnecting has lost; the guest fights on, the boar stays gone, and others may join", async (t) => {
+    // Else now and then a wandering monster stands where the third is put, and has them first.
+    t.mock.method(Math, "random", () => 0.5);
     const { online, store, all, host, guest } = await boarFight(3);
     online.leave(host);
     assert.equal(bagCounts(store.saved.get(ACCOUNTS[0]!.id)!.bag)["boar-meat"], undefined);

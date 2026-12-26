@@ -1,7 +1,8 @@
-import { Color3 } from "@babylonjs/core";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import {
-  clamp, dayFraction, moonAt, retimeDay, smoothstep, sunAt, WALL_CLOCK, type DayChange, type DayClock, type Vec3,
+  clamp, dayFraction, retimeDay, smoothstep, WALL_CLOCK, type DayChange, type DayClock, type Vec3,
 } from "@infinite-tower/shared";
+import { moonLightAt as moonAt, sunLightAt as sunAt } from "./bodies.js";
 
 interface DirectLight { body: "sun" | "moon"; toLight: Vec3; strength: number }
 
@@ -14,14 +15,17 @@ const DISC_FADE_DEG = [-3, 1] as const;
 const DAYLIGHT = [
   { altDeg: -12, sky: [0.32, 0.38, 0.62], zenith: [0.45, 0.5, 0.75], skyLight: [0.62, 0.72, 1], skyLightScale: 1,
     sunTint: [1, 0.6, 0.4], sunScale: 1, glow: 0 },
-  { altDeg: -4, sky: [0.7, 0.55, 0.66], zenith: [0.6, 0.6, 0.95], skyLight: [0.85, 0.75, 0.92], skyLightScale: 1.4,
+  { altDeg: -4, sky: [0.7, 0.6, 0.68], zenith: [0.6, 0.64, 0.95], skyLight: [0.91, 0.85, 0.79], skyLightScale: 1.4,
     sunTint: [1, 0.6, 0.4], sunScale: 1, glow: 0.7 },
-  { altDeg: 4, sky: [1.1, 0.88, 0.75], zenith: [0.75, 0.8, 1.25], skyLight: [1, 0.88, 0.78], skyLightScale: 1.6,
-    sunTint: [1.1, 0.8, 0.58], sunScale: 1.7, glow: 1.4 },
-  { altDeg: 20, sky: [1.04, 1, 0.96], zenith: [0.8, 0.95, 1.45], skyLight: [1.04, 1, 0.94], skyLightScale: 1.3,
-    sunTint: [1.14, 1.02, 0.84], sunScale: 1.25, glow: 0.8 },
-  { altDeg: 45, sky: [1.03, 1, 0.97], zenith: [0.8, 0.95, 1.5], skyLight: [1.03, 1, 0.95], skyLightScale: 1.05,
-    sunTint: [1.1, 1.03, 0.88], sunScale: 1.08, glow: 0.55 },
+  { altDeg: 4, sky: [1.2, 0.92, 0.76], zenith: [0.6, 0.76, 1.2], skyLight: [1, 0.9, 0.84], skyLightScale: 1.3,
+    sunTint: [1.24, 0.86, 0.5], sunScale: 2.4, glow: 1.4 },
+  // Golden hour: a long warm light from well before sunset, the sky light (the mood's blue) keeping the shade cool.
+  { altDeg: 12, sky: [1.18, 0.99, 0.84], zenith: [0.6, 0.8, 1.3], skyLight: [1, 0.96, 0.94], skyLightScale: 1,
+    sunTint: [1.24, 0.98, 0.58], sunScale: 1.9, glow: 0.95 },
+  { altDeg: 24, sky: [1.1, 1, 0.9], zenith: [0.66, 0.86, 1.4], skyLight: [1.02, 0.99, 0.96], skyLightScale: 0.86,
+    sunTint: [1.17, 1, 0.74], sunScale: 1.1, glow: 0.68 },
+  { altDeg: 45, sky: [1.03, 1, 0.97], zenith: [0.68, 0.88, 1.45], skyLight: [1.03, 1, 0.95], skyLightScale: 0.85,
+    sunTint: [1.07, 1.0, 0.9], sunScale: 0.66, glow: 0.55 },
 ] as const;
 
 let clock: DayClock = WALL_CLOCK;
@@ -33,6 +37,12 @@ export function setDayClock(change: DayChange): void {
 export const dayFractionAt = (nowMs: number) => dayFraction(clock, nowMs);
 
 const altitudeDeg = (v: Vec3) => (Math.asin(clamp(v.y, -1, 1)) * 180) / Math.PI;
+
+/** The sun's height in degrees, and how far into the night it is (0 day, 1 night), without daylightAt's colours. */
+export function sunHeightAt(fraction: number): { altDeg: number; night: number } {
+  const altDeg = altitudeDeg(sunAt(fraction));
+  return { altDeg, night: 1 - smoothstep(...DUSK_FADE_DEG, altDeg) };
+}
 
 export function directLightAt(fraction: number): DirectLight {
   const sun = sunAt(fraction), sunAlt = altitudeDeg(sun);

@@ -1,7 +1,8 @@
 # Infinite Tower
 
-A browser game in progress: an open-world RPG with souls-like fights. You explore an HD-2D overworld shared with
-everyone online and fight monsters in small 3D arenas, in first person.
+A browser game in progress: an RPG of Tower floors, each a semi-open sandbox, with souls-like fights. You explore an
+HD-2D overworld shared with everyone online and fight monsters in small 3D arenas, seen from close over your shoulder.
+The whole picture is in [plan/vision.md](plan/vision.md).
 
 Babylon.js in the browser, Rapier for the arena's physics, React + Tailwind for the UI, a Node server (Fastify + ws),
 Postgres (Drizzle).
@@ -9,13 +10,14 @@ Postgres (Drizzle).
 ## Features
 
 - **Accounts and servers:** username and password, a server list on the title, a second tab taking over the first.
-- **Character creation:** a name and a pixel-art anime look (build, face, hair, eyes, mouth, colours), kept for good.
-- **One open world:** Highmere, the Empire's Door City, where every new player wakes on the summoning platform, and
+- **Character creation:** a name, boy or girl, and a hair style and colour. Everyone wears the same default body,
+  told apart by name, hair and the gear they wear.
+- **The world:** Highmere, the Empire's Door City, where every new player wakes on the summoning platform, and
   test areas beyond it, walked into with no loading. Summoning pads you bind to, campfires to rest at, tall grass that
-  starts fights, a day and night cycle, flowing and still water.
+  starts fights, a day and night cycle, flowing and still water. The Tower's floors are still to come.
 - **People and quests:** NPCs with lines that follow your story, quest chains (gather, deliver, go, talk, slay) that
   start with Bram's training yard and the butcher's chicken pen, lore revealed as you go, and a questbook.
-- **Fights:** locked on in first person against boars, chickens, wolves, bog lurkers, Kobolds and a Goblin Warlock,
+- **Fights:** locked on, over the shoulder, against boars, chickens, wolves, bog lurkers, Kobolds and a Goblin Warlock,
   each with readable tells. Light, heavy and stab swings aimed by mouse flicks, chains that build momentum, a held
   block with a perfect block, swing parries, feints, dodges, shields and dual blades, placeholder bows.
 - **Skills:** words chained into skills (Forms, elements, modifiers), chanted word by word or quick-cast from a
@@ -25,7 +27,8 @@ Postgres (Drizzle).
 - **Items:** a grid bag and backpack with a weight limit, gear slots and cosmetics, rarity and one-of-a-kind items,
   loot as piles in the arena and on the overworld, hardcore death drops, coins and shops.
 - **Together:** everyone shares the overworld, duels by challenge, joining a fight under way, server-wide chat.
-- **Presentation:** an "Inscribed" HUD, sound effects heard from where they happen, music per region and fight.
+- **Presentation:** graphics settings from Low to Ultra, an "Inscribed" HUD, sound effects heard from where they happen,
+  music per region and fight.
 - **Server-authoritative:** the server runs the world and every fight; the browser runs its own copy of a fight so it
   answers at once, and takes the server's when they differ.
 - **Dev tools:** an admin panel (F1) and chat cheats, a simulated ping, and the art lab's pixel editor.
@@ -94,5 +97,6 @@ plan/        future plans
 | [FORMULAS.md](FORMULAS.md) | the calculations that decide how the game plays, and where their numbers live |
 | [ART.md](ART.md) | the art direction and the art lab |
 | [SOUNDS.md](SOUNDS.md) | every sound and music file's source and licence (all CC0) |
-| [AGENTS.md](AGENTS.md) | the goals, how to work in this repo, and the standing design decisions |
-| [plan/](plan/README.md) | where it's headed |
+| [plan/vision.md](plan/vision.md) | the whole game's picture: what's decided, next and open |
+| [plan/](plan/README.md) | each area's decisions and open questions |
+| [AGENTS.md](AGENTS.md) | how to work in this repo |

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { NullEngine, Quaternion, Scene, StandardMaterial, TransformNode, Vector3 } from "@babylonjs/core";
+import {
+  FreeCamera, NullEngine, Quaternion, Scene, StandardMaterial, TransformNode, Vector3,
+} from "@babylonjs/core";
 import type { WeaponId } from "@infinite-tower/shared";
 import { FIXED } from "../../../src/gfx/look/palette.js";
 import { LIGHT, OUTLINE, SHADOW } from "../../../src/gfx/look/pixels.js";
 import {
-  bladeArt, bladeEdge, buildBlade, BLADE_FROM_M, dropShield, holdingOf, holdShield, SHIELD,
+  bladeArt, bladeEdge, buildBlade, BLADE_FROM_M, cueBlade, dropCue, dropShield, holdingOf, holdShield, SHIELD,
 } from "../../../src/visuals/battle/blade.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { WEAPON_LOOKS } from "../../../src/visuals/battle/weapons.js";
@@ -36,7 +38,7 @@ describe("a blade's pixel art", () => {
     }
   });
 
-  test("a stick has none", () => assert.equal(bladeArt(WEAPON_LOOKS["old-stick"]), null));
+  test("a wooden sword has none", () => assert.equal(bladeArt(WEAPON_LOOKS["wooden-sword"]), null));
 });
 
 describe("a 3D blade", () => {
@@ -70,6 +72,24 @@ describe("a 3D blade", () => {
       assert.ok(Vector3.Distance(new Vector3(v.x, v.y, v.z), want) < 1e-6, JSON.stringify(v));
     at(base, new Vector3(2, 1, 1 + BLADE_FROM_M));
     at(tip, new Vector3(2, 1, 1 + BLADE_FROM_M + look.blade.lengthM));
+  });
+
+  test("its glint sits on the tip, however the hand is turned", () => {
+    scene.activeCamera ??= new FreeCamera("eye", new Vector3(0, 2, -4), scene);
+    const hand = new TransformNode("glint-hand", scene), look = WEAPON_LOOKS.sword, cue = cueBlade(scene, hand, look);
+    hand.position.set(1, 1.2, 0.5);
+    for (const [x, z] of [[0, 0], [Math.PI / 2, 0], [0, -1.8], [0.7, 2.5]] as const) {
+      hand.rotation.set(x, 0, z);
+      const { tip } = bladeEdge(hand, look);
+      for (let n: TransformNode | null = cue.glint, up: TransformNode[] = []; n; n = n.parent as TransformNode | null) {
+        up.unshift(n);
+        if (!n.parent) for (const node of up) node.computeWorldMatrix(true);
+      }
+      const off = Vector3.Distance(cue.glint.getAbsolutePosition(), new Vector3(tip.x, tip.y, tip.z));
+      assert.ok(off < 1e-6, `turned ${x}, ${z}: ${off.toFixed(2)} m off the tip`);
+    }
+    dropCue(cue);
+    assert.equal(hand.getChildren().length, 0, "nothing left on the hand");
   });
 });
 

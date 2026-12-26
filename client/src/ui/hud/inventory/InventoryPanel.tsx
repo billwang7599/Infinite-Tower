@@ -4,23 +4,23 @@
  * keys. Moves go to the server (in a fight, as the fight's inputs), which has the last word on all of it.
  */
 import {
-  carryLimit, formatPrice, gearBurden, gearWeight, itemDef, SLOTS, type BagItem, type Burden, type CarvePrice,
+  carryLimit, gearBurden, gearWeight, itemDef, SLOTS, type BagItem, type Burden,
   type Cell, type CoreState, type Gear, type GearMove, type GridName, type GridSpot, type ShopView, type Slot,
   type Spot, type Stats, type UseSpot, type WeaponId,
 } from "@infinite-tower/shared";
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { NO_FOCUS } from "../../components/noFocus.js";
 import { Bar } from "../../components/Bar.js";
-import { BUTTON, LABEL, WELL } from "../../components/styles.js";
+import { LABEL } from "../../components/styles.js";
 import { useAction } from "../../components/useAction.js";
 import { useGame } from "../../context.js";
 import { say } from "../../notifications/say.js";
 import type { GameRequests } from "../../state.js";
 import { useStore } from "../../useStore.js";
-import { INSCRIPTION_TEXT } from "../inscriptions.js";
 import { stacksGrids, useStageSize } from "../layout.js";
 import { PanelFrame } from "../PanelFrame.js";
-import { BagGrid, ItemPicture, ItemTooltip, Placed } from "./BagGrid.js";
+import { BagDetails, EmptyBagHint, type Carving, type Sale } from "./BagDetails.js";
+import { BagGrid, Placed } from "./BagGrid.js";
+import { ItemTooltip } from "./ItemTooltip.js";
 import {
   cancel, canDrop, doubleClick, hoveredStack, itemToUse, keepUp, NO_MOUSE, pointerDown, pointerMove, pointerUp,
   rightPress, selectedStack, tick, TOOLTIP_DELAY_MS, turnKey, type BagMouse, type NoHands, type Pointer,
@@ -28,7 +28,7 @@ import {
 import { EquipmentSlots, QuiverSlot } from "./EquipmentSlots.js";
 import { ShopColumn } from "./ShopColumn.js";
 import { CELL, INVENTORY_GAP_PX } from "./grid.js";
-import { effectsText, formatWeight, itemInfo, RARITY_TEXT } from "./itemInfo.js";
+import { formatWeight } from "./itemInfo.js";
 
 interface PanelProps {
   gear: Gear;
@@ -158,6 +158,13 @@ export function InventoryPanel(props: PanelProps) {
     ? { item: drag.item, count: 1, x: 0, y: 0, turned: false }
     : gear[drag.from.in].items.find((s) => s.x === (drag.from as GridSpot).x && s.y === (drag.from as GridSpot).y));
   const hovered = hoveredStack(mouse, gear);
+  const details = (
+    <BagDetails
+      stack={selectedStack(mouse, gear)} using={using !== null}
+      usable={(!using && itemToUse(mouse, gear, !canHeal) !== null) || bookInHand(mouse)}
+      use={() => applyUse(current())} sale={trade ? saleOf(mouse.selected, trade, request) : null}
+    />
+  );
   const side = trade ? (
     <Column title="Trade">
       <ShopColumn shop={trade.shop} gear={gear} core={trade.core} />
@@ -170,13 +177,13 @@ export function InventoryPanel(props: PanelProps) {
   const pile = gear.pile.cols > 0 && (
     <Column title="Pile">
       <BagGrid name="pile" gear={gear} mouse={mouse} fits={fits} area={area("pile")} />
-      <p className="max-w-48 text-[11px] text-bone/40 italic">Anyone nearby can take from it too.</p>
+      <p className="max-w-56 text-xs text-bone/65 italic">Anyone nearby can take from it too.</p>
     </Column>
   );
   const cloth = gear.cloth.cols > 0 && (
     <Column title="Cloth">
       <BagGrid name="cloth" gear={gear} mouse={mouse} fits={fits} area={area("cloth")} />
-      <p className="max-w-48 text-[11px] text-bone/40 italic">Left behind when you close the bag. Weighs nothing.</p>
+      <p className="w-0 min-w-full text-xs text-bone/65 italic">Left behind when you close the bag. Weighs nothing.</p>
     </Column>
   );
   const bag = (
@@ -184,10 +191,11 @@ export function InventoryPanel(props: PanelProps) {
       <Row>
         <Column title="Bag">
           <BagGrid name="bag" gear={gear} mouse={mouse} fits={fits} area={area("bag")} />
+          <EmptyBagHint gear={gear} />
         </Column>
         <Column title="Backpack">
           {gear.pack.cols > 0 ? <BagGrid name="pack" gear={gear} mouse={mouse} fits={fits} area={area("pack")} /> : (
-            <p id="no-backpack" className="max-w-32 text-[11px] text-bone/40 italic">
+            <p id="no-backpack" className="max-w-36 text-xs text-bone/65 italic">
               None on. Wear one on your back for more room.
             </p>
           )}
@@ -238,19 +246,22 @@ export function InventoryPanel(props: PanelProps) {
           <div className="flex flex-col" style={{ gap: INVENTORY_GAP_PX }}>
             <Row>{side}{bag}</Row>
             {(pile || cloth) && <Row>{pile}{cloth}</Row>}
+            <div className={DETAILS_STRIP}>{details}</div>
           </div>
         ) : (
+          // Two columns, so the panel is about as tall as it's wide and seldom has to shrink: what's worn (or the
+          // shop) over the selected item, and what's carried over what's on the ground.
           <Row>
-            {side}
-            {(pile || cloth) && <div className="flex flex-col" style={{ gap: INVENTORY_GAP_PX }}>{pile}{cloth}</div>}
-            {bag}
+            <div className="flex flex-col self-stretch">
+              {side}
+              <div className={DETAILS_SIDE}>{details}</div>
+            </div>
+            <div className="flex flex-col" style={{ gap: INVENTORY_GAP_PX }}>
+              {bag}
+              {(pile || cloth) && <Row>{pile}{cloth}</Row>}
+            </div>
           </Row>
         )}
-        <BagDetails
-          gear={gear} stack={selectedStack(mouse, gear)} using={using !== null}
-          usable={(!using && itemToUse(mouse, gear, !canHeal) !== null) || bookInHand(mouse)}
-          use={() => applyUse(current())} sale={trade ? saleOf(mouse.selected, trade, request) : null}
-        />
         {drag && dragged && pointer && (
           <Placed
             id="bag-ghost" data-fits={fits} stack={dragged} turned={drag.turned}
@@ -261,11 +272,24 @@ export function InventoryPanel(props: PanelProps) {
           />
         )}
         {hovered && hover?.tooltip && pointer && (
-          <ItemTooltip stack={hovered} at={pointer} panelWidth={panel.current?.clientWidth ?? 0} />
+          <ItemTooltip
+            stack={hovered} at={pointer} {...roomFor(panel.current, pointer)}
+            equipment={hover.stack.in === "slot" ? null : gear.equipment}
+          />
         )}
       </div>
     </PanelFrame>
   );
+}
+
+/** The panel's size and what's left of the window under the pointer, in the panel's unscaled pixels. */
+function roomFor(panel: HTMLDivElement | null, pointer: Cell) {
+  if (!panel) return { panel: { width: 0, height: 0 }, roomBelowPx: Infinity };
+  const box = panel.getBoundingClientRect(), scale = box.width / panel.offsetWidth;
+  return {
+    panel: { width: panel.clientWidth, height: panel.clientHeight },
+    roomBelowPx: (window.innerHeight - box.top) / scale - pointer.y,
+  };
 }
 
 function Row({ children }: { children: ReactNode }) {
@@ -300,7 +324,7 @@ function Weight({ gear, stats }: { gear: Gear; stats: Stats }) {
         <span className={LABEL}>Weight</span>
         <span className="tabular-nums">
           <span className={`font-semibold ${look.text}`}>{formatWeight(weight)}</span>
-          <span className="text-bone/45"> / {formatWeight(limit)}</span>
+          <span className="text-bone/65"> / {formatWeight(limit)}</span>
         </span>
       </div>
       <Bar fraction={Math.min(1, weight / limit)} fill={look.fill} className="mt-1.5 h-1.5" />
@@ -313,16 +337,6 @@ function Weight({ gear, stats }: { gear: Gear; stats: Stats }) {
       )}
     </div>
   );
-}
-
-interface Sale {
-  each: number;
-  sell: (count: number) => void;
-}
-
-interface Carving {
-  price: CarvePrice;
-  carve: () => void;
 }
 
 function saleOf(selected: Spot | null, trade: Trading, request: GameRequests["request"]): ((stack: BagItem) => Sale | Carving | null) | null {
@@ -338,84 +352,6 @@ function saleOf(selected: Spot | null, trade: Trading, request: GameRequests["re
   };
 }
 
-interface DetailsProps {
-  gear: Gear;
-  /** The selected stack. */
-  stack: BagItem | null;
-  usable: boolean;
-  using: boolean;
-  use: () => void;
-  sale: ((stack: BagItem) => Sale | Carving | null) | null;
-}
-
-function BagDetails({ gear, stack, usable, using, use, sale }: DetailsProps) {
-  if (!stack) {
-    return (
-      <p id="bag-details" className={`${DETAILS_STRIP} text-sm text-bone/45 italic`}>
-        {gear.bag.items.length + gear.pack.items.length + gear.quiver.items.length === 0
-          ? "Nothing in the bag yet. Boars sometimes drop things." : ""}
-      </p>
-    );
-  }
-  const def = itemDef(stack.item), verb = def.consumable?.verb ?? def.wearable?.verb;
-  const offer = sale?.(stack) ?? null;
-  const selling = offer && "sell" in offer ? offer : null, carving = offer && "carve" in offer ? offer : null;
-  return (
-    <div id="bag-details" data-item={stack.item} className={`${DETAILS_STRIP} flex items-start gap-4`}>
-      <div
-        className={`relative shrink-0 cut-7 clip-cut ${WELL}`}
-        style={{ width: DETAILS_PICTURE_PX, height: DETAILS_PICTURE_PX }}
-      >
-        <ItemPicture item={stack.item} turned={false} maxPx={DETAILS_PICTURE_PX - 8} />
-      </div>
-      <div className="min-w-0 flex-1">
-        <div className={`text-sm font-semibold tracking-[0.16em] uppercase ${RARITY_TEXT[def.rarity]}`}>
-          {def.name} {stack.count > 1 && <span className="text-bone tabular-nums">×{stack.count}</span>}
-        </div>
-        <p className="mt-0.5 text-xs text-bone/60">
-          {def.description}{def.consumable ? ` ${effectsText(def.consumable.effects)}` : ""}
-          {def.inscription ? ` ${INSCRIPTION_TEXT[def.inscription]}` : ""}
-        </p>
-        <p className="mt-1 text-[11px] text-bone/40 tabular-nums">Weight {itemInfo(stack).weight}</p>
-      </div>
-      {selling && (
-        <div className="flex flex-col gap-1.5 self-center">
-          <button
-            type="button" id="bag-sell" {...NO_FOCUS} disabled={using} onClick={() => selling.sell(1)}
-            className={`pointer-events-auto ${BUTTON.primary}`}
-          >
-            Sell for {formatPrice(selling.each)}
-          </button>
-          {stack.count > 1 && (
-            <button
-              type="button" id="bag-sell-all" {...NO_FOCUS} disabled={using} onClick={() => selling.sell(stack.count)}
-              className={`pointer-events-auto ${BUTTON.plain}`}
-            >
-              All {stack.count} for {formatPrice(selling.each * stack.count)}
-            </button>
-          )}
-        </div>
-      )}
-      {carving && (
-        <button
-          type="button" id="bag-carve" {...NO_FOCUS} disabled={using} onClick={carving.carve}
-          className={`pointer-events-auto self-center ${BUTTON.primary}`}
-        >
-          Carve for {formatPrice(carving.price.copper)} + {carving.price.essence} essence
-        </button>
-      )}
-      {verb && (
-        <button
-          type="button" id="bag-use" {...NO_FOCUS} disabled={!usable} onClick={use}
-          className={`pointer-events-auto self-center ${BUTTON.primary}`}
-        >
-          {using && def.consumable ? `${verb}ing…` : verb}
-        </button>
-      )}
-    </div>
-  );
-}
-
-// w-0 min-w-full: as wide as the grids above, without a long description widening the panel.
-const DETAILS_STRIP = "mt-4 min-h-[88px] w-0 min-w-full border-t border-bone/13 pt-3";
-const DETAILS_PICTURE_PX = 72;
+// w-0 min-w-full: as wide as what's above it, without a long description widening the panel.
+const DETAILS_STRIP = "empty:border-transparent mt-4 min-h-[88px] w-0 min-w-full border-t border-bone/13 pt-3";
+const DETAILS_SIDE = "empty:border-transparent mt-auto min-h-[128px] w-0 min-w-full border-t border-bone/13 pt-3";

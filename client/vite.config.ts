@@ -16,6 +16,18 @@ export default defineConfig(({ mode }) => {
   };
   return {
     plugins: [react(), tailwindcss()],
+    build: {
+      rolldownOptions: {
+        output: {
+          // The physics engine (its WASM inlined, 4 MB) changes far less often than the game, so it's its own chunk the
+          // browser keeps cached across deploys. Babylon is left to the default split: one group for it would pull in
+          // the shaders and loaders it only loads on demand.
+          codeSplitting: {
+            groups: [{ name: "rapier", test: /node_modules[\\/]@dimforge[\\/]/ }],
+          },
+        },
+      },
+    },
     server: { port: 5173, proxy: gameServer },
     preview: { proxy: gameServer },
   };

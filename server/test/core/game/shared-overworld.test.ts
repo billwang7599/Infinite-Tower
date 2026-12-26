@@ -10,8 +10,9 @@ import { OverworldPlayer } from "../../../src/core/overworld/components.js";
 import type { Account } from "../../../src/core/ports.js";
 import { getRegion } from "../../../src/core/world/index.js";
 import { FakeLink, MemoryPlayerStore } from "../../fixtures/fakes.js";
-import { TEST_CHARACTER } from "../../fixtures/world.js";
+import { awake, TEST_CHARACTER } from "../../fixtures/world.js";
 import { ACCOUNT, findBoar } from "./helpers.js";
+import { testRandom } from "../../fixtures/random.js";
 
 before(() => initPhysics());
 
@@ -25,11 +26,12 @@ async function twoPlayers() {
   const store = new MemoryPlayerStore();
   store.saved.set(ACCOUNT.id, { ...newPlayer(), character: TEST_CHARACTER, pad: LEVEL.id });
   store.saved.set(OTHER.id, { ...newPlayer(), character: OTHER_CHARACTER, pad: LEVEL.id });
-  const online = new OnlinePlayers(store, true, 50);
+  const online = new OnlinePlayers(store, true, 50, testRandom());
   const join = async (account: Account) => {
     const link = new FakeLink();
     const session = await online.join(link, account);
     assert.ok(session);
+    awake(session.overworld, session.me);
     return { link, session };
   };
   const a = await join(ACCOUNT), b = await join(OTHER);
@@ -108,6 +110,52 @@ describe("one overworld per level, shared by its players", () => {
     assert.equal(peersIn(a.link).length, 1);
     assert.equal(peersIn(a.link)[0]!.id, again.session.me);
     assert.equal([...a.session.overworld.world.query(OverworldPlayer)].length, 2);
+  });
+});
+
+describe("what others see a player wear", () => {
+  test("their worn gear comes with their character, then again only when it changes", async () => {
+    const { online, a, b } = await twoPlayers();
+    place(b.session, { x: LEVEL.spawn.x + 2, z: LEVEL.spawn.z });
+    ticks(online, 3);
+    assert.deepEqual(peersIn(a.link)[0]!.gear, { back: "canvas-backpack" });
+    ticks(online, 3);
+    assert.equal(peersIn(a.link)[0]!.gear, undefined, "unchanged gear isn't sent again");
+    const { gear } = b.session;
+    b.session.gear = { ...gear, equipment: { ...gear.equipment, cap: "wool-cap" } };
+    ticks(online, 3);
+    assert.deepEqual(peersIn(a.link)[0]!.gear, { cap: "wool-cap", back: "canvas-backpack" });
+    ticks(online, 3);
+    assert.equal(peersIn(a.link)[0]!.gear, undefined);
+  });
+
+  test("moving things about in the bag sends no gear", async () => {
+    const { online, a, b } = await twoPlayers();
+    ticks(online, 3);
+    b.session.gear = { ...b.session.gear, bag: { ...b.session.gear.bag } };
+    ticks(online, 3);
+    assert.equal(peersIn(a.link)[0]!.gear, undefined);
+  });
+
+  test("a weapon taken in hand sends no gear: hands are empty on the overworld", async () => {
+    const { online, a, b } = await twoPlayers();
+    ticks(online, 3);
+    const { gear } = b.session;
+    b.session.gear = { ...gear, equipment: { ...gear.equipment, rightHand: "sword", leftHand: "wooden-shield" } };
+    ticks(online, 3);
+    assert.equal(peersIn(a.link)[0]!.gear, undefined);
+  });
+
+  test("one who walks out of view and back is sent their gear again", async () => {
+    const { online, a, b } = await twoPlayers();
+    ticks(online, 3);
+    const back = b.session.overworld.playerPos(b.session.me);
+    place(b.session, { x: back.x + VIEW_RADIUS_TILES + 5, z: back.z });
+    ticks(online, 3);
+    assert.equal(peersIn(a.link).length, 0);
+    place(b.session, back);
+    ticks(online, 3);
+    assert.deepEqual(peersIn(a.link)[0]!.gear, { back: "canvas-backpack" });
   });
 });
 

@@ -7,9 +7,11 @@ import { Actions } from "./core/actions.js";
 import { Keyboard } from "./core/keyboard.js";
 import { Mouse } from "./core/mouse.js";
 import { currentAccount, listServers, logIn, logOut, register, SERVER_UNREACHABLE } from "./net/api.js";
-import { Net, NotLoggedInError, SAVE_RESET } from "./net/net.js";
+import { Net, NotLoggedInError, SAVE_RESET, type Joined } from "./net/net.js";
+import { reconnect } from "./net/reconnect.js";
 import { createSettings } from "./settings/settings.js";
 import { mountUi } from "./ui/mount.js";
+import { say } from "./ui/notifications/say.js";
 import { LEAVE_COVERED_MS } from "./ui/screens/title/sequence.js";
 import { UiState, type GameRequests, type SignInKind, type TitleActions, type UiActions } from "./ui/state.js";
 
@@ -95,17 +97,39 @@ async function play(): Promise<void> {
 
   try {
     ui.title.set({ phase: "loading" });
-    (await preparing).join(joined);
+    const game = await preparing;
+    game.join(joined);
+    watch(joined);
+    // The title (its rush) stays up while the ground round the player is built, a slice a frame under it.
+    await game.groundReady();
+    if (ui.title.get().phase !== "loading") return;
     ui.title.set({ phase: "entering" });
-    // Also catches a connection that dropped while the game was loading.
-    joined.net.onLost((reason) => {
-      if (reason === SAVE_RESET) void backToTitle().then(play);
-      else void backToTitle(reason);
-    });
   } catch (err) {
     joined.net.close();
     fail(err);
   }
+}
+
+/** What a lost connection does. Also catches one that dropped while the game was loading. */
+function watch(joined: Joined): void {
+  joined.net.onLost((reason) => {
+    if (reason === SAVE_RESET) void backToTitle().then(play);
+    else if (joined.net.mayComeBack) void comeBack(reason);
+    else void backToTitle(reason);
+  });
+}
+
+/** Mid-fight the server holds the seat a while, so the game tries to get back in by itself, told in the corner. */
+async function comeBack(reason: string): Promise<void> {
+  const game = await preparing, server = pickedServer();
+  if (game.mode() !== "battle" || !server) return backToTitle(reason);
+  say(ui.notifications, { kind: "reconnecting" });
+  const joined = await reconnect(() => Net.connect(server.socket));
+  if (!joined) return backToTitle(reason);
+  game.leave();
+  game.join(joined);
+  say(ui.notifications, { kind: "reconnected" });
+  watch(joined);
 }
 
 /** Hangs up and shows the title again, `error` under Retry. The game stops once the title's white covers it. */

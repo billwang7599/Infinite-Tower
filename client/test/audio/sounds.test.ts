@@ -13,7 +13,7 @@ const seq = (...values: number[]) => () => values.shift() ?? 0;
 
 describe("the sound table", () => {
   test("every sound's files are there, and every file there is some sound's", () => {
-    const listed = new Set(NAMES.flatMap((name) =>
+    const listed = new Set(NAMES.filter((name) => !soundDef(name).synth).flatMap((name) =>
       Array.from({ length: soundDef(name).variants }, (_, i) => fileOf(name, i + 1))));
     for (const file of listed) assert.ok(ON_DISK.includes(file), `${file} is missing`);
     for (const file of ON_DISK) assert.ok(listed.has(file), `${file} isn't used`);

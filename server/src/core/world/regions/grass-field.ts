@@ -8,8 +8,8 @@ export const GRASS_FIELD: RegionDef = {
   origin: { x: 0, z: 0 },
   fill: "T",
   tiles: [
-    "TTTTT.:.TTTTTTTTTTTTTTTTTT.:.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTT.:.TTTTTTTTTTTTTTTTTT.:.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTT.:.TTTTTTTTTTTTTTTTTT...TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTT.:.TTTTTTTTTTTTTTTTTT...TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     "TTTT..:.......TTT.................~~..*......o....TTTT.....TTTTT",
     "TTT...:.o.o...TT...*..o...........~~......~~~.....TTT......TT.TT",
     "TT....:.....................*.....~~....o~~~~~....TT.......T..TT",
@@ -55,6 +55,8 @@ export const GRASS_FIELD: RegionDef = {
   ],
   campfires: [{ x: -9, z: -2.5 }],
   spawn: { x: -12, z: -5 },
+  // Over the campfire and Hollis to the lake.
+  view: 1.5,
   arenaId: GRASS_FIELD_ARENA.id,
   duelArenaId: KOBOLD_RUINS_ARENA.id,
   spawns: [

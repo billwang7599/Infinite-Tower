@@ -1,8 +1,21 @@
-import {
-  Color3, Material, MaterialPluginBase, RawTexture, ShaderLanguage, StandardMaterial, Texture, VertexBuffer,
-  type Mesh, type Scene, type UniformBuffer,
-} from "@babylonjs/core";
+import { VertexBuffer } from "@babylonjs/core/Buffers/buffer.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { Material } from "@babylonjs/core/Materials/material.js";
+import { MaterialPluginBase } from "@babylonjs/core/Materials/materialPluginBase.js";
+import { ShaderLanguage } from "@babylonjs/core/Materials/shaderLanguage.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import type { UniformBuffer } from "@babylonjs/core/Materials/uniformBuffer.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import type { Scene } from "@babylonjs/core/scene.js";
+import type { DirectionalLight } from "@babylonjs/core/Lights/directionalLight.js";
 import { seededRandom } from "@infinite-tower/shared";
+import { DETAIL_COLOUR, DETAIL_FRAGMENT_DEFINITIONS, DETAIL_NORMAL } from "./detail.js";
+import { followWaterTier, pinWaterTier, WATER_TIERS, waterTier, type WaterTierName } from "./tiers.js";
+import { bindMirror, MIRROR_FRAGMENT, MIRROR_SAMPLERS, MIRROR_UBO, MIRROR_UNIFORMS } from "./mirror.js";
+import { bindSky, SKY_SHARE_FRAGMENT, SKY_SHARE_SAMPLERS, SKY_SHARE_UBO, SKY_SHARE_UNIFORMS } from "./skyShare.js";
+import { MAX_WADERS, WADERS } from "./waders.js";
 
 export interface WaterLook {
   body: Color3;
@@ -15,6 +28,12 @@ export interface WaterLook {
   waveHeightTiles: number;
   foam: Color3;
   foamTiles: number;
+  /** A bog's film: its colour and how much of the surface it covers (0 to 1). */
+  scum?: { color: Color3; share: number };
+  /** Per channel, how fast light fades per tile of water (red first in clear water); else from `murkPerTile`. */
+  absorb?: Color3;
+  /** The bed's colour, roughly, for what the water takes off it. */
+  bed?: Color3;
 }
 
 /** Per vertex: the current (tiles a second), how far the bank is and how deep the water (tiles). */
@@ -31,10 +50,15 @@ const RINGS = {
   slope: 3,
 };
 const GLINT_POWER = 220;
+// The brightest the water's own light gets (luminance), just under the overworld's and the arena's bloom threshold
+// (0.95): no glint blooms.
+const WATER_BRIGHTEST = 0.88;
 // Every period in the shader divides it, so the clock's wrap never shows.
 const LOOP_SEC = 1200;
 
-export function waterMaterial(scene: Scene, name: string, look: WaterLook): StandardMaterial {
+export function waterMaterial(
+  scene: Scene, name: string, look: WaterLook,
+): StandardMaterial {
   const m = new StandardMaterial(name, scene);
   m.diffuseColor = look.body;
   m.specularColor = look.glint;
@@ -59,7 +83,16 @@ export function setWater(mesh: Mesh, at: (x: number, z: number) => WaterPoint): 
 const UNIFORMS = `uniform float waterTime;
 uniform vec3 waterSky;
 uniform vec4 waterLook;
-uniform vec4 waterFoam;`;
+uniform vec4 waterFoam;
+uniform vec4 waterSun;
+uniform vec3 waterSunColor;
+uniform vec4 waterScum;
+uniform vec4 waterTier;
+uniform vec3 waterAbsorb;
+uniform vec3 waterBed;
+uniform vec4 waterWaders[${MAX_WADERS}];
+${MIRROR_UNIFORMS}
+${SKY_SHARE_UNIFORMS}`;
 
 // waterLook: murk per tile, reflectivity, wave height, ripple slope. waterFoam: colour, width in tiles.
 // The waves stand (they rise and fall in place), so still water never seems to drift.
@@ -74,11 +107,11 @@ const VERTEX = {
   CUSTOM_VERTEX_DEFINITIONS: `attribute vec2 waterFlow;
 attribute vec2 waterShore;
 varying vec2 vWaterFlow;
-varying vec2 vWaterShore;
+varying vec2 vWaterShoreSigned;
 ${WAVE}`,
   CUSTOM_VERTEX_UPDATE_WORLDPOS: `worldPos.y += waterLook.z * waterCalm(waterShore.x) * waterWave(worldPos.xz, waterTime).x;
 vWaterFlow = waterFlow;
-vWaterShore = waterShore;`,
+vWaterShoreSigned = waterShore;`,
 };
 
 // Two-phase flow mapping: each phase slides the ripples along the current and fades out as it jumps back, shifted
@@ -86,8 +119,13 @@ vWaterShore = waterShore;`,
 const [TURN_COS, TURN_SIN] = [Math.cos(RIPPLE.turnRad).toFixed(4), Math.sin(RIPPLE.turnRad).toFixed(4)];
 const FRAGMENT = {
   CUSTOM_FRAGMENT_DEFINITIONS: `uniform sampler2D waterRipples;
+${MIRROR_FRAGMENT}
+${SKY_SHARE_FRAGMENT}
+${DETAIL_FRAGMENT_DEFINITIONS}
 varying vec2 vWaterFlow;
-varying vec2 vWaterShore;
+varying vec2 vWaterShoreSigned;
+// The bank's distance and the column, signed per vertex so they run true to the waterline, clamped per pixel.
+vec2 vWaterShore;
 ${WAVE}
 vec3 waterLayers(vec2 p, vec2 shift) {
   const mat2 turn = mat2(${TURN_COS}, ${TURN_SIN}, -${TURN_SIN}, ${TURN_COS});
@@ -131,15 +169,17 @@ vec2 waterRingSlope(vec2 p, float t, float shore) {
   }
   return slope;
 }`,
-  CUSTOM_FRAGMENT_BEFORE_LIGHTS: `float waterCalmHere = waterCalm(vWaterShore.x);
+  CUSTOM_FRAGMENT_BEFORE_LIGHTS: `vWaterShore = max(vWaterShoreSigned, vec2(0.0));
+float waterCalmHere = waterCalm(vWaterShore.x);
 vec3 waterR = waterRipple(vPositionW.xz, vWaterFlow, waterTime);
 vec2 waterSlope = waterR.xy * waterLook.w + waterLook.z * waterCalmHere * waterWave(vPositionW.xz, waterTime).yz;
 if (vWaterFlow == vec2(0.0)) waterSlope += waterRingSlope(vPositionW.xz, waterTime, vWaterShore.x);
-normalW = normalize(vec3(-waterSlope.x, 1.0, -waterSlope.y));`,
+normalW = normalize(vec3(-waterSlope.x, 1.0, -waterSlope.y));
+${DETAIL_NORMAL}`,
   CUSTOM_FRAGMENT_BEFORE_FOG: `float waterCos = clamp(dot(normalW, viewDirectionW), 0.0, 1.0);
 float waterFresnel = waterLook.y + (1.0 - waterLook.y) * pow(1.0 - waterCos, 3.0);
 vec3 waterUp = reflect(-viewDirectionW, normalW);
-vec3 waterMirror = waterSky * mix(2.8, 0.7, clamp(waterUp.y, 0.0, 1.0));
+vec3 waterMirror = waterSky * mix(1.25, 0.62, clamp(waterUp.y, 0.0, 1.0));
 float waterThrough = exp(-waterLook.x * vWaterShore.y / max(viewDirectionW.y, 0.2));
 vec3 waterLit = finalDiffuse * (1.0 - waterThrough) * (1.0 - waterFresnel) + waterMirror * waterFresnel + finalSpecular;
 float waterSeen = waterThrough * (1.0 - waterFresnel);
@@ -147,12 +187,41 @@ float waterFoamAt = waterFoam.a > 0.0
   ? (1.0 - smoothstep(0.4, 1.0, vWaterShore.x / waterFoam.a - waterR.z * 2.2)) * 0.4 : 0.0;
 waterLit = mix(waterLit, waterFoam.rgb * clamp(diffuseBase, 0.0, 1.0), waterFoamAt);
 waterSeen *= 1.0 - waterFoamAt;
-color = vec4(waterLit / max(1.0 - waterSeen, 0.001), 1.0 - waterSeen);`,
+color = vec4(waterLit / max(1.0 - waterSeen, 0.001), 1.0 - waterSeen);
+${DETAIL_COLOUR}
+// Kept under the bloom's threshold: a sun glint (the highlight, the glitter) stays a crisp point, where above it the
+// bloom spread each one into a soft round orb. Scaled, not clipped, so a glint keeps its colour.
+float waterLuma = dot(color.rgb * color.a, vec3(0.2126, 0.7152, 0.0722));
+color.rgb *= min(1.0, ${WATER_BRIGHTEST.toFixed(2)} / max(waterLuma, 0.0001));`,
 };
 
+const PLUGINS = new Set<WaterPlugin>();
+
+// Every water follows the game's quality tier (tiers.ts): uniforms only, so it's safe mid-fight.
+followWaterTier((tier) => { for (const p of PLUGINS) p.setTier(tier); });
+
+// Dev: `waterTier("low")` in the console pins one, for before and after from one spot; `waterTier(null)` unpins.
+if (import.meta.env?.DEV && typeof window !== "undefined") {
+  Object.assign(window, { waterTier: (tier: WaterTierName | null = null) => pinWaterTier(tier) });
+}
+
 class WaterPlugin extends MaterialPluginBase {
-  constructor(material: StandardMaterial, private readonly look: WaterLook, private readonly ripples: Texture) {
-    super(material, "Water", 200, undefined, true, true);
+  private tier = WATER_TIERS[waterTier()];
+  private sun: DirectionalLight | null = null;
+
+  constructor(
+    material: StandardMaterial, private readonly look: WaterLook, private readonly ripples: Texture,
+  ) {
+    super(material, "Water", 200, { PLUGIN_WATER: true }, true, true);
+    PLUGINS.add(this);
+    this.absorb = absorbOf(look);
+  }
+
+  private readonly absorb: [number, number, number];
+
+  /** Uniforms and render sizes only: nothing recompiles, so it's safe mid-fight. */
+  setTier(name: WaterTierName): void {
+    this.tier = WATER_TIERS[name];
   }
 
   override getClassName(): string {
@@ -172,6 +241,12 @@ class WaterPlugin extends MaterialPluginBase {
       ubo: [
         { name: "waterTime", size: 1, type: "float" }, { name: "waterSky", size: 3, type: "vec3" },
         { name: "waterLook", size: 4, type: "vec4" }, { name: "waterFoam", size: 4, type: "vec4" },
+        { name: "waterSun", size: 4, type: "vec4" },
+        { name: "waterSunColor", size: 3, type: "vec3" }, { name: "waterScum", size: 4, type: "vec4" },
+        { name: "waterTier", size: 4, type: "vec4" },
+        { name: "waterAbsorb", size: 3, type: "vec3" }, { name: "waterBed", size: 3, type: "vec3" },
+        { name: "waterWaders", size: 4, type: "vec4", arraySize: MAX_WADERS },
+        ...MIRROR_UBO, ...SKY_SHARE_UBO,
       ],
       vertex: UNIFORMS,
       fragment: UNIFORMS,
@@ -179,7 +254,7 @@ class WaterPlugin extends MaterialPluginBase {
   }
 
   override getSamplers(samplers: string[]): void {
-    samplers.push("waterRipples");
+    samplers.push("waterRipples", ...MIRROR_SAMPLERS, ...SKY_SHARE_SAMPLERS);
   }
 
   override getAttributes(attributes: string[]): void {
@@ -189,10 +264,30 @@ class WaterPlugin extends MaterialPluginBase {
   override bindForSubMesh(ubo: UniformBuffer, scene: Scene): void {
     const { look } = this;
     ubo.updateFloat("waterTime", (performance.now() / 1000) % LOOP_SEC);
-    ubo.updateColor3("waterSky", scene.fogColor);
+    bindSky(ubo, scene, this.ripples);
     ubo.updateFloat4("waterLook", look.murkPerTile, look.reflectivity, look.waveHeightTiles, look.rippleSlope);
     ubo.updateFloat4("waterFoam", look.foam.r, look.foam.g, look.foam.b, look.foamTiles);
     ubo.setTexture("waterRipples", this.ripples);
+    bindMirror(ubo, scene, this.ripples, this.tier.detail ? this.tier.reflectM : 0);
+    if (!this.tier.detail) {
+      ubo.updateFloat4("waterTier", 0, 0, 0, 0);
+      return;
+    }
+    ubo.updateFloat3("waterAbsorb", ...this.absorb);
+    const bed = look.bed ?? BED;
+    ubo.updateFloat3("waterBed", bed.r, bed.g, bed.b);
+    const sun = this.sun ??= scene.getLightByName("sky-body") as DirectionalLight | null;
+    if (sun?.isEnabled()) {
+      const d = sun.direction, c = sun.diffuse, k = sun.intensity;
+      ubo.updateFloat4("waterSun", -d.x, -d.y, -d.z, 1);
+      ubo.updateFloat3("waterSunColor", c.r * k * look.glint.r, c.g * k * look.glint.g, c.b * k * look.glint.b);
+    } else {
+      ubo.updateFloat4("waterSun", 0, 1, 0, 0);
+    }
+    const scum = look.scum;
+    ubo.updateFloat4("waterScum", scum?.color.r ?? 0, scum?.color.g ?? 0, scum?.color.b ?? 0, scum?.share ?? 0);
+    ubo.updateFloatArray("waterWaders", WADERS.data);
+    ubo.updateFloat4("waterTier", 1, 0, 0, 0);
   }
 
   override getCustomCode(shaderType: string): Record<string, string> {
@@ -200,8 +295,19 @@ class WaterPlugin extends MaterialPluginBase {
   }
 
   override dispose(): void {
+    PLUGINS.delete(this);
     this.ripples.dispose();
   }
+}
+
+/** A guess at the bed's colour (the riverbed's sand and silt), for the light the water takes off it. */
+const BED = new Color3(0.42, 0.37, 0.27);
+
+/** Per tile of water looked through: the look's murk, spread so the colours its body lacks go first. */
+function absorbOf(look: WaterLook): [number, number, number] {
+  if (look.absorb) return [look.absorb.r, look.absorb.g, look.absorb.b];
+  const { r, g, b } = look.body, top = Math.max(r, g, b, 1e-3);
+  return [r, g, b].map((c) => look.murkPerTile * (0.35 + 0.9 * (1 - c / top))) as [number, number, number];
 }
 
 function rippleTexture(scene: Scene): Texture {

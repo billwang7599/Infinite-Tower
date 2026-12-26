@@ -1,17 +1,19 @@
 import assert from "node:assert/strict";
 import { before, describe, test } from "node:test";
 import {
-  damageTotal, emptyBag, Enemy, Health, packFor, physicalTakenFactor, Player, PLAYER, strikeDamage, wayShape, WEAPONS,
-  Wielder, type ItemId, type Strike, type SwingDir,
+  Body, damageTotal, emptyBag, emptyEquipment, Enemy, Health, packFor, physicalTakenFactor, Player, PLAYER,
+  strikeDamage, toSteps, wayShape, WEAPONS, Wielder, type Strike, type SwingDir,
 } from "@infinite-tower/shared";
 import { Fight, initPhysics, type FightEvent } from "@infinite-tower/shared/fight";
-import { ARENA, armed, BITER, duel, enemy, input, player, run, STATS, STATUE } from "./fixtures.js";
+import {
+  ARENA, armed, BITER, duel, enemy, FULL_HP, input, player, run, STATS, STATUE, STILL_BITER, swingTime,
+} from "./fixtures.js";
 
 before(() => initPhysics());
 
 const LIGHT = strikeDamage(WEAPONS.sword, "light", 1, STATS);
 const DAMAGE = damageTotal(LIGHT);
-const WAYS: readonly SwingDir[] = ["lr", "tb", "tlbr"];
+const WAYS: readonly SwingDir[] = ["lr", "tb", "bt"];
 const shape = (way: SwingDir) => wayShape(way, PLAYER.armReachM, WEAPONS.sword);
 /** Half an attack's arc, either side of the aim. */
 const halfArcRad = (way: SwingDir) => Math.acos(shape(way).minDot);
@@ -104,7 +106,7 @@ describe("damage types", () => {
 
 describe("nothing pauses the fight for a hit (the user: \"nothing should ever pause the whole fight\")", () => {
   type Clock = { action: string; actionTime: number; swingStep: number | null; enemyTime: number };
-  const clocks = (hand: ItemId, strike: Strike, dist: number): { ticks: Clock[]; landed: boolean } => {
+  const clocks = (hand: "sword" | "greatsword", strike: Strike, dist: number): { ticks: Clock[]; landed: boolean } => {
     const gear = { bag: emptyBag(), pack: packFor(null), quiver: packFor(null), equipment: { ...armed(), rightHand: hand } };
     const fight = new Fight({
       arena: ARENA, players: [player({ x: 0, y: 0.05, z: 0 }, { gear })],
@@ -112,7 +114,7 @@ describe("nothing pauses the fight for a hit (the user: \"nothing should ever pa
     });
     const me = fight.players[0]!, it = fight.enemies[0]!, ticks: Clock[] = [];
     let landed = false;
-    run(fight, 2, (step) => {
+    run(fight, swingTime(strike, WEAPONS[hand]), (step) => {
       landed ||= fight.events.some((e) => e.type === "hit" && e.target === it);
       const p = fight.world.require(me, Player), swing = fight.world.require(me, Wielder).swing;
       ticks.push({
@@ -131,5 +133,33 @@ describe("nothing pauses the fight for a hit (the user: \"nothing should ever pa
       const ended = hit.ticks.findIndex((t, i) => i > 0 && t.swingStep === null), upTo = ended < 0 ? undefined : ended;
       assert.deepEqual(hit.ticks.slice(0, upTo), missed.ticks.slice(0, upTo), `${hand} ${strike}`);
     }
+  });
+});
+
+describe("no friendly fire in a fight with several on a side", () => {
+  test("a foe's bite that sweeps over another foe hurts only the player", () => {
+    const fight = new Fight({
+      arena: ARENA, players: [player({ x: 0, y: 0.05, z: 0 })],
+      enemies: [enemy(STILL_BITER, { x: 0, y: 0.05, z: 2 }), enemy(STATUE, { x: 1.3, y: 0.05, z: 0.6 })],
+    });
+    run(fight, 2);
+    assert.ok(fight.world.require(fight.players[0]!, Health).hp < FULL_HP, "the bite landed");
+    assert.equal(fight.world.require(fight.enemies[1]!, Health).hp, STATUE.maxHp);
+  });
+
+  test("a player's swing at an ally in reach passes through: it doesn't hurt or move them", () => {
+    const fight = new Fight({
+      arena: ARENA,
+      players: [player({ x: 0, y: 0.05, z: 0 }), player({ x: 0, y: 0.05, z: shape("lr").range + PLAYER.radius - 0.3 }, {
+        gear: { bag: emptyBag(), pack: packFor(null), quiver: packFor(null), equipment: emptyEquipment() },
+      })],
+      enemies: [enemy(STATUE, { x: 0, y: 0.05, z: 6 })],
+    });
+    const ally = fight.world.require(fight.players[1]!, Body).pos, start = { ...ally };
+    for (let step = 0; step < 12 + toSteps(swingTime()); step++) {
+      fight.step([input({ locked: 0, way: "lr", attack: step === 12 ? "light" : null }), input({})]);
+    }
+    assert.equal(fight.world.require(fight.players[1]!, Health).hp, FULL_HP);
+    assert.ok(Math.hypot(ally.x - start.x, ally.z - start.z) < 0.01, "the ally was pushed");
   });
 });

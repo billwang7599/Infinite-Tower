@@ -29,7 +29,9 @@ export function walkKey(share: number, keys: readonly number[]): number {
 export const STRIDE = {
   halfM: 0.16, walkSpeed: 2, dutyStill: 0.62, dutyWalk: 0.487, sideShare: 0.55, liftShare: 0.45, bobShare: 0.08,
   reachShare: 0.97, toeRad: 0.35,
-  run: { cyclesPerSec: 2.8, halfM: 0.11, swingShare: 0.7, liftShare: 0.5, liftPower: 0.65, reachShare: 0.99 },
+  run: { cyclesPerSec: 2.8, halfM: 0.11, swingShare: 0.7, liftShare: 0.47, liftPower: 0.65, reachShare: 0.99 },
+  /** Past a run's walking speed, up to `speed` (a burst's run): longer strides at a quicker cadence. */
+  sprint: { speed: 9, cyclesPerSec: 3.4, halfM: 0.24 },
 } as const;
 
 /** `run`: 0 walking, 1 a full run. */
@@ -41,10 +43,14 @@ const byRun = (run: number, walk: number, full: number) => walk + (full - walk) 
 export function strideOf(speed: number, side: number): Stride {
   const walk = clamp(speed / STRIDE.walkSpeed, 0, 1), short = 1 - (1 - STRIDE.sideShare) * clamp(side, 0, 1);
   const run = clamp((speed - STRIDE.walkSpeed) / (PLAYER.moveSpeed - STRIDE.walkSpeed), 0, 1);
-  const walkHalfM = STRIDE.halfM * Math.sqrt(walk), aheadM = byRun(run, walkHalfM, STRIDE.run.halfM);
+  const walkHalfM = STRIDE.halfM * Math.sqrt(walk);
+  let aheadM = byRun(run, walkHalfM, STRIDE.run.halfM);
   const walkDuty = STRIDE.dutyStill + (STRIDE.dutyWalk - STRIDE.dutyStill) * walk;
   if (aheadM <= 0) return { halfM: 0, duty: walkDuty, cyclesPerSec: 0, run };
-  const pace = byRun(run, (walkDuty * Math.min(speed, STRIDE.walkSpeed)) / (2 * walkHalfM), STRIDE.run.cyclesPerSec);
+  const sprint = clamp((speed - PLAYER.moveSpeed) / (STRIDE.sprint.speed - PLAYER.moveSpeed), 0, 1);
+  const pace = byRun(run, (walkDuty * Math.min(speed, STRIDE.walkSpeed)) / (2 * walkHalfM), STRIDE.run.cyclesPerSec)
+    + (STRIDE.sprint.cyclesPerSec - STRIDE.run.cyclesPerSec) * sprint;
+  aheadM += (STRIDE.sprint.halfM - STRIDE.run.halfM) * sprint;
   return { halfM: aheadM * short, duty: (2 * aheadM * pace) / speed, cyclesPerSec: pace / short, run };
 }
 
@@ -108,8 +114,11 @@ export function breathOf(time: number): number {
   return Math.sin((2 * Math.PI * time) / BREATH.periodTime);
 }
 
-/** Hair hangs from the `hair` joint toward where gravity less the head's acceleration pulls it, on a spring. */
-export const HAIR_SWAY = { stiffness: 140, damping: 11, share: 0.85, maxRad: 0.7, maxAccel: 40 } as const;
+/**
+ * Hair hangs from the `hair` joint toward where gravity less the head's acceleration pulls it, on a spring; forward,
+ * the neck and the back stop it.
+ */
+export const HAIR_SWAY = { stiffness: 140, damping: 11, share: 0.85, maxRad: 0.7, forwardRad: 0.12, maxAccel: 40 } as const;
 export interface Sway { x: number; z: number; vx: number; vz: number }
 export const STILL_HAIR: Sway = { x: 0, z: 0, vx: 0, vz: 0 };
 const GRAVITY = 9.8;
@@ -120,11 +129,11 @@ export function swayHair(s: Sway, down: Vec3, accel: Vec3, dt: number): Sway {
   const pull = {
     x: down.x * GRAVITY - accel.x * k, y: down.y * GRAVITY - accel.y * k, z: down.z * GRAVITY - accel.z * k,
   };
-  const max = HAIR_SWAY.maxRad, share = HAIR_SWAY.share;
-  const wantX = clamp(share * Math.atan2(-pull.z, -pull.y), -max, max);
+  const { maxRad: max, forwardRad: ahead, share } = HAIR_SWAY;
+  const wantX = clamp(share * Math.atan2(-pull.z, -pull.y), -ahead, max);
   const wantZ = clamp(share * Math.atan2(pull.x, -pull.y), -max, max);
   const { stiffness, damping } = HAIR_SWAY;
   const vx = s.vx + (stiffness * (wantX - s.x) - damping * s.vx) * dt;
   const vz = s.vz + (stiffness * (wantZ - s.z) - damping * s.vz) * dt;
-  return { x: clamp(s.x + vx * dt, -max, max), z: clamp(s.z + vz * dt, -max, max), vx, vz };
+  return { x: clamp(s.x + vx * dt, -ahead, max), z: clamp(s.z + vz * dt, -max, max), vx, vz };
 }

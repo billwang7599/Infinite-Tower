@@ -3,6 +3,7 @@
  * accent ramp). Every material is a ramp of six tones (pixels.ts): outline, deep, shadow, base, light, shine.
  * Outlines are a dark shade of the material itself, never black; shadows lean pink on skin and cool elsewhere.
  */
+import { ITEM_RAMPS } from "../items/items.js";
 
 export type Ramp = readonly [string, string, string, string, string, string];
 
@@ -75,4 +76,11 @@ export const FIXED = {
   brass: ["#251c0c", "#413218", "#5d4823", "#7c6232", "#9d8148", "#cdb577"],
   /** Blades: cold grey, the brightest thing in the arena after the eyes. */
   steel: ["#191c23", "#353b47", "#5c6472", "#8f98a7", "#c4ccd8", "#f2f5fa"],
+  /** Gear worn on the overworld's chibi (worn/), in its bag picture's colors (gfx/items/items.ts). */
+  crust: ITEM_RAMPS.crust,
+  root: ITEM_RAMPS.root,
+  canvas: ITEM_RAMPS.canvas,
+  greyfur: ITEM_RAMPS.greyfur,
+  oxblood: ITEM_RAMPS.oxblood,
+  fat: ITEM_RAMPS.fat,
 } as const satisfies Record<string, Ramp>;

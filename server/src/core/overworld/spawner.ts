@@ -3,6 +3,7 @@ import { distXZ, type Entity, type System, type Vec2, type World } from "@infini
 import { ENEMIES } from "../enemies/index.js";
 import type { Spawn } from "../world/region.js";
 import { OverworldPlayer, OverworldPos } from "./components.js";
+import { inPadRing, padsIn } from "./padRing.js";
 import { spawnActor } from "./parts.js";
 
 interface Slot {
@@ -55,7 +56,9 @@ export class Spawner {
     return spawnActor(this.world, def.enemy, this.placeAway(def.at, def.away), ENEMIES[def.enemy].overworld());
   }
 
+  /** Away from players, unless away would be in a pad's ring. */
   private placeAway(at: Vec2, away: Vec2): Vec2 {
+    if (inPadRing(padsIn(this.world), away)) return at;
     for (const [, , pos] of this.world.query(OverworldPlayer, OverworldPos)) {
       if (distXZ(pos, at) < MIN_PLAYER_DIST) return away;
     }

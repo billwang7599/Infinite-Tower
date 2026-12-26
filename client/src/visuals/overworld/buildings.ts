@@ -1,22 +1,44 @@
-import { Color3, Mesh, StandardMaterial, VertexData, type Scene } from "@babylonjs/core";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import type { Light } from "@babylonjs/core/Lights/light.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { seededRandom, tileAt, type Rect, type WorldMap } from "@infinite-tower/shared";
 import { pixelCanvas } from "../sprites.js";
+import { castleSunFrom } from "./castleSun.js";
+import { castleSunIn } from "./castleSunPlugin.js";
+import { holeIn } from "./holePlugin.js";
+import { townNightIn, townNightOfLight } from "./townNightPlugin.js";
+import { BASIN } from "../water/looks.js";
+import { setWater, waterMaterial, type WaterPoint } from "../water/water.js";
 import type { Pen } from "./props.js";
 import { castleTopAt, type Ledge } from "./scenery.js";
+import { smoothAtlas, smoothCellUV } from "./paint/atlas.js";
+import { townCells, townGlowCells } from "./paint/townCells.js";
+import { SMOOTH_ON } from "./smooth.js";
 import { crenelsOf, sideOut, SIGNS, type House, type RoofKind, type Side, type WallKind } from "./town.js";
 
-type V = readonly [number, number, number];
+const STILL_BASIN: WaterPoint = { flowX: 0, flowZ: 0, shore: 0.6, column: 0.9 };
+
+export type V = readonly [number, number, number];
 
 /** One picture of the atlas covers this many tiles a side, at the ground's 16 pixels a tile. */
 const CELL_TILES = 2;
 const CELL_PX = 32;
 const CELLS_ACROSS = 8;
-const CELL = {
+export const CELL = {
   timber: 0, stone: 1, ochre: 2, brick: 3, ashlar: 4, walk: 5, plinth: 6, trim: 7,
   red: 8, slate: 9, brown: 10, green: 11, ridge: 12, chimney: 13, door: 14, doorArched: 15,
   window: 16, shutter: 17, planter: 18, bloom: 19, lantern: 20, banner: 21, shaft: 22, marble: 23,
   iron: 24, slit: 25, sign: 26,
+  // The smooth look's falling jets (the basin's water is the world's one water material, which reads no atlas).
+  jet: 31,
+  // The Castle Ward's walls' and gates' own top and foot, in their warm stone (the smooth look only).
+  castleWalk: 32, castlePlinth: 33,
 } as const;
+/** The castle's top and foot: its own warm stone in the smooth look, the town's in the pixel look's atlas. */
+const CASTLE_CELL = SMOOTH_ON ? { walk: CELL.castleWalk, plinth: CELL.castlePlinth } : { walk: CELL.walk, plinth: CELL.plinth };
 const WALL_CELL: Record<WallKind, number> = { timber: CELL.timber, stone: CELL.stone, ochre: CELL.ochre, brick: CELL.brick };
 const ROOF_CELL: Record<RoofKind, number> = { red: CELL.red, slate: CELL.slate, brown: CELL.brown, green: CELL.green };
 
@@ -25,13 +47,37 @@ const HOUSE = {
   capY: 0.14, capOut: 0.06, door: { w: 0.9, h: 1.6, frame: 0.1, out: 0.09 }, window: { w: 0.56, h: 0.72, apart: 1.7 },
 };
 // × the sky's ambient, under the lit colour's clamp: faces in shade keep their own colour, sunlit ones don't change.
-const SHADE_FILL = 1.2;
+/** More of its green than its red and blue: Highmere's shade light is short of green, so a side turned from both the sun
+ * and the fill (a pillar's far side, a wall in shade) drew pale stone pink at dusk and lilac at night. */
+export const SHADE_FILL = { r: 1.2, g: 1.4, b: 1.22 };
+/** By full moonlight, far less, and least of its blue: a pale side in shade summed near the clamp in the night's blue, so
+ * it glowed teal, brighter than the moonlit paving round it. */
+export const SHADE_FILL_NIGHT = { r: 0.76, g: 0.7, b: 0.54 };
+/** The castle's walls and gates take far less: with the town's, a wall turned from the sun summed past the clamp
+ * at noon, as bright as one in the sun, so the pale stone showed no shading and read near white. More of its green and
+ * less of its blue, as the town's: its walls turned from a low sun drew dusty pink, and their tops' shade violet. */
+export const CASTLE_FILL = { r: 0.6, g: 0.68, b: 0.6 };
+/** By full moonlight, less of all three: with the day's green the night's shade would turn teal. */
+export const CASTLE_FILL_NIGHT = { r: 0.52, g: 0.52, b: 0.41 };
+type Fill = Readonly<{ r: number; g: number; b: number }>;
+/** A shade fill between its day and its night; `night`: how far the moon is up (townNight.ts), as it mutes the paint. */
+export const fillAt = (day: Fill, moonlit: Fill, night: number, out: Color3): Color3 => out.set(
+  day.r + (moonlit.r - day.r) * night, day.g + (moonlit.g - day.g) * night, day.b + (moonlit.b - day.b) * night);
+/** And this share of the sun or moon, the sky light and the fill: at night the moon, the sky and the ambient summed past
+ * the clamp on a wall facing the moon, drawing it in the paint's day colour, so its moon shadows (only the night's blue
+ * sky) were blue-violet patches on a day-lit wall. */
+export const CASTLE_DIRECT = 0.8;
 const LAMP = { postY: 2.15, lanternY: 2.6 };
 /** `pierW` tiles beside the way, `out` past the wall's faces, `jambIn` into the way; `lintelY` from the arch's top to its spring. */
 const GATE = { pierW: 1.2, out: 0.35, jambIn: 0.12, lintelY: 1.9 };
 const WALL = { plinthY: 0.5, plinthOut: 0.09, merlonW: 0.55, merlonY: 0.6, parapetY: 0.22, depth: 0.42, bannerEvery: 7 };
 
-class Geo {
+/** Sides for a round thing in the smooth look: more for bigger ones, so a fountain's rim reads round, not faceted. */
+const SMOOTH_SIDES = (radius: number) => Math.min(40, Math.max(12, Math.round(radius * 14)));
+
+export class Geo {
+  /** While set, each corner takes its own normal from this (a round thing's sides, shaded smooth). */
+  normalAt: ((p: V) => V) | null = null;
   readonly pos: number[] = [];
   readonly nrm: number[] = [];
   readonly uv: number[] = [];
@@ -69,8 +115,9 @@ class Geo {
     points.forEach((p, k) => {
       const [s, t] = st[k]!;
       this.pos.push(...p);
-      this.nrm.push(...n);
-      this.uv.push((col + clampIn(s)) / CELLS_ACROSS, 1 - (row + 1 - clampIn(t)) / CELLS_ACROSS);
+      this.nrm.push(...this.normalAt ? this.normalAt(p) : n);
+      if (SMOOTH_ON) this.uv.push(...smoothCellUV(cell, s, t));
+      else this.uv.push((col + clampIn(s)) / CELLS_ACROSS, 1 - (row + 1 - clampIn(t)) / CELLS_ACROSS);
     });
     for (let k = 1; k + 1 < points.length; k++) this.idx.push(base, base + k, base + k + 1);
   }
@@ -89,21 +136,48 @@ class Geo {
     if (bottom !== null) this.quad([x0, y0, z1], [w, 0, 0], [0, 0, -d], bottom, [0, -1, 0], stretch);
   }
 
+  // Rings and discs take the atlas at its true size (a cell to CELL_TILES), so a column's or a lamp post's pixels are
+  // the ground's, not a whole cell squeezed onto every narrow side.
   ring(x: number, z: number, sides: number, r0: number, y0: number, r1: number, y1: number, cell: number, inward = false): void {
+    if (SMOOTH_ON) {
+      // Round, so shaded round: each corner's normal is the cone's own there, not its flat side's.
+      sides = Math.max(sides, SMOOTH_SIDES(Math.max(r0, r1)));
+      const slope = (r0 - r1) / Math.max(1e-3, Math.abs(y1 - y0)), way = inward ? -1 : 1;
+      this.normalAt = (p) => {
+        const dx = p[0] - x, dz = p[2] - z, d = Math.hypot(dx, dz) || 1;
+        return norm([(dx / d) * way, slope * way, (dz / d) * way]);
+      };
+    }
+    try {
+      this.ringFaces(x, z, sides, r0, y0, r1, y1, cell, inward);
+    } finally {
+      this.normalAt = null;
+    }
+  }
+
+  private ringFaces(x: number, z: number, sides: number, r0: number, y0: number, r1: number, y1: number, cell: number, inward: boolean): void {
+    const chord = 2 * Math.max(r0, r1) * Math.sin(Math.PI / sides);
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2, mid = (a + b) / 2;
       const at = (ang: number, r: number, y: number): V => [x + Math.cos(ang) * r, y, z + Math.sin(ang) * r];
       const out: V = [Math.cos(mid) * (inward ? -1 : 1), r0 > r1 ? 1 : 0.2, Math.sin(mid) * (inward ? -1 : 1)];
-      this.poly([at(a, r0, y0), at(b, r0, y0), at(b, r1, y1), at(a, r1, y1)], [[0, 0], [1, 0], [1, 1], [0, 1]], cell, out);
+      // Across the side and up its middle (where its chords' middles are), both in its plane.
+      const inset = Math.cos(Math.PI / sides), foot = at(mid, r0 * inset, y0);
+      const u: V = [-Math.sin(mid), 0, Math.cos(mid)], v = norm(sub(at(mid, r1 * inset, y1), foot));
+      // The side's middle at the foot sits i chords round, so the picture runs on unbroken from side to side.
+      const o = sub(foot, scale(u, chord * (i + 0.5)));
+      this.face([at(a, r0, y0), at(b, r0, y0), at(b, r1, y1), at(a, r1, y1)], o, u, v, cell, out);
     }
   }
 
   disc(x: number, z: number, sides: number, r: number, y: number, cell: number, inner = 0): void {
+    if (SMOOTH_ON) sides = Math.max(sides, SMOOTH_SIDES(r));
+    const o: V = [0, y, 0], u: V = [1, 0, 0], v: V = [0, 0, 1];
     for (let i = 0; i < sides; i++) {
       const a = (i / sides) * Math.PI * 2, b = ((i + 1) / sides) * Math.PI * 2;
       const at = (ang: number, rr: number): V => [x + Math.cos(ang) * rr, y, z + Math.sin(ang) * rr];
-      if (inner > 0) this.poly([at(a, inner), at(b, inner), at(b, r), at(a, r)], [[0, 0], [1, 0], [1, 1], [0, 1]], cell, [0, 1, 0]);
-      else this.poly([[x, y, z], at(a, r), at(b, r)], [[0.5, 0.5], [1, 0], [1, 1]], cell, [0, 1, 0]);
+      if (inner > 0) this.face([at(a, inner), at(b, inner), at(b, r), at(a, r)], o, u, v, cell, [0, 1, 0]);
+      else this.face([[x, y, z], at(a, r), at(b, r)], o, u, v, cell, [0, 1, 0]);
     }
   }
 
@@ -276,11 +350,12 @@ function buildHouse(g: Geo, map: WorldMap, ledge: Ledge, h: House): void {
   g.box(minOf(ridgeLo, ridgeHi), maxOf(ridgeLo, ridgeHi), CELL.ridge, CELL.ridge);
   const rand = seededRandom(rect.x * 31 + rect.z * 977);
   if (h.chimney) {
-    const cl = (rand() < 0.5 ? -1 : 1) * Math.max(0, L - 0.7), cs = S * 0.45 * (rand() < 0.5 ? -1 : 1);
+    const [cl, cs] = chimneyAt(rand, L, S);
     const a = f.at(cl - 0.25, h.wallY, cs - 0.25), b = f.at(cl + 0.25, ledge.topY + 0.75, cs + 0.25);
     g.box(minOf(a, b), maxOf(a, b), CELL.chimney, CELL.trim);
     const ca = f.at(cl - 0.32, ledge.topY + 0.75, cs - 0.32), cb = f.at(cl + 0.32, ledge.topY + 0.9, cs + 0.32);
-    g.box(minOf(ca, cb), maxOf(ca, cb), CELL.plinth, CELL.trim);
+    g.box(minOf(ca, cb), maxOf(ca, cb), CELL.plinth, CELL.plinth);
+    chimneyPots(g, f, cl, cs, ledge.topY + 0.9);
   }
   for (const face of facesOf(ledge)) {
     if (!shared(face.side)) decorate(g, face, h, rand);
@@ -292,6 +367,17 @@ function buildHouse(g: Geo, map: WorldMap, ledge: Ledge, h: House): void {
       const a = f.at(cl - 0.35, h.wallY, -S * 0.4 - 0.35), b = f.at(cl + 0.35, ledge.topY + 1.1, -S * 0.4 + 0.35);
       g.box(minOf(a, b), maxOf(a, b), CELL.chimney, CELL.iron);
     }
+  }
+}
+
+/** Two clay pots on a chimney's cap, dark inside, where the smoke leaves it. */
+function chimneyPots(g: Geo, f: Frame, l: number, s: number, y: number): void {
+  for (const side of [-0.14, 0.14]) {
+    const [x, , z] = f.at(l, 0, s + side);
+    g.ring(x, z, 8, 0.115, y, 0.09, y + 0.2, CELL.ridge);
+    g.ring(x, z, 8, 0.11, y + 0.2, 0.11, y + 0.25, CELL.ridge);
+    g.disc(x, z, 8, 0.11, y + 0.25, CELL.ridge, 0.065);
+    g.disc(x, z, 8, 0.07, y + 0.22, CELL.iron);
   }
 }
 
@@ -321,6 +407,26 @@ function kitchenFace(g: Geo, face: Face, h: House): void {
     g.ring(p[0], p[2], 8, r, 0, r, 0.62, CELL.planter);
     g.disc(p[0], p[2], 8, r, 0.62, CELL.trim);
   }
+}
+
+/** Where a house's chimney stands on its roof (along, across): the first two draws of the house's own random. */
+function chimneyAt(rand: () => number, L: number, S: number): [number, number] {
+  return [(rand() < 0.5 ? -1 : 1) * Math.max(0, L - 0.7), S * 0.45 * (rand() < 0.5 ? -1 : 1)];
+}
+
+/** The tops of a house's chimneys, where smoke leaves them (ambient/). */
+export function chimneyTops(ledge: Ledge): V[] {
+  const h = ledge.house;
+  if (ledge.look !== "house" || !h || !h.roof || !h.ridge) return [];
+  const { rect } = ledge, alongX = h.ridge === "x", f = frameOf(ledge, alongX);
+  const L = (alongX ? rect.w : rect.h) / 2, S = (alongX ? rect.h : rect.w) / 2;
+  const tops: V[] = [];
+  if (h.chimney) {
+    const [cl, cs] = chimneyAt(seededRandom(rect.x * 31 + rect.z * 977), L, S);
+    tops.push(f.at(cl, ledge.topY + 0.95, cs));
+  }
+  if (h.use === "kitchen") for (const cl of [-L * 0.5, L * 0.5]) tops.push(f.at(cl, ledge.topY + 1.15, -S * 0.4));
+  return tops;
 }
 
 function decorate(g: Geo, face: Face, h: House, rand: () => number): void {
@@ -379,9 +485,9 @@ function buildWall(g: Geo, map: WorldMap, ledge: Ledge): void {
       sideFace(g, rect, e.side, e.base + i, e.base + end, 0, topY, CELL.ashlar);
     }
   }
-  g.quad([rect.x, topY, rect.z], [rect.w, 0, 0], [0, 0, rect.h], CELL.walk, [0, 1, 0]);
-  bands(g, rect, 0, WALL.plinthY, WALL.plinthOut, CELL.plinth, bare);
-  bands(g, rect, topY - 0.3, topY - 0.12, WALL.plinthOut * 0.6, CELL.plinth, lower(topY));
+  g.quad([rect.x, topY, rect.z], [rect.w, 0, 0], [0, 0, rect.h], CASTLE_CELL.walk, [0, 1, 0]);
+  bands(g, rect, 0, WALL.plinthY, WALL.plinthOut, CASTLE_CELL.plinth, bare);
+  bands(g, rect, topY - 0.3, topY - 0.12, WALL.plinthOut * 0.6, CASTLE_CELL.plinth, lower(topY));
   const crenels = ledge.crowned ? everyEdge(ledge) : crenelsOf(map, rect);
   const crenelled = new Set(crenels.map(({ x, z, side }) => `${x},${z},${side}`));
   const atCorner = (x: number, z: number) => crenelled.has(`${x},${z},north`) || crenelled.has(`${x},${z},south`);
@@ -432,11 +538,33 @@ function buildPlinth(g: Geo, ledge: Ledge): void {
 
 function buildLamp(g: Geo, ledge: Ledge): void {
   const x = ledge.rect.x + 0.5, z = ledge.rect.z + 0.5, { postY, lanternY } = LAMP;
+  if (SMOOTH_ON) { buildSmoothLamp(g, x, z); return; }
   g.box([x - 0.2, 0, z - 0.2], [x + 0.2, 0.22, z + 0.2], CELL.plinth, CELL.walk);
   g.ring(x, z, 8, 0.11, 0.22, 0.07, postY, CELL.iron);
   g.box([x - 0.16, postY, z - 0.16], [x + 0.16, postY + 0.06, z + 0.16], CELL.iron, CELL.iron);
   g.box([x - 0.13, postY + 0.06, z - 0.13], [x + 0.13, lanternY, z + 0.13], CELL.lantern, null, true);
   g.ring(x, z, 4, 0.2, lanternY, 0.02, lanternY + 0.28, CELL.iron);
+}
+
+/**
+ * The smooth look's lamp: turned like cast iron, a round stepped foot, a tapering post with a collar, a dish under the
+ * lantern and a wide brimmed cap with a finial, so it reads as one rounded piece, not stacked boxes.
+ */
+function buildSmoothLamp(g: Geo, x: number, z: number): void {
+  const { postY, lanternY } = LAMP;
+  g.ring(x, z, 16, 0.26, 0, 0.24, 0.1, CELL.plinth);
+  g.disc(x, z, 16, 0.24, 0.1, CELL.walk);
+  g.ring(x, z, 12, 0.15, 0.1, 0.1, 0.32, CELL.iron);
+  g.ring(x, z, 12, 0.075, 0.32, 0.055, postY - 0.05, CELL.iron);
+  g.ring(x, z, 12, 0.1, 1.05, 0.1, 1.13, CELL.iron);
+  g.ring(x, z, 12, 0.06, postY - 0.08, 0.19, postY + 0.04, CELL.iron);
+  g.ring(x, z, 12, 0.19, postY + 0.04, 0.19, postY + 0.07, CELL.iron);
+  g.disc(x, z, 12, 0.19, postY + 0.07, CELL.iron);
+  g.box([x - 0.13, postY + 0.07, z - 0.13], [x + 0.13, lanternY, z + 0.13], CELL.lantern, null, true);
+  g.ring(x, z, 12, 0.24, lanternY, 0.24, lanternY + 0.04, CELL.iron);
+  g.ring(x, z, 12, 0.22, lanternY + 0.04, 0.04, lanternY + 0.27, CELL.iron);
+  g.ring(x, z, 10, 0.04, lanternY + 0.27, 0.06, lanternY + 0.32, CELL.iron);
+  g.ring(x, z, 10, 0.06, lanternY + 0.32, 0.005, lanternY + 0.39, CELL.iron);
 }
 
 function buildGate(g: Geo, ledge: Ledge): void {
@@ -452,11 +580,11 @@ function buildGate(g: Geo, ledge: Ledge): void {
   };
   for (const end of [-1, 1]) {
     const inner = end * way, outer = end * (half + GATE.pierW);
-    box(Math.min(inner, outer), Math.max(inner, outer), 0, topY, -d, d, CELL.ashlar, CELL.walk);
-    box(Math.min(inner, outer) - 0.06, Math.max(inner, outer) + 0.06, 0, 0.6, -d - 0.06, d + 0.06, CELL.plinth, CELL.plinth);
+    box(Math.min(inner, outer), Math.max(inner, outer), 0, topY, -d, d, CELL.ashlar, CASTLE_CELL.walk);
+    box(Math.min(inner, outer) - 0.06, Math.max(inner, outer) + 0.06, 0, 0.6, -d - 0.06, d + 0.06, CASTLE_CELL.plinth, CASTLE_CELL.plinth);
     for (const k of [0, 1]) {
       const l = end * (half + GATE.pierW * (k === 0 ? 0.22 : 0.78));
-      box(l - 0.2, l + 0.2, topY, topY + 0.55, -d, d, CELL.ashlar, CELL.walk);
+      box(l - 0.2, l + 0.2, topY, topY + 0.55, -d, d, CELL.ashlar, CASTLE_CELL.walk);
     }
     for (const side of [-1, 1]) {
       const l = end * (half + GATE.pierW / 2), s = side * (d + 0.02);
@@ -466,14 +594,14 @@ function buildGate(g: Geo, ledge: Ledge): void {
       box(l - 0.14, l + 0.14, 1.5, 1.9, side * (d + 0.14), side * (d + 0.42), CELL.lantern, CELL.iron);
     }
   }
-  box(-way, way, archY, topY, -d + 0.05, d - 0.05, CELL.ashlar, CELL.walk);
+  box(-way, way, archY, topY, -d + 0.05, d - 0.05, CELL.ashlar, CASTLE_CELL.walk);
   const steps = 6;
   for (let i = 0; i < steps; i++) {
     const l0 = -way + (2 * way * i) / steps, l1 = -way + (2 * way * (i + 1)) / steps, mid = (l0 + l1) / 2 / way;
     const drop = (1 - Math.sqrt(Math.max(0, 1 - mid * mid))) * Math.min(1.4, archY * 0.4);
     box(l0, l1, archY - Math.min(1.4, archY * 0.4) + drop, archY, -d + 0.05, d - 0.05, CELL.ashlar, null, CELL.ashlar);
   }
-  box(-half - 0.05, half + 0.05, archY - 0.12, archY + 0.1, -d - 0.04, d + 0.04, CELL.plinth, CELL.plinth);
+  box(-half - 0.05, half + 0.05, archY - 0.12, archY + 0.1, -d - 0.04, d + 0.04, CASTLE_CELL.plinth, CASTLE_CELL.plinth);
   for (let l = -half + 0.25; l < half; l += 0.42) box(l - 0.035, l + 0.035, archY - 0.45, archY, -0.04, 0.04, CELL.iron, null);
   box(-half, half, archY - 0.5, archY - 0.42, -0.05, 0.05, CELL.iron, CELL.iron);
 }
@@ -485,7 +613,7 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
   g.ring(x, z, sides, r, 0.18, r, topY, CELL.marble);
   g.ring(x, z, sides, inner, 0.1, inner, topY, CELL.marble, true);
   g.disc(x, z, sides, r, topY, CELL.walk, inner);
-  water.disc(x, z, sides, inner, topY - 0.14, 0);
+  water.disc(x, z, sides, inner, topY - 0.14, CELL.walk); // its UVs go unread by the water material
   const tiers: [number, number, number][] = [[0.42, 1.5, 1.25], [0.26, 2.45, 0.7]];
   let y0 = 0.1;
   for (const [stem, y, bowl] of tiers) {
@@ -493,11 +621,12 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
     g.ring(x, z, sides, stem, y - 0.3, bowl, y, CELL.marble);
     g.ring(x, z, sides, bowl, y, bowl, y + 0.12, CELL.marble);
     g.disc(x, z, sides, bowl, y + 0.12, CELL.walk, bowl - 0.12);
-    water.disc(x, z, sides, bowl - 0.12, y + 0.06, 0);
+    water.disc(x, z, sides, bowl - 0.12, y + 0.06, CELL.walk); // its UVs go unread by the water material
     y0 = y;
   }
   g.ring(x, z, 8, 0.12, y0, 0.08, y0 + 0.7, CELL.marble);
   g.ring(x, z, 8, 0.2, y0 + 0.7, 0.01, y0 + 1.0, CELL.marble);
+  if (SMOOTH_ON) { buildJets(g, x, z, topY); return; }
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI * 2 + Math.PI / 4, ox = Math.cos(a), oz = Math.sin(a);
     for (const [from, to, y1, y2] of [[0.6, 1.15, 2.5, 1.62], [1.15, 1.75, 1.6, topY - 0.1]] as const) {
@@ -505,6 +634,31 @@ function buildFountain(g: Geo, water: Geo, ledge: Ledge): void {
         [[x + ox * from, y1, z + oz * from], [x + ox * to, y2, z + oz * to], [x + ox * to, y2 - 0.05, z + oz * to], [x + ox * from, y1 - 0.05, z + oz * from]],
         [[0, 0], [1, 0], [1, 1], [0, 1]], 0, [ox, 1, oz],
       );
+    }
+  }
+}
+
+/**
+ * The smooth look's jets: each falls from a bowl's lip in an arc to the bowl below, a soft ribbon a hand wide, turned
+ * flat to the sky so it's seen from above (the old ones were slivers on edge, black lines from the camera). Painted
+ * in the town's atlas, so they don't depend on the basin's water material.
+ */
+function buildJets(g: Geo, x: number, z: number, topY: number): void {
+  const STEPS = 6, WIDE = 0.07;
+  // From the top bowl's lip to the middle bowl, and from the middle bowl's lip to the basin; every other jet only the lower.
+  const arcs = [[0.7, 1.12, 2.55, 1.66], [1.27, 1.85, 1.6, topY - 0.08]] as const;
+  for (let k = 0; k < 8; k++) {
+    const a = (k / 8) * Math.PI * 2 + Math.PI / 8, ox = Math.cos(a), oz = Math.sin(a), tx = -oz, tz = ox;
+    for (const [from, to, y1, y2] of k % 2 ? arcs.slice(1) : arcs) {
+      for (let i = 0; i < STEPS; i++) {
+        const p = (q: number, side: number): V => {
+          const f = q / STEPS, r = from + (to - from) * Math.sin(f * Math.PI / 2), y = y1 + (y2 - y1) * f * f + 0.04 * (1 - f);
+          const w = WIDE * (1 - 0.35 * f) * side;
+          return [x + ox * r + tx * w, y, z + oz * r + tz * w];
+        };
+        g.poly([p(i, -1), p(i, 1), p(i + 1, 1), p(i + 1, -1)],
+          [[0.3, i / STEPS], [0.7, i / STEPS], [0.7, (i + 1) / STEPS], [0.3, (i + 1) / STEPS]], CELL.jet, [ox * 0.4, 1, oz * 0.4]);
+      }
     }
   }
 }
@@ -517,18 +671,36 @@ export interface TownArt {
 
 export function townArt(scene: Scene): TownArt {
   const material = new StandardMaterial("town", scene);
-  material.diffuseTexture = pixelCanvas(scene, "town-atlas", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintAtlas, false);
-  material.emissiveTexture = pixelCanvas(scene, "town-glow", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintGlow, false);
+  material.diffuseTexture = SMOOTH_ON
+    ? smoothAtlas(scene, "town-atlas", townCells(CELL))
+    : pixelCanvas(scene, "town-atlas", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintAtlas, false);
+  material.emissiveTexture = SMOOTH_ON
+    ? smoothAtlas(scene, "town-glow", townGlowCells(CELL))
+    : pixelCanvas(scene, "town-glow", CELL_PX * CELLS_ACROSS, CELL_PX * CELLS_ACROSS, paintGlow, false);
   material.specularColor = Color3.Black();
-  material.ambientColor = new Color3(SHADE_FILL, SHADE_FILL, SHADE_FILL);
+  material.ambientColor = new Color3(SHADE_FILL.r, SHADE_FILL.g, SHADE_FILL.b);
   material.backFaceCulling = false;
-  const waterMat = new StandardMaterial("town-water", scene);
-  waterMat.diffuseColor = Color3.FromHexString("#1d4a58");
-  waterMat.emissiveColor = Color3.FromHexString("#0a2028");
-  waterMat.specularColor = new Color3(0.9, 0.9, 0.85);
-  waterMat.specularPower = 48;
-  waterMat.alpha = 0.85;
+  const castle = new StandardMaterial("town-castle", scene);
+  castle.diffuseTexture = material.diffuseTexture;
+  castle.emissiveTexture = material.emissiveTexture;
+  castle.specularColor = Color3.Black();
+  castle.ambientColor = new Color3(CASTLE_FILL.r, CASTLE_FILL.g, CASTLE_FILL.b);
+  castle.diffuseColor = new Color3(CASTLE_DIRECT, CASTLE_DIRECT, CASTLE_DIRECT);
+  castle.backFaceCulling = false;
+  // The sun or moon is sky.ts's light of that name; only a low sun's colour is changed (castleSun.ts).
+  let body: Light | null = null;
+  castleSunIn(castle, () => castleSunFrom(body ??= scene.getLightByName("sky-body")));
+  // Houses' saturated paint (roofs, shutters) greys by moonlight, as the stone and ground round them do.
+  townNightIn(material, () => body ??= scene.getLightByName("sky-body"));
+  scene.onBeforeRenderObservable.add(() => {
+    const night = townNightOfLight(body ??= scene.getLightByName("sky-body"));
+    fillAt(SHADE_FILL, SHADE_FILL_NIGHT, night, material.ambientColor);
+    fillAt(CASTLE_FILL, CASTLE_FILL_NIGHT, night, castle.ambientColor);
+  });
+  // The world's one water (water/looks.ts), still and shallow.
+  const waterMat = waterMaterial(scene, "town-water", BASIN);
   waterMat.backFaceCulling = false;
+  for (const m of [material, castle, waterMat]) holeIn(m);
   return {
     build(map, ledge, name) {
       const g = new Geo();
@@ -540,9 +712,12 @@ export function townArt(scene: Scene): TownArt {
       else if (ledge.look === "fountain") {
         const water = new Geo();
         buildFountain(g, water, ledge);
-        return [g.mesh(`fountain-${name}`, scene, material), water.mesh(`fountain-water-${name}`, scene, waterMat)];
+        const pool = water.mesh(`fountain-water-${name}`, scene, waterMat);
+        setWater(pool, () => STILL_BASIN);
+        return [g.mesh(`fountain-${name}`, scene, material), pool];
       } else return null;
-      return [g.mesh(`building-${name}`, scene, material)];
+      const stone = ledge.look === "castle" || ledge.look === "gate";
+      return [g.mesh(`building-${name}`, scene, stone ? castle : material)];
     },
     lamps(ledges, name) {
       if (ledges.length === 0) return null;

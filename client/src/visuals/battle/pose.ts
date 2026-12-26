@@ -7,12 +7,11 @@ import {
 } from "./weapons.js";
 
 const WAY_POSES: Record<Way, SwordPose> = {
-  lr: "swing-lr", rl: "swing-rl", tb: "swing-tb", tlbr: "swing-tlbr", trbl: "swing-trbl",
-  bltr: "swing-lr", brtl: "swing-rl", stab: "swing-tb",
+  lr: "swing-lr", rl: "swing-rl", tb: "swing-tb", bt: "swing-bt", stab: "swing-tb",
 };
+// A rising cut is held low on the sword side.
 const HELD_POSES: Record<Way, SwordPose> = {
-  lr: "guard-left", tlbr: "guard-left", bltr: "guard-left", rl: "guard-right", trbl: "guard-right",
-  brtl: "guard-right", tb: "guard-top", stab: "guard-top",
+  lr: "guard-left", rl: "guard-right", bt: "guard-right", tb: "guard-top", stab: "guard-top",
 };
 export const STAGGERED: readonly PlayerAction[] = ["stagger"];
 

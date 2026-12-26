@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { DEFAULT_LOOK, LOOK_OPTIONS, type Look } from "@infinite-tower/shared";
+import { PLAYER_LOOK, LOOK_OPTIONS, type Look } from "@infinite-tower/shared";
 import { BATTLE_FACINGS, CHIBI_FACINGS, render, renderParts, type AnySketch, type Picture } from "../../src/gfx/look/art.js";
 import { SWORD_POSES, type SwordPose } from "../../src/gfx/look/battle.js";
 import { LEATHER_JERKIN } from "../../src/gfx/look/jerkin.js";
@@ -26,9 +26,9 @@ const sketches = (look: Look, wear = STARTER_CLOTHES): [string, AnySketch][] => 
 ];
 
 const looks: Look[] = [
-  DEFAULT_LOOK,
+  PLAYER_LOOK,
   ...LOOK_OPTIONS.body.map((body, i) => ({
-    ...DEFAULT_LOOK, body, face: LOOK_OPTIONS.face[i]!, hair: LOOK_OPTIONS.hair[i + 1]!, eyes: LOOK_OPTIONS.eyes[i + 1]!,
+    ...PLAYER_LOOK, body, face: LOOK_OPTIONS.face[i]!, hair: LOOK_OPTIONS.hair[i + 1]!, eyes: LOOK_OPTIONS.eyes[i + 1]!,
     mouth: LOOK_OPTIONS.mouth[i + 1]!,
   })),
 ];
@@ -47,12 +47,12 @@ describe("a picture cut into its parts", () => {
   });
 
   test("each part is named for what it is: the bare base, the features, then each thing worn", () => {
-    const names = new Set(renderParts(battleSketch(DEFAULT_LOOK, "stand", 0, "front")).map((p) => p.part));
+    const names = new Set(renderParts(battleSketch(PLAYER_LOOK, "stand", 0, "front")).map((p) => p.part));
     assert.deepEqual([...names].sort(), ["base", "boots", "eyes", "hair", "mouth", "trousers", "tunic", "weapon"]);
   });
 
   test("a part keeps the pixels a later part covers, so hiding the later one shows it whole", () => {
-    const sketch = portraitSketch(DEFAULT_LOOK);
+    const sketch = portraitSketch(PLAYER_LOOK);
     const base = renderParts(sketch).filter((p) => p.part === "base").map((p) => p.picture);
     const bare = render(sketch, ["base"]);
     const covered = (pics: readonly Picture[]) =>
@@ -61,7 +61,7 @@ describe("a picture cut into its parts", () => {
   });
 
   test("a part drawn alone is drawn on its own, transparent everywhere else", () => {
-    const sketch = portraitSketch({ ...DEFAULT_LOOK, hair: "ponytail" });
+    const sketch = portraitSketch({ ...PLAYER_LOOK, hair: "ponytail" });
     const hair = render(sketch, ["hair"]);
     const whole = render(sketch);
     let shown = 0;

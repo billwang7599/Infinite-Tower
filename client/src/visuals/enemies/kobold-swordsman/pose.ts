@@ -13,6 +13,11 @@ const norm = ({ x, y, z }: Vec3): Vec3 => {
 /** The sword hand rides an arc this far (m) out along the blade from here, plus the blade pose's handZ. */
 const HAND_PIVOT: Vec3 = { x: 0.2, y: 0.92, z: 0 };
 const HAND_ARC_M = 0.28;
+/**
+ * Drawing back one-handed, the hand goes this share of the blade's way round with it, so the wrist needn't bend past
+ * its limit; with the other hand on the grip it stays, where both can reach.
+ */
+const HAND_DRAW_SHARE = 0.65;
 const OFF_HAND: Vec3 = { x: -0.32, y: 0.62, z: 0.2 };
 // Lower and further out than shoulders: under its snout, before its leaning chest.
 export const KOBOLD_GUARD_FIT: GuardFit = { y: 0.88, z: 0.22 };
@@ -60,7 +65,7 @@ const mix = (a: Vec3, b: Vec3 | undefined, k: number): Vec3 =>
 export function koboldPose(
   state: EnemyState, t: number, k: number, cut: Cut, motion: WeaponMotion,
   stroke: { set: number; turn: number } | null, held: BladePose, heavy = false,
-  guard: { kind: GuardKind; raised: number } | null = null,
+  guard: { kind: GuardKind; raised: number } | null = null, onGrip = 0,
 ): KoboldPose {
   const tell = heavy ? DRAWBACK.heavyFactor : 1;
   const p = {
@@ -97,7 +102,8 @@ export function koboldPose(
   const raised = guard?.raised ?? 0, block = guard && raised > 0 ? guardPose(guard.kind, 1, KOBOLD_GUARD_FIT) : null;
   const carried = guard?.kind === "shield" ? carryPose("shield", 1, KOBOLD_GUARD_FIT) : null;
   if (block?.blade) p.blade = lerpBlade(p.blade, block.blade, raised);
-  const handBlade = p.blade, pull = swinging ? pullOf(stroke, heavy) : 0;
+  const pull = swinging ? pullOf(stroke, heavy) : 0;
+  const handBlade = drawnBack(p.blade, pull * HAND_DRAW_SHARE * (1 - onGrip));
   p.blade = drawnBack(p.blade, pull);
   p.lean -= KOBOLD_DRAWBACK.leanRad * pull;
   const lead = (ahead: number): Vec3 => !swinging || !stroke ? p.blade : stroke.set < 1

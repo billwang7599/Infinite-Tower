@@ -1,4 +1,4 @@
-import { DEFAULT_LOOK, LOOK_OPTIONS as OPTIONS } from "@infinite-tower/shared";
+import { PLAYER_LOOK, LOOK_OPTIONS as OPTIONS } from "@infinite-tower/shared";
 import type { Picture } from "@infinite-tower/client/src/gfx/look/art.js";
 import { TRACED_COLORS, TRACED_PICTURES } from "@infinite-tower/client/src/gfx/look/base.js";
 import { POSES, SWORD_POSES, type Pose, type SwordPose } from "@infinite-tower/client/src/gfx/look/battle.js";
@@ -16,7 +16,7 @@ const LABELS: Record<keyof Look, string> = {
   eyeColor: "Eye color", mouth: "Mouth", outfit: "Outfit color", accent: "Accent",
 };
 
-let look: Look = { ...DEFAULT_LOOK };
+let look: Look = { ...PLAYER_LOOK };
 let jerkin = false;
 let leftHanded = false;
 

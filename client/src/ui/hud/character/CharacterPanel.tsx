@@ -14,7 +14,7 @@ interface PanelProps {
   shownWidth: (px: number) => void;
 }
 
-const WIDTH_PX = 680;
+const WIDTH_PX = 720;
 const BODY_HEIGHT_PX = 400;
 
 export function CharacterPanel({ close, shownWidth }: PanelProps) {

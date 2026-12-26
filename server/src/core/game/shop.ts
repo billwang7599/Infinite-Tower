@@ -3,7 +3,8 @@ import {
   unstow, type CoinId, type Gear, type ItemCounts, type ItemId, type ShopView, type TradeNews, type UseSpot,
 } from "@infinite-tower/shared";
 import {
-  CARVE_PRICES, CARVING_SHOP, FIRST_PURCHASE_DISCOUNT, ITEM_VALUES, REMOVE_PRICES, SELL_SHARE, SHOPS,
+  BARBER_SHOP, CARVE_PRICES, CARVING_SHOP, FIRST_PURCHASE_DISCOUNT, HAIRCUT_PRICE, ITEM_VALUES, REMOVE_PRICES,
+  SELL_SHARE, SHOPS,
   type ShopId,
 } from "../content/shops.js";
 import { getRegion } from "../world/index.js";
@@ -27,6 +28,7 @@ export function shopView(id: ShopId, region: string, boughtThere: boolean): Shop
     name: shop.name, stock, buys: Object.fromEntries(buys.map((item) => [item, paidFor(item)])),
   };
   if (id === CARVING_SHOP) view.carving = { carve: CARVE_PRICES, remove: REMOVE_PRICES };
+  if (id === BARBER_SHOP) view.haircut = { price: HAIRCUT_PRICE };
   return view;
 }
 

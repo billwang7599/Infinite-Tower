@@ -1,4 +1,4 @@
-import type { ItemId } from "@infinite-tower/shared";
+import { savedCharacter, type ItemId } from "@infinite-tower/shared";
 import { eq, sql } from "drizzle-orm";
 import type { PlayerId, PlayerSave, PlayerStore, StoredSave, UniqueHold } from "../core/ports.js";
 import type { Db } from "./db.js";
@@ -68,7 +68,8 @@ const toRow = (data: PlayerSave): PlayerRow => ({
 
 function fromRow(row: typeof players.$inferSelect): StoredSave {
   return {
-    vitals: { hp: row.hp, stamina: row.stamina }, settings: row.settings, character: row.character,
+    vitals: { hp: row.hp, stamina: row.stamina }, settings: row.settings,
+    character: row.character && savedCharacter(row.character),
     bag: row.bag, pack: row.pack, quiver: row.quiver, equipment: row.equipment, knownWords: row.knownWords,
     skillbook: row.skillbook,
     story: row.story, pad: row.pad, shopsBought: row.shopsBought, faith: row.faith,

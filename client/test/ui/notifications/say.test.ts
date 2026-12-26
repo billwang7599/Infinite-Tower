@@ -20,6 +20,14 @@ describe("say", () => {
     assert.deepEqual(heard, ["rested", "rested", "challenge"]);
   });
 
+  test("a lost connection and coming back are plain corner notices", () => {
+    const to = new Notifications();
+    say(to, { kind: "reconnecting" });
+    say(to, { kind: "reconnected" });
+    assert.equal(notices(to).length, 2);
+    assert.match(notices(to)[0]!, /connection/i);
+  });
+
   test("a fight starting shows no message, but is still heard", () => {
     const to = new Notifications(), heard: string[] = [];
     to.said.subscribe(() => heard.push(to.said.get().event!.kind));
@@ -34,6 +42,12 @@ describe("say", () => {
     say(to, { kind: "battleResult", outcome });
     assert.deepEqual(notices(to), battleResultLines(outcome));
     assert.equal(notices(to).length, 1);
+  });
+
+  test("a fight decided is a corner notice, not a banner", () => {
+    const to = new Notifications();
+    say(to, { kind: "fightDecided", outcome: { ...WIN, spar: "Bram" } });
+    assert.deepEqual(notices(to), ["You win the spar."]);
   });
 
   test("a chat line the server turned down is a notice saying why", () => {
@@ -114,6 +128,21 @@ describe("say", () => {
     assert.deepEqual(notices(arrows), ["You get 20 arrows."]);
   });
 
+  test("a gift from another player names the giver; the giver hears where it went, or that nobody's there", () => {
+    const to = new Notifications();
+    say(to, { kind: "given", item: "boar-meat", count: 3, left: 0, from: "Wren" });
+    assert.deepEqual(notices(to), ["Wren gives you 3 boar meat."]);
+    const giver = new Notifications();
+    say(giver, { kind: "gave", to: "test3", item: "boar-meat", count: 3, left: 0 });
+    assert.deepEqual(notices(giver), ["You give test3 3 boar meat."]);
+    const full = new Notifications();
+    say(full, { kind: "gave", to: "test3", item: "boar-hide", count: 0, left: 2 });
+    assert.deepEqual(notices(full), ["test3's bag is full: 2 boar hides didn't fit."]);
+    const nobody = new Notifications();
+    say(nobody, { kind: "giveRefused", to: "ghost" });
+    assert.deepEqual(notices(nobody), ["Nobody named ghost is online."]);
+  });
+
   test("a dev cheat's heal is a notice", () => {
     const to = new Notifications();
     say(to, { kind: "healed" });
@@ -159,5 +188,16 @@ describe("say", () => {
       "Quest complete: Hides.", "You get 2 boar meat.", "The bag is full: boar tusk is left at your feet.",
       "New in your questbook: Avatars.", "New in your questbook: Pads.",
     ]);
+  });
+  test("several things that don't fit say so in one notice, with how many", () => {
+    const to = new Notifications();
+    for (const item of ["bread", "boar-tusk", "wolf-fang"] as const) say(to, { kind: "given", item, count: 0, left: 1 });
+    say(to, { kind: "given", item: "boar-hide", count: 0, left: 2 });
+    assert.deepEqual(notices(to), ["The bag is full: 5 things didn't fit."]);
+    const giver = new Notifications();
+    say(giver, { kind: "gave", to: "test3", item: "boar-hide", count: 0, left: 2 });
+    say(giver, { kind: "gave", to: "Wren", item: "boar-hide", count: 0, left: 1 });
+    say(giver, { kind: "gave", to: "test3", item: "boar-meat", count: 0, left: 1 });
+    assert.deepEqual(notices(giver), ["test3's bag is full: 3 things didn't fit.", "Wren's bag is full: boar hide didn't fit."]);
   });
 });

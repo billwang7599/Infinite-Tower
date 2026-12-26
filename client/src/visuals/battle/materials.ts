@@ -1,11 +1,12 @@
 /** Arena materials, from procedural textures: no asset files. */
-import { Color3, StandardMaterial, type Scene } from "@babylonjs/core";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { BATTLE_FACINGS, type BattleFacing } from "../../gfx/look/art.js";
 import type { Pose, SwordPose } from "../../gfx/look/battle.js";
 import { BATTLE_FRAMES } from "../characters.js";
-import { drawPile } from "../overworld/scene.js";
 import { spriteMaterial } from "../sprites.js";
-import { blobTexture, telegraphTexture } from "../textures.js";
+import { blobTexture } from "../textures.js";
 
 export type PlayerFrames = Record<BattleFacing, Record<Pose | SwordPose, StandardMaterial[]>>;
 
@@ -15,8 +16,6 @@ export interface Materials {
   player: PlayerFrames;
   slashFx: StandardMaterial;
   arrowTrail: StandardMaterial;
-  telegraph: StandardMaterial;
-  pile: StandardMaterial;
 }
 
 export function createMaterials(scene: Scene): Materials {
@@ -40,17 +39,7 @@ export function createMaterials(scene: Scene): Materials {
   // The fog would grey it out across the arena, where it's most needed.
   arrowTrail.fogEnabled = false;
 
-  const telegraph = new StandardMaterial("telegraph", scene);
-  telegraph.diffuseTexture = telegraphTexture(scene);
-  telegraph.useAlphaFromDiffuseTexture = true;
-  telegraph.emissiveColor = new Color3(1, 0.3, 0.15);
-  telegraph.disableLighting = true;
-  telegraph.zOffset = -3;
-
-  return {
-    blobShadow, player: playerFrames(scene, "player"), slashFx, arrowTrail, telegraph,
-    pile: spriteMaterial(scene, "arena-pile", drawPile),
-  };
+  return { blobShadow, player: playerFrames(scene, "player"), slashFx, arrowTrail };
 }
 
 export function playerFrames(scene: Scene, who: string): PlayerFrames {

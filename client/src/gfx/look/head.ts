@@ -5,7 +5,8 @@
  * Portrait: traced from Stable Diffusion pictures (base.ts), turned three-quarters to our left; the face shapes are
  * the same head repainted below the eyes.
  * Chibi: facing front, symmetric around x = 16, chin at row 19. Facing back it's the back of the head
- * and the ears; facing side (to the left), one profile for every face shape, small enough that the jaw doesn't show.
+ * and the ears; facing side (to the left), one profile for every face shape, small enough that the jaw doesn't show;
+ * a quarter from behind, the same for a sliver of cheek.
  * Battle: from behind, the head is all hair (hair/back.ts), so face shapes draw nothing there; from the front it's
  * the chibi's front head, scaled up (frontHead, battle.ts).
  */
@@ -13,7 +14,7 @@ import { ink, type Art, type Piece } from "./art.js";
 import { TRACED } from "./base.js";
 import { frontHead } from "./battle.js";
 import {
-  BASE, DEEP, SHADOW, ellipse, farSide, gridMask, mirror, polygon, rect, shift, symmetric, union, type Ink, type Mask,
+  BASE, DEEP, SHADOW, ellipse, farSide, mirror, polygon, rect, shift, symmetric, union, type Ink, type Mask,
   type Point,
 } from "./pixels.js";
 
@@ -21,7 +22,8 @@ const C = 32;
 const skin = ink("skin", BASE);
 
 const CHIBI_CRANIUM = ellipse(16, 11, 8.2, 7.6);
-const CHIBI_EARS = mirror(rect(7, 12, 7, 13), C);
+/** From the front and behind, past the head: drawn by a cut that leaves them bare (hair/chibi.ts). */
+export const CHIBI_EARS = mirror(rect(7, 12, 7, 13), C);
 const ROUND_EARS = mirror(ellipse(7.4, 13, 1.1, 1.3), C);
 /** The chibi's head facing side (left): brow, nose, lips and chin. */
 const CHIBI_PROFILE = union(ellipse(17, 11, 8.2, 7.6), polygon([
@@ -29,24 +31,50 @@ const CHIBI_PROFILE = union(ellipse(17, 11, 8.2, 7.6), polygon([
   [19, 13], [16, 9],
 ]));
 const CHIBI_SIDE_EAR_GRID = ["NB", "Nn", ".N"];
-/** The ear, facing side: short hair leaves it bare (hair/chibi-side.ts). */
-export const CHIBI_SIDE_EAR = gridMask(18, 12, CHIBI_SIDE_EAR_GRID);
 const EAR_LEGEND: Record<string, Ink> = { N: ink("skin", DEEP), B: skin, n: ink("skin", SHADOW) };
 
-function faceShape(shape: keyof typeof TRACED.head, chibiJaw: readonly Point[]): Art {
+/** Turned a quarter from the front: the face to the left, the near ear on the right. */
+const QUARTER_CRANIUM = ellipse(16.5, 11, 8.2, 7.6);
+/** A quarter from behind: a sliver of the near cheek past the hair on the left, and the ear behind it. */
+const BEHIND_QUARTER_HEAD = union(ellipse(16.4, 11, 8.2, 7.6), polygon([
+  [12, 8], [8.4, 11], [8.3, 14.6], [9.2, 17], [11.4, 18.6], [17, 18.8], [18, 12],
+]));
+
+const quarterHead = (jaw: readonly Point[]): Piece => {
+  const head = union(QUARTER_CRANIUM, polygon([[16, 12], [8.4, 12.2], ...jaw, [23, 13]]));
+  return {
+    head: (pen) => {
+      pen.castShadow(shift(head, 0, 1), "skin", SHADOW);
+      pen.fill(head, skin);
+      pen.grid(21, 12, CHIBI_SIDE_EAR_GRID, EAR_LEGEND);
+    },
+  };
+};
+
+const BEHIND_QUARTER: Piece = {
+  head: (pen) => {
+    pen.castShadow(shift(BEHIND_QUARTER_HEAD, 0, 1), "skin", SHADOW);
+    pen.fill(BEHIND_QUARTER_HEAD, skin);
+    pen.grid(11, 12, CHIBI_SIDE_EAR_GRID, EAR_LEGEND);
+  },
+};
+
+/** `chibiJaw`: the left half from the front; `quarterJaw`: the whole jaw a quarter turned, from the far cheek round. */
+function faceShape(shape: keyof typeof TRACED.head, chibiJaw: readonly Point[], quarterJaw: readonly Point[]): Art {
   const chibi: Mask = union(CHIBI_CRANIUM, symmetric([[16, 14], [8.2, 12.5], ...chibiJaw], C));
   return {
     portrait: { head: (pen) => pen.traced(TRACED.head[shape]) },
     chibi: {
       front: {
-        body: (pen) => pen.fill(CHIBI_EARS, skin),
         head: (pen) => {
           pen.castShadow(shift(chibi, 0, 1), "skin", SHADOW);
           pen.fill(chibi, skin);
         },
       },
-      back: CHIBI_BACK_OF_HEAD,
+      frontQuarter: quarterHead(quarterJaw),
       side: CHIBI_SIDE_HEAD,
+      backQuarter: BEHIND_QUARTER,
+      back: CHIBI_BACK_OF_HEAD,
     },
     battle: {
       front: {
@@ -62,7 +90,6 @@ function faceShape(shape: keyof typeof TRACED.head, chibiJaw: readonly Point[]):
 }
 
 const CHIBI_BACK_OF_HEAD: Piece = {
-  body: (pen) => pen.fill(CHIBI_EARS, skin),
   head: (pen) => pen.fill(CHIBI_CRANIUM, skin),
 };
 
@@ -77,8 +104,11 @@ const CHIBI_SIDE_HEAD: Piece = {
 };
 
 export const FACE_SHAPES = {
-  soft: faceShape("soft", [[9.5, 16.5], [12, 18.6], [16, 19.4]]),
-  sharp: faceShape("sharp", [[9.4, 16], [12.6, 18.6], [15, 19.4], [16, 19.6]]),
+  soft: faceShape("soft", [[9.5, 16.5], [12, 18.6], [16, 19.4]],
+    [[8.9, 16], [10.8, 18.5], [13.6, 19.4], [16.8, 19.1], [20.6, 17.2]]),
+  sharp: faceShape("sharp", [[9.4, 16], [12.6, 18.6], [15, 19.4], [16, 19.6]],
+    [[8.8, 15.6], [11.2, 18.6], [12.8, 19.6], [14.6, 19.5], [20.2, 16.8]]),
   /** Cheeks straight down to a low jaw corner, a wide flat chin. */
-  square: faceShape("square", [[8.8, 16.8], [10.8, 18.8], [16, 19.4]]),
+  square: faceShape("square", [[8.8, 16.8], [10.8, 18.8], [16, 19.4]],
+    [[8.4, 16.8], [9.8, 18.8], [14.6, 19.4], [20.4, 18.4], [22.4, 15]]),
 } as const satisfies Record<string, Art>;

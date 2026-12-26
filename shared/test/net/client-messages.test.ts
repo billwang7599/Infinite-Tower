@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  CAMERA_SENSITIVITY, DEFAULT_LOOK, FLICK_SENSITIVITY, HIDDEN_STATS, MAX_GIVE_COUNT, MAX_INPUTS_PER_MESSAGE,
+  CAMERA_SENSITIVITY, LOOK_OPTIONS, PLAYER_LOOK, FLICK_SENSITIVITY, HIDDEN_STATS, MAX_ENCOUNTER_FOES, MAX_GIVE_COUNT, MAX_INPUTS_PER_MESSAGE,
   MAX_KEYS_PER_ACTION, OVERWORLD_CAMERA_ANGLES, SHOWN_STATS, SKILLBOOK_PAGES, STRIKES, SWING_DIRS, type StepInput,
 } from "@infinite-tower/shared";
 import {
@@ -9,13 +9,12 @@ import {
 } from "@infinite-tower/shared/net/client-messages";
 
 const parse = (msg: unknown) => parseClientMsg(JSON.stringify(msg));
-const character = (name: string, look: object = DEFAULT_LOOK, gender: unknown = "boy") =>
-  parse({ t: "character", character: { name, gender, look } });
+const character = (name: string, gender: unknown = "boy") => parse({ t: "character", character: { name, gender } });
 
 /** One step's input: walking forward-right, aiming ahead, nothing pressed. */
 const STEP: StepInput = {
   step: 1, moveX: 0.707, moveZ: 0.707, aimX: 0, aimZ: 1, aimAt: { x: 0, y: 1, z: 8 }, jump: false, attack: null,
-  attackHeld: false, dodge: false, way: null, block: false, switchHand: false, cast: null, castHeld: false,
+  attackHeld: false, heavyHeld: false, dodge: false, way: null, block: false, switchHand: false, cast: null, castHeld: false,
   chant: false,
   chantWords: null, write: null, locked: null, bag: false, gear: null, use: null,
 };
@@ -40,9 +39,9 @@ describe("parseClientMsg", () => {
       { t: "settings", settings: {} },
       { t: "settings", settings: { mouse: { autoLock: false } } },
       {
-        t: "battleInput", upTo: 2, inputs: [{ ...STEP, step: 2, attack: "stab", way: "tlbr", block: true }],
+        t: "battleInput", upTo: 2, inputs: [{ ...STEP, step: 2, attack: "stab", way: "bt", block: true }],
       },
-      { t: "character", character: { name: "Kirito", gender: "boy", look: DEFAULT_LOOK } },
+      { t: "character", character: { name: "Kirito", gender: "boy" } },
       { t: "rest" },
       { t: "useItem", at: { in: "bag", x: 2, y: 1 } },
       { t: "useItem", at: { in: "cloth", x: 0, y: 3 } },
@@ -66,6 +65,7 @@ describe("parseClientMsg", () => {
       { t: "ping", id: 0 },
       { t: "chat", text: "hello there" },
       { t: "openShop" },
+      { t: "haircut", hair: { style: "bob", color: "red" } },
       { t: "buy", item: "bread" },
       { t: "sell", at: { in: "cloth", x: 1, y: 2 }, count: 3 },
       { t: "exchange", from: "gold-coin", to: "silver-coin" },
@@ -93,11 +93,12 @@ describe("parseClientMsg", () => {
     assert.equal(parse({ t: "battleInput", inputs: [STEP] }), null, "no upTo");
   });
 
-  test("battleInput: steps and upTo are whole numbers from 1", () => {
+  test("battleInput: steps are whole numbers from 1, upTo from 0 (nothing run yet: the player is there)", () => {
     for (const step of [0, -1, 1.5, "2", null]) assert.equal(battleInput({ ...STEP, step }), null, `step ${step}`);
-    for (const upTo of [0, -1, 1.5, "2", null]) {
+    for (const upTo of [-1, 1.5, "2", null]) {
       assert.equal(parse({ t: "battleInput", upTo, inputs: [] }), null, `upTo ${upTo}`);
     }
+    assert.deepEqual(parse({ t: "battleInput", upTo: 0, inputs: [] }), { t: "battleInput", upTo: 0, inputs: [] });
   });
 
   test("battleInput: the changes come in step order, none after upTo", () => {
@@ -130,7 +131,7 @@ describe("parseClientMsg", () => {
     assert.equal(battleInput({ ...STEP, aimZ: null }), null);
   });
 
-  test("battleInput: the attack is light, heavy, a stab or none; the aim a swing", () => {
+  test("battleInput: the attack is light, heavy, a stab or none; the aim one of the four swings", () => {
     for (const attack of [...STRIKES, null]) {
       assert.deepEqual(battleInput({ ...STEP, attack }), { t: "battleInput", upTo: 1, inputs: [{ ...STEP, attack }] });
     }
@@ -138,8 +139,11 @@ describe("parseClientMsg", () => {
       assert.deepEqual(battleInput({ ...STEP, way }), { t: "battleInput", upTo: 1, inputs: [{ ...STEP, way }] });
     }
     assert.equal(battleInput({ ...STEP, attack: "lr" }), null, "a swing is aimed, not an attack");
-    assert.equal(battleInput({ ...STEP, way: "stab" }), null, "the stab is an attack, not an aim");
-    assert.equal(battleInput({ ...STEP, way: "bt" }), null, "no straight upward swing");
+    for (const way of ["stab", "tlbr", "bltr", "nonsense"]) {
+      assert.deepEqual(battleInput({ ...STEP, way }), { t: "battleInput", upTo: 1, inputs: [{ ...STEP, way: null }] },
+        `${way}: not a way (the stab is an attack; the diagonals are gone), so unaimed, not refused`);
+    }
+    assert.equal(battleInput({ ...STEP, way: 3 }), null);
     assert.equal(battleInput({ ...STEP, block: "yes" }), null);
   });
 
@@ -212,25 +216,39 @@ describe("parseClientMsg", () => {
   });
 
   test("character: the name follows the rules and is trimmed", () => {
-    assert.deepEqual(
-      character("  Asuna  ", DEFAULT_LOOK, "girl"),
-      { t: "character", character: { name: "Asuna", gender: "girl", look: DEFAULT_LOOK } },
-    );
+    assert.deepEqual(character("  Asuna  ", "girl"), { t: "character", character: { name: "Asuna", gender: "girl" } });
     assert.equal(character("A"), null, "too short");
     assert.equal(character("A".repeat(17)), null, "too long");
     assert.equal(character("<script>"), null, "characters outside the rules");
   });
 
-  test("character: every look part must be one of the options", () => {
-    assert.equal(character("Asuna", { ...DEFAULT_LOOK, hairColor: "rainbow" }), null);
-    const { mouth: _, ...noMouth } = DEFAULT_LOOK;
-    assert.equal(character("Asuna", noMouth), null, "a part missing");
-    assert.equal(character("Asuna", { cloak: "red", skin: "light", legs: "navy" }), null, "the old look");
+  test("character: there's no look to choose; one an old client sends is dropped", () => {
+    assert.deepEqual(
+      parse({ t: "character", character: { name: "Asuna", gender: "girl", look: { ...PLAYER_LOOK, hair: "long" } } }),
+      { t: "character", character: { name: "Asuna", gender: "girl" } },
+    );
+  });
+
+  test("character: hair is one of the styles and colours listed, for boys and girls alike", () => {
+    const made = (hair: unknown, gender = "boy") => parse({ t: "character", character: { name: "Asuna", gender, hair } });
+    for (const gender of ["boy", "girl"]) {
+      for (const style of LOOK_OPTIONS.hair) {
+        for (const color of LOOK_OPTIONS.hairColor) {
+          const hair = { style, color };
+          assert.deepEqual(made(hair, gender), { t: "character", character: { name: "Asuna", gender, hair } });
+          assert.deepEqual(parse({ t: "hair", hair }), { t: "hair", hair });
+        }
+      }
+    }
+    for (const hair of [{ style: "mohawk", color: "red" }, { style: "bob", color: "plaid" }, { style: "bob" }, "bob", null]) {
+      assert.equal(made(hair), null);
+      assert.equal(parse({ t: "hair", hair }), null);
+    }
   });
 
   test("character: gender is boy or girl, and required", () => {
-    assert.equal(character("Asuna", DEFAULT_LOOK, "other"), null);
-    assert.equal(parse({ t: "character", character: { name: "Asuna", look: DEFAULT_LOOK } }), null, "no gender");
+    assert.equal(character("Asuna", "other"), null);
+    assert.equal(parse({ t: "character", character: { name: "Asuna" } }), null, "no gender");
   });
 
   test("settings: limits on bindings", () => {
@@ -250,6 +268,15 @@ describe("parseClientMsg", () => {
     for (const autoLock of ["false", 0, null]) assert.equal(settings({ mouse: { autoLock } }), null);
   });
 
+  test("settings: the graphics quality is one of the choices, and may be left out (auto)", () => {
+    const settings = (graphics: object) => parse({ t: "settings", settings: { graphics } });
+    for (const quality of ["auto", "low", "medium", "high", "ultra"]) {
+      assert.deepEqual(settings({ quality }), { t: "settings", settings: { graphics: { quality } } });
+    }
+    assert.deepEqual(settings({}), { t: "settings", settings: { graphics: {} } });
+    for (const quality of ["max", 3, null]) assert.equal(settings({ quality }), null);
+  });
+
   test("settings: the flick sensitivity is kept as saved, and must be a number", () => {
     const settings = (mouse: object) => parse({ t: "settings", settings: { mouse } });
     const mouse = { autoLock: true, flickSensitivity: 1.5 };
@@ -265,6 +292,16 @@ describe("parseClientMsg", () => {
     }
     for (const overworldTurns of [-1, OVERWORLD_CAMERA_ANGLES, "1", null]) {
       assert.equal(settings({ overworldTurns }), null, `turns ${overworldTurns}`);
+    }
+  });
+
+  test("settings: an old save's or client's battle view (first person included) is accepted and dropped", () => {
+    const settings = (camera: object) => parse({ t: "settings", settings: { camera } });
+    for (const battleView of ["shoulder", "firstPerson", "fp", 1, null]) {
+      assert.deepEqual(
+        settings({ sensitivity: 1.5, battleView }), { t: "settings", settings: { camera: { sensitivity: 1.5 } } },
+        `${battleView}`,
+      );
     }
   });
 
@@ -378,6 +415,10 @@ describe("parseClientMsg", () => {
     assert.equal(cheat({ kind: "godmode" }), null);
     assert.equal(cheat({ kind: "encounter", enemy: "dragon" }), null);
     assert.equal(cheat({ kind: "encounter" }), null);
+    assert.equal(cheat({ kind: "encounter", enemy: "wild-boar", count: 0 }), null);
+    assert.equal(cheat({ kind: "encounter", enemy: "wild-boar", count: 1.5 }), null);
+    assert.equal(cheat({ kind: "encounter", enemy: "wild-boar", count: MAX_ENCOUNTER_FOES + 1 }), null);
+    assert.notEqual(cheat({ kind: "encounter", enemy: "wild-boar", count: MAX_ENCOUNTER_FOES }), null);
     assert.equal(cheat({ kind: "invulnerable", on: "yes" }), null);
     assert.equal(cheat({ kind: "keepInventory" }), null);
     assert.equal(cheat({ kind: "give", item: "gold", count: 1 }), null);
@@ -385,6 +426,9 @@ describe("parseClientMsg", () => {
     assert.equal(cheat({ kind: "give", item: "boar-meat", count: 1.5 }), null);
     assert.equal(cheat({ kind: "give", item: "boar-meat", count: MAX_GIVE_COUNT + 1 }), null);
     assert.notEqual(cheat({ kind: "give", item: "boar-meat", count: MAX_GIVE_COUNT }), null);
+    assert.notEqual(cheat({ kind: "give", item: "boar-meat", count: 1, to: "test3" }), null);
+    assert.equal(cheat({ kind: "give", item: "boar-meat", count: 1, to: "" }), null);
+    assert.equal(cheat({ kind: "give", item: "boar-meat", count: 1, to: "x".repeat(65) }), null);
     assert.equal(cheat({ kind: "coreStep" }), null);
   });
 

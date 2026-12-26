@@ -95,7 +95,9 @@ describe("Hollis moves on to the Mistwood", () => {
       assert.ok(task.kind === "talk", "only talk steps: the Mistwood's own NPCs");
       const lines: readonly string[] | undefined = stopFor(session.story, NPCS[task.to])!.talk
         .find((t) => isDeepStrictEqual(t.when, { quest: offer.quest, step: step.id }))?.lines;
-      assert.deepEqual(talkTo(session, link, task.to).lines, lines, `${task.to}'s lines for ${step.id}`);
+      const told = talkTo(session, link, task.to);
+      assert.deepEqual(told.lines.slice(0, lines?.length), lines, `${task.to}'s lines for ${step.id}`);
+      if (told.lines.length > lines!.length) assert.ok(told.offer, "anything said after is what they offer next");
     }
     assert.equal(session.story.quests[offer.quest]?.step, null);
     const lore = quest.steps.flatMap((s) => (s.reward?.lore ?? []).map((l) => LORE[l]));

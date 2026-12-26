@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { sunAt, type Vec3 } from "@infinite-tower/shared";
+import type { Vec3 } from "@infinite-tower/shared";
+import { sunLightAt as sunAt } from "../../../src/visuals/sky/bodies.js";
 import { blobShadowsAt, type BlobShadow, type Lighting } from "../../../src/visuals/sky/blobs.js";
 
 const SAMPLES = 20000;

@@ -4,6 +4,8 @@ import {
   type Strike,
 } from "@infinite-tower/shared";
 import { LABEL } from "../../components/styles.js";
+import { useGame } from "../../context.js";
+import { useStore } from "../../useStore.js";
 import { DAMAGE_NAME, damageText } from "../inventory/itemInfo.js";
 import { combatNumbers, type CombatNumbers, type GuardNumbers, type HeldNumbers } from "./combatNumbers.js";
 
@@ -19,8 +21,8 @@ const STRIKE_NAME: Record<Strike, string> = { light: "Light", heavy: "Heavy", st
 const GUARD_NAME: Record<Grip, string> = {
   shield: "Shield", one: "One blade", two: "One blade, both hands", dual: "Two blades",
 };
-const CELL = "py-px pl-3 text-right tabular-nums";
-const STRIKE_COLUMNS = ["Wind-up", "Live", "Recovery", "Stamina"];
+const CELL = "py-px pl-2.5 text-right whitespace-nowrap tabular-nums";
+const STRIKE_COLUMNS = ["Wind-up", "Live", "Recovery", "Stamina", "Poise"];
 
 function guardRows(guard: GuardNumbers | null): Row[] {
   if (!guard) return [["Guard", "None"]];
@@ -68,7 +70,7 @@ function Section({ title, rows }: { title: string; rows: readonly Row[] }) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-3">
         {rows.map(([label, value]) => (
           <Fragment key={label}>
-            <dt className="text-bone/55">{label}</dt>
+            <dt className="text-bone/65">{label}</dt>
             <dd className="text-right text-bone tabular-nums">{value}</dd>
           </Fragment>
         ))}
@@ -84,18 +86,19 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
       <Heading>
         {HAND_NAME[held.hand]} · {itemDef(held.item).name}{held.grip === "two" && " · both hands"}
       </Heading>
-      <p className="text-bone/55">
+      <p className="text-bone/65">
         Strength <span className="text-bone tabular-nums">{amount(held.appliedStrength)}</span>
         {" "}(needs <span className="text-bone tabular-nums">{amount(held.minStrength)}</span>)
         {" · "}weight <span className="text-bone tabular-nums">{amount(held.weight)}</span>
-        {" · "}heft <span className="text-bone tabular-nums">{held.heft.toFixed(2)}</span>
+        {" · "}<span className="text-bone tabular-nums">{percent(held.quicker)}</span> quicker
+        {" · "}<span className="text-bone tabular-nums">{percent(held.cheaper)}</span> cheaper
         {held.parryTime !== null && (
           <>{" · "}parry window <span className="text-bone tabular-nums">{seconds(held.parryTime)}</span></>
         )}
       </p>
       {strikes && (
         <table className="mt-1 w-full">
-          <thead className="text-bone/55">
+          <thead className="text-bone/65">
             <tr>
               <th />
               {[...STRIKE_COLUMNS, ...DAMAGE_TYPES.map((type) => DAMAGE_NAME[type])].map((name) => (
@@ -108,10 +111,10 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
               const s = strikes[strike];
               return (
                 <tr key={strike} data-strike={strike}>
-                  <td className="py-px text-bone/55">{STRIKE_NAME[strike]}</td>
+                  <td className="py-px whitespace-nowrap text-bone/65">{STRIKE_NAME[strike]}</td>
                   {[
                     seconds(s.windupTime), seconds(s.liveTime), seconds(s.recoverTime), amount(s.stamina),
-                    ...DAMAGE_TYPES.map((type) => (s.damage[type] > 0 ? amount(s.damage[type]) : "–")),
+                    amount(s.poiseDamage), ...DAMAGE_TYPES.map((type) => (s.damage[type] > 0 ? amount(s.damage[type]) : "–")),
                   ].map((value, i) => <td key={i} className={`${CELL} text-bone`}>{value}</td>)}
                 </tr>
               );
@@ -120,7 +123,7 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
         </table>
       )}
       {draw && (
-        <p className="mt-1 text-bone/55">
+        <p className="mt-1 text-bone/65">
           Draw <span className="text-bone tabular-nums">{seconds(draw.minTime)}</span> at least,
           {" "}<span className="text-bone tabular-nums">{seconds(draw.fullTime)}</span> full
           {" · "}stamina <span className="text-bone tabular-nums">{amount(draw.stamina)}</span>
@@ -132,17 +135,17 @@ function HeldWeapon({ held }: { held: HeldNumbers }) {
 }
 
 export function AdvancedStats({ gear, core, faith }: { gear: Carried; core: CoreState; faith: Faith }) {
-  const numbers = combatNumbers(gear, core, faith);
+  const numbers = combatNumbers(gear, core, faith, useStore(useGame().ui.admin, (s) => s.pace));
   return (
-    <div id="character-advanced" className="flex min-h-0 flex-1 gap-6 overflow-y-auto pr-1 text-xs">
+    <div id="character-advanced" className="flex min-h-0 flex-1 gap-5 overflow-y-auto pr-1 text-xs">
       <div className="flex min-w-0 flex-1 flex-col gap-3">
-        {numbers.held.length === 0 && <p className="text-bone/55">No weapon in hand.</p>}
+        {numbers.held.length === 0 && <p className="text-bone/65">No weapon in hand.</p>}
         {numbers.held.map((held) => <HeldWeapon key={held.hand} held={held} />)}
         {numbers.held.some((held) => held.strikes) && (
-          <p className="text-bone/45">A chain's first strike; chained swings wind up quicker.</p>
+          <p className="text-bone/65">A chain's first strike; chained swings wind up quicker.</p>
         )}
       </div>
-      <div className="flex w-[230px] shrink-0 flex-col gap-3">
+      <div className="flex w-[216px] shrink-0 flex-col gap-3">
         <Section title="Guard" rows={guardRows(numbers.guard)} />
         <Section title="Dodge" rows={dodgeRows(numbers)} />
         <Section title="Body" rows={bodyRows(numbers)} />

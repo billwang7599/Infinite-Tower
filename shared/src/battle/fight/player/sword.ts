@@ -6,7 +6,7 @@ import {
   windupTime, type ChainKind, type Strike, type Way,
 } from "../../../weapons/hybrid.js";
 import { meleeOf, rangedOf } from "../../../weapons/kinds.js";
-import { weaponHandIn, type Guard, type Weapon } from "../../../weapons/weapons.js";
+import { isMelee, weaponHandIn, type Guard, type MeleeWeapon, type Weapon } from "../../../weapons/weapons.js";
 import type { PlayerData, StaminaData, WielderData } from "../../components.js";
 import type { PlayerInputData } from "../../input.js";
 import { PLAYER } from "../../player.js";
@@ -15,9 +15,13 @@ import { imbueOf } from "../skills/cast.js";
 import { canPayStamina, payStamina, spend } from "../combat.js";
 import { modsOf } from "../../statuses.js";
 import { canSwing, committed, feint } from "../weapons/commit.js";
+import { CHARGED_HEAVY } from "../weapons/danger.js";
+import { meetingWindup } from "../weapons/rally.js";
 import { endChain, startWaySwing, strengthIn } from "../weapons/swing.js";
 import { drawBow } from "./bow.js";
 import { startAction } from "./controller.js";
+import { burstCostFactor, burstPower, burstWindup, withBurst } from "../weapons/burst.js";
+import { burstForStrike, burstKindOf } from "./burst.js";
 
 export interface SwordTurn {
   world: World;
@@ -45,14 +49,18 @@ export function readSword(t: SwordTurn): void {
     player.queued = input.attack;
     player.attackBuffer = PLAYER.inputBuffer;
   } else if (!locked && canSwing(wielder)) player.attackBuffer = Math.max(0, player.attackBuffer - dt);
+  // A bow's draw held through a dodge stays buffered, so it draws again as the dodge ends, as a buffered attack does.
+  if (player.action === "dodge" && input.attackHeld && player.queued === "light" && t.weapon && !isMelee(t.weapon)) {
+    player.attackBuffer = PLAYER.inputBuffer;
+  }
   const blockPressed = input.block && !player.last.block;
   const feinted = blockPressed && !t.stunned && player.action === "attack" && swing?.attack === "heavy"
-    && swing.step <= lastFeintStep(swing.liveAt) && t.stamina.value > 0;
+    && swing.step <= lastFeintStep(swing.liveAt) && !swing.danger && t.stamina.value > 0;
   player.sinceBlockPress += dt;
   if (blockPressed) {
     const rested = toSteps(player.sinceBlockPress) >= toSteps(HYBRID.block.remashTime);
     player.perfectBlockLeft = guard && !feinted && rested
-      ? guardRaiseTime(guard) + perfectBlockTime(guard) : 0;
+      ? guardRaiseTime(guard, strengthIn(t.world, t.e)) + perfectBlockTime(guard) : 0;
     player.sinceBlockPress = 0;
   } else player.perfectBlockLeft = Math.max(0, player.perfectBlockLeft - dt);
   if (wielder.comboTime > 0) {
@@ -67,8 +75,8 @@ export function readSword(t: SwordTurn): void {
   }
 }
 
-function strike(t: SwordTurn, strike: Strike): void {
-  const { world, e, player, input, wielder, weapon } = t;
+function strike(t: SwordTurn, strike: Strike, weapon: MeleeWeapon): void {
+  const { world, e, player, input, wielder } = t;
   const hand = weaponHandIn(wielder.hands)!, chain = wielder.chains[hand], last = wielder.swing;
   if (wielder.comboTime <= 0) endChain(wielder);
   if (last && last.hand !== hand) wielder.chains[last.hand].recoverSteps = last.endAt - last.step;
@@ -83,23 +91,30 @@ function strike(t: SwordTurn, strike: Strike): void {
     chain.combo = way;
     power = momentumDamage(chain.momentum);
   }
-  let windup = windupTime(strike, kind);
+  const burst = burstForStrike(world, e, player, input);
+  power *= burstPower(burst);
+  let windup = burstWindup(meetingWindup(world, e, way, windupTime(weapon, strike, kind, wielder.pace)), burst);
   const imbue = imbueOf(world, e)?.[1];
   if (imbue) windup /= shotOf(imbue.skill.segments[imbue.segment]!).swiftFactor;
   startAction(world, e, player, "attack", input.aimX, input.aimZ);
-  startWaySwing(world, e, weapon!, strike, way, windup, power, { x: input.aimX, z: input.aimZ });
+  startWaySwing(world, e, weapon, strike, way, windup, power, { x: input.aimX, z: input.aimZ });
+  // A heavy out of a dash or a run carries its speed and can't charge: never a leap's speed on a danger blow.
+  if (strike === "heavy" && !burst) wielder.swing!.move = CHARGED_HEAVY;
+  if (burst) withBurst(wielder.swing!, burst);
   wielder.comboTime = wielder.swing!.endAt * FIXED_DT + CHAIN.gapTime;
 }
 
 export function attackOrBlock(t: SwordTurn): boolean {
   const { world, e, player, input, wielder, stamina, weapon } = t, ranged = rangedOf(weapon);
   if (ranged && drawBow(t, ranged)) return true;
-  const cost = meleeOf(weapon) && player.queued !== null
-    ? strikeCost(weapon!, player.queued, strengthIn(world, e)) * modsOf(world, e).attackCostFactor
+  const melee = isMelee(weapon) ? weapon : null;
+  const cost = melee && player.queued !== null
+    ? strikeCost(melee, player.queued, strengthIn(world, e), wielder.pace) * modsOf(world, e).attackCostFactor
+      * burstCostFactor(burstKindOf(player))
     : 0;
-  if (t.free && meleeOf(weapon) && player.attackBuffer > 0 && player.queued !== null && canSwing(wielder)
+  if ((t.free || burstKindOf(player) !== null) && melee && player.attackBuffer > 0 && player.queued !== null && canSwing(wielder)
     && canPayStamina(world, e, stamina, cost)) {
-    strike(t, player.queued);
+    strike(t, player.queued, melee);
     payStamina(world, e, stamina, cost);
     player.attackBuffer = 0;
     return true;

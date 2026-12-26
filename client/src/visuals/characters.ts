@@ -1,18 +1,18 @@
 /** Frames for the 24x24 pixel sprites (sprites.ts): the player's from their look (gfx/look/), and the alert. */
-import type { Hand, Look } from "@infinite-tower/shared";
+import type { Hand, Look, WornGear } from "@infinite-tower/shared";
 import { VIEWS, type BattleFacing, type Picture } from "../gfx/look/art.js";
 import { SWORD_POSES, type Pose, type SwordPose } from "../gfx/look/battle.js";
-import { battleBody, CHIBI_FACINGS, drawBattle, drawChibi, type ChibiFacing } from "../gfx/look/look.js";
+import { battleBody, drawBattle, drawChibi, type ChibiFacing, type DrawnLook } from "../gfx/look/look.js";
 import type { Point } from "../gfx/look/pixels.js";
+import { drawStep, OTHER_FOOT, type Foot } from "../gfx/look/stride.js";
+import { wornWear } from "../gfx/look/worn/index.js";
 import { SPRITE_PX } from "../gfx/grid.js";
 import type { Px, SpriteDraw } from "./sprites.js";
 
 /** How many frames each of the arena's poses has. */
 export const BATTLE_FRAMES: Record<Pose | SwordPose, number> = { stand: 1, slash: 1, down: 1, ...SWORD_POSES };
 
-/** The side chibi faces right, like every side view. */
 export interface PlayerSprites<Sprite> {
-  chibi?: Record<ChibiFacing, Sprite>;
   battle: Record<BattleFacing, Record<Pose | SwordPose, Sprite[]>>;
 }
 
@@ -22,7 +22,7 @@ export const PAINT_GAP_MS = 16;
 /** Front frames are painted only when first shown: only other players ever see them. */
 export class PlayerLook<Sprite> {
   private worn: string | null = null;
-  private look: Look | null = null;
+  private look: DrawnLook | null = null;
   private hand: Hand | null = "rightHand";
   private unpainted: (() => void)[] = [];
   private nextSlice: ReturnType<typeof setTimeout> | undefined;
@@ -33,17 +33,15 @@ export class PlayerLook<Sprite> {
     private readonly redraw: (sprite: Sprite, draw: SpriteDraw) => void,
   ) {}
 
-  get current(): Look | null {
+  get current(): DrawnLook | null {
     return this.look;
   }
 
-  wear(look: Look): void {
+  wear(look: DrawnLook): void {
     const key = JSON.stringify(look);
     if (key === this.worn) return;
     this.worn = key;
     this.look = look;
-    const chibi = this.sprites.chibi;
-    if (chibi) for (const facing of CHIBI_FACINGS) this.redraw(chibi[facing], chibiDraw(look, facing));
     this.paintBattle(look);
   }
 
@@ -98,10 +96,24 @@ export class PlayerLook<Sprite> {
   }
 }
 
-export function chibiDraw(look: Look, facing: ChibiFacing): SpriteDraw {
-  const pic = drawChibi(look, facing);
-  return (px) => paint(px, pic, SPRITE_PX / VIEWS.chibi.width, facing === "side");
-}
+/**
+ * Turned to the right, like every sprite's side view. `gear`: what they wear, drawn over the starter clothes, a quiver
+ * on its own hip in the quarter views. `foot`: the one ahead, walking.
+ */
+export const chibiDraw = (look: DrawnLook, facing: ChibiFacing, gear: WornGear = {}, foot?: Foot): SpriteDraw => (px) => {
+  const mirrored = facing !== "front" && facing !== "back", quarter = mirrored && facing !== "side";
+  const wear = wornWear(gear, quarter), ahead = foot && (mirrored ? OTHER_FOOT[foot] : foot);
+  const pic = ahead ? drawStep(look, facing, ahead, wear) : drawChibi(look, facing, wear);
+  paint(px, pic, SPRITE_PX / VIEWS.chibi.width, mirrored);
+};
+
+/** A quarter view turned to the left, for gear that a mirrored picture would put on the wrong hip. */
+export const chibiDrawLeft = (
+  look: DrawnLook, facing: "frontQuarter" | "backQuarter", gear: WornGear, foot?: Foot,
+): SpriteDraw => (px) => {
+  const wear = wornWear(gear);
+  paint(px, foot ? drawStep(look, facing, foot, wear) : drawChibi(look, facing, wear), SPRITE_PX / VIEWS.chibi.width);
+};
 
 /** `pic`, each of its pixels `scale` sprite pixels square; `mirrored` flips it left to right. */
 function paint(px: Px, pic: Picture, scale: number, mirrored = false): void {

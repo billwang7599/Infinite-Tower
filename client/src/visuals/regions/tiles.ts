@@ -2,6 +2,12 @@ import { seededRandom, tileAt, TILES, type Rect, type TileKind, type WorldMap } 
 import { PX_PER_TILE } from "../../gfx/grid.js";
 import type { Pen } from "../overworld/props.js";
 import type { Prop, PropKind } from "../overworld/scenery.js";
+import type { GrowthLook } from "../overworld/plants/lawn.js";
+import type { BladeLook } from "./blades.js";
+import { finishGround, finishTile } from "./groundFinish.js";
+
+/** Plants drawn at the ground's own pixel size: never scaled, so their pixels stay the ground's. */
+const PIXEL_TRUE = new Set<PropKind>(["tuft", "flowers", "tallGrass", "reeds", "mushrooms", "chips", "scrub"]);
 
 /** `same(dx, dy)`: the neighbour that way (+dy is south) looks the same. */
 export type GroundPaint = (
@@ -12,6 +18,10 @@ export interface TileLook {
   ground: GroundPaint;
   /** `count` a tile (under 1: the chance of one), each `scale` give or take 15%. */
   props?: { kinds: PropKind[]; count: number; scale: number };
+  /** The pixel look's standing grass blades (on tiers that draw them). */
+  blades?: BladeLook;
+  /** The smooth look's grass (overworld/plants/). */
+  growth?: GrowthLook;
 }
 
 export type TileLooks = Record<TileKind, TileLook>;
@@ -74,14 +84,27 @@ export function tileProps(map: WorldMap, chunk: Rect, looksAt: LooksAt): Prop[] 
     const count = spec.count >= 1 ? spec.count : rand() < spec.count ? 1 : 0;
     const across = Math.ceil(Math.sqrt(count)), spread = count > 1 ? 0.7 : 0.2;
     for (let i = 0; i < count; i++) {
-      props.push({
-        kind: spec.kinds[Math.floor(rand() * spec.kinds.length)]!,
-        x: t.x + (i % across + (1 - spread) / 2 + rand() * spread) / across,
-        y: 0,
-        z: t.z + (Math.floor(i / across) + (1 - spread) / 2 + rand() * spread) / across,
-        scale: spec.scale * (0.85 + rand() * 0.3),
-      });
+      const kind = spec.kinds[Math.floor(rand() * spec.kinds.length)]!;
+      const x = t.x + (i % across + (1 - spread) / 2 + rand() * spread) / across;
+      const z = t.z + (Math.floor(i / across) + (1 - spread) / 2 + rand() * spread) / across;
+      const scale = spec.scale * (0.85 + rand() * 0.3);
+      props.push({ kind, x, y: 0, z, scale: PIXEL_TRUE.has(kind) ? 1 : scale });
     }
   });
   return props;
+}
+
+/** The painted chunk finished (groundFinish.ts): soft edges, ambient occlusion and bounce, read back off the canvas. */
+export function* finishChunkGround(
+  ctx: CanvasRenderingContext2D, map: WorldMap, chunk: Rect, looksAt: LooksAt,
+): Generator<void, void> {
+  const w = chunk.w * PX_PER_TILE, h = chunk.h * PX_PER_TILE, north = chunk.z + chunk.h;
+  const image = ctx.getImageData(0, 0, w, h);
+  const tile = (i: number, j: number) => {
+    const x = chunk.x + i, z = north - 1 - j, kind = groundKind(map, x, z);
+    const look = kind ? looksAt(x, z)[kind] : null;
+    return finishTile(tileAt(map, x + 0.5, z + 0.5), look?.ground ?? null, !!look?.blades && !look.blades.tall);
+  };
+  yield* finishGround(image.data, chunk.w, chunk.h, tile, { x: chunk.x * PX_PER_TILE, y: -north * PX_PER_TILE });
+  ctx.putImageData(image, 0, 0);
 }

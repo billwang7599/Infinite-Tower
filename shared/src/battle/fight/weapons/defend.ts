@@ -5,7 +5,7 @@ import { blockStaminaShare, guardRaiseTime, GUARDS, HYBRID, type GuardKind } fro
 import { guardOf } from "../../../weapons/kinds.js";
 import { damageTotal, scaleDamage } from "../../../weapons/weapons.js";
 import {
-  Body, Enemy, Player, Stamina, WeaponAttack, Wielder, type ActiveHitData, type BodyData,
+  Body, Enemy, LungeAttack, Player, Stamina, WeaponAttack, Wielder, type ActiveHitData, type BodyData,
 } from "../../components.js";
 import { PLAYER } from "../../player.js";
 import { faces, knock, knockbackOf, spend, stagger } from "../combat.js";
@@ -13,7 +13,10 @@ import type { FightContext, FightEvent } from "../context.js";
 import type { ArenaPhysics } from "../physics/arena-physics.js";
 import { modsOf } from "../../statuses.js";
 import { hurtPhysical } from "../health.js";
+import { dangerous } from "./danger.js";
 import { endChain, endSwing, strengthIn } from "./swing.js";
+import { breakGuard, wear, WEAR } from "./wear.js";
+import { actsOnIt } from "../behaviors/wary.js";
 
 export function facingOf(world: World, e: Entity): Vec2 {
   const player = world.get(e, Player);
@@ -25,7 +28,7 @@ export function facingOf(world: World, e: Entity): Vec2 {
 function guardUp(world: World, e: Entity, raisingTime: number): boolean {
   const guard = guardOf(world.require(e, Wielder).hands)?.guard;
   if (!guard) return false;
-  return toSteps(raisingTime) >= toSteps(guardRaiseTime(guard));
+  return toSteps(raisingTime) >= toSteps(guardRaiseTime(guard, strengthIn(world, e)));
 }
 
 export function blocking(world: World, e: Entity): boolean {
@@ -46,6 +49,18 @@ function blocksPerfectly(world: World, target: Entity): boolean {
   return (world.get(target, WeaponAttack)?.perfectBlockRead ?? false) && world.get(target, Enemy)?.state === "approach";
 }
 
+/** Of a bristled beast's front, the cos of the angle a cut glances off (its tusks and head). */
+const BRISTLE_MIN_DOT = 0.3;
+
+/** A player's cut at the front of a beast bristled long enough (lunge.ts `bristle`) glances off, as a perfect block. */
+function glances(world: World, attacker: Entity, target: Entity, from: Vec3, at: Vec3): boolean {
+  const lunge = world.get(target, LungeAttack), swing = world.get(attacker, Wielder)?.swing;
+  if (!lunge?.def.bristle || !world.has(attacker, Player) || !swing || swing.danger || swing.attack === "heavy") return false;
+  const state = world.require(target, Enemy).state;
+  return (state === "approach" || state === "lungeWindup") && actsOnIt(lunge, lunge.def.bristle)
+    && faces(at, facingOf(world, target), from, BRISTLE_MIN_DOT);
+}
+
 /** A projectile's hit: where it came from (for the guard's facing) and where it struck. */
 export interface Shot { from: Vec3; at: Vec3 }
 
@@ -53,10 +68,16 @@ export function defend(
   ctx: FightContext, attacker: Entity, hit: ActiveHitData, target: Entity, shot: Shot | null = null,
 ): boolean {
   const { world, events } = ctx;
+  if (dangerous(hit)) return false;
   const from = shot?.from ?? world.require(attacker, Body).pos, at = world.require(target, Body).pos;
+  if (!shot && glances(world, attacker, target, from, at)) {
+    blockedPerfectly(world, events, attacker, target, null);
+    return true;
+  }
   const kind = guardOf(world.get(target, Wielder)?.hands ?? { rightHand: null, leftHand: null })?.kind;
   if (!kind || !faces(at, facingOf(world, target), from, GUARDS[kind].minDot)) return false;
-  if (hit.attack !== null && blocksPerfectly(world, target)) {
+  // Any blow, a beast's lunge or pounce as well as a weapon's (an agents' pick, as the plan has it).
+  if (blocksPerfectly(world, target)) {
     blockedPerfectly(world, events, attacker, target, shot);
     return true;
   }
@@ -73,10 +94,11 @@ function blockedPerfectly(
   if (player) player.perfectBlockLeft = 0;
   if (attack) Object.assign(attack, { perfectBlockRead: false, riposte: true });
   if (!shot) {
-    const wielder = world.get(attacker, Wielder), stamina = world.get(attacker, Stamina);
+    const wielder = world.get(attacker, Wielder);
     if (wielder) endChain(wielder);
-    if (stamina) spend(stamina, HYBRID.block.perfectDrain);
     stagger(world, attacker, attack ? HYBRID.counter.recoilTime : HYBRID.block.perfectRecoilTime);
+    // A timed block wears the attacker a little (a rally's safe answer).
+    wear(world, events, attacker, WEAR.perfectBlocked);
   }
   events.push({ type: "block", by: attacker, target, perfect: true, ...(shot && { at: shot.at }) });
 }
@@ -109,7 +131,6 @@ function blocked(
   } else {
     const enemy = world.require(target, Enemy);
     enemy.poise -= hit.poiseDamage;
-    // The brain staggers it on its next step, as for a hit.
     broken = enemy.poise <= 0;
   }
   const speed = knockbackOf(world, target, hit.knockback) * block.pushbackFactor * guard.pushFactor;
@@ -124,6 +145,7 @@ function blocked(
     hurtPhysical(world, target, scaleDamage(damage, chip));
     if (!shot) endSwing(world, attacker);
   }
-  if (broken && player) stagger(world, target, block.brokenTime);
+  // The guard gives: one big blow may follow, its wind-up still readable (wear.ts).
+  if (broken) breakGuard(world, events, target);
   events.push({ type: "block", by: attacker, target, broken, ...(shot && { at: shot.at }) });
 }

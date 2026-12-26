@@ -1,10 +1,18 @@
-import {
-  Constants, Effect, EffectRenderer, EffectWrapper, GeometryBufferRenderer, PostProcess,
-  type AbstractMesh, type Camera, type Scene,
-} from "@babylonjs/core";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { Constants } from "@babylonjs/core/Engines/constants.js";
+import { Effect } from "@babylonjs/core/Materials/effect.js";
+import { EffectRenderer, EffectWrapper } from "@babylonjs/core/Materials/effectRenderer.js";
+import type { Material } from "@babylonjs/core/Materials/material.js";
+import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
+import { PostProcess } from "@babylonjs/core/PostProcesses/postProcess.js";
+import { GeometryBufferRenderer } from "@babylonjs/core/Rendering/geometryBufferRenderer.js";
+import type { StencilState } from "@babylonjs/core/States/stencilState.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import { ACCENTS, DYES, EYES, FIXED, HAIR, SKIN, type Ramp } from "../../gfx/look/palette.js";
 import { sunRays } from "../sky/rays.js";
 import type { Sky } from "../sky/sky.js";
+import { seeThroughWhile } from "../toon/ditherPass.js";
+import { nearLens } from "./lensCut.js";
 
 export interface PixelFlags {
   scale: number | "auto" | null;
@@ -29,9 +37,10 @@ export function pixelFlags(search: string): PixelFlags {
   const params = new URLSearchParams(search);
   const pixel = params.get("pixel"), n = Math.round(Number(pixel));
   const palette = params.get("palette"), steps = Math.round(Number(params.get("steps")));
-  const byDefault = pixel === null || pixel === "fixed";
+  // Smooth by default (ART.md: stylized 3D); the pixel-art arena is `?pixel=3`, `?pixel=fixed` or `?pixel=auto`.
   return {
-    scale: byDefault ? DEFAULT_PIXEL_SCALE : pixel === "" || pixel === "auto" ? "auto" : n >= 2 ? n : null,
+    scale: pixel === null ? null : pixel === "fixed" ? DEFAULT_PIXEL_SCALE
+      : pixel === "" || pixel === "auto" ? "auto" : n >= 2 ? n : null,
     fixed: pixel === "fixed",
     outline: params.get("outline") !== "0",
     palette: palette === null ? null : palette === "bands" ? "bands" : "ramps",
@@ -130,7 +139,10 @@ float shadeOf(vec2 c, float s) {
   for (int i = 0; i < 4; i++) {
     vec2 t = c + around[i] * s;
     float d = depthAt(t);
-    farther = max(farther, d - depth);
+    // How much farther than the opposite neighbour's step: a flat floor seen edge-on deepens about evenly from pixel to
+    // pixel, so far ground no longer outlines itself into a black band along the horizon; a real silhouette still jumps.
+    float back = depthAt(c - around[i] * s);
+    farther = max(farther, d - depth - max(depth - back, 0.0));
     // Only the nearer side of a crease darkens, so it stays one pixel wide.
     if (d > depth - 0.05 * depth && d < SKY) crease = max(crease, 1.0 - dot(normal, normalAt(t)));
   }
@@ -207,7 +219,18 @@ void main(void) {
 #endif
 }`;
 
-const SHARP_GROUP = 1, ON_TOP_GROUP = 2;
+export const SHARP_GROUP = 1, ON_TOP_GROUP = 2;
+/** The stencil value of what the pixel outline leaves alone. */
+const OWN_OUTLINE_STENCIL = 1;
+
+/** Drawn with an outline of its own (a toon fighter's hull): the pixel outline passes over it. */
+export function ownOutline(material: Material): void {
+  const s = material.stencil;
+  s.enabled = true;
+  s.func = s.backFunc = Constants.ALWAYS;
+  s.funcRef = OWN_OUTLINE_STENCIL;
+  s.opStencilDepthPass = s.backOpStencilDepthPass = Constants.REPLACE;
+}
 
 /** Drawn after the outline, so a thin blade isn't all outline, but still in its depth, so nothing outlines through it. */
 export function keepSharp(mesh: AbstractMesh): void {
@@ -219,8 +242,19 @@ export function drawOnTop(mesh: AbstractMesh): void {
   mesh.renderingGroupId = ON_TOP_GROUP;
 }
 
+export const drawnOnTop = (mesh: AbstractMesh): boolean => mesh.renderingGroupId === ON_TOP_GROUP;
+
+/** The layers a camera draws, by Babylon's default: what only casts shadows is in none of them. */
+const DRAWN_LAYERS = 0x0fffffff;
+
 // The sky (its dome, sun and moon) stays out, so it reads as nothing drawn: no outline, and the rays' way out.
-export const inDepthPass = (mesh: AbstractMesh): boolean => mesh.renderingGroupId <= SHARP_GROUP && !mesh.infiniteDistance;
+export const inDepthPass = (mesh: AbstractMesh): boolean =>
+  mesh.renderingGroupId <= SHARP_GROUP && !mesh.infiniteDistance && (mesh.layerMask & DRAWN_LAYERS) !== 0;
+/**
+ * What the outline's depth (the geometry buffer, drawn with shaders of its own) takes this frame: a weapon reaching into
+ * the lens cut is left out, or its cut-away part would be outlined in the air.
+ */
+export const depthPassHas = (mesh: AbstractMesh): boolean => inDepthPass(mesh) && !nearLens(mesh);
 
 export function drawOverOpaque(scene: Scene, draw: () => void): void {
   scene.setRenderingAutoClearDepthStencil(SHARP_GROUP, false);
@@ -238,13 +272,20 @@ export function drawOverOpaque(scene: Scene, draw: () => void): void {
   scene.renderingManager.getRenderingGroup(0).onBeforeTransparentRendering = once;
 }
 
+const readStencil = (s: StencilState) => ({
+  stencilFunc: s.stencilFunc, stencilFuncRef: s.stencilFuncRef, stencilFuncMask: s.stencilFuncMask,
+  stencilMask: s.stencilMask,
+});
+
 export function pixelPost(scene: Scene, camera: Camera, flags: PixelFlags, sky: Sky): void {
   const engine = scene.getEngine(), byDepth = flags.scale !== null && !flags.fixed;
   const gbuffer = flags.outline || byDepth ? scene.enableGeometryBufferRenderer() : null;
   if (gbuffer) {
     gbuffer.useSpecificClearForDepthTexture = true;
     gbuffer.renderTransparentMeshes = false;
-    gbuffer.getGBuffer().renderListPredicate = inDepthPass;
+    gbuffer.getGBuffer().renderListPredicate = depthPassHas;
+    // A fighter dithered out of the view's way stays out of the depth, as a see-through one would.
+    seeThroughWhile(gbuffer.getGBuffer(), "depth");
     const textures = gbuffer.getGBuffer().textures;
     const depth = textures[gbuffer.getTextureIndex(GeometryBufferRenderer.DEPTH_TEXTURE_TYPE)]!;
     const normal = textures[gbuffer.getTextureIndex(GeometryBufferRenderer.NORMAL_TEXTURE_TYPE)]!;
@@ -280,8 +321,19 @@ export function pixelPost(scene: Scene, camera: Camera, flags: PixelFlags, sky: 
       });
       const renderer = new EffectRenderer(engine);
       drawOverOpaque(scene, () => {
+        if (!outline.effect.isReady()) return;
         engine.setAlphaMode(Constants.ALPHA_MULTIPLY);
-        renderer.render(outline);
+        renderer.saveStates();
+        renderer.setViewport();
+        const stencil = engine.stencilState, kept = { ...readStencil(stencil) };
+        engine.stencilStateComposer.stencilMaterial = undefined;
+        Object.assign(stencil, {
+          stencilFunc: Constants.NOTEQUAL, stencilFuncRef: OWN_OUTLINE_STENCIL, stencilFuncMask: 0xff, stencilMask: 0,
+        });
+        renderer.applyEffectWrapper(outline, false, true);
+        renderer.draw();
+        Object.assign(stencil, kept);
+        renderer.restoreStates();
         engine.setAlphaMode(Constants.ALPHA_DISABLE);
       });
     }

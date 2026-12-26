@@ -2,8 +2,11 @@ import { MAX_CHAT_CHARS } from "@infinite-tower/shared";
 import { useEffect, useRef, useState } from "react";
 import { TEXT_INPUT } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
+import { useDialogueFit } from "../dialogue/useDialogueFit.js";
 import { keyName } from "../keyNames.js";
 import { useGame } from "../context.js";
+import { MARGIN_PX } from "../hud/layout.js";
+import { chatOpacity, CHAT_FADE } from "../hud/vitals.js";
 import { act, outletOf } from "../screens/admin/admin.js";
 import { useStore } from "../useStore.js";
 import { parseCommand, suggest, type Suggestions } from "./commands.js";
@@ -19,6 +22,7 @@ export function Chat({ commands }: { commands: boolean }) {
   const focused = useStore(chat, (s) => s.focused);
   const lines = useStore(chat, (s) => s.lines);
   const openKey = useStore(bindings, (s) => s.general.openChat[0]);
+  const talk = useDialogueFit();
   const [draft, setDraft] = useState("");
   const [picked, setPicked] = useState(0);
   const log = useRef<HTMLOListElement>(null);
@@ -85,6 +89,14 @@ export function Chat({ commands }: { commands: boolean }) {
   useEffect(() => {
     log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [lines, open]);
+  // Closed, the last lines stay a while after each new one, then fade (they come back with the next).
+  const [idle, setIdle] = useState(false);
+  useEffect(() => {
+    setIdle(false);
+    const timer = setTimeout(() => setIdle(true), CHAT_FADE.holdSec * 1000);
+    return () => clearTimeout(timer);
+  }, [lines, open]);
+  const opacity = chatOpacity(idle ? Infinity : 0, open || focused);
   useEffect(() => {
     pickedRow.current?.scrollIntoView({ block: "nearest" });
   }, [picked]);
@@ -92,7 +104,7 @@ export function Chat({ commands }: { commands: boolean }) {
   const first = open ? 0 : Math.max(0, lines.length - CLOSED_LINES);
   return (
     <div
-      id="chat"
+      id="chat" style={talk ? { maxWidth: talk.left - 2 * MARGIN_PX } : undefined}
       className={
         "pointer-events-none absolute bottom-45 left-4 flex w-[min(26rem,40%)] flex-col gap-1 text-sm font-normal "
         + "text-bone text-shadow-hud"
@@ -100,7 +112,8 @@ export function Chat({ commands }: { commands: boolean }) {
     >
       {lines.length > first && (
         <ol
-          ref={log}
+          ref={log} data-idle={idle && !open ? "" : undefined}
+          style={{ opacity, transition: `opacity ${opacity < 1 ? CHAT_FADE.fadeSec : 0.2}s ease-out` }}
           className={`px-2 py-1 ${
             open ? "pointer-events-auto max-h-60 overflow-y-auto bg-stone/88" : ""
           }`}

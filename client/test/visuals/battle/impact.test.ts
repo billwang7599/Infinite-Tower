@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { Body, FIXED_DT, newWielder, Wielder, World, type Entity, type Vec3 } from "@infinite-tower/shared";
 import {
-  clash, HIT_STOP_EASE_MS, HIT_STOP_MS, heldSwing, hitStopKickRad, impactPose, JOLT_M, joltOf, parried, strike,
-  type HitStop, type Impact, type Swung,
+  ActiveHit, Body, FIXED_DT, newWielder, WAYS, Wielder, World, type ActiveHitData, type Entity, type Vec3, type Way,
+} from "@infinite-tower/shared";
+import {
+  clash, DANGER_JOLT_SHARE, HIT_STOP_EASE_MS, HIT_STOP_MS, heldSwing, hitStopKickRad, hurtMark, impactPose, JOLT_M, joltOf,
+  parried, SHAKE_RAD_PER_M, shakeTurn, strike, type HitStop, type Impact, type Swung,
 } from "../../../src/visuals/battle/impact.js";
+import { setFx } from "../../../src/visuals/battle/fx/tier.js";
 import type { ArenaScene } from "../../../src/visuals/battle/scene.js";
 import { wayCut } from "../../../src/visuals/battle/weapons.js";
 import { swingAt } from "../../fixtures/swings.js";
@@ -96,12 +99,14 @@ describe("weapon contact: whose drawing it touches", () => {
     armed(target, 1.5);
     armed(other, 4);
     const sparks = () => {};
+    const contacts: string[] = [];
+    const contact = (kind: string) => void contacts.push(kind);
     const scene = {
       battle: { view: { eye: { x: 0, y: 1.6, z: -0.2 }, at: { x: 0, y: 1.2, z: 3 } } }, impacts: new Map(),
-      hitStops: new Map(), skills: { bursts: { sparks, parry: sparks, guardBroken: sparks } },
+      hitStops: new Map(), skills: { bursts: { sparks, parry: sparks, guardBroken: sparks }, fx: { contact } },
     } as unknown as ArenaScene;
     const fight = () => JSON.stringify([[...world.query(Body)], [...world.query(Wielder)]]);
-    return { world, scene, by, target, other, fight };
+    return { world, scene, by, target, other, fight, contacts };
   }
 
   test("a hit holds only the attacker; the target's jolt starts at once, and the fight is left as it was", () => {
@@ -124,6 +129,47 @@ describe("weapon contact: whose drawing it touches", () => {
     assert.equal(parry.fight(), before);
   });
 
+  test("each contact shows its own kind, and a heavier one punches the camera harder", () => {
+    setFx({ tier: "high", calm: false, pin: true });
+    const hit = fighters();
+    strike(hit.scene, hit.world, hit.by, hit.target);
+    const blocked = fighters();
+    clash(blocked.scene, blocked.world, blocked.by, blocked.target);
+    const met = fighters();
+    clash(met.scene, met.world, met.by, met.target, "clash");
+    const perfect = fighters(), parry = fighters();
+    parried(perfect.scene, perfect.world, perfect.target, perfect.by, "perfect");
+    parried(parry.scene, parry.world, parry.target, parry.by, "parry");
+    assert.deepEqual(
+      [hit, blocked, met, perfect, parry].map((f) => f.contacts[0]), ["hit", "block", "clash", "perfect", "parry"],
+    );
+    const kick = (f: ReturnType<typeof fighters>, e: Entity) => hitStopKickRad(f.scene.hitStops.get(e));
+    assert.ok(kick(blocked, blocked.by) < kick(hit, hit.by), "a thud on a guard punches less than a hit");
+    assert.ok(kick(hit, hit.by) < kick(perfect, perfect.target), "a perfect block lands harder than a light hit");
+  });
+
+  test("whatever lands, the target is pushed level with the ground, so its feet stay on it, and all the way", () => {
+    type Blow = { danger?: boolean; blow?: boolean };
+    const plain: [Blow, number][] = [[{}, 1], [{ danger: true }, DANGER_JOLT_SHARE]];
+    const pushed = (way: Way | null, o: Blow) => {
+      const { world, scene, by, target } = fighters(), swing = way && { ...swingAt("light", way, 6), danger: o.danger };
+      if (swing) Object.assign(world.require(by, Wielder), { swing });
+      else {
+        world.remove(by, Wielder); // A beast: no blade.
+        if (o.danger) world.add(by, ActiveHit, { danger: true } as ActiveHitData);
+      }
+      strike(scene, world, by, target, undefined, o.blow);
+      return (scene.impacts.get(target) as Impact).push;
+    };
+    for (const way of [...WAYS, null]) {
+      for (const [o, share] of way ? [...plain, [{ blow: true }, 1.8] as [Blow, number]] : plain) {
+        const push = pushed(way, o), what = `${way ?? "a beast"} ${JSON.stringify(o)}`;
+        assert.equal(push.y, 0, `${what}: level`);
+        assert.ok(Math.abs(len(push) - JOLT_M * share) < 1e-9, `${what}: ${len(push)} m`);
+      }
+    }
+  });
+
   test("an arrow's hit holds nobody", () => {
     const { world, scene, by, target } = fighters();
     strike(scene, world, by, target, { x: 0, y: 1, z: 1.2 });
@@ -144,15 +190,53 @@ describe("the jolt of a hit", () => {
 
   test("goes away from the attacker and the way the cut went across the screen", () => {
     const lr = joltOf(wayCut("lr"), AWAY, RIGHT), rl = joltOf(wayCut("rl"), AWAY, RIGHT);
-    const tb = joltOf(wayCut("tb"), AWAY, RIGHT);
-    assert.ok(lr.x > 0 && lr.z > 0, `lr ${JSON.stringify(lr)}`);
-    assert.ok(rl.x < 0 && rl.z > 0, `rl ${JSON.stringify(rl)}`);
-    assert.ok(tb.y < 0 && Math.abs(tb.x) < 1e-9, `tb ${JSON.stringify(tb)}`);
-    for (const v of [lr, rl, tb]) assert.ok(Math.abs(len(v) - JOLT_M) < 1e-9);
+    assert.ok(lr.x > 0 && lr.z > 0 && lr.x > lr.z, `lr ${JSON.stringify(lr)}`);
+    assert.ok(rl.x < 0 && rl.z > 0 && -rl.x > rl.z, `rl ${JSON.stringify(rl)}`);
+  });
+
+  test("an overhead, a rising cut and a stab push straight back: the body leans back, not off to a side", () => {
+    for (const way of WAYS.filter((w) => wayCut(w).x === 0)) {
+      const v = joltOf(wayCut(way), AWAY, RIGHT);
+      assert.ok(Math.abs(v.x) < 1e-9 && Math.abs(v.z - JOLT_M) < 1e-9, `${way} ${JSON.stringify(v)}`);
+    }
   });
 
   test("an attack gone by pushes straight away", () => {
     const v = joltOf(null, AWAY, RIGHT);
     assert.ok(Math.abs(v.z - JOLT_M) < 1e-9 && Math.abs(v.x) < 1e-9 && Math.abs(v.y) < 1e-9);
+  });
+});
+
+describe("a shake turns the head a little, smoothly, never jolting the eye about", () => {
+  const FRAME_TIME = 1 / 60, amount = 0.2, most = amount * SHAKE_RAD_PER_M;
+  const turnAt = (time: number) => shakeTurn(time, amount);
+
+  test("no shake, no turn", () => assert.deepEqual(shakeTurn(1.3, 0), { pitchRad: 0, yawRad: 0 }));
+
+  test("it stays within its size, and comes near it", () => {
+    let reached = 0;
+    for (let t = 0; t < 1; t += FRAME_TIME) {
+      const { pitchRad, yawRad } = turnAt(t);
+      assert.ok(Math.abs(pitchRad) <= most + 1e-9 && Math.abs(yawRad) <= most + 1e-9);
+      reached = Math.max(reached, Math.abs(pitchRad), Math.abs(yawRad));
+    }
+    assert.ok(reached > most / 2);
+  });
+
+  test("from one frame to the next it moves only part of its size", () => {
+    for (let t = 0; t < 1; t += FRAME_TIME) {
+      const a = turnAt(t), b = turnAt(t + FRAME_TIME);
+      assert.ok(Math.abs(b.pitchRad - a.pitchRad) < most * 0.75 && Math.abs(b.yawRad - a.yawRad) < most * 0.75);
+    }
+  });
+});
+
+describe("a hit on you is marked on you, off the foe and off the floor", () => {
+  const you = { x: 0, y: 1, z: 0 }, foeAt = { x: 0, y: 1, z: 2 };
+  test("seen from behind: on your own body, between you and the camera, at chest height", () => {
+    const eye = { x: -0.5, y: 1.8, z: -2.5 };
+    const { at } = hurtMark(eye, foeAt, you, { x: 0, y: -1 });
+    assert.ok(at.z < you.z && at.y > you.y, "on the near side, at the chest");
+    assert.ok(Math.hypot(at.x - you.x, at.z - you.z) < 0.4, "on you, not out towards the foe");
   });
 });

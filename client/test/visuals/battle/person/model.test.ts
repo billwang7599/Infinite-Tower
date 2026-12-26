@@ -1,21 +1,23 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  NullEngine, Scene, TransformNode, type AbstractMesh, type Mesh, type StandardMaterial,
+  type Color3, NullEngine, Scene, TransformNode, type AbstractMesh, type Mesh, type StandardMaterial,
 } from "@babylonjs/core";
 import {
-  DEFAULT_LOOK, emptyEquipment, itemDef, LOOK_OPTIONS, type Equipment, type ItemId, type Look,
+  PLAYER_LOOK, emptyEquipment, itemDef, LOOK_OPTIONS, type Equipment, type ItemId, type Look,
 } from "@infinite-tower/shared";
 import { ACCENTS, DYES, EYES, HAIR, SKIN } from "../../../../src/gfx/look/palette.js";
 import { BASE } from "../../../../src/gfx/look/pixels.js";
 import { SPRITE_SIZE } from "../../../../src/visuals/battle/pose.js";
-import {
-  shownGear, STARTER_WEAR, wearOf, WORN, type PersonWear,
-} from "../../../../src/visuals/battle/person/body.js";
+import { STARTER_WEAR, type PersonWear } from "../../../../src/visuals/battle/person/body.js";
+import { shownGear, wearOf, WORN } from "../../../../src/visuals/battle/person/worn.js";
 import {
   buildPerson, disposePerson, FILL_EMISSIVE, FILL_LIGHT, personBuild,
 } from "../../../../src/visuals/battle/person/model.js";
+import { restInModel } from "../../../../src/visuals/battle/person/skeleton.js";
 import type { Sky } from "../../../../src/visuals/sky/sky.js";
+import { toonMarkOf } from "../../../../src/visuals/toon/marks.js";
+import { TOON } from "../../../../src/visuals/toon/tone.js";
 
 function built(look: Look, wear?: Readonly<Record<string, PersonWear>>) {
   const scene = new Scene(new NullEngine()), cast: AbstractMesh[] = [];
@@ -24,7 +26,8 @@ function built(look: Look, wear?: Readonly<Record<string, PersonWear>>) {
   const meshes = scene.meshes as Mesh[];
   return { scene, model, cast, meshes };
 }
-const colorOf = (m: Mesh) => (m.material as StandardMaterial).diffuseColor.toHexString();
+// The colour a part stands for (its toon mark's base): the material itself is white over a one-texel picture.
+const colorOf = (m: Mesh) => (toonMarkOf(m.material as StandardMaterial).base as Color3).toHexString();
 const lowest = (meshes: Mesh[], name: string) => Math.min(...meshes.filter((m) => m.name === name).map((m) => {
   m.computeWorldMatrix(true);
   m.refreshBoundingInfo();
@@ -33,7 +36,7 @@ const lowest = (meshes: Mesh[], name: string) => Math.min(...meshes.filter((m) =
 
 describe("the 3D person's build, from the look", () => {
   test("takes each picked colour's base tone", () => {
-    const look = { ...DEFAULT_LOOK, skin: "dark", hairColor: "pink", eyeColor: "gold", outfit: "moss",
+    const look = { ...PLAYER_LOOK, skin: "dark", hairColor: "pink", eyeColor: "gold", outfit: "moss",
       accent: "cyan" } as const;
     const { colors } = personBuild(look);
     assert.equal(colors.skin, SKIN.dark[BASE]);
@@ -45,7 +48,7 @@ describe("the 3D person's build, from the look", () => {
 
   test("a wider body type is wider at the shoulders, waist and hips, and as tall", () => {
     const [skinny, medium, wide] = (["skinny", "medium", "wide"] as const)
-      .map((body) => personBuild({ ...DEFAULT_LOOK, body }));
+      .map((body) => personBuild({ ...PLAYER_LOOK, body }));
     for (const part of ["shoulderM", "waistM", "hipM", "armM"] as const) {
       assert.ok(skinny![part] < medium![part] && medium![part] < wide![part], part);
     }
@@ -55,17 +58,18 @@ describe("the 3D person's build, from the look", () => {
 
   test("stands in the sprite's frame: feet on the ground, legs, then waist, shoulders, head", () => {
     for (const body of LOOK_OPTIONS.body) {
-      const b = personBuild({ ...DEFAULT_LOOK, body });
-      assert.ok(b.legY > 0 && b.legY < b.waistY && b.waistY < b.shoulderY && b.shoulderY < b.headY, body);
+      const b = personBuild({ ...PLAYER_LOOK, body }), shoulderY = restInModel("upper_arm.R", body).y;
+      assert.ok(b.legY > 0 && b.legY < b.waistY && b.waistY < shoulderY && shoulderY < b.headY, body);
       assert.ok(b.headY + b.headM <= SPRITE_SIZE, body);
-      assert.ok(b.reachM > 0.3 && b.reachM < b.shoulderY, body);
+      // The hands are placed from the swing frame: its shoulder and reach are the toy-like body's (frame.ts).
+      assert.ok(b.reachM > 0.3 && b.reachM < b.shoulderY && b.shoulderY < shoulderY, body);
     }
   });
 });
 
 describe("the 3D person's model", () => {
   test("every mesh hangs from one joint of the skeleton and casts a real shadow", () => {
-    const { scene, model, cast, meshes } = built(DEFAULT_LOOK);
+    const { scene, model, cast, meshes } = built(PLAYER_LOOK);
     const joints = new Set<unknown>(Object.values(model.joints));
     assert.ok(meshes.length > 20);
     for (const m of meshes) assert.ok(joints.has(m.parent), `${m.name} under ${m.parent?.name}`);
@@ -74,9 +78,10 @@ describe("the 3D person's model", () => {
   });
 
   test("lit from behind, every part still gets a fill of its own colour, so dark looks aren't silhouettes", () => {
-    const look = { ...DEFAULT_LOOK, skin: "dark", hairColor: "black", outfit: "soot" } as const;
+    const look = { ...PLAYER_LOOK, skin: "dark", hairColor: "black", outfit: "soot" } as const;
     const { scene, model } = built(look);
-    assert.ok(FILL_LIGHT > 0.3);
+    // The fill and the toon light's shade band together keep at least half a lit part's colour.
+    assert.ok(FILL_LIGHT > 0 && FILL_LIGHT + TOON.levels[0] >= 0.5);
     for (const m of model.materials) {
       assert.equal(m.linkEmissiveWithDiffuse, true, m.name);
       assert.ok(m.emissiveColor.equals(FILL_EMISSIVE), m.name);
@@ -85,7 +90,7 @@ describe("the 3D person's model", () => {
   });
 
   test("clothes colour the body parts they cover, and come off as a table entry", () => {
-    const dressed = built(DEFAULT_LOOK), bare = built(DEFAULT_LOOK, { boots: STARTER_WEAR.boots! });
+    const dressed = built(PLAYER_LOOK), bare = built(PLAYER_LOOK, { boots: STARTER_WEAR.boots! });
     const named = (meshes: Mesh[], name: string) => meshes.find((m) => m.name === name)!;
     assert.notEqual(named(dressed.meshes, "person-ribs").material, named(dressed.meshes, "person-neck").material);
     assert.equal(named(bare.meshes, "person-ribs").material, named(bare.meshes, "person-neck").material, "bare skin");
@@ -98,7 +103,7 @@ describe("the 3D person's model", () => {
   test("what's worn is drawn: a cap on the crown, a backpack on the back, a belt, a bracelet on its own wrist", () => {
     const worn = { ...emptyEquipment(), cap: "wool-cap", back: "canvas-backpack", belt: "leather-belt",
       leftWrist: "braided-bracelet", ring1: "copper-ring", rightHand: "training-bow" } satisfies Equipment;
-    const plain = built(DEFAULT_LOOK), dressed = built(DEFAULT_LOOK, wearOf(shownGear(worn)));
+    const plain = built(PLAYER_LOOK), dressed = built(PLAYER_LOOK, wearOf(shownGear(worn)));
     const on = (b: typeof plain, joint: string) => b.meshes.filter((m) => m.parent?.name === `person-${joint}`);
     for (const joint of ["crown", "back", "forearm.L"]) {
       assert.ok(on(dressed, joint).length > on(plain, joint).length, joint);
@@ -119,7 +124,7 @@ describe("the 3D person's model", () => {
     const both = { ...emptyEquipment(), cap: "wool-cap", capCosmetic: "feathered-hat" } satisfies Equipment;
     assert.deepEqual(shownGear(both), { cap: "feathered-hat" });
     assert.deepEqual(shownGear({ ...both, capCosmetic: null }), { cap: "wool-cap" });
-    const hat = built(DEFAULT_LOOK, wearOf(shownGear(both))), cap = built(DEFAULT_LOOK, wearOf({ cap: "wool-cap" }));
+    const hat = built(PLAYER_LOOK, wearOf(shownGear(both))), cap = built(PLAYER_LOOK, wearOf({ cap: "wool-cap" }));
     const crown = (b: typeof hat) => b.meshes.filter((m) => m.parent?.name === "person-crown").map(colorOf);
     assert.notDeepEqual(crown(hat), crown(cap));
     hat.scene.dispose();
@@ -128,7 +133,7 @@ describe("the 3D person's model", () => {
 
   test("each hair style is its own shape: long hair hangs lowest, then the ponytail, a bob, short", () => {
     const low = Object.fromEntries(LOOK_OPTIONS.hair.map((hair) => {
-      const { scene, meshes } = built({ ...DEFAULT_LOOK, hair });
+      const { scene, meshes } = built({ ...PLAYER_LOOK, hair });
       const y = Math.min(lowest(meshes, "person-hair"), ...["person-tail", "person-lock"]
         .filter((n) => meshes.some((m) => m.name === n)).map((n) => lowest(meshes, n)));
       scene.dispose();
@@ -139,7 +144,7 @@ describe("the 3D person's model", () => {
 
   test("long hair's locks and a ponytail hang from the hair joint, so they swing; the fringe doesn't", () => {
     for (const hair of ["long", "ponytail"] as const) {
-      const { scene, model, meshes } = built({ ...DEFAULT_LOOK, hair });
+      const { scene, model, meshes } = built({ ...PLAYER_LOOK, hair });
       const swinging = meshes.filter((m) => m.parent === model.joints.hair).map((m) => m.name);
       assert.ok(swinging.length > 0, hair);
       if (hair === "ponytail") assert.deepEqual(swinging.sort(), ["person-tail", "person-tie"]);
@@ -149,7 +154,7 @@ describe("the 3D person's model", () => {
   });
 
   test("the chest is narrower than the shoulders, so the arms hang clear of it", () => {
-    const { scene, model, meshes } = built(DEFAULT_LOOK);
+    const { scene, model, meshes } = built(PLAYER_LOOK);
     const ribs = meshes.find((m) => m.name === "person-ribs")!;
     ribs.computeWorldMatrix(true);
     ribs.refreshBoundingInfo();
@@ -159,8 +164,33 @@ describe("the 3D person's model", () => {
     scene.dispose();
   });
 
+  test("each part's colour is its brightness (a grey material) times its hue (a texel), so bright light can't burn pale skin white", () => {
+    const { scene, model } = built({ ...PLAYER_LOOK, skin: "porcelain" });
+    for (const m of model.materials) {
+      // Light × the material's colour is clipped to 1 before the picture's colour multiplies it: a plain colour there
+      // clipped each channel of pale skin to 1 (white hands beside a peach face); grey clips evenly, then takes the hue.
+      const d = m.diffuseColor;
+      assert.ok(Math.abs(d.r - d.g) < 1e-6 && Math.abs(d.g - d.b) < 1e-6, m.name);
+      assert.ok(m.diffuseTexture, m.name);
+    }
+    scene.dispose();
+  });
+
+  test("pale hair (silver, blonde, pink) is lit no brighter than it can show in the sun; darker hair is as it was", () => {
+    const lit = (hairColor: Look["hairColor"]) => {
+      const { scene, model } = built({ ...PLAYER_LOOK, hairColor });
+      const lightOn = (name: string) => model.materials.find((m) => m.name === name)!.diffuseColor.r;
+      const of = lightOn("person-hair") / lightOn("person-face");
+      scene.dispose();
+      const channels = [1, 3, 5].map((i) => parseInt(HAIR[hairColor][BASE].slice(i, i + 2), 16) / 255);
+      return { of, bright: of * Math.max(...channels) };
+    };
+    for (const color of LOOK_OPTIONS.hairColor) assert.ok(lit(color).bright <= 0.6 + 1e-6, `${color} ${lit(color).bright.toFixed(2)}`);
+    for (const color of ["black", "brown", "red", "blue", "green"] as const) assert.equal(lit(color).of, 1, color);
+  });
+
   test("a sword, a hat or something slung on the back has a joint to hang from", () => {
-    const { scene, model } = built(DEFAULT_LOOK);
+    const { scene, model } = built(PLAYER_LOOK);
     const { joints } = model;
     for (const j of ["root", "hips", "spine", "chest", "neck", "head", "crown", "back"] as const) {
       joints[j].computeWorldMatrix(true);

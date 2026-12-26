@@ -12,13 +12,16 @@ import { useStore } from "../useStore.js";
 import { CharacterPanel } from "./character/CharacterPanel.js";
 import { HudLayer } from "./HudLayer.js";
 import { InventoryPanel } from "./inventory/InventoryPanel.js";
-import { REST_BUTTON_BOTTOM_PX, REST_BUTTON_HEIGHT_PX } from "./layout.js";
+import { REST_BUTTON_BOTTOM_PX, REST_BUTTON_HEIGHT_PX, useStageSize, vitalsWidthPx } from "./layout.js";
 import { Ping } from "./Ping.js";
+import { PlayerName } from "./PlayerName.js";
 import { StatusRow } from "./StatusRow.js";
 
 interface ModeHudState {
   hpFraction: number;
   staminaFraction: number;
+  /** The share of the stamina bar's top a rally's wear holds (fight/weapons/wear.ts); the overworld has none. */
+  staminaWorn?: number;
   hp?: number;
   hpMax?: number;
   statuses?: readonly StatusIcon[];
@@ -43,17 +46,18 @@ export interface HudMode {
 interface HudProps {
   id: string;
   mode: HudMode;
-  aboveBars?: ReactNode;
   beforePing?: ReactNode;
   afterPing?: ReactNode;
   children?: ReactNode;
 }
 
-export function Hud({ id, mode, aboveBars, beforePing, afterPing, children }: HudProps) {
+export function Hud({ id, mode, beforePing, afterPing, children }: HudProps) {
   const { ui, input, actions } = useGame();
   const hud = mode.hud(ui);
   const open = useStore(ui.panel, (s) => s.open);
   const interaction = useStore(hud, (s) => s.interaction);
+  // Under a screen that takes E (the bag, a dialogue, the settings…) the prompt would promise what E won't do.
+  const interactHeard = useStore(input.layer, () => input.worldHears("interact"));
   const shownWidth = (widthPx: number) => ui.panel.set({ widthPx });
   useAction(input, ["character", "inventory"], (panel, repeat) => {
     if (repeat || !mode.panels.includes(panel)) return;
@@ -65,7 +69,7 @@ export function Hud({ id, mode, aboveBars, beforePing, afterPing, children }: Hu
   return (
     <HudLayer id={id}>
       <div className="absolute top-3 left-4">
-        {aboveBars}
+        <PlayerName />
         <Vitals hud={hud} />
       </div>
       <div className="absolute top-3 right-4 flex items-center gap-3">
@@ -74,7 +78,7 @@ export function Hud({ id, mode, aboveBars, beforePing, afterPing, children }: Hu
         {afterPing}
       </div>
       {children}
-      <InteractButton interaction={interaction} interact={actions.interact} />
+      <InteractButton interaction={interactHeard ? interaction : null} interact={actions.interact} />
       {open === "character" && mode.panels.includes("character") && (
         <CharacterPanel close={ui.closePanel} shownWidth={shownWidth} />
       )}
@@ -86,13 +90,17 @@ export function Hud({ id, mode, aboveBars, beforePing, afterPing, children }: Hu
 function Vitals({ hud }: { hud: Store<ModeHudState> }) {
   const hpFraction = useStore(hud, (s) => s.hpFraction);
   const staminaFraction = useStore(hud, (s) => s.staminaFraction);
+  const staminaWorn = useStore(hud, (s) => s.staminaWorn ?? 0);
   const hp = useStore(hud, (s) => s.hp);
   const hpMax = useStore(hud, (s) => s.hpMax);
   const statuses = useStore(hud, (s) => s.statuses);
+  const widthPx = vitalsWidthPx(useStageSize().width);
   return (
     <>
-      <PlayerBars hpFraction={hpFraction} staminaFraction={staminaFraction} hp={hp} hpMax={hpMax} />
-      {statuses && <StatusRow id="my-statuses" icons={statuses} className="mt-1 w-75" />}
+      <PlayerBars
+        hpFraction={hpFraction} staminaFraction={staminaFraction} staminaWorn={staminaWorn} hp={hp} hpMax={hpMax}
+      />
+      {statuses && <StatusRow id="my-statuses" icons={statuses} className="mt-1" style={{ width: widthPx }} />}
     </>
   );
 }
@@ -132,11 +140,12 @@ function InteractButton({ interaction, interact }: { interaction: Interaction | 
   const { id, label } = INTERACTIONS[interaction];
   return (
     <button
-      type="button" id={id} {...NO_FOCUS} onClick={interact}
+      key={id} type="button" id={id} {...NO_FOCUS} onClick={interact}
       style={{ bottom: REST_BUTTON_BOTTOM_PX, height: REST_BUTTON_HEIGHT_PX }}
       className={
         "pointer-events-auto absolute left-1/2 -translate-x-1/2 cursor-pointer clip-pointed bg-stone/85 px-9 "
-        + "text-sm tracking-[0.3em] uppercase transition-colors [--point:12px] hover:bg-stone hover:text-cinnabar"
+        + "text-sm tracking-[0.3em] uppercase transition-colors [--point:12px] hover:bg-stone hover:text-cinnabar "
+        + "animate-carve-in motion-reduce:animate-none"
       }
     >
       {label}

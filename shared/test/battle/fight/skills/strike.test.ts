@@ -8,6 +8,7 @@ import {
 import { Fight, initPhysics } from "@infinite-tower/shared/fight";
 import {
   ARENA, BITER, castNow, enemy, FULL_HP, IDLE, input, player, run, segment, skill, STATS, STATUE, STILL_BITER,
+  swingTime,
 } from "../fixtures.js";
 
 await initPhysics();
@@ -282,7 +283,7 @@ describe("Self", () => {
       if (status) applyStatus(myStatuses(fight).on, status, 5);
       fight.world.require(fight.players[0]!, Health).hp = 50;
       fight.step([input({ attack: "light" })]);
-      run(fight, 0.6);
+      run(fight, swingTime());
       return {
         dealt: STATUE.maxHp - fight.world.require(fight.enemies[0]!, Health).hp,
         healed: fight.world.require(fight.players[0]!, Health).hp - 50,
@@ -335,6 +336,8 @@ describe("fused Self buffs", () => {
 
   test("Frenzy stacks with each cast, up to its cap", () => {
     const fight = fightWith([at(0, 6)]);
+    const stamina = fight.world.require(fight.players[0]!, Stamina);
+    stamina.max = stamina.value = 1e4;
     for (let i = 1; i <= maxStacksOf("frenzy") + 1; i++) {
       self(fight, "fire", "air");
       assert.equal(stacksOf(myStatuses(fight).on, "frenzy"), Math.min(i, maxStacksOf("frenzy")));

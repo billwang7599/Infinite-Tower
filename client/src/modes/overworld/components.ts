@@ -1,7 +1,7 @@
 /** Overworld entities: the local player (LocalPlayer) is predicted, everything else is where the server says. */
 import {
   defineComponent, type ActorSnap, type Character, type Entity, type Heading, type NpcId, type Vec2, type World,
-  type WorldLayout,
+  type WorldLayout, type WornGear,
 } from "@infinite-tower/shared";
 import type { Held } from "./held.js";
 
@@ -20,7 +20,12 @@ export const OverworldActor = defineComponent<OverworldActorData>("OverworldActo
 
 interface PeerData {
   character: Character;
+  /** What they wear, as last sent. */
+  gear: WornGear;
+  /** In a battle (or looting after one): the crossed swords over their head. */
   fighting: boolean;
+  /** Their battle would take you now, as far as the server knows: the JOIN THE FIGHT prompt. */
+  joinable: boolean;
 }
 export const Peer = defineComponent<PeerData>("Peer");
 
@@ -36,6 +41,10 @@ export interface OverworldState {
   held: Held;
   /** Quarter turns right from north. */
   cameraTurns: number;
+  /** What the player asks of the view (facing.ts CAMERA_PITCH) and the zoom; lens.ts turns them into a place. */
   cameraPitchRad: number;
   cameraDistanceTiles: number;
+  /** The player before the last fixed step, and how far the frame is into the next: drawing goes between. */
+  playerFrom: Vec2;
+  stepFraction: number;
 }

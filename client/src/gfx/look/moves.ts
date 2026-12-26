@@ -53,15 +53,10 @@ const KEYS: Record<SwordPose, readonly Key[]> = {
     { hand: [9, 0], tip: [3, 9] },
     { hand: [8, 11], tip: [2, 16], crouch: 1 },
   ],
-  "swing-tlbr": [
-    { hand: [-17, -10], tip: [-14, -12], lean: -1 },
-    { hand: [2, 0], tip: [15, 4], swordLayer: "hairBack" },
-    { hand: [10, 8], tip: [13, 11], lean: 1, crouch: 1 },
-  ],
-  "swing-trbl": [
-    { hand: [7, -9], elbow: [8, -1], tip: [12, -15], lean: 1 },
-    { hand: [-14, 1], tip: [-14, 4], swordLayer: "hairBack" },
-    { hand: [-16, 7], tip: [-12, 13], hide: true, swordLayer: "hairBack", lean: -1, crouch: 1 },
+  "swing-bt": [
+    { hand: [8, 10], tip: [3, 17], crouch: 1 },
+    { hand: [9, -1], tip: [4, -11] },
+    { hand: [7, -11], elbow: [10, -3], tip: [1, -21] },
   ],
   "guard-left": [{ hand: [-18, 1], tip: [-11, -12], lean: -1 }],
   "guard-top": [{ hand: [8, -15], tip: [-22, -2], off: [-8, -15], swordLayer: "headwear", crouch: 1 }],

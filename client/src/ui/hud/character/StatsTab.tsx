@@ -6,7 +6,7 @@ import {
   type CoreState, type Faith, type ShownStat, type Stats,
 } from "@infinite-tower/shared";
 import { EngravedFrame } from "../../components/EngravedFrame.js";
-import { LookPicture } from "../../components/LookPicture.js";
+import { AnonymousPicture } from "../../components/AnonymousPicture.js";
 import { NO_FOCUS } from "../../components/noFocus.js";
 import { RealmSeal } from "../RealmSeal.js";
 import { AdvancedStats } from "./AdvancedStats.js";
@@ -124,7 +124,7 @@ function StatChart({ core, byFire, statPoint }: ChartProps) {
           );
         })}
       </div>
-      <p id="character-stat-effect" className="mt-2 min-h-12 text-xs text-bone/55">
+      <p id="character-stat-effect" className="mt-2 min-h-12 text-xs text-bone/65">
         {hovered && (
           <>
             <span className="font-semibold text-bone">{STAT_TEXT[hovered].name}</span>
@@ -167,7 +167,7 @@ function BasicStats({ character, core, byFire, statPoint }: ChartProps & { chara
       <div className="flex w-[140px] shrink-0 flex-col gap-2">
         {character && (
           <EngravedFrame>
-            <LookPicture look={character.look} view="portrait" className="block size-[140px]" />
+            <AnonymousPicture className="block size-[140px]" />
           </EngravedFrame>
         )}
         <span className="flex items-center gap-2 text-[13px] tracking-[0.2em] uppercase">

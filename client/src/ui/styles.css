@@ -13,6 +13,7 @@
   --color-chip: #f6ead0;   /* souls-style damage lag chip */
   --color-hp: #e2664a;
   --color-hp-dark: #c24a32;
+  --color-hp-text: #ff9078;   /* a low HP number: the bar's red is too dark to read as text */
   --color-stamina: #ece2c8;
   --color-stamina-dark: #cfc3a4;
   --color-boss: #c8352b;
@@ -23,7 +24,8 @@
   --color-ping-poor: #ff6a5c;
   /* The creation screen: dark text and a deeper gold, on white. */
   --color-ink: #23252e;
-  --color-gilt: #a8822a;
+  --color-gilt: #a8822a;        /* marks and lines; its text and buttons take the deep one */
+  --color-gilt-deep: #80601a;
   --color-ink-error: #b4302a;
   --color-rarity-common: #e6e1d6;
   --color-rarity-uncommon: #6fcf6a;
@@ -46,6 +48,11 @@
   /* The creation screen (ui/screens/creation/): the System's "go on" mark, and its window opening. */
   --animate-blink: blink 1s steps(2, jump-none) infinite;
   --animate-window-in: window-in 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  /* The dialogue, side panels and interact prompt opening: by scale and opacity, so their own translate stays. */
+  --animate-carve-in: carve-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  /* Menus and modals opening: quick, eased, and only by opacity, scale and a small lift (ui/components/). */
+  --animate-fade-in: fade-in 0.16s ease-out both;
+  --animate-pop-in: pop-in 0.18s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   /* A page written in a fight (ui/skills/ChantPopup.tsx sets the duration). */
   --animate-page-fill: page-fill 2s linear both;
 
@@ -60,11 +67,23 @@
   @keyframes white-in { from { opacity: 0; } }
   @keyframes blink { 50% { opacity: 0; } }
   @keyframes window-in { from { opacity: 0; transform: scaleY(0.6); } }
+  @keyframes carve-in { from { opacity: 0; scale: 0.96; } }
+  @keyframes fade-in { from { opacity: 0; } }
+  @keyframes pop-in { from { opacity: 0; scale: 0.97; translate: 0 6px; } }
   @keyframes page-fill { from { transform: scaleX(0); } }
+  /* The HUD (n2-hud): a low bar's slow throb, an emptied bar's glow, a notice sliding in from the edge. */
+  --animate-vital-pulse: vital-pulse 1.1s ease-in-out infinite;
+  @keyframes vital-pulse { 50% { filter: brightness(1.5) saturate(1.2); } }
+  --animate-vital-empty: vital-empty 0.9s ease-in-out infinite;
+  @keyframes vital-empty { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }
+  --color-stamina-low: #f0b23c;
+  --color-stamina-low-dark: #c7861c;
 }
 
 @layer base {
   html, body { @apply m-0 h-full overflow-hidden bg-stone; }
+  /* Gill Sans on macOS kerns ". " to nothing ("bag.Weighs"); the game reads better unkerned. */
+  html { font-kerning: none; }
   * { cursor: url("./cursor.svg") 2 2, auto !important; }
   :is(input:not([type]), input[type="text"], input[type="password"], textarea) { cursor: text !important; }
 
@@ -91,11 +110,12 @@
     calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut)
   );
 }
-/* The plate is a ::before, so tooltips and dragged items can still leave the frame. */
+/* Solid: the world's name labels are bright enough to show through the least gap.
+   The plate is a ::before, so tooltips and dragged items can still leave the frame. */
 @utility engraved {
   isolation: isolate;
   &::before {
-    @apply pointer-events-none absolute inset-0 -z-10 clip-cut bg-stone/96 content-[''];
+    @apply pointer-events-none absolute inset-0 -z-10 clip-cut bg-stone content-[''];
     box-shadow: inset 0 0 0 1px #e8dfc838, inset 0 0 0 5px var(--color-stone), inset 0 0 0 6px #e8dfc81a;
   }
 }

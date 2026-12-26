@@ -94,7 +94,7 @@ function strike(ctx: FightContext, o: ProjectileData, target: Entity, struck: Ve
   const { world, events } = ctx, flat = Math.hypot(o.vel.x, o.vel.z) || 1, def = projectileOf(o);
   const dirX = o.vel.x / flat, dirZ = o.vel.z / flat;
   const hit: ActiveHitData = {
-    dirX, dirZ, range: 0, minDot: 1, attack: "light", way: null, damage: o.damage,
+    dirX, dirZ, range: 0, minDot: 1, attack: "light", way: null, danger: false, meet: null, damage: o.damage,
     knockback: def.knockbackShare * Math.hypot(o.vel.x, o.vel.y, o.vel.z), poiseDamage: def.poiseDamage,
     alreadyHit: new Set(),
   };

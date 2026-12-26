@@ -5,7 +5,6 @@ import {
 } from "@infinite-tower/shared";
 import { initPhysics, PLAYER_START } from "@infinite-tower/shared/fight";
 import { QUEST_ORDER } from "../../../src/core/content/quests.js";
-import { ITEM_VALUES, SELL_SHARE, SHOPS } from "../../../src/core/content/shops.js";
 import { DUMMY_SPOTS, TRAINING_YIELD_SHARE } from "../../../src/core/game/training.js";
 import type { GameSession } from "../../../src/core/game/session.js";
 import { newStory } from "../../../src/core/game/story.js";
@@ -20,6 +19,13 @@ before(() => initPhysics());
 const QUEST = "bram-yard";
 const fresh = (saved: Partial<PlayerSave> = {}) =>
   startSession({ saved: { pad: "kingdom", equipment: emptyEquipment(), knownWords: [], bag: emptyBag(), ...saved } });
+const swordInHand = { ...emptyEquipment(), rightHand: "wooden-sword" as const };
+const armed = (story: PlayerSave["story"]) => fresh({ story, equipment: swordInHand });
+
+function equipSword(session: GameSession): void {
+  const sword = session.bag.items.find((i) => i.item === "wooden-sword")!;
+  session.moveItem({ in: "bag", x: sword.x, y: sword.y }, { in: "slot", slot: "rightHand" }, false);
+}
 
 const onStep = (step: string | null) => ({ quests: { [QUEST]: { step, kills: 0 } }, flags: [] });
 
@@ -69,14 +75,14 @@ describe("the training yard", () => {
     assert.equal(isSolid(WORLD.layout, stop.at.x, stop.at.z), false);
   });
 
-  test("Bram hands over the old stick once, on the first talk, and sets up the dummy", () => {
+  test("Bram hands over the Wooden sword once, on the first talk, and sets up the dummy", () => {
     const { session, link } = fresh({ story: onStep("bram") });
     const said = talkTo(session, link, "bram");
-    assert.equal(said.offer?.kind, "train");
-    assert.deepEqual(carried(session), { "old-stick": 1 });
+    assert.equal(said.offer, null, "nothing to fight with yet");
+    assert.deepEqual(carried(session), { "wooden-sword": 1 });
     assert.equal(session.story.quests[QUEST]?.step, "dummy");
     talkTo(session, link, "bram");
-    assert.deepEqual(carried(session), { "old-stick": 1 });
+    assert.deepEqual(carried(session), { "wooden-sword": 1 });
   });
 
   test("taking the quest from Bram himself counts as talking to him", () => {
@@ -85,11 +91,13 @@ describe("the training yard", () => {
     assert.equal(offeredQuest(said.offer), QUEST);
     session.acceptQuest(QUEST);
     assert.equal(session.story.quests[QUEST]?.step, "dummy");
-    assert.deepEqual(carried(session), { "old-stick": 1 });
+    assert.deepEqual(carried(session), { "wooden-sword": 1 });
   });
 
   test("the dummy fight is a spar nobody can join; beating it moves on, costing nothing", () => {
     const { session, link } = fresh({ story: onStep("bram") });
+    talkTo(session, link, "bram");
+    equipSword(session);
     talkTo(session, link, "bram");
     const before = { vitals: { ...session.vitals }, carried: carried(session) };
     session.train();
@@ -107,7 +115,7 @@ describe("the training yard", () => {
   });
 
   test("Bram sets up three dummies in a row ahead, the middle one nearest, and all must fall", () => {
-    const { session, link } = fresh({ story: onStep("dummy") });
+    const { session, link } = armed(onStep("dummy"));
     talkTo(session, link, "bram");
     session.train();
     const { setup } = session.battle!.room;
@@ -125,14 +133,14 @@ describe("the training yard", () => {
   });
 
   test("Bram spars alone", () => {
-    const { session, link } = fresh({ story: onStep("spar") });
+    const { session, link } = armed(onStep("spar"));
     talkTo(session, link, "bram");
     session.train();
     assert.equal(session.battle!.room.setup.enemies.length, 1);
   });
 
   test("losing the spar loses nothing: no death, no drops, the same HP, and Bram will go again", () => {
-    const equipment = { ...emptyEquipment(), rightHand: "old-stick" as const };
+    const equipment = { ...emptyEquipment(), rightHand: "wooden-sword" as const };
     const { session, link } = fresh({ story: onStep("spar"), equipment });
     const said = talkTo(session, link, "bram");
     assert.equal(said.offer?.kind, "train");
@@ -154,7 +162,7 @@ describe("the training yard", () => {
   });
 
   test("winning the spar finishes the yard; Bram sends you on with the next quest, and still spars after", () => {
-    const { session, link } = fresh({ story: onStep("spar") });
+    const { session, link } = armed(onStep("spar"));
     talkTo(session, link, "bram");
     session.train();
     endFight(session, "enemy");
@@ -172,9 +180,4 @@ describe("the training yard", () => {
     assert.equal(session.battle, null);
   });
 
-  test("the smith buys the old stick for a few copper", () => {
-    assert.ok(SHOPS.smith.buys.includes("old-stick"));
-    const copper = Math.floor(ITEM_VALUES["old-stick"]! * SELL_SHARE);
-    assert.ok(copper >= 1 && copper < 10, `${copper}`);
-  });
 });

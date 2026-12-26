@@ -1,6 +1,7 @@
 /** Chase on sight: notice the nearest player ("!"), pause, run at them; give up if they get away. */
 import { defineComponent, type System } from "@infinite-tower/shared";
 import { OverworldActor, OverworldPos } from "../components.js";
+import { padsIn } from "../padRing.js";
 import { part } from "../parts.js";
 import { nearestHuntablePlayer } from "../player.js";
 import { Asleep } from "../sleep.js";
@@ -26,10 +27,12 @@ export const chaseOnSight = (o: { range: number; noticeTime: number; speed: numb
 
 export function chaseSystem(): System {
   return (world, dt) => {
+    const pads = padsIn(world);
     for (const [e, c, pos, actor] of world.query(ChaseOnSight, OverworldPos, OverworldActor)) {
       if (world.has(e, Asleep)) continue;
       c.stateTime += dt;
-      const player = nearestHuntablePlayer(world, pos);
+      // A player in a pad's ring isn't huntable: one who steps in is simply lost, and the chaser calms down.
+      const player = nearestHuntablePlayer(world, pos, pads);
       const dx = player ? player.pos.x - pos.x : 0, dz = player ? player.pos.z - pos.z : 0;
       const dist = player?.dist ?? Infinity;
 

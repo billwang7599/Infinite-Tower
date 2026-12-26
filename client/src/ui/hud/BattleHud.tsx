@@ -1,16 +1,17 @@
 import { NO_PILE, type Gear } from "@infinite-tower/shared";
 import { useMemo } from "react";
 import { useGame } from "../context.js";
-import { Bar } from "../components/Bar.js";
 import { Confirm } from "../components/Confirm.js";
+import { HUD_GLOW, HUD_HAZE, HUD_PLATE, HUD_QUIET } from "../components/styles.js";
 import { useAction } from "../components/useAction.js";
 import { keyName } from "../keyNames.js";
 import { ChantPopup } from "../skills/ChantPopup.js";
 import { Hotbar } from "../skills/Hotbar.js";
 import { useStore } from "../useStore.js";
 import { Hud, type HudMode } from "./Hud.js";
-import { RealmSeal } from "./RealmSeal.js";
+import { fitFoeBar, useStageSize } from "./layout.js";
 import { StatusRow } from "./StatusRow.js";
+import { VitalBar } from "./VitalBar.js";
 
 const NO_CLOTH: Gear["cloth"] = { cols: 0, rows: 0, items: [] };
 
@@ -41,7 +42,7 @@ export function BattleHud() {
     <Hud id="battle-hud" mode={BATTLE}>
       <BossBar />
       <Hotbar />
-      <ResultBanner />
+      <LeaveHint />
       <ArenaTimer />
       <ChantPopup />
       <LeaveArena />
@@ -66,12 +67,12 @@ function ArenaTimer() {
   if (!afterFight) return null;
   const clock = `${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")}`;
   return (
-    <div id="arena-timer" className="absolute top-3 left-1/2 -translate-x-1/2 text-center">
-      <div className="text-[15px] font-normal tracking-[0.14em]">
-        The arena closes in <span className="font-semibold">{clock}</span>
+    <div id="arena-timer" className={`absolute top-2 left-1/2 -translate-x-1/2 px-5 py-1.5 text-center ${HUD_PLATE}`}>
+      <div className="text-[15px] font-semibold tracking-[0.14em]">
+        The arena closes in <span className="tabular-nums">{clock}</span>
       </div>
       {leaveKey && (
-        <div className="mt-0.5 text-xs tracking-[0.14em] opacity-70">Press {keyName(leaveKey)} to leave</div>
+        <div className={`mt-0.5 text-[13px] tracking-[0.12em] ${HUD_QUIET}`}>Press {keyName(leaveKey)} to leave</div>
       )}
     </div>
   );
@@ -101,48 +102,54 @@ function LeaveArena() {
 }
 
 function BossBar() {
-  const hud = useGame().ui.battle;
+  const { battle: hud, panel } = useGame().ui;
   const name = useStore(hud, (s) => s.enemyName);
   const hpFraction = useStore(hud, (s) => s.enemyHpFraction);
+  const worn = useStore(hud, (s) => s.enemyWorn);
   const alive = useStore(hud, (s) => s.enemyAlive);
   const statuses = useStore(hud, (s) => s.enemyStatuses);
+  // Clear of the bag, which opens over its own place.
+  const panelWidthPx = useStore(panel, (s) => (s.open === null ? null : s.widthPx));
+  const beside = fitFoeBar(useStageSize(), panelWidthPx);
+  const place = beside ? "" : "left-1/2 w-[min(640px,70%,100%-20rem)] -translate-x-1/2";
   return (
     <div
-      className={`absolute bottom-12 left-1/2 w-[min(640px,70%,100%-20rem)] -translate-x-1/2 transition-opacity duration-600 ${
+      aria-hidden={!alive}
+      style={beside ? { left: beside.left, width: beside.widthPx } : undefined}
+      className={`absolute bottom-12 isolate ${place} transition-opacity duration-600 ${
         alive ? "opacity-100" : "opacity-0"
       }`}
     >
       <div className="mb-1.5 flex items-end justify-between gap-3">
-        <div id="boss-name" className="text-[15px] tracking-[0.26em] uppercase">{name}</div>
+        <div id="boss-name" className={`relative isolate text-base tracking-[0.22em] uppercase ${HUD_GLOW}`}>
+          {/* No wider than the name: your boots may stand behind the bar, which has a dark groove of its own. */}
+          <span aria-hidden className={HUD_HAZE} />
+          {name}
+        </div>
         <StatusRow id="enemy-statuses" icons={statuses} className="justify-end" />
       </div>
-      <Bar fraction={hpFraction} fill="from-boss to-boss-dark" chip className="h-[7px]" />
+      <VitalBar
+        id="boss-bar" fraction={hpFraction} fill="from-boss to-boss-dark" chip="bg-chip" className="h-2" strain={worn}
+      />
     </div>
   );
 }
 
-function ResultBanner() {
-  const { ui: { battle: hud, you }, settings: { bindings } } = useGame();
-  const battleCore = useStore(hud, (s) => s.core);
-  const savedCore = useStore(you, (s) => s.core);
-  const result = useStore(hud, (s) => s.result);
+/** Once the result shows (who won is a corner notice), the leave key, unless the arena's clock names it. */
+function LeaveHint() {
+  const { ui: { battle: hud }, settings: { bindings } } = useGame();
   const show = useStore(hud, (s) => s.showResult);
+  const afterFight = useStore(hud, (s) => s.afterFight);
   const leaveKey = useStore(bindings, (s) => s.battle.leave[0]);
-  const match = useStore(hud, (s) => (s.duel ? "duel" : s.spar ? "spar" : null));
-  const won = result !== "lost";
+  const shown = show && leaveKey && !afterFight;
   return (
     <div
-      className={`absolute inset-x-0 top-[10%] flex flex-col items-center transition-opacity ${
-        show ? "opacity-100" : "opacity-0"
-      } duration-1200`}
+      id="leave-hint" aria-hidden={!shown}
+      className={`absolute top-2 left-1/2 -translate-x-1/2 px-5 py-1.5 text-[13px] tracking-[0.12em] transition-opacity ${
+        shown ? "opacity-100" : "opacity-0"
+      } duration-1200 ${HUD_PLATE}`}
     >
-      <div className="flex items-center gap-4 text-[32px] font-normal tracking-[0.06em] text-shadow-letterpress">
-        <RealmSeal core={battleCore ?? savedCore} size="big" hollow={!won} />
-        {match ? `You ${won ? "win" : "lose"} the ${match}.` : won ? "The fight is won." : "Your shell breaks."}
-      </div>
-      {leaveKey && (
-        <div className="mt-2.5 text-[11px] tracking-[0.3em] uppercase">Press {keyName(leaveKey)} to continue</div>
-      )}
+      {leaveKey && <span className={HUD_QUIET}>Press {keyName(leaveKey)} to leave</span>}
     </div>
   );
 }

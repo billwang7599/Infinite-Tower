@@ -1,7 +1,17 @@
-import {
-  Axis, Color3, Matrix, Mesh, MeshBuilder, Quaternion, RawTexture, StandardMaterial, Texture, TransformNode, Vector3,
-  VertexData, type Camera, type Node, type Scene,
-} from "@babylonjs/core";
+import { cutAtLens } from "./lensCut.js";
+import type { Camera } from "@babylonjs/core/Cameras/camera.js";
+import { RawTexture } from "@babylonjs/core/Materials/Textures/rawTexture.js";
+import { Texture } from "@babylonjs/core/Materials/Textures/texture.js";
+import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
+import { Axis } from "@babylonjs/core/Maths/math.axis.js";
+import { Color3 } from "@babylonjs/core/Maths/math.color.js";
+import { Matrix, Quaternion, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { VertexData } from "@babylonjs/core/Meshes/mesh.vertexData.js";
+import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
+import type { Node } from "@babylonjs/core/node.js";
+import type { Scene } from "@babylonjs/core/scene.js";
 import {
   dampFactor, wrapAngle, type Entity, type ItemId, type SwingData, type Vec3, type WeaponId,
 } from "@infinite-tower/shared";
@@ -11,6 +21,8 @@ import { OUTLINE, outline, Pen, Pixels, SHADOW } from "../../gfx/look/pixels.js"
 import { BLADE_FROM, BLADE_HALF, POINT } from "../../gfx/look/sword.js";
 import { colorMaterial } from "../materials.js";
 import { buildBow, type HeldBow } from "./bow.js";
+import { markToon } from "../toon/marks.js";
+import { FIGHTER_RAMPS } from "../toon/palette.js";
 import { drawOnTop, keepSharp } from "./pixel.js";
 import type { ArenaScene } from "./scene.js";
 import { glintOf, WEAPON_LOOKS, type WeaponLook } from "./weapons.js";
@@ -121,6 +133,8 @@ export function buildBlade(scene: Scene, hand: TransformNode, look: WeaponLook, 
   const gripM = look.gripM ?? GRIP_M, art = bladeArt(look), blade = bladeMesh(scene, look, art);
   blade.material = materials.steel;
   if (art) materials.steel.diffuseTexture = bladeTexture(scene, look, art);
+  markToon(materials.steel, { base: Color3.FromHexString(look.blade.color), metal: look.metal ?? null });
+  markToon(materials.guard, { metal: look.guard ? null : "worn" });
   // Against the arena's dark floor its shaded side would vanish.
   materials.steel.emissiveColor = materials.steel.diffuseColor.scale(STEEL_GLOW);
   const meshes = [
@@ -128,6 +142,7 @@ export function buildBlade(scene: Scene, hand: TransformNode, look: WeaponLook, 
     box("guard", { width: 0.24, height: 0.04, depth: 0.06 }, BLADE_FROM_M - 0.02, materials.guard),
     blade,
   ];
+  cutAtLens(meshes);
   for (const m of meshes) {
     m.parent = hand;
     m.isPickable = false;
@@ -158,7 +173,9 @@ export function holdShield(ctx: Pick<ArenaScene, "scene" | "sky">, hand: Transfo
   root.parent = hand;
   root.position.z = standM;
   root.rotation.x = Math.PI / 2;
-  const wood = colorMaterial(scene, "shield-wood", Color3.FromHexString("#7a5636"));
+  const { wood: woodRamp } = FIGHTER_RAMPS;
+  const wood = colorMaterial(scene, "shield-wood", Color3.FromHexString(woodRamp.mid));
+  markToon(wood, { base: Color3.FromHexString(woodRamp.mid), shadow: Color3.FromHexString(woodRamp.shade) });
   const iron = colorMaterial(scene, "shield-iron", Color3.FromHexString("#6f7378"), new Color3(0.2, 0.2, 0.2));
   const board = MeshBuilder.CreateCylinder("shield-board",
     { diameter: 2 * (radiusM - rimM), height: thickM, tessellation: 24 }, scene);
@@ -169,6 +186,7 @@ export function holdShield(ctx: Pick<ArenaScene, "scene" | "sky">, hand: Transfo
   boss.position.y = thickM / 2;
   board.material = wood;
   rim.material = boss.material = iron;
+  markToon(iron, { metal: "worn" });
   for (const m of [board, rim, boss]) {
     m.parent = root;
     m.isPickable = false;
@@ -197,7 +215,7 @@ export function bladeEdge(hand: TransformNode, look: WeaponLook): { base: Vec3; 
 
 const GLINT_SIZE_M = 0.5;
 
-export interface BladeCue { glint: TransformNode; material: StandardMaterial }
+export interface BladeCue { at: TransformNode; glint: TransformNode; material: StandardMaterial }
 
 export function cueBlade(scene: Scene, hand: TransformNode, look: WeaponLook): BladeCue {
   const material = new StandardMaterial("blade-glint", scene);
@@ -205,9 +223,12 @@ export function cueBlade(scene: Scene, hand: TransformNode, look: WeaponLook): B
   material.diffuseColor = Color3.Black();
   material.emissiveColor = new Color3(2, 1.8, 1.2);
   material.backFaceCulling = false;
+  // A billboard drops its parent's turn, its own offset with it: the tip is a plain node, the glint on it at zero.
+  const at = new TransformNode("blade-tip", scene);
+  at.parent = hand;
+  at.position.y = BLADE_FROM_M + look.blade.lengthM;
   const glint = new TransformNode("blade-glint", scene);
-  glint.parent = hand;
-  glint.position.y = BLADE_FROM_M + look.blade.lengthM;
+  glint.parent = at;
   glint.billboardMode = TransformNode.BILLBOARDMODE_ALL;
   for (const [turn, size] of [[0, 1], [Math.PI / 2, 1], [Math.PI / 4, 0.45], [-Math.PI / 4, 0.45]] as const) {
     const ray = MeshBuilder.CreatePlane("blade-glint-ray", { width: GLINT_SIZE_M * size, height: 0.03 }, scene);
@@ -218,11 +239,11 @@ export function cueBlade(scene: Scene, hand: TransformNode, look: WeaponLook): B
     drawOnTop(ray);
   }
   glint.setEnabled(false);
-  return { glint, material };
+  return { at, glint, material };
 }
 
 export function dropCue(cue: BladeCue | null): void {
-  cue?.glint.dispose();
+  cue?.at.dispose();
   cue?.material.dispose();
 }
 
@@ -258,7 +279,7 @@ export function holdBlade(ctx: ArenaScene, e: Entity, node: TransformNode, weapo
   const steel = Color3.FromHexString(look.blade.color);
   const materials = {
     grip: colorMaterial(scene, "blade-grip", Color3.FromHexString("#4a3424")),
-    guard: colorMaterial(scene, "blade-guard", Color3.FromHexString("#b8913a")),
+    guard: colorMaterial(scene, "blade-guard", Color3.FromHexString(look.guard ?? "#b8913a")),
     steel: colorMaterial(scene, "blade-steel", steel, new Color3(0.18, 0.18, 0.18)),
   };
   const bow = look.bow ? buildBow(scene, hand, { ...look, bow: look.bow }, materials.steel, materials.grip) : null;

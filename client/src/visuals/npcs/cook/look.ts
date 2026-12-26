@@ -5,5 +5,11 @@ export const cookLook: NpcLook = {
   look: {
     body: "wide", face: "soft", skin: "light", hair: "bob", hairColor: "brown", eyes: "round",
     eyeColor: "teal", mouth: "smile", outfit: "chalk", accent: "crimson",
+    costume: [
+      { wear: "sleeves", color: "white" },
+      { wear: "apron", color: "madder" },
+      { wear: "neckcloth", color: "fleece" },
+      { wear: "headscarf", color: "madder" },
+    ],
   },
 };

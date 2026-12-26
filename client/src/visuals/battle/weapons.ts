@@ -1,9 +1,10 @@
 import {
-  clamp, FIXED_DT, isSwing, mirrorWay, SCREEN_DIR, WEAPONS, type SwingData, type Vec3, type Way, type WeaponId,
-  type WeaponKind,
+  clamp, FIXED_DT, isSwing, mirrorWay, movesOf, SCREEN_DIR, WEAPONS, type SwingData, type Vec3, type Way, type WeaponId,
+  type WeaponStyle,
 } from "@infinite-tower/shared";
 import type { Art } from "../../gfx/look/art.js";
 import { SWORD } from "../../gfx/look/sword.js";
+import type { Metal } from "../toon/tone.js";
 
 const LIVE_FRAME_TURN = 0.25;
 const FOLLOW_FRAME_TURN = 0.75;
@@ -38,7 +39,7 @@ export function swingFrame(swing: SwingData): 0 | 1 | 2 {
 
 /** The trail left behind the blade, 0..1, fading over the follow-through; null when there's none. */
 function trailOf(swing: SwingData | null): number | null {
-  if (!swing || swing.way === "stab") return null;
+  if (!swing) return null;
   const { turn, follow } = strokeOf(swing);
   return turn < TRAIL_FROM_TURN || follow >= 1 ? null : 1 - follow * follow;
 }
@@ -151,10 +152,12 @@ export interface WeaponMotion {
 const BOW_REST: BladePose = { blade: norm({ x: 0.2, y: 0.8, z: 0.55 }), handZ: 0.1 };
 const BOW_GUARD: BladePose = { blade: norm({ x: -0.85, y: 0.45, z: 0.25 }), handZ: REST_BLADE.handZ };
 
-export const MOTIONS: Record<WeaponKind, WeaponMotion> = {
-  sword: { rest: REST_BLADE, trail: trailOf, held: heldBlade, windup: windupBlade, stroke: strokeBlade },
-  bow: { rest: BOW_REST, trail: () => null, held: () => BOW_GUARD, windup: () => BOW_GUARD, stroke: () => BOW_GUARD },
+export const MOTIONS: Record<WeaponStyle, WeaponMotion> = {
+  melee: { rest: REST_BLADE, trail: trailOf, held: heldBlade, windup: windupBlade, stroke: strokeBlade },
+  ranged: { rest: BOW_REST, trail: () => null, held: () => BOW_GUARD, windup: () => BOW_GUARD, stroke: () => BOW_GUARD },
 };
+
+export const motionOf = (item: WeaponId | null): WeaponMotion => MOTIONS[item ? movesOf(WEAPONS[item]).style : "melee"];
 
 /**
  * `blade`: from the guard up, or a bow's stave, tip to tip; `art`: painted on its faces, else plain `color`; `gripM`:
@@ -163,6 +166,10 @@ export const MOTIONS: Record<WeaponKind, WeaponMotion> = {
 export interface WeaponLook {
   blade: { lengthM: number; widthM: number; color: string };
   art: Art | null;
+  /** How its steel shines: worn (dull, broad) or clean (a brighter, tighter glint); none for wood. */
+  metal?: Metal;
+  /** The guard's colour when it isn't the steel swords' brass (a wooden sword's is wood, never metal). */
+  guard?: string;
   gripM?: number;
   bow?: BowLook;
 }
@@ -172,13 +179,18 @@ export interface BowLook { braceM: number; drawM: number; string: string }
 const lengthOf = (id: WeaponId): number => WEAPONS[id].length / WEAPONS.sword.length;
 
 export const WEAPON_LOOKS: Record<WeaponId, WeaponLook> = {
-  "old-stick": { blade: { lengthM: lengthOf("old-stick"), widthM: 0.07, color: "#7a5a3a" }, art: null },
-  sword: { blade: { lengthM: 1, widthM: 0.1, color: "#c9d1d8" }, art: SWORD },
-  "kobold-blade": { blade: { lengthM: 1, widthM: 0.1, color: "#c9d1d8" }, art: SWORD },
-  longsword: { blade: { lengthM: lengthOf("longsword"), widthM: 0.105, color: "#c9d1d8" }, art: SWORD },
-  greatsword: { blade: { lengthM: lengthOf("greatsword"), widthM: 0.15, color: "#b4bcc4" }, art: SWORD, gripM: 0.42 },
+  "wooden-sword": { blade: { lengthM: 1, widthM: 0.1, color: "#4e4236" }, guard: "#3d3328", art: null },
+  sword: { blade: { lengthM: 1, widthM: 0.1, color: "#c9d1d8" }, art: SWORD, metal: "worn" },
+  "kobold-blade": { blade: { lengthM: 1, widthM: 0.1, color: "#c9d1d8" }, art: SWORD, metal: "worn" },
+  longsword: {
+    blade: { lengthM: lengthOf("longsword"), widthM: 0.105, color: "#c9d1d8" }, art: SWORD, metal: "clean",
+  },
+  greatsword: {
+    blade: { lengthM: lengthOf("greatsword"), widthM: 0.15, color: "#b4bcc4" }, art: SWORD, gripM: 0.42, metal: "clean",
+  },
   "kobold-greatsword": {
     blade: { lengthM: lengthOf("kobold-greatsword"), widthM: 0.16, color: "#8f9196" }, art: SWORD, gripM: 0.42,
+    metal: "worn",
   },
   "training-bow": {
     blade: { lengthM: lengthOf("training-bow"), widthM: 0.04, color: "#9a7448" }, art: null,

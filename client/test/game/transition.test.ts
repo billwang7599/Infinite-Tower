@@ -46,6 +46,22 @@ describe("transition", () => {
     assert.ok(frames.some((f) => f.opacity === 0) && frames.some((f) => f.opacity > 0));
   });
 
+  for (const to of ["battle", "overworld"] as const) {
+    test(`into ${to}: the black eases in and out, with no jumps`, () => {
+      const black = run(to).filter((f) => f.color === "#000");
+      for (let i = 1; i < black.length; i++) {
+        assert.ok(Math.abs(black[i]!.opacity - black[i - 1]!.opacity) < 0.12, `frame ${i}`);
+      }
+      assert.ok(black[0]!.opacity < 0.02 && black.at(-2)!.opacity < 0.02);
+    });
+  }
+
+  test("each white flash fades off rather than cutting out", () => {
+    const white = run("battle").filter((f) => f.color === "#fff").map((f) => f.opacity);
+    const lit = white.filter((o) => o > 0);
+    assert.ok(new Set(lit.map((o) => o.toFixed(2))).size > 2);
+  });
+
   test("back to the overworld fades through black, with no flashes", () => {
     assert.ok(run("overworld").every((f) => f.color === "#000"));
   });
@@ -55,5 +71,44 @@ describe("transition", () => {
     const frame = stepTransition(tr, 5);
     assert.deepEqual(frame, { color: "#000", opacity: 0, swapNow: true, done: true });
     assert.equal(stepTransition(tr, DT).swapNow, false);
+  });
+
+  describe("held black after the switch (the arena getting ready)", () => {
+    /** Into battle up to and including the switch. */
+    const toSwap = () => {
+      const tr = startTransition("battle");
+      while (!stepTransition(tr, DT).swapNow);
+      return tr;
+    };
+
+    test("held, the screen stays fully black and the fade doesn't end, however long", () => {
+      const tr = toSwap();
+      for (let i = 0; i < 300; i++) {
+        const f = stepTransition(tr, DT, true);
+        assert.deepEqual([f.color, f.opacity, f.swapNow, f.done], ["#000", 1, false, false]);
+      }
+    });
+
+    test("let go, it fades in over the same time as unheld, from fully black", () => {
+      const unheld = run("battle"), swapAt = unheld.findIndex((f) => f.swapNow);
+      const tr = toSwap();
+      for (let i = 0; i < 30; i++) stepTransition(tr, DT, true);
+      const after = [];
+      for (let f = stepTransition(tr, DT); ; f = stepTransition(tr, DT)) {
+        after.push(f);
+        if (f.done) break;
+      }
+      assert.ok(after[0]!.opacity > 0.98);
+      assert.ok(Math.abs(after.length - (unheld.length - 1 - swapAt)) <= 1);
+    });
+
+    test("held before the switch changes nothing: the flashes and the switch keep their time", () => {
+      const held = startTransition("battle"), plain = startTransition("battle");
+      for (let i = 0; i < 60; i++) {
+        const a = stepTransition(held, DT, true), b = stepTransition(plain, DT);
+        assert.deepEqual(a, b);
+        if (a.swapNow) break;
+      }
+    });
   });
 });
