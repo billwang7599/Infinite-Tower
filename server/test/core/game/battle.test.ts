@@ -92,7 +92,7 @@ function lose(session: GameSession): void {
 describe("starting a battle", () => {
   const FIELD = getRegion("grass-field");
   const FOE = FIELD.spawns.find((s) => s.enemy === "kobold-swordsman")!;
-  const landAt = (session: GameSession, turns = 0) => fightArena(session.overworld.map.layout, session.overworld.playerPos(session.me), turns);
+  const landAt = (session: GameSession, turns = 0) => fightArena(session.overworld.map, session.overworld.playerPos(session.me), turns);
 
   test("a fight is held on the land where it began", () => {
     const { session, link } = startSession({ saved: { pad: FIELD.id } });

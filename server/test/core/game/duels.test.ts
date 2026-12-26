@@ -148,7 +148,7 @@ describe("a duel", () => {
     assert.deepEqual(ea.setup.enemies, []);
     assert.equal(ea.setup.players.length, 2);
     const { overworld, me } = a.session;
-    assert.deepEqual(ea.setup.arena, fightArena(overworld.map.layout, overworld.playerPos(me), 0), "where they stood");
+    assert.deepEqual(ea.setup.arena, fightArena(overworld.map, overworld.playerPos(me), 0), "where they stood");
     assert.deepEqual(ea.setup.players.map((p) => p.who), [
       { name: TEST_CHARACTER.name, character: TEST_CHARACTER }, { name: B_CHARACTER.name, character: B_CHARACTER },
     ]);

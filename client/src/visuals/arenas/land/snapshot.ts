@@ -8,7 +8,7 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import {
-  chunkKey, chunksNear, CHUNK_TILES, distToRect, flowKey, inArena, TILE_M, type FightPlace, type Flow, type Rect,
+  chunkKey, chunksNear, CHUNK_TILES, clearTiles, distToRect, flowKey, inArena, TILE_M, type FightPlace, type Flow, type Rect,
   type Vec2, type WorldMap,
 } from "@infinite-tower/shared";
 import { waterMap } from "../../../modes/overworld/water.js";
@@ -31,9 +31,6 @@ import { clearing, fireStays } from "./clearing.js";
 import { farShape, treeIn } from "./far.js";
 import { ringTurf, SHORT_COVER_M } from "./turf.js";
 
-/** Solid things stand at least this far past the ring (m), so none hangs over the fight or into the camera. */
-const PAST_RING_M = 1.5;
-const clearTiles = (radiusM: number): number => (radiusM + PAST_RING_M) / TILE_M;
 /** The land is whole this far from the middle, and only its shape (far.ts) past there, tiles. */
 const WHOLE_TILES = 20;
 /** Grass is thickest this near the middle, and trees throw shadows: further than either is seen from in the ring. */

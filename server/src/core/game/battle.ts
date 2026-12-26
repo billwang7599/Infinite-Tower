@@ -84,7 +84,7 @@ export function startFight(
 
 /** The land they stand on, seen the way they were looking. */
 export const arenaHere = ({ overworld, me, lookTurns }: GameSession): ArenaDef =>
-  fightArena(overworld.map.layout, overworld.playerPos(me), lookTurns);
+  fightArena(overworld.map, overworld.playerPos(me), lookTurns);
 
 export function startBattle(
   session: GameSession, source: Entity | null, enemyId: EnemyId, spawn: SpawnDef | undefined, count = 1,

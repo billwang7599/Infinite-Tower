@@ -85,6 +85,7 @@ export const MARKET_WARD: RegionDef = {
   campfires: [],
   spawn: { x: 15, z: 4 },
   priceFactor: CASTLE_WARD.priceFactor,
+  landmarks: [{ x: 12, z: -5, w: 6, h: 6 }],
   spawns: [],
   grass: { stepDist: 1, chance: 0.25, enemies: [{ enemy: "chicken", weight: 1 }] },
 };

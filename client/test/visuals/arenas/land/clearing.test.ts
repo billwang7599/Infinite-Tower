@@ -8,7 +8,7 @@ import { testMap } from "../../../fixtures/map.js";
 
 const { layout } = WORLD, RING = 8.75;
 /** Every place a fight can start of itself: each spawn, and each region's pad. */
-const PLACES = WORLD.regions.flatMap((r) => [r.spawn, ...r.spawns.map((s) => s.at)].map((at) => ({ id: r.id, at: fightArena(layout, at, r.view).place })));
+const PLACES = WORLD.regions.flatMap((r) => [r.spawn, ...r.spawns.map((s) => s.at)].map((at) => ({ id: r.id, at: fightArena(WORLD, at, r.view).place })));
 
 describe("a fight's ring cleared out of the land", () => {
   test("nothing solid is left in it, wherever in the world it is", () => {

@@ -1,6 +1,6 @@
 import type { Landmark } from "../../overworld/solids/landmarks.js";
 import { Geo } from "../../overworld/solids/geo.js";
-import { cairn, cupStone, hut, peat, remembered, sledge, waymark } from "./finds.js";
+import { cairn, crag, cupStone, hut, peat, remembered, sledge, waymark } from "./finds.js";
 import { dyke, standing } from "./stones.js";
 
 /** The ring's stones: where each stands, how high and how wide, turned to face the cairn. No two are a pair. */
@@ -25,9 +25,14 @@ const WAYMARKS = [[-27, -2], [-20, -3], [-15, -1], [-10, -3], [-9, 2], [10, -4],
 const wall = (x: number, z: number, w: number, h: number, fallen?: number): Landmark =>
   ({ rect: { x, z, w, h }, heightTiles: 1, shape: (rand) => dyke(Math.max(w, h), w >= h, rand, fallen) });
 
+/** Along the west, either side of the way down to the Quarry, whose cut face would stand there bare. Each a
+ * hair short of the next, so every spot is one landmark's. */
+const CRAG = [[-18, 7], [-11, 7], [-2, 7], [5, 7], [12, 6]] as const;
+
 export const CAIRN_MOOR_LANDMARKS: readonly Landmark[] = [
   { rect: { x: -2, z: 3, w: 3, h: 3 }, heightTiles: 4, shape: cairn },
   ...ring,
+  ...CRAG.map(([z, h]): Landmark => ({ rect: { x: -32, z, w: 2, h: h - 0.01 }, heightTiles: 6, shape: crag(h) })),
   ...WAYMARKS.map(([x, z]): Landmark => ({ rect: { x, z, w: 1, h: 1 }, heightTiles: 2, shape: waymark })),
   { rect: { x: 2, z: -4, w: 3, h: 1 }, heightTiles: 1, shape: cupStone },
   { rect: { x: -15, z: -7, w: 2, h: 1 }, heightTiles: 1, shape: sledge },

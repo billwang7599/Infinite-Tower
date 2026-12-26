@@ -51,6 +51,8 @@ export const CAIRN_MOOR: RegionDef = {
   spawn: { x: -22, z: -6 },
   view: 1,
   enemySteps: 3,
+  // The standing stones, all round their cairn.
+  landmarks: [{ x: -7, z: 0, w: 12, h: 10 }],
   // Each comes back near its own place, even with somebody waiting there: a quest sends you to these.
   spawns: [
     { enemy: "cairn-wolf", at: { x: 4.5, z: 8.5 }, away: { x: 10.5, z: 12.5 }, respawnTime: 14 },

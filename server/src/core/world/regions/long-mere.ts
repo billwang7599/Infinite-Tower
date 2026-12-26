@@ -51,6 +51,8 @@ export const LONG_MERE: RegionDef = {
   spawn: { x: 10, z: 13 },
   view: 2,
   enemySteps: 2,
+  // The drowned belfry, and the gable still standing by it.
+  landmarks: [{ x: -1, z: 2, w: 9, h: 4 }],
   spawns: [
     // Two lie along the causeway, the short way; the shore road, the long one, has the wolf and boar in the north-west and one lurker.
     { enemy: "bog-lurker", at: { x: -9.5, z: -0.5 }, respawnTime: 15 },

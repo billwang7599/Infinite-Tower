@@ -1,4 +1,4 @@
-import type { EnemyId, RegionArea, Theme, Vec2 } from "@infinite-tower/shared";
+import type { EnemyId, Rect, RegionArea, Theme, Vec2 } from "@infinite-tower/shared";
 
 export interface SpawnDef {
   enemy: EnemyId;
@@ -39,6 +39,8 @@ export interface RegionDef {
   /** The way you look out as you wake there, in quarter turns right from north (any part of one): something worth
    * seeing, with room behind for the camera. North if left out. */
   view?: number;
+  /** What the place is known by: a fight begun by one is held just outside it, looking at it. */
+  landmarks?: Rect[];
   /** Overworld actors, spawned when the world loads and respawned after they are defeated. */
   spawns: SpawnDef[];
   /** None: its tall grass, if any, starts no fights. */
@@ -53,6 +55,7 @@ export interface Region extends RegionArea {
   spawn: Vec2;
   view: number;
   campfires: Vec2[];
+  landmarks: Rect[];
   spawns: Spawn[];
   grass?: EncounterTable;
   priceFactor: number;

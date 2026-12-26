@@ -66,5 +66,6 @@ export const CASTLE_WARD: RegionDef = {
   view: 2,
   // Highmere, full of new avatars, charges more.
   priceFactor: 1.5,
+  landmarks: [{ x: -1, z: 0, w: 2, h: 2 }],
   spawns: [],
 };
