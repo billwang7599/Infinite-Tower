@@ -16,8 +16,8 @@ export const LOOMSEND_MOOD: SkyLook = {
   moon: { color: rgb(0.8, 0.84, 0.95), intensity: 0.85, nightFill: 1.05, skyTint: rgb(1.26, 1.1, 0.82),
     airTint: rgb(1.14, 1.04, 0.78), fight: { intensity: 1.05, nightFill: 1.3 } },
   grade: {
-    exposure: 1.06, contrast: 1.08,
-    global: { hue: 250, density: 4, saturation: -14 },
+    exposure: 1.16, contrast: 1.08,
+    global: { hue: 220, density: 3, saturation: -34 },
     shadows: { hue: 230, density: 24, saturation: -4 },
     highlights: { hue: 55, density: 8, saturation: -8 },
     vignette: 1.2,
