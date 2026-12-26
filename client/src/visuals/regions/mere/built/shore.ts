@@ -81,7 +81,8 @@ export function fishingHut(): Geo {
   g.box([0, 0.95, z0 - 0.04], [0.55, 1.4, z0], C.ironDark, C.wood);
   g.box([0.58, 0.92, z0 - 0.07], [0.88, 1.43, z0 - 0.02], C.wood, C.woodDark);
   g.box([-1.62, 0, -0.35], [-1.38, 0.18, 0.4], C.wood, C.planks);
-  for (const [x, z, tx, tz] of [[-1.2, -1.1, -0.6, -0.92], [-1.0, -1.2, -0.3, -0.95]] as const) beam(g, [x, deck, z], [tx, 2.5, tz], 0.04, C.wood);
+  // Rods leant on the eave from outside it.
+  for (const [x, tx] of [[-1.2, -0.75], [-0.95, -0.35]] as const) beam(g, [x, deck, -1.34], [tx, 2, -1.18], 0.04, C.wood);
   drum(g, [-1.15, deck + 0.18, 0.95], [0, 1, 0], 0.2, 0.18, 10, C.planks, C.ironDark);
   return g;
 }
