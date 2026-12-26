@@ -39,6 +39,8 @@ const WHOLE_TILES = 20;
 const CLOSE_GRASS_TILES = 12, SHADE_TILES = 16;
 /** What stands further past the ring than this (m) throws no shadow that's seen in it. */
 const SHADES_IN_M = 14;
+/** And a fire this far past it. */
+const FIRE_SHADES_M = 6;
 /** Asked for as the game starts, long before a fight. */
 const MODELS_WAIT_MS = 60_000;
 const CARD_TURN_RAD = 0.03;
@@ -60,9 +62,12 @@ export function landArt(scene: Scene): LandArt {
   return { art: terrainArt(scene), models: () => models };
 }
 
-export function lightsNear(map: WorldMap, place: FightPlace, reachTiles: number): MapLight[] {
-  return campfireLights(map).filter((l) => Math.hypot(l.at.x - place.x, l.at.z - place.z) < reachTiles)
-    .map((l) => ({ ...l, at: { ...inArena(place, l.at), y: l.at.y * TILE_M }, rangeM: l.rangeM * TILE_M }));
+/** The fires near a fight: only one right by the ring throws shadows. */
+export function lightsNear(map: WorldMap, place: FightPlace, reachTiles: number, radiusM: number): MapLight[] {
+  const off = (l: MapLight) => Math.hypot(l.at.x - place.x, l.at.z - place.z);
+  return campfireLights(map).filter((l) => off(l) < reachTiles).map((l) => ({
+    ...l, at: { ...inArena(place, l.at), y: l.at.y * TILE_M }, rangeM: l.rangeM * TILE_M, unshadowed: off(l) * TILE_M > radiusM + FIRE_SHADES_M,
+  }));
 }
 
 export function* landArena(

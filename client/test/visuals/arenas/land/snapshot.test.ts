@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { NullEngine, Scene, TransformNode, UniversalCamera, Vector3 } from "@babylonjs/core";
+import { MeshBuilder, NullEngine, PointLight, Scene, TransformNode, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { inArena, tileAt, type FightPlace } from "@infinite-tower/shared";
 import { WORLD } from "../../../../../server/src/core/world/index.js";
+import { arenaSky } from "../../../../src/visuals/arenas/land/sky.js";
 import { landArena, lightsNear } from "../../../../src/visuals/arenas/land/snapshot.js";
 import { smoothCanvas } from "../../../../src/visuals/overworld/paint/texture.js";
 import { smoothGround } from "../../../../src/visuals/overworld/smooth.js";
@@ -76,8 +77,21 @@ describe("a fight's piece of the land", () => {
 
   test("a campfire near by lights the fight from where it burns", () => {
     const fire = layout.campfires[0]!, place = { x: fire.x + 10, z: fire.z, turnRad: 0 };
-    const [light] = lightsNear(layout, place, 20);
+    const [light] = lightsNear(layout, place, 20, RADIUS_M);
     assert.ok(light);
     assert.ok(Math.abs(light.at.x + 20) < 1 && Math.abs(light.at.z) < 1);
+  });
+
+  test("only a fire right by the ring throws shadows", () => {
+    const fire = layout.campfires[0]!, off = (tiles: number) =>
+      lightsNear(layout, { x: fire.x + tiles, z: fire.z, turnRad: 0 }, 20, RADIUS_M)[0]?.unshadowed;
+    assert.deepEqual([off(8), off(18)], [false, true]);
+    const scene = new Scene(new NullEngine()), sky = createSky(scene), box = MeshBuilder.CreateBox("wolf", {}, scene);
+    sky.look(arenaSky("grass-field"), lightsNear(layout, { x: fire.x + 18, z: fire.z, turnRad: 0 }, 20, RADIUS_M));
+    sky.castShadows(box);
+    const casts = scene.lights.filter((l) => l instanceof PointLight)
+      .some((l) => l.getShadowGenerator()!.getShadowMap()!.renderList!.includes(box));
+    assert.equal(casts, false);
+    scene.dispose();
   });
 });

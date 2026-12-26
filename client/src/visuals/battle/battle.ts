@@ -265,7 +265,7 @@ export function arenaStage(ctx: ArenaScene): {
       const { radius, theme, place } = fight.arena, { x, z, turnRad } = place, key = [x, z, turnRad, radius].join();
       if (arena?.key !== key) {
         arena?.root.dispose();
-        const root = new TransformNode("arena", ctx.scene), lights = lightsNear(land.map, place, 20);
+        const root = new TransformNode("arena", ctx.scene), lights = lightsNear(land.map, place, 20, radius);
         ctx.sky.look(arenaSky(theme, groundNear(land.map, place)), lights);
         arena = { key, root, job: landArena(ctx, art, land, place, radius, root, lights) };
       }
