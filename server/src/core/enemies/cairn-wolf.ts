@@ -6,7 +6,7 @@ import type { Enemy } from "./index.js";
 
 const { pounce } = GREY_WOLF.def.attacks;
 
-/** The moor's wolf: it circles wide and slow, then leaps from far out, and seldom waits long before the next leap. Its
+/** The moor's wolf: it circles wider and slower, then leaps from further out, and seldom waits long before the next leap. Its
  * wind-up is longer than the grey wolf's, since the leap crosses more ground. */
 export const CAIRN_WOLF: Enemy = {
   ...GREY_WOLF,
@@ -19,8 +19,10 @@ export const CAIRN_WOLF: Enemy = {
     poise: 40,
     attacks: {
       pounce: {
-        ...pounce!, circleM: 6.2, circleSpeed: 2.8, leapFromM: 8.5, windup: 0.75, lockAt: 0.25, speed: 15.5, active: 0.42,
+        ...pounce!, circleM: 5.2, circleSpeed: 2.8, leapFromM: 7.2, windup: 0.75, lockAt: 0.25, speed: 15.5, active: 0.42,
         cooldown: 0.6, cooldownSpread: 0.9, damage: 18, missRecover: 1.3,
+        // It has seen mashers before: two swings in a row and it's wary, and it stays so longer than the grey wolf.
+        wary: { ...pounce!.wary!, after: 2, chance: 1, calmTime: 4 },
       },
     },
   },
