@@ -115,6 +115,13 @@ describe("starting a battle", () => {
     assert.deepEqual(link.last("encounter").setup.arena, landAt(session, 1.5));
   });
 
+  test("the way they looked as they walked counts, not only once the camera has come to rest", () => {
+    const { session, link } = startSession({ cheats: true, saved: { pad: FIELD.id } });
+    session.input(1, 1, 0, 2.25);
+    session.cheat({ kind: "encounter", enemy: FOE.enemy });
+    assert.deepEqual(link.last("encounter").setup.arena, landAt(session, 2.25));
+  });
+
   test("sends encounter with the fight to build: the arena, the enemy, the player's vitals, stats and burden", () => {
     const { session, link } = startSession({ cheats: true, saved: { vitals: { ...HURT } } });
     session.cheat({ kind: "encounter", enemy: "wild-boar" });
