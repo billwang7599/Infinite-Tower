@@ -47,6 +47,8 @@ export const FOLK_HAIR = {
   straw: ["#4d3519", "#80592a", "#b08344", "#d5ad62", "#e9cc8c", "#f9ebc4"],
   azure: ["#0f1c3d", "#1c3568", "#2b5196", "#3f74c0", "#6a9ddb", "#b4d4f3"],
   chestnut: ["#21120d", "#402419", "#5e3726", "#7d4d36", "#9d6e52", "#c7a083"],
+  raven: ["#120e19", "#1b1626", "#261f35", "#342a49", "#4d3f69", "#86759f"],
+  frost: ["#3a364c", "#6d6784", "#9d97b4", "#c9c4dc", "#e6e2f1", "#fbfaff"],
   umber: ["#14100f", "#251d1c", "#362b2a", "#4a3c3a", "#65544f", "#948079"],
 } as const satisfies Record<string, Ramp>;
 export type FolkHair = keyof typeof FOLK_HAIR;

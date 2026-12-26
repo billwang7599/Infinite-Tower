@@ -5,6 +5,7 @@ export const ilseLook: NpcLook = {
   look: {
     body: "skinny", face: "soft", skin: "porcelain", hair: "long", hairColor: "black", eyes: "sleepy",
     eyeColor: "violet", mouth: "cat", outfit: "ash", accent: "violet",
+    hairShade: "raven",
     costume: [
       { wear: "robe", color: "plum", trim: "steel" },
       { wear: "shawl", color: "accent", trim: "steel" },
