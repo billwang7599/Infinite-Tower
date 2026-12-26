@@ -8,8 +8,9 @@ import { hairArt } from "./chibi.js";
 import { RINGLETS, SIDE_PARTED } from "./folk/bobs.js";
 import { BRAID, FRINGED_BRAID } from "./folk/braids.js";
 import { BALDING, CROPPED } from "./folk/close.js";
+import { PARTED_TAIL } from "./folk/parted-tail.js";
 import { RAKED, SWEPT_LONG } from "./folk/swept.js";
-import { HIGH_TAIL, LOW_TAIL, PARTED_TAIL } from "./folk/tails.js";
+import { HIGH_TAIL, LOW_TAIL } from "./folk/tails.js";
 
 export const FOLK_CUTS = {
   cropped: hairArt(CROPPED, "soft"), balding: hairArt(BALDING, "soft"), raked: hairArt(RAKED, "soft"),
