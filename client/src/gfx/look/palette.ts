@@ -64,8 +64,11 @@ export const DYES = {
   slate: ["#0e121a", "#1b2230", "#283244", "#3a465b", "#556279", "#808ca1"],
   oxblood: ["#180a0d", "#31151a", "#482025", "#612c31", "#7b4442", "#9f675e"],
   moss: ["#111410", "#1f251b", "#2d3627", "#3f4a36", "#58664a", "#7e8b6b"],
-  /** Undyed, warm in the light: the players' tunic, as in their conversation bust. */
-  linen: ["#4e3a42", "#a48880", "#d6bea4", "#f6e8ce", "#fffaec", "#ffffff"],
+  /**
+   * Undyed: the players' tunic, as in their conversation bust, but its darkest two brown where the bust's are mauve,
+   * which the overworld's light turned to a purple hem.
+   */
+  linen: ["#4c3626", "#a88c70", "#d6bea4", "#f6e8ce", "#fffaec", "#ffffff"],
 } as const satisfies Record<string, Ramp>;
 
 /** The one bright color on the clothes: trim, cords, piping. */
