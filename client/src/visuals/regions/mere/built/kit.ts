@@ -10,6 +10,12 @@ export function lean(g: Geo, east: number, north: number): Geo {
   return g;
 }
 
+/** Nothing of it below the ground it lies on. */
+export function grounded(g: Geo): Geo {
+  for (let k = 1; k < g.pos.length; k += 3) g.pos[k] = Math.max(0, g.pos[k]!);
+  return g;
+}
+
 /** A flat slab standing east to west: `outline` (x, y), convex, from z0 to z1. */
 export function slab(g: Geo, outline: readonly (readonly [number, number])[], z0: number, z1: number, cell: number, edge = cell): void {
   for (const [z, out] of [[z0, -1], [z1, 1]] as const) {

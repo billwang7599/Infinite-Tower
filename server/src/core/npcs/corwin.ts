@@ -1,3 +1,4 @@
+import { regionRect } from "../world/index.js";
 import type { Npc } from "./index.js";
 
 export const CORWIN: Npc = {
@@ -42,6 +43,33 @@ export const CORWIN: Npc = {
         },
       ],
     },
+    "corwin-water": {
+      title: "Where the River Goes",
+      half: "side",
+      when: { done: "corwin-count" },
+      steps: [
+        {
+          id: "shore",
+          task: { kind: "reach", region: "long-mere", area: regionRect("long-mere", { x: -6, z: -14, w: 14, h: 3 }) },
+          text: "Reach the Long Mere's south shore.",
+          hint: "Corwin said to follow the Grass Field's river south to the lake it ends in, then cross by the planks or "
+            + "go round by the shore.",
+        },
+        {
+          id: "lurkers",
+          task: { kind: "kill", enemy: "bog-lurker", count: 2 },
+          text: "Slay 2 Bog Lurkers.",
+          hint: "Corwin said they lie along the lake's planks, and another by its south-west shore.",
+        },
+        {
+          id: "back",
+          task: { kind: "talk", to: "corwin" },
+          text: "Go back to Corwin.",
+          hint: "He keeps the Grass Field's east road, near the gap to the Mistwood.",
+          reward: { items: { "braided-bracelet": 1, "copper-coin": 50 }, lore: ["rivers-end"] },
+        },
+      ],
+    },
   },
   stops: [
     {
@@ -50,11 +78,48 @@ export const CORWIN: Npc = {
       heading: "west",
       talk: [
         {
+          when: { done: "corwin-water" },
+          lines: [
+            "I've cut a stake of my own, down by the bridge. If the water drops, I'll know it before they do.",
+            "I don't like that it was their idea.",
+          ],
+        },
+        {
+          when: { quest: "corwin-water", step: "back" },
+          lines: [
+            "Seven stakes, along the shore, and a notch more on each? Then it's the water they're counting.",
+            "You saw the weed on that tower, higher than the lake stands. It rose once and drowned the place. Now it's "
+              + "going down, and they've marked how fast.",
+            "I took them for raiders. Raiders don't keep a tally for years. Somebody down there wants to know how long is "
+              + "left, and I'd give a lot to know of what.",
+            "You kept your word again. My sister plaited this. Wear it, and take the copper.",
+          ],
+        },
+        {
+          when: { quest: "corwin-water", step: "lurkers" },
+          lines: [
+            "So that's where it ends. Now the lurkers. They lie along the planks, and there's one by the south-west shore. "
+              + "Two fewer, and a man could walk down there and count for himself.",
+          ],
+        },
+        {
+          when: { quest: "corwin-water", step: "shore" },
+          lines: [
+            "South with the river till it opens out, then on to the far shore. The planks are quick and the lurkers know "
+              + "it. The shore road's slow.",
+          ],
+        },
+        {
           when: { done: "corwin-count" },
           lines: [
             "The road's quieter. It won't stay so, but it's quieter.",
+            "The Kobolds are counting something, and they count downstream. Follow the river to its end and tell me what's "
+              + "there to count.",
+            "Go to the far shore and look about you. And thin the lurkers while you're there, two of them. I'll send "
+              + "nobody down after you until it's done.",
             "When your door takes you home for good, go with your word kept. That's all the Oath asks of anyone.",
           ],
+          offer: { start: "corwin-water" },
         },
         {
           when: { quest: "corwin-count", step: "back" },

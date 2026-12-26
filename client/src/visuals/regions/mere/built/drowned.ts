@@ -1,6 +1,6 @@
 import { SOLID_CELL as C } from "../../../overworld/solids/atlas.js";
 import { bake, beam, Geo, type V } from "../../../overworld/solids/geo.js";
-import { lean, slab } from "./kit.js";
+import { grounded, lean, slab } from "./kit.js";
 
 /**
  * A house the lake took, only its roof still out of the water: boarded over `boarded` of its length from the west, bare
@@ -25,7 +25,7 @@ export function drownedRoof(half: { x: number; z: number }, ridgeY: number, boar
     stack.box([-0.26, 0, -0.26], [0.26, ridgeY + 0.75, 0.26], C.ruin, C.ironDark);
     stack.box([-0.33, ridgeY + 0.52, -0.33], [0.33, ridgeY + 0.66, 0.33], C.ruin, C.ruinTop, false, C.ruinTop);
     bake(g, lean(stack, 0.05, 0.03), { x: -hx * 0.45, y: 0, z: hz * 0.3, yaw: 0, scale: 1 });
-    return lean(g, 0.06, 0);
+    return grounded(lean(g, 0.06, 0));
   };
 }
 

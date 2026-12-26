@@ -88,7 +88,7 @@ export function belfryGable(rand: () => number): Geo {
   for (let i = 0; i < 4; i++) {
     const s = 0.12 + rand() * 0.1, stone = new Geo();
     stone.box([-s * 1.4, 0, -s], [s * 1.4, s * 1.2, s], C.ruin, C.ruinTop);
-    bake(g, stone, { x: 0.8 + rand() * 1.3, y: 0, z: -0.5 - rand() * 0.15, yaw: rand() * 0.6, scale: 1 });
+    bake(g, stone, { x: 0.8 + rand() * 1.3, y: 0, z: -0.46 - rand() * 0.1, yaw: rand() * 0.6, scale: 1 });
   }
   return g;
 }

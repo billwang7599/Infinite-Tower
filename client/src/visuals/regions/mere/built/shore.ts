@@ -1,6 +1,6 @@
 import { SOLID_CELL as C } from "../../../overworld/solids/atlas.js";
 import { bake, beam, cone, drum, Geo, type V } from "../../../overworld/solids/geo.js";
-import { lean } from "./kit.js";
+import { grounded, lean } from "./kit.js";
 
 /** A rowing boat's ribs from stern to bow, along x: half its width at the foot and the rail, and the rail's height. */
 const RIBS = [
@@ -44,7 +44,7 @@ export function upturnedBoat(): Geo {
   const g = new Geo();
   bake(g, hull(true), { x: 0, y: 0, z: 0.1, yaw: -0.45, scale: 1 });
   beam(g, [-1.1, 0.05, -0.75], [0.9, 0.05, -0.85], 0.06, C.wood);
-  return g;
+  return grounded(g);
 }
 
 /** The belfry's own rope, coiled and set down with care, its loose end run out on the ground. */
@@ -60,7 +60,7 @@ export function bellRope(): Geo {
   for (let i = 0; i + 1 < end.length; i++) beam(g, end[i]!, end[i + 1]!, 0.09, C.rope);
   // Its woollen hand-grip, wound red once.
   beam(g, [0.05, 0.06, -0.55], [-0.35, 0.07, -0.62], 0.15, C.target);
-  return g;
+  return grounded(g);
 }
 
 /** The fishing hut on its stilts at the pier's end, door to the planks, rods left leaning by it. */
@@ -100,7 +100,7 @@ export function netRack(): Geo {
   }
   cone(g, 1.35, -0.1, 9, 0.25, 0, 0.25, 0.42, C.sacking);
   cone(g, 1.35, -0.1, 9, 0.25, 0.42, 0.1, 0.6, C.rope);
-  return g;
+  return grounded(g);
 }
 
 /** Seven stakes the Kobolds drove along the south shore, each cut with one notch more than the last. */
