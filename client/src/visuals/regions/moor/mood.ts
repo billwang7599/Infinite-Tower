@@ -13,7 +13,7 @@ export const MOOR_MOOD: SkyLook = {
   ambient: rgb(0.27, 0.29, 0.33),
   skyLight: { color: rgb(0.6, 0.68, 0.84), ground: rgb(0.32, 0.28, 0.28), intensity: 0.6 },
   sun: { color: rgb(1, 0.9, 0.76), intensity: 1.7 },
-  moon: { color: rgb(0.74, 0.79, 0.92), intensity: 0.85, nightFill: 1.15, skyTint: rgb(1.3, 1.08, 0.74),
+  moon: { color: rgb(0.74, 0.79, 0.92), intensity: 0.85, nightFill: 1.15, skyTint: rgb(1.24, 1.12, 0.7),
     airTint: rgb(1.18, 1.04, 0.72), fight: { intensity: 1.1, nightFill: 1.5 } },
   grade: {
     exposure: 1.1, contrast: 1.15,

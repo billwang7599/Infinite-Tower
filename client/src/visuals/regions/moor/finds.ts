@@ -1,6 +1,6 @@
 import { SOLID_CELL as C } from "../../overworld/solids/atlas.js";
 import { beam, Geo } from "../../overworld/solids/geo.js";
-import { DARK, WORN, heap, standing, stone } from "./stones.js";
+import { DARK, GRIT, WORN, heap, standing, stone } from "./stones.js";
 
 type Shape = (rand: () => number) => Geo;
 
@@ -37,10 +37,11 @@ export const waymark: Shape = (rand) => {
 /** A stone of the ring that fell: rain stands in a cup worn in its upper face, too round for weather. */
 export const cupStone: Shape = (rand) => {
   const g = new Geo();
-  stone(g, rand, { at: [0, 0.27, 0], half: [1.55, 0.3, 0.62], yaw: 0.08 });
-  g.ring(-0.35, 0, 14, 0.36, 0.5, 0.3, 0.64, WORN);
-  g.disc(-0.35, 0, 14, 0.31, 0.64, WORN, 0.21);
-  g.disc(-0.35, 0, 14, 0.22, 0.62, C.bronzeDark);
+  stone(g, rand, { at: [0, 0.27, 0], half: [1.55, 0.3, 0.62], yaw: 0.08, side: GRIT, top: WORN });
+  // Its lip is worn nearly flush; the water in it is dark.
+  g.ring(-0.35, 0, 14, 0.42, 0.5, 0.33, 0.63, WORN);
+  g.disc(-0.35, 0, 14, 0.335, 0.63, GRIT, 0.27);
+  g.disc(-0.35, 0, 14, 0.275, 0.628, C.bronzeDark);
   stone(g, rand, { at: [1.45, 0.12, -0.3], half: [0.22, 0.14, 0.18], yaw: 1 });
   return g;
 };

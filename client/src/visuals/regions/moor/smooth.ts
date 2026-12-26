@@ -5,8 +5,8 @@ import { mixRgb, RAMPS, scaleRgb, type Rgb } from "../palette.js";
 import { earthAt, pebbles, SMOOTH_GROUNDS, wildTone, type SmoothGround } from "../smooth/grounds.js";
 
 /** Low heather over peat: grey-green, and dusty rose in broad drifts where it's in bloom; pale trodden grit on the paths.
- * Its rose is never bluer than it's green, or the cool shade light draws it violet. */
-const HEATH: Rgb = [0.365, 0.39, 0.325], BLOOM: Rgb = [0.6, 0.42, 0.415], PEAT: Rgb = [0.29, 0.27, 0.22];
+ * Its rose is never bluer than it's green, or the shade and the moon draw it violet. */
+const HEATH: Rgb = [0.365, 0.39, 0.325], BLOOM: Rgb = [0.58, 0.43, 0.385], PEAT: Rgb = [0.29, 0.27, 0.22];
 
 /** How far in bloom a spot is: big drifts, frayed at their edges. */
 const bloomAt = (u: number, v: number) =>

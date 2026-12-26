@@ -16,12 +16,14 @@ export interface Lying {
   top?: number;
 }
 
-/** A corner's place on its picture: its own spot in one cell, so no two stones show the same patch. */
-const patch = (s0: number, t0: number, s: number, t: number): [number, number] => [s0 + s * 0.3, t0 + t * 0.3];
+/** Where on its picture a stone is cut from: a spot of its own, between two of the grit's dark upright lines, which
+ * would read as the grain of wood. */
+const between = (rand: Rand): number => (Math.floor(rand() * 4) * 8 + 1.3) / 32;
+const patch = (s0: number, t0: number, s: number, t: number): [number, number] => [s0 + s * 0.19, t0 + t * 0.3];
 
 /** One rough stone, faceted as it broke: a lumpy belly between a smaller foot and a smaller, tilted top. */
 export function stone(g: Geo, rand: Rand, { at, half, yaw, side = anyStone(rand), top = rand() < 0.4 ? WORN : side }: Lying): void {
-  const n = 6, c = Math.cos(yaw), s = Math.sin(yaw), tilt = (rand() - 0.5) * 0.35, s0 = rand() * 0.65, t0 = rand() * 0.65;
+  const n = 6, c = Math.cos(yaw), s = Math.sin(yaw), tilt = (rand() - 0.5) * 0.35, s0 = between(rand), t0 = 0.05 + rand() * 0.6;
   const lump = Array.from({ length: n }, () => 0.8 + rand() * 0.2);
   const ring = (r: number, y: number, lean: number) => lump.map((l, i): V => {
     const a = ((i + 0.5) / n) * Math.PI * 2, x = Math.cos(a) * half[0] * r * l, z = Math.sin(a) * half[2] * r * l;
@@ -41,7 +43,7 @@ export function stone(g: Geo, rand: Rand, { at, half, yaw, side = anyStone(rand)
 /** A tall stone stood on end by hand: broad and flat, narrowing, leaning a little, its head blunt and broken on the slant. */
 export function standing(g: Geo, rand: Rand, x: number, z: number, height: number, wide: number, yaw: number): void {
   const n = 6, thick = wide * (0.58 + rand() * 0.14), lean = [(rand() - 0.5) * 0.3, (rand() - 0.5) * 0.24], slant = (rand() < 0.5 ? -1 : 1) * (0.1 + rand() * 0.14);
-  const c = Math.cos(yaw), s = Math.sin(yaw), s0 = rand() * 0.5;
+  const c = Math.cos(yaw), s = Math.sin(yaw), s0 = between(rand);
   const levels = [[0, 1], [0.25, 1.06], [0.6, 0.98], [0.88, 0.88], [1, 0.66]] as const;
   const rings = levels.map(([up, r]) => Array.from({ length: n }, (_, i): V => {
     const a = ((i + 0.5) / n) * Math.PI * 2, k = r * (0.9 + rand() * 0.16);
@@ -51,7 +53,7 @@ export function standing(g: Geo, rand: Rand, x: number, z: number, height: numbe
   for (let k = 0; k + 1 < rings.length; k++) {
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n, a = rings[k]![i]!, b = rings[k]![j]!;
-      const at = (across: number, l: number): [number, number] => [s0 + across * 0.4, levels[l]![0] * 0.95];
+      const at = (across: number, l: number): [number, number] => [s0 + across * 0.19, 0.04 + levels[l]![0] * 0.9];
       g.poly([a, b, rings[k + 1]![j]!, rings[k + 1]![i]!], [at(0, k), at(1, k), at(1, k + 1), at(0, k + 1)],
         GRIT, [(a[0] + b[0]) / 2 - x, 0, (a[2] + b[2]) / 2 - z]);
     }
