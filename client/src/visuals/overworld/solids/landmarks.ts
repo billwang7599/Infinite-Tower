@@ -1,4 +1,5 @@
 import { seededRandom, type Rect, type WorldMap } from "@infinite-tower/shared";
+import { GRASS_FIELD_LANDMARKS } from "../../regions/grass-field/landmarks.js";
 import { FALLOW_ORCHARD_LANDMARKS } from "../../regions/orchard/landmarks.js";
 import { LONG_MERE_LANDMARKS } from "../../regions/mere/landmarks.js";
 import { LOOMSEND_LANDMARKS } from "../../regions/loomsend/landmarks.js";
@@ -18,6 +19,7 @@ export interface Landmark {
 
 /** By region id. */
 export const LANDMARKS: Readonly<Record<string, readonly Landmark[]>> = {
+  "grass-field": GRASS_FIELD_LANDMARKS,
   "fallow-orchard": FALLOW_ORCHARD_LANDMARKS,
   "long-mere": LONG_MERE_LANDMARKS,
   "cairn-moor": CAIRN_MOOR_LANDMARKS,

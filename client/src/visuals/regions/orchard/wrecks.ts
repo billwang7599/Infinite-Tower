@@ -5,7 +5,7 @@ import { apple, barrel, basket, put, wheel } from "./leftParts.js";
 type Rand = () => number;
 
 /** A cart's bed with its rails, its load side up, along x. */
-function cartBed(g: Geo, y: number, tilt: number): void {
+export function cartBed(g: Geo, y: number, tilt: number): void {
   const L = 1.05, W = 0.5, up = (x: number) => y + x * tilt;
   for (const z of [-0.375, -0.125, 0.125, 0.375]) beam(g, [-L, up(-L), z], [L, up(L), z], 0.24, C.planks);
   for (const z of [-W, W]) {
