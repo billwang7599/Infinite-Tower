@@ -32,7 +32,7 @@ test("Bram fights in his beard, in his hair's colours and on his head; nobody el
   // The short beards are the overworld's alone.
   for (const id of ["tobin", "corwin"] as const) {
     const { beard: worn, ...bare } = NPC_LOOKS[id].look;
-    assert.equal(worn, id === "tobin" ? "short" : "shortFair");
+    assert.equal(worn, "short");
     assert.deepEqual(built(NPC_LOOKS[id].look).scene.meshes.map((m) => m.name), built(bare).scene.meshes.map((m) => m.name), id);
   }
 });

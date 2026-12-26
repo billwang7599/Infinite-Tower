@@ -83,10 +83,10 @@ describe("costumes", () => {
     }
   });
 
-  test("Bette's cap is pulled down over the crown, no taller than the wool cap and no wider than her hair", () => {
+  test("Bette's cap puffs out over the crown, no taller than the wool cap and no wider than her hair", () => {
     for (const facing of CHIBI_FACINGS) {
       const xs = count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece);
-      assert.equal(count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece, 0, 1).length, 0, facing);
+      assert.equal(count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece, 0, 0).length, 0, facing);
       assert.ok(count(drawChibi(NPC_LOOKS.grocer.look, facing), COSTUME_COLORS.fleece, 8, 9).length >= 14, facing);
       assert.ok(Math.min(...xs) >= 7 && Math.max(...xs) <= 24, `${facing}: ${Math.min(...xs)} to ${Math.max(...xs)}`);
     }
@@ -157,8 +157,8 @@ describe("the chibi's face", () => {
   });
 
   test("a short beard keeps the face's outline", () => {
-    for (const beard of ["short", "shortFair"] as const) for (const face of LOOK_OPTIONS.face) for (const facing of CHIBI_FACINGS) {
-      const bare = drawChibi({ ...LOOK, face }, facing), pic = drawChibi({ ...LOOK, face, beard }, facing);
+    for (const face of LOOK_OPTIONS.face) for (const facing of CHIBI_FACINGS) {
+      const bare = drawChibi({ ...LOOK, face }, facing), pic = drawChibi({ ...LOOK, face, beard: "short" }, facing);
       for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) assert.equal(!hexAt(pic, x, y), !hexAt(bare, x, y), `${face} ${facing} ${x},${y}`);
     }
   });

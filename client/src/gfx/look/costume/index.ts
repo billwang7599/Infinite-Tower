@@ -6,7 +6,7 @@ import * as over from "./shoulders.js";
 import { COSTUME_COLORS } from "./colors.js";
 import type { FIXED } from "../palette.js";
 
-export { COSTUME_COLORS, chibiSkin } from "./colors.js";
+export { COSTUME_COLORS, FOLK_HAIR, chibiSkin, type Dye, type FolkHair } from "./colors.js";
 
 /** Later ones are worn over earlier ones. */
 export const GARMENTS = {
