@@ -30,13 +30,13 @@ export function paleTree(): Geo {
   const g = new Geo();
   cone(g, 0, 0, 7, 0.25, 0, 0.15, 0.3, C.cutPlain);
   cone(g, 0, 0, 7, 0.15, 0.3, 0.1, 2.1, C.cutPlain);
-  limb(g, [0, 2.1, 0], [0.04, PALE_TREE.height, -0.03], 0.1, 0.015);
+  limb(g, [0, 2.1, 0], [0.04, PALE_TREE.height, -0.03], 0.1, 0.025);
   for (const { turn, from, to, out } of LIMBS) {
     const along = (t: number, r: number, y: number): V => [Math.cos(t * Math.PI * 2) * r, y, Math.sin(t * Math.PI * 2) * r];
     const elbow = along(turn, out * 0.62, from + (to - from) * 0.4), tip = along(turn, out, to);
-    limb(g, [0, from, 0], elbow, 0.075, 0.055);
-    limb(g, elbow, tip, 0.055, 0.012);
-    for (const s of [-1, 1]) limb(g, elbow, along(turn + s * 0.09, out * 0.92, to - 0.25), 0.036, 0.01);
+    limb(g, [0, from, 0], elbow, 0.09, 0.065);
+    limb(g, elbow, tip, 0.065, 0.02);
+    for (const s of [-1, 1]) limb(g, elbow, along(turn + s * 0.09, out * 0.92, to - 0.25), 0.045, 0.015);
   }
   return g;
 }

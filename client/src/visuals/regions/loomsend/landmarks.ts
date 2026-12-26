@@ -18,10 +18,10 @@ const COLUMNS: Readonly<Record<string, readonly number[]>> = {
   "-8": [15, 12],
   "-3": [15, 12, 6, -12],
   "2": [15, 12, 6, -12],
-  "7": [15, 12, 6],
+  "7": [12, 6],
   "12": [15, 12, 6, 3, -9],
 };
-/** The woods round the land, a stretch at a time. */
+/** The woods round the land, a stretch at a time, each a hair short of the next so every spot is one landmark's. */
 const WOODS = [
   { x: -25, z: 17, w: 14, h: 3 },
   { x: -11, z: 17, w: 14, h: 3 },
@@ -51,5 +51,5 @@ export const LOOMSEND_LANDMARKS: readonly Landmark[] = [
   { rect: { x: -22, z: -14, w: 5, h: 1 }, heightTiles: 0.7, shape: peggedLine },
   { rect: { x: 20, z: 2, w: 2, h: 1 }, heightTiles: 0.6, shape: seat },
   ...Object.entries(COLUMNS).flatMap(([x, all]) => all.map((z): Landmark => ({ rect: { x: Number(x), z, w: 1, h: 1 }, heightTiles: PALE_TREE.height, shape: paleTree }))),
-  ...WOODS.map((rect): Landmark => ({ rect, heightTiles: PALE_TREE.height, shape: () => paleRanks(rect.w, rect.h) })),
+  ...WOODS.map(({ x, z, w, h }): Landmark => ({ rect: { x, z, w: w - 0.1, h: h - 0.1 }, heightTiles: PALE_TREE.height, shape: () => paleRanks(w, h) })),
 ];
