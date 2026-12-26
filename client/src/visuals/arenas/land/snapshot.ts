@@ -8,7 +8,7 @@ import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import {
-  chunkKey, chunksNear, CHUNK_TILES, clearTiles, distToRect, flowKey, inArena, TILE_M, type FightPlace, type Flow, type Rect,
+  chunkKey, chunksNear, CHUNK_TILES, clearTiles, distToRect, flowKey, inArena, regionAt, TILE_M, type FightPlace, type Flow, type Rect,
   type Vec2, type WorldMap,
 } from "@infinite-tower/shared";
 import { waterMap } from "../../../modes/overworld/water.js";
@@ -33,6 +33,8 @@ import { ringTurf, SHORT_COVER_M } from "./turf.js";
 
 /** The land is whole this far from the middle, and only its shape (far.ts) past there, tiles. */
 const WHOLE_TILES = 20;
+/** In a town further ahead: from afar its houses and its keep are bare boxes, and they fill the view as a fight begins. */
+const TOWN_AHEAD_TILES = 44;
 /** Grass is thickest this near the middle, and trees throw shadows: further than either is seen from in the ring. */
 const CLOSE_GRASS_TILES = 12, SHADE_TILES = 16;
 /** What stands further past the ring than this (m) throws no shadow that's seen in it. */
@@ -105,7 +107,7 @@ export function* landArena(
   };
   const drawings: ChunkDrawing[] = [], trees: ArenaTree[] = [], whole = new Set<string>();
   root.onDisposeObservable.addOnce(() => { for (const d of drawings) d.dispose(); });
-  for (const rect of chunksNear(map.bounds, place.x, place.z, WHOLE_TILES)) {
+  for (const rect of wholeChunks(map, place)) {
     const job = buildChunk(scene, map, water, rect, own.art, lights, own.models() ?? null, cut);
     let step = job.next();
     while (!step.done) { yield; step = job.next(); }
@@ -146,6 +148,16 @@ export function* landArena(
     if (!(Math.abs(yaw - faced) < CARD_TURN_RAD)) { faced = yaw; for (const d of drawings) d.face(yaw); }
   });
   root.onDisposeObservable.addOnce(() => scene.onBeforeRenderObservable.remove(keep));
+}
+
+/** The chunks drawn whole: those all round, and in a town out to where one looks. */
+export function wholeChunks(map: WorldMap, place: FightPlace): Rect[] {
+  if (regionAt(map, place.x, place.z).theme !== "kingdom") return chunksNear(map.bounds, place.x, place.z, WHOLE_TILES);
+  return chunksNear(map.bounds, place.x, place.z, TOWN_AHEAD_TILES).filter((r) => {
+    if (distToRect(r, place.x, place.z) <= WHOLE_TILES) return true;
+    const { x, z } = inArena(place, { x: r.x + r.w / 2, z: r.z + r.h / 2 });
+    return z > 0 && Math.abs(x) < z;
+  });
 }
 
 function nearRing(mesh: AbstractMesh, withinM: number): boolean {

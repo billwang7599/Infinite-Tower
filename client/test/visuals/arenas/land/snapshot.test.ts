@@ -4,7 +4,7 @@ import { DirectionalLight, MeshBuilder, NullEngine, PointLight, Scene, Transform
 import { inArena, tileAt, type FightPlace } from "@infinite-tower/shared";
 import { WORLD } from "../../../../../server/src/core/world/index.js";
 import { arenaSky } from "../../../../src/visuals/arenas/land/sky.js";
-import { landArena, lightsNear } from "../../../../src/visuals/arenas/land/snapshot.js";
+import { landArena, lightsNear, wholeChunks } from "../../../../src/visuals/arenas/land/snapshot.js";
 import { smoothCanvas } from "../../../../src/visuals/overworld/paint/texture.js";
 import { smoothGround } from "../../../../src/visuals/overworld/smooth.js";
 import { terrainArt } from "../../../../src/visuals/overworld/terrainArt.js";
@@ -74,6 +74,13 @@ describe("a fight's piece of the land", () => {
     const at = surfaces.reduce((v, m) => v.add(m.getBoundingInfo().boundingSphere.centerWorld.scale(weight(m) / all)), Vector3.Zero());
     assert.ok(at.x * mean.x + at.z * mean.z > 0.7 * Math.hypot(at.x, at.z) * Math.hypot(mean.x, mean.z), `drawn towards ${at}, is towards ${mean.x},${mean.z}`);
     scene.dispose();
+  });
+
+  test("a town is drawn whole as far as one looks, but no further behind; open land only close by", () => {
+    const by = (z: number, turnRad: number) => { const place = { x: -62.5, z, turnRad }; return wholeChunks(layout, place).map((r) => inArena(place, { x: r.x + 8, z: r.z + 8 }).z); };
+    const north = by(111.5, 0);
+    assert.ok(Math.max(...north) > 70 && Math.min(...north) > -60, `${Math.min(...north)} to ${Math.max(...north)}`);
+    assert.ok(wholeChunks(layout, ORCHARD).every((r) => Math.hypot(r.x + 8 - ORCHARD.x, r.z + 8 - ORCHARD.z) < 34));
   });
 
   test("a campfire near by lights the fight from where it burns", () => {
