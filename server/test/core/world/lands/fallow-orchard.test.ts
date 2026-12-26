@@ -55,6 +55,12 @@ describe("Fallow Orchard", () => {
     }
   });
 
+  test("no beast wakes inside something left lying: each has open ground on every side", () => {
+    for (const { enemy, at } of ORCHARD.spawns) {
+      for (const [dx, dz] of [[0, 0], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]] as const) assert.ok(!isSolid(layout, at.x + dx, at.z + dz), `${enemy} at ${at.x}, ${at.z}`);
+    }
+  });
+
   test("an old tusker has the press house, too far in to notice anyone on the road past it", () => {
     const house = areaOf("cook-press"), [tusker] = ORCHARD.spawns.filter((s) => s.enemy === "old-tusker" && inRect(house, s.at.x, s.at.z));
     assert.ok(tusker);

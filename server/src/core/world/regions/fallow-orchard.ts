@@ -64,9 +64,9 @@ export const FALLOW_ORCHARD: RegionDef = {
     // One has the press house, behind its walls and well off the main way; the other wallows in the far south.
     { enemy: "old-tusker", at: { x: 0.5, z: 4.9 }, respawnTime: 20 },
     { enemy: "old-tusker", at: { x: -1.5, z: -13.5 }, respawnTime: 30 },
-    { enemy: "wild-boar", at: { x: -15.5, z: -2.5 }, respawnTime: 10 },
+    { enemy: "wild-boar", at: { x: -17.5, z: -2.5 }, respawnTime: 10 },
     { enemy: "wild-boar", at: { x: 10.5, z: -14.5 }, respawnTime: 10 },
-    { enemy: "grey-wolf", at: { x: -14.5, z: -14.5 }, respawnTime: 12 },
+    { enemy: "grey-wolf", at: { x: -13.5, z: -13.5 }, respawnTime: 12 },
     { enemy: "wild-boar", at: { x: 17.5, z: 14.5 }, respawnTime: 10 },
   ],
   grass: { stepDist: 1, chance: 0.1, enemies: [{ enemy: "wild-boar", weight: 4 }, { enemy: "old-tusker", weight: 1 }] },
