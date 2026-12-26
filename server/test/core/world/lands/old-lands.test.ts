@@ -34,10 +34,10 @@ const FINDS: Record<string, { stand: readonly [number, number]; see: readonly Ti
   "the Field's watch post": { stand: [24.5, 9.5], see: ["castleWall", "ruinWall"] },
   "the Field's ferry landing": { stand: [21, -20.5], see: ["water", "fence"] },
   "the Mistwood's leaning stone": { stand: [39.5, 13.5], see: ["rock", "flowers"] },
-  "the Mistwood's woodcutters' yard": { stand: [44.5, 12.5], see: ["rock"] },
-  "the Mistwood's charcoal mound": { stand: [42.5, -14.5], see: ["rock"] },
+  "the Mistwood's woodcutters' yard": { stand: [44.5, 12.5], see: ["crane", "fence", "cart"] },
+  "the Mistwood's ring of stones": { stand: [40.5, -14.5], see: ["rock", "path"] },
   "the Mistwood's broken arch": { stand: [60.5, -16.5], see: ["ruinWall"] },
-  "the Mistwood's fallen trunk": { stand: [76.5, -6.5], see: ["rock"] },
+  "the Mistwood's stone cart": { stand: [76.5, -6.5], see: ["cart", "ruinWall"] },
 };
 
 describe("the old lands' tracks and corners", () => {

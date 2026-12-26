@@ -64,6 +64,7 @@ const ruinFloor: SmoothGround = (u, v) => {
 
 export const MISTWOOD_GROUNDS: Record<TileKind, SmoothGround> = {
   ...SMOOTH_GROUNDS, grass, flowers, tallGrass, path, tree: grass, rock: grass, water: mire, ruinFloor, ruinWall: ruinFloor,
+  cart: path, crane: path, fence: grass,
 };
 
 /** Mistwood's grounds whose edge wanders into the next. */
