@@ -5,6 +5,7 @@ export const heraldLook: NpcLook = {
   look: {
     body: "skinny", face: "sharp", skin: "porcelain", hair: "short", hairColor: "blonde", eyes: "sharp",
     eyeColor: "blue", mouth: "flat", outfit: "oxblood", accent: "gold",
+    hairShade: "gold", dye: "madder",
     costume: [
       { wear: "tabard", color: "cloth", trim: "accent" },
       { wear: "cape", color: "cloth", trim: "accent" },
