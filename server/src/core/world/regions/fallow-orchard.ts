@@ -47,7 +47,7 @@ export const FALLOW_ORCHARD: RegionDef = {
     'TTT.T""T""T""T::.................T.::...K""".TTT',
     'TTT.""""""""".:::::.:::::::........::...."""TTTT',
     'TTTT.*.....*..:::::::::::::::::::::::.T""T""TTTT',
-    "TTTT..T.....T......::::::::::::::::::...*...TTTT",
+    "TTTT..T.KK..T......::::::::::::::::::...*...TTTT",
     "TTTTTT..............::::::...T..T...........TTTT",
     "TTTTTTTTTTTTTT........TTTTTTTT..............TTTT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
