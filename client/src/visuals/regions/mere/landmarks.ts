@@ -1,24 +1,20 @@
-import { SOLID_CELL as C } from "../../overworld/solids/atlas.js";
-import { beam, cone, Geo } from "../../overworld/solids/geo.js";
 import type { Landmark } from "../../overworld/solids/landmarks.js";
+import { belfryGable, belfryTower } from "./built/belfry.js";
+import { drownedLane, drownedRoof, drownedStones } from "./built/drowned.js";
+import { bellRope, boatWithNoRope, fishingHut, koboldTally, netRack, upturnedBoat } from "./built/shore.js";
 
-/** The drowned belfry: a square tower whose open top still holds its bell. */
-function belfry(): Geo {
-  const g = new Geo();
-  g.box([-1, 0, -1], [1, 0.5, 1], C.ruin, C.ruinTop);
-  g.box([-0.85, 0.5, -0.85], [0.85, 4.6, 0.85], C.ruin, C.ruinTop);
-  g.box([-1, 4.6, -1], [1, 4.85, 1], C.ruin, C.ruinTop, false, C.ruinTop);
-  for (const [x, z, y] of [[-0.75, -0.75, 6.4], [0.75, -0.75, 6.4], [-0.75, 0.75, 6.4], [0.75, 0.75, 5.7]] as const) {
-    g.box([x - 0.2, 4.85, z - 0.2], [x + 0.2, y, z + 0.2], C.ruin, C.ruinTop);
-  }
-  beam(g, [-0.75, 6.3, 0.0], [0.75, 6.3, 0.0], 0.18, C.woodDark);
-  beam(g, [-0.75, 6.3, -0.75], [-0.75, 6.3, 0.75], 0.2, C.woodDark);
-  beam(g, [0.75, 6.3, -0.75], [0.75, 6.3, 0], 0.2, C.woodDark);
-  cone(g, 0, 0, 10, 0.42, 5.45, 0.2, 6.0, C.bronze);
-  cone(g, 0, 0, 10, 0.2, 6.0, 0.05, 6.25, C.bronzeLight);
-  return g;
-}
-
+/** Most stand on water tiles: nobody walks there, and the lake is drawn round their feet. */
 export const LONG_MERE_LANDMARKS: readonly Landmark[] = [
-  { rect: { x: 2, z: 3, w: 2, h: 2 }, heightTiles: 6.4, shape: belfry },
+  { rect: { x: -1, z: 2, w: 4, h: 4 }, heightTiles: 9.1, shape: belfryTower },
+  { rect: { x: 3, z: 3, w: 5, h: 1 }, heightTiles: 4.8, shape: belfryGable },
+  { rect: { x: 4, z: -6, w: 5, h: 2 }, heightTiles: 0.9, shape: drownedStones },
+  { rect: { x: -16, z: 2, w: 9, h: 3 }, heightTiles: 1, shape: drownedLane },
+  { rect: { x: -7, z: 2, w: 5, h: 4 }, heightTiles: 2.5, shape: drownedRoof({ x: 2.2, z: 1.75 }, 1.65, 0.58) },
+  { rect: { x: 12, z: 3, w: 4, h: 3 }, heightTiles: 1.9, shape: drownedRoof({ x: 1.7, z: 1.3 }, 1.05, 0.35) },
+  { rect: { x: 7, z: 7, w: 3, h: 2 }, heightTiles: 1, shape: boatWithNoRope },
+  { rect: { x: -27, z: 1, w: 3, h: 2 }, heightTiles: 0.7, shape: upturnedBoat },
+  { rect: { x: -11, z: 1, w: 1, h: 1 }, heightTiles: 0.4, shape: bellRope },
+  { rect: { x: -3, z: -8, w: 3, h: 3 }, heightTiles: 2.7, shape: fishingHut },
+  { rect: { x: 9, z: -12, w: 3, h: 1 }, heightTiles: 1.5, shape: netRack },
+  { rect: { x: -2, z: -10, w: 7, h: 1 }, heightTiles: 1.5, shape: koboldTally },
 ];
