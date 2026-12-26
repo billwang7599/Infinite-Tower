@@ -22,7 +22,6 @@ export const chibiSkin = (skin: Look["skin"]): Ramp => {
 export const COSTUME_COLORS = {
   gilt: ["#6e4712", "#94681f", "#bd8b2c", "#dfae42", "#f5d271", "#fff3bd"],
   hide: ["#25160f", "#43291b", "#5f3d29", "#7d553a", "#9b7252", "#bf9a77"],
-  fur: ["#2f231d", "#4f3b2f", "#705745", "#927660", "#b29a82", "#d4c1a9"],
   // Crimson and orange for big patches of cloth, quieter than the accents (ART.md: no bright, saturated clothes).
   madder: ["#2c0a11", "#52151f", "#79212e", "#a03341", "#bd5a61", "#dc9a98"],
   rust: ["#3a1a0b", "#642e12", "#91481d", "#bd662f", "#d68c55", "#efbd92"],
@@ -47,7 +46,6 @@ export const FOLK_HAIR = {
   straw: ["#4d3519", "#80592a", "#b08344", "#d5ad62", "#e9cc8c", "#f9ebc4"],
   azure: ["#0f1c3d", "#1c3568", "#2b5196", "#3f74c0", "#6a9ddb", "#b4d4f3"],
   chestnut: ["#21120d", "#402419", "#5e3726", "#7d4d36", "#9d6e52", "#c7a083"],
-  raven: ["#120e19", "#1b1626", "#261f35", "#342a49", "#4d3f69", "#86759f"],
   frost: ["#3a364c", "#6d6784", "#9d97b4", "#c9c4dc", "#e6e2f1", "#fbfaff"],
   snow: ["#4a4342", "#80766f", "#aca098", "#dad2ca", "#ece7e0", "#faf8f4"],
 } as const satisfies Record<string, Ramp>;
