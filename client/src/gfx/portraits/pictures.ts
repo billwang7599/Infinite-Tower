@@ -3,6 +3,7 @@
  * A new set goes in with `npm run portraits -w @infinite-tower/client -- <folder>`, each file named as here.
  */
 import type { NpcId } from "@infinite-tower/shared";
+import { EYE_ROWS } from "./eyeRows.js";
 
 /** A side of each, in its own pixels. */
 export const PORTRAIT_SIZE = 128;
@@ -14,5 +15,9 @@ export const PORTRAIT_NAMES: Record<NpcId, string> = {
   tamsin: "tamsin", chronicler: "odo", priest: "ottilie", foreman: "harl", scavenger: "nim", herbalist: "sorrel",
   burner: "bryn", king: "osric", innkeeper: "hesper", carver: "ysolde", butcher: "hob", barber: "perrin",
 };
+
+/** The row most of them have the eyes on, from the top. */
+export const USUAL_EYE_ROW = 52;
+export const eyeRowOf = (npc: NpcId | null): number => (npc && EYE_ROWS[PORTRAIT_NAMES[npc]]) ?? USUAL_EYE_ROW;
 
 export const portraitUrl = (npc: NpcId): string => `/portraits/${PORTRAIT_NAMES[npc]}.png`;

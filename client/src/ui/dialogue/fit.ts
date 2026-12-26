@@ -4,7 +4,7 @@
  * finer than your own drawing: each has as many of the screen's pixels to one of its own as makes their heads match.
  */
 import { BUST_SIZE } from "../../gfx/portraits/busts.js";
-import { PORTRAIT_SIZE } from "../../gfx/portraits/pictures.js";
+import { PORTRAIT_SIZE, USUAL_EYE_ROW } from "../../gfx/portraits/pictures.js";
 import { CORE_CARD_LEFT_PX, MARGIN_PX, type Size } from "../hud/layout.js";
 import { coreCardWidthPx } from "../hud/vitals.js";
 
@@ -21,8 +21,10 @@ const BUST_SHARE = 0.36;
 const MOST_SCALE_PX = 3 * PORTRAIT_SIZE;
 /** The narrowest box that's still easy to read. */
 const BOX_MIN_PX = 260;
-/** The row each kind has the eyes on, from the top. */
-const EYES = { them: 52, you: 29.5 };
+/** The row your eyes are on, from the top, and the clear rows over your hair. */
+const YOUR_EYES = 29.5, YOUR_HEADROOM = 6;
+/** Yours goes no lower than this part of the frame to meet low eyes: you'd be all but gone behind the box. */
+const LOWEST_SHARE = 0.12;
 /** Yours fills the frame, or falls short of it by at most this part of a scale: a little big looks better than small. */
 const SHORT_BY = 0.2;
 
@@ -31,6 +33,8 @@ interface Where {
   pixelRatio: number;
   /** The open side panel's width as shown, or null. */
   panelWidthPx: number | null;
+  /** The row their eyes are on. */
+  eyeRow?: number;
 }
 
 /** A picture's side as shown, and its corner's place in the frame, which cuts off what's outside it. */
@@ -55,10 +59,11 @@ export interface DialogueFit {
 }
 
 /** The frame holds the townsperson's picture at `scale` of the screen's own pixels to each of its. */
-function fitBusts(scale: number, pixelRatio: number): BustsFit {
+function fitBusts(scale: number, pixelRatio: number, eyeRow: number): BustsFit {
   const frame = scale * PORTRAIT_SIZE, each = Math.ceil(frame / BUST_SIZE - SHORT_BY), size = each * BUST_SIZE;
-  // Eyes level with theirs, but never lifted off the frame's foot.
-  const top = Math.max(frame - size, Math.round(EYES.them * scale - EYES.you * each));
+  // Your eyes level with theirs, as far as your hair and the frame's foot allow.
+  const level = Math.round(eyeRow * scale - YOUR_EYES * each);
+  const top = Math.max(frame - size, -YOUR_HEADROOM * each, Math.min(Math.floor(LOWEST_SHARE * frame), level));
   const px = (n: number) => n / pixelRatio;
   return {
     framePx: px(frame),
@@ -69,7 +74,7 @@ function fitBusts(scale: number, pixelRatio: number): BustsFit {
 
 const taken = (busts: BustsFit) => 2 * (busts.framePx + BUST_INSET_PX);
 
-export function fitDialogue({ view, pixelRatio, panelWidthPx }: Where): DialogueFit {
+export function fitDialogue({ view, pixelRatio, panelWidthPx, eyeRow = USUAL_EYE_ROW }: Where): DialogueFit {
   const pastCard = CORE_CARD_LEFT_PX + coreCardWidthPx(view.height) + MARGIN_PX;
   const room = panelWidthPx === null ? view.width - 2 * pastCard : view.width - panelWidthPx - 2 * MARGIN_PX - pastCard;
   const between = panelWidthPx === null ? view.height * BETWEEN_SHARE : BETWEEN_MIN_PX;
@@ -83,7 +88,7 @@ export function fitDialogue({ view, pixelRatio, panelWidthPx }: Where): Dialogue
     const left = room >= BOX_MIN_PX ? pastCard : CORE_CARD_LEFT_PX;
     return { left, widthPx: Math.round(Math.max(BOX_MIN_PX, room + pastCard - left)), busts: null };
   }
-  const busts = fitBusts(scale, pixelRatio);
+  const busts = fitBusts(scale, pixelRatio, eyeRow);
   const widthPx = Math.round(Math.min(room, taken(busts) + view.height * BETWEEN_SHARE));
   const middle = Math.round((view.width - widthPx) / 2);
   if (panelWidthPx === null) return { left: middle, widthPx, busts };

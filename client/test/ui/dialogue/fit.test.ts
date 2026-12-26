@@ -45,6 +45,20 @@ test("your heads are nearly the same size and your eyes nearly level", () => {
   });
 });
 
+test("your bust moves to meet eyes that are higher or lower than usual, but keeps its hair and never floats", () => {
+  for (const view of SCREENS) for (const pixelRatio of RATIOS) {
+    const at = (eyeRow: number) => fitDialogue({ view, pixelRatio, panelWidthPx: null, eyeRow }).busts!;
+    const tops = [30, 45, 52, 60, 73, 90].map((row) => at(row).you.topPx);
+    tops.slice(1).forEach((top, i) => assert.ok(top >= tops[i]!, `${tops}`));
+    for (const row of [30, 90]) {
+      const { you, framePx } = at(row);
+      assert.ok(you.topPx + you.sizePx >= framePx - 1e-9 && you.topPx + 6 * (you.sizePx / BUST_SIZE) >= -1e-9, `${row}`);
+    }
+  }
+  const { you, framePx } = fitDialogue({ view: { width: 1280, height: 720 }, pixelRatio: 1, panelWidthPx: null, eyeRow: 73 }).busts!;
+  assert.ok(Math.abs(you.topPx + YOURS.eyes * 4 - 73 * 2) <= 1, `${you.topPx} of ${framePx}`);
+});
+
 test("neither floats over the box, nor loses the top of its hair", () => {
   every(({ framePx, you }, _, where) => {
     assert.ok(you.topPx + you.sizePx >= framePx - 1e-9, where);

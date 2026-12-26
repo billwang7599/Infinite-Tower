@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { NPC_IDS } from "@infinite-tower/shared";
-import { faultOf, place, PORTRAITS } from "../../scripts/place-portraits.js";
+import { eyeRows, faultOf, keyOf, place, PORTRAITS, readRows } from "../../scripts/place-portraits.js";
 import { readPng, writePng, type Image } from "../../scripts/png.js";
 import { PORTRAIT_NAMES, PORTRAIT_SIZE, portraitUrl } from "../../src/gfx/portraits/pictures.js";
 import { NPC_LOOKS } from "../../src/visuals/npcs/index.js";
@@ -46,8 +46,8 @@ test("a picture written is the picture read back", () => {
 test("a new set goes in by name; whoever isn't in it is told, and other files are left out", () => {
   const from = folder(), to = folder();
   for (const name of ["wenna", "aldric", "player-short"]) writeFileSync(join(from, `${name}.png`), writePng(picture(90)));
-  const { placed, missing } = place(from, to);
-  assert.deepEqual(placed, ["aldric", "wenna"]);
+  const { placed, missing } = place([from], to);
+  assert.deepEqual(Object.keys(placed), ["aldric", "wenna"]);
   assert.equal(missing.length, NPC_IDS.length - 2);
   assert.deepEqual(readdirSync(to).sort(), ["aldric.png", "wenna.png"]);
   assert.equal(faultOf(readPng(join(to, "wenna.png"))), null);
@@ -58,7 +58,30 @@ test("one bad picture stops the whole set, and says whose and why", () => {
   writeFileSync(join(from, "wenna.png"), writePng(picture(90)));
   writeFileSync(join(from, "bram.png"), writePng(picture(90, { soft: true })));
   writeFileSync(join(from, "edda.png"), writePng(picture(90, { size: 64 })));
-  assert.throws(() => place(from, to), /bram has 1 half-clear pixels\n {2}edda is 64x64/);
+  assert.throws(() => place([from], to), /bram has 1 half-clear pixels\n {2}edda is 64x64/);
   assert.deepEqual(readdirSync(to), []);
-  assert.throws(() => place(folder(), to), /Nobody's portrait/);
+  assert.throws(() => place([folder()], to), /Nobody's portrait/);
+});
+
+test("each comes from the first folder that has them", () => {
+  const newest = folder(), older = folder(), to = folder();
+  writeFileSync(join(newest, "bram.png"), writePng(picture(90)));
+  for (const name of ["bram", "wenna"]) writeFileSync(join(older, `${name}.png`), writePng(picture(200)));
+  assert.deepEqual(place([newest, older], to).placed, { bram: newest, wenna: older });
+  assert.deepEqual([readPng(join(to, "bram.png")).rgba[16], readPng(join(to, "wenna.png")).rgba[16]], [90, 200]);
+});
+
+test("an eye row belongs to one picture: a new picture of the same person has none until it's read", () => {
+  const to = folder();
+  for (const name of Object.values(PORTRAIT_NAMES)) writeFileSync(join(to, `${name}.png`), writePng(picture(90)));
+  const rows = { [keyOf("bram", picture(90))]: 70, [keyOf("wenna", picture(200))]: 40 }, { source, unread } = eyeRows(rows, to);
+  assert.match(source, / bram: 70,/);
+  assert.match(source, / wenna: 52,/);
+  assert.equal(unread.length, NPC_IDS.length - 1);
+  assert.ok(!unread.includes(keyOf("bram", picture(90))));
+});
+
+test("the eye rows shipped are those of the pictures shipped", () => {
+  const { source } = eyeRows(readRows());
+  assert.equal(readFileSync(new URL("../../src/gfx/portraits/eyeRows.ts", import.meta.url), "utf8"), source);
 });
