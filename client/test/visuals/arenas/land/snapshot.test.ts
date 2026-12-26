@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { MeshBuilder, NullEngine, PointLight, Scene, TransformNode, UniversalCamera, Vector3 } from "@babylonjs/core";
+import { DirectionalLight, MeshBuilder, NullEngine, PointLight, Scene, TransformNode, UniversalCamera, Vector3 } from "@babylonjs/core";
 import { inArena, tileAt, type FightPlace } from "@infinite-tower/shared";
 import { WORLD } from "../../../../../server/src/core/world/index.js";
 import { arenaSky } from "../../../../src/visuals/arenas/land/sky.js";
@@ -8,7 +8,7 @@ import { landArena, lightsNear } from "../../../../src/visuals/arenas/land/snaps
 import { smoothCanvas } from "../../../../src/visuals/overworld/paint/texture.js";
 import { smoothGround } from "../../../../src/visuals/overworld/smooth.js";
 import { terrainArt } from "../../../../src/visuals/overworld/terrainArt.js";
-import { createSky } from "../../../../src/visuals/sky/sky.js";
+import { createSky, SHADOW_ANCHOR } from "../../../../src/visuals/sky/sky.js";
 import { stubCanvas } from "../../../fixtures/canvas.js";
 
 stubCanvas();
@@ -17,14 +17,15 @@ const ORCHARD: FightPlace = { x: -66.5, z: -30.5, turnRad: 0 }, SHORE: FightPlac
 
 function stage() {
   const scene = new Scene(new NullEngine()), camera = new UniversalCamera("eye", Vector3.Zero(), scene);
-  const ctx = { scene, camera, sky: createSky(scene) } as never, own = { art: terrainArt(scene), models: () => null };
+  const sky = createSky(scene), ctx = { scene, camera, sky } as never, own = { art: terrainArt(scene), models: () => null };
   // As if the overworld had painted its ground already, so only what the ring changes is painted here.
   const { pxPerTile } = smoothGround()!, picture = smoothCanvas(scene, "ground", 16 * pxPerTile, 16 * pxPerTile, () => {});
   return {
     scene,
     build(place: FightPlace) {
-      const root = new TransformNode("arena", scene);
-      const job = landArena(ctx, own, { map: layout, flow: new Map(), ground: () => picture }, place, RADIUS_M, root, []);
+      const root = new TransformNode("arena", scene), lights = lightsNear(layout, place, 20, RADIUS_M);
+      sky.look(arenaSky("grass-field"), lights);
+      const job = landArena(ctx, own, { map: layout, flow: new Map(), ground: () => picture }, place, RADIUS_M, root, lights);
       while (!job.next().done);
       return root;
     },
@@ -80,6 +81,16 @@ describe("a fight's piece of the land", () => {
     const [light] = lightsNear(layout, place, 20, RADIUS_M);
     assert.ok(light);
     assert.ok(Math.abs(light.at.x + 20) < 1 && Math.abs(light.at.z) < 1);
+  });
+
+  test("by a fire the land throws no shadows from it, only from the sun (six drawings of everything)", () => {
+    const { build, scene } = stage(), fire = layout.campfires[0]!, casts = (type: typeof PointLight | typeof DirectionalLight) =>
+      scene.lights.filter((l) => l instanceof type && l.getShadowGenerator()).flatMap((l) => l.getShadowGenerator()!.getShadowMap()!.renderList!)
+        .filter((m) => m.name !== SHADOW_ANCHOR).length;
+    build({ x: fire.x + 8, z: fire.z, turnRad: 0 });
+    assert.equal(casts(PointLight), 0);
+    assert.ok(casts(DirectionalLight) > 0);
+    scene.dispose();
   });
 
   test("only a fire right by the ring throws shadows", () => {

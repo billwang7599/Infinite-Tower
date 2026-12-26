@@ -115,7 +115,8 @@ export function* landArena(
     whole.add(chunkKey(rect.x, rect.z));
     for (const m of d.meshes) scene.addMesh(m);
     for (const m of d.meshes) if (m.material) ownOutline(m.material);
-    for (const [m, only] of d.casters) if (nearRing(m, radiusM + SHADES_IN_M)) sky.castShadows(m, only);
+    // By a fire only the fighters throw shadows: it draws each caster six times over.
+    for (const [m, only = "direct"] of d.casters) if (only === "direct" && nearRing(m, radiusM + SHADES_IN_M)) sky.castShadows(m, only);
     for (const m of d.coarse) m.setEnabled(false);
     for (const t of d.trees) trees.push(treeIn(place, t.name, t.spot, Math.hypot(t.spot.x - place.x, t.spot.z - place.z) < SHADE_TILES));
     yield;
