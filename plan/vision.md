@@ -231,7 +231,8 @@ come from the world. ("Unique" already means a thing that exists once.) Not buil
   details are in [core.md](core.md).
 - **Dying is hardcore**: everything you carry drops where you fell, and today the core loses its fill (or a step). Words,
   skillbook pages, the story and inscriptions are kept. HP and stamina carry over between fights and logins.
-- A character is a name, boy or girl (words NPCs use, never a look) and a hair style and colour, classless. Everyone
+- A character is a name, boy or girl and a hair style and colour, classless. Boy or girl is
+  the words NPCs use and your portrait's face (lashes, brows, blush); body, eyes and clothes are shared. Everyone
   wears one default body for now, told apart by name, hair and gear, with one anonymous profile picture. A second body may
   come later on the same skeleton, animations and hitbox.
 

@@ -56,7 +56,7 @@ function Visit({ character, price }: { character: Character; price: number }) {
       <div className="flex min-h-0 flex-1 gap-6 overflow-y-auto px-7 pt-3 pb-4">
         <div className={`relative flex h-64 w-88 shrink-0 cut-12 clip-cut ${WELL}`}>
           {/* Light behind them, so dark hair shows on dark stone. */}
-          <span className="absolute inset-0 bg-radial from-bone/75 from-15% via-bone/30 to-transparent to-75%" />
+          <span className="absolute inset-0 bg-radial-[ellipse_at_38%_45%] from-bone/75 from-15% via-bone/30 to-transparent to-80%" />
           <div className="relative -ml-3 flex w-60 items-end justify-center">
             <YourPortrait id="barber-portrait" of={{ ...character, hair: picked }} sizePx={256} />
           </div>

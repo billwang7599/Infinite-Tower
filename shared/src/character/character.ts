@@ -9,7 +9,7 @@ export const CHARACTER_NAME_RULES = {
   min: 2, max: 16, pattern: "^[A-Za-z0-9' \\-]+$", allowed: "letters, digits, spaces, ' or -",
 } as const satisfies TextRules;
 
-/** Only how the game refers to you (words, never looks). */
+/** How the game refers to you, and which face your portrait has; body, eyes and clothes are everyone's. */
 export const GENDERS = ["boy", "girl"] as const;
 export type Gender = (typeof GENDERS)[number];
 
