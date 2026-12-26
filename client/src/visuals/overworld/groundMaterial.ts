@@ -28,7 +28,7 @@ export interface GroundLook {
   wet: number;
 }
 
-export const GROUND_LOOKS: Record<Theme | "arena", GroundLook> = {
+export const GROUND_LOOKS: Record<Theme, GroundLook> = {
   "grass-field": { pictureBump: 1.6, rollBump: 0.25, patch: 0.09, wet: 0 },
   kingdom: { pictureBump: 1.4, rollBump: 0.12, patch: 0.06, wet: 0 },
   mistwood: { pictureBump: 1.6, rollBump: 0.3, patch: 0.1, wet: 0.75 },
@@ -37,7 +37,6 @@ export const GROUND_LOOKS: Record<Theme | "arena", GroundLook> = {
   mere: MERE_GROUND,
   moor: MOOR_GROUND,
   loomsend: LOOMSEND_GROUND,
-  arena: { pictureBump: 1.4, rollBump: 0.2, patch: 0.07, wet: 0 },
 };
 
 /**
@@ -50,7 +49,7 @@ const TUFT_SHADOW = { heights: [0.05, 0.12, 0.21, 0.34, 0.52], reach: 2.4, dark:
 /** Sunk this deep (tiles), overworld ground has lost all its bump; the water's surface is lower still. */
 const SUNK_FLAT_TILES = 0.06;
 
-const UNIFORMS = "uniform vec4 groundLook;\nuniform vec4 groundTexel;\nuniform vec4 groundSun;\nuniform vec4 groundWetBox;\nuniform vec4 groundWetCorners;";
+const UNIFORMS = "uniform vec4 groundLook;\nuniform vec4 groundTexel;\nuniform vec4 groundSun;\nuniform vec4 groundWetBox;\nuniform vec4 groundWetCorners;\nuniform vec4 groundFrame;";
 
 const DEFS = `${LAND_NOISE_GLSL}
 float groundWet;
@@ -68,13 +67,16 @@ const SURFACE = `#ifdef DIFFUSE
   float gC = groundLuma(baseColor.rgb);
   float gR = groundLuma(texture2D(diffuseSampler, gUV + vec2(groundTexel.x, 0.0)).rgb);
   float gU = groundLuma(texture2D(diffuseSampler, gUV + vec2(0.0, groundTexel.y)).rgb);
-  vec2 gXZ = vPositionW.xz;
+  // The spot on the map, whichever way and at whatever size this scene shows it (bladeMaterial.ts's LandFrame).
+  vec2 gXZ = groundFrame.zw + vec2(dot(vPositionW.xz, groundFrame.xy), dot(vPositionW.xz, vec2(-groundFrame.y, groundFrame.x)));
+  float gPerUnit = length(groundFrame.xy);
+  vec2 gTurn = groundFrame.xy / gPerUnit;
   float gN = landNoise(gXZ * 1.1), gNX = landNoise((gXZ + vec2(0.08, 0.0)) * 1.1), gNZ = landNoise((gXZ + vec2(0.0, 0.08)) * 1.1);
   // Sunk ground (a bank into water) lies flat: its paint turns from land to bed there, and as bump that step caught the
   // moon along a far bank as a pale line.
-  float gFlat = groundSun.w * smoothstep(0.0, ${SUNK_FLAT_TILES.toFixed(3)}, -vPositionW.y);
+  float gFlat = groundSun.w * smoothstep(0.0, ${SUNK_FLAT_TILES.toFixed(3)}, -vPositionW.y * gPerUnit);
   vec2 gSlope = (vec2(gR - gC, gU - gC) * groundLook.x + vec2(gNX - gN, gNZ - gN) * groundLook.y * 12.0) * (1.0 - gFlat);
-  normalW = normalize(vec3(-gSlope.x, 1.0, -gSlope.y));
+  normalW = normalize(vec3(-dot(gSlope, vec2(gTurn.x, -gTurn.y)), 1.0, -dot(gSlope, gTurn.yx)));
   baseColor.rgb *= 1.0 + groundLook.z * (2.0 * landPatch(gXZ) - 1.0);
   // The damp share, blended over the chunk from its corners (groundWet.ts), so it fades across a border.
   vec2 gWetT = clamp((gXZ - groundWetBox.xy) * groundWetBox.zw, 0.0, 1.0);
@@ -83,7 +85,7 @@ const SURFACE = `#ifdef DIFFUSE
   baseColor.rgb *= 1.0 - 0.3 * groundWet;
   // Only on the overworld's chunks, which have a rect.
   if (groundWetBox.z > 0.0 && groundSun.y > 0.02) {
-    vec2 gSlant = groundSun.xz / groundSun.y;
+    vec2 gSlant = vec2(dot(groundSun.xz, gTurn), dot(groundSun.xz, vec2(-gTurn.y, gTurn.x))) / groundSun.y;
     gSlant *= min(1.0, ${TUFT_SHADOW.reach.toFixed(2)} / max(length(gSlant), 0.001));
     vec2 gToSun = gSlant * groundWetBox.zw;
     float gShade = 0.0;
@@ -124,7 +126,7 @@ class GroundPlugin extends MaterialPluginBase {
       ubo: [
         { name: "groundLook", size: 4, type: "vec4" }, { name: "groundTexel", size: 4, type: "vec4" },
         { name: "groundSun", size: 4, type: "vec4" }, { name: "groundWetBox", size: 4, type: "vec4" },
-        { name: "groundWetCorners", size: 4, type: "vec4" },
+        { name: "groundWetCorners", size: 4, type: "vec4" }, { name: "groundFrame", size: 4, type: "vec4" },
       ],
       fragment: UNIFORMS,
     };
@@ -137,6 +139,8 @@ class GroundPlugin extends MaterialPluginBase {
     ubo.updateFloat4("groundLook", pictureBump * bump, rollBump * bump, patch, wet);
     ubo.updateFloat4("groundTexel", this.texelUV, this.texelUV, 0, 0);
     ubo.updateFloat4("groundSun", s[0], s[1], s[2], this.flatSunk ? 1 : 0);
+    const { cos, sin, x, z } = bladeFrame.land;
+    ubo.updateFloat4("groundFrame", cos, sin, x, z);
     const w = this.wet;
     if (w) {
       ubo.updateFloat4("groundWetBox", w.rect.x, w.rect.z, 1 / w.rect.w, 1 / w.rect.h);

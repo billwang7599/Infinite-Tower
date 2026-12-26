@@ -1,3 +1,4 @@
+import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import {
   CHUNK_TILES, chunkKey, chunksNear, dampFactor, distToRect, tileAt, VIEW, type Rect, type Vec2, type Vec3,
   type WorldMap,
@@ -114,6 +115,8 @@ export interface WorldDrawing {
   /** Every chunk within MUST_BUILD_TILES of where the last frame looked is built: nothing missing round you. */
   groundBuilt(): boolean;
   face(yawRad: number): void;
+  /** The picture of a chunk's ground, once it's drawn. */
+  groundOf(chunk: Rect): DynamicTexture | null;
   /** What the camera makes room for, in the chunks near you. */
   solids(): readonly Solid[];
   dispose(): void;
@@ -298,6 +301,7 @@ export function worldDrawing(view: OverworldScene, state: OverworldState, art: T
       yawRad = yaw;
       for (const c of chunks) if (c.level !== "none") c.drawing?.face(yaw);
     },
+    groundOf: ({ x, z }) => chunks.find((c) => c.rect.x === x && c.rect.z === z)?.drawing?.ground ?? null,
     solids: () => solids ??= chunks.flatMap((c) => (c.level === "near" ? c.drawing?.solids ?? [] : [])),
     dispose() {
       offTier();

@@ -40,8 +40,8 @@ const NAMES: readonly ModelName[] = [
   ] as ModelName[]),
 ];
 
-export async function loadSceneryModels(scene: Scene): Promise<SceneryModels> {
-  const [parts, trees] = await Promise.all([loadModels(scene, NAMES, LOAD_TIMEOUT_MS), loadTrees(scene, LOAD_TIMEOUT_MS)]);
+export async function loadSceneryModels(scene: Scene, waitMs = LOAD_TIMEOUT_MS): Promise<SceneryModels> {
+  const [parts, trees] = await Promise.all([loadModels(scene, NAMES, waitMs), loadTrees(scene, waitMs)]);
   for (const [name, model] of parts) {
     for (const part of model) {
       if (!part.material) continue;

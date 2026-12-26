@@ -15,11 +15,19 @@ export function smoothTexture(
   scene: Scene, name: string, width: number, height: number, paint: (pixels: Uint8ClampedArray) => void,
   wrap = false,
 ): DynamicTexture {
+  return smoothCanvas(scene, name, width, height, (ctx) => {
+    const image = ctx.createImageData(width, height);
+    paint(image.data);
+    ctx.putImageData(image, 0, 0);
+  }, wrap);
+}
+
+/** The same, drawn on its canvas. */
+export function smoothCanvas(
+  scene: Scene, name: string, width: number, height: number, draw: (ctx: CanvasRenderingContext2D) => void, wrap = false,
+): DynamicTexture {
   const tex = new DynamicTexture(name, { width, height }, scene, true, Texture.TRILINEAR_SAMPLINGMODE);
-  const ctx = tex.getContext() as CanvasRenderingContext2D;
-  const image = ctx.createImageData(width, height);
-  paint(image.data);
-  ctx.putImageData(image, 0, 0);
+  draw(tex.getContext() as CanvasRenderingContext2D);
   tex.anisotropicFilteringLevel = SMOOTH_ANISOTROPY;
   tex.wrapU = tex.wrapV = wrap ? Texture.WRAP_ADDRESSMODE : Texture.CLAMP_ADDRESSMODE;
   tex.hasAlpha = false;

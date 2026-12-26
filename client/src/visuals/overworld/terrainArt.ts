@@ -40,7 +40,7 @@ export interface TerrainArt {
   prop(kind: PropKind, mirrored: boolean, variant?: number): PropTemplate;
 }
 
-export function lit(scene: Scene, name: string, tex: DynamicTexture): StandardMaterial {
+export function lit(scene: Scene, name: string, tex: Texture): StandardMaterial {
   const m = new StandardMaterial(name, scene);
   m.diffuseTexture = tex;
   m.specularColor = Color3.Black();

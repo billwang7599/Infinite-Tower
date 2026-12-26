@@ -165,7 +165,8 @@ export function castleTopAt(map: WorldMap, x: number, z: number): number {
   return kindAt(map, x, z) === "castleWall" ? blockAt(map, x, z)!.topY : 0;
 }
 
-export function chunkScenery(map: WorldMap, chunk: Rect): Scenery {
+/** `houses`: its houses, when `map` is only a piece of the land they were cut from. */
+export function chunkScenery(map: WorldMap, chunk: Rect, houses = houseLedges(map, chunk)): Scenery {
   const keys = new Map<string, Block>(), keyAt = new Map<string, string>();
   for (let x = chunk.x; x < chunk.x + chunk.w; x++) {
     for (let z = chunk.z; z < chunk.z + chunk.h; z++) {
@@ -182,7 +183,7 @@ export function chunkScenery(map: WorldMap, chunk: Rect): Scenery {
       ledges.push({ rect, ...block });
     }
   }
-  ledges.push(...houseLedges(map, chunk));
+  ledges.push(...houses);
   for (const rect of wholeRuns(map, chunk, "fountain")) ledges.push({ rect, topY: FOUNTAIN_RIM_Y, look: "fountain" });
   for (const rect of wholeRuns(map, chunk, "statue")) ledges.push({ rect, topY: PLINTH_Y, look: "plinth" });
   for (const rect of wholeRuns(map, chunk, "lamp")) ledges.push({ rect, topY: 0, look: "lamp" });

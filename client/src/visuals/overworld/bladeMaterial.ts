@@ -21,6 +21,13 @@ const GLOW = { wrap: 0.2, toward: 2.4, sharpness: 4 };
 const STEM = { foot: { short: 0.96, tall: 0.4 }, tip: 1.28, from: 0, to: 0.7, warm: 0.35 };
 
 /**
+ * How a scene's ground lies on the map: map spot = (x, z) + the scene's spot turned and shrunk by (`cos`, `sin`), which
+ * hold tiles a unit too. The overworld's scene is the map; a fight's shows a piece of it turned and in metres.
+ */
+export interface LandFrame { cos: number; sin: number; x: number; z: number }
+export const AS_IT_LIES: LandFrame = { cos: 1, sin: 0, x: 0, z: 0 };
+
+/**
  * What every blade material reads each frame: the wind's clock, the eye (and how far blades reach), the way to the sun
  * and the walkers. Set once a frame by whatever draws the land; the materials only copy it into their uniforms.
  */
@@ -34,12 +41,14 @@ export const bladeFrame = {
   /** Columns of two 4x4s: x, z, radius, unused per walker; a radius of 0 is nobody. */
   pushA: Matrix.Zero(),
   pushB: Matrix.Zero(),
+  land: AS_IT_LIES,
 };
 
 const PUSH_A = new Float32Array(16), PUSH_B = new Float32Array(16);
 
 /** `feet`: x, z pairs, nearest first. */
-export function setBladeFrame(scene: Scene, eye: { x: number; y: number; z: number }, fadeTiles: number, feet: readonly number[]): void {
+export function setBladeFrame(scene: Scene, eye: { x: number; y: number; z: number }, fadeTiles: number, feet: readonly number[], land = AS_IT_LIES): void {
+  bladeFrame.land = land;
   bladeFrame.time = windTime(performance.now());
   bladeFrame.eye[0] = eye.x;
   bladeFrame.eye[1] = eye.y;
