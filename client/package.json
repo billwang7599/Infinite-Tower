@@ -6,7 +6,8 @@
     "dev": "vite",
     "build": "tsc -p . && vite build",
     "preview": "vite preview",
-    "trace": "tsx scripts/trace-portraits.ts"
+    "trace": "tsx scripts/trace-portraits.ts",
+    "portraits": "tsx scripts/place-portraits.ts"
   },
   "dependencies": {
     "@babylonjs/core": "^9.0.0",

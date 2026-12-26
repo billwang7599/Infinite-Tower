@@ -1,58 +1,11 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { inflateSync } from "node:zlib";
 import { ACCENTS, EYES, FIXED, HAIR, type Ramp } from "../src/gfx/look/palette.js";
+import { readPng, type Image } from "./png.js";
 
 export const SOURCES = fileURLToPath(new URL("../art/sd/", import.meta.url));
 const OUTPUT = fileURLToPath(new URL("../src/gfx/look/base.ts", import.meta.url));
 const SIZE = 64;
-
-interface Image {
-  width: number;
-  height: number;
-  rgba: Uint8Array;
-}
-
-export function readPng(path: string): Image {
-  const file = readFileSync(path);
-  let width = 0, height = 0, depth = 0, type = 0, palette: Buffer | null = null;
-  const data: Buffer[] = [];
-  for (let at = 8; at < file.length;) {
-    const length = file.readUInt32BE(at), kind = file.toString("latin1", at + 4, at + 8);
-    const body = file.subarray(at + 8, at + 8 + length);
-    if (kind === "IHDR") {
-      width = body.readUInt32BE(0); height = body.readUInt32BE(4); depth = body[8]!; type = body[9]!;
-      if (body[12]) throw new Error(`${path}: interlaced PNGs aren't read`);
-    } else if (kind === "PLTE") palette = body;
-    else if (kind === "IDAT") data.push(body);
-    at += 12 + length;
-  }
-  if (depth !== 8) throw new Error(`${path}: only 8-bit PNGs are read`);
-  const channels = ({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 } as Record<number, number>)[type];
-  if (!channels) throw new Error(`${path}: PNG color type ${type}`);
-  const raw = inflateSync(Buffer.concat(data)), stride = width * channels;
-  const pixels = new Uint8Array(height * stride);
-  for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)]!;
-    for (let x = 0; x < stride; x++) {
-      const v = raw[y * (stride + 1) + 1 + x]!;
-      const a = x >= channels ? pixels[y * stride + x - channels]! : 0;
-      const b = y > 0 ? pixels[(y - 1) * stride + x]! : 0;
-      const c = x >= channels && y > 0 ? pixels[(y - 1) * stride + x - channels]! : 0;
-      const p = a + b - c, pa = Math.abs(p - a), pb = Math.abs(p - b), pc = Math.abs(p - c);
-      const predicted = [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][filter]!;
-      pixels[y * stride + x] = (v + predicted) & 255;
-    }
-  }
-  const rgba = new Uint8Array(width * height * 4);
-  for (let i = 0; i < width * height; i++) {
-    const p = pixels.subarray(i * channels, (i + 1) * channels);
-    const rgb = type === 3 ? [...palette!.subarray(p[0]! * 3, p[0]! * 3 + 3)]
-      : channels < 3 ? [p[0]!, p[0]!, p[0]!] : [...p.subarray(0, 3)];
-    rgba.set([...rgb, channels === 4 ? p[3]! : channels === 2 ? p[1]! : 255], i * 4);
-  }
-  return { width, height, rgba };
-}
 
 const CHARS = {
   skin: "abcdef", cloth: "ghijkl", hair: "mnopqr", iris: "stuvwx", white: "yzABCD", line: "EFGHIJ", mouth: "KLMNOP",
