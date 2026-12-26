@@ -63,6 +63,16 @@ describe("a fight's piece of the land", () => {
     scene.dispose();
   });
 
+  test("the quarry's many steps are drawn as one a chunk, each still where it stands", () => {
+    const { build, scene } = stage(), at = { x: 2.5, z: 40.5, turnRad: 0 };
+    const steps = build(at).getChildMeshes().filter((m) => /^ledge-/.test(m.name) && m.getTotalVertices() > 0);
+    const chunks = wholeChunks(layout, at).length;
+    assert.ok(steps.length <= 4 * chunks, `${steps.length} in ${chunks} chunks`);
+    // The face over the pit's west side, metres from the ring's middle.
+    assert.ok(steps.some((m) => { const b = m.getBoundingInfo().boundingBox; return b.maximumWorld.y > 6 && b.minimumWorld.x < -30; }));
+    scene.dispose();
+  });
+
   test("the lake is on its true side, turned with the fight", () => {
     const { build, scene } = stage();
     const water = [...Array(41)].flatMap((_, i) => [...Array(41)].map((_, k) => ({ x: SHORE.x + i - 20, z: SHORE.z + k - 20 })))

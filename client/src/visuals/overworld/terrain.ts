@@ -4,7 +4,7 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix, Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -154,12 +154,19 @@ export function* buildChunk(
     m.freezeWorldMatrix();
     receivers.push(m);
   };
+  const blocks: Mesh[] = [], tops: Mesh[] = [];
   for (const [i, ledge] of scenery.ledges.entries()) {
     if (ledge.look === "lamp") continue;
     const ground = i === 0 ? carved.ground : null;
     const built = ground ? null : art.town.build(map, ledge, `${name}-${i}`);
     const [top, side] = art.looks[ledge.look as keyof TerrainArt["looks"]] ?? art.looks.quarry;
     const parts = built ?? buildLedge(scene, ledge, `${name}-${i}`, ground ? field : top, side, ground);
+    // In a fight nothing opens a hole in a ledge, so a quarry's many steps are drawn as one.
+    if (cut && !built && !ground && !ledge.awning) {
+      blocks.push(parts[0]!);
+      tops.push(parts[1]!);
+      continue;
+    }
     const awning = ledge.awning ? art.stalls.awning({ ...ledge, awning: ledge.awning }, i) : [];
     parts.push(...awning);
     for (const m of awning) casters.push([m]);
@@ -174,6 +181,13 @@ export function* buildChunk(
     if (ledge.topY > 0) standing.push({ ledge, parts, open: 0, wide: 0 });
     yield;
   }
+  for (const m of [...merged(blocks), ...merged(tops)]) {
+    settle(m);
+    if (m.name.startsWith("ledge-top")) continue;
+    casters.push([m]);
+    castFromFarSide(m);
+  }
+  yield;
   const lamps = art.town.lamps(scenery.ledges.filter((l) => l.look === "lamp"), name);
   if (lamps) {
     settle(lamps);
@@ -298,6 +312,17 @@ function buildLedge(
   }
   ground.material = top;
   return [block, ground];
+}
+
+/** Those of one material as one mesh, named after its first. */
+function merged(meshes: readonly Mesh[]): Mesh[] {
+  const alike = new Map<unknown, Mesh[]>();
+  for (const m of meshes) alike.set(m.material, [...alike.get(m.material) ?? [], m]);
+  return [...alike.values()].map((of) => {
+    const { name } = of[0]!, whole = Mesh.MergeMeshes(of, true, true)!;
+    whole.name = name;
+    return whole;
+  });
 }
 
 function scaleUVs(mesh: Mesh, u: number, v: number): void {
