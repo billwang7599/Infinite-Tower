@@ -2,7 +2,7 @@
 /** The row the eyes are on in each townsperson's picture, from the top. */
 export const EYE_ROWS: Readonly<Record<string, number>> = {
   aldric: 50,
-  bette: 59,
+  bette: 58,
   bram: 52,
   bryn: 58,
   corwin: 55,
@@ -17,13 +17,13 @@ export const EYE_ROWS: Readonly<Record<string, number>> = {
   maren: 62,
   mirela: 45,
   nim: 68,
-  odo: 55,
-  osric: 70,
+  odo: 53,
+  osric: 78,
   ottilie: 62,
-  perrin: 45,
-  sorrel: 49,
-  tamsin: 47,
+  perrin: 57,
+  sorrel: 57,
+  tamsin: 52,
   tobin: 64,
   wenna: 49,
-  ysolde: 58,
+  ysolde: 47,
 };
