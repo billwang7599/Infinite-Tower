@@ -71,6 +71,10 @@ export function createGame({ drawing, audio, actions, ui, settings, battle, over
   for (const store of ui.keyStores) store.subscribe(updateInput);
   settings.graphics.subscribe(() => quality.choose(settings.graphics.get().quality));
   updateInput();
+  ui.dialogue.subscribe(() => {
+    const { open, npc } = ui.dialogue.get();
+    overworld.talkTo(open ? npc : null);
+  });
 
   const setMode = (next: Mode | null) => {
     mode = next;

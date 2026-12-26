@@ -5,6 +5,7 @@ import { roomAhead } from "../../modes/overworld/cameraRoom.js";
 import { cameraSteady } from "../../modes/overworld/cameraSteady.js";
 import { placeCamera } from "../../modes/overworld/cameraPlace.js";
 import { orbitFor } from "../../modes/overworld/lens.js";
+import { pairOf, TALK, TalkEase, talkFov, talkPitch } from "../../modes/overworld/talkView.js";
 import { orbitBack } from "../../modes/orbit.js";
 import { leanFor, type OverworldScene } from "./scene.js";
 import { worldDrawing, type WorldDrawing } from "./chunks.js";
@@ -35,7 +36,7 @@ export function overworldStage(view: OverworldScene): OverworldStage {
   const target = new Vector3(), feet = { x: 0, y: 0, z: 0 };
   const ambient = createAmbient(view);
   let facedYaw = NaN, distanceTiles = view.state.cameraDistanceTiles, pitchRad = view.state.cameraPitchRad;
-  const steady = cameraSteady(), look = new Vector3(), lit = new Vector3();
+  const steady = cameraSteady(), talkEase = new TalkEase(), look = new Vector3(), lit = new Vector3();
   const follow = () => {
     if (view.state.map === world?.map) return false;
     world?.dispose();
@@ -66,9 +67,18 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     distanceTiles = fresh ? state.cameraDistanceTiles
       : Math.exp(damp(Math.log(distanceTiles), Math.log(state.cameraDistanceTiles), ZOOM_RATE, dt));
     // What the player chose, less what a wall in the way takes from it.
-    const out = orbitBack(view.yawRad, 0), orbit = orbitFor(pitchRad, distanceTiles);
-    const drawn = steady.step(roomAhead(world.solids(), target, player, out, orbit), orbit, dt, fresh);
-    const { eye, viewRad, fovRad } = placeCamera(target, view.yawRad, pitchRad, orbit, drawn);
+    const talk = talkEase.step(state.talkingTo, player, dt, fresh);
+    const pair = talk && pairOf(player, talk.them, view.yawRad), share = talk?.share ?? 0;
+    const mix = (from: number, to: number) => from + (to - from) * share;
+    const aside = pair ? { x: (pair.middle.x - player.x) * share, z: (pair.middle.z - player.z) * share } : { x: 0, z: 0 };
+    const focus = { x: target.x + aside.x, y: target.y, z: target.z + aside.z };
+    const walker = { x: player.x + aside.x, z: player.z + aside.z };
+    const wishRad = pair ? mix(pitchRad, talkPitch(pitchRad, pair)) : pitchRad;
+    const out = orbitBack(view.yawRad, 0), orbit = orbitFor(wishRad, mix(distanceTiles, Math.max(distanceTiles, TALK.nearTiles)));
+    const drawn = steady.step(roomAhead(world.solids(), focus, walker, out, orbit), orbit, dt, fresh);
+    const placed = placeCamera(focus, view.yawRad, wishRad, orbit, drawn), { eye, viewRad } = placed;
+    const reachTiles = Math.min(drawn.distanceTiles, orbit.distanceTiles);
+    const fovRad = pair ? mix(placed.fovRad, talkFov(placed.fovRad, pair, reachTiles, viewRad, orbit.pivotTiles)) : placed.fovRad;
     view.leanRad = leanFor(viewRad);
     const ahead = orbitBack(view.yawRad, viewRad);
     camera.position.set(eye.x, eye.y, eye.z);
