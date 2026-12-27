@@ -6,7 +6,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
-import { PLAYER, type Entity } from "@infinite-tower/shared";
+import { isPlayerLook, PLAYER, type Entity } from "@infinite-tower/shared";
 import { ITEM_RAMPS } from "../../../gfx/items/items.js";
 import type { Picture } from "../../../gfx/look/art.js";
 import { BATTLE_BUILDS } from "../../../gfx/look/body.js";
@@ -71,7 +71,7 @@ export const toMetres = (s: Section): Section => ({
   y: s.y * M_PER_PX, x: s.x * M_PER_PX, z: s.z * M_PER_PX, dz: (s.dz ?? 0) * M_PER_PX, dx: (s.dx ?? 0) * M_PER_PX,
 });
 
-export type MaterialKey = RampName | "face" | "hair";
+export type MaterialKey = RampName | "face" | "hair" | "tie";
 
 export interface Kit {
   scene: Scene;
@@ -130,8 +130,12 @@ export function buildPerson(
   wear: Readonly<Record<string, PersonWear>> = STARTER_WEAR, body: PersonMesh | null = personMesh(),
 ): PersonModel {
   const { look } = b, build = BATTLE_BUILDS[look.body];
-  const ramps: Readonly<Record<string, Ramp>> = { ...ITEM_RAMPS, ...colorsOf(look) };
+  const ramps: Readonly<Record<string, Ramp>> = {
+    ...ITEM_RAMPS, ...colorsOf(look), tie: colorsOf(look).accent!,
+    ...(isPlayerLook(look) && { accent: colorsOf(look).leather! }), // a player's hem and cuffs, as brown as their strap
+  };
   const materials = new Map<MaterialKey, StandardMaterial>(), meshes: Mesh[] = [];
+  const trims = (key: MaterialKey) => key === "accent" || key === "tie";
   const mat = (key: MaterialKey): StandardMaterial => {
     let m = materials.get(key);
     if (m) return m;
@@ -144,9 +148,9 @@ export function buildPerson(
       // Its brightness as a grey material and its hue as a one-texel picture: as a plain colour, bright light clipped
       // each channel to 1 before the colour was applied, so pale skin (hands, ears, neck) burned to white beside the
       // peach face. Split, it's lit as bright as before and clips to its own hue.
-      // The accent (a sash, cuffs) is drawn part way to its deepest tone: a rich trim, never a neon stripe.
+      // The accent (a sash, cuffs, a hair tie) is drawn part way to its deepest tone: a rich trim, never a neon stripe.
       const base = Color3.FromHexString(ramps[key]![BASE]);
-      const color = key === "accent" ? Color3.Lerp(base, Color3.FromHexString(ramps[key]![DEEP]), ACCENT_DEPTH) : base;
+      const color = trims(key) ? Color3.Lerp(base, Color3.FromHexString(ramps[key]![DEEP]), ACCENT_DEPTH) : base;
       const bright = Math.max(color.r, color.g, color.b, 1e-3);
       m = personMaterial(scene, `person-${key}`, new Color3(bright, bright, bright));
       m.diffuseTexture = pictureTexture(scene, `person-${key}`, flatPicture(color.scale(1 / bright)), false);
@@ -154,7 +158,7 @@ export function buildPerson(
     // The palette's own tones: the outline's colour, and the shade side's hue (a skin's shadow leans pink).
     const ramp = ramps[key === "face" ? "skin" : key]!;
     const lit = Color3.FromHexString(ramp[BASE]);
-    markToon(m, { base: key === "accent" ? Color3.Lerp(lit, Color3.FromHexString(ramp[DEEP]), ACCENT_DEPTH) : lit,
+    markToon(m, { base: trims(key) ? Color3.Lerp(lit, Color3.FromHexString(ramp[DEEP]), ACCENT_DEPTH) : lit,
       shadow: Color3.FromHexString(ramp[SHADOW]) });
     materials.set(key, m);
     return m;
@@ -212,7 +216,8 @@ export function buildPerson(
     for (const p of from.parts) {
       if (p.region === "hair" && !p.name.startsWith(`${look.hair}-`)) continue;
       const sways = p.region === "hair" && !p.name.endsWith("-still");
-      const mesh = part(partMesh(scene, `person-${p.name}`, p, from.bones), p.joints ? holder : sways ? joints.hair : head, mat(p.material as MaterialKey));
+      const mesh = part(partMesh(scene, `person-${p.name}`, p, from.bones), p.joints ? holder : sways ? joints.hair : head,
+        mat(p.region === "hair" && p.material === "accent" ? "tie" : p.material as MaterialKey));
       if (p.joints) bend(mesh, p, on);
     }
     for (const [slot, worn] of Object.entries(wear)) {

@@ -1,15 +1,12 @@
 import { UniversalCamera } from "@babylonjs/core/Cameras/universalCamera.js";
 import type { AbstractEngine } from "@babylonjs/core/Engines/abstractEngine.js";
-import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
-import { Material } from "@babylonjs/core/Materials/material.js";
 import { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { Matrix, Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
-import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
+import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
 import { DefaultRenderingPipeline } from "@babylonjs/core/PostProcesses/RenderPipeline/Pipelines/defaultRenderingPipeline.js";
 import { Scene } from "@babylonjs/core/scene.js";
 import { PLAYER_LOOK, type EnemyId, type Entity, type Look, type WornGear } from "@infinite-tower/shared";
+import { SPRITE_TILT_RAD } from "./cards.js";
 import type { SpriteView } from "../../gfx/views.js";
 import type { OverworldState } from "../../modes/overworld/components.js";
 import { LENS } from "../../modes/overworld/lens.js";
@@ -55,8 +52,6 @@ export interface OverworldScene {
   spread: Map<Entity, number>;
 }
 
-/** Radians every upright picture leans back from vertical, toward facing the camera, seen from a little above. */
-export const SPRITE_TILT_RAD = 0.3;
 /** A monster's or a thing's feet are this share of its picture's height above the bottom edge; a person's: figure.ts. */
 export const FOOT_SHARE = 0.1;
 
@@ -125,25 +120,6 @@ export function spritePictures(
   const paints = (of: Draws, way = ""): Paints<StandardMaterial> => Object.fromEntries(Object.entries(of).map(
     ([view, draw]) => [view, () => spriteMaterial(scene, `${name}-${view}${way}`, draw)]));
   return new Pictures({ ...paints(draws), side: paints({ side: draws.side }).side! }, paints(left, "-left"));
-}
-
-export function cutoutMaterial(scene: Scene, name: string, tex: DynamicTexture): StandardMaterial {
-  const m = new StandardMaterial(name, scene);
-  m.diffuseTexture = tex;
-  m.useAlphaFromDiffuseTexture = true;
-  m.transparencyMode = Material.MATERIAL_ALPHATEST;
-  m.backFaceCulling = false;
-  m.specularColor = Color3.Black();
-  m.disableLighting = true;
-  m.emissiveColor = Color3.White();
-  return m;
-}
-
-export function standingQuad(scene: Scene, name: string, width: number, height: number, footShare = 0): Mesh {
-  const m = MeshBuilder.CreatePlane(name, { width, height }, scene);
-  m.bakeTransformIntoVertices(Matrix.Translation(0, height * (0.5 - footShare), 0));
-  m.rotation.x = SPRITE_TILT_RAD;
-  return m;
 }
 
 export const drawPile: SpriteDraw = (px) => {

@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BUST_SIZE } from "../../../src/gfx/portraits/busts.js";
 import { PORTRAIT_SIZE } from "../../../src/gfx/portraits/pictures.js";
 import { BETWEEN_SHARE, BUST_INSET_PX, fitDialogue, type BustsFit } from "../../../src/ui/dialogue/fit.js";
 import { CORE_CARD_LEFT_PX, MARGIN_PX, type Size } from "../../../src/ui/hud/layout.js";
@@ -26,53 +25,40 @@ const every = (check: (busts: BustsFit, pixelRatio: number, where: string) => vo
 const whole = (n: number) => Math.abs(n - Math.round(n)) < 1e-9;
 
 test("each bust's pixels are a whole number of the screen's own, and sit on them", () => {
-  every(({ them, you }, pixelRatio, where) => {
-    assert.ok(whole((them.sizePx * pixelRatio) / PORTRAIT_SIZE), where);
-    assert.ok(whole((you.sizePx * pixelRatio) / BUST_SIZE), where);
+  every(({ framePx, them, you }, pixelRatio, where) => {
+    assert.ok(whole((framePx * pixelRatio) / PORTRAIT_SIZE), where);
     for (const { leftPx, topPx } of [them, you]) assert.ok(whole(leftPx * pixelRatio) && whole(topPx * pixelRatio), where);
   });
 });
 
-/** Eyes to chin, in each one's own pixels, and the eyes' row (measured on Wenna's picture and your drawing). */
-const THEIRS = { face: 24, eyes: 52 }, YOURS = { face: 13.5, eyes: 29.5 };
+/** Eyes to chin, and the eyes' row (measured on Wenna's picture and yours). */
+const THEIRS = { face: 24, eyes: 52 }, YOURS = { face: 26, eyes: 55 };
 
 test("your heads are nearly the same size and your eyes nearly level", () => {
+  assert.ok(Math.abs(YOURS.face / THEIRS.face - 1) < 0.15);
   every(({ framePx, them, you }, _, where) => {
-    const a = them.sizePx / PORTRAIT_SIZE, b = you.sizePx / BUST_SIZE, ratio = (YOURS.face * b) / (THEIRS.face * a);
-    assert.ok(ratio > 0.9 && ratio < 1.15, `${where}: ${ratio}`);
-    const off = (you.topPx + YOURS.eyes * b - (them.topPx + THEIRS.eyes * a)) / framePx;
+    const off = (you.topPx - them.topPx) / framePx + (YOURS.eyes - THEIRS.eyes) / PORTRAIT_SIZE;
     assert.ok(Math.abs(off) < 0.05, `${where}: ${off}`);
   });
 });
 
-test("your bust moves to meet eyes that are higher or lower than usual, but keeps its hair and never floats", () => {
+test("your bust sinks to meet eyes lower than usual, but never floats over the box or all but goes behind it", () => {
   for (const view of SCREENS) for (const pixelRatio of RATIOS) {
     const at = (eyeRow: number) => fitDialogue({ view, pixelRatio, panelWidthPx: null, eyeRow }).busts!;
     const tops = [30, 45, 52, 60, 73, 90].map((row) => at(row).you.topPx);
     tops.slice(1).forEach((top, i) => assert.ok(top >= tops[i]!, `${tops}`));
-    for (const row of [30, 90]) {
-      const { you, framePx } = at(row);
-      assert.ok(you.topPx + you.sizePx >= framePx - 1e-9 && you.topPx + 6 * (you.sizePx / BUST_SIZE) >= -1e-9, `${row}`);
-    }
+    assert.ok(tops[0] === 0 && tops.at(-1)! <= 0.12 * at(90).framePx, `${tops}`);
   }
-  const { you, framePx } = fitDialogue({ view: { width: 1280, height: 720 }, pixelRatio: 1, panelWidthPx: null, eyeRow: 73 }).busts!;
-  assert.ok(Math.abs(you.topPx + YOURS.eyes * 4 - 73 * 2) <= 1, `${you.topPx} of ${framePx}`);
-});
-
-test("neither floats over the box, nor loses the top of its hair", () => {
-  every(({ framePx, you }, _, where) => {
-    assert.ok(you.topPx + you.sizePx >= framePx - 1e-9, where);
-    // Your hair starts on the seventh row.
-    assert.ok(you.topPx + 6 * (you.sizePx / BUST_SIZE) >= 0, where);
-  });
+  const { you } = fitDialogue({ view: { width: 1280, height: 720 }, pixelRatio: 1, panelWidthPx: null, eyeRow: 65 }).busts!;
+  assert.equal(you.topPx, (65 - YOURS.eyes) * 2);
 });
 
 test("your shoulders stand in the middle of your end of the box, and never hang over it", () => {
   every(({ framePx, you }, _, where) => {
-    // Your drawing's shoulders fill columns 6 to 70.
-    const each = you.sizePx / BUST_SIZE, from = you.leftPx + 6 * each, to = you.leftPx + 71 * each;
+    // They fill columns 30 to 111.
+    const each = framePx / PORTRAIT_SIZE, from = you.leftPx + 30 * each, to = you.leftPx + 112 * each;
     assert.ok(Math.abs(from - (framePx - to)) <= 1 + 1e-9, `${where}: ${from} and ${framePx - to}`);
-    assert.ok(from > -BUST_INSET_PX / 2 && to < framePx + BUST_INSET_PX / 2, where);
+    assert.ok(from > 0 && to < framePx, where);
   });
 });
 

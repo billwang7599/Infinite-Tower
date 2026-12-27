@@ -3,7 +3,7 @@
  * there is to choose of a look: the rest is the same for every player (PLAYER_LOOK).
  */
 import { DEFAULT_HAIR, GENDERS, LOOK_OPTIONS, type Character, type Hair } from "@infinite-tower/shared";
-import { HAIR } from "../../../gfx/look/palette.js";
+import { PLAYER_HAIRS } from "../../../gfx/look/palette.js";
 import { BASE } from "../../../gfx/look/pixels.js";
 import type { Asked } from "../../state.js";
 
@@ -38,7 +38,7 @@ export const optionName = (id: string): string => id.charAt(0).toUpperCase() + i
 
 /** The colour an option is, if it's one. */
 export const swatchOf = (key: Row["key"], id: string): string | null =>
-  key === "color" ? HAIR[id as Hair["color"]][BASE] : null;
+  key === "color" ? PLAYER_HAIRS[id as Hair["color"]][BASE] : null;
 
 export const valueOf = (choices: Choices, key: Row["key"]): string => choices[key];
 

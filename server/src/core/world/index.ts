@@ -1,5 +1,4 @@
-import type { ArenaDef, Rect, Vec2 } from "@infinite-tower/shared";
-import { GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA, QUARRY_ARENA, WARLOCK_MIRE_ARENA } from "./arenas.js";
+import type { Rect, Vec2 } from "@infinite-tower/shared";
 import type { Region } from "./region.js";
 import { CAIRN_MOOR } from "./regions/cairn-moor.js";
 import { CASTLE_WARD } from "./regions/castle-ward.js";
@@ -21,10 +20,6 @@ const DEFS = [
 
 export const WORLD = composeWorld(DEFS, ROADS);
 
-export const ARENAS: Record<string, ArenaDef> = Object.fromEntries(
-  [GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA, WARLOCK_MIRE_ARENA, QUARRY_ARENA].map((a) => [a.id, a]),
-);
-
 export const START_REGION = CASTLE_WARD.id;
 
 /** Bound to a pad that's gone, or a region without one, you wake on the start region's. */
@@ -45,9 +40,3 @@ export function inRegion(id: string, at: Vec2): Vec2 {
 }
 
 export const regionRect = (id: string, area: Rect): Rect => ({ ...area, ...inRegion(id, area) });
-
-export function getArena(id: string): ArenaDef {
-  const arena = ARENAS[id];
-  if (!arena) throw new Error(`Unknown arena "${id}"`);
-  return arena;
-}

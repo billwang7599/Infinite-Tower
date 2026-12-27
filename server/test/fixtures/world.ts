@@ -14,8 +14,6 @@ export const TEST_REGION: RegionDef = {
     row >= 8 && row < 12 ? `${".".repeat(18)}""""${".".repeat(18)}` : ".".repeat(40)),
   campfires: [{ x: -12, z: 0 }],
   spawn: { x: -15, z: 0 },
-  arenaId: "grass-field",
-  duelArenaId: "kobold-ruins",
   spawns: [{ enemy: "wild-boar", at: { x: 14, z: 5 }, respawnTime: 3 }],
   grass: { stepDist: 1, chance: 0.5, enemies: [{ enemy: "wild-boar", weight: 1 }] },
 };

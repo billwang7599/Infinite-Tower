@@ -14,7 +14,7 @@ export const LOOMSEND_MOOD: SkyLook = {
   skyLight: { color: rgb(0.74, 0.8, 0.92), ground: rgb(0.46, 0.46, 0.48), intensity: 0.6 },
   sun: { color: rgb(1, 0.95, 0.88), intensity: 1.5 },
   moon: { color: rgb(0.8, 0.84, 0.95), intensity: 0.85, nightFill: 1.05, skyTint: rgb(1.26, 1.1, 0.82),
-    airTint: rgb(1.14, 1.04, 0.78), fight: { intensity: 1.05, nightFill: 1.3 } },
+    airTint: rgb(1.14, 1.04, 0.78), fight: { intensity: 0.95, nightFill: 1.1 } },
   grade: {
     exposure: 1.16, contrast: 1.08,
     global: { hue: 220, density: 3, saturation: -34 },

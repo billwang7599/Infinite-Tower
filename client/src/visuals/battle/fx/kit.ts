@@ -1,6 +1,6 @@
 import type { Scene } from "@babylonjs/core/scene.js";
 import {
-  Body, Enemy, Health, Player, seededRandom, type ArenaLook, type Entity, type Vec3, type World,
+  Body, Enemy, Health, Player, seededRandom, type Entity, type Theme, type Vec3, type World,
 } from "@infinite-tower/shared";
 import { LocalPlayer } from "../../../modes/components.js";
 import { createCards, type Cards } from "./cards.js";
@@ -26,9 +26,9 @@ export interface FxKit {
   contact(kind: ContactKind, at: Vec3, way: Vec3 | null, scale?: number): void;
   /** Bits knocked loose from a struck body (bits.ts). */
   spray(bits: { cards: CardBurst[]; sparks: SparkBurst | null }, at: Vec3, way: Vec3 | null): void;
-  kick(look: ArenaLook | undefined, kick: Kick, feet: Vec3, way: Vec3 | null): void;
+  kick(look: Theme | undefined, kick: Kick, feet: Vec3, way: Vec3 | null): void;
   /** Each frame, for each fighter: footwork, poise breaks and deaths from its state changing. */
-  watch(world: World, e: Entity, at: Vec3, look: ArenaLook | undefined, dtS: number): void;
+  watch(world: World, e: Entity, at: Vec3, look: Theme | undefined, dtS: number): void;
   forget(e: Entity): void;
   tick(dtS: number): void;
   clear(): void;
@@ -81,15 +81,15 @@ export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
       for (const b of bits.cards) throwCards(b, at, way, 1, false);
       if (bits.sparks) sparks.burst(bits.sparks, at, way, fx.sparkShare);
     },
-    kick(look, kick, feet, way) {
+    kick(land, kick, feet, way) {
       if (!fxNow().footwork) return;
-      const style = floorStyle(look), share = KICK_SHARE[kick], back = way && { x: -way.x, y: 0, z: -way.z };
+      const style = floorStyle(land), share = KICK_SHARE[kick], back = way && { x: -way.x, y: 0, z: -way.z };
       const y = floorY(feet) + 0.08, at = { x: feet.x, y, z: feet.z };
       throwCards({ ...style.puff, fromM: style.puff.fromM * share, toM: style.puff.toM * share }, at, back, share, false);
       if (style.bits) throwCards(style.bits, at, back, share, false);
       if (style.ripple && kick !== "charge") throwCards(style.ripple, at, null, 1, false);
     },
-    watch(world, e, at, look, dtS) {
+    watch(world, e, at, land, dtS) {
       const enemy = world.get(e, Enemy), player = world.get(e, Player), health = world.get(e, Health);
       const now = {
         action: player?.action ?? null, state: enemy?.state ?? null, grounded: player?.grounded ?? null,
@@ -109,13 +109,13 @@ export function createFx(scene: Scene, floorY: (at: Vec3) => number): FxKit {
           const taker = world.first(LocalPlayer, Body)?.[2].pos;
           if (taker && fxNow().contact) essence(at, taker);
         } else if (m === "poiseBreak") kit.contact("poiseBreak", at, null);
-        else kit.kick(look, m, feet, way);
+        else kit.kick(land, m, feet, way);
       }
       if (charging(now)) {
         now.clodS -= dtS;
         if (now.clodS <= 0) {
           now.clodS = CHARGE_CLOD_TIME;
-          kit.kick(look, "charge", feet, way);
+          kit.kick(land, "charge", feet, way);
         }
       }
     },

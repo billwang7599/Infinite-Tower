@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { creationScale } from "../../../../src/ui/screens/creation/styles.js";
 
 const PADDING_PX = 64;
-/** The soul, its name and the two sheets, as designed (px); at 820 and taller, the taller soul. */
-const DESIGNED = { width: 960, height: 660 };
+/** The soul, its name and the two sheets, as designed (px); the soul is your portrait. */
+const DESIGNED = { width: 960, height: 720 };
 
 test("the creation screen stays as designed up to 1920 × 1080, then grows with the window and still fits it", () => {
   for (const [width, height] of [[1280, 720], [1600, 900], [1920, 1080]] as const) {

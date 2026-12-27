@@ -8,7 +8,7 @@ export const nextWay = (way: number): number => (way + 1) % WAYS;
 
 /** In the starter clothes. */
 export function chibiAt(look: Look, way: number): Picture {
-  const { view, side } = drawingFor(way), drawn = drawChibi(look, view);
+  const { view, side } = drawingFor(way), drawn = drawChibi(look, view, undefined, side === 1);
   // Every turned drawing faces the screen's left.
   return side === 1 ? mirrored(drawn) : drawn;
 }

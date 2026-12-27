@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { LOOK_OPTIONS, NPC_IDS, PLAYER_LOOK, type NpcId } from "@infinite-tower/shared";
+import { LOOK_OPTIONS, NPC_IDS, PLAYER_LOOK, type Look, type NpcId } from "@infinite-tower/shared";
 import type { Picture } from "../../../src/gfx/look/art.js";
 import { BEARD_TYPES, type Beard } from "../../../src/gfx/look/beard.js";
 import { COSTUME_COLORS, GARMENTS, chibiSkin, type CostumePiece } from "../../../src/gfx/look/costume/index.js";
@@ -9,6 +9,9 @@ import { EYES, FIXED } from "../../../src/gfx/look/palette.js";
 import { BASE, SHADOW } from "../../../src/gfx/look/pixels.js";
 import { wornWear } from "../../../src/gfx/look/worn/index.js";
 import { NPC_LOOKS } from "../../../src/visuals/npcs/index.js";
+
+/** A plain look that isn't a player's: they have clothes of their own (tunic.ts). */
+const TOWNSFOLK: Look = { ...PLAYER_LOOK, outfit: "slate" };
 
 const PIECES = Object.keys(GARMENTS) as CostumePiece["wear"][];
 const townsfolk = Object.entries(NPC_LOOKS) as [NpcId, { look: DrawnLook }][];
@@ -51,7 +54,7 @@ describe("costumes", () => {
   const HEADWEAR = new Set<string>(["headscarf", "headband", "cooksCap", "circlet", "crown", "hairpin", "glasses"]);
   test("each piece shows from every side it can be seen from, on every body; headwear on every haircut", () => {
     for (const wear of PIECES) for (const body of LOOK_OPTIONS.body) for (const hair of HEADWEAR.has(wear) ? LOOK_OPTIONS.hair : ["short"] as const) {
-      const look = { ...PLAYER_LOOK, body, hair };
+      const look = { ...TOWNSFOLK, body, hair };
       for (const facing of CHIBI_FACINGS) {
         const n = differ(drawChibi(look, facing), drawChibi({ ...look, costume: [{ wear, color: "gilt" }] }, facing));
         const hidden = wear === "glasses" && (facing === "back" || facing === "backQuarter"); // they're on the face
@@ -69,7 +72,7 @@ describe("costumes", () => {
   });
 
   test("bands go round the head: inside its silhouette, and lower at the sides than in the middle", () => {
-    const LOOK = { ...PLAYER_LOOK, hair: "long" } as const;
+    const LOOK = { ...TOWNSFOLK, hair: "long" } as const;
     for (const wear of ["circlet", "headband"] as const) for (const facing of CHIBI_FACINGS) {
       const bare = drawChibi(LOOK, facing), pic = drawChibi({ ...LOOK, costume: [{ wear, color: "gilt" }] }, facing);
       const rows = new Map<number, number>(), first = COSTUME_COLORS.gilt[0], cloth = COSTUME_COLORS.gilt;
@@ -100,8 +103,8 @@ describe("costumes", () => {
     ] as const;
     for (const wear of PIECES) for (const [gear, facings] of GEAR) for (const facing of facings) {
       if ("cap" in gear && HEADWEAR.has(wear)) continue; // one hat at a time
-      const bare = drawChibi(PLAYER_LOOK, facing, wornWear({})), geared = drawChibi(PLAYER_LOOK, facing, wornWear(gear));
-      const dressed = drawChibi({ ...PLAYER_LOOK, costume: [{ wear, color: "white" }] }, facing, wornWear(gear));
+      const bare = drawChibi(TOWNSFOLK, facing, wornWear({})), geared = drawChibi(TOWNSFOLK, facing, wornWear(gear));
+      const dressed = drawChibi({ ...TOWNSFOLK, costume: [{ wear, color: "white" }] }, facing, wornWear(gear));
       let seen = 0, kept = 0;
       for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
         if (hexAt(bare, x, y) === hexAt(geared, x, y)) continue;
@@ -116,7 +119,7 @@ describe("costumes", () => {
 describe("the chibi's hands", () => {
   test("are skin, not a line, from every side, on every body and every townsperson", () => {
     const looks: [string, DrawnLook][] = [
-      ...LOOK_OPTIONS.body.flatMap((body) => LOOK_OPTIONS.skin.map((skin) => [`${body} ${skin}`, { ...PLAYER_LOOK, body, skin }] as [string, DrawnLook])),
+      ...LOOK_OPTIONS.body.flatMap((body) => LOOK_OPTIONS.skin.map((skin) => [`${body} ${skin}`, { ...TOWNSFOLK, body, skin }] as [string, DrawnLook])),
       ...townsfolk.map(([id, { look }]) => [id, look] as [string, DrawnLook]),
     ];
     for (const [name, look] of looks) for (const facing of CHIBI_FACINGS) {
@@ -129,7 +132,7 @@ describe("the chibi's hands", () => {
 });
 
 describe("the chibi's face", () => {
-  const LOOK = { ...PLAYER_LOOK, eyeColor: "violet", skin: "porcelain" } as const;
+  const LOOK = { ...TOWNSFOLK, eyeColor: "violet", skin: "porcelain" } as const;
 
   test("looks straight ahead: every eye type is its own mirror image from the front", () => {
     for (const eyes of LOOK_OPTIONS.eyes) {

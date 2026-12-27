@@ -64,8 +64,8 @@ const redrawn = (piece: Piece | undefined, by: (draw: Draw) => Draw): Piece | un
   piece && { ...piece, ...Object.fromEntries(LEG_LAYERS.flatMap((l) => (piece[l] ? [[l, by(piece[l])]] : []))) };
 
 /** Facing `facing`, turned to our left as every chibi is drawn, with `foot` ahead. */
-export function drawStep(look: DrawnLook, facing: ChibiFacing, foot: Foot, wear?: Wear): Picture {
-  const sketch = chibiSketch(look, facing, wear), { frame, parts } = sketch;
+export function drawStep(look: DrawnLook, facing: ChibiFacing, foot: Foot, wear?: Wear, flipped?: boolean): Picture {
+  const sketch = chibiSketch(look, facing, wear, flipped), { frame, parts } = sketch;
   if (facing === "side") {
     const steps = sideSteps(foot, frame.legs, toTheAnkles(look.costume) ? toes : () => true), hips: Mask = (x, y) => y === HIP_Y && frame.legs(x, y);
     return render({ ...sketch, frame: { ...frame, legs: hips }, parts: parts.map(([part, piece]) => [part, redrawn(piece, steps)]) });

@@ -10,7 +10,7 @@ import { instanceModel, modelFrom } from "../../../src/visuals/models/load.js";
 import type { ModelName } from "../../../src/visuals/models/catalog.js";
 import { createSky, type MapLight } from "../../../src/visuals/sky/sky.js";
 import { makeToon } from "../../../src/visuals/toon/fighters.js";
-import { arenaSky } from "../../../src/visuals/arenas/index.js";
+import { arenaSky } from "../../../src/visuals/arenas/land/sky.js";
 
 const PUBLIC = fileURLToPath(new URL("../../../public/models/", import.meta.url));
 const bytes = (name: ModelName) => new Uint8Array(readFileSync(`${PUBLIC}${name}.glb`));
@@ -46,7 +46,7 @@ describe("solid models cast from their far side", () => {
     const scene = new Scene(new NullEngine());
     const sky = createSky(scene);
     const lamp: MapLight = { at: { x: 0, y: 3, z: 0 }, color: new Color3(1, 0.8, 0.6), intensity: 1, rangeM: 30, flicker: 0 };
-    sky.look(arenaSky("forest-clearing", "grass-field"), [lamp]);
+    sky.look(arenaSky("grass-field"), [lamp]);
     scene.activeCamera = new FreeCamera("cam", new Vector3(0, 2, -8), scene);
     const root = new TransformNode("root", scene);
     const lit = instanceModel(await modelFrom(scene, bytes("rock-c")), root, "rock-c", [{ x: 2, z: 1, scale: 1, yaw: 0 }],

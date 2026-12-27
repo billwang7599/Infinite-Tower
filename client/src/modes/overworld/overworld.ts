@@ -234,7 +234,7 @@ export function createOverworld({ world, actions, hud, you, camera }: OverworldO
         state.cameraDistanceTiles = zoomBy(state.cameraDistanceTiles, polled.zoom, minTiles, maxTiles);
         const move = mapMove(polled.move, camera.get().overworldTurns);
         Object.assign(state.playerFrom, playerPos());
-        prediction.step({ moveX: move.x, moveZ: move.z });
+        prediction.step({ moveX: move.x, moveZ: move.z }, camera.get().overworldTurns);
         accumulator -= FIXED_DT;
       }
       state.stepFraction = accumulator / FIXED_DT;

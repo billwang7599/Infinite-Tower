@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HAIR } from "../../../../src/gfx/look/palette.js";
+import { HAIR, PLAYER_HAIRS } from "../../../../src/gfx/look/palette.js";
 import { BASE, DEEP, LIGHT, SHADOW, SHINE } from "../../../../src/gfx/look/pixels.js";
 import { drawnTones, HAIR_STRIPS, hairPicture, hairTone } from "../../../../src/visuals/battle/person/hairPicture.js";
 
@@ -30,6 +30,17 @@ test("near-black hair is drawn greyer and darker than its ramp, so the noon sun 
     if (name !== "black") { assert.deepEqual(drawn, own, name); continue; }
     assert.ok(Math.max(...drawn) < Math.max(...own) && drawn[2]! - drawn[0]! < (own[2]! - own[0]!) / 2);
   }
+  const black = drawnTones(PLAYER_HAIRS.black)[BASE]!;
+  assert.ok(black[2]! - black[0]! < 11, `a player's black: ${black}`);
   const { width, height, rgba } = hairPicture(HAIR.black);
   assert.equal(rgba.length, width * height * 4);
+});
+
+test("a player's strongest colours are held back, so the noon sun doesn't make them glow, but stay their own hue and apart", () => {
+  const chroma = (c: readonly number[]) => (Math.max(...c) - Math.min(...c)) / 255;
+  const drawn = Object.values(PLAYER_HAIRS).map((ramp) => drawnTones(ramp)[BASE]!);
+  for (const c of drawn) assert.ok(chroma(c) <= 0.41, `${c}`);
+  const red = drawnTones(PLAYER_HAIRS.red)[BASE]!;
+  assert.ok(red[0]! > 1.8 * red[1]! && red[0]! > 1.8 * red[2]!, `still red: ${red}`);
+  assert.equal(new Set(drawn.map(String)).size, drawn.length);
 });

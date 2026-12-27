@@ -43,7 +43,7 @@ ${WIND_GLSL}`;
 
 const BEND = `{
   vec3 plantFoot = finalWorld[3].xyz;
-  float plantDist = distance(plantFoot, plantEye.xyz), plantTall = length(finalWorld[1].xyz), plantUp = plantBend.z;
+  float plantAway = distance(plantFoot, plantEye.xyz), plantDist = plantAway * plantClock.y, plantTall = length(finalWorld[1].xyz), plantUp = plantBend.z;
   float plantGrow = 1.0 - smoothstep(plantLand.w * ${f(FAR.shrinkFrom)}, plantLand.w, plantDist);
   // Wider with distance, and never edge-on to nothing.
   vec3 plantOff = mat3(finalWorld) * vec3(plantBend.x, 0.0, plantBend.y);
@@ -53,7 +53,7 @@ const BEND = `{
     float plantFaces = dot(plantOff.xz / plantHalf, plantRight);
     worldPos.xz += plantOff.xz * plantDist * ${f(FAR.widen)}
       + plantRight * (plantFaces < 0.0 ? -1.0 : 1.0) * plantHalf * (1.0 - abs(plantFaces)) * (0.45 + plantDist * ${f(FAR.widen)})
-      + plantOff.xz / plantHalf * max(0.0, plantDist * ${f(FAR.finest)} - plantHalf);
+      + plantOff.xz / plantHalf * max(0.0, plantAway * ${f(FAR.finest)} - plantHalf);
   }
   vec2 plantWind = windAt(plantFoot.xz, plantClock.x), plantWay = vec2(${f(WIND.dirX)}, ${f(WIND.dirZ)});
   // Drawn at its own height, a form is squashed: undone for its normals, or every blade would be lit from the side.
@@ -128,8 +128,8 @@ class PlantPlugin extends MaterialPluginBase {
   }
 
   override bindForSubMesh(ubo: UniformBuffer): void {
-    const { eye, toSun, sunLight, time, fadeTiles } = bladeFrame;
-    ubo.updateFloat4("plantClock", time, 0, 0, 0);
+    const { eye, toSun, sunLight, time, fadeTiles, land } = bladeFrame;
+    ubo.updateFloat4("plantClock", time, Math.hypot(land.cos, land.sin), 0, 0);
     ubo.updateFloat4("plantEye", eye[0], eye[1], eye[2], fadeTiles);
     ubo.updateFloat4("plantSun", toSun[0], toSun[1], toSun[2], 0);
     ubo.updateFloat4("plantSunLight", sunLight[0], sunLight[1], sunLight[2], 0);

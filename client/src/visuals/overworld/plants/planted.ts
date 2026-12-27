@@ -51,7 +51,7 @@ export function plantAll(scene: Scene, root: TransformNode, name: string, form: 
   mesh.thinInstanceSetBuffer(LAND_KIND, land, 4, true);
   const side = form.reach + ROOM_TILES;
   mesh.getBoundingInfo().reConstruct(
-    new Vector3(area.x - side, low - 0.05, area.z - side), new Vector3(area.x + area.w + side, top + 0.1, area.z + area.h + side));
+    new Vector3(area.x - side, low - 0.05, area.z - side), new Vector3(area.x + area.w + side, top + 0.1, area.z + area.h + side), mesh.computeWorldMatrix(true));
   mesh.freezeWorldMatrix();
   return {
     mesh,

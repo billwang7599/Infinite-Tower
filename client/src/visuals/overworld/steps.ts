@@ -3,7 +3,7 @@
  * time as someone is seen walking that way, and let go once they've all stood a while.
  */
 import type { StandardMaterial } from "@babylonjs/core/Materials/standardMaterial.js";
-import type { WornGear } from "@infinite-tower/shared";
+import { isPlayerLook, type WornGear } from "@infinite-tower/shared";
 import { CHIBI_FACINGS, type ChibiFacing, type DrawnLook } from "../../gfx/look/look.js";
 import { FEET, OTHER_FOOT, type Foot } from "../../gfx/look/stride.js";
 import { lopsided, wornKey } from "../../gfx/look/worn/index.js";
@@ -24,9 +24,9 @@ export function personPictures(
   { scene }: OverworldScene, look: DrawnLook, gear: WornGear, foot?: Foot,
 ): Pictures<StandardMaterial> {
   const draws = Object.fromEntries(CHIBI_FACINGS.map((view) => [view, chibiDraw(look, view, gear, foot)])) as Record<ChibiFacing, SpriteDraw>;
-  const left = lopsided(gear) ? {
-    frontQuarter: chibiDrawLeft(look, "frontQuarter", gear, foot), backQuarter: chibiDrawLeft(look, "backQuarter", gear, foot),
-  } : {};
+  // A player's strap is over the same shoulder whichever way they're turned.
+  const strapped = isPlayerLook(look), turned = (view: "frontQuarter" | "side" | "backQuarter") => ({ [view]: chibiDrawLeft(look, view, gear, foot) });
+  const left = { ...((strapped || lopsided(gear)) && { ...turned("frontQuarter"), ...turned("backQuarter") }), ...(strapped && turned("side")) };
   return spritePictures(scene, foot ? "overworld-step" : "overworld-look", draws, left);
 }
 

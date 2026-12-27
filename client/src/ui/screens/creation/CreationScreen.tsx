@@ -4,7 +4,7 @@
  * System says goodbye and the white clears off the world. Nothing is saved until Yes. A character from before hair was
  * a choice comes here once too, asked only for that.
  */
-import { CHARACTER_NAME_RULES, playerLook } from "@infinite-tower/shared";
+import { CHARACTER_NAME_RULES } from "@infinite-tower/shared";
 import { useEffect, useReducer, useState } from "react";
 import type { MenuAction } from "../../../settings/bindings.js";
 import { useAction } from "../../components/useAction.js";
@@ -60,6 +60,8 @@ function Creation({ ask }: { ask: Asked }) {
   const [typedName, setName] = useState(() => (username ?? "").replaceAll("_", " ").slice(0, CHARACTER_NAME_RULES.max));
   const name = ask === "hair" ? character?.name ?? "" : typedName;
   const [choices, setChoices] = useState(FIRST_CHOICES);
+  // Asked only for hair, they already are one.
+  const gender = (ask === "hair" && character?.gender) || choices.gender;
   const [nameError, setNameError] = useState<string | null>(null);
   const [answer, setAnswer] = useState(0);
 
@@ -157,7 +159,7 @@ function Creation({ ask }: { ask: Asked }) {
         >
           <div className="flex w-[960px] shrink-0 flex-col items-center gap-6" style={{ zoom }}>
             <div className="animate-rise motion-reduce:animate-none">
-              <SoulFigure name={name} look={playerLook({ name, gender: choices.gender, hair: hairOf(choices) })} still={still} />
+              <SoulFigure character={{ name, gender, hair: hairOf(choices) }} still={still} zoom={zoom} />
             </div>
             {/* One row under the soul, as tall as each other. The maker stays (faded) after Yes, so nothing jumps. */}
             <div className="grid w-full grid-cols-2 gap-5">

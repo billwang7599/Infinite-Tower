@@ -519,7 +519,7 @@ describe("pressed against the arena's wall", () => {
 
   function walkedToWall(angle: number): Fight {
     const fight = new Fight({
-      arena: { id: "test", radius: RADIUS_M, look: "forest-clearing" },
+      arena: { radius: RADIUS_M, theme: "grass-field", place: { x: 0, z: 0, turnRad: 0 } },
       players: [{
         at: { x: 0, y: 0.05, z: 0 }, vitals: { hp: maxHpOf(BASE_STATS), stamina: staminaMaxOf(BASE_STATS) },
         stats: BASE_STATS, core: newCore(), burden: "light", book: [],

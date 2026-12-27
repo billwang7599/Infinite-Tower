@@ -1,6 +1,7 @@
 /** One of the two talking, standing free behind their end of the box: a shade dimmer while they listen. */
 import { AnonymousPicture } from "../components/AnonymousPicture.js";
-import { Bust, type Face } from "./Bust.js";
+import type { Face } from "../components/Drawing.js";
+import { Bust } from "./Bust.js";
 import { BUST_INSET_PX, type BustFit } from "./fit.js";
 import { isMirrored, SIDE_OF, type Who } from "./sides.js";
 

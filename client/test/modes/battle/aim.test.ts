@@ -86,7 +86,7 @@ describe("an arrow loosed at the crosshair", () => {
 
   function archer(spot: Vec3, wallM: number) {
     const fight = new Fight({
-      arena: { id: "test", radius: wallM, look: "forest-clearing" },
+      arena: { radius: wallM, theme: "grass-field", place: { x: 0, z: 0, turnRad: 0 } },
       players: [{
         at: { x: 0, y: 0.05, z: 0 }, vitals: { hp: maxHpOf(BASE_STATS), stamina: staminaMaxOf(BASE_STATS) },
         stats: BASE_STATS, core: newCore(), burden: "light", book: [],
@@ -152,7 +152,7 @@ describe("an arrow loosed at the crosshair", () => {
   test("at a foe pressed close on your right, with the crosshair on its middle, it hits and the fight says so", () => {
     const SMALL: EnemyDef = { ...STATUE, radius: 0.3 }, wallM = 8;
     const fight = new Fight({
-      arena: { id: "test", radius: wallM, look: "forest-clearing" },
+      arena: { radius: wallM, theme: "grass-field", place: { x: 0, z: 0, turnRad: 0 } },
       players: [{
         at: { x: 0, y: 0.05, z: 0 }, vitals: { hp: maxHpOf(BASE_STATS), stamina: staminaMaxOf(BASE_STATS) },
         stats: BASE_STATS, core: newCore(), burden: "light", book: [],

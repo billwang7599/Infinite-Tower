@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Effect } from "@babylonjs/core";
-import { leanFor, overHead, SPRITE_TILT_RAD } from "../../../src/visuals/overworld/scene.js";
+import { SPRITE_TILT_RAD } from "../../../src/visuals/overworld/cards.js";
+import { leanFor, overHead } from "../../../src/visuals/overworld/scene.js";
 import { tiltShiftShare } from "../../../src/visuals/post/tiltShift.js";
 import "../../../src/visuals/sky/dome.js";
 

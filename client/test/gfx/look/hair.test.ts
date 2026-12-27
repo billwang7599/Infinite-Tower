@@ -5,7 +5,7 @@ import { LOOK_OPTIONS, PLAYER_LOOK, type Look } from "@infinite-tower/shared";
 import { VIEWS, type ChibiFacing, type Picture } from "../../../src/gfx/look/art.js";
 import { HAIR_STYLES } from "../../../src/gfx/look/hair/index.js";
 import { CHIBI_FACINGS, drawChibi } from "../../../src/gfx/look/look.js";
-import { ACCENTS, HAIR, SKIN } from "../../../src/gfx/look/palette.js";
+import { ACCENTS, PLAYER_HAIRS, SKIN } from "../../../src/gfx/look/palette.js";
 import { Pen, Pixels } from "../../../src/gfx/look/pixels.js";
 import { wornWear } from "../../../src/gfx/look/worn/index.js";
 
@@ -113,7 +113,7 @@ describe("the chibi's hair", () => {
   test("the shine is one band, not two squares: no wider gap than its own length", () => {
     each((hair, facing, name) => {
       const pic = drawChibi({ ...GREEN, hair }, facing);
-      const xs = [...new Set(range(3, 9).flatMap((y) => columns(pic, y, [HAIR.green[5]])))].sort((a, b) => a - b);
+      const xs = [...new Set(range(3, 9).flatMap((y) => columns(pic, y, [PLAYER_HAIRS.green[5]])))].sort((a, b) => a - b);
       const gaps = xs.slice(1).filter((x, i) => x - xs[i]! > 1).length;
       assert.ok(xs.length >= 5 && gaps <= 1, `${name}: ${xs}`);
     });
@@ -123,7 +123,7 @@ describe("the chibi's hair", () => {
     for (const cap of ["wool-cap", "feathered-hat"] as const) each((hair, facing, name) => {
       const pic = drawChibi({ ...GREEN, hair }, facing, wornWear({ cap }));
       for (const y of range(0, 7)) {
-        assert.deepEqual(columns(pic, y, [...HAIR.green, ...ACCENTS.crimson]), [], `${cap}, ${name}, row ${y}`);
+        assert.deepEqual(columns(pic, y, [...PLAYER_HAIRS.green, ...ACCENTS.crimson]), [], `${cap}, ${name}, row ${y}`);
       }
     });
   });
@@ -133,7 +133,7 @@ describe("the chibi's hair", () => {
       const alpha = (hairColor: Look["hairColor"]) => drawChibi({ ...GREEN, hair, hairColor }, facing).rgba.filter((_, i) => i % 4 === 3);
       for (const color of LOOK_OPTIONS.hairColor) {
         assert.deepEqual(alpha(color), alpha("green"), `${name} ${color}`);
-        assert.ok(columns(drawChibi({ ...GREEN, hair, hairColor: color }, facing), 6, HAIR[color]).length >= 10, `${name} ${color}`);
+        assert.ok(columns(drawChibi({ ...GREEN, hair, hairColor: color }, facing), 6, PLAYER_HAIRS[color]).length >= 10, `${name} ${color}`);
       }
     });
   });

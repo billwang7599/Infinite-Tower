@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { describe, test } from "node:test";
-import { ARENA_LOOK_IDS, ELEMENTS, ENEMY_IDS } from "@infinite-tower/shared";
+import { ELEMENTS, ENEMY_IDS, THEMES } from "@infinite-tower/shared";
 import {
   ARENA_AMBIENCE, bagSound, ELEMENT_SOUNDS, ENEMY_SOUNDS, fileOf, soundDef, SOUNDS, STEP_SOUNDS, take, RUNNING_WATER_SOUND, STILL_WATER_SOUNDS,
   type SoundName,
@@ -19,11 +19,11 @@ describe("the sound table", () => {
     for (const file of ON_DISK) assert.ok(listed.has(file), `${file} isn't used`);
   });
 
-  test("every enemy, element and arena look names sounds that exist", () => {
+  test("every enemy, element and land names sounds that exist", () => {
     const named = [
       ...ENEMY_IDS.flatMap((id) => Object.values(ENEMY_SOUNDS[id])),
       ...Object.values(ELEMENT_SOUNDS).flatMap((el) => [el.cast, el.loop, el.impact]),
-      ...ARENA_LOOK_IDS.flatMap((look) => [STEP_SOUNDS[look], ARENA_AMBIENCE[look]]),
+      ...THEMES.flatMap((land) => [STEP_SOUNDS[land], ARENA_AMBIENCE[land]]),
       RUNNING_WATER_SOUND, ...Object.values(STILL_WATER_SOUNDS),
     ];
     for (const name of named) if (name !== null && name !== undefined) assert.ok(name in SOUNDS, name);

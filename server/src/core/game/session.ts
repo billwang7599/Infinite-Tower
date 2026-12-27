@@ -69,6 +69,8 @@ export class GameSession {
   battle: Battle | null = null;
   vitals: Vitals;
   settings: SavedSettings;
+  /** The way they look on the overworld, quarter turns right from north. */
+  lookTurns = 0;
   character: Character | null;
   skillbook: Skillbook;
   /** Kept on death, like the words they know. */
@@ -110,6 +112,7 @@ export class GameSession {
     private readonly others: Others,
   ) {
     this.settings = saved.settings;
+    this.lookTurns = saved.settings.camera?.overworldTurns ?? 0;
     this.character = saved.character;
     const { bag, pack, quiver, equipment } = saved;
     this.held = { bag, pack, quiver, cloth: emptyCloth(), pile: NO_PILE, equipment };
@@ -202,7 +205,8 @@ export class GameSession {
     resumeBattle(this, battle);
   }
 
-  input(seq: number, moveX: number, moveZ: number): void {
+  input(seq: number, moveX: number, moveZ: number, look?: number): void {
+    if (look !== undefined) this.lookTurns = look;
     if (!this.inOverworld) return;
     if (moveX !== 0 || moveZ !== 0) this.closeBag();
     this.overworld.input(this.me, seq, moveX, moveZ);
@@ -544,6 +548,7 @@ export class GameSession {
 
   setSettings(settings: SavedSettings): void {
     this.settings = settings;
+    this.lookTurns = settings.camera?.overworldTurns ?? 0;
     this.saveSoon();
   }
 

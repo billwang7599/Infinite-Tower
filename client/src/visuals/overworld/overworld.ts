@@ -1,5 +1,6 @@
+import type { DynamicTexture } from "@babylonjs/core/Materials/Textures/dynamicTexture.js";
 import { Vector3 } from "@babylonjs/core/Maths/math.vector.js";
-import { clamp, damp, dampFactor, wrapAngle } from "@infinite-tower/shared";
+import { clamp, damp, dampFactor, wrapAngle, type Rect } from "@infinite-tower/shared";
 import { OverworldPos } from "../../modes/overworld/components.js";
 import { cameraRoom, roomAhead, tightest } from "../../modes/overworld/cameraRoom.js";
 import { cameraSteady } from "../../modes/overworld/cameraSteady.js";
@@ -27,6 +28,8 @@ export interface OverworldStage {
   frame(dt: number, fresh: boolean, covered?: boolean): void;
   /** Nothing missing round you: see WorldDrawing.groundBuilt. */
   groundBuilt(): boolean;
+  /** See WorldDrawing.groundOf. */
+  groundOf(chunk: Rect): DynamicTexture | null;
   /** While a fight is on: the chunks round where you'll come back to are built ahead. */
   warm(): void;
 }
@@ -99,5 +102,5 @@ export function overworldStage(view: OverworldScene): OverworldStage {
     ambient.frame(dt, feet, player);
     noteWaders(state, target, dt);
   };
-  return { frame, warm, groundBuilt: () => world?.groundBuilt() ?? false };
+  return { frame, warm, groundOf: (chunk) => world?.groundOf(chunk) ?? null, groundBuilt: () => world?.groundBuilt() ?? false };
 }

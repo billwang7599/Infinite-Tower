@@ -64,8 +64,9 @@ export interface SkyLook {
 }
 
 /** `flicker`: how far its brightness wavers, as a share. */
+/** `unshadowed`: too far off for its shadows to be seen (they'd be six more drawings of all it reaches). */
 /** `dayShare`: the share of its intensity a fire keeps in full daylight (fireLight.ts); none burns the same all day. */
-export interface MapLight { at: Vec3; color: Color3; intensity: number; rangeM: number; flicker: number; dayShare?: number }
+export interface MapLight { at: Vec3; color: Color3; intensity: number; rangeM: number; flicker: number; dayShare?: number; unshadowed?: boolean }
 
 export const MAX_MAP_LIGHTS = 4;
 export const SHADOW_MAP_LIGHTS = 2;
@@ -126,6 +127,7 @@ export function placeLamps(holding: readonly number[], shadowLamps: number, want
 
 // A point light's shadow map renders every caster in it six times, so one that can't move into its reach is left out.
 function lightReaches(def: MapLight, mesh: AbstractMesh): boolean {
+  if (def.unshadowed) return false;
   if (!mesh.isWorldMatrixFrozen) return true;
   const { minimumWorld: lo, maximumWorld: hi } = mesh.getBoundingInfo().boundingBox, { x, y, z } = def.at;
   const off = (v: number, a: number, b: number) => Math.max(a - v, 0, v - b);
@@ -283,7 +285,7 @@ export function createSky(scene: Scene): Sky {
 
     castShadows(mesh, only) {
       if (only === "direct") bodyShadows.addShadowCaster(mesh);
-      else if (only) lamps.find((l) => l.def === only)?.shadows.addShadowCaster(mesh);
+      else if (only) lamps.find((l) => l.def === only && !only.unshadowed)?.shadows.addShadowCaster(mesh);
       else if (!casters.has(mesh)) {
         casters.add(mesh);
         if (!watched.has(mesh)) {

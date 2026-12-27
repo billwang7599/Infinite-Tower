@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readdirSync } from "node:fs";
 import { describe, test } from "node:test";
-import { ARENA_LOOK_IDS, type Theme } from "@infinite-tower/shared";
+import type { Theme } from "@infinite-tower/shared";
 import { MUSIC, musicFor, TRACKS, type Scene } from "../../src/audio/music.js";
 
 const ON_DISK = readdirSync(new URL("../../src/audio/music/", import.meta.url));
@@ -16,13 +16,13 @@ describe("the music table", () => {
   });
 
   test("the title, every region and every arena name a track", () => {
-    const named = [MUSIC.title, ...Object.values(MUSIC.overworld), ...ARENA_LOOK_IDS.map((look) => MUSIC.battle[look])];
+    const named = [MUSIC.title, ...Object.values(MUSIC.overworld), ...Object.values(MUSIC.battle)];
     for (const track of named) assert.ok(track in TRACKS, track);
   });
 
   test("the Old Quarry plays a track of its own, which no other region or arena plays", () => {
     const others = [MUSIC.title, ...THEMES.filter((t) => t !== "quarry").map((t) => MUSIC.overworld[t]),
-      ...ARENA_LOOK_IDS.map((look) => MUSIC.battle[look])];
+      ...Object.values(MUSIC.battle)];
     assert.ok(!others.includes(MUSIC.overworld.quarry));
   });
 });
@@ -38,7 +38,7 @@ describe("musicFor", () => {
   });
 
   test("a fight plays its arena's, whatever region it came from, until it's decided", () => {
-    for (const arena of ARENA_LOOK_IDS) {
+    for (const arena of THEMES) {
       for (const region of THEMES) {
         assert.equal(musicFor(scene({ mode: "battle", region, arena })), MUSIC.battle[arena], `${arena} from ${region}`);
         assert.equal(musicFor(scene({ mode: "battle", region, arena, decided: true })), null);

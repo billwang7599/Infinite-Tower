@@ -1,5 +1,4 @@
 import type { RegionDef } from "../region.js";
-import { GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA, WARLOCK_MIRE_ARENA } from "../arenas.js";
 
 /**
  * Where the Grass Field's river comes to rest: a broad bright lake, plank causeways from island to island, a drowned belfry in the middle.
@@ -51,15 +50,15 @@ export const LONG_MERE: RegionDef = {
   campfires: [{ x: 14.5, z: 10.5 }, { x: -8.5, z: -11.5 }],
   spawn: { x: 10, z: 13 },
   view: 2,
-  arenaId: GRASS_FIELD_ARENA.id,
-  duelArenaId: KOBOLD_RUINS_ARENA.id,
   enemySteps: 2,
+  // The drowned belfry, and the gable still standing by it.
+  landmarks: [{ x: -1, z: 2, w: 9, h: 4 }],
   spawns: [
     // Two lie along the causeway, the short way; the shore road, the long one, has the wolf and boar in the north-west and one lurker.
-    { enemy: "bog-lurker", at: { x: -9.5, z: -0.5 }, respawnTime: 15, arenaId: WARLOCK_MIRE_ARENA.id },
-    { enemy: "bog-lurker", at: { x: 15.5, z: -0.5 }, respawnTime: 15, arenaId: WARLOCK_MIRE_ARENA.id },
-    { enemy: "bog-lurker", at: { x: -15.5, z: -10.5 }, respawnTime: 15, arenaId: WARLOCK_MIRE_ARENA.id },
-    { enemy: "goblin-warlock", at: { x: 3.5, z: -1.5 }, respawnTime: 15, arenaId: WARLOCK_MIRE_ARENA.id },
+    { enemy: "bog-lurker", at: { x: -9.5, z: -0.5 }, respawnTime: 15 },
+    { enemy: "bog-lurker", at: { x: 15.5, z: -0.5 }, respawnTime: 15 },
+    { enemy: "bog-lurker", at: { x: -15.5, z: -10.5 }, respawnTime: 15 },
+    { enemy: "goblin-warlock", at: { x: 3.5, z: -1.5 }, respawnTime: 15 },
     { enemy: "grey-wolf", at: { x: -22.5, z: 6.5 }, respawnTime: 12 },
     { enemy: "wild-boar", at: { x: -16.5, z: 9.5 }, respawnTime: 10 },
   ],

@@ -1,5 +1,4 @@
 import type { RegionDef } from "../region.js";
-import { GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA } from "../arenas.js";
 
 export const CASTLE_WARD: RegionDef = {
   id: "kingdom",
@@ -65,9 +64,8 @@ export const CASTLE_WARD: RegionDef = {
   spawn: { x: 0, z: 20 },
   // Down the red carpet and out through the gate, to the statue.
   view: 2,
-  arenaId: GRASS_FIELD_ARENA.id,
-  duelArenaId: KOBOLD_RUINS_ARENA.id,
   // Highmere, full of new avatars, charges more.
   priceFactor: 1.5,
+  landmarks: [{ x: -1, z: 0, w: 2, h: 2 }],
   spawns: [],
 };

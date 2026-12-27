@@ -106,3 +106,19 @@ export const peat: Shape = (rand) => {
   }
   return g;
 };
+
+/** The moor's edge over the quarry, `length` along z: the crag the ring's stones were split from, its columns still
+ * standing against the cut, broken lower towards the heather, and the fallen ones at its foot. */
+export const crag = (length: number): Shape => (rand) => {
+  const g = new Geo(), half = length / 2;
+  for (const [x, step, wide, low, high] of [[-0.62, 0.62, 0.6, 4.7, 0.7], [0.12, 0.66, 0.5, 2.4, 1.9], [0.72, 0.8, 0.4, 0.8, 1.5]] as const) {
+    for (let z = -half + wide * 0.7; z < half - wide * 0.5; z += step * (0.85 + rand() * 0.3)) {
+      standing(g, rand, x + (rand() - 0.5) * 0.14, z, low + rand() * high, wide * (0.9 + rand() * 0.25), rand() * 3);
+    }
+  }
+  for (let z = -half + 0.4; z < half - 0.4; z += 0.6 + rand() * 0.7) {
+    const big = 0.2 + rand() * 0.2;
+    stone(g, rand, { at: [0.98 + (rand() - 0.5) * 0.16, big * 0.5, z], half: [big, big * 0.7, big * 0.8], yaw: rand() * 3 });
+  }
+  return g;
+};

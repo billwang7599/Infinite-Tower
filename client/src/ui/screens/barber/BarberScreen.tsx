@@ -8,6 +8,7 @@ import { Modal } from "../../components/Modal.js";
 import { NO_FOCUS } from "../../components/noFocus.js";
 import { BUTTON, FOCUS_RING, LABEL, TEXT, WELL } from "../../components/styles.js";
 import { TurningChibi } from "../../components/TurningChibi.js";
+import { YourPortrait } from "../../components/YourPortrait.js";
 import { useAction } from "../../components/useAction.js";
 import { useGame } from "../../context.js";
 import { useStore } from "../../useStore.js";
@@ -51,12 +52,17 @@ function Visit({ character, price }: { character: Character; price: number }) {
   });
 
   return (
-    <Modal id="barber" title="Barber" width="w-[min(700px,94vw)]" close={leave}>
+    <Modal id="barber" title="Barber" width="w-[min(840px,94vw)]" close={leave}>
       <div className="flex min-h-0 flex-1 gap-6 overflow-y-auto px-7 pt-3 pb-4">
-        <div className={`relative h-64 w-52 shrink-0 cut-12 clip-cut ${WELL}`}>
+        <div className={`relative flex h-64 w-88 shrink-0 cut-12 clip-cut ${WELL}`}>
           {/* Light behind them, so dark hair shows on dark stone. */}
-          <span className="absolute inset-0 bg-radial from-bone/75 from-15% via-bone/30 to-transparent to-75%" />
-          <TurningChibi id="barber-preview" look={playerLook({ ...character, hair: picked })} still={still} />
+          <span className="absolute inset-0 bg-radial-[ellipse_at_38%_45%] from-bone/75 from-15% via-bone/30 to-transparent to-80%" />
+          <div className="relative -ml-3 flex w-60 items-end justify-center">
+            <YourPortrait id="barber-portrait" of={{ ...character, hair: picked }} sizePx={256} />
+          </div>
+          <div className="relative -ml-3 flex-1">
+            <TurningChibi id="barber-preview" look={playerLook({ ...character, hair: picked })} still={still} />
+          </div>
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           {ROWS.map((r, i) => (

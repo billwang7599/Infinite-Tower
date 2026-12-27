@@ -43,9 +43,11 @@ Every character is one look drawn several ways. Players all wear the same one (`
 (`playerLook`) and worn gear; only NPCs have looks of their own.
 
 - **Profile picture**: one anonymous cameo (a bust in a stone medallion) for every player, wherever a screen shows
-  one, but for conversations.
+  one, but for conversations, and creation and the barber, which show yours.
 - **Conversation bust**: a large three-quarter pixel bust of each of the two talking, you on the left and them on the
-  right, face to face, standing free behind the dialogue box (`client/src/gfx/portraits/`). Yours is drawn in code; the
+  right, face to face, standing free behind the dialogue box (`client/src/gfx/portraits/`). Yours is
+  one painted body with a girl's or a boy's face and four haircuts, coloured in code from the pictures in
+  `client/art/player-portrait/` (change one, then `npm run player-portrait`); the
   townspeople's are picture files (`client/public/portraits/`), made on Bill's own server and put in with
   `npm run portraits`; one that runs off its side is rounded off when drawn, never in the file.
 - **Chibi**: the overworld sprite, about 1.7 heads tall, drawn from
@@ -66,7 +68,7 @@ Diffusion pictures: change a picture and rerun it, never edit the grids by hand.
 
 **What to draw** multiplies: a wrap-around piece needs a drawing for every body type, view, facing and battle pose;
 a pinned piece (a helmet, a weapon) one per view; face shapes, hair, eyes and mouths only their own views. Gender
-changes no art, and colour options cost no drawings. Keep body types, views and poses few for that reason.
+changes only the portrait's face, and colour options cost no drawings. Keep body types, views and poses few for that reason.
 
 **The 3D people** share one rig (`SKELETON`, joints named as in Blender) and one body lofted to the sprite's
 proportions; the creator's face is painted on the head; hair and clothes are swappable parts; worn gear shows on
@@ -97,8 +99,9 @@ Characters tab, from the front too.
 - **Ground plants are high fidelity** too, in fights as well: dense, soft grass, wildflowers, ferns and bushes
   grown in 3D by code (`client/src/visuals/overworld/plants/`), in the land's own colours. Tall grass, where monsters hide, stands taller and brighter than any lawn at every hour and quality.
 - **The arena**: smooth, outlined 3D under its mood (the old pixel-art render is `?pixel=3`). What reads as HUD (the aim
-  ring, crosshair, lock-on, chant words) is drawn sharp over it. Arenas keep the fight's ring clear and put their
-  depth outside it, with far cards that face the camera and fade into the mood's sky.
+  ring, crosshair, lock-on, chant words) is drawn sharp over it. An arena is the
+  real land where the fight began, at 2 m a tile: the ring keeps its ground, cropped short and clear, and everything
+  outside it stands where it does on the map.
 - **Items**: one bag picture each, a fixed pixel size per bag cell, in the same kit and rules as the characters.
 
 ## Don'ts

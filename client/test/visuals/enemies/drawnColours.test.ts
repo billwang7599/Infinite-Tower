@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { arenaSky } from "../../../src/visuals/arenas/index.js";
+import { arenaSky } from "../../../src/visuals/arenas/land/sky.js";
 import { FIGHTER_RAMPS, type FighterRampName } from "../../../src/visuals/toon/palette.js";
 import { toHsv, type Rgb } from "../../../src/visuals/toon/tone.js";
 import { drawnFighter, type Band } from "../../fixtures/drawnFighter.js";
@@ -13,8 +13,8 @@ const HOURS = { noon: 0.5, midnight: 0 } as const;
 const DAWN = 0.25;
 /** The mire's floor at midnight, as filmed (its luma on screen): what lives there must stand off it. */
 const MIRE_FLOOR_AT_MIDNIGHT = 0.12;
-const WOODS = arenaSky("forest-clearing", "grass-field"), RUINS = arenaSky("stone-ruins", "grass-field");
-const MIRE = arenaSky("mire", "mistwood"), QUARRY = arenaSky("quarry", "quarry");
+const WOODS = arenaSky("grass-field"), RUINS = arenaSky("quarry");
+const MIRE = arenaSky("mistwood"), QUARRY = arenaSky("quarry");
 const luma = (c: Rgb) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 const drawn = (name: FighterRampName, look: typeof WOODS, hour: number, band: Band) =>
   drawnFighter(FIGHTER_RAMPS[name], look, hour, band);

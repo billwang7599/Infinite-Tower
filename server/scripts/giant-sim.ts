@@ -6,6 +6,7 @@
 import { BASE_STATS, blankSkillbook, Body, emptyBag, emptyEquipment, Enemy, FIXED_DT, Giant, giantMove, Health, maxHpOf,
   newCore, packFor, Player, staminaMaxOf, type PlayerInputData } from "@infinite-tower/shared";
 import { Fight, initPhysics, type PlayerSetup } from "@infinite-tower/shared/fight";
+import { ARENA_RADIUS_M } from "../src/core/world/fightPlace.js";
 import { QUARRY_WARDEN } from "../src/core/enemies/quarry-warden.js";
 
 await initPhysics();
@@ -24,7 +25,7 @@ const me = (x: number, z: number): PlayerSetup => ({
 
 function play(reader: boolean, players = 1) {
   const fight = new Fight({
-    arena: QUARRY_WARDEN.arena!, players: Array.from({ length: players }, (_, i) => me(-2 + i * 2, -6)),
+    arena: { radius: ARENA_RADIUS_M, theme: "quarry", place: { x: 0, z: 0, turnRad: 0 } }, players: Array.from({ length: players }, (_, i) => me(-2 + i * 2, -6)),
     enemies: [{ def: QUARRY_WARDEN.def, at: { x: 0, y: 0.05, z: 4 }, yaw: Math.PI, seed: 11 }],
   });
   const w = fight.world, e = fight.enemies[0]!;

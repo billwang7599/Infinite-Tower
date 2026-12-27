@@ -11,12 +11,12 @@ import {
   cardYawRad, createSky, FILL, MAX_MAP_LIGHTS, nearestLights, SHADOW_ANCHOR, SHADOW_MAP_LIGHTS, SHADOW_SWAP_MARGIN_M,
   type MapLight, type SkyLook,
 } from "../../../src/visuals/sky/sky.js";
-import { arenaSky } from "../../../src/visuals/arenas/index.js";
+import { arenaSky } from "../../../src/visuals/arenas/land/sky.js";
 import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
 import { spriteLightMost } from "../../../src/visuals/sky/spriteLight.js";
 import { lightsAt } from "../../../src/visuals/sky/lights.js";
 
-const MIRE = arenaSky("mire", "mistwood");
+const MIRE = arenaSky("mistwood");
 
 describe("a flat shadow card", () => {
   test("turned by cardYawRad, it faces its light square on, so its whole outline falls", () => {
@@ -71,7 +71,7 @@ describe("the moon", () => {
 
   test("a fight's night is never brighter than the region it's in, or its fights' (the Mistwood's stays dark)", () => {
     for (const theme of ["grass-field", "mistwood"] as const) {
-      const { moon } = arenaSky("forest-clearing", theme), own = REGION_LOOKS[theme].env.moon, region = own.fight ?? own;
+      const { moon } = arenaSky(theme), own = REGION_LOOKS[theme].env.moon, region = own.fight ?? own;
       assert.ok(moon.intensity <= region.intensity, theme);
       assert.ok(moon.nightFill <= region.nightFill, theme);
     }

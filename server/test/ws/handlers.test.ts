@@ -51,7 +51,8 @@ function handle(msg: SessionMsg): Call[] {
 
 describe("message handlers", () => {
   test("input walks with its seq and direction", () => {
-    assert.deepEqual(handle({ t: "input", seq: 7, moveX: -1, moveZ: 0.5 }), [["input", 7, -1, 0.5]]);
+    assert.deepEqual(handle({ t: "input", seq: 7, moveX: -1, moveZ: 0.5 }), [["input", 7, -1, 0.5, undefined]]);
+    assert.deepEqual(handle({ t: "input", seq: 8, moveX: 1, moveZ: 0, look: 2.5 }), [["input", 8, 1, 0, 2.5]]);
   });
 
   test("battleInput hands on how far the client has got and its changes, each with its step", () => {

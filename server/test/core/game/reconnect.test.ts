@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { before, describe, test, type TestContext } from "node:test";
 import {
-  addItem, bagCounts, CLOSE_CODES, emptyBag, FIXED_DT, HASH_EVERY_STEPS, Health, IDLE_INPUT, PlayerInput,
+  addItem, bagCounts, chunkKey, chunksNear, CLOSE_CODES, emptyBag, FIXED_DT, HASH_EVERY_STEPS, Health, IDLE_INPUT, PlayerInput,
   UNIQUE_ITEMS, type Character, type ItemId, type StepInput,
 } from "@infinite-tower/shared";
 import { Fight, initPhysics } from "@infinite-tower/shared/fight";
@@ -110,6 +110,20 @@ describe("a connection dropped mid-fight", () => {
     wait(HOLD_SEAT_MS);
     assert.ok(session.liveBattle, "still fighting long after the hold would have run out");
     assert.equal(online.count, 1);
+  });
+
+  test("back: the fight is held in the same land, and all of it that's drawn whole is sent before it", async (t) => {
+    const { online, join, link, session, wait } = await fighting(t);
+    const { arena } = link.last("encounter").setup;
+    link.close(1006, "gone");
+    online.dropped(session, link);
+    wait(2000);
+    const { sent } = (await join()).link, at = sent.findIndex((m) => m.t === "encounter"), encounter = sent[at];
+    assert.deepEqual(encounter?.t === "encounter" && encounter.setup.arena, arena);
+    const has = new Set(sent.slice(0, at).flatMap((m) => (m.t === "chunks" ? m.chunks.map((c) => chunkKey(c.x, c.z)) : [])));
+    for (const c of chunksNear(session.overworld.map.layout.bounds, arena.place.x, arena.place.z, 20)) {
+      assert.ok(has.has(chunkKey(c.x, c.z)), `${c.x},${c.z}`);
+    }
   });
 
   test("back: the client's copy, loaded from what was sent, hashes the same as the server's", async (t) => {

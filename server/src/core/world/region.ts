@@ -1,12 +1,10 @@
-import type { EnemyId, RegionArea, Theme, Vec2 } from "@infinite-tower/shared";
+import type { EnemyId, Rect, RegionArea, Theme, Vec2 } from "@infinite-tower/shared";
 
 export interface SpawnDef {
   enemy: EnemyId;
   at: Vec2;
   /** Seconds before a defeated one comes back. */
   respawnTime: number;
-  /** Fought here rather than in the region's arena. */
-  arenaId?: string;
   /** Grown by these core steps rather than the region's `enemySteps`. */
   steps?: number;
   /** Where it comes back instead while a player stands near `at`; left out, the same spot across its region. */
@@ -26,6 +24,9 @@ export interface EncounterTable {
   enemies: { enemy: EnemyId; weight: number }[];
 }
 
+/** `aside`: left whole like any other, but a fight by it needn't look at it. */
+export type Landmark = Rect & { aside?: true };
+
 /** Written in its own tiles: every point in it is measured from the middle of `tiles`, as `origin` is in the world. */
 export interface RegionDef {
   id: string;
@@ -41,8 +42,8 @@ export interface RegionDef {
   /** The way you look out as you wake there, in quarter turns right from north (any part of one): something worth
    * seeing, with room behind for the camera. North if left out. */
   view?: number;
-  arenaId: string;
-  duelArenaId: string;
+  /** What the place is known by: a fight begun by one is held just outside it, looking at it. */
+  landmarks?: Landmark[];
   /** Overworld actors, spawned when the world loads and respawned after they are defeated. */
   spawns: SpawnDef[];
   /** None: its tall grass, if any, starts no fights. */
@@ -57,8 +58,7 @@ export interface Region extends RegionArea {
   spawn: Vec2;
   view: number;
   campfires: Vec2[];
-  arenaId: string;
-  duelArenaId: string;
+  landmarks: Landmark[];
   spawns: Spawn[];
   grass?: EncounterTable;
   priceFactor: number;

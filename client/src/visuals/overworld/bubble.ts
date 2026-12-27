@@ -5,7 +5,7 @@ import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import type { Scene } from "@babylonjs/core/scene.js";
 import { holdMarkLight } from "./marks.js";
-import { standingQuad } from "./scene.js";
+import { standingQuad } from "./cards.js";
 
 const TEXTURE_PX = { width: 640, height: 176 };
 const WIDTH_TILES = 4;

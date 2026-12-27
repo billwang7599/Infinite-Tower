@@ -5,13 +5,17 @@
  * processed yet. Same code + same inputs = same result, so normally nothing visibly corrects.
  */
 import {
-  faceToward, FIXED_DT, stepWalker, type Entity, type Vec2, type WalkInput, type World,
+  faceToward, FIXED_DT, OVERWORLD_CAMERA_ANGLES, stepWalker, type Entity, type Vec2, type WalkInput, type World,
 } from "@infinite-tower/shared";
 import type { Net } from "../../net/net.js";
 import { OverworldActor, OverworldPos, type OverworldState } from "./components.js";
 
+/** Steps of a quarter turn the look is sent in. */
+const LOOKS_A_TURN = 32;
+
 export class Prediction {
   private seq = 0;
+  private lookSent = NaN;
   private pending: (WalkInput & { seq: number })[] = [];
   /** Share of normal walking speed, from the bag's weight (`walkPace`), as the server walks it. */
   pace = 1;
@@ -23,7 +27,8 @@ export class Prediction {
     private readonly net: Pick<Net, "send">,
   ) {}
 
-  step(input: WalkInput): void {
+  /** `lookTurns`: the way the camera looks, quarter turns right from north; sent along when it has changed. */
+  step(input: WalkInput, lookTurns = 0): void {
     // Until the server's `world` arrives there's nothing to walk on here, so nothing is predicted or sent.
     if (!this.state.map) return;
     // Standing still isn't sent: it doesn't move the player, and the server already stops a player
@@ -31,7 +36,9 @@ export class Prediction {
     if (input.moveX === 0 && input.moveZ === 0) { this.move(input); return; }
     const msg = { seq: ++this.seq, moveX: input.moveX, moveZ: input.moveZ };
     this.pending.push(msg);
-    this.net.send({ t: "input", ...msg });
+    const look = Math.round(lookTurns * LOOKS_A_TURN) / LOOKS_A_TURN % OVERWORLD_CAMERA_ANGLES;
+    this.net.send({ t: "input", ...msg, ...(look === this.lookSent ? {} : { look }) });
+    this.lookSent = look;
     this.move(msg);
   }
 

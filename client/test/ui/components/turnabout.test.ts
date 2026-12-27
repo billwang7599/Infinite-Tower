@@ -14,12 +14,16 @@ const rows = (way: number, look = LOOK): string[][] => {
 };
 const key = (picture: string[][]) => JSON.stringify(picture);
 
-test("the preview goes all the way round, a different picture each way, the left ones mirroring the right", () => {
+test("the preview goes all the way round, a different picture each way, the left ones the right's shape turned", () => {
   const seen: number[] = [];
   for (let way = 0, i = 0; i < WAYS; i++, way = nextWay(way)) seen.push(way);
   assert.equal(new Set(seen.map((way) => key(rows(way)))).size, WAYS);
   assert.equal(nextWay(seen.at(-1)!), seen[0]);
-  for (const way of [1, 2, 3]) assert.deepEqual(rows(WAYS - way), rows(way).map((row) => [...row].reverse()));
+  for (const way of [1, 2, 3]) {
+    // Only the shape: the strap across the chest stays on its own shoulder.
+    const shape = rows(way).map((row) => row.map((c) => c.endsWith(",0")));
+    assert.deepEqual(rows(WAYS - way).map((row) => row.map((c) => c.endsWith(",0"))), shape.map((row) => [...row].reverse()));
+  }
 });
 
 test("it's turned the way the overworld draws it", () => {

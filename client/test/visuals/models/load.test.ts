@@ -72,14 +72,14 @@ describe("loaded models", () => {
 
   test("the model stands upright on the ground, its feet at zero", async () => {
     const { scene } = arena();
-    const parts = await modelFrom(scene, bytes("arena-ruin-column"));
+    const parts = await modelFrom(scene, bytes("forge"));
     let lo = Infinity, hi = -Infinity;
     for (const p of parts) {
       const { minimum, maximum } = p.getBoundingInfo().boundingBox;
       lo = Math.min(lo, minimum.y);
       hi = Math.max(hi, maximum.y);
     }
-    assert.ok(Math.abs(lo) < 0.1 && hi > 4, `${lo}..${hi}`);
+    assert.ok(Math.abs(lo) < 0.1 && hi > 1, `${lo}..${hi}`);
   });
 
   test("placed, each part is one thin-instanced mesh, cel shaded, outlined at every spot, casting shadow", async () => {

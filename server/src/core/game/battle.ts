@@ -1,7 +1,7 @@
 /** Battles, from a player's session: starting one (its fight runs in a BattleRoom), and what its end does to them. */
 import {
   bagCounts, blessingsOf, Body, carriedCounts, coreAfterDeath, emptyEquipment, Enemy, packFor, PlayerInput, roundTo,
-  type CoreLoss, type EnemyId, type Entity, type ItemCounts, type ServerMsgOf, type Vec2, type Vec3, type Vitals,
+  type ArenaDef, type CoreLoss, type EnemyId, type Entity, type ItemCounts, type ServerMsgOf, type Vec2, type Vec3, type Vitals,
 } from "@infinite-tower/shared";
 import {
   ENEMY_START, ENEMY_START_YAW, PLAYER_START, type EnemySetup, type Fight, type FightSetup, type PlayerResult,
@@ -13,7 +13,7 @@ import { ENEMIES, enemyAt, rollDrops } from "../enemies/index.js";
 import type { Overworld } from "../overworld/overworld.js";
 import { inViewWithSlack } from "../overworld/interact.js";
 import type { Region, SpawnDef } from "../world/region.js";
-import { getArena } from "../world/index.js";
+import { fightArena } from "../world/fightPlace.js";
 import { regionOf } from "../world/world.js";
 import type { GameSession } from "./session.js";
 import { progressStory } from "./story.js";
@@ -82,7 +82,10 @@ export function startFight(
   }));
 }
 
-/** Held in the arena of the spawn it came from; tall grass has no spawn, so the region's. */
+/** The land they stand on, seen the way they were looking. */
+export const arenaHere = ({ overworld, me, lookTurns }: GameSession): ArenaDef =>
+  fightArena(overworld.map, overworld.playerPos(me), lookTurns);
+
 export function startBattle(
   session: GameSession, source: Entity | null, enemyId: EnemyId, spawn: SpawnDef | undefined, count = 1,
 ): void {
@@ -90,7 +93,7 @@ export function startBattle(
   // A giant fills the arena: it always fights alone.
   const foes = ENEMIES[enemyId].def.attacks.giant ? 1 : count;
   const setup: FightSetup = {
-    arena: ENEMIES[enemyId].arena ?? getArena(spawn?.arenaId ?? region.arenaId),
+    arena: arenaHere(session),
     players: [{ ...fighterOf(session), at: PLAYER_START }],
     enemies: Array.from({ length: foes }, (_, i) => ({
       ...foeOf(enemyId, overworld.rng, spawn?.steps ?? region.enemySteps), at: foeStart(i, foes),

@@ -23,7 +23,8 @@ import { setGlass } from "./glass.js";
 import { leftOf, TALK_FADE, TalkFade } from "./talkFade.js";
 import { FIGURE_VERTICES, figureQuad, PERSON_FOOT_SHARE, raiseFigure } from "./figure.js";
 import type { Pictures } from "./pictures.js";
-import { FOOT_SHARE, labelScale, overHead, standingQuad, type OverworldScene } from "./scene.js";
+import { FOOT_SHARE, labelScale, overHead, type OverworldScene } from "./scene.js";
+import { standingQuad } from "./cards.js";
 import { lookKey, personPictures, Steps } from "./steps.js";
 import { isTurning, MOVING_SPEED, newTurning, seenFrom, turnTo, viewFor, type Turning } from "./turning.js";
 

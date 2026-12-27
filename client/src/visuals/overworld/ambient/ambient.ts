@@ -10,7 +10,8 @@ import { dampFactor, type Vec2, type Vec3, type WorldLayout } from "@infinite-to
 import { quality } from "../../quality.js";
 import { dayFractionAt, daylightAt } from "../../sky/daylight.js";
 import { skyBlendAt } from "../chunks.js";
-import { SPRITE_TILT_RAD, type OverworldScene } from "../scene.js";
+import { SPRITE_TILT_RAD } from "../cards.js";
+import type { OverworldScene } from "../scene.js";
 import { windTime } from "../wind.js";
 import { airAt, AIR_KINDS, blendAir, type AirMix } from "./air.js";
 import { firePool, lampOn, townGlow } from "./daylight.js";

@@ -27,7 +27,7 @@ const STANDER: EnemyDef = {
   poise: 1000, poiseRegen: 0, staggerTime: 1, attacks: {},
 };
 const SETUP: FightSetup = {
-  arena: { id: "test", radius: 16, look: "forest-clearing" },
+  arena: { radius: 16, theme: "grass-field", place: { x: 0, z: 0, turnRad: 0 } },
   players: [{
     at: { x: 0, y: 0.05, z: -4 }, vitals: { hp: maxHpOf(STATS), stamina: staminaMaxOf(STATS) }, stats: STATS,
     core: newCore(), burden: "light",

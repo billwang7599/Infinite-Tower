@@ -13,7 +13,7 @@ import { PX_PER_TILE } from "../../gfx/grid.js";
 import { pixelCanvas } from "../sprites.js";
 import { PROP_ART, type Pen } from "./props.js";
 import { SHADOW_ONLY_LAYER } from "./layers.js";
-import { cutoutMaterial, standingQuad } from "./scene.js";
+import { cutoutMaterial, standingQuad } from "./cards.js";
 import { holeIn } from "./holePlugin.js";
 import { swayIn } from "./sway.js";
 import { townArt, type TownArt } from "./buildings.js";
@@ -40,7 +40,7 @@ export interface TerrainArt {
   prop(kind: PropKind, mirrored: boolean, variant?: number): PropTemplate;
 }
 
-export function lit(scene: Scene, name: string, tex: DynamicTexture): StandardMaterial {
+export function lit(scene: Scene, name: string, tex: Texture): StandardMaterial {
   const m = new StandardMaterial(name, scene);
   m.diffuseTexture = tex;
   m.specularColor = Color3.Black();
