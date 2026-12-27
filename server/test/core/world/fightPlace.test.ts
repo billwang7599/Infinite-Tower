@@ -97,6 +97,12 @@ describe("the place a fight is held", () => {
     assert.equal(fightArena(WORLD, { x: mid.x, z: fountain!.z - 1.5 }, 0).place.turnRad, 0);
   });
 
+  it("keeps off the crag by the moor's west edge without turning to it", () => {
+    const at = { x: 30.5, z: 44.5 }, { place } = fightArena(WORLD, at, 3);
+    assert.ok(place.x - 22 >= clearTiles(ARENA_RADIUS_M));
+    assert.equal(fightArena(WORLD, { x: 26.5, z: 44.5 }, 2).place.turnRad, Math.PI);
+  });
+
   it("is never held where one couldn't have walked", () => {
     // A field split by a wall of water: the open half past it would lose less.
     const tiles = Array.from({ length: 20 }, () => "T.T.T.T.T.T.T.T.T.T~" + ".".repeat(20));

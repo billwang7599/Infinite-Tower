@@ -28,7 +28,7 @@ const HIDES: ReadonlySet<TileKind> = new Set<TileKind>(["castleWall", "house", "
 export function fightArena({ layout, regions }: Pick<WorldDef, "layout" | "regions">, at: Vec2, turns: number): ArenaDef {
   const home = regionAt(layout, at.x, at.z), landmarks = regions.find((r) => r.id === home.id)?.landmarks ?? [];
   const start = { x: Math.floor(at.x) + 0.5, z: Math.floor(at.z) + 0.5 }, look = turns * (Math.PI / 2);
-  const near = landmarks.filter((l) => distToRect(l, at.x, at.z) < LANDMARK_NEAR_TILES);
+  const near = landmarks.filter((l) => !l.aside && distToRect(l, at.x, at.z) < LANDMARK_NEAR_TILES);
   const cost = ringCost(layout, start), clear = clearTiles(ARENA_RADIUS_M);
   const search = (most: number): Best | null => {
     let best: Best | null = null;
