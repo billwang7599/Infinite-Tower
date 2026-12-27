@@ -1,9 +1,7 @@
 /**
  * How big a conversation is and where it stands: the box at the bottom, a bust standing on each end of it, and what's
- * left on either side for the chat and the notices. Both busts are framed alike, though the townspeople's pictures are
- * finer than your own drawing: each has as many of the screen's pixels to one of its own as makes their heads match.
+ * left on either side for the chat and the notices. Both busts are drawn at one size and shown at one.
  */
-import { BUST_SIZE } from "../../gfx/portraits/busts.js";
 import { PORTRAIT_SIZE, USUAL_EYE_ROW } from "../../gfx/portraits/pictures.js";
 import { CORE_CARD_LEFT_PX, MARGIN_PX, type Size } from "../hud/layout.js";
 import { coreCardWidthPx } from "../hud/vitals.js";
@@ -21,14 +19,12 @@ const BUST_SHARE = 0.36;
 const MOST_SCALE_PX = 3 * PORTRAIT_SIZE;
 /** The narrowest box that's still easy to read. */
 const BOX_MIN_PX = 260;
-/** The row your eyes are on, from the top, and the clear rows over your hair. */
-const YOUR_EYES = 29.5, YOUR_HEADROOM = 6;
-/** The columns your drawing keeps clear on the side you face, and how many it fills (your shoulders, the widest of you). */
-const YOUR_FRONT = 6, YOUR_WIDTH = 65;
+/** The row your eyes are on, from the top. */
+const YOUR_EYES = 55;
+/** The columns your shoulders fill, from the first to past the last. */
+const YOUR_SHOULDERS = [30, 112] as const;
 /** Yours goes no lower than this part of the frame to meet low eyes: you'd be all but gone behind the box. */
 const LOWEST_SHARE = 0.12;
-/** Yours fills the frame, or falls short of it by at most this part of a scale: a little big looks better than small. */
-const SHORT_BY = 0.2;
 
 interface Where {
   view: Size;
@@ -40,17 +36,16 @@ interface Where {
 }
 
 /**
- * A picture's side as shown, and its corner's place in the frame, facing left as drawn. The frame is only a measure,
- * nothing you see: a picture may reach out of its sides, but what's under its foot is behind the box.
+ * A picture's place in its frame, facing left as drawn; it's as big as the frame, which is only a measure, nothing you
+ * see: a picture may reach out of its sides, but what's under its foot is behind the box.
  */
 export interface BustFit {
-  sizePx: number;
   leftPx: number;
   topPx: number;
 }
 
 export interface BustsFit {
-  /** The frame's side, the same for both. */
+  /** The frame's side and each picture's, the same for both. */
   framePx: number;
   them: BustFit;
   you: BustFit;
@@ -65,15 +60,13 @@ export interface DialogueFit {
 
 /** The frame holds the townsperson's picture at `scale` of the screen's own pixels to each of its. */
 function fitBusts(scale: number, pixelRatio: number, eyeRow: number): BustsFit {
-  const frame = scale * PORTRAIT_SIZE, each = Math.ceil(frame / BUST_SIZE - SHORT_BY), size = each * BUST_SIZE;
-  // Your eyes level with theirs, as far as your hair and the frame's foot allow.
-  const level = Math.round(eyeRow * scale - YOUR_EYES * each);
-  const top = Math.max(frame - size, -YOUR_HEADROOM * each, Math.min(Math.floor(LOWEST_SHARE * frame), level));
-  const px = (n: number) => n / pixelRatio;
+  const [from, to] = YOUR_SHOULDERS, px = (cells: number) => (cells * scale) / pixelRatio;
+  // Your eyes level with theirs, as far as standing on the box allows.
+  const top = Math.max(0, Math.min(Math.floor(LOWEST_SHARE * PORTRAIT_SIZE), eyeRow - YOUR_EYES));
   return {
-    framePx: px(frame),
-    them: { sizePx: px(frame), leftPx: 0, topPx: 0 },
-    you: { sizePx: px(size), leftPx: px(Math.round((frame - YOUR_WIDTH * each) / 2) - YOUR_FRONT * each), topPx: px(top) },
+    framePx: px(PORTRAIT_SIZE),
+    them: { leftPx: 0, topPx: 0 },
+    you: { leftPx: px((PORTRAIT_SIZE - from - to) / 2), topPx: px(top) },
   };
 }
 

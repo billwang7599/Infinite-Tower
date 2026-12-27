@@ -1,7 +1,7 @@
 /** Class strings for the creation screen, which is dark on white (the rest of the UI is light on dark). */
 
 /** Its content as designed (px): the soul over the two sheets, a little air included; the page's sides are padded. */
-const DESIGNED = { width: 960, height: 660, padding: 64 };
+const DESIGNED = { width: 960, height: 720, padding: 64 };
 
 /** How large the screen is drawn in a `width` × `height` window: as designed up to 1920 × 1080, growing with it past
  * that (as far as its height has room for), so it isn't a small island on a big monitor, and shrunk to fit a small one. */
