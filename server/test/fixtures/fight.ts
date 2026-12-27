@@ -28,7 +28,7 @@ const STATUE: EnemyDef = { ...ENEMIES["wild-boar"].def, walkSpeed: 0, turnRate: 
 
 export function setupWith(def: EnemyDef = STATUE, enemyAt = ENEMY_START, playerAt = PLAYER_START): FightSetup {
   return {
-    arena: { id: "test", radius: 16, look: "forest-clearing" },
+    arena: { radius: 16, theme: "grass-field", place: { x: 0, z: 0, turnRad: 0 } },
     players: [{ at: playerAt, vitals: { ...FULL }, stats: PLAYER_STATS, core: newCore(),
       burden: "light", gear: { bag: emptyBag(), pack: packFor(null), quiver: packFor(null), equipment: armed() },
       book: blankSkillbook() }],

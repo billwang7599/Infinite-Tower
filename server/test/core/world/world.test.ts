@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import {
-  ARENA_LOOK_IDS, CHUNK_TILES, ENEMY_IDS, inTallGrass, isSolid, regionAt, tileAt, type EnemyId,
+  CHUNK_TILES, ENEMY_IDS, inTallGrass, isSolid, regionAt, tileAt, type EnemyId,
 } from "@infinite-tower/shared";
-import { ARENAS, getArena, getRegion, START_REGION, WORLD } from "../../../src/core/world/index.js";
+import { getRegion, START_REGION, WORLD } from "../../../src/core/world/index.js";
 import { rollEnemy, type EncounterTable, type RegionDef } from "../../../src/core/world/region.js";
 import { composeWorld, VOID_TILE, WORLD_MARGIN_TILES } from "../../../src/core/world/world.js";
 
@@ -53,10 +53,6 @@ describe("getRegion", () => {
     assert.throws(() => getRegion("no-such-region"), /no-such-region/);
   });
 
-  test("the start region's arena exists", () => {
-    assert.equal(getArena(getRegion(START_REGION).arenaId).id, getRegion(START_REGION).arenaId);
-  });
-
   test("every region is playable: spawn inside, out of the grass, known enemies, a weighted table if any", () => {
     for (const level of WORLD.regions) {
       assert.equal(isSolid(WORLD.layout, level.spawn.x, level.spawn.z), false);
@@ -97,38 +93,9 @@ describe("getRegion", () => {
   });
 });
 
-describe("getArena", () => {
-  test("throws for an unknown id", () => {
-    assert.throws(() => getArena("no-such-arena"), /no-such-arena/);
-  });
-
-  test("every arena a spawn names exists", () => {
-    for (const region of WORLD.regions) {
-      for (const s of region.spawns) if (s.arenaId !== undefined) getArena(s.arenaId);
-    }
-  });
-
-  test("every arena has a known look and the same round wall as the start region's", () => {
-    const radius = getArena(getRegion(START_REGION).arenaId).radius;
-    for (const arena of Object.values(ARENAS)) {
-      assert.ok(ARENA_LOOK_IDS.includes(arena.look), arena.id);
-      assert.equal(arena.radius, radius, arena.id);
-    }
-  });
-
-  test("the boar fights in the region's arena; both Kobolds share one of their own, and the Warlock has another", () => {
-    const level = getRegion("grass-field");
-    const arenaOf = (enemy: string) => level.spawns.find((s) => s.enemy === enemy)?.arenaId ?? level.arenaId;
-    assert.equal(arenaOf("wild-boar"), level.arenaId);
-    assert.equal(arenaOf("kobold-swordsman"), arenaOf("kobold-greatsword"));
-    const looks = new Set(["wild-boar", "kobold-swordsman", "goblin-warlock"].map((e) => getArena(arenaOf(e)).look));
-    assert.equal(looks.size, 3);
-  });
-});
-
 const square = (id: string, origin: { x: number; z: number }, open: { west?: boolean; east?: boolean } = {}): RegionDef => ({
-  id, name: id, theme: "grass-field", origin, fill: "T", campfires: [], spawn: { x: 0, z: 0 }, arenaId: "grass-field",
-  duelArenaId: "kobold-ruins", spawns: [{ enemy: "wild-boar", at: { x: 1.5, z: 0.5 }, respawnTime: 1 }],
+  id, name: id, theme: "grass-field", origin, fill: "T", campfires: [], spawn: { x: 0, z: 0 },
+  spawns: [{ enemy: "wild-boar", at: { x: 1.5, z: 0.5 }, respawnTime: 1 }],
   tiles: Array.from({ length: 4 }, (_, r) => r === 0 || r === 3 ? "TTTT"
     : `${open.west ? "." : "T"}..${open.east ? "." : "T"}`),
 });

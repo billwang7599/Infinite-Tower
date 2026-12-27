@@ -99,8 +99,9 @@ Characters tab, from the front too.
 - **Ground plants are high fidelity** too, in fights as well: dense, soft grass, wildflowers, ferns and bushes
   grown in 3D by code (`client/src/visuals/overworld/plants/`), in the land's own colours. Tall grass, where monsters hide, stands taller and brighter than any lawn at every hour and quality.
 - **The arena**: smooth, outlined 3D under its mood (the old pixel-art render is `?pixel=3`). What reads as HUD (the aim
-  ring, crosshair, lock-on, chant words) is drawn sharp over it. Arenas keep the fight's ring clear and put their
-  depth outside it, with far cards that face the camera and fade into the mood's sky.
+  ring, crosshair, lock-on, chant words) is drawn sharp over it. An arena is the
+  real land where the fight began, at 2 m a tile: the ring keeps its ground, cropped short and clear, and everything
+  outside it stands where it does on the map.
 - **Items**: one bag picture each, a fixed pixel size per bag cell, in the same kit and rules as the characters.
 
 ## Don'ts

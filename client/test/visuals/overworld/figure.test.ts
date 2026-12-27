@@ -8,7 +8,7 @@ import { NPC_LOOKS } from "../../../src/visuals/npcs/index.js";
 import {
   FIGURE_VERTICES, figurePositions, figureQuad, PERSON_FOOT_SHARE, raiseFigure, STRETCHED_ROW,
 } from "../../../src/visuals/overworld/figure.js";
-import { standingQuad } from "../../../src/visuals/overworld/scene.js";
+import { standingQuad } from "../../../src/visuals/overworld/cards.js";
 
 const SIZE = 1.6, PIXEL = SIZE / VIEWS.chibi.height;
 const lowestRow = ({ width, rgba }: Picture) => {

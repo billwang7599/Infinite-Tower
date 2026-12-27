@@ -1,5 +1,4 @@
 import type { RegionDef } from "../region.js";
-import { GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA } from "../arenas.js";
 
 /**
  * Highmere's own orchards, gone wild since the boars came: rows of fruit trees nobody picks round a roofless press house.
@@ -57,8 +56,6 @@ export const FALLOW_ORCHARD: RegionDef = {
   campfires: [{ x: 3.5, z: 9.5 }],
   spawn: { x: 6.5, z: 15.5 },
   view: 2,
-  arenaId: GRASS_FIELD_ARENA.id,
-  duelArenaId: KOBOLD_RUINS_ARENA.id,
   enemySteps: 1,
   spawns: [
     // One has the press house, behind its walls and well off the main way; the other wallows in the far south.

@@ -4,7 +4,7 @@ import type { GameSession } from "../core/game/session.js";
 import type { SessionMsg } from "./connection.js";
 
 export const handlers: Handlers<SessionMsg, GameSession> = {
-  input: (msg, s) => s.input(msg.seq, msg.moveX, msg.moveZ),
+  input: (msg, s) => s.input(msg.seq, msg.moveX, msg.moveZ, msg.look),
   battleInput: (msg, s) => s.battleInput(msg.upTo, msg.inputs),
   battleResync: (_msg, s) => s.battleResync(),
   leaveBattle: (_msg, s) => s.leaveBattle(),

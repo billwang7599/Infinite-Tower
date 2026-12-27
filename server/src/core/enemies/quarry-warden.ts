@@ -1,5 +1,4 @@
 import { BASE_STATS, type GiantDef } from "@infinite-tower/shared";
-import { QUARRY_ARENA } from "../world/arenas.js";
 import type { Enemy } from "./index.js";
 
 /**
@@ -61,5 +60,4 @@ export const QUARRY_WARDEN: Enemy = {
   drops: [],
   treasure: {},
   overworld: () => [],
-  arena: QUARRY_ARENA,
 };

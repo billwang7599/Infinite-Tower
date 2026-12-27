@@ -36,6 +36,8 @@ const InputMsg = z.object({
   /** Clamped to [-1, 1] by the walking rules. */
   moveX: z.number(),
   moveZ: z.number(),
+  /** The way they look, quarter turns right from north, when it changed: a fight begins looking that way. */
+  look: z.number().min(0).lt(OVERWORLD_CAMERA_ANGLES).optional(),
 }).refine((i) => Math.hypot(i.moveX, i.moveZ) <= MAX_MOVE_LENGTH, "moves faster than walking");
 
 const FightStep = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);

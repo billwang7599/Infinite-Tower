@@ -57,10 +57,16 @@ describe("Prediction.step", () => {
     prediction.step(UP_LEFT);
     prediction.step({ moveX: 0, moveZ: -0.5 });
     assert.deepEqual(net.sent, [
-      { t: "input", seq: 1, moveX: 1, moveZ: 0 },
+      { t: "input", seq: 1, moveX: 1, moveZ: 0, look: 0 },
       { t: "input", seq: 2, moveX: -1, moveZ: 1 },
       { t: "input", seq: 3, moveX: 0, moveZ: -0.5 },
     ]);
+  });
+
+  test("the way they look goes along when it has changed, a full turn being none", () => {
+    const { prediction, net } = setup();
+    for (const turns of [1, 1.001, 2.5, 3.999]) prediction.step(RIGHT, turns);
+    assert.deepEqual(net.sent.map((m) => (m.t === "input" ? m.look : null)), [1, undefined, 2.5, 0]);
   });
 
   test("moves the player locally exactly as the shared walking rules do", () => {
@@ -112,7 +118,7 @@ describe("Prediction.step", () => {
     prediction.step(UP_LEFT);
     view.map = LEVEL;
     prediction.step(RIGHT);
-    assert.deepEqual(net.sent, [{ t: "input", seq: 1, moveX: 1, moveZ: 0 }]);
+    assert.deepEqual(net.sent, [{ t: "input", seq: 1, moveX: 1, moveZ: 0, look: 0 }]);
     prediction.reconcile(0, { x: 2, z: 1 });
     assert.deepEqual(pos, walk({ x: 2, z: 1 }, [RIGHT]));
   });

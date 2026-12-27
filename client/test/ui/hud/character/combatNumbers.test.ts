@@ -16,7 +16,7 @@ await initPhysics();
 const close = (actual: number, expected: number, what = "") =>
   assert.ok(Math.abs(actual - expected) < 1e-9, `${what} ${actual} vs ${expected}`);
 
-const ARENA = { id: "test", radius: 12, look: "forest-clearing" } as const;
+const ARENA = { radius: 12, theme: "grass-field", place: { x: 0, z: 0, turnRad: 0 } } as const;
 const STATUE: EnemyDef = {
   id: "wild-boar", name: "Statue", maxHp: 100, stats: BASE_STATS, radius: 0.85, walkSpeed: 0, turnRate: 0,
   poise: 1000, poiseRegen: 0, staggerTime: 1, attacks: {},

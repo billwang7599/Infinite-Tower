@@ -1,4 +1,4 @@
-import type { ArenaLook, EnemyId, SkillElement, Spot, Theme } from "@infinite-tower/shared";
+import type { EnemyId, SkillElement, Spot, Theme } from "@infinite-tower/shared";
 import type { GameEvent } from "../ui/notifications/say.js";
 
 type Bus = "effects" | "ambient";
@@ -139,14 +139,18 @@ export const ELEMENT_SOUNDS: Record<SkillElement | "plain", ElementSounds> = {
   darkness: { cast: "cast-magic", loop: "bolt-hum", impact: "impact-magic", rate: 0.7 },
 };
 
-export const STEP_SOUNDS: Record<ArenaLook, SoundName> = {
-  "forest-clearing": "step-grass",
-  "stone-ruins": "step-stone",
-  mire: "step-wet",
+export const STEP_SOUNDS: Record<Theme, SoundName> = {
+  "grass-field": "step-grass",
+  mistwood: "step-wet",
+  kingdom: "step-stone",
   quarry: "step-stone",
+  orchard: "step-grass",
+  mere: "step-grass",
+  moor: "step-grass",
+  loomsend: "step-grass",
 };
 
-export const ARENA_AMBIENCE: Partial<Record<ArenaLook, SoundName>> = { mire: "mire" };
+export const ARENA_AMBIENCE: Partial<Record<Theme, SoundName>> = { mistwood: "mire" };
 
 export const RUNNING_WATER_SOUND: SoundName = "river";
 export const STILL_WATER_SOUNDS: Partial<Record<Theme, SoundName>> = { mistwood: "mire" };

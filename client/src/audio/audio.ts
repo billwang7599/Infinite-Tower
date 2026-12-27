@@ -205,7 +205,7 @@ export function createAudio({ volumes, notifications, battle, overworld }: Audio
     frame(mode) {
       render(mode === "battle" ? hearFight(battle) : mode === "overworld" ? hearOverworld(overworld) : null);
       playMusic(musicFor({
-        mode, region: themeHere(overworld), arena: battle.fight?.arena.look ?? null,
+        mode, region: themeHere(overworld), arena: battle.fight?.arena.theme ?? null,
         decided: battle.outcome.state !== "fighting",
       }));
     },

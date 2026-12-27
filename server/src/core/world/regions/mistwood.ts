@@ -1,5 +1,4 @@
 import type { RegionDef } from "../region.js";
-import { KOBOLD_RUINS_ARENA, WARLOCK_MIRE_ARENA } from "../arenas.js";
 
 export const MISTWOOD: RegionDef = {
   id: "mistwood",
@@ -53,14 +52,12 @@ export const MISTWOOD: RegionDef = {
   spawn: { x: -18, z: 0 },
   // Along the path past the fire, into the wood.
   view: 1.5,
-  arenaId: WARLOCK_MIRE_ARENA.id,
-  duelArenaId: KOBOLD_RUINS_ARENA.id,
   enemySteps: 1,
   spawns: [
     { enemy: "wild-boar", at: { x: -8, z: 12.5 }, respawnTime: 8 },
     { enemy: "wild-boar", at: { x: -4, z: -14.5 }, respawnTime: 8 },
-    { enemy: "kobold-swordsman", at: { x: 17, z: 14.5 }, respawnTime: 12, arenaId: KOBOLD_RUINS_ARENA.id },
-    { enemy: "kobold-shieldbearer", at: { x: 13, z: 14.5 }, respawnTime: 12, arenaId: KOBOLD_RUINS_ARENA.id },
+    { enemy: "kobold-swordsman", at: { x: 17, z: 14.5 }, respawnTime: 12 },
+    { enemy: "kobold-shieldbearer", at: { x: 13, z: 14.5 }, respawnTime: 12 },
     { enemy: "goblin-warlock", at: { x: 16, z: -11.5 }, respawnTime: 12 },
     { enemy: "grey-wolf", at: { x: -14, z: -7 }, respawnTime: 10 },
     { enemy: "bog-lurker", at: { x: 0.5, z: 10.5 }, respawnTime: 15 },

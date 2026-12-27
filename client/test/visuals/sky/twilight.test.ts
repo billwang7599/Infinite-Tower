@@ -6,8 +6,8 @@ import { directLightAt, setDayClock } from "../../../src/visuals/sky/daylight.js
 import { createSky, type SkyLook } from "../../../src/visuals/sky/sky.js";
 import { lightsAt } from "../../../src/visuals/sky/lights.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
-import { ARENA_LOOKS, arenaSky } from "../../../src/visuals/arenas/index.js";
-import { REGION_LOOKS } from "../../../src/visuals/regions/index.js";
+import { arenaSky } from "../../../src/visuals/arenas/land/sky.js";
+import { THEMES } from "@infinite-tower/shared";
 
 /** The share of the sun's or moon's light its shadow lets through (sky.ts' bodyShadows.darkness). */
 const ARENA_SHADE = 0.1;
@@ -97,26 +97,23 @@ describe("twilight", () => {
   // flagstones stayed darker even with the light made up (21.4 against 24.2): the tone mapper's toe eats the dusk's
   // grey light more than the moon's blue, so the floor is weighed as it's drawn.
   test("no arena's floor is drawn darker in the evening or early morning than at midnight, under any region's moon", () => {
-    for (const look of Object.keys(ARENA_LOOKS) as (keyof typeof ARENA_LOOKS)[]) {
-      const floor = ARENA_LOOKS[look].floor;
-      for (const theme of Object.keys(REGION_LOOKS) as (keyof typeof REGION_LOOKS)[]) {
-        // A frame's corners (the vignette) and the floor's darker patches sit deeper in the toe: half the light.
-        for (const share of [1, 0.5]) {
-          const sky = arenaSky(look, theme), exposure = sky.grade.exposure * share;
-          const midnight = seenOn(floor, groundRgbAt(sky, 0), exposure);
-          for (let i = 1; i < 200; i++) {
-            const f = i / 200, seen = seenOn(floor, groundRgbAt(sky, f, 0.5), exposure);
-            assert.ok(seen >= midnight * (1 - 1e-6) || atShadowCap(sky, f), `${look} (${theme}) at ${f}, ${share} of the light: `
-              + `${seen.toExponential(3)} under midnight's ${midnight.toExponential(3)}`);
-          }
+    for (const theme of THEMES) {
+      // A frame's corners (the vignette) and the floor's darker patches sit deeper in the toe: half the light.
+      for (const share of [1, 0.5]) {
+        const sky = arenaSky(theme), floor = sky.floor!, exposure = sky.grade.exposure * share;
+        const midnight = seenOn(floor, groundRgbAt(sky, 0), exposure);
+        for (let i = 1; i < 200; i++) {
+          const f = i / 200, seen = seenOn(floor, groundRgbAt(sky, f, 0.5), exposure);
+          assert.ok(seen >= midnight * (1 - 1e-6) || atShadowCap(sky, f), `${theme} at ${f}, ${share} of the light: `
+            + `${seen.toExponential(3)} under midnight's ${midnight.toExponential(3)}`);
         }
       }
     }
   });
 
   test("an arena's floor leaves its midnight and its noon as they were", () => {
-    for (const look of Object.keys(ARENA_LOOKS) as (keyof typeof ARENA_LOOKS)[]) {
-      const sky = arenaSky(look, "mistwood"), plain = { ...sky, floor: undefined };
+    for (const look of THEMES) {
+      const sky = arenaSky(look), plain = { ...sky, floor: undefined };
       for (const f of [0, 0.5]) {
         const [a, b] = [lightsAt(sky, f), lightsAt(plain, f)];
         assert.equal(a.skyLight.intensity, b.skyLight.intensity, `${look} at ${f}`);
@@ -127,8 +124,8 @@ describe("twilight", () => {
 
   // Near sunset the low sun was counted as if lost in shade like a low moon, so Grass Field's bright moon lifted the
   // sky light (which casts no shadow) to 1.43× and washed the sun's shadows out to a faint olive.
-  test("Grass Field's forest clearing keeps its sun's shadows near sunset: the sky light isn't lifted", () => {
-    const sky = arenaSky("forest-clearing", "grass-field"), plain = arenaSky("forest-clearing", "mistwood");
+  test("a fight in the Grass Field keeps its sun's shadows near sunset: the sky light isn't lifted", () => {
+    const sky = arenaSky("grass-field"), plain = { ...sky, floor: undefined };
     const lifted = lightsAt(sky, 0.735).skyLight.intensity, unlifted = lightsAt(plain, 0.735).skyLight.intensity;
     assert.ok(lifted <= unlifted * 1.01, `${lifted.toFixed(3)} against ${unlifted.toFixed(3)} unlifted`);
   });

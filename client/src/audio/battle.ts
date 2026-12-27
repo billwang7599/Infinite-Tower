@@ -91,7 +91,7 @@ interface Flying { kind: SkillObjectKind; impact: SoundName; rate: number; at: V
 
 // Each keyed by the step it began, so a resync that takes it back and replays it isn't heard twice.
 function hearFighters(fight: Fight, fighters: Map<Entity, Fighter>, begun: Map<string, number>, cues: Cue[]): void {
-  const { world, steps } = fight, step = STEP_SOUNDS[fight.arena.look];
+  const { world, steps } = fight, step = STEP_SOUNDS[fight.arena.theme];
   const since = (seconds: number) => steps - Math.round(seconds / FIXED_DT);
   for (const [e, body] of world.query(Body)) {
     const player = world.get(e, Player), enemy = world.get(e, Enemy);
@@ -199,7 +199,7 @@ export function fightEars(): (ctx: FightToHear) => Heard | null {
       outcome = ctx.outcome.state;
       if (outcome !== "fighting") cues.push({ sound: outcome === "won" ? "victory" : "defeat", at: null });
     }
-    const ambience = ARENA_AMBIENCE[arena.look];
+    const ambience = ARENA_AMBIENCE[arena.theme];
     if (ambience) loops.set("ambience", { sound: ambience, at: null });
     return { ears: { x: ctx.view.at.x, z: ctx.view.at.z, yaw: ctx.view.yaw }, hearing: ARENA_HEARING, cues, loops };
   };

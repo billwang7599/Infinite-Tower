@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { Color3 } from "@babylonjs/core";
-import { THEMES, type ArenaLook } from "@infinite-tower/shared";
-import { ARENA_LOOKS, arenaSky } from "../../../src/visuals/arenas/index.js";
+import { THEMES } from "@infinite-tower/shared";
+import { arenaSky } from "../../../src/visuals/arenas/land/sky.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
 import { lightsAt } from "../../../src/visuals/sky/lights.js";
 import { sunHeightAt } from "../../../src/visuals/sky/daylight.js";
@@ -14,7 +14,7 @@ const GREEN = Color3.FromHexString(FIGHTER_RAMPS.koboldScales.mid), BLUE = Color
 // The ruins' noon draws the Kobold at a hue of about 56 and reads green; at 40 (the ruins' morning before) it read yellow.
 const GREEN_LEAST_HUE = 44;
 const looks = [...MOOD_NAMES.map((m) => MOODS[m]),
-  ...(Object.keys(ARENA_LOOKS) as ArenaLook[]).flatMap((a) => THEMES.map((t) => arenaSky(a, t)))];
+  ...THEMES.map((t) => arenaSky(t))];
 
 describe("the sun on a fighter, at every hour it's up", () => {
   test("a green foe stays green and blue cloth blue, warm light and all", () => {

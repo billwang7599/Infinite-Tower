@@ -87,6 +87,13 @@ describe("joining another player's battle", () => {
     assert.equal(guest.overworld.playerData(guest.me).fighting, true);
   });
 
+  test("it's held in the same land for both, wherever the one joining stands", async () => {
+    const { host, guest, all } = await hosting();
+    place(host, nextTo(guest, 1.5));
+    guest.joinBattle();
+    assert.deepEqual(all[1]!.link.last("encounter").setup.arena, all[0]!.link.last("encounter").setup.arena);
+  });
+
   test("the reach has the same slack for lag as resting", async () => {
     const { guest, host } = await hosting();
     place(guest, nextTo(host, JOIN_RANGE_TILES + LAG_SLACK_TILES - 0.05));

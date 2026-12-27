@@ -1,5 +1,4 @@
 import type { RegionDef } from "../region.js";
-import { GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA } from "../arenas.js";
 import { CASTLE_WARD } from "./castle-ward.js";
 
 // The walled-up gaps east (Temple Hill) and south-west (the Lower Town) open when those wards are built.
@@ -85,9 +84,8 @@ export const MARKET_WARD: RegionDef = {
   ],
   campfires: [],
   spawn: { x: 15, z: 4 },
-  arenaId: GRASS_FIELD_ARENA.id,
-  duelArenaId: KOBOLD_RUINS_ARENA.id,
   priceFactor: CASTLE_WARD.priceFactor,
+  landmarks: [{ x: 12, z: -5, w: 6, h: 6 }],
   spawns: [],
   grass: { stepDist: 1, chance: 0.25, enemies: [{ enemy: "chicken", weight: 1 }] },
 };

@@ -1,7 +1,6 @@
 import { strict as assert } from "node:assert";
 import { describe, test } from "node:test";
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
-import { ARENA_LOOKS } from "../../../src/visuals/arenas/index.js";
 import { MOODS } from "../../../src/visuals/mood/moods.js";
 import { campfireLights } from "../../../src/visuals/regions/index.js";
 import { CASTLE_SUN_MATCH, castleSunColor, castleSunFrom } from "../../../src/visuals/overworld/castleSun.js";
@@ -49,7 +48,6 @@ describe("which light the castle takes for the sun", () => {
   test("no lamp, fire or sky light comes near the sun's colour while it's being changed", () => {
     const lamps = [
       ...campfireLights({ campfires: [{ x: 0, z: 0 }] } as never),
-      ...Object.values(ARENA_LOOKS).flatMap((a) => a.lights?.(10) ?? []),
     ].map((l) => rgb(l.color));
     assert.ok(lamps.length > 0);
     for (const look of Object.values(MOODS)) for (const t of times) {

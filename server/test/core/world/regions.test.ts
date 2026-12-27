@@ -7,7 +7,7 @@ import {
 import { newStory } from "../../../src/core/game/story.js";
 import { stopFor } from "../../../src/core/game/talk.js";
 import { NPCS } from "../../../src/core/npcs/index.js";
-import { getArena, getRegion, START_REGION, wakeRegion, WORLD } from "../../../src/core/world/index.js";
+import { getRegion, START_REGION, wakeRegion, WORLD } from "../../../src/core/world/index.js";
 
 const { layout } = WORLD;
 
@@ -128,31 +128,19 @@ describe("the Old Quarry", () => {
       assert.ok(t.x > area.x + 4 && t.x < area.x + area.w - 4 && t.z > area.z + 4 && t.z < area.z + area.h - 4);
     }
   });
-
-  test("fights in a quarry arena of its own, duels and every spawn too, which no other region fights in", () => {
-    const arenas = [QUARRY.arenaId, QUARRY.duelArenaId, ...QUARRY.spawns.map((s) => s.arenaId ?? QUARRY.arenaId)];
-    for (const id of arenas) assert.equal(getArena(id).look, "quarry");
-    for (const region of WORLD.regions.filter((r) => r !== QUARRY)) {
-      const looks = [region.arenaId, region.duelArenaId, ...region.spawns.map((s) => s.arenaId ?? region.arenaId)]
-        .map((id) => getArena(id).look);
-      assert.ok(!looks.includes("quarry"), region.id);
-    }
-  });
 });
 
 describe("the Kobold Shieldbearer", () => {
-  test("stands wherever Kobold Swordsmen do, near one, fought in the arena theirs are", () => {
+  test("stands wherever Kobold Swordsmen do, near one", () => {
     const kobolds = WORLD.regions.filter((r) => r.spawns.some((s) => s.enemy === "kobold-swordsman"));
     assert.ok(kobolds.length >= 3);
     for (const region of kobolds) {
-      const arenaOf = (s: (typeof region.spawns)[number]) => s.arenaId ?? region.arenaId;
       const swordsmen = region.spawns.filter((s) => s.enemy === "kobold-swordsman");
       const shieldbearers = region.spawns.filter((s) => s.enemy === "kobold-shieldbearer");
       assert.ok(shieldbearers.length > 0, region.name);
       for (const s of shieldbearers) {
         const near = swordsmen.find((k) => distXZ(k.at, s.at) < 10);
         assert.ok(near, `${region.name}: one at ${JSON.stringify(s.at)} with no Swordsman near`);
-        assert.equal(arenaOf(s), arenaOf(near), region.name);
       }
     }
   });

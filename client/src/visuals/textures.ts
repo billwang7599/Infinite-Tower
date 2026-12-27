@@ -27,53 +27,6 @@ function drawnTexture(
   return tex;
 }
 
-export interface SpeckleOptions {
-  base: string;
-  specks: string[];
-  count: number;
-  /** A speck's radius is 1 to 1 + this, in pixels (of 256). */
-  maxRadiusPx: number;
-  seed: number;
-}
-
-/** Base color plus random blotches, tiling: grass, dirt, stone. */
-export function speckleTexture(scene: Scene, name: string, opts: SpeckleOptions): DynamicTexture {
-  const size = 256;
-  return drawnTexture(scene, name, { width: size, mipmaps: true, wrap: true }, (ctx) => {
-    ctx.fillStyle = opts.base;
-    ctx.fillRect(0, 0, size, size);
-    const rand = seededRandom(opts.seed);
-    for (let i = 0; i < opts.count; i++) {
-      ctx.fillStyle = opts.specks[Math.floor(rand() * opts.specks.length)]!;
-      ctx.globalAlpha = 0.25 + rand() * 0.5;
-      const x = rand() * size, y = rand() * size, radius = 1 + rand() * opts.maxRadiusPx;
-      // Draw wrapped copies so the texture tiles seamlessly.
-      for (const ox of [-size, 0, size]) for (const oy of [-size, 0, size]) {
-        ctx.beginPath();
-        ctx.arc(x + ox, y + oy, radius, 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
-  });
-}
-
-export function blotTexture(scene: Scene, name: string, seed: number): DynamicTexture {
-  const size = 128, rand = seededRandom(seed);
-  return drawnTexture(scene, name, { width: size, alpha: true }, (c) => {
-    for (let i = 0; i < 10; i++) {
-      const a = rand() * Math.PI * 2, off = rand() * size * 0.2, r = size * (0.2 + rand() * 0.13);
-      const x = size / 2 + Math.cos(a) * off, y = size / 2 + Math.sin(a) * off;
-      const g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, "rgba(255,255,255,0.75)");
-      g.addColorStop(0.5, "rgba(255,255,255,0.45)");
-      g.addColorStop(1, "rgba(255,255,255,0)");
-      c.fillStyle = g;
-      c.fillRect(0, 0, size, size);
-    }
-  });
-}
-
 /** Soft round shadow. */
 export function blobTexture(scene: Scene): DynamicTexture {
   const size = 64;

@@ -1,7 +1,6 @@
 import {
   essenceFactor, grownStats, itemDef, maxHpOf, type EnemyDef, type EnemyId, type ItemCounts, type ItemId, type Rarity,
 } from "@infinite-tower/shared";
-import type { ArenaDef } from "@infinite-tower/shared";
 import type { Part } from "../overworld/parts.js";
 import { QUARRY_WARDEN } from "./quarry-warden.js";
 import { BOG_LURKER } from "./bog-lurker.js";
@@ -25,8 +24,6 @@ export interface Enemy {
   treasure: Partial<Record<TreasureTier, number>>;
   /** Its overworld actor's behaviors, made fresh for each spawn. */
   overworld: () => Part[];
-  /** Fought in this arena wherever it starts (a giant's needs room). */
-  arena?: ArenaDef;
 }
 
 // Commonest first, as their bands lie on a kill's roll.

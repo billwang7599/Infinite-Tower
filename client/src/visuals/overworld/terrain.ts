@@ -4,7 +4,7 @@ import type { StandardMaterial } from "@babylonjs/core/Materials/standardMateria
 import { Color3 } from "@babylonjs/core/Maths/math.color.js";
 import { Matrix, Quaternion, Vector3, Vector4 } from "@babylonjs/core/Maths/math.vector.js";
 import type { AbstractMesh } from "@babylonjs/core/Meshes/abstractMesh.js";
-import type { Mesh } from "@babylonjs/core/Meshes/mesh.js";
+import { Mesh } from "@babylonjs/core/Meshes/mesh.js";
 import { MeshBuilder } from "@babylonjs/core/Meshes/meshBuilder.js";
 import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { Scene } from "@babylonjs/core/scene.js";
@@ -15,7 +15,7 @@ import { WATER_DEPTH_TILES, type WaterMap } from "../../modes/overworld/water.js
 import { FLICKER_ORDER, FLICKER_TIME, tileLooksOf } from "../regions/index.js";
 import type { Solid } from "../../modes/overworld/cameraRoom.js";
 import { tileProps } from "../regions/tiles.js";
-import { pixelChunkCanvas, smoothChunkCanvas } from "./groundCanvas.js";
+import { pixelChunkCanvas, repaintedCanvas, smoothChunkCanvas } from "./groundCanvas.js";
 import { cardYawRad, type MapLight, type Sky } from "../sky/sky.js";
 import { castFromFarSide } from "../sky/backFaceCasters.js";
 import { castSunk } from "../sky/sunkCasters.js";
@@ -27,7 +27,7 @@ import { GROUND_LOOKS, groundIn } from "./groundMaterial.js";
 import { wetCorners } from "./groundWet.js";
 import { landCost } from "./landTier.js";
 import { smoothGround, smoothTheme } from "./smooth.js";
-import { cutoutMaterial, standingQuad } from "./scene.js";
+import { cutoutMaterial, standingQuad } from "./cards.js";
 import { archOf, cameraSolids, makesRoom } from "./cameraSolids.js";
 import { easeOpen, eyeInside, type Box } from "./hole.js";
 import { aimHole, holeIn, setHoleOpen } from "./holePlugin.js";
@@ -35,13 +35,14 @@ import { quality } from "../quality.js";
 import { growFlora, isPlantPicture } from "./plants/flora.js";
 import { PLANT_COST } from "./plants/kinds.js";
 import { growGrass } from "./plants/lawn.js";
-import { feetOf, plantChunk } from "./plants/plantChunk.js";
+import { feetOf, plantChunk, type ChunkPlants } from "./plants/plantChunk.js";
 import { scattered } from "./scatter.js";
-import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop } from "./scenery.js";
+import { sharedIn } from "./sharedGround.js";
+import { chunkScenery, hidesWalker, statueBlock, type Ledge, type Prop, type Scenery } from "./scenery.js";
 import { isLow, propVariant } from "./propVariant.js";
 import { drawSceneryModels, type SceneryModels } from "./sceneryDrawn.js";
 import type { PlacedTree } from "../trees/farTrees.js";
-import { clearOfLandmarks, landmarksOf } from "./solids/landmarks.js";
+import { clearOfLandmarks, landmarksOf, type PlacedLandmark } from "./solids/landmarks.js";
 import { chunkSolids } from "./solids/solids.js";
 import { lit, type PropTemplate, type TerrainArt } from "./terrainArt.js";
 
@@ -60,6 +61,8 @@ const CARD_TURN_STEP_RAD = 0.02;
 export type Caster = [AbstractMesh, ("direct" | MapLight)?];
 
 export interface ChunkDrawing {
+  /** Its ground's picture, for another scene to share. */
+  ground: DynamicTexture;
   meshes: AbstractMesh[];
   casters: Caster[];
   receivers: Mesh[];
@@ -72,21 +75,40 @@ export interface ChunkDrawing {
   /** For the forest to draw (trees/forest.ts). */
   trees: readonly PlacedTree[];
   frame(dt: number, eye: Vec3, feet: Vec3, sky: Sky): void;
+  /** `frame` without the walker's hole: what grows, burns and takes the light. */
+  still(dt: number, eye: Vec3, sky: Sky): void;
   face(yawRad: number): void;
   dispose(): void;
+}
+
+/** A chunk drawn somewhere other than on the map: a fight's piece of the land (arenas/land/). */
+export interface ChunkCut {
+  /** Where its root goes. */
+  put(root: TransformNode): void;
+  scenery(chunk: Rect): Scenery;
+  landmarks(chunk: Rect): PlacedLandmark[];
+  /** The small things lying about it. */
+  props(props: Prop[]): Prop[];
+  plants(plants: ChunkPlants): ChunkPlants;
+  /** Takes the flora to draw it with other chunks': they're few of a kind in each. */
+  flora(flora: ChunkPlants["flora"]): void;
+  /** Its ground's picture as the map has it, if that's painted, and the parts of it that look otherwise here. */
+  ground(chunk: Rect): { picture: DynamicTexture; otherwise: readonly Rect[] } | null;
 }
 
 // Every mesh goes under the hidden root before a yield, or it would show half built.
 export function* buildChunk(
   scene: Scene, map: WorldMap, water: WaterMap, chunk: Rect, art: TerrainArt, lights: readonly MapLight[],
-  models: SceneryModels | null = null,
+  models: SceneryModels | null = null, cut: ChunkCut | null = null,
 ): Generator<void, ChunkDrawing> {
   const name = `${chunk.x},${chunk.z}`, root = new TransformNode(`chunk-${name}`, scene);
   root.setEnabled(false);
+  cut?.put(root);
   const looksAt = tileLooksOf(map), casters: Caster[] = [], receivers: Mesh[] = [];
   const theme = mainTheme(map, chunk), smooth = smoothTheme(theme);
   const drawn = drawSceneryModels(
-    models, map, chunk, chunkScenery(map, chunk), clearOfLandmarks(map, tileProps(map, chunk, looksAt)), root,
+    models, map, chunk, cut?.scenery(chunk) ?? chunkScenery(map, chunk),
+    clearOfLandmarks(map, cut?.props(tileProps(map, chunk, looksAt)) ?? tileProps(map, chunk, looksAt)), root,
     smooth);
   const scenery = drawn.scenery;
   for (const m of drawn.lit) {
@@ -103,16 +125,20 @@ export function* buildChunk(
   const all = clearOfLandmarks(map, [...drawn.scenery.props, ...drawn.sprites]);
   const plantCost = quality.pick(PLANT_COST);
   // In the smooth look every plant is grown in 3D (plants/), none a picture.
-  const plants = smooth ? {
+  const grown = smooth ? {
     grass: yield* growGrass(map, chunk, looksAt, plantCost),
     flora: growFlora(map, chunk, scattered(all.filter((p) => isPlantPicture(p.kind))), plantCost.flora),
   } : null;
+  const plants = grown && cut ? cut.plants(grown) : grown;
   yield;
-  const ground = smooth ? smoothGround() : null, perTile = ground?.pxPerTile ?? PX_PER_TILE;
-  const canvas = ground
-    ? yield* smoothChunkCanvas(scene, `chunk-${name}`, map, chunk, theme, ground, plants ? feetOf(plants, plantCost) : [])
-    : yield* pixelChunkCanvas(scene, `chunk-${name}`, map, chunk, looksAt);
-  const field = lit(scene, `chunk-field-${name}`, canvas);
+  const ground = smooth ? smoothGround() : null, perTile = ground?.pxPerTile ?? PX_PER_TILE, there = cut?.ground(chunk) ?? null;
+  const same = there && there.otherwise.length === 0 ? there.picture : null, feet = () => (plants ? feetOf(plants, plantCost) : []);
+  const canvas = same ?? (there && ground
+    ? yield* repaintedCanvas(scene, `chunk-${name}`, there.picture, map, chunk, theme, ground, feet(), there.otherwise)
+    : ground
+    ? yield* smoothChunkCanvas(scene, `chunk-${name}`, map, chunk, theme, ground, feet())
+    : yield* pixelChunkCanvas(scene, `chunk-${name}`, map, chunk, looksAt));
+  const field = lit(scene, `chunk-field-${name}`, same && sharedIn(scene, same) || canvas);
   if (landCost().groundShader) {
     groundIn(field, GROUND_LOOKS[theme], 1 / (chunk.w * perTile), true, { rect: chunk, corners: wetCorners(map, chunk) });
   }
@@ -128,12 +154,19 @@ export function* buildChunk(
     m.freezeWorldMatrix();
     receivers.push(m);
   };
+  const blocks: Mesh[] = [], tops: Mesh[] = [];
   for (const [i, ledge] of scenery.ledges.entries()) {
     if (ledge.look === "lamp") continue;
     const ground = i === 0 ? carved.ground : null;
     const built = ground ? null : art.town.build(map, ledge, `${name}-${i}`);
     const [top, side] = art.looks[ledge.look as keyof TerrainArt["looks"]] ?? art.looks.quarry;
     const parts = built ?? buildLedge(scene, ledge, `${name}-${i}`, ground ? field : top, side, ground);
+    // In a fight nothing opens a hole in a ledge, so a quarry's many steps are drawn as one.
+    if (cut && !built && !ground && !ledge.awning) {
+      blocks.push(parts[0]!);
+      tops.push(parts[1]!);
+      continue;
+    }
     const awning = ledge.awning ? art.stalls.awning({ ...ledge, awning: ledge.awning }, i) : [];
     parts.push(...awning);
     for (const m of awning) casters.push([m]);
@@ -148,6 +181,13 @@ export function* buildChunk(
     if (ledge.topY > 0) standing.push({ ledge, parts, open: 0, wide: 0 });
     yield;
   }
+  for (const m of [...merged(blocks), ...merged(tops)]) {
+    settle(m);
+    if (m.name.startsWith("ledge-top")) continue;
+    casters.push([m]);
+    castFromFarSide(m);
+  }
+  yield;
   const lamps = art.town.lamps(scenery.ledges.filter((l) => l.look === "lamp"), name);
   if (lamps) {
     settle(lamps);
@@ -157,7 +197,7 @@ export function* buildChunk(
   const pictured = smooth ? scattered(all.filter((p) => !isPlantPicture(p.kind)))
     : landCost().tuftsPerTile > 0 ? all.filter((p) => p.kind !== "tuft") : all;
   // Anything built or solid is a 3D shape: one mesh for the chunk, and each statue's figure on its own.
-  const solids = chunkSolids(scene, art.solids, map, pictured, name, landmarksOf(map, chunk));
+  const solids = chunkSolids(scene, art.solids, map, pictured, name, cut?.landmarks(chunk) ?? landmarksOf(map, chunk));
   for (const m of [...solids.mesh ? [solids.mesh] : [], ...solids.statues.map((t) => t.mesh), ...solids.landmarks.map((l) => l.mesh)]) {
     settle(m);
     casters.push([m]);
@@ -174,7 +214,8 @@ export function* buildChunk(
   for (const { mesh, block } of solids.landmarks) standing.push({ ledge: block, parts: [mesh], open: 0, wide: 0 });
   for (const s of standing) for (const m of s.parts) holeIn(m.material);
   // Short grass never casts: dense blades in the shadow map cost too much for what they'd show.
-  const planted = plants ? yield* plantChunk(scene, root, chunk, plants, plantCost) : [];
+  if (plants) cut?.flora(plants.flora);
+  const planted = plants ? yield* plantChunk(scene, root, chunk, cut ? { ...plants, flora: new Map() } : plants, plantCost) : [];
   const grass = plants ? [] : yield* buildGrass(scene, map, chunk, looksAt, landCost(), root);
   receivers.push(...grass, ...planted.map((p) => p.mesh));
   yield;
@@ -183,7 +224,14 @@ export function* buildChunk(
   const meshes = root.getChildMeshes();
   detach(scene, meshes);
   root.setEnabled(true);
+  const still = (dt: number, eye: Vec3, sky: Sky) => {
+    for (const p of planted) p.frame(eye);
+    campfires.flicker(dt);
+    props.light(sky);
+  };
   return {
+    ground: canvas,
+    still,
     meshes,
     casters,
     receivers,
@@ -192,7 +240,7 @@ export function* buildChunk(
     coarse: drawn.coarse,
     trees: drawn.trees,
     frame(dt, eye, feet, sky) {
-      for (const p of planted) p.frame(eye);
+      still(dt, eye, sky);
       aimHole(eye, feet);
       for (const s of standing) {
         s.boxes ??= s.parts.map(boxOf);
@@ -207,8 +255,6 @@ export function* buildChunk(
         s.wide = s.open === 0 ? 0 : easeOpen(s.wide, holds ? 1 : 0, dt);
         for (const m of s.parts) setHoleOpen(m, s.open, s.wide);
       }
-      campfires.flicker(dt);
-      props.light(sky);
     },
     face(yawRad) {
       props.face(yawRad);
@@ -266,6 +312,17 @@ function buildLedge(
   }
   ground.material = top;
   return [block, ground];
+}
+
+/** Those of one material as one mesh, named after its first. */
+function merged(meshes: readonly Mesh[]): Mesh[] {
+  const alike = new Map<unknown, Mesh[]>();
+  for (const m of meshes) alike.set(m.material, [...alike.get(m.material) ?? [], m]);
+  return [...alike.values()].map((of) => {
+    const { name } = of[0]!, whole = Mesh.MergeMeshes(of, true, true)!;
+    whole.name = name;
+    return whole;
+  });
 }
 
 function scaleUVs(mesh: Mesh, u: number, v: number): void {

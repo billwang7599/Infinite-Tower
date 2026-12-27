@@ -66,6 +66,9 @@ const LAID: Partial<Record<TileKind, Ground>> = {
   cart: of(RAMPS.earth), crane: of(RAMPS.earth), fountain: of(RAMPS.water), statue: of(RAMPS.paleStone, -0.5), lamp: of(RAMPS.paleStone, -0.5),
 };
 
+/** A land's open ground from afar. */
+export const turfColor = (theme: Theme): Rgb => tone(TURF[theme].ramp, TURF[theme].tone);
+
 export function groundColor(map: WorldMap, x: number, z: number): Rgb {
   const kind = tileAt(map, x, z), theme = kind || awayFrom(map, x, z) < 8 ? regionAt(map, x, z).theme : "grass-field";
   const { ramp, tone: at } = (kind && LAID[kind]) || TURF[kind ? theme : SPREADS.has(theme) ? theme : "grass-field"];

@@ -3,13 +3,15 @@ import { TransformNode } from "@babylonjs/core/Meshes/transformNode.js";
 import type { ParticleSystem } from "@babylonjs/core/Particles/particleSystem.js";
 import {
   Body, clamp, dampFactor, Enemy, Fighter as Combatant, Health, Player, PLAYER, REACTIONS, Skilled, Statuses, type Entity,
-  type Reaction, type Theme, type Vec3, type World,
+  type Reaction, type Vec3, type World,
 } from "@infinite-tower/shared";
 import type { Fight } from "@infinite-tower/shared/fight";
 import { GIANT_HEIGHT_M } from "../../modes/battle/giantView.js";
 import { fallen, seenOverFallen } from "../../modes/battle/deathView.js";
 import { LocalPlayer } from "../../modes/components.js";
-import { showArena } from "../arenas/index.js";
+import { groundNear } from "../arenas/land/ground.js";
+import { arenaSky } from "../arenas/land/sky.js";
+import { landArena, landArt, lightsNear, type Land } from "../arenas/land/snapshot.js";
 import { keepShadow } from "../toon/ditherPass.js";
 import type { Visual } from "../visuals.js";
 import { eyeTurn, placeEye } from "./eye.js";
@@ -119,7 +121,7 @@ export function fighter<S>(name: string, own: {
       const under = shift ? { x: np.x + shift.x, y: np.y, z: np.z + shift.z } : np;
       if (f.ash) (f.ash.emitter as Vector3).set(under.x, own.liesFlat ? np.y - body.centerHeight + LYING.ashUpM : np.y, under.z);
       placeContact(f.ctx, e, under, body.centerHeight, radiusOf(world, e), 1 - gone);
-      f.ctx.skills.fx.watch(world, e, pos, f.ctx.battle.fight?.arena.look, dt);
+      f.ctx.skills.fx.watch(world, e, pos, f.ctx.battle.fight?.arena.theme, dt);
       const skilled = world.require(e, Skilled);
       f.chant = drawChantCircle(f.ctx.skills, f.chant, skilled, body, f.node);
       const statuses = world.get(e, Statuses);
@@ -236,12 +238,16 @@ function easeCorrection(offset: Vec3, moved: Vec3): void {
 }
 
 export function arenaStage(ctx: ArenaScene): {
-  newFight(fight: Fight, theme: Theme): void;
+  /** Its arena is the land at its place: built by `build`, a slice at a time. */
+  newFight(fight: Fight, land: Land): void;
+  /** True once the arena stands. */
+  build(budgetMs: number): boolean;
   frame(dt: number): void;
 } {
   followCalm(ctx.battle.settings.camera);
   let shakeTime = 0;
-  let arena: { id: string; theme: Theme; root: TransformNode } | null = null;
+  let arena: { key: string; root: TransformNode; job: Generator<void, void> | null } | null = null;
+  const art = landArt(ctx.scene);
   const piles = createPileSacks(ctx.scene, {
     toon: ctx.toon, castShadows: (mesh) => ctx.sky.castShadows(mesh), glint: ctx.skills.fx.cards,
   });
@@ -255,16 +261,26 @@ export function arenaStage(ctx: ArenaScene): {
   };
 
   return {
-    newFight(fight, theme) {
-      if (arena?.id !== fight.arena.id || arena.theme !== theme) {
+    newFight(fight, land) {
+      const { radius, theme, place } = fight.arena, { x, z, turnRad } = place, key = [x, z, turnRad, radius].join();
+      if (arena?.key !== key) {
         arena?.root.dispose();
-        arena = { id: fight.arena.id, theme, root: showArena(ctx, fight.arena, theme) };
+        const root = new TransformNode("arena", ctx.scene), lights = lightsNear(land.map, place, 20, radius);
+        ctx.sky.look(arenaSky(theme, groundNear(land.map, place)), lights);
+        arena = { key, root, job: landArena(ctx, art, land, place, radius, root, lights) };
       }
       ctx.shake = 0;
       // The last fight's piles go with it (their glints went with its effects).
       piles.sync([], null);
       ctx.impacts.clear();
       ctx.hitStops.clear();
+    },
+    build(budgetMs) {
+      if (!arena?.job) return true;
+      const until = performance.now() + budgetMs;
+      while (!arena.job.next().done) if (performance.now() >= until) return false;
+      arena.job = null;
+      return true;
     },
     frame(dt) {
       ctx.shake *= Math.exp(-SHAKE_DECAY_PER_SEC * dt);

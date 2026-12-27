@@ -1,5 +1,4 @@
 import type { RegionDef } from "../region.js";
-import { GRASS_FIELD_ARENA, KOBOLD_RUINS_ARENA } from "../arenas.js";
 
 export const WAKING_HOLLOW: RegionDef = {
   id: "waking-hollow",
@@ -41,8 +40,6 @@ export const WAKING_HOLLOW: RegionDef = {
   spawn: { x: -10, z: 6 },
   // Out between the old stones to the river.
   view: 1.25,
-  arenaId: GRASS_FIELD_ARENA.id,
-  duelArenaId: KOBOLD_RUINS_ARENA.id,
   spawns: [
     { enemy: "wild-boar", at: { x: 6.5, z: -7.5 }, respawnTime: 8 },
     { enemy: "wild-boar", at: { x: -9.5, z: -4.5 }, respawnTime: 8 },

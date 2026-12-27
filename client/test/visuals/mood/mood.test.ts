@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
+import { THEMES } from "@infinite-tower/shared";
 import { ImageProcessingConfiguration, NullEngine, Scene } from "@babylonjs/core";
-import { ARENA_LOOKS } from "../../../src/visuals/arenas/index.js";
 import { applyGrade, blendGrade, copyGrade, TONE_MAPPING } from "../../../src/visuals/mood/grade.js";
-import { ARENA_MOODS } from "../../../src/visuals/mood/arenaMoods.js";
+import { fightMood } from "../../../src/visuals/mood/fightMood.js";
 import { blendLook, copyLook } from "../../../src/visuals/mood/look.js";
 import { MOOD_NAMES, MOODS } from "../../../src/visuals/mood/moods.js";
 import { setDayClock } from "../../../src/visuals/sky/daylight.js";
@@ -48,17 +48,18 @@ describe("the moods", () => {
     }
   });
 
-  test("every region uses a mood, and every arena one of its own, so tuning a fight's light never changes the overworld", () => {
+  test("every region uses a mood, and its fights a copy of it, so tuning a fight's light never changes the overworld", () => {
     const moods = new Set(Object.values(MOODS));
     for (const look of Object.values(REGION_LOOKS)) assert.ok(moods.has(look.env));
-    const arenas = new Set<unknown>(Object.values(ARENA_MOODS));
-    for (const look of Object.values(ARENA_LOOKS)) assert.ok(arenas.has(look.env) && !moods.has(look.env));
+    for (const theme of THEMES) assert.ok(!moods.has(fightMood(theme)) && fightMood(theme).sky === REGION_LOOKS[theme].env.sky);
   });
 });
 
-describe("an arena's night grade", () => {
+describe("a fight's night grade", () => {
   test("drains some colour, never lifts or dims the exposure (the evening's light is worked out from the day's)", () => {
-    for (const [name, { grade, nightGrade }] of Object.entries(ARENA_MOODS)) {
+    for (const name of THEMES) {
+      const { grade, nightGrade } = fightMood(name);
+      assert.ok(nightGrade);
       assert.equal(nightGrade.exposure, grade.exposure, name);
       assert.ok(nightGrade.global.saturation <= grade.global.saturation, name);
     }
@@ -66,14 +67,14 @@ describe("an arena's night grade", () => {
 
   test("is drawn at midnight, the day's at noon, and the overworld's looks have none", () => {
     const scene = new Scene(new NullEngine()), sky = createSky(scene), config = scene.imageProcessingConfiguration;
-    const { ruins } = ARENA_MOODS, at = (fraction: number) => {
+    const fight = fightMood("quarry"), at = (fraction: number) => {
       setDayClock({ fraction, speed: 0 });
       sky.frame(0, { x: 0, y: 5, z: -5 });
       return config.colorCurves!.globalSaturation;
     };
-    sky.look(ruins, []);
-    assert.equal(at(0), ruins.nightGrade.global.saturation);
-    assert.equal(at(0.5), ruins.grade.global.saturation);
+    sky.look(fight, []);
+    assert.equal(at(0), fight.nightGrade!.global.saturation);
+    assert.equal(at(0.5), fight.grade.global.saturation);
     for (const name of MOOD_NAMES) assert.equal(MOODS[name].nightGrade, undefined, name);
     setDayClock({ speed: 1 });
     scene.dispose();
