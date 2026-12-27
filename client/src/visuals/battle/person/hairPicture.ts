@@ -35,16 +35,20 @@ export function hairTone(u: number, v: number, strip = 0): number {
 
 /**
  * Near-black hair is drawn darker and greyer than its ramp: the arena's sun and grade push a dark cool tone far up and
- * into navy. Pale hair, held under the noon sun, needs its lightest tone for the shine to show. The rest keep their ramps.
+ * into navy. Pale hair, held under the noon sun, needs its lightest tone for the shine to show. Strong colours (a player's
+ * red) glowed there, so what they have over `STRONG.from` is mostly taken off. The rest keep their ramps.
  */
-const NEAR_BLACK = { from: 0.3, to: 0.38, dark: 0.92, chroma: 0.4 } as const, PALE_FROM = 0.7;
+const STRONG = { from: 0.35, kept: 0.25 } as const;
+const NEAR_BLACK = { from: 0.32, to: 0.38, dark: 0.92, chroma: 0.4 } as const, PALE_FROM = 0.7;
 export function drawnTones(ramp: Ramp): number[][] {
   const tones = ramp.map((hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)));
   const n = NEAR_BLACK, peak = Math.max(...tones[BASE]!) / 255, k = Math.min(1, Math.max(0, (n.to - peak) / (n.to - n.from)));
+  const strength = peak - Math.min(...tones[BASE]!) / 255;
+  const calm = strength > STRONG.from ? (STRONG.from + (strength - STRONG.from) * STRONG.kept) / strength : 1;
   if (peak > PALE_FROM) tones[LIGHT] = tones[SHINE]!;
   return tones.map((tone) => {
     const grey = (tone[0]! + tone[1]! + tone[2]!) / 3;
-    return tone.map((c) => Math.round((grey + (c - grey) * (1 - k * (1 - n.chroma))) * (1 - k * (1 - n.dark))));
+    return tone.map((c) => Math.round((grey + (c - grey) * calm * (1 - k * (1 - n.chroma))) * (1 - k * (1 - n.dark))));
   });
 }
 
